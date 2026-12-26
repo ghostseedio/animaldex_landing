@@ -99,6 +99,7 @@ import {loadAskStatQuantiles} from "@/data/ask-stat-quantiles";
 import {loadAskCaptureContext} from "@/data/ask-capture-context";
 import {loadAskRecordExtras} from "@/data/ask-animal-record";
 import {loadAskChatSettings, loadAskMemory, rememberAskTurn} from "@/lib/ask-animaldex/memory";
+import {asksForOtherTrial} from "@/lib/ask-animaldex/other-trial";
 import {type ChatMind, individualVoiceLines, loadChatMind, personMindLines} from "@/lib/ask-animaldex/chat-mind";
 import {askFastJSON} from "@/lib/ask-animaldex/ark-server";
 import {askFailureLine} from "@/lib/ask-animaldex/failure-line";
@@ -1373,6 +1374,7 @@ export async function POST(request: Request) {
                     stepReport: loop.stepReport ? {media: loop.stepReport.media, proof: loop.stepReport.proof ?? null} : null,
                     debateOffer: debate.offer,
                     secondOpinion,
+                    asksForOther: !isGreeting && asksForOtherTrial(question ?? ""),
                     // On a call: whether a yes may hand the debate over now.
                     ...(callDebates ? {debateHandOver: debate.handOver} : {})
                 }), ...(talk ? [...talkLessonLines(talk.lesson), ...talkWildLines(talkWild), ...(cards && !isGreeting && settings.suggestSteps !== false ? talkTrialCardLines(extras?.trials ?? []) : [])] : []), ...warmupMissedLines(warmupMissed), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...voiceLines]

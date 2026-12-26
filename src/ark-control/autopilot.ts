@@ -24,6 +24,7 @@
 
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
+import type {Mode} from "@/ark-control/protocol";
 import {cellAllows, type AnimalFacts} from "@/ark-control/rules";
 import type {Abilities} from "@/ark-control/species";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
@@ -71,10 +72,14 @@ export type AutoPlan = {
     phase: "walk" | "settle" | "done";
     settleFrom: number;
     outcome: AutoOutcome | null;
+    /** Its pace on this walk (m/s), where the caller knows it: a slow kind's progress is measured by it (absent: as for a brisk walker). */
+    pace?: number;
+    /** A spot on its way, not the end of it: it doesn't slow down for it. */
+    by?: true;
 };
 
-export function newPlan(goal: AutoGoal, from: {x: number; z: number}): AutoPlan {
-    return {goal, tick: 0, detour: 0, detourUntil: 0, detourNext: 0, bestD: Math.hypot(goal.x - from.x, goal.z - from.z), bestAt: 0, phase: "walk", settleFrom: 0, outcome: null};
+export function newPlan(goal: AutoGoal, from: {x: number; z: number}, pace?: number, by = false): AutoPlan {
+    return {goal, tick: 0, detour: 0, detourUntil: 0, detourNext: 0, bestD: Math.hypot(goal.x - from.x, goal.z - from.z), bestAt: 0, phase: "walk", settleFrom: 0, outcome: null, ...(pace !== undefined ? {pace} : {}), ...(by ? {by: true as const} : {})};
 }
 
 /** A walking animal may stand here (on dry ground its rules allow). */
@@ -102,10 +107,15 @@ export type GoalContext = {
     terrain: Terrain;
     a: Abilities;
     facts: AnimalFacts;
-    from: {x: number; z: number};
+    /** Where it is; its height and what it is doing there (on its feet, afloat, on the wing) where the caller knows them. */
+    from: {x: number; z: number; y?: number; mode?: Mode};
     home: {x: number; z: number; r: number};
     /** build_nest's site when the caller knows it better; absent: `nestTarget` from its kind's data (step 5). */
     nest?: {x: number; z: number} | null;
+    /** It is in the water where it starts (a duck on its pond, a fish): it goes from there by swimming. */
+    wet?: boolean;
+    /** The farthest a place is any use to it (m: past it, it is not there in time); absent: as far as each is looked for. */
+    far?: number;
 };
 
 /** Covered: under a drawn crown at least a metre over the ground, or among climbable trees. */
@@ -161,6 +171,7 @@ export function nestTarget(g: GoalContext): {x: number; z: number} | null {
 }
 
 function besideWater(terrain: Terrain, x: number, z: number): boolean {
+    if (terrain.depthAt) return terrain.depthAt(x + 1.5, z) > 0 || terrain.depthAt(x - 1.5, z) > 0 || terrain.depthAt(x, z + 1.5) > 0 || terrain.depthAt(x, z - 1.5) > 0;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const c = terrain.cell(x + dx * 1.5, z + dz * 1.5);
         if (c && c.depth > 0) return true;
@@ -184,14 +195,15 @@ export function autopilotGoal(intent: AutopilotIntent, g: GoalContext): AutoGoal
             r = intent === "rest" ? 1.5 : Math.max(2, Math.min(g.home.r * 0.25, 6));
             break;
         case "hide":
-            at = ringSearch(g.from, Math.min(GOAL_SEARCH_M, 60), (x, z) => {
+            at = ringSearch(g.from, Math.min(GOAL_SEARCH_M, 60, g.far ?? 60), (x, z) => {
                 const c = terrain.cell(x, z);
                 return standable(a, facts, c) && covered(c);
-            }) ?? den();
+            }) ?? (g.far !== undefined && g.far < 60 ? null : den());
             r = 1;
             break;
         case "go_to_water":
-            at = ringSearch(g.from, GOAL_SEARCH_M, (x, z) => stand(x, z) && besideWater(terrain, x, z));
+            // (The water first: hardly any spot has it, and it is the cheaper of the two to ask.)
+            at = ringSearch(g.from, Math.min(GOAL_SEARCH_M, g.far ?? GOAL_SEARCH_M), (x, z) => besideWater(terrain, x, z) && stand(x, z));
             r = 1;
             break;
         case "build_nest": {
@@ -213,6 +225,12 @@ const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
 export function autoInput(plan: AutoPlan, pose: {x: number; z: number}, refused: boolean): {input: ControlInput; plan: AutoPlan} {
     const p: AutoPlan = {...plan, tick: plan.tick + 1};
     const d = Math.hypot(p.goal.x - pose.x, p.goal.z - pose.z);
+    // (A cricket's 5 cm a second is progress too: measured against 30 cm in two seconds it was "stuck" on open ground, and
+    // zigzagged through its detours without ever getting anywhere. With its pace known, its own steps are the measure; the
+    // wire's centimetre is the least a pose can show.)
+    const progress = p.pace === undefined ? PROGRESS_M : Math.min(PROGRESS_M, p.pace * 0.6);
+    const idle = p.pace === undefined ? 20 : Math.max(20, Math.ceil(0.03 / Math.max(p.pace * AUTO_DT, 1e-6)));
+    const stuckS = Math.max(AUTOPILOT_STUCK_S, idle * AUTO_DT * 3);
     if (p.phase === "walk") {
         if (d <= p.goal.r) {
             p.phase = "settle";
@@ -223,16 +241,16 @@ export function autoInput(plan: AutoPlan, pose: {x: number; z: number}, refused:
             p.settleFrom = p.tick;
             p.outcome = "timeout";
         } else {
-            if (d < p.bestD - PROGRESS_M) {
+            if (d < p.bestD - progress) {
                 p.bestD = d;
                 p.bestAt = p.tick;
-            } else if ((p.tick - p.bestAt) * AUTO_DT >= AUTOPILOT_STUCK_S) {
+            } else if ((p.tick - p.bestAt) * AUTO_DT >= stuckS) {
                 p.phase = "settle";
                 p.settleFrom = p.tick;
                 p.outcome = "stuck";
             }
             // (A refused step, or two seconds with no progress: the next detour, held a while.)
-            const slow = p.tick - p.bestAt >= 20 && p.tick >= p.detourUntil;
+            const slow = p.tick - p.bestAt >= idle && p.tick >= p.detourUntil;
             if (p.phase === "walk" && (refused || slow) && p.tick >= p.detourUntil - DETOUR_TICKS + 3) {
                 p.detour = DETOURS[p.detourNext % DETOURS.length];
                 p.detourNext++;
@@ -246,8 +264,8 @@ export function autoInput(plan: AutoPlan, pose: {x: number; z: number}, refused:
     }
     if (p.phase === "done") return {input: NO_INPUT, plan: p};
     const bearing = Math.atan2(p.goal.x - pose.x, p.goal.z - pose.z) + p.detour;
-    // (Slowing over its last two metres, so it walks up to the goal rather than overshooting it.)
-    const amount = Math.min(WALK_AMOUNT, Math.max(0.35, d / 2));
+    // (Slowing over its last two metres, so it walks up to the goal rather than overshooting it; a slow kind over its last two seconds.)
+    const amount = p.by ? WALK_AMOUNT : Math.min(WALK_AMOUNT, Math.max(0.35, d / Math.min(2, (p.pace ?? 1) * 2)));
     return {input: {...NO_INPUT, dirX: Math.sin(bearing), dirZ: Math.cos(bearing), amount}, plan: p};
 }
 

@@ -200,6 +200,12 @@ test("reply guards: a repeated picture, a step a day, the turn's guide", () => {
     assert.equal(newStepAllowed({openTrial: open, newStep: "Something new", reportedDone: false, userMessage: "a different step please", now}), true);
     // A debate's chosen way waiting for its step (AnimalDex e9d0e246) always gets through, even over a same-day step.
     assert.equal(newStepAllowed({openTrial: open, newStep: "Something new", reportedDone: false, userMessage: "ok", chosenWay: true, now}), true);
+    // The button "A different Trial" sends its sentence in the page's language: another Trial the same day.
+    for (const lang of ["en", "id"]) {
+        const said = /"otherMessage": "([^"]+)"/.exec(readFileSync(new URL(`../data/locales/${lang}.json`, import.meta.url), "utf8"))?.[1];
+        assert.ok(said, lang);
+        assert.equal(newStepAllowed({openTrial: open, newStep: "Something new", reportedDone: false, userMessage: said, now}), true, said);
+    }
     const guide = turnGuideLines({kind: "chat", hasTake: false, message: "hru", replies: [], depth: "light"});
     assert.ok(guide[0].startsWith("this_turn — small talk."));
     assert.ok(guide.some((line) => line.includes("hru = how are you")));

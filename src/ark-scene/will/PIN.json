@@ -4,7 +4,7 @@
     "repo": "lennybeadle/animaldex",
     "branch": "orders-will / orders-chat",
     "path": "supabase/functions/_shared/ark-will/",
-    "commit": "b1187afa5"
+    "commit": "b1c5096a1"
   },
   "files": {
     "will/contest.ts": {
@@ -36,8 +36,8 @@
       "source": "c7645df993fc61f8867ae5c93b88e4cb349b43c690f1d33fba6b54c39a8c630a"
     },
     "will/judge.ts": {
-      "web": "9d2b73d43cf0f991140f3ec4457eea33ce2cebe89f33a43dce0ba0afc2b3e939",
-      "source": "53473b537d0a189050979d178abf2a700b2df594ae493831e2249cdba6e6c9b0"
+      "web": "44f5df48ad00eddd3265e8fa137d0af2fbbb2b86e25b4ca5121e150b5d32d6cb",
+      "source": "a66c71baf1508a7dcbe766649a33c1dee2ea76f813aa52651c16dcd66d47e9e8"
     },
     "will/kinds.ts": {
       "web": "437ad24a4093068cceb8f9dbcc94e6f0179226177a7a06d89d1a035e1e26337b",
@@ -60,8 +60,8 @@
       "source": "a9f493204d1b2623bf2e593c65887d7f10d36de63bf0a8a341e5566267fb5214"
     },
     "will/types.ts": {
-      "web": "da7dd50550f682e533bafa4094660293101be8be20686808c2ff661e2fd26ede",
-      "source": "da7dd50550f682e533bafa4094660293101be8be20686808c2ff661e2fd26ede"
+      "web": "6b2ef832f766fcf311a34786f49607ef61982220ea057409e41289b932f70001",
+      "source": "6b2ef832f766fcf311a34786f49607ef61982220ea057409e41289b932f70001"
     },
     "will/vocab.ts": {
       "web": "0ef3c43c4664e761fde99779a2450a825b31befa5ce13676473888355e2bfbcc",

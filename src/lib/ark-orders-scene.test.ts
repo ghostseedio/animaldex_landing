@@ -202,8 +202,9 @@ test("orders: a refusal or a cannot never walks: a turn away (or a look round) w
     assert.ok(refuse.beats[0] === "refuse" || refuse.steps[0].beat === "refuse");
     const turned = Math.abs(Math.atan2(Math.sin(refuse.last.yaw - START.yaw), Math.cos(refuse.last.yaw - START.yaw)));
     assert.ok(turned > 0.8, `it turned away (${turned.toFixed(2)} rad)`);
-    // (`me`: no marker the room knows: a come order acts nothing.)
-    assert.equal(orderScript(plan({kind: "goto", act: "come", place: "me"}), {terrain, a: abilitiesOf("red-fox"), facts: factsOf("red-fox"), from: START, home: {...HOME, r: 20}, slug: "red-fox", orderId: "1", decision: "accept", yaw: 0}), null);
+    // (`me`: no marker the room knows: it comes a few steps from where it is and looks at whoever watches.)
+    const come = orderScript(plan({kind: "goto", act: "come", place: "me"}), {terrain, a: abilitiesOf("red-fox"), facts: factsOf("red-fox"), from: START, home: {...HOME, r: 20}, slug: "red-fox", orderId: "1", decision: "accept", yaw: 0});
+    assert.deepEqual(come?.map((step) => step.do === "walk" ? "walk" : step.beat), ["walk", "face"]);
 });
 
 test("orders befriend: the animal walks toward the other kind like approach, as an order and as its own way (not left standing)", () => {

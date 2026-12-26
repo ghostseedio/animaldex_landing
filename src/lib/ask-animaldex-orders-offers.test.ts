@@ -20,11 +20,13 @@ function offers(slug: string, over: Partial<AnimalState> = {}) {
     return {vocabulary: vocabulary!, list: orderOffers({vocabulary: vocabulary!, state: {...STATE, zone: vocabulary!.species.zone, ...over}})};
 }
 
-test("a great egret with a hunter near is offered its own feeding act, holding still, hiding and a place of cover", () => {
+test("a great egret with a hunter near is offered an act of its own, holding still, hiding and a place of cover", () => {
     const acts = offers("great-egret").list.map((o) => o.act);
-    assert.ok(acts.includes("wade_spear"), acts.join(","));
+    assert.ok(acts.includes("preen_stretch"), acts.join(","));
     assert.ok(acts.includes("stay") && acts.includes("hide") && acts.includes("go_to:cover"), acts.join(","));
-    assert.ok(acts.indexOf("wade_spear") < acts.indexOf("stay"));
+    assert.ok(acts.indexOf("preen_stretch") < acts.indexOf("stay"));
+    // (Its rig has no movement for wading and spearing: asked for, it is still an order; offered, nobody would see it.)
+    assert.ok(!acts.includes("wade_spear") && vocabularyOf("great-egret", {befriend: true})!.ids.includes("wade_spear"), acts.join(","));
 });
 
 test("never a warning, a fight, a hunt, courting, a wander, travel or anything aimed at another animal; each is something it can do now", () => {
@@ -47,11 +49,12 @@ test("never a warning, a fight, a hunt, courting, a wander, travel or anything a
     assert.ok(checked > 100, `only ${checked} kinds checked`);
 });
 
-test("its real state decides: dormant for the season, only rest, sleep or hide; the water is never offered to a body that lives in it", () => {
+test("its real state decides: dormant for the season, only rest, sleep or hide; the water is never offered to a body that lives in it, nor where none is near enough", () => {
     const dormant = offers("great-egret", {dormant: true}).list.map((o) => o.act);
     assert.ok(dormant.every((act) => ["rest", "sleep", "hide"].includes(act)), dormant.join(","));
     assert.equal(offers("goldfish").list.map((o) => o.act).includes("go_to:water"), false);
-    assert.ok(offers("red-fox").list.map((o) => o.act).includes("go_to:water"));
+    const fox = (zone: AnimalState["zone"]) => offers("red-fox", {zone}).list.map((o) => o.act).includes("go_to:water");
+    assert.ok(fox("seashore") && fox("wetland") && !fox("woodland"));
 });
 
 test("where it is kept: what makes no sense there is not offered, living free all of it is", () => {

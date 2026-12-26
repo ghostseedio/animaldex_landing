@@ -7,8 +7,11 @@
  *
  * - **The script** (`orderScript`): the plan (lane will's `Plan`: goto | routine | stay | alarm | turn_back | own_way |
  *   display | none) turned into a short list of steps, each a stick the planner holds:
- *   - `walk` to a goal (the intents' goals: water, den, cover, high ground, open ground, its group; `me` and the town's
- *     edge have no goal the room knows: none);
+ *   - `walk` to a goal (the intents' goals: water, den, cover, high ground, open ground, its group), only where its kind gets
+ *     there in time at its own pace; `me` has no goal the room knows (its owner's view is never sent to it): it comes a few
+ *     steps and looks at whoever watches (`comeSteps`); the town's edge: none;
+ *   - `fly` takes off, flies round once and lands again (`flySteps`), or over to a place too far for its feet (`flyTo`);
+ *     `swim` goes in from the shore, out and back (`swimSteps`); `climb` up a trunk, a look, and down again (`climbSteps`);
  *   - `spin` turns on the spot no quicker than its legs step it round (`SPIN_STEP_RATE`: a dog a turn in ~1.8 s, a zebra
  *     in ~2.7 s; without legs its kind's full turn rate), counted from the server's accepted poses;
  *   - `jump` its kind's standing jump (`jump.ts`), counted by its landings;
@@ -34,12 +37,16 @@
  * tick count. No clock, no Math.random. Pure.
  */
 
-import {AUTO_DT, autoInput, newPlan, ringSearch, standable, autopilotGoal, nestTarget, type AutoPlan, type GoalContext} from "@/ark-control/autopilot";
+import {AUTO_DT, ringSearch, standable, autopilotGoal, nestTarget, type AutoPlan, type GoalContext} from "@/ark-control/autopilot";
 import {behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
 import {jumpOf} from "@/ark-control/jump";
-import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
+import {NO_INPUT, startMover, stepMover, type ControlInput} from "@/ark-control/movement";
 import type {IslandId} from "@/ark-control/islands";
+import {canSwitch, cellAllows, fishWater, flightFloorY, restingY, waterModeFor} from "@/ark-control/rules";
+import {clearLine, footing, look, looked, remembered, swimY, walkInput, wayTo, type Spot, type Way} from "@/ark-control/order-way";
+import {solidDistance, type Solid} from "@/ark-control/solids";
 import {CELL, type TerrainCell} from "@/ark-control/terrain";
+import {newMotion, validatePose} from "@/ark-control/validate";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 
 // MARK: The will's plan (lane will, `_shared/ark-will/types.ts` Plan), as the claim hands it over
@@ -163,6 +170,9 @@ const BUILTIN_CLIPS: Readonly<Record<string, ReadonlyArray<{clips: readonly stri
     hunt: [{clips: ["crouch", "scan"], seconds: 2.5}]
 };
 
+/** The gait a builtin act goes at (absent: a walk). */
+export const BUILTIN_GAITS: Readonly<Record<string, "walk" | "run" | "stalk" | undefined>> = Object.fromEntries(Object.entries(BUILTIN).map(([act, b]) => [act, b.gait]));
+
 /** The builtin acts' ids (`scripts/ark-order-seen.mts`). */
 export const BUILTIN_ACTS: readonly string[] = Object.keys(BUILTIN_CLIPS);
 
@@ -196,7 +206,28 @@ export function threatSteps(slug: string): {steps: ReadonlyArray<{clips: readonl
 // MARK: The steps
 
 export type OrderStep =
-    | {do: "walk"; to: {x: number; z: number; r: number}; gait: "walk" | "run" | "stalk"; most: number; beat: OrderStepBeat}
+    | {
+          do: "walk";
+          to: {x: number; z: number; r: number};
+          gait: "walk" | "run" | "stalk";
+          most: number;
+          beat: OrderStepBeat;
+          /** Sent to a place: not getting there ends the order, never told as done. */
+          must?: true;
+          /** Its kind's pace on it (m/s): how its progress is measured (`autopilot.ts` AutoPlan.pace). */
+          pace?: number;
+          /** The spots it goes by, round what stands between (`order-way.ts`); absent: straight there. */
+          via?: readonly Spot[];
+      }
+    /**
+     * Up, round once and down again at `to` (`up` m over where it took off; `pace` its cruise, m/s; `dir` which way round).
+     * `over`: straight there instead of round. `stays`: nowhere to land (over the water): it ends in the air, back where it was.
+     */
+    | {do: "fly"; to: {x: number; z: number; r: number}; up: number; pace: number; dir: 1 | -1; most: number; beat: OrderStepBeat; over?: true; stays?: true}
+    /** Into the water from the shore at `by`, out to `off` and back (`under`: below the surface on its way out; `afloat`: it lives in it, `by` is in the water). */
+    | {do: "swim"; by: {x: number; z: number}; off: {x: number; z: number}; under: boolean; most: number; beat: OrderStepBeat; afloat?: true}
+    /** Up what it holds on to beside it (a trunk, its middle at `at`), `up` m high, a look from there, and down again. */
+    | {do: "climb"; at: {x: number; z: number}; up: number; most: number; beat: OrderStepBeat}
     | {do: "spin"; turns: number; dir: 1 | -1; rate: number; amount: number; beat: "spin"; /** On the spot (a circle is not). */ pivot?: true}
     | {do: "jump"; reps: number; beat: "jump"}
     | {do: "hold"; s: number; reps: number; beat: OrderStepBeat; act?: string}
@@ -278,6 +309,41 @@ export const SETTLE_S = 1;
 /** How far a wander goes (m), and a lost nerve's walk out at most. */
 const WANDER_M = [12, 22] as const;
 const NERVE_M = 10;
+/** A walk's share of its kind's own pace (the stick `autopilot.ts` holds), and what its start, its turns and a way round things add to its time. */
+const WALK_SHARE = 0.8;
+const WALK_SLACK = 1.25;
+/** The longest an order's walk may take (s). A walk to a place is only set out on when its kind gets there in `PLACE_MOST_S`. */
+export const WALK_MOST_S = 120;
+export const PLACE_MOST_S = 95;
+/** A wander never takes a slow kind longer than this (s: it goes less far); a fast one's run is this long at least (s), up to `RUN_MOST_M`. */
+const WANDER_S = 40;
+const RUN_SEEN_S = [2.5, 4] as const;
+const RUN_MOST_M = [40, 60] as const;
+/** "Come": about four body lengths, within these metres and ten seconds of its pace, then it looks at you this long (s). */
+const COME_M = [2, 7] as const;
+const COME_S = 10;
+export const COME_LOOK_S = 3;
+/** A swim: this far off the shore at most (m), or this long out (s). */
+const SWIM_OUT_M = 12;
+const SWIM_OUT_S = 7;
+/** A flight: once round takes this long (s); so far off at most it lands again (m); how high it goes (m). */
+export const FLY_ROUND_S = 9;
+const FLY_LAND_M = [6, 14] as const;
+const FLY_UP_M = [2.5, 11] as const;
+/** A flight over to a place: this long (s) and this far (m) at most; the open ground it comes down on is this near it (m). */
+const FLY_OVER_S = 30;
+const FLY_OVER_M = 250;
+const FLY_BY_M = 12;
+/** ... and a clearing to come down in after a round flight this far off at most (m). */
+const FLY_CLEARING_M = 45;
+/** A kind that walks slower than this (m/s) and flies goes everywhere by its wings: a butterfly's walk is nothing to see. */
+const WINGS_BELOW = 0.15;
+/** A climb: this high at least and at most (m), this long up (s), and a look from up there (s); as far as this to a trunk (m), or this long (s). */
+const CLIMB_M = [0.4, 4] as const;
+const CLIMB_UP_S = 9;
+const CLIMB_LOOK_S = 3;
+const CLIMB_FAR_M = 25;
+const CLIMB_FAR_S = 50;
 
 /** A unit in [0, 1) from text (FNV-1a): the order's seeded choices, the same on every server and every page. */
 export function orderUnit(text: string): number {
@@ -299,6 +365,10 @@ export type ScriptContext = GoalContext & {
      * Absent: the plan is acted exactly as before.
      */
     toward?: {x: number; z: number} | null;
+    /** Whether an act done where it stands can be seen on its rig (`order-seen.ts` showsAct). Absent: taken as yes. */
+    shows?: (act: string) => boolean;
+    /** False: it is kept where it can't use its wings (a room, a pen). */
+    wings?: false;
 };
 
 /** (lane SERVER-MENTIONS) How close an aimed walk stops short of the animal it goes to (body lengths, at least `TOWARD_MIN_M`). */
@@ -354,10 +424,33 @@ export function aimedWalk(plan: OrderPlan, g: ScriptContext, to: {x: number; z: 
     return {most: AIMED_MOST_S, gait: g.a.run > g.a.walk ? "run" : gait};
 }
 
+/** Its kind's pace on an order's walk (m/s). */
+export function orderPace(a: Abilities, gait: "walk" | "run" | "stalk" = "walk"): number {
+    if (gait === "run" && a.run > 0) return a.run;
+    return Math.max(a.walk * (gait === "stalk" ? 0.4 : gait === "run" ? 1 : WALK_SHARE), 1e-4);
+}
+
+/** How long an order's walk of this length takes its kind (s). */
+export function walkSeconds(a: Abilities, metres: number, gait: "walk" | "run" | "stalk" = "walk"): number {
+    return (Math.max(metres, 0) / orderPace(a, gait)) * WALK_SLACK + 1;
+}
+
+/** Its pace from where it is (m/s): its own swimming when that is in the water. */
+function paceFrom(g: GoalContext, gait: "walk" | "run" | "stalk" = "walk"): number {
+    return g.wet ? Math.max((g.a.gills ? g.a.swimCruise : g.a.paddle || g.a.swimCruise) * WALK_SHARE, 1e-4) : orderPace(g.a, gait);
+}
+const secondsFrom = (g: GoalContext, metres: number, gait: "walk" | "run" | "stalk" = "walk"): number => (Math.max(metres, 0) / paceFrom(g, gait)) * WALK_SLACK + 1;
+
+/** Whether it starts in the water, swimming (a duck on its pond, a fish): not on its feet, not wading. */
+function inWater(g: GoalContext): boolean {
+    const mode = footing(g, g.terrain.cell(g.from.x, g.from.z));
+    return mode === "paddle" || mode === "swim";
+}
+
 const uncovered = (cell: TerrainCell) => !(cell.canopy !== undefined && Number.isFinite(cell.canopy) && cell.canopy > cell.height + 1) && (cell.flags & CELL.CLIMB) === 0;
 
 /** The highest ground it can stand on within reach of where it is (a look-out), sampled in a fixed order. */
-function highGround(g: GoalContext, reach = 40): {x: number; z: number} | null {
+function highGround(g: GoalContext, reach = Math.min(40, Math.max(4, paceFrom(g) * 60))): {x: number; z: number} | null {
     let best: {x: number; z: number; h: number} | null = null;
     for (let r = 4; r <= reach; r += 3) {
         const n = Math.max(8, Math.ceil((2 * Math.PI * r) / 3));
@@ -400,7 +493,7 @@ export function placeGoal(place: OrderPlace, g: GoalContext): {x: number; z: num
         }
         case "open_ground": {
             // (Clear of crowns and trees, a few metres off: where it can see round.)
-            const at = ringSearch(g.from, 40, (x, z) => {
+            const at = ringSearch(g.from, Math.min(40, g.far ?? 40), (x, z) => {
                 const cell = g.terrain.cell(x, z);
                 return Math.hypot(x - g.from.x, z - g.from.z) >= 6 && stand(x, z) && uncovered(cell!);
             });
@@ -413,25 +506,384 @@ export function placeGoal(place: OrderPlace, g: GoalContext): {x: number; z: num
     }
 }
 
-/** A seeded wander from where it is: a bearing and a distance from the order id, onto ground it can stand on. */
-function wanderGoal(g: ScriptContext, most = WANDER_M[1], least = WANDER_M[0]): {x: number; z: number; r: number} | null {
-    const u = orderUnit(`wander|${g.orderId}`);
+/** The nearest of these places its kind gets to in time, and its way there; null: none. */
+export function placeWay(place: OrderPlace, g: GoalContext, gait: "walk" | "run" | "stalk"): {to: {x: number; z: number; r: number}; way: Way} | null {
+    const seen: Spot[] = [];
+    // (Past here, its goal's own reach included, it is not there in time: no need to look.)
+    const far = ((PLACE_MOST_S - 1) / WALK_SLACK) * paceFrom(g, gait) + 1.5;
+    // (One at a time, each past the ones no way was found to: a shore behind a fence, then the next bit of shore.)
+    for (let tries = 0; tries < PLACE_TRIES; tries++) {
+        const to = placeGoal(place, {...g, far, ...(seen.length ? {terrain: without(g.terrain, seen)} : {})});
+        if (!to) return null;
+        const d = Math.hypot(to.x - g.from.x, to.z - g.from.z);
+        if (d <= to.r) return {to, way: {via: [], m: 0}};
+        if (secondsFrom(g, d - to.r, gait) > PLACE_MOST_S) return null;
+        const way = wayTo(g, g.from, to);
+        if (way && secondsFrom(g, way.m - to.r, gait) <= PLACE_MOST_S) return {to, way};
+        seen.push(to);
+    }
+    return null;
+}
+const PLACE_TRIES = 4;
+/** The terrain with nothing to stand on near these spots (goal picking only). */
+function without(t: GoalContext["terrain"], spots: readonly Spot[], apart = 4): GoalContext["terrain"] {
+    const rest = Object.create(t) as GoalContext["terrain"];
+    Object.defineProperties(rest, {cell: {value: (x: number, z: number) => (spots.some((s) => Math.hypot(s.x - x, s.z - z) < apart) ? null : t.cell(x, z))}, depthAt: {value: undefined}});
+    return rest;
+}
+
+/** How far a wander goes for its kind (m): `WANDER_M`, less for one too slow to walk that in `WANDER_S`, more for a fast one's run. */
+export function wanderSpan(a: Abilities, gait: "walk" | "run" | "stalk" = "walk", pace = orderPace(a, gait)): [number, number] {
+    let [least, most]: readonly [number, number] = WANDER_M;
+    if (gait === "run") [least, most] = [Math.min(Math.max(least, pace * RUN_SEEN_S[0]), RUN_MOST_M[0]), Math.min(Math.max(most, pace * RUN_SEEN_S[1]), RUN_MOST_M[1])];
+    const far = pace * WANDER_S;
+    return most <= far ? [least, most] : [(far * least) / most, far];
+}
+
+/** The bearings a wander tries from its seeded one, nearest first (a share of a half turn), and how much of its length it settles for. */
+const WANDER_TURNS = [0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4, 0.55, -0.55, 0.7, -0.7, 0.85, -0.85, 1];
+const WANDER_SHARES = [1, 0.7, 0.45, 0.2];
+
+/**
+ * A seeded wander from where it is: a bearing and a distance from the order id, onto ground it can stand on (water it swims in,
+ * for one that is in it) with nothing between; none all round: as near that as it gets, round what stands there.
+ */
+function wanderGoal(g: ScriptContext, [least, most]: readonly [number, number] = wanderSpan(g.a, "walk", paceFrom(g)), key = "wander"): {x: number; z: number; r: number} | null {
+    const u = orderUnit(`${key}|${g.orderId}`);
     const v = orderUnit(`far|${g.orderId}`);
     const bearing = u * 2 * Math.PI;
     const d = least + (most - least) * v;
-    const at = {x: g.from.x + Math.sin(bearing) * d, z: g.from.z + Math.cos(bearing) * d};
-    const stand = (x: number, z: number) => standable(g.a, g.facts, g.terrain.cell(x, z));
-    const near = ringSearch(at, 8, stand);
-    return near ? {...near, r: 1.5} : null;
+    const wet = !standable(g.a, g.facts, g.terrain.cell(g.from.x, g.from.z));
+    const stand = (x: number, z: number) => (wet ? footing(g, g.terrain.cell(x, z)) !== null : standable(g.a, g.facts, g.terrain.cell(x, z)));
+    const round: Array<{x: number; z: number; r: number}> = [];
+    let tries = 0;
+    for (const share of WANDER_SHARES) {
+        for (const turn of WANDER_TURNS) {
+            const b = bearing + turn * Math.PI;
+            const to = {x: g.from.x + Math.sin(b) * d * share, z: g.from.z + Math.cos(b) * d * share, r: Math.min(1.5, d * share * 0.25)};
+            if (!stand(to.x, to.z)) continue;
+            if (!clearLine(g, g.from, to)) round.push(to);
+            else if (tries++ < WANDER_TRIES && wayTo(g, g.from, to)) return to;
+        }
+    }
+    return round.slice(0, WANDER_TRIES).find((to) => wayTo(g, g.from, to)) ?? null;
 }
+const WANDER_TRIES = 4;
 
 /** Its hold of an act where it stands, `reps` times, capped so the whole stays in `ORDER_ROUTINE_MOST_S`. */
-function holdAct(slug: string, act: string, reps: number): OrderStep | null {
+export function holdAct(slug: string, act: string, reps: number): OrderStep | null {
     const steps = actSteps(slug, act);
     if (!steps || !(steps.seconds > 0)) return null;
     const most = Math.max(1, Math.floor(ORDER_ROUTINE_MOST_S / steps.seconds));
     const n = Math.max(1, Math.min(reps, most));
     return {do: "hold", s: steps.seconds, reps: n, beat: "acts", act};
+}
+
+/** An act where it stands that its rig can show, or null. */
+function shownAct(g: ScriptContext, act: string): OrderStep | null {
+    return g.shows && !g.shows(act) ? null : holdAct(g.slug, act, 1);
+}
+
+/** It looks round with its whole body, one way and back: seen on every body, whatever clips its rig has (a snail's has none). */
+export function lookRound(g: ScriptContext): OrderStep[] {
+    const side = orderSide(g.orderId);
+    return [{do: "turn", by: side * 0.8, s: 1.1, beat: "look"}, {do: "hold", s: 1.5, reps: 1, beat: "look"}, {do: "turn", by: -side * 0.8, s: 1.2, beat: "look"}];
+}
+
+/**
+ * A look out: its head sweeps (`orderLeanAt`), and it turns to look the other way half through, so it is seen on a body whose
+ * head hardly turns too (an insect's, a snail's).
+ */
+export function watchSteps(g: ScriptContext): OrderStep[] {
+    const side = orderSide(g.orderId);
+    const hold = holdAct(g.slug, "look_out", 1);
+    if (!hold || (g.shows && !g.shows("look_out"))) return lookRound(g);
+    return [{do: "turn", by: side * 0.6, s: 0.9, beat: "look"}, hold, {do: "turn", by: -side * 1.2, s: 1.4, beat: "look"}, hold];
+}
+
+/** What it does in the place it was sent to: the first of these its rig can show; in cover it freezes, anywhere else it looks round. */
+const THERE: Readonly<Partial<Record<OrderPlace, readonly string[]>>> = {den: ["rest", "sleep"], home: ["rest", "sleep"], shade: ["rest", "sleep"], cover: ["hide"], water: ["drink"]};
+export function thereSteps(place: OrderPlace, g: ScriptContext): OrderStep[] {
+    if (place === "high_ground" || place === "open_ground") return watchSteps(g);
+    for (const act of THERE[place] ?? []) {
+        const hold = shownAct(g, act);
+        if (hold) return [hold];
+    }
+    return place === "cover" ? [{do: "hold", s: 2.5, reps: 1, beat: "alert"}] : lookRound(g);
+}
+
+/** Acts that are something to be seen doing, not only somewhere to be: being there already is not doing them. */
+const DONE_THERE: ReadonlySet<string> = new Set(["drink", "hide", "swim", "dive"]);
+
+/** Its look at whoever watches (every viewer's page turns its head to its own camera). */
+const LOOK_AT_YOU: OrderStep = {do: "hold", s: COME_LOOK_S, reps: 1, beat: "face"};
+
+/**
+ * "Come": the room never knows where its owner looks from. It comes a few steps, stops and looks at you. Nowhere to step to
+ * (`to` null): it turns on the spot instead.
+ */
+export function comeSteps(g: ScriptContext, to: {x: number; z: number; r: number} | null = comeGoal(g)): OrderStep[] {
+    if (!to) return [{do: "turn", by: orderSide(g.orderId) * 1.2, s: 1.3, beat: "look"}, LOOK_AT_YOU];
+    return [{do: "walk", to, gait: "walk", most: 30, beat: "walk", pace: paceFrom(g)}, LOOK_AT_YOU];
+}
+function comeGoal(g: ScriptContext): {x: number; z: number; r: number} | null {
+    const d = Math.min(Math.max(COME_M[0], Math.min(COME_M[1], 4 * g.a.D)), paceFrom(g) * COME_S);
+    return wanderGoal(g, [d, d], "come");
+}
+
+/** Away from here at a run, wherever that is, then alert: a flight with no cover in reach. */
+function fleeSteps(g: ScriptContext): OrderStep[] {
+    const to = wanderGoal(g, wanderSpan(g.a, "run", paceFrom(g, "run")), "flee");
+    const alert: OrderStep = {do: "hold", s: 2, reps: 1, beat: "alert"};
+    return to ? [{do: "walk", to, gait: "run", most: 60, beat: "run", pace: paceFrom(g, "run")}, alert] : [alert];
+}
+
+/** Whether it can use its wings here. */
+const flies = (g: ScriptContext): boolean => g.a.canFly && g.a.flyCruise > 0 && g.wings !== false;
+
+/** Nothing over it there that a wing would touch, up from its feet or from the water it floats on (`flightFloorY`). */
+function lifts(g: ScriptContext, x: number, z: number): boolean {
+    const cell = g.terrain.cell(x, z);
+    const mode = footing(g, cell);
+    if (!cell || !mode) return false;
+    // (From the ground as it is walked on, on a slope lower or higher than the middle of its cell.)
+    const ground = mode === "ground" ? g.terrain.height(x, z) : cell.height;
+    const y = ground + (mode === "ground" ? 0 : cell.depth);
+    return canSwitch(g.a, mode, "air", cell, y, ground) && flightFloorY(cell, ground) <= y + 0.25;
+}
+/** Ground under open sky it can stand on, take off from and come down on. */
+function openSky(g: ScriptContext, x: number, z: number): boolean {
+    const cell = g.terrain.cell(x, z);
+    return standable(g.a, g.facts, cell) && uncovered(cell) && lifts(g, x, z);
+}
+/** The same with room all round it: a bird comes down in a glide, not straight down. */
+function roomy(g: ScriptContext, x: number, z: number): boolean {
+    if (!openSky(g, x, z)) return false;
+    const h = g.terrain.cell(x, z)!.height;
+    for (let k = 0; k < 6; k++) {
+        const c = g.terrain.cell(x + Math.sin((k * Math.PI) / 3) * 1.6, z + Math.cos((k * Math.PI) / 3) * 1.6);
+        if (!c || flightFloorY(c, c.height) > h + 0.4) return false;
+    }
+    return true;
+}
+/** Where it comes down near a spot: with room round it, else any open ground; null: none that near. */
+const landing = (g: ScriptContext, by: Spot, near: number): Spot | null => ringSearch(by, near, (x, z) => roomy(g, x, z)) ?? ringSearch(by, near, (x, z) => openSky(g, x, z));
+
+/**
+ * These steps gone through once beforehand, unseen, by its own mover, as `wayTo` does for a walk: whether it gets to the end of
+ * them. (A crown it can't come down through, a bank it can't get out of the water by: found out here, not in front of everybody.)
+ * `under`: and was a while under water on the way, a dive that anybody could see.
+ */
+function goesThrough(steps: readonly OrderStep[], g: ScriptContext, under = false): boolean {
+    const cell = g.terrain.cell(g.from.x, g.from.z);
+    if (!cell) return false;
+    const mode = g.from.mode ?? footing(g, cell) ?? "ground";
+    const y = g.from.y ?? (mode === "swim" ? swimY(g.a, cell) : mode === "air" ? flightFloorY(cell, cell.height) + 1 : restingY(g.a, mode, cell, cell.height, cell.height));
+    const first = steps[0];
+    const to = first.do === "walk" ? first.via?.[0] ?? first.to : first.do === "fly" ? first.to : null;
+    const start = {x: g.from.x, y, z: g.from.z, yaw: to ? Math.atan2(to.x - g.from.x, to.z - g.from.z) : g.yaw, mode};
+    const ctx = {a: g.a, facts: g.facts, terrain: looked(g.terrain), sig: null};
+    let mover = startMover(start, ctx);
+    let run = newOrderRun(g.orderId, REHEARSAL, steps, start);
+    // (As the room's own tick, `stepAuto`: its poses are checked, one refused starts again from the last one kept. A way up through
+    // twigs the room takes back again and again is none.)
+    const motion = newMotion({...start, pitch: 0, roll: 0, clip: "idle", speed: 0}, 0);
+    let refused = false, times = 0, dived = 0;
+    for (let i = 1; i <= REHEARSAL_S / AUTO_DT && run.phase === "run"; i++) {
+        if (!look(g.terrain)) return false;
+        const r = orderInput(run, motion.last, refused);
+        run = r.run;
+        const next = stepMover(mover, r.input, AUTO_DT, stepOf(run)?.do === "fly" ? {...ctx, smooth: true} : ctx);
+        const at = i * AUTO_DT * 1000;
+        const ok = validatePose(motion, {...next, seq: i & 0xffff, t: at, flags: 0}, at, ctx).kind === "accept";
+        refused = !ok || next.blocked !== null;
+        if (!ok && ++times > REFUSED_MOST) return false;
+        const {x, y, z, yaw, mode} = motion.last;
+        if (mode === "swim") dived += AUTO_DT;
+        mover = ok ? next : {...startMover({x, y, z, yaw, mode}, ctx), t: next.t, sprintTokens: next.sprintTokens};
+    }
+    return run.outcome === "done" && (!under || dived >= DIVED_S);
+}
+
+/** What is seen of an animal nothing of the order can be seen of (no way there, no movement for it): its being at a loss; null where even that is not, as of a fish in its tank. */
+export function atALoss(asked: OrderPlan, from: ScriptContext): {plan: OrderPlan; steps: readonly OrderStep[]} | null {
+    const plan: OrderPlan = {...asked, kind: "none"};
+    const g: ScriptContext = {...from, terrain: remembered(from.terrain), decision: "cannot"};
+    const steps = orderScript(plan, g);
+    return steps && goesThrough(steps, g) ? {plan, steps} : null;
+}
+
+const DIVED_S = 1;
+/** How many of its steps may be taken back before it counts as stuck. */
+const REFUSED_MOST = 20;
+const REHEARSAL: OrderPlan = {kind: "goto", act: "explore", count: 1, asked: 1, give_up_at: null, place: null} as unknown as OrderPlan;
+const REHEARSAL_S = 170;
+
+/** How high it flies for an order (m over where it takes off). */
+const flightUp = (a: Abilities): number => Math.min(Math.max(a.fly * 0.9, FLY_UP_M[0]), FLY_UP_M[1], Math.max(a.flightCeiling * 0.6, 1));
+
+/**
+ * Where it takes off, and its few steps there: under open sky where it can be seen (from under a crown it walks out first, where
+ * that isn't far for it), else where it is; a flyer over the water is on the wing already. Null: it doesn't fly, or can't here.
+ */
+function takeOff(g: ScriptContext): {at: Spot; walk: OrderStep[]} | null {
+    if (!flies(g)) return null;
+    const here = {x: g.from.x, z: g.from.z};
+    if (openSky(g, here.x, here.z)) return {at: here, walk: []};
+    const reach = Math.min(14, (paceFrom(g) * PLACE_MOST_S) / 2 / WALK_SLACK);
+    const sky = ringSearch(g.from, reach, (x, z) => roomy(g, x, z)) ?? ringSearch(g.from, reach, (x, z) => openSky(g, x, z));
+    const way = sky && wayTo(g, g.from, {...sky, r: 0.5});
+    if (sky && way && secondsFrom(g, way.m) <= PLACE_MOST_S / 2) {
+        const out = Math.hypot(sky.x - here.x, sky.z - here.z);
+        return {at: sky, walk: [{do: "walk", to: {...sky, r: Math.min(0.5, out * 0.3)}, gait: "walk", most: PLACE_MOST_S / 2, beat: "walk", pace: paceFrom(g), ...(way.via.length ? {via: way.via} : {})}]};
+    }
+    if (lifts(g, here.x, here.z)) return {at: here, walk: []};
+    const cell = g.terrain.cell(here.x, here.z);
+    return cell && !footing(g, cell) && cellAllows(g.a, g.facts, "air", cell, flightFloorY(cell, cell.height) + 1, cell.height).ok ? {at: here, walk: []} : null;
+}
+
+/**
+ * "Fly": it takes off, flies round once and comes down on open ground near where it began (its own wings, the mover a steered
+ * bird flies by). Null: it doesn't fly, or not from here.
+ */
+export function flySteps(g: ScriptContext): OrderStep[] | null {
+    const off = takeOff(g);
+    if (!off) return null;
+    const bearing = orderUnit(`fly|${g.orderId}`) * 2 * Math.PI;
+    const d = Math.min(Math.max(g.a.flyCruise * 1.2, FLY_LAND_M[0]), FLY_LAND_M[1]);
+    // (Under a wood's crowns the nearest clearing: it comes down through none of them.)
+    const down = landing(g, {x: off.at.x + Math.sin(bearing) * d, z: off.at.z + Math.cos(bearing) * d}, 10) ?? landing(g, off.at, FLY_CLEARING_M);
+    const dir = spinDir(g.orderId);
+    const round = (way: 1 | -1, to: Spot | null): OrderStep[] => [...off.walk, {do: "fly", to: {...(to ?? off.at), r: 1.5}, up: flightUp(g.a), pace: g.a.flyCruise, dir: way, most: 45, beat: "walk", ...(to ? {} : {stays: true as const})}];
+    // (One way round, the other, another clearing; over the water, or none it gets down in: it ends on the wing.)
+    const other = down && ringSearch(down, 20, (x, z) => Math.hypot(x - down.x, z - down.z) > 5 && roomy(g, x, z));
+    return [...(down ? [round(dir, down), round(dir === 1 ? -1 : 1, down)] : []), ...(other ? [round(dir, other)] : []), round(dir, null)].find((steps) => goesThrough(steps, g)) ?? null;
+}
+
+/** Over to a place too far for its feet: up, across and down on open ground by it, and the last steps on foot. Null: not by its wings either. */
+function flyTo(g: ScriptContext, to: {x: number; z: number; r: number}): OrderStep[] | null {
+    const off = takeOff(g);
+    if (!off) return null;
+    const far = Math.hypot(to.x - off.at.x, to.z - off.at.z);
+    const seconds = far / g.a.flyCruise;
+    if (far > FLY_OVER_M || seconds > Math.min(FLY_OVER_S, (g.a.airMost ?? Infinity) * 0.6)) return null;
+    const down = landing(g, to, FLY_BY_M);
+    if (!down) return null;
+    const fly: OrderStep = {do: "fly", to: {...down, r: 1.5}, up: flightUp(g.a), pace: g.a.flyCruise, dir: spinDir(g.orderId), most: Math.ceil(seconds * 1.5 + 15), beat: "walk", over: true};
+    const rest = Math.hypot(down.x - to.x, down.z - to.z);
+    if (rest <= to.r) return goesThrough([...off.walk, fly], g) ? [...off.walk, fly] : null;
+    const dry = {...g, from: down, wet: false};
+    const way = wayTo(dry, down, to);
+    if (!way || secondsFrom(dry, way.m) > PLACE_MOST_S / 2) return null;
+    const steps: OrderStep[] = [...off.walk, fly, {do: "walk", to, gait: "walk", most: PLACE_MOST_S, beat: "walk", must: true, pace: orderPace(g.a), ...(way.via.length ? {via: way.via} : {})}];
+    return goesThrough(steps, g) ? steps : null;
+}
+
+/**
+ * "Swim" and "dive": from the shore into the water, out to where it swims, and back onto the shore (its own swimming, the
+ * mover a steered swimmer paddles by); one that lives in the water: out from where it is and back. Null: it doesn't swim, or
+ * no water it could swim in is near enough.
+ */
+export function swimSteps(g: ScriptContext, under: boolean): OrderStep[] | null {
+    const {a, terrain} = g;
+    // (A dog, a fox: they paddle, near the shore, and never under.)
+    const dog = !a.canSwim && a.paddles && a.paddle > 0 && !under;
+    if (!a.canSwim && !dog) return null;
+    const at = g.wet ? {to: {x: g.from.x, z: g.from.z, r: 1}, way: {via: [], m: 0} as Way} : a.gills ? null : placeWay("water", g, "walk");
+    if (!at) return null;
+    const by = at.to;
+    const out = Math.hypot(by.x - g.from.x, by.z - g.from.z);
+    const pace = Math.max(a.gills ? a.swimCruise : a.paddle || a.swimCruise, 0.05);
+    // (Under it goes where its body has room: `movement.ts`, a paddler's dive.)
+    const least = under ? Math.max(Math.min(a.D, fishWater(a)), 0.6) + 0.1 : 0;
+    const mode = a.gills ? "swim" : "paddle";
+    const deep = (x: number, z: number) => {
+        const c = terrain.cell(x, z);
+        return c !== null && c.depth > least && (dog ? waterModeFor(a, c) === mode && cellAllows(a, g.facts, mode, c, restingY(a, mode, c, c.height, c.height), c.height).ok : footing(g, c) === mode);
+    };
+    // (Straight on out while the water stays deep enough, as far as it swims in a few seconds: toward the nearest deep water
+    // from a shore, the way that goes farthest from its seeded bearing where it is in it already.)
+    const far = Math.min(SWIM_OUT_M, Math.max(pace * SWIM_OUT_S, 1), dog ? a.paddleReach * 0.5 : Infinity);
+    // (To dive: deeper still, where that is near enough; the first deep spot off a bank is only its edge.)
+    const first = (under && ringSearch(by, SWIM_OUT_M, (x, z) => deep(x, z) && terrain.cell(x, z)!.depth > least + DIVE_MORE_M)) || ringSearch(by, SWIM_OUT_M, deep);
+    if (!first) return null;
+    const d = Math.hypot(first.x - by.x, first.z - by.z);
+    const bearing = d > 0.5 ? Math.atan2(first.x - by.x, first.z - by.z) : orderUnit(`swim|${g.orderId}`) * 2 * Math.PI;
+    let best = {x: first.x, z: first.z, m: d};
+    for (const turn of d > 0.5 ? [0] : WANDER_TURNS) {
+        const dir = {x: Math.sin(bearing + turn * Math.PI), z: Math.cos(bearing + turn * Math.PI)};
+        let m = d;
+        while (m + 0.25 <= Math.max(d, far) && deep(by.x + dir.x * (m + 0.25), by.z + dir.z * (m + 0.25))) m += 0.25;
+        if (m > best.m + 0.5) best = {x: by.x + dir.x * m, z: by.z + dir.z * m, m};
+        if (best.m >= far * 0.8) break;
+    }
+    if (best.m < Math.min(1, a.D * 2)) return null;
+    // (Its slow start, the wade in and out, and the way back.)
+    const most = Math.min(80, (2 * best.m * 1.6) / (g.wet ? pace : Math.min(pace, orderPace(a))) + 8);
+    const steps: OrderStep[] = [
+        ...(out > by.r ? [{do: "walk" as const, to: by, gait: "walk" as const, most: WALK_MOST_S, beat: "walk" as const, must: true as const, pace: orderPace(a), ...(at.way.via.length ? {via: at.way.via} : {})}] : []),
+        {do: "swim", by: {x: by.x, z: by.z}, off: {x: best.x, z: best.z}, under, most, beat: "walk", ...(g.wet ? {afloat: true as const} : {})}
+    ];
+    return goesThrough(steps, g, under) ? steps : null;
+}
+const DIVE_MORE_M = 0.6;
+
+/** "Dive", so many times (a few at most: each is out, under and back again). */
+function diveSteps(g: ScriptContext, reps: number): OrderStep[] | null {
+    const once = swimSteps(g, true);
+    const dive = once?.at(-1);
+    return once && dive ? [...once, ...Array<OrderStep>(Math.min(reps, DIVES_MOST) - 1).fill(dive)] : null;
+}
+const DIVES_MOST = 3;
+
+/** What a climber climbs for an order. */
+type Trunk = Extract<Solid, {shape: "circle"}>;
+const CLIMBS_UP: ReadonlySet<string> = new Set(["trunk", "post"]);
+
+/** Up a trunk near it and down again: a climber told to climb, or up high where no ground is higher. Null: it doesn't climb, or nothing near it to climb. */
+export function climbSteps(g: ScriptContext): OrderStep[] | null {
+    const {a, terrain} = g;
+    if (!a.canClimb || !(a.climb > 0) || !(a.walk > 0) || g.wet || !terrain.solids) return null;
+    const reach = Math.min(CLIMB_FAR_M, orderPace(a) * CLIMB_FAR_S);
+    const trunks: Array<{s: Trunk; d: number}> = [];
+    for (const s of terrain.solids.near(g.from.x, g.from.z, reach)) {
+        if (s.shape !== "circle" || !CLIMBS_UP.has(s.kind)) continue;
+        const d = Math.hypot(s.x - g.from.x, s.z - g.from.z) - s.r;
+        if (d <= reach) trunks.push({s, d});
+    }
+    trunks.sort((p, q) => p.d - q.d || p.s.x - q.s.x || p.s.z - q.s.z);
+    for (const {s} of trunks.slice(0, 10)) {
+        const foot = footOf(g, s);
+        if (!foot) continue;
+        const up = Math.min(foot.top * 0.9, CLIMB_M[1], Math.max(a.climb * CLIMB_UP_S, CLIMB_M[0]), a.climbTopM ?? Infinity);
+        if (up < CLIMB_M[0]) continue;
+        const way = wayTo(g, g.from, {...foot.at, r: 0.3});
+        if (!way || walkSeconds(a, way.m) > PLACE_MOST_S) continue;
+        const climb: OrderStep = {do: "climb", at: {x: s.x, z: s.z}, up, most: Math.ceil((up / a.climb) * 2.5 + CLIMB_LOOK_S + 12), beat: "walk"};
+        const far = Math.hypot(foot.at.x - g.from.x, foot.at.z - g.from.z);
+        const steps: OrderStep[] = far <= 0.3 ? [climb] : [{do: "walk", to: {...foot.at, r: Math.min(0.3, far * 0.5)}, gait: "walk", most: WALK_MOST_S, beat: "walk", must: true, pace: orderPace(a), ...(way.via.length ? {via: way.via} : {})}, climb];
+        if (goesThrough(steps, g)) return steps;
+    }
+    return null;
+}
+
+/** Where it stands to take hold of a trunk (its side at the bark, `movement.ts` holdAt), nearest its own side, and how high it goes there; null: nowhere. */
+function footOf(g: ScriptContext, s: Trunk): {at: Spot; top: number} | null {
+    const {a, terrain} = g;
+    const toward = Math.atan2(g.from.x - s.x, g.from.z - s.z);
+    for (const turn of WANDER_TURNS) {
+        const b = toward + turn * Math.PI;
+        for (let d = Math.max(s.r + a.radius - 0.1, 0.05); d < s.r + a.radius + 0.7; d += 0.04) {
+            const at = {x: s.x + Math.sin(b) * d, z: s.z + Math.cos(b) * d};
+            const cell = terrain.cell(at.x, at.z);
+            if (!cell) break;
+            const gap = solidDistance(s, at.x, at.z, cell.height, Math.max(a.height, 0.02)) - a.radius;
+            if (gap < 0.07) continue;
+            if (gap > 0.13) break;
+            if (cell.flags & CELL.CLIMB && cell.climbTop >= CLIMB_M[0] && standable(a, g.facts, cell) && clearLine(g, at, at)) return {at, top: cell.climbTop};
+        }
+    }
+    return null;
 }
 
 /** Which way its spin goes (+1: its yaw rises, a turn to its left), seeded by the order id: the room's and every viewer's. */
@@ -489,9 +941,27 @@ function routineSteps(plan: OrderPlan, g: ScriptContext, act: string, n: number)
  * The plan as steps, or null: nothing this room can act for it (no goal it can reach, no clips its kind has). Pure:
  * the plan, the terrain, where it is and its home, and the order id's seeded choices.
  */
-export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | null {
-    if (g.a.canFly && !g.a.walk) return null;
-    if (!(g.a.walk > 0)) return null;
+export function orderScript(plan: OrderPlan, from: ScriptContext): OrderStep[] | null {
+    const terrain = remembered(from.terrain);
+    const g = inWater(from) ? {...from, terrain, wet: true} : {...from, terrain};
+    const steps = scriptOf(plan, g);
+    return steps && withWays(steps, g);
+}
+
+/** Each walk's way round what stands between (one that already has its way keeps it; none found: straight on, by its detours). */
+function withWays(steps: OrderStep[], g: ScriptContext): OrderStep[] {
+    let at: Spot = g.from;
+    return steps.map((step) => {
+        if (step.do !== "walk") return step;
+        const via = step.via ?? wayTo(g, at, step.to)?.via ?? [];
+        at = step.to;
+        return via.length && !step.via ? {...step, via} : step;
+    });
+}
+
+function scriptOf(plan: OrderPlan, g: ScriptContext): OrderStep[] | null {
+    // (By its feet, its wings or its fins; a kind with none of them is moved by nobody.)
+    if (!(g.a.walk > 0) && !flies(g) && !g.wet) return null;
     const side = orderSide(g.orderId);
     const reps = Math.max(1, plan.count || 1);
     switch (plan.kind) {
@@ -507,7 +977,7 @@ export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | nu
         }
         case "routine": {
             // (It does `count` reps (the will's: at most its give-up point), then its give-up beat when it stopped short.)
-            const steps = routineSteps(plan, g, plan.act, reps);
+            const steps = plan.act === "dive" ? diveSteps(g, reps) : routineSteps(plan, g, plan.act, reps);
             if (!steps) return null;
             const stopped = plan.give_up_at !== null && plan.give_up_at < plan.asked;
             return [...steps, ...(stopped ? giveUpBeat(plan, g) : [])];
@@ -519,6 +989,10 @@ export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | nu
                 const hold = holdAct(g.slug, "build_nest", 1);
                 return hold ? [...walk, hold] : null;
             }
+            // (Insects caught on the wing: it flies for them.)
+            if (plan.act === "hawk_insects" && g.shows && !g.shows("hawk_insects")) return flySteps(g);
+            // (Its rig has no clip for one: the head's turn alone is little to see, so the whole body looks. Tests and golden pictures give no `shows`.)
+            if (plan.act === "look_out" && g.shows) return watchSteps(g);
             const hold = holdAct(g.slug, plan.act, reps);
             // (lane SERVER-MENTIONS: play with a mentioned animal: it walks up to it first)
             const near = plan.act === "play" ? towardGoal(plan, g) : null;
@@ -559,34 +1033,70 @@ export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | nu
         }
         case "goto":
         case "own_way": {
-            const act = plan.act;
-            const known = BUILTIN[act];
             // (own_way: the act of its choice, as its own kind of plan.)
-            const kind: OrderPlanKind = plan.kind === "own_way" ? known?.kind ?? "stay" : "goto";
-            if (plan.kind === "own_way" && kind !== "goto") return orderScript({...plan, kind, count: 1, give_up_at: null}, g);
-            const place = plan.place ?? known?.place;
-            const gait = known?.gait ?? "walk";
-            // (lane SERVER-MENTIONS: aimed at a mentioned animal the room can find: up to it, or away from it for a flight; else as before)
-            const aimed = plan.kind === "goto" ? towardGoal(plan, g) : null;
-            const goal = aimed ?? (place ? placeGoal(place, g) : wanderGoal(g));
-            if (!goal || Math.hypot(goal.x - g.from.x, goal.z - g.from.z) <= goal.r) {
-                // (Nowhere to walk: an act it can do where it stands is still done; else nothing.)
-                const hold = holdAct(g.slug, act, 1);
-                return hold && place !== "me" && place !== "town_edge" ? [hold] : null;
-            }
-            const arrive = holdAct(g.slug, act, 1);
-            // (lane ORDER-DISTANCE: a measured walk to the animal it is aimed at gets the time to arrive, running if it must)
-            const w = aimed ? aimedWalk(plan, g, goal, 120, gait) : {most: 120, gait};
-            return [{do: "walk", to: goal, gait: w.gait, most: w.most, beat: w.gait === "run" ? "run" : w.gait === "stalk" ? "stalk" : "walk"}, ...(arrive ? [arrive] : [])];
+            const kind: OrderPlanKind = plan.kind === "own_way" ? BUILTIN[plan.act]?.kind ?? "stay" : "goto";
+            if (plan.kind === "own_way" && kind !== "goto") return scriptOf({...plan, kind, count: 1, give_up_at: null}, g);
+            return gotoSteps(plan, g);
         }
     }
+}
+
+/**
+ * There, then what it does there; or null: nowhere it gets to in time, and nothing that would be true of it where it stands (no
+ * drinking without water). Only ever what a viewer sees happen: an order that ends here ends as "didn't work out".
+ */
+function gotoSteps(plan: OrderPlan, g: ScriptContext): OrderStep[] | null {
+    const act = plan.act;
+    const known = BUILTIN[act];
+    const place = plan.place ?? known?.place;
+    const gait = known?.gait ?? "walk";
+    // (lane SERVER-MENTIONS: aimed at a mentioned animal the room can find: up to it, or away from it for a flight; else as before)
+    const aimed = plan.kind === "goto" ? towardGoal(plan, g) : null;
+    if (!aimed && act === "fly") return flySteps(g);
+    if (!aimed && act === "swim") return swimSteps(g, false);
+    if (!aimed && act === "dive") return diveSteps(g, Math.max(1, plan.count || 1));
+    if (!aimed && act === "climb") return climbSteps(g);
+    // (A butterfly, a dragonfly: everywhere by its wings.)
+    const winged = flies(g) && !g.wet && g.a.walk < WINGS_BELOW;
+    if (!aimed && winged && (!place || place === "me" || act === "flee")) {
+        const steps = flySteps(g);
+        if (steps) return place === "me" ? [...steps, LOOK_AT_YOU] : steps;
+    }
+    if (!aimed && place === "me") return comeSteps(g);
+    const found = !aimed && place ? placeWay(place, g, gait) : null;
+    const goal = aimed ?? (place ? found?.to ?? null : wanderGoal(g, wanderSpan(g.a, gait, paceFrom(g, gait))));
+    const there = goal !== null && Math.hypot(goal.x - g.from.x, goal.z - g.from.z) <= goal.r;
+    if (!aimed && act === "flee" && (!goal || there)) return fleeSteps(g);
+    const hold = shownAct(g, act);
+    if (there) return hold ? [hold] : place && !aimed && !DONE_THERE.has(act) ? thereSteps(place, g) : null;
+    if (!goal && place) {
+        // (No cover it could get to: it ducks where it is. In the open already, too slow for a better spot: it looks round
+        // from there. Any other place out of its reach: nothing.)
+        if (place === "open_ground") {
+            const here = g.terrain.cell(g.from.x, g.from.z);
+            if (standable(g.a, g.facts, here) && uncovered(here)) return watchSteps(g);
+        }
+        // (Too far for its feet, not for its wings.)
+        const there = flies(g) ? placeGoal(place, g.a.walk > 0 ? g : {...g, a: {...g.a, walk: 0.01}}) : null;
+        const over = there && flyTo(g, there);
+        if (over) return [...over, ...(shownAct(g, act) ? [shownAct(g, act)!] : thereSteps(place, g))];
+        // (No ground higher near by: up a tree, or up on its wings.)
+        if (place === "high_ground") return climbSteps(g) ?? flySteps(g);
+        const duck = place === "cover" ? shownAct(g, "hide") : null;
+        return duck ? [duck] : null;
+    }
+    if (!goal) return hold ? [hold] : null;
+    // (lane ORDER-DISTANCE: a measured walk to the animal it is aimed at gets the time to arrive, running if it must)
+    const w = aimed ? aimedWalk(plan, g, goal, WALK_MOST_S, gait) : {most: WALK_MOST_S, gait};
+    const walk: OrderStep = {do: "walk", to: goal, gait: w.gait, most: w.most, beat: w.gait === "run" ? "run" : w.gait === "stalk" ? "stalk" : "walk", ...(place && !aimed ? {must: true as const} : {}), pace: paceFrom(g, w.gait), ...(found?.way.via.length ? {via: found.way.via} : {})};
+    return [walk, ...(hold ? [hold] : place && !aimed ? thereSteps(place, g) : act === "explore" ? lookRound(g) : [])];
 }
 
 /** The script's whole length when nothing stops it short (s; walks at their cap): its bound. */
 export function scriptMostS(steps: readonly OrderStep[]): number {
     let s = 0;
     for (const step of steps) {
-        if (step.do === "walk" || step.do === "back" || step.do === "amble") s += step.most;
+        if (step.do === "walk" || step.do === "back" || step.do === "amble" || step.do === "fly" || step.do === "swim" || step.do === "climb") s += step.most;
         else if (step.do === "spin") s += (step.turns * 2 * Math.PI) / step.rate + 2;
         else if (step.do === "jump") s += step.reps * 2.5;
         else if (step.do === "hold") s += step.s * step.reps;
@@ -616,9 +1126,12 @@ export type OrderRun = {
     spun: number;
     /** Reps done in this step (spin: whole turns; jump: landings). */
     done: number;
-    /** A jump: in its arc, and when it landed (tick). */
+    /** A jump: in its arc, and when it landed (tick). A flight: on the wing, and when it took off (tick); how high that was (m). A swim: it was in the water. A climb: it has hold; how high its foot was. */
     aloft: boolean;
     landedAt: number;
+    y0?: number;
+    /** A flight: until when it goes up over what stopped it (tick). */
+    hopTill?: number;
     walk: AutoPlan | null;
     phase: "run" | "settle" | "done";
     settleFrom: number;
@@ -631,6 +1144,8 @@ export type OrderRun = {
     toward?: {x: number; z: number};
     /** A kept animal's order: a walk that does not arrive ends it, never counted as done. */
     strict?: true;
+    /** Nothing of the order could be acted where it is: these are its beats of being at a loss, and it is told as not done. */
+    cant?: true;
     /** `OrderWire.q`. */
     quick?: true;
 };
@@ -659,6 +1174,13 @@ export function beatOf(run: OrderRun): {beat: OrderStepBeat; s?: number; n?: num
     return {beat: step.beat};
 }
 
+/** Stopped by something in the air it goes up over it this long (ticks); a climber that has no hold after this long (s) won't get one. */
+const FLY_HOP_TICKS = 10;
+const CLIMB_ON_S = 6;
+/** A flight that isn't off the ground after this long (s) won't be; it turns for home this far round its circle. */
+const FLY_OFF_S = 4;
+const FLY_TURN_HOME = 0.72;
+
 /** After a void it looks round this long (s), where it is, before it is let go. */
 export const VOID_LOOK_S = 2.5;
 
@@ -675,6 +1197,8 @@ function nextStep(p: OrderRun, pose: {x: number; z: number; yaw: number}): void 
     p.aloft = false;
     p.landedAt = -1;
     p.walk = null;
+    delete p.y0;
+    delete p.hopTill;
     p.changed = true;
     if (p.i >= p.steps.length) {
         p.phase = "settle";
@@ -687,7 +1211,7 @@ function nextStep(p: OrderRun, pose: {x: number; z: number; yaw: number}): void 
  * One tick's stick (`AUTO_DT` s) and the run after it. `pose` is the server's last accepted pose (after any correction);
  * `refused` the last pose was refused or stopped short. Pure.
  */
-export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: number; clip?: string; mode?: string}, refused: boolean): {input: ControlInput; run: OrderRun} {
+export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: number; y?: number; clip?: string; mode?: string}, refused: boolean): {input: ControlInput; run: OrderRun} {
     const p: OrderRun = {...run, tick: run.tick + 1, changed: false};
     if (p.phase === "settle") {
         const most = p.outcome === "void" ? VOID_LOOK_S : SETTLE_S;
@@ -709,12 +1233,12 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
     switch (step.do) {
         case "walk":
         case "back": {
-            const to = step.do === "walk" ? step.to : {...p.start, r: 1.2};
-            p.walk ??= newPlan({intent: "order", x: to.x, z: to.z, r: to.r}, pose);
-            const r = autoInput(p.walk, pose, refused);
-            p.walk = r.plan;
-            if (r.plan.outcome !== null || age >= step.most) {
-                if (p.strict && step.do === "walk" && Math.hypot(pose.x - step.to.x, pose.z - step.to.z) > step.to.r + 0.8) {
+            const goal = step.do === "walk" ? step.to : {...p.start, r: 1.2};
+            const r = walkInput(p.walk, p.done, step.do === "walk" ? step.via ?? [] : [], goal, step.do === "walk" ? step.pace : undefined, pose, refused);
+            p.walk = r.walk;
+            p.done = r.at;
+            if (r.walk.outcome !== null || age >= step.most) {
+                if (step.do === "walk" && (p.strict || step.must) && Math.hypot(pose.x - step.to.x, pose.z - step.to.z) > step.to.r + 0.8) {
                     p.phase = "settle";
                     p.settleFrom = p.tick;
                     p.outcome = "timeout";
@@ -758,6 +1282,118 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
             // (Up again once it has stood a moment since it landed: a standing jump each time.)
             const ready = !p.aloft && (p.landedAt < 0 ? p.tick - p.stepFrom >= 3 : (p.tick - p.landedAt) * AUTO_DT >= 0.6);
             input = ready && (p.tick % 2 === 0) ? {...NO_INPUT, jump: true} : NO_INPUT;
+            break;
+        }
+        case "fly": {
+            const flying = pose.mode === "air";
+            if (flying && !p.aloft) {
+                p.aloft = true;
+                p.y0 = pose.y ?? 0;
+                p.landedAt = p.tick;
+            }
+            // (Down again: that was its flight. Never off the ground, or not down in time: it didn't work out.)
+            if (!flying && p.aloft) {
+                p.done = 1;
+                nextStep(p, pose);
+                return {input: NO_INPUT, run: p};
+            }
+            if (age >= (flying ? step.most + 20 : FLY_OFF_S)) {
+                p.phase = "settle";
+                p.settleFrom = p.tick;
+                p.outcome = "timeout";
+                p.changed = true;
+                return {input: flying ? {...NO_INPUT, land: true} : NO_INPUT, run: p};
+            }
+            if (!flying) {
+                input = {...toward(p.yaw0, 1), vertical: 1, takeoff: true};
+                break;
+            }
+            const air = (p.tick - p.landedAt) * AUTO_DT;
+            const far = Math.hypot(step.to.x - pose.x, step.to.z - pose.z);
+            const high = (pose.y ?? 0) - (p.y0 ?? 0);
+            const home = far > 0.5 ? Math.atan2(step.to.x - pose.x, step.to.z - pose.z) : pose.yaw;
+            // (Stopped short in the air: up over what stands there first, then on.)
+            if (refused) p.hopTill = p.tick + FLY_HOP_TICKS;
+            const over = p.hopTill !== undefined && p.tick < p.hopTill;
+            const round = !step.over && air < FLY_ROUND_S * FLY_TURN_HOME;
+            // (As far as its glide carries it from this high: it comes down on the spot it picked, not on its way there.)
+            const glide = Math.min(step.pace, 12) * 0.5 * (Math.max(high - 3, 0) / 2.5 + 1.5);
+            if (!round && step.stays && far <= Math.max(1.5, step.pace * 0.3)) {
+                p.done = 1;
+                nextStep(p, pose);
+                return {input: NO_INPUT, run: p};
+            }
+            if (round || (!p.done && (step.stays || far > glide))) {
+                // (Up and round: the stick leads its heading round one circle. Then home, or straight over.)
+                const lead = round ? wrap(p.yaw0 + step.dir * ((2 * Math.PI) / FLY_ROUND_S) * (air + 0.6)) : home;
+                input = {...toward(lead, 1), vertical: over || high < step.up ? 1 : high > step.up + 2 ? -0.5 : 0, flap: true};
+            } else {
+                // (Down in a glide onto the open ground it picked, slower as it nears it.)
+                p.done = 1;
+                input = over ? {...toward(home, 0.5), vertical: 1, flap: true} : {...toward(home, Math.min(1, Math.max(0.3, far / Math.max(step.pace * 1.5, 1)))), land: true};
+            }
+            break;
+        }
+        case "climb": {
+            const on = pose.mode === "climb";
+            if (on && !p.aloft) {
+                p.aloft = true;
+                p.y0 = pose.y ?? 0;
+            }
+            const high = (pose.y ?? 0) - (p.y0 ?? 0);
+            // (At its foot again: that was its climb.)
+            if (!on && p.aloft) {
+                nextStep(p, pose);
+                return {input: NO_INPUT, run: p};
+            }
+            if (age >= (p.aloft ? step.most : CLIMB_ON_S)) {
+                p.phase = "settle";
+                p.settleFrom = p.tick;
+                // (Up there past its time: it climbed. Never got hold: it didn't work out.)
+                p.outcome = p.aloft ? "done" : "timeout";
+                p.changed = true;
+                return {input: NO_INPUT, run: p};
+            }
+            if (!on) {
+                input = {...toward(Math.atan2(step.at.x - pose.x, step.at.z - pose.z), 0.35), feet: true, climb: p.tick % 3 === 0};
+                break;
+            }
+            // (Up; a look from there; down.)
+            if (p.done === 0 && (high >= step.up || age >= step.most * 0.45)) {
+                p.done = 1;
+                p.landedAt = p.tick;
+            }
+            if (p.done === 1 && (p.tick - p.landedAt) * AUTO_DT >= CLIMB_LOOK_S) p.done = 2;
+            input = p.done === 1 ? NO_INPUT : {...NO_INPUT, vertical: p.done === 0 ? 1 : -1};
+            break;
+        }
+        case "swim": {
+            const wet = pose.mode === "paddle" || pose.mode === "swim";
+            if (wet) p.aloft = true;
+            const goal = p.done ? step.by : step.off;
+            const far = Math.hypot(goal.x - pose.x, goal.z - pose.z);
+            // (A small one's whole swim is a metre: there is nearer for it.)
+            const near = Math.min(0.8, Math.hypot(step.off.x - step.by.x, step.off.z - step.by.z) * 0.25);
+            if (!p.done && wet && far < near) p.done = 1;
+            // (Out of the water again, by the shore it went in from: that was its swim.)
+            else if (p.done && (step.afloat ? far < near : !wet && far < 1.5)) {
+                nextStep(p, pose);
+                return {input: NO_INPUT, run: p};
+            }
+            if (age >= step.most) {
+                // (It swam, and is still in: told as done. It never got in: it didn't work out.)
+                if (p.aloft) {
+                    p.done = 1;
+                    nextStep(p, pose);
+                } else {
+                    p.phase = "settle";
+                    p.settleFrom = p.tick;
+                    p.outcome = "timeout";
+                    p.changed = true;
+                }
+                return {input: NO_INPUT, run: p};
+            }
+            input = {...toward(Math.atan2(goal.x - pose.x, goal.z - pose.z), 1), vertical: step.under && wet ? (p.done ? 1 : -1) : 0, dive: step.under && !p.done && wet};
             break;
         }
         case "hold":
@@ -919,11 +1555,13 @@ export const SPIN_HEAD = 0.5;
  * - bored: head away further than the body; wander_off: head low;
  * - alert: head snaps up (in ~0.15 s), nose up; alarm_call, look: head up.
  */
-export function orderLeanAt(w: Pick<OrderWire, "beat" | "s" | "n"> & {id?: string; act?: string}, age: number): OrderLean {
+export function orderLeanAt(w: Pick<OrderWire, "beat" | "s" | "n"> & {id?: string; act?: string; a?: string}, age: number): OrderLean {
     if (age < 0) return STILL;
     const id = w.id ?? "";
-    if (w.beat === "acts" && w.act === "look_out") return lean(0, 0, {yaw: orderSide(id) * LOOK_OUT_YAW * Math.sin((age / LOOK_OUT_SWEEP_S) * 2 * Math.PI), pitch: 0.12 * ease(age / 0.4), weight: ease(age / 0.4)});
-    if (w.beat === "acts" && w.act === "sleep") return {...STILL, settle: "sleep"};
+    // (The beat's own act: a look out at the end of a walk up high is one too.)
+    const act = w.a ?? w.act;
+    if (w.beat === "acts" && act === "look_out") return lean(0, 0, {yaw: orderSide(id) * LOOK_OUT_YAW * Math.sin((age / LOOK_OUT_SWEEP_S) * 2 * Math.PI), pitch: 0.12 * ease(age / 0.4), weight: ease(age / 0.4)});
+    if (w.beat === "acts" && act === "sleep") return {...STILL, settle: "sleep"};
     switch (w.beat) {
         case "spin": {
             const dir = spinDir(id);

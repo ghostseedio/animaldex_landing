@@ -294,3 +294,13 @@ test("what they asked it to do lately and what came of it is part of what it sta
   assert.ok(line.includes('"they_asked_me":[{"when":"about 1 hour ago","you_asked":"go cover"'), line);
   assert.deepEqual(arkRecentPromptLines({ diary: [], injuries: null, notes: [], orders: [] }, NOW), []);
 });
+
+test("a meal of eggs is told as eggs; only the read's own word counts, and only on a meal", () => {
+  const row = { at: "2026-12-24T01:00:00Z", role: "actor", kind: "meal", source: "recorded" };
+  const what = (over: Record<string, unknown>) => parseBondDiary([{ ...row, ...over }]).map((r) => [r.ate, bondDiaryTold(r)]);
+  assert.deepEqual(what({ ate: "eggs" }), [["eggs", "found_eggs_and_ate"]]);
+  assert.deepEqual(what({}), [[undefined, "caught_food"]]);
+  assert.deepEqual(what({ ate: "someone" }), [[undefined, "caught_food"]]);
+  assert.deepEqual(what({ kind: "escaped", ate: "eggs" })[0][0], undefined);
+  assert.deepEqual(bondDiaryWeight("found_eggs_and_ate"), bondDiaryWeight("caught_food"));
+});

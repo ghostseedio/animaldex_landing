@@ -22,6 +22,7 @@
 /// All of it is per turn, in the user prompt, after the cached system prompt.
 
 import type {AskMemoryFact as AnimalChatMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
+import {asksForOtherTrial} from "@/lib/ask-animaldex/other-trial";
 import {shorthandIn, type TurnKind} from "@/lib/ask-animaldex/turn-kind";
 
 const STOPWORDS = new Set(
@@ -301,7 +302,7 @@ export function newStepAllowed(params: {
     if (open.step.trim().toLowerCase() === params.newStep.trim().toLowerCase()) return true;
     if (params.reportedDone) return true;
     if (params.chosenWay) return true;
-    if (ASKS_FOR_ANOTHER.test(params.userMessage)) return true;
+    if (ASKS_FOR_ANOTHER.test(params.userMessage) || asksForOtherTrial(params.userMessage)) return true;
     const setAt = open.set_at ? Date.parse(open.set_at) : Number.NaN;
     if (!Number.isFinite(setAt)) return true;
     return (params.now ?? new Date()).getTime() - setAt >= 24 * 60 * 60 * 1000;

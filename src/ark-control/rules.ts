@@ -617,7 +617,7 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     // starts in a rock leave it, so 2 cm further out its rim started in a face the server's did not, and a frog walking
     // along a boulder's face on its top slid 1-2 cm into it and was put back, PC-FEEL 12-05. SURFACES.)
     if (drawnRockWall(terrain, from, to, baseAtF, a.height, feet, body.radius)) return "terrain";
-    return pad > 0 && drawnRockWall(terrain, from, to, baseAtF, a.height, feet, a.radius) ? "terrain" : null;
+    return pad > 0 && !drawn?.lookEvery && drawnRockWall(terrain, from, to, baseAtF, a.height, feet, a.radius) ? "terrain" : null;
 }
 
 /** The modes a room's walls hold (`pathVerdict`): on its feet and in the air. */
@@ -645,6 +645,14 @@ const ROCK_WALL_STEP = 0.02;
 export function drawnRockWall(terrain: Terrain, from: {x: number; z: number}, to: {x: number; z: number}, baseAt: (f: number) => number, height: number, feet: number, radius = 0): boolean {
     const rocks = drawnRocksOf(terrain);
     if (!rocks) return false;
+    // (No rock's bounds anywhere on its way, its rim included: nothing to meet. Most ways are such.)
+    const wide = radius + 1e-6;
+    const about = rocks.within(Math.min(from.x, to.x) - wide, Math.min(from.z, to.z) - wide, Math.max(from.x, to.x) + wide, Math.max(from.z, to.z) + wide);
+    if (!about) return false;
+    const under = (x: number, z: number) => {
+        for (const r of about) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return true;
+        return false;
+    };
     const h = Math.max(height, 0.02);
     const len = Math.hypot(to.x - from.x, to.z - from.z);
     const base0 = baseAt(0);
@@ -659,19 +667,22 @@ export function drawnRockWall(terrain: Terrain, from: {x: number; z: number}, to
             offsets.push([(dx * c - dz * sn) * radius, (dx * sn + dz * c) * radius]);
         }
     }
-    const n = Math.max(1, Math.ceil(len / ROCK_WALL_STEP));
+    const n = Math.max(1, Math.ceil(len / (rocks.lookEvery ?? ROCK_WALL_STEP)));
     const here: Array<{id: string; lo: number; hi: number}> = [];
     for (const [ox, oz] of offsets) {
         // (What it starts in, it may leave: that stretch of the rock, not an overhang over it, each rock's by its top there.)
         const inside = new Map<string, number>();
-        rocks.spans(from.x + ox, from.z + oz, (id, lo, hi) => {
-            if (base0 < hi - 0.02 && base0 + h > lo + 0.02) inside.set(id, Math.max(inside.get(id) ?? -Infinity, hi));
-        }, terrain.height(from.x + ox, from.z + oz));
+        if (under(from.x + ox, from.z + oz)) {
+            rocks.spans(from.x + ox, from.z + oz, (id, lo, hi) => {
+                if (base0 < hi - 0.02 && base0 + h > lo + 0.02) inside.set(id, Math.max(inside.get(id) ?? -Infinity, hi));
+            }, terrain.height(from.x + ox, from.z + oz));
+        }
         for (let i = 1; i <= n; i++) {
             const f = i / n;
             here.length = 0;
             const px = from.x + (to.x - from.x) * f + ox;
             const pz = from.z + (to.z - from.z) * f + oz;
+            if (!under(px, pz)) continue;
             rocks.spans(px, pz, (id, lo, hi) => here.push({id, lo, hi}), terrain.height(px, pz));
             if (!here.length) continue;
             here.sort((u, v) => u.lo - v.lo);

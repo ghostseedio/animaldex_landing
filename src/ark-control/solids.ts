@@ -166,6 +166,19 @@ export function solidDistance(s: Solid, x: number, z: number, base = -Infinity, 
     }
 }
 
+/**
+ * Whether a point is within `r` of a solid's footprint (`solidDistance(s, x, z) <= r`), a tree's drawn roots (`trunk-flare.ts`)
+ * measured only where they decide it: not at its bole, and not past the farthest they reach.
+ */
+export function solidWithin(s: Solid, x: number, z: number, r: number): boolean {
+    const flare = s.shape === "circle" ? s.cone?.flare : undefined;
+    if (flare && s.shape === "circle") {
+        if (Math.hypot(x - s.x, z - s.z) - s.r <= r) return true;
+        if (Math.hypot(x - flare.x, z - flare.z) - flareReach(flare) > r + 1e-6) return false;
+    }
+    return solidDistance(s, x, z) <= r;
+}
+
 /** Its middle and how far any part of it reaches from there (m), for the index. */
 function extentOf(s: Solid): {x: number; z: number; reach: number} {
     switch (s.shape) {
@@ -202,7 +215,11 @@ const key = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768);
 /** The solids, indexed by 4 m bucket (each listed in every bucket its reach covers). */
 export class SolidIndex {
     readonly list: readonly Solid[];
-    private readonly buckets = new Map<number, Solid[]>();
+    /** Each bucket's solids by their place in `list`. */
+    private readonly buckets = new Map<number, number[]>();
+    /** The ask each solid was last given in (`near`: one that stands in several buckets is given once). */
+    private readonly given: Uint32Array;
+    private asks = 0;
     private readonly scratch: Solid[] = [];
     /**
      * A solid's top at a point where it is not flat (lane SURFACES: a town building's pitched roof as drawn, `roofs.ts`,
@@ -219,14 +236,15 @@ export class SolidIndex {
 
     constructor(list: readonly Solid[]) {
         this.list = list;
-        for (const s of list) {
-            const e = extentOf(s);
+        this.given = new Uint32Array(list.length);
+        for (let n = 0; n < list.length; n++) {
+            const e = extentOf(list[n]);
             for (let i = Math.floor((e.x - e.reach) / BUCKET); i <= Math.floor((e.x + e.reach) / BUCKET); i++) {
                 for (let j = Math.floor((e.z - e.reach) / BUCKET); j <= Math.floor((e.z + e.reach) / BUCKET); j++) {
                     const k = key(i, j);
                     const at = this.buckets.get(k);
-                    if (at) at.push(s);
-                    else this.buckets.set(k, [s]);
+                    if (at) at.push(n);
+                    else this.buckets.set(k, [n]);
                 }
             }
         }
@@ -239,11 +257,22 @@ export class SolidIndex {
         const i1 = Math.floor((x + r) / BUCKET);
         const j0 = Math.floor((z - r) / BUCKET);
         const j1 = Math.floor((z + r) / BUCKET);
+        const {given, list} = this;
+        if (++this.asks > 0xfffffff0) {
+            this.asks = 1;
+            given.fill(0);
+        }
+        const ask = this.asks;
         for (let i = i0; i <= i1; i++) {
             for (let j = j0; j <= j1; j++) {
                 const at = this.buckets.get(key(i, j));
                 if (!at) continue;
-                for (const s of at) if (!out.includes(s) && !this.forestOut?.has(s.id)) out.push(s);
+                for (let k = 0; k < at.length; k++) {
+                    const n = at[k];
+                    if (given[n] === ask) continue;
+                    given[n] = ask;
+                    if (!this.forestOut?.has(list[n].id)) out.push(list[n]);
+                }
             }
         }
         if (this.forestIn) for (const s of this.forestIn.near(x, z, r, this.forestScratch)) out.push(s);

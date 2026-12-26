@@ -561,6 +561,12 @@ export function stepReportMediaLine(report: CompanionStepReport): string {
     return ` They also added ${report.media} to their record of it; nobody could look at it this time, so say nothing about what it shows.`;
 }
 
+/** This turn asks for a different Trial (`companionPromptLines`, asksForOther). Verbatim from the apps' OTHER_TRIAL_LINE. */
+export const OTHER_TRIAL_LINE =
+    "other_trial — they ask for a different Trial than companion.open_trial. If that is what their message wants, set them " +
+    "another one in this reply, as yourself: a different act of your lesson in their own life, never the old one in other " +
+    "words, with its TRIAL line. Never tell them to stay with the old one.";
+
 /** The loop as it stands, and who else they could be sent to. Per turn. Verbatim from the apps' `companionPromptLines`. */
 export function companionPromptLines(params: {
     state: CompanionState | null;
@@ -575,12 +581,16 @@ export function companionPromptLines(params: {
     debateHandOver?: boolean;
     /** This turn is an idea or a decision: the debate offer is a second opinion ("Hear two more of your animals"). */
     secondOpinion?: boolean;
+    /** Their message asks for a different Trial than the open one (`other-trial.ts`). */
+    asksForOther?: boolean;
     /** For set_today: one new step on a problem a day. */
     now?: Date;
 }): string[] {
     const {state} = params;
     const open = state?.open_trial ?? null;
-    const setToday = open?.set_at ? (params.now ?? new Date()).getTime() - Date.parse(open.set_at) < 24 * 60 * 60 * 1000 : false;
+    // Asked for another one, it is not kept to the one it set today, and is told so.
+    const other = Boolean(params.asksForOther && open && !params.stepReport);
+    const setToday = !other && open?.set_at ? (params.now ?? new Date()).getTime() - Date.parse(open.set_at) < 24 * 60 * 60 * 1000 : false;
     const companion = state
         ? {
             focus: state.focus?.focus ?? null,
@@ -626,6 +636,7 @@ export function companionPromptLines(params: {
     return [
         companion ? `companion — what you and your owner are working on:\n${JSON.stringify(companion)}` : "",
         report,
+        other ? OTHER_TRIAL_LINE : "",
         params.roster.length > 0
             ? `other_animals — your owner's other animals and their lessons, for a referral or a debate offer only:\n${
                 JSON.stringify(params.roster.map((entry) => ({

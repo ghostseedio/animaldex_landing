@@ -7,12 +7,13 @@
 #   WEB=/path/to/landing-checkout   (default: the checkout this script lives in; lane web-chat-port, 2026-12-18)
 #
 # What goes where (source = $APP/supabase/functions/_shared/):
-#   ark-orders/{acts,befriend,parse,gate,resolve,store,turn,mentions,kept-offers,order-offers}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
+#   ark-orders/{acts,befriend,parse,gate,resolve,store,turn,mentions,can-be-seen,kept-offers,order-offers}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
 #   ark-bond.ts (the Bond diary: its Orders, practice and friendship rows) -> src/lib/ask-animaldex/ark-bond.ts   (two import specifiers rewritten; lane web-chat-port)
 #   ark-together-chain.ts (friends together: the help chain, which ark-bond.ts imports) -> src/lib/ask-animaldex/ark-together-chain.ts
 #   ark-self-recent.ts, ark-injuries.ts, ark-ecology/injury-effects.ts (lane FABLE-AWARENESS: `ark_my_recent`, its open injuries)
 #                                          -> src/lib/ask-animaldex/{ark-self-recent,ark-injuries,ark-injury-effects}.ts
 #   animal-order-words.ts, animal-order-lexicon.ts, animal-order-lexicon-*.ts -> src/lib/ask-animaldex/
+#   safe-log.ts (what a log line may say of an error) -> src/lib/ask-animaldex/
 #   call-order-read.ts (VOICE-CONTROL: the read of an order said on a call) -> src/lib/ask-animaldex/
 #   ark-aware/{chat,seen,negotiate,strings}.ts (lane ARK-AWARE: what the person points at on screen, negotiation, the chat's chips; the
 #                                          look's own modules (triggers, caps, guide, lesson, model) are the edge function's only) -> src/lib/ask-animaldex/ark-aware/
@@ -69,12 +70,19 @@ ALIASES = [
     # (lane FABLE-AWARENESS, 2026-12-22: what happened to the animal lately, and the injuries read it tells its open injuries from)
     (re.compile(r"^(ark-self-recent|ark-injuries)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^ark-ecology/injury-effects\.ts$"), lambda m: "@/lib/ask-animaldex/ark-injury-effects"),
+    (re.compile(r"^safe-log\.ts$"), lambda m: "@/lib/ask-animaldex/safe-log"),
 ]
+
+
+# What the live room's own code says of every kind: this repo generates both (scripts/ark-order-{seen,body}.mts) and the app carries copies.
+FROM_THE_ROOM = ("order-seen.json", "order-body.json")
 
 
 def alias_for(source_rel_dir: str, spec: str) -> str:
     """The web specifier for a relative `.ts` specifier of a file in `source_rel_dir` (relative to _shared/)."""
     target = os.path.normpath(os.path.join(source_rel_dir, spec))
+    if os.path.basename(spec) in FROM_THE_ROOM:
+        return f"@/ark-control/{os.path.basename(spec)}"
     if spec.endswith(".json"):
         return spec
     for rx, make in ALIASES:
@@ -108,7 +116,7 @@ def lib_text(rel: str) -> bytes:
 lib_files = {}
 # (mentions: the @mention binding, the aimed order and the mention's lines; web-match-2 prompt-copy, 2026-12-19. Its `reach.ts` import is a
 #  type only: the web's reach.ts is its own twin (web atlas), hand-adapted.)
-for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions", "kept-offers", "order-offers", "chip-order", "survival-talk"]:
+for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions", "can-be-seen", "kept-offers", "order-offers", "chip-order", "survival-talk"]:
     lib_files[f"ark-orders/{name}.ts"] = f"src/lib/ask-animaldex/ark-orders/{name}.ts"
 # What the person points at on their screen, and negotiation (lane ARK-AWARE, 2026-12-19): the chat's three steps and their words.
 for name in ["chat", "seen", "negotiate", "strings"]:
@@ -122,6 +130,8 @@ lib_files["ark-together-chain.ts"] = "src/lib/ask-animaldex/ark-together-chain.t
 lib_files["ark-self-recent.ts"] = "src/lib/ask-animaldex/ark-self-recent.ts"
 lib_files["ark-injuries.ts"] = "src/lib/ask-animaldex/ark-injuries.ts"
 lib_files["ark-ecology/injury-effects.ts"] = "src/lib/ask-animaldex/ark-injury-effects.ts"
+# What a log line may say of an error (never its words): the synced modules above write theirs through it.
+lib_files["safe-log.ts"] = "src/lib/ask-animaldex/safe-log.ts"
 lib_files["animal-order-words.ts"] = "src/lib/ask-animaldex/animal-order-words.ts"
 # VOICE-CONTROL (2026-12-22): the small read of an order said on a call (the route asks it; ark-chat.ts takes its answer).
 lib_files["call-order-read.ts"] = "src/lib/ask-animaldex/call-order-read.ts"
@@ -135,6 +145,9 @@ catalog = open(os.path.join(WEB, "src/ark-control/order-acts.json"), "rb").read(
 write(os.path.join(WEB, "src/lib/ask-animaldex/ark-orders/order-acts.json"), catalog)
 assert sha(catalog) == sha(open(os.path.join(SRC, "ark-orders/order-acts.json"), "rb").read()), \
     "the app's order-acts.json is not this repo's src/ark-control/order-acts.json: regenerate (npx tsx scripts/ark-order-acts.mts) and copy it to the app, or the other way round"
+for name in FROM_THE_ROOM:
+    assert open(os.path.join(WEB, "src/ark-control", name), "rb").read() == open(os.path.join(SRC, "ark-orders", name), "rb").read(), \
+        f"the app's ark-orders/{name} is not this repo's src/ark-control/{name}: regenerate it here and copy it to the app"
 
 
 # ------------------------------------------------------------------------------------------------ the will engine

@@ -781,7 +781,19 @@ test("no order this turn: what they could give it now fits the home it lives in"
         return run.result.orderChoices.map((choice) => choice.act);
     };
     const free = await choices(null), house = await choices("house");
-    for (const act of ["dig_burrow", "go_to:water", "explore"]) assert.ok(free.includes(act), `living free: ${act} (${free.join(",")})`);
+    for (const act of ["dig_burrow", "go_to:cover", "explore"]) assert.ok(free.includes(act), `living free: ${act} (${free.join(",")})`);
+    // (In the grassland no water is near enough for a cat to be seen getting there.)
+    assert.ok(!free.includes("go_to:water"), free.join(","));
     for (const act of ["dig_burrow", "go_to:water", "swim", "explore", "run"]) assert.ok(!house.includes(act), `in a house: ${act}`);
     assert.ok(house.length >= 2, house.join(","));
+});
+
+test("at home: the lake is outside it, and it says so instead of setting off", async () => {
+    const facts = selfFacts({zone: "grassland"});
+    const run = await turn({
+        slug: "domestic-cat", message: "go to the lake", order: {act: "go_to", place: "water", verb: "go", tone: "kind"},
+        facts: {...facts, place: {island: "home", zone: null, region: null, area: "house", kept: true}}
+    });
+    const kept = run.calls.find((c) => c.name === "voyage_animal_order_put_v1")!.args as {p_decision: string; p_reasons: string[]};
+    assert.deepEqual([kept.p_decision, kept.p_reasons], ["refuse", ["too_far", "far_from_home"]]);
 });
