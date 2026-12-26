@@ -6,6 +6,7 @@
  *   node scripts/ark-order-replay-proof.mjs proof   [--out <dir>]        # paths within 5 cm, drawn ids ⊆ roster, determinism, stills
  *   node scripts/ark-order-replay-proof.mjs fps     [--cpu 4] [--only <name>]   # frame rate while it plays (phone profile)
  *   node scripts/ark-order-replay-proof.mjs load    [--net fast3g|slow3g]       # first frame with the scene's code cached
+ *   node scripts/ark-order-replay-proof.mjs frame   [--cpu 4] [--only <name>]   # the film's own picture (?frame=1), its size and time, then played
  *   node scripts/ark-order-replay-proof.mjs serve                               # just the server (for scripts/…/pan.cjs)
  *
  * Serves the built public/ark (scripts/build-ark-bundle.mjs; run scripts/ark-world-data.mjs for the world's data as
@@ -257,6 +258,38 @@ if (mode === "proof") {
         await page.screenshot({path: path.join(out, `fps-${a.name}-cpu${cpu}.png`)});
         console.error(a.name, `cpu ${cpu}×`, JSON.stringify(report.results[`${a.name}@cpu${cpu}`]));
         await run.ctx.close();
+    }
+} else if (mode === "frame") {
+    // The chat card's own size (360 × 450 pt), as the iPhone's web view: the page's messages to its host, in order.
+    const only = arg("only", "");
+    const cpu = Number(arg("cpu", "1"));
+    PROFILES.card = {...PROFILES.phone, viewport: {width: 360, height: 450}};
+    for (const [token, a] of Object.entries(answers)) {
+        if (only && !only.split(",").includes(a.name)) continue;
+        const ctx = await browser.newContext({viewport: PROFILES.card.viewport, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: PROFILES.phone.ua});
+        await ctx.addInitScript(() => {
+            window.__told = [];
+            window.AndroidArk = {postMessage: (m) => window.__told.push({at: Math.round(performance.now()), ...JSON.parse(m)})};
+        });
+        const {page, errors} = await open(token, "card", {ctx, cpu, query: "&frame=1"});
+        await page.waitForFunction(() => window.__told.some((m) => m.type === "replay:frame" || m.type === "replay:failed"), null, {timeout: 60000, polling: 50});
+        await page.waitForTimeout(600);
+        const told = await page.evaluate(() => window.__told);
+        const frame = told.find((m) => m.type === "replay:frame");
+        if (frame) writeFileSync(path.join(out, `frame-${a.name}.jpg`), Buffer.from(frame.image.split(",")[1], "base64"));
+        // (Standing: the scene alone. Then as the app plays it, half a second in.)
+        await page.screenshot({path: path.join(out, `frame-${a.name}-stands.png`)});
+        const stands = await page.evaluate(() => ({at: window.__orderReplay.now(), bar: getComputedStyle(document.getElementById("rp")).display}));
+        const plays = await page.evaluate(async () => {
+            window.AnimalDexReplayHost.send({type: "replay:play"});
+            const first = window.__orderReplay.now();
+            await new Promise((res) => setTimeout(res, 500));
+            return {first, later: Math.round(window.__orderReplay.now()), bar: getComputedStyle(document.getElementById("rp")).display, buttons: [...document.querySelectorAll("#rp button.b")].map((b) => b.className)};
+        });
+        await page.screenshot({path: path.join(out, `frame-${a.name}-plays.png`)});
+        report.results[a.name] = {messages: told.map((m) => `${m.type}@${m.at}`), ms: frame?.ms ?? null, imageKB: frame ? +(frame.image.length / 1024).toFixed(1) : null, afterReadyMs: frame ? frame.at - told.find((m) => m.type === "replay:ready").at : null, stands, plays, errors: errors.slice(0, 3)};
+        console.error(a.name, JSON.stringify(report.results[a.name]));
+        await ctx.close();
     }
 } else if (mode === "load") {
     const net = arg("net", "fast3g");

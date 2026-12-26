@@ -301,7 +301,9 @@ export function readOrderClaims(r: unknown): OrderClaim[] {
             ...(typeof row.origin === "string" && /^[a-z_]{1,24}$/.test(row.origin) ? {origin: row.origin} : {}),
             ...(typeof row.container === "string" && row.container.length <= 80 ? {container: row.container} : {}),
             // (lane SERVER-MENTIONS, app 20270226130000: where the animal the plan is aimed at lives; absent on every other row)
-            ...(readClaimTarget(row.target) ? {target: readClaimTarget(row.target)!} : {})
+            ...(readClaimTarget(row.target) ? {target: readClaimTarget(row.target)!} : {}),
+            // (Owner 2026-12-26, app 20270298993000: in an open danger, who hunts it; absent on every other row)
+            ...(readClaimHunter(row.hunter) ? {hunter: readClaimHunter(row.hunter)!} : {})
         });
     }
     return out;
@@ -320,6 +322,15 @@ export function readClaimTarget(t: unknown): OrderClaim["target"] | null {
         zone: word(t.zone, /^[a-z_]{1,24}$/),
         slug: word(t.slug, /^[a-z0-9][a-z0-9_-]{0,59}$/)
     };
+}
+
+/** A claim row's `hunter` (a `target`, and `d`, `x`, `z`: how far off the engine measured it and where it hunts), or null when absent or bad. */
+export function readClaimHunter(h: unknown): OrderClaim["hunter"] | null {
+    const who = readClaimTarget(h);
+    if (!who || !isObj(h)) return null;
+    const metres = (v: unknown, most: number) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= most ? v : null);
+    const d = metres(h.d, 1000);
+    return {...who, d: d !== null && d >= 0 ? d : null, x: metres(h.x, 5000), z: metres(h.z, 5000)};
 }
 
 /**

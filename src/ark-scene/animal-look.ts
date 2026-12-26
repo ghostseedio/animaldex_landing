@@ -88,6 +88,65 @@ export function speciesLook(slug: string, plan: string | null | undefined, facin
     return {look, flags: row[1], eyes, shells: look === "fur" && plan === "mammal", slug};
 }
 
+/**
+ * The kinds whose skeleton (`ark-rig/v6`) rests in another stance than their still model, the head further to one side:
+ * what is measured on the still model (the eyes, the mouth) is carried over to the skeleton's own rest shape
+ * (`rigRestShift`), or the eyes' gloss and lids, and the chewing jaw, sit beside them on a moving or lying animal.
+ */
+export const RIG_REST: ReadonlySet<string> = new Set(["domestic-cat", "domestic-dog"]);
+
+/**
+ * How far a spot of the skin near `point` (on the still model) is from there on the skeleton's rest shape: both are drawn
+ * with one skin, so the same place on its layout (uv) is the same spot of the animal. The mean over the still model's six
+ * points nearest it; null when either has no layout.
+ */
+export function rigRestShift(still: BufferGeometry, rig: BufferGeometry, point: readonly [number, number, number]): [number, number, number] | null {
+    const [at, uv, rigAt, rigUv, index] = [still.getAttribute("position"), still.getAttribute("uv"), rig.getAttribute("position"), rig.getAttribute("uv"), rig.getIndex()];
+    if (!at || !uv || !rigAt || !rigUv || !index) return null;
+    const near: Array<{i: number; d: number}> = [];
+    for (let i = 0; i < at.count; i++) {
+        const d = (at.getX(i) - point[0]) ** 2 + (at.getY(i) - point[1]) ** 2 + (at.getZ(i) - point[2]) ** 2;
+        if (near.length < 6 || d < near[5].d) {
+            near.push({i, d});
+            near.sort((a, b) => a.d - b.d);
+            near.length = Math.min(near.length, 6);
+        }
+    }
+    const shift: [number, number, number] = [0, 0, 0];
+    let found = 0;
+    for (const {i} of near) {
+        const u = uv.getX(i);
+        const v = uv.getY(i);
+        for (let t = 0; t + 2 < index.count; t += 3) {
+            const [a, b, c] = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+            const [au, av] = [rigUv.getX(a), rigUv.getY(a)];
+            const [bu, bv, cu, cv] = [rigUv.getX(b) - au, rigUv.getY(b) - av, rigUv.getX(c) - au, rigUv.getY(c) - av];
+            const area = bu * cv - bv * cu;
+            if (Math.abs(area) < 1e-12) continue;
+            const wb = ((u - au) * cv - (v - av) * cu) / area;
+            const wc = (bu * (v - av) - bv * (u - au)) / area;
+            if (wb < -0.02 || wc < -0.02 || wb + wc > 1.02) continue;
+            const wa = 1 - wb - wc;
+            shift[0] += rigAt.getX(a) * wa + rigAt.getX(b) * wb + rigAt.getX(c) * wc - at.getX(i);
+            shift[1] += rigAt.getY(a) * wa + rigAt.getY(b) * wb + rigAt.getY(c) * wc - at.getY(i);
+            shift[2] += rigAt.getZ(a) * wa + rigAt.getZ(b) * wb + rigAt.getZ(c) * wc - at.getZ(i);
+            found++;
+            break;
+        }
+    }
+    return found ? [shift[0] / found, shift[1] / found, shift[2] / found] : null;
+}
+
+/** The look for the kind's skeleton model: its eyes where the skeleton's rest shape has them (`RIG_REST`; the look itself for every other kind). */
+export function lookOnRig(look: SpeciesLook | null, still: BufferGeometry | null | undefined, rig: BufferGeometry): SpeciesLook | null {
+    if (!look?.eyes || !look.slug || !RIG_REST.has(look.slug) || !still) return look;
+    const on = (eye: [number, number, number]): [number, number, number] => {
+        const shift = eye[0] < 1e3 ? rigRestShift(still, rig, eye) : null;
+        return shift ? [eye[0] + shift[0], eye[1] + shift[1], eye[2] + shift[2]] : eye;
+    };
+    return {...look, eyes: {...look.eyes, left: on(look.eyes.left), right: on(look.eyes.right)}};
+}
+
 /** The pass's switch and tier, read by every animal material when it compiles. */
 export const LOOK_STATE = {on: true, tier: 2 as 0 | 1 | 2};
 

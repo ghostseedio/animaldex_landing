@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-words.ts (app commit 4be1fc813). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-words.ts (app commit 532b078b5). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2.1, §8.5): the deterministic pre-parser. A short imperative in the
 // chat ("spin 10 times", "go to the river", "watch out there's a lion", "come here", "fight that bear") is read by its
@@ -394,7 +394,15 @@ function parseWith(p: Prepared, message: string, options: PreParseOptions): PreP
     }
     const targetWords = new Set([...(target?.split(" ") ?? []), ...(claim?.predator?.split(" ") ?? [])]);
     for (let i = 0; i < doc.tokens.length; i++) {
-      if (i >= used.start && i < Math.max(used.end, used.start + 1)) continue;
+      if (i >= used.start && i < Math.max(used.end, used.start + 1)) {
+        // (Between the going and the place only plain words belong to the order: "go on, tell me more" was a sure order to come over,
+        // and nobody read it again, 26 December.)
+        const between = (fixedAct === "go_to" || fixedAct === "go_to_biome") && move !== null && used.start === move.start && i >= move.end &&
+          !(placeFound && i >= placeFound.hit.start && i < placeFound.hit.end) && !(zoneFound && i >= zoneFound.hit.start && i < zoneFound.hit.end);
+        if (!between || plain(i)) continue;
+        leftover++;
+        continue;
+      }
       if (placeFound && i >= placeFound.hit.start && i < placeFound.hit.end) continue;
       if (zoneFound && i >= zoneFound.hit.start && i < zoneFound.hit.end) continue;
       if (targetWords.has(doc.tokens[i]) || plain(i)) continue;

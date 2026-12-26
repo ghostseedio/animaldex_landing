@@ -111,6 +111,11 @@ export type AskTurnRead = {
     /** A question about the Ark or their kin on it: only asked, and only ever present, with `askArk`. */
     ark?: true;
     /**
+     * A question about this one animal itself, now or today (where it is, what it is doing, what happened to it), also when it does not name
+     * the Ark (the apps' `askYou`): only asked, and only ever present, with `askYou`.
+     */
+    you?: true;
+    /**
      * They told the animal to do something on the Ark (Orders: `ark-orders/parse.ts` parseRawOrder reads it): the model's
      * own object, kept as written. Only asked, and only ever present, when `AskKindVerdictInput.order` is set.
      */
@@ -173,6 +178,8 @@ export type AskKindVerdictInput = {
      * voyage_config.ark_kin_activity or chat_mention on; off, the prompt is unchanged.
      */
     askArk?: boolean;
+    /** Also ask whether they want to hear about this one animal itself, now or today: only in its owner's own card chat. */
+    askYou?: boolean;
     /**
      * Orders (ark_orders on for this account, in the owner's own card thread): also ask whether they are telling the
      * animal to do something on the Ark, with this animal's own acts and the places to name. Absent, the prompt is main's,
@@ -253,6 +260,7 @@ export function buildAskKindVerdictPrompt(input: AskKindVerdictInput): string {
     const heard = (input.heard ?? []).map((entry) => clip(entry, 80)).filter(Boolean).slice(0, 12);
     const step = (n: number) => (anchored ? n : n - 1);
     const flags = (input.askArk ? '"app": true or false, "ark": true or false' : '"app": true or false') +
+        (input.askYou ? ', "you": true or false' : "") +
         ', "needs": "one sentence", "depth": "light" or "full", "open_to_action": true or false, "sensitive": true or false';
     return [
         `You are a field biologist who knows ${species} well. You are not advising anyone and you do not care what would`,
@@ -293,6 +301,14 @@ export function buildAskKindVerdictPrompt(input: AskKindVerdictInput): string {
             ? [
                 "   ark: are they asking about the Ark (the shared world in the app where their animals arrive after steps that",
                 "   worked), or about what this animal's kind or their own animals are doing there?",
+            ]
+            : []),
+        ...(input.askYou
+            ? [
+                "   you: do they want to hear about this one animal itself, now or today: where it is, how it is, what it is doing",
+                "   or what has happened to it? True for \"what are you doing\", \"where are you\", \"what have you been up to\", however short",
+                "   or casual, in any language. False for its kind (what they eat, how they sleep), its lesson, a story or a Trial, and",
+                "   for a hello that only says \"how are you\".",
             ]
             : []),
         "4. If kind is decision or problem: problem, the kind of problem in general words anyone could have, with nothing of",
@@ -413,7 +429,7 @@ export function parseAskTurnRead(
     const kind = readKind(raw);
     const safety = raw.safety === true;
     const app = raw.app === true;
-    const ark = raw.ark === true ? {ark: true as const} : {};
+    const ark = {...(raw.ark === true ? {ark: true as const} : {}), ...(raw.you === true ? {you: true as const} : {})};
     const needs = typeof raw.needs === "string" ? clip(raw.needs, 220) : "";
     const free = {
         ...(needs ? {needs} : {}),
