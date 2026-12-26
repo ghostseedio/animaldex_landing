@@ -13,6 +13,7 @@
 import {awakeAtHour, islandHours, type SleepTable, sleepOf} from "@/ark-scene/positions/positions";
 import sleepJson from "@/ark-scene/positions/sleep.json";
 import {ARK_ISLAND_OFFSET_HOURS} from "@/lib/ask-animaldex/ark-kin-activity";
+import {newcomerAwakeUntil} from "@/lib/ask-animaldex/ark-newcomer";
 
 const SLEEP_TABLE = sleepJson as unknown as SleepTable;
 const ACTIVITIES = ["diurnal", "nocturnal", "crepuscular", "any"];
@@ -40,6 +41,8 @@ export function arkTalkBlockOf(raw: unknown, nowMs: number, table: SleepTable = 
     const words = row.words && typeof row.words === "object" && !Array.isArray(row.words) ? row.words as Record<string, unknown> : {};
     const word = (reason: ArkTalkBlockReason) => text(words[reason])?.slice(0, 80) ?? null;
     if (row.status === "recovering") return {reason: "resting", wakesAt: null, wakesInMinutes: null, word: word("resting")};
+    // Just come aboard it is up for two hours, whatever its hours or its season say (the read's `awake_until_ms`, ark-newcomer.ts).
+    if (newcomerAwakeUntil(row.awake_until_ms, nowMs)) return null;
     if (row.season === "dormant") return {reason: "dormant", wakesAt: null, wakesInMinutes: null, word: word("dormant")};
     const activity = text(row.activity);
     if (!activity || !ACTIVITIES.includes(activity) || !Number.isFinite(nowMs)) return null;
