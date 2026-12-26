@@ -220,7 +220,7 @@ import {openWaterClarity, underwaterLook, type UnderwaterLook} from "@/ark-scene
 import {SeaLookView} from "@/ark-scene/sea-look-render";
 import {TalkingActor, talkingSource, TextMouth, type TalkingModelSource} from "@/ark-scene/talking";
 import {isAwake} from "@/lib/ark-daylight";
-import {arkAwakeAtHour, arkSleepOf, type Sleep} from "@/ark-scene/sleep-hours";
+import {arkAwakeAtHour, arkSleepOf, newcomerAwake, newcomerHoursOf, type NewcomerHours, type Sleep} from "@/ark-scene/sleep-hours";
 import {ARK_DAY_MS, arkDayAt, hash32, islandHours, unit, weatherAt} from "@/lib/ark-clock";
 import {callReach, clearOver, freshestTrail, halfLife, laysTrail, loadSenseTable, longCallOf, mediumOf, searchKindOf, searchRange, senseOf, trailPoints, trailRadius, trailsInReach, tracks, TRAIL_STEPS_PER_DAY, type Sense, type SensePurpose, type TrailMark, type TrailSource} from "@/ark-scene/senses";
 import {ScentTrail} from "@/ark-scene/scent-trail";
@@ -282,7 +282,7 @@ import {TeleportWatch} from "@/ark-scene/teleport-watch";
 import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
 import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
 import {slotPlanKnown, warmSlotPlan} from "@/ark-scene/behaviour-schedule";
-import {airPaces, awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
+import {airPaces, awakeAt as scheduleAwakeAt, awakeIn, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
 import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, slotStartIn, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
 import {scheduleRhythm, type ArkRhythmStatus} from "@/ark-scene/rhythm-status";
@@ -1151,7 +1151,7 @@ type HerdDraw = {
     slug: string;
     /** A member, for its size and stats (all of a species are drawn the same size). */
     sample: ArkAnimal;
-    members: Array<{id: string; x: number; z: number; ground: number; yaw: number; water: boolean; phase: number; mine: boolean; awake: boolean; activity: ArkAnimal["activity"]; sleep?: Sleep | null; home?: {x: number; z: number; ground: number}}>;
+    members: Array<{id: string; x: number; z: number; ground: number; yaw: number; water: boolean; phase: number; mine: boolean; awake: boolean; activity: ArkAnimal["activity"]; sleep?: Sleep | null; newcomer?: NewcomerHours | null; home?: {x: number; z: number; ground: number}}>;
     centre: {x: number; z: number};
     radius: number;
     /** The member nearest the middle: the badge stands over it. */
@@ -2679,6 +2679,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let herds: HerdDraw[] = [];
     /** Lane TB: the town's resting kept animals as figures, by species (`FigureGroup`). */
     let restingGroups: FigureGroup[] = [];
+    /** How many resting figures are up in their first two hours aboard (`applyHours`), and at the figures' last placing (`roostFigures`). */
+    let newcomersUp = 0;
+    let newcomersDrawn = 0;
     let selectedHerd: string | null = null;
     /** Pinned representatives: the one selected (a herd member promoted), and a replay's animals. */
     let selectionPin: string | null = null;
@@ -3403,9 +3406,11 @@ const walkOf = (slug: string): number => {
     let scheduledCount = 0;
     const scheduleHours: HoursAt = (epoch) => pinnedHours ?? islandHours(epoch * 1000, ISLAND_OFFSET_HOURS);
     /** Awake now off the schedule: the sun's rule, or one active at any hour's own bouts on the island clock (`sleep-hours.ts`). */
-    const awakeNowOf = (activity: ArkAnimal["activity"] | null, sleep: Sleep | null | undefined): boolean =>
-        activity === "any" && sleep ? arkAwakeAtHour(activity, scheduleHours(worldMs() / 1000), sleep) : isAwake(activity, sunElevation);
+    const awakeNowOf = (activity: ArkAnimal["activity"] | null, sleep: Sleep | null | undefined, newcomer?: NewcomerHours | null): boolean =>
+        newcomerAwake(newcomer, worldMs() / 1000) ? true : activity === "any" && sleep ? arkAwakeAtHour(activity, scheduleHours(worldMs() / 1000), sleep) : isAwake(activity, sunElevation);
     const GROUPED = new Set(["herd", "flock", "school", "troop", "pack", "group", "colony", "swarm"]);
+    /** Awake at a world time by its schedule's own rule: its first two hours aboard (`newcomerAwake`), else its hours. */
+    const schedAwake = (own: Pick<Sched, "profile">, animal: ArkAnimal) => (t: number): boolean => newcomerAwake(newcomerHoursOf(animal), t, SLOT_SECONDS) || scheduleAwakeAt(own.profile, animal.activity, scheduleHours(t), arkSleepOf(animal));
     const makeSched = (animal: ArkAnimal, place: Placement, length: number, statusOnly = false): Sched | null => {
         // Everyone but a true micro animal and an underground one (`map/place.ts` onSchedule); a perched bird or bat from its perch.
         // (Nor one the depth classifier holds off the water: the schedule would land a frigatebird on the sea to rest.)
@@ -3420,7 +3425,7 @@ const walkOf = (slug: string): number => {
             // (Its roost the first time its schedule asks: the den search out of the mount, `withLazyRoost`; the runtime's
             // sliced mount may have found it already, `mapRoostOf`'s memo.)
             // (Part C: a town animal's range is its garden, paddock or enclosure; it finds its roost among the town's places.)
-            animal: withLazyRoost({id: animal.id, zone: animal.zone, home: {x: place.x, y: place.ground, z: place.z}, length, sea, thrive: arkThriveOf(animal), sleep: arkSleepOf(animal), condition: animal.condition ?? null, ...(inTown ? {range: island!.rangeOf(animal.id), kept: true, keep: island!.keep?.(animal.id) ?? null, room: island!.room?.(animal.id) ?? null, bed: island!.bed?.(animal.id) ?? null, mates: () => (island!.mates?.(animal.id) ?? []).flatMap((id) => {
+            animal: withLazyRoost({id: animal.id, zone: animal.zone, home: {x: place.x, y: place.ground, z: place.z}, length, sea, thrive: arkThriveOf(animal), sleep: arkSleepOf(animal), newcomer: newcomerHoursOf(animal), condition: animal.condition ?? null, ...(inTown ? {range: island!.rangeOf(animal.id), kept: true, keep: island!.keep?.(animal.id) ?? null, room: island!.room?.(animal.id) ?? null, bed: island!.bed?.(animal.id) ?? null, mates: () => (island!.mates?.(animal.id) ?? []).flatMap((id) => {
                 const e = entryById.get(id);
                 return e?.sched ? [{animal: e.sched.animal, profile: e.sched.profile, activity: e.animal.activity}] : [];
             })} : {})}, () => (inTown ? null : mapRoostOf(place, animal.zone))),
@@ -3460,7 +3465,7 @@ const walkOf = (slug: string): number => {
             // Part C: a zoo animal's feeding time takes it to its enclosure's station (its home for those slots), on the
             // island clock; a feeding's first and last slot start where the slot before ended, for every viewer alike.
             // (Fed only awake at its slot's start, at its own rhythm's times: lane ark-its-day.)
-            const rhythm = {activity: activity ?? profile.activity, awake: (t: number) => scheduleAwakeAt(profile, activity, scheduleHours(t), arkSleepOf(animal))};
+            const rhythm = {activity: activity ?? profile.activity, awake: (t: number) => newcomerAwake(animal.newcomer, t, SLOT_SECONDS) || scheduleAwakeAt(profile, activity, scheduleHours(t), arkSleepOf(animal))};
             const who = island ? island.feedingAnimal(animal, epoch, rhythm) : animal;
             let previous = trip;
             if (island) {
@@ -3489,7 +3494,7 @@ const walkOf = (slug: string): number => {
         }
         // Lane ARBOREAL: with the canopy range on, a tree-dweller is where the shared rule has it for everything that
         // reads its pose (its dot, picking, the camera, the draw budget), not only where it is drawn.
-        const ranged = !own.animal.kept && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangePlace(entry.animal, own.animal, epoch, entry.length, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))) : null;
+        const ranged = !own.animal.kept && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangePlace(entry.animal, own.animal, epoch, entry.length, schedAwake(own, entry.animal)) : null;
         if (ranged) {
             const base = fromSchedule();
             const doing: ArkDoing = ranged.phase === "sleep" ? "sleep" : ranged.phase === "forage" ? "forage" : base.doing === "sleep" ? "rest" : base.doing;
@@ -4028,7 +4033,8 @@ const walkOf = (slug: string): number => {
             activity: entry.animal.activity,
             elevation: sunElevation,
             // (One active at any hour sleeps its own bouts: every animal sleeps, `sleep-hours.ts`.)
-            asleepOwn: entry.animal.activity === "any" ? !awakeNowOf("any", arkSleepOf(entry.animal)) : undefined,
+            // (And one in its first two hours aboard is up whatever the hour: `newcomerAwake`.)
+            asleepOwn: newcomerAwake(newcomerHoursOf(entry.animal), worldMs() / 1000) ? false : entry.animal.activity === "any" ? !awakeNowOf("any", arkSleepOf(entry.animal)) : undefined,
             flyer: fliesOver(entry.animal),
             acting: Boolean(entry.act),
             visitor: entry.visitor,
@@ -4154,8 +4160,12 @@ const walkOf = (slug: string): number => {
     const applyHours = () => {
         sunElevation = lighting.daylight.elevation;
         for (const entry of allEntries()) refreshState(entry);
-        for (const herd of herds) for (const member of herd.members) member.awake = awakeNowOf(member.activity ?? null, member.sleep);
-        for (const group of restingGroups) for (const member of group.members) member.awake = awakeNowOf(member.activity ?? null, member.sleep);
+        for (const herd of herds) for (const member of herd.members) member.awake = awakeNowOf(member.activity ?? null, member.sleep, member.newcomer);
+        newcomersUp = 0;
+        for (const group of restingGroups) for (const member of group.members) {
+            member.awake = awakeNowOf(member.activity ?? null, member.sleep, member.newcomer);
+            if (newcomerAwake(member.newcomer, worldMs() / 1000)) newcomersUp++;
+        }
         tellState();
     };
 
@@ -4182,7 +4192,7 @@ const walkOf = (slug: string): number => {
     const subjectOf = (entry: Entry, own: Sched | null | undefined = entry.sched): ScheduleSubject | null => {
         if (statusLight || !own || !world || !own.wired || entry.visitor) return null;
         const town = island && townIds.has(entry.animal.id) ? island : null;
-        const rhythm = {activity: entry.animal.activity ?? own.profile.activity, awake: (t: number) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))};
+        const rhythm = {activity: entry.animal.activity ?? own.profile.activity, awake: schedAwake(own, entry.animal)};
         return {
             id: entry.animal.id,
             world: worldOf(own.animal),
@@ -4258,8 +4268,8 @@ const walkOf = (slug: string): number => {
     const energyOf = (subject: ScheduleSubject, epoch: number) => {
         const offset = slotOffset(subject.id);
         const slotStartOf = (t: number) => Math.floor((t + offset) / SLOT_SECONDS) * SLOT_SECONDS - offset;
-        const sleep = subject.animalAt(epoch).sleep;
-        return arkEnergy((t) => scheduleAwakeAt(subject.profile, subject.activity, subject.hoursAt(slotStartOf(t)), sleep), epoch, SLOT_SECONDS, slotStartOf);
+        const animal = subject.animalAt(epoch);
+        return arkEnergy((t) => awakeIn(subject.profile, subject.activity, animal, slotStartOf(t), subject.hoursAt), epoch, SLOT_SECONDS, slotStartOf);
     };
     /**
      * Its day (lane ark-its-day): what it did over a window, as the card would have said it at every moment
@@ -4270,8 +4280,10 @@ const walkOf = (slug: string): number => {
     const DAY_SLICE_MS = 4;
     const DAY_SLICE_REST_MS = 8;
     const animalDay = (id: string, fromMs: number, toMs: number, dayOptions: {signal?: AbortSignal; onProgress?: (day: ArkAnimalDay) => void} = {}): Promise<ArkAnimalDay | null> => {
-        const range = arkDayWindow(fromMs, toMs, worldMs());
         const entry = findEntry(id);
+        // (In its first two hours aboard its day starts as it arrives: nothing said of it asleep before.)
+        const here = entry ? newcomerHoursOf(entry.animal) : null;
+        const range = arkDayWindow(newcomerAwake(here, worldMs() / 1000) ? Math.max(fromMs, here!.from * 1000) : fromMs, toMs, worldMs());
         if (!range || !entry) return Promise.resolve(null);
         const recordIn = (): ArkStatusLogEntry[] => {
             const notes = records.get(id) ?? [];
@@ -4803,7 +4815,7 @@ const walkOf = (slug: string): number => {
             if (!animals.length) return;
             const members = animals.map((animal) => {
                 const place = places.get(animal.id)!;
-                return {id: animal.id, x: place.x, z: place.z, ground: figureGround(animal.id, place, place.x, place.z), yaw: place.yaw, water: place.water, phase: phaseOf(animal.id), mine: animal.mine, awake: true, activity: animal.activity ?? null, sleep: arkSleepOf(animal)};
+                return {id: animal.id, x: place.x, z: place.z, ground: figureGround(animal.id, place, place.x, place.z), yaw: place.yaw, water: place.water, phase: phaseOf(animal.id), mine: animal.mine, awake: true, activity: animal.activity ?? null, sleep: arkSleepOf(animal), newcomer: newcomerHoursOf(animal)};
             });
             const cx = members.reduce((sum, m) => sum + m.x, 0) / members.length;
             const cz = members.reduce((sum, m) => sum + m.z, 0) / members.length;
@@ -4869,7 +4881,7 @@ const walkOf = (slug: string): number => {
                 const place = places.get(animal.id)!;
                 // (In a tank: at its loop's point and depth at a fixed moment, so a tank's figures spread through its water.)
                 const at = isl?.figurePose(animal.id, body.display) ?? null;
-                return {id: animal.id, x: at?.x ?? place.x, z: at?.z ?? place.z, ground: figureGround(animal.id, place, at?.x ?? place.x, at?.z ?? place.z), yaw: at?.yaw ?? place.yaw, water: false, phase: phaseOf(animal.id), mine: animal.mine, awake: awakeNowOf(animal.activity ?? null, arkSleepOf(animal)), activity: animal.activity ?? null, sleep: arkSleepOf(animal)};
+                return {id: animal.id, x: at?.x ?? place.x, z: at?.z ?? place.z, ground: figureGround(animal.id, place, at?.x ?? place.x, at?.z ?? place.z), yaw: at?.yaw ?? place.yaw, water: false, phase: phaseOf(animal.id), mine: animal.mine, awake: awakeNowOf(animal.activity ?? null, arkSleepOf(animal), newcomerHoursOf(animal)), activity: animal.activity ?? null, sleep: arkSleepOf(animal), newcomer: newcomerHoursOf(animal)};
             });
             let x0 = Infinity;
             let x1 = -Infinity;
@@ -4912,13 +4924,16 @@ const walkOf = (slug: string): number => {
     let roostTickDrawn = 0;
     const roostFigures = () => {
         const tick = island?.roostTick() ?? 0;
-        if (tick === roostTickDrawn || !island) return;
+        if ((tick === roostTickDrawn && newcomersUp === newcomersDrawn) || !island) return;
         roostTickDrawn = tick;
+        newcomersDrawn = newcomersUp;
+        const epoch = worldMs() / 1000;
         for (const group of restingGroups) {
             let moved = false;
             for (const m of group.members) {
                 const home = m.home ?? {x: m.x, z: m.z, ground: m.ground};
-                const at = island.roostFigure(m.id, home.x, home.z) ?? (m.home ? home : null);
+                // (Up in its first two hours aboard: at its own place, not in its night's bed.)
+                const at = (newcomerAwake(m.newcomer, epoch) ? null : island.roostFigure(m.id, home.x, home.z)) ?? (m.home ? home : null);
                 if (!at) continue;
                 m.home = home;
                 if (at.x === m.x && at.z === m.z && figureGround(m.id, null, at.x, at.z, at.ground) === m.ground) continue;
@@ -7830,7 +7845,7 @@ const walkOf = (slug: string): number => {
         // normal, up a trunk, swaying with its tree (`scheduledPerch`).
         // Lane ARBOREAL: with the server's canopy range on (`voyage_config.canopy_range`), a tree-dweller of the wild island
         // is where the shared rule has it (`positions/canopy-range.ts`, the engine's too): tree to tree through its range.
-        const ranged = !own.animal.kept && !act && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangeFrame(entry.animal, own.animal, own.at, entry.length, entry.state.asleep, heightAt, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))) : null;
+        const ranged = !own.animal.kept && !act && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangeFrame(entry.animal, own.animal, own.at, entry.length, entry.state.asleep, heightAt, schedAwake(own, entry.animal)) : null;
         if (ranged) return {x: ranged.x, z: ranged.z, base: ranged.y, yaw: Math.atan2(ranged.tx, ranged.tz), pitch: 0, roll: 0, afloat: false, surface: ranged};
         const trip = own.trip;
         const perch = groundingRules() === "grounded" ? scheduledPerch(at, trip?.to, Boolean(trip) && own.at >= trip!.arrive && !at.moving, ARK_TIME.value, ARK_WIND_VECTOR.value, standGround) : null;
@@ -16513,6 +16528,7 @@ const walkOf = (slug: string): number => {
      * Dormancy (AnimalDex decision 370): the animals of the kinds the server says are dormant now are in their dens,
      * burrows or mud: held out of sight where their day has them, their cards saying sleeping, until the server says
      * the kind is awake. The record decides it (`setDormant`); with an empty list nothing here does anything.
+     * (One in its first two hours aboard is up first, its kind asleep for the season or not: `newcomerAwake`.)
      */
     let dormantKinds = new Set<string>();
     const dormantHeld = new Map<Entry, {x: number; z: number; yaw: number}>();
@@ -16523,6 +16539,7 @@ const walkOf = (slug: string): number => {
         if (dormantKinds.size && world) {
             for (const e of allEntries()) {
                 if (!dormantKinds.has(e.animal.kind_species_profile_id || e.animal.species_profile_id || "") || e.visitor || e.held || !e.sched) continue;
+                if (newcomerAwake(newcomerHoursOf(e.animal), epoch)) continue;
                 if (e.act && !dormantHeld.has(e)) continue;
                 let at = dormantHeld.get(e);
                 if (!at) {
@@ -20215,7 +20232,7 @@ const walkOf = (slug: string): number => {
             const entry = findEntry(id);
             const own = entry?.sched;
             if (!entry || !own || own.animal.kept || !canopyRangeOn(current)) return null;
-            return canopyRangeOfAnimal(entry.animal, own.animal, entry.length, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal)));
+            return canopyRangeOfAnimal(entry.animal, own.animal, entry.length, schedAwake(own, entry.animal));
         },
         practiceRide: (id: string) => {
             const entry = findEntry(id);

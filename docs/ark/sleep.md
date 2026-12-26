@@ -213,3 +213,16 @@ The owner: "some animals like monkeys are sleeping weird, and also generally ani
   `__arkPosedSit = false` turns it off. `scripts/ark-sit-sleep-sheet.mts` draws it on the fixture rigs.
 - **Measure** with `scripts/ark-sleep-sites.mts <snapshot>`: each wild animal's roost, what it is on and the nearest cover. On the live Ark (958 scheduled wild animals), sleepers with no cover were 74 before, about half that after. Most of the rest are group members, which sleep round their leader by design.
 - **Zoo primates sleep up** (`islands/town/zoo-swing.ts` zooSleepFrame, `islands/scene.ts` zooSwing): a primate house resident that climbs (a canopy traveller, or a tree or cliff roost: macaques, lemurs, gibbons, baboons) sleeps on the top of one of the hall's climbing-frame beams, its place seeded by its id; the gorillas (nesting) stay on the floor. Before, they slept on the hall floor.
+
+## 10. Its first two hours aboard (2026-12-26)
+
+The owner: an animal a person has just brought aboard is awake for its first two hours, whatever its sleep hours say; after that it sleeps exactly as before.
+
+- **The rule** (`sleep-hours.ts`: `newcomerHoursOf`, `newcomerAwake`): up from `arrived_at` until two hours later, by the shared clock, so it is the same for every viewer. Only one that arrived (`origin` "arrived", or absent), never one born aboard. It is read by date, not by the island's hour, so the next day's same hour is an ordinary one.
+- **The schedule** (`behaviour-schedule.ts` `awakeIn`, `ScheduleAnimal.newcomer`): awake is decided at a slot's start, as ever. The slot it arrives in counts. The slot its two hours end in is lived out, the next one takes it to its roost, then it sleeps: the ordinary way there. What it does while up is its own schedule for an animal awake at that hour.
+- **Its own alone.** A flock's leader that has just come wakes nobody, and a member that has just come is up among sleepers.
+- **Off the schedule** (motion reduced, a pet in its room, a zoo hall, a resting figure, the quick stage of the phone's page): `stateOf`, `awakeNowOf`, `zoo-swing.ts` and `lite/arrival-stage.ts` ask the same.
+- **A kind asleep for the season** (`setDormant`): one of it that has just come is up first, then in its den with the others.
+- **The card, its day and Talk** follow, as they read the schedule: "Asleep", "Wakes about" and the closed chat (`lib/ark-asleep.ts`) come back when it sleeps. Its log and, in the two hours, its day start with its arrival: it was not asleep here before it came.
+- **Not the engine's.** `positions/*` and `hunting.ts` keep the engine's own hours, so what the server decides (a hunt, a meal, hunger) is as before.
+- **Tests:** `ark-newcomer-awake`, `ark-newcomer-others` and `ark-newcomer-card` (`src/lib/*.test.ts`).

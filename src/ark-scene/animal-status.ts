@@ -9,7 +9,7 @@
  * (the local reactive layer near the camera is not read). Visual only: nothing here decides anything on the Ark.
  */
 
-import {awakeAt, drawnRecipeAt, flightSpan, pairMeetingsAt, scheduleGeneration, slotOffset, slotPlanAt, stayIsFeeding, SLOT_SECONDS, tripAt, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type SlotPlan, type Trip} from "@/ark-scene/behaviour-schedule";
+import {awakeIn, drawnRecipeAt, flightSpan, pairMeetingsAt, scheduleGeneration, slotOffset, slotPlanAt, stayIsFeeding, SLOT_SECONDS, tripAt, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type SlotPlan, type Trip} from "@/ark-scene/behaviour-schedule";
 import type {ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
 import {hash32} from "@/lib/ark-clock";
 import {recipeBase} from "@/ark-scene/recipe-templates-reptiles";
@@ -154,7 +154,12 @@ export function scheduleStatus(subject: ScheduleSubject, epoch: number, context:
     const slotsOwn = current.key === settled && current.at <= plan.start;
     const activity: ArkActivityKey = context.hunting ? "hunting" : slotsOwn ? keyOf(subject, plan, {travelling}) : current.key;
     const log: ArkStatusLogEntry[] = [];
-    for (let i = index - 1; i >= 0 && log.length < PAST_RUNS; i--) log.push(scheduleEntry(subject.id, runs[i].key, runs[i].at));
+    // (One just come aboard was not asleep here before it came: its log starts with what it did since.)
+    const came = subject.animalAt(epoch).newcomer?.from ?? -Infinity;
+    for (let i = index - 1; i >= 0 && log.length < PAST_RUNS; i--) {
+        if (runs[i].key === "sleeping" && runs[i + 1].at <= came) break;
+        log.push(scheduleEntry(subject.id, runs[i].key, runs[i].at));
+    }
     const later = runs.slice(index + 1);
     return {activity, since: current.at, goal: context.hunting ? null : goalOf(subject, plan, settled, activity, trip, travelling && slotsOwn, later), log};
 }
@@ -168,7 +173,7 @@ function goalOf(subject: ScheduleSubject, plan: SlotPlan, settled: ArkActivityKe
         // Asleep: it wakes at the first slot that starts in its waking hours (the schedule's own rule).
         for (let k = 1; k <= WAKE_SLOTS; k++) {
             const start = plan.start + k * SLOT_SECONDS;
-            if (awakeAt(subject.profile, subject.activity, subject.hoursAt(start), subject.animalAt(start).sleep)) return {kind: "wakes", at: start};
+            if (awakeIn(subject.profile, subject.activity, subject.animalAt(start), start, subject.hoursAt)) return {kind: "wakes", at: start};
         }
         return null;
     }
@@ -339,7 +344,7 @@ export function scheduleFed(subject: ScheduleSubject, epoch: number, meals: read
         const start = slot * SLOT_SECONDS - offset;
         let flag = known.get(slot);
         if (flag === undefined) {
-            flag = !awakeAt(subject.profile, subject.activity, subject.hoursAt(start), subject.animalAt(start).sleep) ? 0 : EATING.has(keyOf(subject, planOf(subject, start + 0.5))) ? 2 : 1;
+            flag = !awakeIn(subject.profile, subject.activity, subject.animalAt(start), start, subject.hoursAt) ? 0 : EATING.has(keyOf(subject, planOf(subject, start + 0.5))) ? 2 : 1;
             known.set(slot, flag);
         }
         if (flag) awake++;

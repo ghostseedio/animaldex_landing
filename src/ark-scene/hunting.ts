@@ -154,7 +154,8 @@ export class HuntingLayer {
     /** Is it hunting at step k: its next hunt has come and it is awake (the module's sleep, its stored activity first). */
     private on(animal: ArkAnimal, home: Home, from: number, k: number): boolean {
         const day = k / STEPS_PER_ARK_DAY;
-        // (One active at any hour sleeps its own bouts, as the server's awake time has it: `sleep-hours.ts`.)
+        // (One active at any hour sleeps its own bouts, as the server's awake time has it: `sleep-hours.ts`. Not its first two
+        // hours aboard, `newcomerAwake`: those are the scene's, and the engine sends it hunting by its hours as before.)
         return day >= from && awakeAt(animal.activity ?? home.sheet.activity ?? null, this.state!.startedAtMs, day, 0, arkSleepOf(animal));
     }
 

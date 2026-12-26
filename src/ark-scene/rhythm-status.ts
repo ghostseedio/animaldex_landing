@@ -11,6 +11,7 @@
 
 import {awakeAt, scheduleGeneration, slotOffset, SLOT_SECONDS, type ScheduleWorld} from "@/ark-scene/behaviour-schedule";
 import {planOf, type ScheduleSubject} from "@/ark-scene/animal-status";
+import {newcomerAwake} from "@/ark-scene/sleep-hours";
 import {followsSd, speciesSdRhythm} from "@/ark-scene/sd-rhythm";
 import type {ArkCondition, ArkThrive} from "@/ark-scene/types";
 import {arkActivityKey} from "@/lib/ark-animal-status";
@@ -46,7 +47,7 @@ function keyAt(subject: ScheduleSubject, known: Map<number, string>, slot: numbe
     let key = known.get(slot);
     if (key === undefined) {
         const start = slot * SLOT_SECONDS - offset;
-        if (!awakeAt(subject.profile, subject.activity, subject.hoursAt(start))) key = "sleeping";
+        if (!newcomerAwake(subject.animalAt(start).newcomer, start, SLOT_SECONDS) && !awakeAt(subject.profile, subject.activity, subject.hoursAt(start))) key = "sleeping";
         else {
             const plan = planOf(subject, start + 0.5);
             key = arkActivityKey({doing: plan.doing, recipe: plan.recipe, wary: plan.wary, feeding: false, flyer: subject.profile.move === "fly", still: plan.still});

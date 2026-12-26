@@ -9,6 +9,7 @@
 
 import table from "@/ark-scene/positions/sleep.json";
 import {awakeAtHour, islandHours, sleepOf, type SleepTable} from "@/ark-scene/positions/positions";
+import {newcomerAwake, newcomerHoursOf} from "@/ark-scene/sleep-hours";
 import {arkEnergy, type ArkEnergy} from "@/lib/ark-animal-status";
 
 const SLEEP = table as unknown as SleepTable;
@@ -16,7 +17,7 @@ const SLEEP = table as unknown as SleepTable;
 /** Its day read in steps of this many seconds: the schedule's slot (`behaviour-schedule.ts` SLOT_SECONDS). */
 export const ARK_DAY_ENERGY_STEP = 80;
 
-export type DayEnergyAnimal = {id: string; species_profile_id?: string | null; kind_species_profile_id?: string | null};
+export type DayEnergyAnimal = {id: string; species_profile_id?: string | null; kind_species_profile_id?: string | null; /** With them, its first two hours aboard are waking ones, as on its card (`sleep-hours.ts` newcomerAwake). */ arrived_at?: string | null; origin?: string | null};
 
 /**
  * Its energy at `epochSeconds` (`value` 0.3–1, awake or asleep and since when), from its activity (the stored one, else
@@ -25,7 +26,8 @@ export type DayEnergyAnimal = {id: string; species_profile_id?: string | null; k
 export function arkDayEnergy(animal: DayEnergyAnimal, activity: string | null | undefined, epochSeconds: number, offsetHours = 0): ArkEnergy | null {
     if (!activity || !Number.isFinite(epochSeconds)) return null;
     const sleep = sleepOf(SLEEP, animal.id, animal.kind_species_profile_id ?? null, animal.species_profile_id ?? null);
-    return arkEnergy((t) => awakeAtHour(activity, islandHours(t * 1000, offsetHours), sleep), epochSeconds, ARK_DAY_ENERGY_STEP);
+    const newcomer = newcomerHoursOf(animal);
+    return arkEnergy((t) => newcomerAwake(newcomer, t, ARK_DAY_ENERGY_STEP) || awakeAtHour(activity, islandHours(t * 1000, offsetHours), sleep), epochSeconds, ARK_DAY_ENERGY_STEP);
 }
 
 /** Whether a value is an energy as the wire carries it. */

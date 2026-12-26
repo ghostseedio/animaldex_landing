@@ -27,7 +27,7 @@ import {rigBasesFrom} from "@/ark-scene/rig-clips";
 import {islandHours} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import {displayLength} from "@/ark-scene/sizes";
-import {arkSleepOf} from "@/ark-scene/sleep-hours";
+import {arkSleepOf, newcomerAwake, newcomerHoursOf} from "@/ark-scene/sleep-hours";
 import {topCover} from "@/ark-scene/top-cover";
 import type {ArkAnimal, ArkZone} from "@/ark-scene/types";
 
@@ -435,7 +435,8 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
     // (Under orders it is up and on its feet whatever the hour says, as a steered one is in the 3D Ark: a calm standing
     // idle, the act, the idle again. A sleeping one is refused its order before this ever draws.)
     // Its own sleep counts too, as on its card and in the 3D Ark: a duck, active at any hour, stood there beside "Asleep".
-    const awake = Boolean(options.act) || awakeAt(profile, animal.activity as never, islandHours(arkNowMs()), arkSleepOf(animal));
+    // (And in its first two hours aboard it is up, whatever the hour.)
+    const awake = Boolean(options.act) || newcomerAwake(newcomerHoursOf(animal), arkNowMs() / 1000) || awakeAt(profile, animal.activity as never, islandHours(arkNowMs()), arkSleepOf(animal));
     const metres = Math.max(displayLength(animal), 0.02);
     const base = options.modelBase.replace(/\/+$/, "");
     const rigs = new RigLibrary(rigBasesFrom(options.modelBase), RIG_CAPS, 2, awake || options.meet ? "clips" : "lying");
