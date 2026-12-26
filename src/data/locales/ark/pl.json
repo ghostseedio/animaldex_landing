@@ -293,6 +293,7 @@
                 "mimicry": "mimikra"
             },
             "endedUnknown": "Zmarło, przyczyna nieznana",
+            "endedWounds": "Rany były zbyt ciężkie",
             "practise": {
                 "line": "{animal}: ćwicz jego lekcję, by był sprawniejszym łowcą i trudniej było go złapać, gdy nim nie sterujesz",
                 "hunter": "{animal}: ćwicz jego lekcję, by był sprawniejszym łowcą, gdy nim nie sterujesz",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 wyklute",
             "hatchedCountOther": "wyklutych: {count}",
             "deathUnknown": "{animal} umiera. Przyczyna jest nieznana",
+            "deathWounds": "{animal} umiera od ran",
             "deathsUnknownOne": "1 śmierć, przyczyna nieznana",
+            "deathsWoundsOne": "1 śmierć od ran",
             "deathsUnknownOther": "śmierci: {count}, przyczyna nieznana",
+            "deathsWoundsOther": "śmierci od ran: {count}",
             "extinctionLone": "Osobnik gatunku {animal} zmarł, ostatni swego gatunku na pokładzie. Był jedynym, który tu kiedykolwiek był.",
             "lastGoneLone": "ostatni osobnik gatunku {animal} na pokładzie, jedyny, który tu kiedykolwiek był"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal}: znaleziono w skrajnym głodzie i wzięto pod opiekę",
             "lostHome": "{aAnimal} traci dom: wycięto las, w którym mieszka",
             "deathUnknownOther": "{animals}: umiera {count}, przyczyna nieznana",
+            "deathWoundsOther": "{animals}: od ran umiera {count}",
             "closeCall": "{aAnimal}: śmierć była blisko. Przyczyna jest nieznana. Skończyło się dobrze",
             "bloodMeal": "{aAnimal} ugryzł, ofiara: {aOther}",
             "courtingAgain": "{aAnimal} znów zaleca się do partnera",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Atak nie zawsze jest końcem: zwierzę z pozostałym sercem ucieka z raną i wraca, a to, które głoduje, trafia pod opiekę i wraca, więc jako utracone na stałe liczą się tylko te, które nie wróciły. Starość jest ostateczna.",
                 "recoverNoteEscapeOld": "Atak nie zawsze jest końcem: zwierzę z pozostałym sercem ucieka z raną i wraca, a to, które głoduje, trafia pod opiekę i wraca. Zwierzę, które umiera ze starości z pozostałym sercem, wraca jako młode dorosłe, więc jako utracone na stałe liczą się tylko te, które nie wróciły.",
                 "causeUnknown": "Przyczyna nieznana",
+                "causeWounds": "Rany",
                 "faqA2Unknown": "W ostatnich {days} dniach rejestr pokazuje {old} zgonów ze starości, {unknown} z przyczyny, której Ark nie zna, {starved} z głodu i {eaten} zjedzonych. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Wróciło po ukryciu się",
             "diedOld": "Zmarło ze starości",
             "diedUnknown": "Zmarło, przyczyna nieznana",
+            "diedWounds": "Rany były zbyt ciężkie",
             "closeCall": "Było o krok od śmierci, ale przeżyło",
             "diedOldPeaceful": "Zmarło spokojnie ze starości",
             "eatenBy": "Zjedzone przez {predator}",

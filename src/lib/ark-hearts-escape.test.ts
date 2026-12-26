@@ -6,7 +6,7 @@ import {ARK_HEARTS_ENGLISH, arkHeartsWords, arkLivesText, arkRecoveringText, dec
 import {arkAgeRisk, arkHeartsEscape, arkHeartsVariant, arkOldAgeFinal, decodeArkHeartsRules, type ArkHeartsRules} from "./ark-hearts-rules";
 import {arkLiveLineText, arkLiveServerItems, type ArkLiveText} from "./ark-live-log";
 import {ARK_LIVE_ENGLISH} from "./ark-live-words";
-import {decodeArkEvents, planArkReplay} from "./ark-life";
+import {decodeArkEvents, isQuietArkReplay, planArkReplay} from "./ark-life";
 import {arkReadEvents} from "./ark-rankings";
 import {arkCauseBars} from "./ark-rankings-text";
 import {arkSpeciesTrendLine, arkSpeciesTrends} from "./ark-species-trend";
@@ -386,6 +386,29 @@ test("age risk: the replay counts a death of unknown cause apart, a close call n
     assert.equal(arkSeenGroup("24", log, snapshot, now), null);
 });
 
+// Half hearts: the same row with `wounds` beside `unknown` (an older page still reads "cause not known").
+const woundsDeath = row(27, "death_old", {animal: vole(27, {status: "died_old"}), unknown: true, wounds: true});
+
+test("half hearts: a death by its wounds is said so in the log, the replay, the counts and the card, never as unknown or old age", () => {
+    const events = decodeArkEvents({events: [woundsDeath, unknownDeath, oldAgeDeath, {...closeCall, wounds: true}]}, null);
+    assert.deepEqual(["27", "21", "23", "24"].map((n) => events.find((e) => e.id === n)?.wounds), [true, undefined, undefined, undefined], "a survived close call is no death by wounds");
+    assert.equal(decodeArkEvents({events: [{...oldAgeDeath, unknown: true, payload: {wounds: {n: 2}}}]}, null)[0].wounds, true, "from the payload too");
+    const items = arkLiveServerItems(events), item = items.find((i) => i.id === "27")!;
+    assert.equal(new Set(items.map((i) => i.key)).size, 4, "never folded with another cause");
+    assert.equal(arkLiveLineText(item, words, "en"), "The Field Vole died of its wounds");
+    assert.equal(arkLiveLineText({...item, count: 3}, words, "en"), "3 Field Voles died of their wounds");
+    const plan = planArkReplay(events);
+    assert.deepEqual([plan.summary.deaths, plan.summary.unknownDeaths, plan.summary.woundDeaths], [1, 1, 1]);
+    assert.equal(isQuietArkReplay(planArkReplay(events.filter((e) => e.id === "27")).summary), false);
+    const snapshot: ArkSnapshot = {voyage: {slug: "first", name: "Ark", started_at: null}, counts: {animals: 0, species: 0, founders: 0}, zones: [], animals: [], as_of: at, ark_day: 472};
+    const replay = planArkEventReplay("27", {events: [woundsDeath]}, snapshot, {now: Date.parse(at) + 600_000});
+    assert.equal(arkReplayText(replay, null, "en").headline, "The Field Vole died of its wounds");
+    const life = (died: unknown) => decodeArkLife({id: "a", origin: {kind: "arrived"}, died})!;
+    assert.equal(life({at, kind: "died_old", unknown: true, wounds: true}).died?.wounds, true);
+    assert.equal(life({at, kind: "eaten", wounds: true}).died?.wounds, undefined);
+    assert.equal(arkMomentText({id: "x", at: Date.parse(at), arkDay: 1, island: null, area: null, kind: "died", way: "wounds"}), "Died of its wounds");
+});
+
 test("the log's flows count a wounded escape and a rescue as leaving, so their return is not an extra animal", () => {
     const flows = (rows: unknown[]) => arkReadEvents({events: rows}).flows.map((f) => f.delta);
     assert.deepEqual(flows([wounded, plain, rescue, feed, back]), [-1, -1, 1], "a plain miss and an ordinary feed are not flows; the return is +1");
@@ -412,7 +435,7 @@ test("every Ark language has the age-risk words, with the same placeholders", ()
     const all = [path.join(locales, "en.json"), path.join(locales, "id.json"), ...readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => path.join(dir, f))];
     assert.equal(all.length, 45);
     const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
-    const spec: Array<[string, string[]]> = [["live", ["deathUnknownOther", "closeCall"]], ["replay", ["deathUnknown", "deathsUnknownOne", "deathsUnknownOther"]]];
+    const spec: Array<[string, string[]]> = [["live", ["deathUnknownOther", "deathWoundsOther", "closeCall"]], ["replay", ["deathUnknown", "deathsUnknownOne", "deathsUnknownOther", "deathWounds", "deathsWoundsOne", "deathsWoundsOther"]], ["life", ["endedWounds"]], ["lifeSoFar", ["diedWounds"]]];
     for (const file of all) {
         const ark = JSON.parse(readFileSync(file, "utf8")).ark;
         for (const [group, keys] of spec) for (const key of keys) {
@@ -422,6 +445,7 @@ test("every Ark language has the age-risk words, with the same placeholders", ()
         assert.equal(/[.。]$/.test(ark.live.closeCall.trim()), false, `${file}: the close call line ends with no full stop (a hearts tail may follow)`);
     }
     assert.equal(ARK_LIVE_ENGLISH.deathUnknownOther, english.ark.live.deathUnknownOther);
+    assert.equal(ARK_LIVE_ENGLISH.deathWoundsOther, english.ark.live.deathWoundsOther);
     assert.equal(ARK_LIVE_ENGLISH.closeCall, english.ark.live.closeCall);
 });
 

@@ -182,7 +182,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
         const cause = death
             ? death.cause === "eaten" && death.by ? fill(words.death.eatenBy, {animal: death.by})
                 : death.cause === "fight" && death.by ? fill(words.death.fightBy, {animal: death.by})
-                    : death.cause === "unknown" ? more.causeUnknown : words.death[death.cause]
+                    : death.cause === "unknown" ? more.causeUnknown : death.cause === "wounds" ? more.causeWounds : words.death[death.cause]
             : words.place.gone;
         const revive = card.revive;
         return (

@@ -293,6 +293,7 @@
                 "mimicry": "mimikry"
             },
             "endedUnknown": "Uhynulo, príčina neznáma",
+            "endedWounds": "Zomrelo na následky zranení",
             "practise": {
                 "line": "{animal}: precvičujte jeho lekciu, aby bol šikovnejším lovcom a ťažšie sa dal chytiť, keď ho neriadite",
                 "hunter": "{animal}: precvičujte jeho lekciu, aby bol šikovnejším lovcom, keď ho neriadite",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 vyliahnuté",
             "hatchedCountOther": "vyliahnutých: {count}",
             "deathUnknown": "{animal} umiera. Príčina nie je známa",
+            "deathWounds": "{animal} umiera na následky zranení",
             "deathsUnknownOne": "1 úmrtie, príčina nie je známa",
+            "deathsWoundsOne": "1 úmrtie na následky zranení",
             "deathsUnknownOther": "úmrtí: {count}, príčina nie je známa",
+            "deathsWoundsOther": "úmrtí na následky zranení: {count}",
             "extinctionLone": "Zviera druhu {animal} zomrelo ako posledné svojho druhu na palube. Bolo jediné, ktoré tu kedy bolo.",
             "lastGoneLone": "posledné zviera druhu {animal} na palube, jediné, ktoré tu kedy bolo"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal}: našli, ako hladuje, a vzali do opatery",
             "lostHome": "{aAnimal} stráca domov: vyrúbali les, v ktorom žije",
             "deathUnknownOther": "{animals}: umiera {count}, príčina nie je známa",
+            "deathWoundsOther": "{animals}: na následky zranení umiera {count}",
             "closeCall": "{aAnimal}: smrť bola na dosah. Príčina nie je známa. Všetko dobre dopadlo",
             "bloodMeal": "{aAnimal} uštipol, obeť: {aOther}",
             "courtingAgain": "{aAnimal} sa znovu dvorí svojej partnerke",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Útok nie je vždy koniec: zviera so zostávajúcim srdcom unikne so zranením a vráti sa, a hladujúce zviera vezmú do opatery a vráti sa, takže za navždy stratené sa počítajú len tie, ktoré sa nevrátili. Staroba je konečná.",
                 "recoverNoteEscapeOld": "Útok nie je vždy koniec: zviera so zostávajúcim srdcom unikne so zranením a vráti sa, a hladujúce zviera vezmú do opatery a vráti sa. Zviera, ktoré zomrie na starobu so zostávajúcim srdcom, sa vráti ako mladé dospelé, takže za navždy stratené sa počítajú len tie, ktoré sa nevrátili.",
                 "causeUnknown": "Príčina neznáma",
+                "causeWounds": "Zranenia",
                 "faqA2Unknown": "Za posledných {days} dní záznam ukazuje {old} úmrtí od staroby, {unknown} z príčiny, ktorú Ark nepozná, {starved} od hladu a {eaten} zožratých. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Vrátilo sa po ukrytí",
             "diedOld": "Uhynulo starobou",
             "diedUnknown": "Uhynulo, príčina neznáma",
+            "diedWounds": "Zomrelo na následky zranení",
             "closeCall": "Bolo blízko smrti, ale zvládlo to",
             "diedOldPeaceful": "Pokojne zomrelo starobou",
             "eatenBy": "Stalo sa korisťou {predator}",

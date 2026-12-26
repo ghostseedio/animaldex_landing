@@ -293,6 +293,7 @@
                 "mimicry": "mimikry"
             },
             "endedUnknown": "Døde, årsak ukjent",
+            "endedWounds": "Døde av sårene sine",
             "practise": {
                 "line": "Øv på leksjonen til {animal} så den blir en skarpere jeger og vanskeligere å fange når du ikke styrer den",
                 "hunter": "Øv på leksjonen til {animal} så den blir en skarpere jeger når du ikke styrer den",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 klekket",
             "hatchedCountOther": "{count} klekket",
             "deathUnknown": "{animal} døde. Årsaken er ukjent",
+            "deathWounds": "{animal} døde av sårene sine",
             "deathsUnknownOne": "1 dødsfall, ukjent årsak",
+            "deathsWoundsOne": "1 dødsfall av sår",
             "deathsUnknownOther": "{count} dødsfall, ukjent årsak",
+            "deathsWoundsOther": "{count} dødsfall av sår",
             "extinctionLone": "{animal} er død, den siste av sitt slag om bord. Den var den eneste som noen gang var her.",
             "lastGoneLone": "den siste {animal} om bord, den eneste som noen gang var her"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} ble funnet sultende og tatt i omsorg",
             "lostHome": "{aAnimal} mistet hjemmet sitt: skogen ble hugget ned",
             "deathUnknownOther": "{animals}: {count} døde, ukjent årsak",
+            "deathWoundsOther": "{animals}: {count} døde av sårene sine",
             "closeCall": "{aAnimal} var nær ved å dø. Årsaken er ukjent. Men det gikk bra",
             "bloodMeal": "{aAnimal} stakk {aOther}",
             "courtingAgain": "{aAnimal} kurtiserer maken sin igjen",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Et angrep er ikke alltid slutten: et dyr med et hjerte igjen kommer seg unna såret og vender tilbake, og et sultent dyr tas i omsorg og vender tilbake, så bare dyr som ikke kom tilbake, regnes som tapt for godt. Alderdom er endelig.",
                 "recoverNoteEscapeOld": "Et angrep er ikke alltid slutten: et dyr med et hjerte igjen kommer seg unna såret og vender tilbake, og et sultent dyr tas i omsorg og vender tilbake. Et dyr som dør av alderdom med et hjerte igjen, vender tilbake som ung voksen, så bare dyr som ikke kom tilbake, regnes som tapt for godt.",
                 "causeUnknown": "Ukjent årsak",
+                "causeWounds": "Sår",
                 "faqA2Unknown": "De siste {days} dagene viser registreringen {old} dødsfall av alderdom, {unknown} av en årsak Ark ikke kjenner, {starved} av sult og {eaten} spist. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Tilbake etter å ha ligget lavt",
             "diedOld": "Døde av alderdom",
             "diedUnknown": "Døde, årsak ukjent",
+            "diedWounds": "Døde av sårene sine",
             "closeCall": "Var nære på å dø, men berget seg",
             "diedOldPeaceful": "Døde fredelig av alderdom",
             "eatenBy": "Ble spist av {predator}",

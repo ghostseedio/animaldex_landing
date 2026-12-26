@@ -10,7 +10,7 @@ export type SurvivalStep = (typeof SURVIVAL_STEPS)[number];
 export const SURVIVAL_REASONS = ["zoo", "home", "not_live", "cap", "trial_needed", "too_new"] as const;
 export const SURVIVAL_LEVELS = ["safe", "at_risk", "in_danger"] as const;
 export const SURVIVAL_HELPS = ["trial", "heart", "order", "move"] as const;
-export const SURVIVAL_CAUSES = ["eaten", "hunger", "old_age", "fight", "unknown", "other"] as const;
+export const SURVIVAL_CAUSES = ["eaten", "hunger", "old_age", "fight", "wounds", "unknown", "other"] as const;
 export const SURVIVAL_STATS = ["size", "speed", "dominance", "intelligence", "rarity"] as const;
 
 export type SurvivalCard = {

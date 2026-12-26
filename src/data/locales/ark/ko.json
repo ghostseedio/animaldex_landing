@@ -293,6 +293,7 @@
                 "mimicry": "의태"
             },
             "endedUnknown": "죽음, 원인 알 수 없음",
+            "endedWounds": "상처 때문에 죽음",
             "practise": {
                 "line": "{animal}의 교훈을 실천하면, 직접 조종하지 않을 때 더 날카로운 사냥꾼이 되고 잡히기도 더 어려워져요",
                 "hunter": "{animal}의 교훈을 실천하면, 직접 조종하지 않을 때 더 날카로운 사냥꾼이 돼요",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "부화 1마리",
             "hatchedCountOther": "부화 {count}마리",
             "deathUnknown": "{animal}이(가) 죽었어요. 원인은 알 수 없어요",
+            "deathWounds": "{animal}이(가) 상처 때문에 죽었어요",
             "deathsUnknownOne": "원인 불명 사망 1건",
+            "deathsWoundsOne": "상처로 인한 사망 1건",
             "deathsUnknownOther": "원인 불명 사망 {count}건",
+            "deathsWoundsOther": "상처로 인한 사망 {count}건",
             "extinctionLone": "{animal}이(가) 죽었어요. 배에 있던 그 종의 마지막 개체였고, 여기 있었던 유일한 개체였어요.",
             "lastGoneLone": "배에 있던 마지막 {animal}, 여기 있었던 유일한 개체"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal}이(가) 굶주린 채 발견되어 보살핌을 받게 되었어요",
             "lostHome": "{aAnimal}이(가) 집을 잃었어요: 살던 숲이 베어졌어요",
             "deathUnknownOther": "{animals} {count}마리가 죽었어요, 원인은 알 수 없어요",
+            "deathWoundsOther": "{animals} {count}마리가 상처 때문에 죽었어요",
             "closeCall": "{aAnimal}이(가) 죽을 뻔했어요. 원인은 알 수 없어요. 다행히 버텨 냈어요",
             "bloodMeal": "{aAnimal}이(가) {aOther}을(를) 물었어요",
             "courtingAgain": "{aAnimal}이(가) 다시 짝에게 구애하고 있어요",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "공격이 항상 끝은 아니에요. 하트가 남은 동물은 다친 채 달아났다가 돌아오고, 굶주린 동물은 보호를 받다가 돌아오므로, 돌아오지 못한 동물만 영구 손실로 셉니다. 노화는 되돌릴 수 없어요.",
                 "recoverNoteEscapeOld": "공격이 항상 끝은 아니에요. 하트가 남은 동물은 다친 채 달아났다가 돌아오고, 굶주린 동물은 보호를 받다가 돌아와요. 하트가 남은 채 노화로 죽은 동물은 어린 성체로 돌아오므로, 돌아오지 못한 동물만 영구 손실로 셉니다.",
                 "causeUnknown": "원인 알 수 없음",
+                "causeWounds": "상처",
                 "faqA2Unknown": "최근 {days}일 동안 기록에는 노화 사망 {old}건, Ark가 원인을 알지 못하는 사망 {unknown}건, 굶주림 {starved}건, 잡아먹힘 {eaten}건이 있어요. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "숨어 있다가 돌아왔어요",
             "diedOld": "노환으로 죽었어요",
             "diedUnknown": "죽었어요, 원인은 알 수 없어요",
+            "diedWounds": "상처 때문에 죽음",
             "closeCall": "죽을 뻔했지만 이겨냈어요",
             "diedOldPeaceful": "노환으로 평온하게 세상을 떠났어요",
             "eatenBy": "{predator}에게 잡아먹혔어요",

@@ -131,6 +131,7 @@
     "farmPlace": "농장: 안전해요. 트라이얼을 한 날에는 벌어요.",
     "cantMove": "지금은 옮길 수 없어요",
     "causeUnknown": "원인은 알 수 없어요.",
+    "causeWounds": "상처 때문에 죽음",
     "goneUnknown": "떠났어요 · 원인 불명",
     "letGoTitle": "{name}, 야생으로 보낼까요?",
     "letGoBody": "{name}에게는 거기서 죽을 위험이 있어요.",

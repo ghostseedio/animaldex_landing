@@ -124,6 +124,7 @@ test("3.6: a pet's Home or Wild switch, and a cause the engine does not know", (
     assert.deepEqual(pet.homeOrWild, {now: "home", homeCredits: 8, blocked: false});
     assert.equal(decodeSurvivalCard({place: "wild", home_or_wild: {now: "wild", home_credits: 0, blocked: "later"}})!.homeOrWild!.blocked, true);
     assert.equal(decodeSurvivalCard({place: "gone", death: {cause: "unknown"}})!.death!.cause, "unknown");
+    assert.equal(decodeSurvivalCard({place: "gone", death: {cause: "wounds"}})!.death!.cause, "wounds");
 });
 
 test("3.6: with Survival on, Help drops the old heart rules; off, it keeps them; debates are in neither", () => {

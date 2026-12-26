@@ -131,6 +131,7 @@
     "farmPlace": "农场：安全。你做试炼的日子它能赚积分。",
     "cantMove": "它现在不能搬走",
     "causeUnknown": "原因不明。",
+    "causeWounds": "因伤死去",
     "goneUnknown": "已离开 · 原因不明",
     "letGoTitle": "让 {name} 去野外吗？",
     "letGoBody": "{name} 在那里可能会死。",

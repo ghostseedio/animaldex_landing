@@ -86,6 +86,8 @@ export type ArkLiveItem = {
      * known"), never folded with the deaths of old age. A survived close call is its own line, `say: "closeCall"` (`hearts-lines.ts`).
      */
     unknown?: true;
+    /** Half hearts: a death by its wounds (`ArkEvent.wounds`), beside `unknown`. */
+    wounds?: true;
     /** A human's old-age death (decision 442): said gently, "died peacefully of old age". */
     peaceful?: boolean;
     /** An `extinction` the server says is a lone life (`lone_life`: the only one of its kind ever aboard), not a population lost. */
@@ -193,7 +195,8 @@ export function arkLiveServerItems(events: readonly ArkEvent[]): ArkLiveItem[] {
                     break;
                 }
                 const unknown = event.kind === "death_old" && event.unknown === true;
-                items.push({id: event.id, kind: event.kind === "starved" ? "starved" : "death", source: "server", key: `${unknown ? "death_unknown" : event.kind}:${speciesOf(animal)}${hearts !== undefined ? `:h${animal.id}` : ""}`, animal: animal.name, other: null, count: 1, eggs: null, ...(hearts !== undefined ? {hearts} : {}), ...(unknown ? {unknown: true as const} : {}), ...(event.kind === "death_old" && animal.model_slug === "human" ? {peaceful: true} : {}), focus: {...focusOn(animal), animalId: null}});
+                const wounds = event.kind === "death_old" && event.wounds === true;
+                items.push({id: event.id, kind: event.kind === "starved" ? "starved" : "death", source: "server", key: `${wounds ? "death_wounds" : unknown ? "death_unknown" : event.kind}:${speciesOf(animal)}${hearts !== undefined ? `:h${animal.id}` : ""}`, animal: animal.name, other: null, count: 1, eggs: null, ...(hearts !== undefined ? {hearts} : {}), ...(unknown ? {unknown: true as const} : {}), ...(wounds ? {wounds: true as const} : {}), ...(event.kind === "death_old" && animal.model_slug === "human" ? {peaceful: true} : {}), focus: {...focusOn(animal), animalId: null}});
                 break;
             }
             case "revived":
@@ -472,7 +475,7 @@ function isEnglish(locale: string): boolean {
 }
 
 /** A line as the reader reads it. `locale`: the words' language (English names take their plural). */
-export function arkLiveLineText(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown" | "loneLife">>, words: ArkLiveText, locale: string): string {
+export function arkLiveLineText(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown" | "wounds" | "loneLife">>, words: ArkLiveText, locale: string): string {
     const text = arkLiveLineBase(line, words, locale);
     const hearts = line.hearts;
     if (typeof hearts !== "number" || line.kind === "revived" || (line.kind !== "meal" && line.kind !== "death" && line.kind !== "starved" && line.kind !== "swatted")) return text;
@@ -492,6 +495,7 @@ export const ARK_LIVE_WAY_ENGLISH = ARK_LIVE_ENGLISH as Required<Pick<typeof ARK
 
 /** AGE-RISK: a single death whose cause is not known (`ark.replay.deathUnknown`), the fallback under a language without it. */
 const ARK_REPLAY_UNKNOWN_ENGLISH = "The {animal} died. The cause is not known";
+const ARK_REPLAY_WOUNDS_ENGLISH = "The {animal} died of its wounds";
 
 const ARK_LIVE_HEARTS_ENGLISH = {
     heartsLeftOne: "1 ♥ left",
@@ -511,7 +515,7 @@ export function arkHeartsLeftText(hearts: number, words: ArkLiveText, locale: st
     return n === 0 ? live.heartsLeftNone : n === 1 ? live.heartsLeftOne : fillArkWords(live.heartsLeftOther, {n: n.toLocaleString(locale)});
 }
 
-function arkLiveLineBase(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown" | "loneLife">>, words: ArkLiveText, locale: string): string {
+function arkLiveLineBase(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown" | "wounds" | "loneLife">>, words: ArkLiveText, locale: string): string {
     const live = words.live;
     // REAL-REPRODUCTION (decision 440): its kind's own way, in its own words (no verb that agrees with a number).
     if (line.way && (line.kind === "mated" || line.kind === "birth" || line.kind === "hatched")) {
@@ -581,6 +585,8 @@ function arkLiveLineBase(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "
             if (typeof line.hearts === "number" && line.other) return fillArkWords(live.eatenBy ?? ARK_LIVE_HEARTS_ENGLISH.eatenBy, {animal: line.other, aPredator: arkWithArticle(line.animal, words)});
             return times(fillArkWords(replay.meal, {predator: line.animal, aPrey: arkWithArticle(line.other ?? "", words)}));
         case "death":
+            // Half hearts: its wounds.
+            if (line.wounds) return many ? fillArkWords(live.deathWoundsOther ?? ARK_LIVE_ENGLISH.deathWoundsOther!, {count, animals}) : fillArkWords(replay.deathWounds ?? ARK_REPLAY_WOUNDS_ENGLISH, {animal: line.animal});
             // AGE-RISK: the Ark does not know what ended it: never "of old age".
             if (line.unknown) return many ? fillArkWords(live.deathUnknownOther ?? ARK_LIVE_ENGLISH.deathUnknownOther!, {count, animals}) : fillArkWords(replay.deathUnknown ?? ARK_REPLAY_UNKNOWN_ENGLISH, {animal: line.animal});
             if (line.peaceful) return many ? fillArkWords(live.deathPeacefulOther ?? "{count} {animals} died peacefully of old age", {count, animals}) : fillArkWords(replay.deathPeaceful ?? "The {animal} died peacefully of old age", {animal: line.animal});

@@ -394,3 +394,20 @@ test("the same, streamed in pieces of every size: what went out only ever grows,
     }
   }
 });
+
+test("half hearts: an end by its wounds is told as that; an older read, without the word, stays cause not known", () => {
+    // (voyage_animal_log_v1 and voyage_chat_self_facts_v1 after AnimalDex migration 20270298999600: the old key, and `wounds: true` beside it.)
+    const raw = fly();
+    const read = (wounds: object) => {
+        raw.history.entries[0] = { event_id: "18722", at: "2026-11-19T19:36:00Z", what: "died_unknown", ...wounds } as typeof raw.history.entries[0];
+        Object.assign(raw.died as object, { kind: "died_unknown", wounds: undefined }, wounds);
+        return parseArkSelfFacts(raw)!;
+    };
+    const older = read({});
+    assertEquals([older.history.entries[0].what, older.died!.kind], ["died_unknown", "died_unknown"]);
+    const facts = read({ wounds: true });
+    assertEquals([facts.history.entries[0].what, facts.died!.kind], ["died_of_wounds", "died_of_wounds"]);
+    assertEquals(arkHistoryForPrompt(facts, NOW).some((h) => h.what === "died_of_wounds"), true);
+    const [line] = arkSelfPromptLines(facts, { mode: "kin_after_death", greeting: false, asked: true, now: NOW });
+    assert(line.includes('"how":"died_of_its_wounds"') && !line.includes("cause_not_known"), line);
+});

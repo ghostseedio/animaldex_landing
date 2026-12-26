@@ -131,6 +131,7 @@
     "farmPlace": "Fermă: în siguranță. Câștigă în zilele în care faci o probă.",
     "cantMove": "Acum nu se poate muta",
     "causeUnknown": "Cauza nu este cunoscută.",
+    "causeWounds": "A murit din cauza rănilor",
     "goneUnknown": "Nu mai este · cauză necunoscută",
     "letGoTitle": "Eliberezi {name}?",
     "letGoBody": "{name} poate muri acolo.",

@@ -118,7 +118,7 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                             starved: arkNumber(survival.causes.falls.starved, readerLocale),
                             eaten: arkNumber(survival.causes.falls.eaten, readerLocale),
                             hunting: huntingLine
-                        }).trim()
+                        }).trim() + (survival.causes.falls.wounds > 0 ? ` ${s.causeWounds ?? "Wounds"}: ${arkNumber(survival.causes.falls.wounds, readerLocale)}.` : "")
                       : s.recoverNote
               },
           ]

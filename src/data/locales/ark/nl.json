@@ -293,6 +293,7 @@
                 "mimicry": "mimicry"
             },
             "endedUnknown": "Gestorven, oorzaak onbekend",
+            "endedWounds": "Gestorven aan zijn verwondingen",
             "practise": {
                 "line": "Oefen de les van {animal} zodat hij een scherpere jager wordt en moeilijker te vangen is wanneer je hem niet bestuurt",
                 "hunter": "Oefen de les van {animal} zodat hij een scherpere jager wordt wanneer je hem niet bestuurt",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 uitgekomen",
             "hatchedCountOther": "{count} uitgekomen",
             "deathUnknown": "{animal} is gestorven. De oorzaak is onbekend",
+            "deathWounds": "{animal} is aan zijn verwondingen gestorven",
             "deathsUnknownOne": "1 sterfgeval, oorzaak onbekend",
+            "deathsWoundsOne": "1 sterfgeval door verwondingen",
             "deathsUnknownOther": "{count} sterfgevallen, oorzaak onbekend",
+            "deathsWoundsOther": "{count} sterfgevallen door verwondingen",
             "extinctionLone": "{animal} is gestorven, de laatste van zijn soort aan boord. Het was de enige die hier ooit was.",
             "lastGoneLone": "de laatste {animal} aan boord, de enige die hier ooit was"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} is uitgehongerd gevonden en in de zorg genomen",
             "lostHome": "{aAnimal} is zijn thuis kwijt: zijn bos is gekapt",
             "deathUnknownOther": "{animals}: {count} stierven, oorzaak onbekend",
+            "deathWoundsOther": "{animals}: {count} stierven aan hun verwondingen",
             "closeCall": "{aAnimal} was bijna dood. De oorzaak is onbekend. Het liep goed af",
             "bloodMeal": "{aAnimal} heeft {aOther} gestoken",
             "courtingAgain": "{aAnimal} baltst weer voor zijn partner",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Een aanval is niet altijd het einde: een dier met nog een hart ontsnapt gewond en komt terug, en een uitgehongerd dier wordt in de zorg genomen en komt terug, dus alleen dieren die niet terugkwamen tellen als definitief verloren. Ouderdom is definitief.",
                 "recoverNoteEscapeOld": "Een aanval is niet altijd het einde: een dier met nog een hart ontsnapt gewond en komt terug, en een uitgehongerd dier wordt in de zorg genomen en komt terug. Een dier dat van ouderdom sterft met nog een hart komt terug als jong volwassene, dus alleen dieren die niet terugkwamen tellen als definitief verloren.",
                 "causeUnknown": "Oorzaak onbekend",
+                "causeWounds": "Verwondingen",
                 "faqA2Unknown": "In de afgelopen {days} dagen laat het logboek {old} sterfgevallen door ouderdom, {unknown} door een oorzaak die de Ark niet kent, {starved} door honger en {eaten} opgegeten zien. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Terug na een tijd onderduiken",
             "diedOld": "Stierf van ouderdom",
             "diedUnknown": "Stierf, oorzaak onbekend",
+            "diedWounds": "Gestorven aan zijn verwondingen",
             "closeCall": "Was bijna dood, maar kwam erdoorheen",
             "diedOldPeaceful": "Stierf vredig van ouderdom",
             "eatenBy": "Opgegeten door {predator}",

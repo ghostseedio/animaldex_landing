@@ -293,6 +293,7 @@
                 "mimicry": "mimikry"
             },
             "endedUnknown": "Zemřelo, příčina neznámá",
+            "endedWounds": "Zemřelo na následky zranění",
             "practise": {
                 "line": "Procvičuj poučení druhu {animal}, aby z něj byl lepší lovec a hůř se dal chytit, když ho zrovna neřídíš",
                 "hunter": "Procvičuj poučení druhu {animal}, aby z něj byl lepší lovec, když ho zrovna neřídíš",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 vylíhnuté",
             "hatchedCountOther": "vylíhnutých: {count}",
             "deathUnknown": "{animal} umírá. Příčina není známa",
+            "deathWounds": "{animal} umírá na následky zranění",
             "deathsUnknownOne": "1 úmrtí, příčina není známa",
+            "deathsWoundsOne": "1 úmrtí na následky zranění",
             "deathsUnknownOther": "{count} úmrtí, příčina není známa",
+            "deathsWoundsOther": "{count} úmrtí na následky zranění",
             "extinctionLone": "Zvíře druhu {animal} zemřelo jako poslední svého druhu na palubě. Bylo jediné, které tu kdy bylo.",
             "lastGoneLone": "poslední zvíře druhu {animal} na palubě, jediné, které tu kdy bylo"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal}: nalezeno hladovějící a vzato do péče",
             "lostHome": "{aAnimal}: přišlo o domov, jeho les byl vykácen",
             "deathUnknownOther": "{animals}: umírá {count}, příčina není známa",
+            "deathWoundsOther": "{animals}: na následky zranění umírá {count}",
             "closeCall": "{aAnimal}: smrt byla na dosah. Příčina není známa. Vše dobře dopadlo",
             "bloodMeal": "{aAnimal} štípl, oběť: {aOther}",
             "courtingAgain": "{aAnimal} se znovu dvoří své partnerce",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Útok není vždy konec: zvíře, kterému zbývá srdce, unikne zraněné a vrátí se, hladovějící zvíře se vezme do péče a vrátí se, takže za navždy ztracená se počítají jen ta, která se nevrátila. Stáří je konečné.",
                 "recoverNoteEscapeOld": "Útok není vždy konec: zvíře, kterému zbývá srdce, unikne zraněné a vrátí se, hladovějící zvíře se vezme do péče a vrátí se. Zvíře, které zemře stářím a zbývá mu srdce, se vrátí jako mladé dospělé, takže za navždy ztracená se počítají jen ta, která se nevrátila.",
                 "causeUnknown": "Příčina neznámá",
+                "causeWounds": "Zranění",
                 "faqA2Unknown": "Za posledních {days} dní záznam ukazuje {old} úmrtí stářím, {unknown} z příčiny, kterou Ark nezná, {starved} hladem a {eaten} sežráno. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Vrátilo se po ukrytí",
             "diedOld": "Zemřelo stářím",
             "diedUnknown": "Zemřelo, příčina neznámá",
+            "diedWounds": "Zemřelo na následky zranění",
             "closeCall": "Bylo blízko smrti, ale zvládlo to",
             "diedOldPeaceful": "Pokojně zemřelo stářím",
             "eatenBy": "Sežral ho druh {predator}",

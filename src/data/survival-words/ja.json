@@ -131,6 +131,7 @@
     "farmPlace": "牧場：安全。トライアルをした日はかせぎます。",
     "cantMove": "今は引っこせません",
     "causeUnknown": "原因はわかりません。",
+    "causeWounds": "傷のために死んだ",
     "goneUnknown": "いなくなった・原因不明",
     "letGoTitle": "{name}を野生に返しますか？",
     "letGoBody": "{name}は野生で死ぬことがあります。",

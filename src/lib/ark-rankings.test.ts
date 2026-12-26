@@ -107,8 +107,8 @@ test("survival by place: alive, recovering and lost for good, with the share sti
     assert.equal(zoo.lost, 0);
     assert.equal(zoo.share, 1);
     // Causes: every death is a fall (w0's too; a return is not one); only the animals that did not come back are lost for good.
-    assert.deepEqual(survival.causes.falls, {old: 5, starved: 0, eaten: 0, unknown: 0});
-    assert.deepEqual(survival.causes.lostForGood, {old: 2, starved: 0, eaten: 0, unknown: 0});
+    assert.deepEqual(survival.causes.falls, {old: 5, starved: 0, eaten: 0, wounds: 0, unknown: 0});
+    assert.deepEqual(survival.causes.lostForGood, {old: 2, starved: 0, eaten: 0, wounds: 0, unknown: 0});
     assert.equal(survival.windowDays, 7);
 });
 
@@ -321,6 +321,9 @@ test("the place cards, the safest place and the cause bars read from a survival"
     const bars = arkCauseBars(survival, WORDS, "en");
     assert.deepEqual(bars.map((bar) => [bar.cause, bar.falls, bar.lost]), [["old", 2, 2], ["starved", 1, 1], ["eaten", 0, 0]]);
     assert.ok(Math.abs(bars[0].share - 2 / 3) < 1e-9);
+    // Half hearts: a death by its wounds has its own bar, once the record holds one; never "cause not known", never old age.
+    const hurt = arkSurvivalByPlace(animals, arkReadEvents([...rows, {...event(4, "death_old", NOW - DAY, "x4", "wild", null, "died_old"), unknown: true, wounds: true}]), NOW);
+    assert.deepEqual(arkCauseBars(hurt, WORDS, "en").map((bar) => [bar.cause, bar.falls, bar.lost]), [["old", 2, 2], ["starved", 1, 1], ["eaten", 0, 0], ["wounds", 1, 1]]);
 });
 
 test("the hunting line says when the protection ends, or that hunting is on, and nothing when that is not published", () => {

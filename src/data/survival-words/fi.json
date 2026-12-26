@@ -131,6 +131,7 @@
     "farmPlace": "Maatila: turvassa. Se ansaitsee päivinä, joina teet koettelemuksen.",
     "cantMove": "Se ei voi muuttaa juuri nyt",
     "causeUnknown": "Syytä ei tiedetä.",
+    "causeWounds": "Kuoli haavoihinsa",
     "goneUnknown": "Poissa · syy tuntematon",
     "letGoTitle": "Päästetäänkö {name} luontoon?",
     "letGoBody": "{name} voi kuolla siellä.",

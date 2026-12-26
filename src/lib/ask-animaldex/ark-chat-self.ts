@@ -73,6 +73,7 @@ export type ArkSelfWhat =
     | "was_swatted"
     | "grew_old"
     | "died_unknown"
+    | "died_of_wounds"
     | "close_call"
     | "starved"
     | "came_back_young"
@@ -96,6 +97,8 @@ const WHATS: ArkSelfWhat[] = [
     // (FABLE-AWARENESS, 2026-12-22: the app's list had these two and this copy did not, so such an entry was dropped from the animal's
     // own history. Age risk: a death by its clock the engine cannot call old age; with hearts_escape, a close call it pulled through.)
     "died_unknown",
+    // (Half hearts: that cause is known after all. The read says died_unknown with `wounds: true`, so an older reader keeps the row.)
+    "died_of_wounds",
     "close_call",
     "starved",
     "came_back_young",
@@ -108,7 +111,7 @@ const WHATS: ArkSelfWhat[] = [
 ];
 
 /// Deaths that spent a heart (or the last one) and the returns after them.
-const PAST_DEATHS = new Set<ArkSelfWhat>(["was_caught", "was_swatted", "grew_old", "died_unknown", "close_call", "starved", "came_back_young", "life_ended"]);
+const PAST_DEATHS = new Set<ArkSelfWhat>(["was_caught", "was_swatted", "grew_old", "died_unknown", "died_of_wounds", "close_call", "starved", "came_back_young", "life_ended"]);
 
 export type ArkSelfEntry = {
     eventId: string;
@@ -179,7 +182,7 @@ export type ArkSelfFacts = {
     life?: ArkSelfEntry[];
     seasonHere?: string;
     huntDue?: boolean;
-    recoverCause?: "was_caught" | "starved" | "was_swatted";
+    recoverCause?: "was_caught" | "starved" | "was_swatted" | "my_wounds";
 };
 
 /// Its live brood (voyage_broods): eggs and young are a brood, never animals of their own until they are independent.
@@ -285,7 +288,7 @@ const OFF: ArkSelfFacts = {
 
 function parseEntry(item: unknown): ArkSelfEntry[] {
     const row = obj(item);
-    const what = pick(row.what, WHATS);
+    const said = pick(row.what, WHATS), what = said === "died_unknown" && row.wounds === true ? "died_of_wounds" : said;
     const eventId = text(row.event_id) ?? (num(row.event_id) != null ? String(num(row.event_id)) : null);
     const at = text(row.at);
     if (!what || !eventId || !at) return [];
@@ -328,6 +331,8 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
     const nest = parseArkSelfNest(row.nest);
     const season = text(row.season_here);
     const cause = text(row.recover_cause);
+    const entries = (Array.isArray(history.entries) ? history.entries : []).flatMap(parseEntry);
+    const life = Array.isArray(row.life) ? row.life.flatMap(parseEntry) : null;
     return {
         enabled: true,
         aboard: true,
@@ -372,14 +377,14 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
         family: { young: count(family.young), livingYoung: count(family.living_young) },
         kind: { aboard: count(kind.aboard), nearMe: count(kind.near_me) },
         history: {
-            entries: (Array.isArray(history.entries) ? history.entries : []).flatMap(parseEntry),
+            entries,
             more: count(history.more),
             notRecorded: (Array.isArray(history.not_recorded) ? history.not_recorded : []).flatMap((item) => text(item) ? [text(item)!] : []),
         },
         died: status === "gone"
             ? {
                 at: text(died?.at),
-                kind: text(died?.kind),
+                kind: died?.wounds === true ? "died_of_wounds" : text(died?.kind),
                 by: text(died?.by),
                 realDaysAboard: num(died?.real_days_aboard),
                 lives: Math.max(1, count(died?.lives ?? 1)),
@@ -390,13 +395,14 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
         ...(orders ? { orders } : {}),
         ...(bestFriend ? { bestFriend } : {}),
         ...(nest && status === "alive" ? { nest } : {}),
-        ...(Array.isArray(row.life) ? { life: row.life.flatMap(parseEntry) } : {}),
+        ...(life ? { life } : {}),
         ...(season && /^[a-z_]{1,20}$/.test(season) ? { seasonHere: season } : {}),
         ...(row.hunt_due === true && status === "alive" ? { huntDue: true } : {}),
         ...(status === "recovering" && cause
             ? (cause === "eaten" ? { recoverCause: "was_caught" as const } : cause === "starved" ? { recoverCause: "starved" as const }
-                // (died_old is left unsaid: the record may hold no cause for it, and then it is not old age.)
-                : cause === "swatted" ? { recoverCause: "was_swatted" as const } : {})
+                : cause === "swatted" ? { recoverCause: "was_swatted" as const }
+                // (died_old is left unsaid, unless it was its wounds: the record may hold no cause for it, and then it is not old age.)
+                : cause === "died_old" && (life ?? entries).find((entry) => PAST_DEATHS.has(entry.what))?.what === "died_of_wounds" ? { recoverCause: "my_wounds" as const } : {})
             : {}),
     };
 }
@@ -735,7 +741,7 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
         const died = facts.died;
         const data = JSON.stringify({
             its_life_on_the_ark_ended: died?.at ? arkMealAgo(died.at, turn.now) : "recently",
-            how: died?.kind === "eaten" ? "was_caught" : died?.kind === "starved" ? "starved" : died?.kind === "swatted" ? "was_swatted" : died?.kind === "died_old" ? "grew_old" : died?.kind === "died_unknown" ? "cause_not_known" : "its_last_heart_ran_out",
+            how: died?.kind === "eaten" ? "was_caught" : died?.kind === "starved" ? "starved" : died?.kind === "swatted" ? "was_swatted" : died?.kind === "died_old" ? "grew_old" : died?.kind === "died_unknown" ? "cause_not_known" : died?.kind === "died_of_wounds" ? "died_of_its_wounds" : "its_last_heart_ran_out",
             ...((died?.kind === "eaten" || died?.kind === "swatted") && died.by ? { by: died.by } : {}),
             ...(died?.realDaysAboard != null ? { real_days_aboard: Math.max(1, Math.round(died.realDaysAboard)) } : {}),
             lives_on_the_ark: died?.lives ?? 1,

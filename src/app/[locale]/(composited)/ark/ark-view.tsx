@@ -230,7 +230,7 @@ function actCaption(act: ArkAct, words: ArkWords, locale: string, animals: ArkAn
                 + gone(act.prey.name, act.extinct, act.loneLife);
         case "death":
             // (AGE-RISK: a clock death the Ark cannot call old age is said so, never "of old age".)
-            return fillArkWords(act.cause === "starved" ? w.starved : act.cause === "swatted" ? w.swatted ?? "The {animal} was swatted" : act.unknown ? w.deathUnknown ?? "The {animal} died. The cause is not known" : arkIsHuman(act.animal) ? w.deathPeaceful ?? "The {animal} died peacefully of old age" : w.death, {animal: act.animal.name}) + gone(act.animal.name, act.extinct, act.loneLife);
+            return fillArkWords(act.cause === "starved" ? w.starved : act.cause === "swatted" ? w.swatted ?? "The {animal} was swatted" : act.wounds ? w.deathWounds ?? "The {animal} died of its wounds" : act.unknown ? w.deathUnknown ?? "The {animal} died. The cause is not known" : arkIsHuman(act.animal) ? w.deathPeaceful ?? "The {animal} died peacefully of old age" : w.death, {animal: act.animal.name}) + gone(act.animal.name, act.extinct, act.loneLife);
         case "extinction":
             return fillArkWords(act.loneLife ? w.extinctionLone ?? ARK_REPLAY_LONE_ENGLISH.extinctionLone : w.extinction, {animal: act.species});
     }
@@ -248,6 +248,7 @@ function replaySummary(summary: ArkReplaySummary, since: Date, words: ArkWords, 
         part(summary.births - summary.hatched, w.birthsOne, w.birthsOther),
         part(summary.meals, w.mealsOne, w.mealsOther),
         part(summary.deaths, w.deathsOne, w.deathsOther),
+        part(summary.woundDeaths ?? 0, w.deathsWoundsOne ?? "1 death from wounds", w.deathsWoundsOther ?? "{count} deaths from wounds"),
         part(summary.unknownDeaths ?? 0, w.deathsUnknownOne ?? "1 death, cause not known", w.deathsUnknownOther ?? "{count} deaths, cause not known"),
         part(summary.starved, w.starvedOne, w.starvedOther),
         part(summary.swatted ?? 0, w.swattedOne ?? "1 swatted", w.swattedOther ?? "{count} swatted"),

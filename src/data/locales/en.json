@@ -5675,7 +5675,8 @@
         "climb": "escape upward",
         "mimicry": "mimicry"
       },
-      "endedUnknown": "Died, cause not known"
+      "endedUnknown": "Died, cause not known",
+      "endedWounds": "Died of its wounds"
     },
     "replay": {
       "title": "While you were away",
@@ -5724,8 +5725,11 @@
       "hatchedCountOne": "1 hatched",
       "hatchedCountOther": "{count} hatched",
       "deathUnknown": "The {animal} died. The cause is not known",
+      "deathWounds": "The {animal} died of its wounds",
       "deathsUnknownOne": "1 death, cause not known",
+      "deathsWoundsOne": "1 death from wounds",
       "deathsUnknownOther": "{count} deaths, cause not known",
+      "deathsWoundsOther": "{count} deaths from wounds",
       "extinctionLone": "The {animal} has died, the last of its kind aboard. It was the only one ever here.",
       "lastGoneLone": "the last {animal} aboard, the only one ever here"
     },
@@ -5865,6 +5869,7 @@
       "rescued": "{aAnimal} was found starving and taken into care",
       "lostHome": "{aAnimal} lost its home: its forest was cut down",
       "deathUnknownOther": "{count} {animals} died, cause not known",
+      "deathWoundsOther": "{count} {animals} died of their wounds",
       "closeCall": "{aAnimal} came close to dying. The cause is not known. It pulled through",
       "steered": {
         "whoNamed": "{name}'s {animal}",
@@ -6570,6 +6575,7 @@
         "recoverNoteEscape": "An attack is not always the end: an animal with a heart left gets away wounded and returns, and a starving one is taken into care and returns, so only animals that did not return count as lost for good. Old age is final.",
         "recoverNoteEscapeOld": "An attack is not always the end: an animal with a heart left gets away wounded and returns, and a starving one is taken into care and returns. One that dies of old age with a heart left returns as a young adult, so only animals that did not return count as lost for good.",
         "causeUnknown": "Cause not known",
+        "causeWounds": "Wounds",
         "faqA2Unknown": "In the last {days} days the record shows {old} deaths of old age, {unknown} of a cause the Ark does not know, {starved} of hunger and {eaten} by predators. {hunting}"
       },
       "breeders": {
@@ -6847,6 +6853,7 @@
       "revivedEscape": "Back after lying up",
       "diedOld": "Died of old age",
       "diedUnknown": "Died, cause not known",
+      "diedWounds": "Died of its wounds",
       "closeCall": "Came close to dying, and pulled through",
       "diedOldPeaceful": "Died peacefully of old age",
       "eatenBy": "Eaten by {predator}",
@@ -7882,6 +7889,7 @@
       "trendEaten": "{count} eaten",
       "trendDiedOld": "{count} died of old age",
       "trendDiedUnknown": "{count} died, cause not known",
+      "trendDiedWounds": "{count} died of their wounds",
       "trendStarved": "{count} starved",
       "trendSwatted": "{count} swatted",
       "trendSeparator": ", ",

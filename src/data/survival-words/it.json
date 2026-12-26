@@ -131,6 +131,7 @@
     "farmPlace": "Fattoria: al sicuro. Guadagna nei giorni in cui fai una prova.",
     "cantMove": "Ora non può spostarsi",
     "causeUnknown": "La causa non è nota.",
+    "causeWounds": "È morto per le ferite",
     "goneUnknown": "Non c'è più · causa sconosciuta",
     "letGoTitle": "Liberare {name}?",
     "letGoBody": "{name} può morire là.",

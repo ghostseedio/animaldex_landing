@@ -131,6 +131,7 @@
     "farmPlace": "Farma: sigurno. Zarađuje u dane kad napraviš kušnju.",
     "cantMove": "Sada se ne može preseliti",
     "causeUnknown": "Uzrok nije poznat.",
+    "causeWounds": "Uginula od rana",
     "goneUnknown": "Više ga nema · uzrok nepoznat",
     "letGoTitle": "Pustiti {name} u divljinu?",
     "letGoBody": "{name} ondje može uginuti.",

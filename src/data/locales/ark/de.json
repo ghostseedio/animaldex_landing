@@ -293,6 +293,7 @@
                 "mimicry": "Mimikry"
             },
             "endedUnknown": "Gestorben, Ursache unbekannt",
+            "endedWounds": "An seinen Wunden gestorben",
             "practise": {
                 "line": "Übe die Lektion von {animal}, damit es ein geschickterer Jäger und schwerer zu fangen wird, wenn du es nicht selbst steuerst",
                 "hunter": "Übe die Lektion von {animal}, damit es ein geschickterer Jäger wird, wenn du es nicht selbst steuerst",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 geschlüpft",
             "hatchedCountOther": "{count} geschlüpft",
             "deathUnknown": "{animal} ist gestorben. Die Ursache ist unbekannt",
+            "deathWounds": "{animal} ist an seinen Wunden gestorben",
             "deathsUnknownOne": "1 Todesfall, Ursache unbekannt",
+            "deathsWoundsOne": "1 Todesfall durch Wunden",
             "deathsUnknownOther": "{count} Todesfälle, Ursache unbekannt",
+            "deathsWoundsOther": "{count} Todesfälle durch Wunden",
             "extinctionLone": "Das Tier der Art {animal} ist gestorben, das letzte seiner Art an Bord. Es war das einzige, das je hier war.",
             "lastGoneLone": "das letzte Tier der Art {animal} an Bord, das einzige, das je hier war"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} wurde ausgehungert gefunden und in Obhut genommen",
             "lostHome": "{aAnimal} hat sein Zuhause verloren: sein Wald wurde gefällt",
             "deathUnknownOther": "{animals}: {count} gestorben, Ursache unbekannt",
+            "deathWoundsOther": "{animals}: {count} an ihren Wunden gestorben",
             "closeCall": "{aAnimal} war dem Tod nahe. Die Ursache ist unbekannt. Es ging gut aus",
             "bloodMeal": "{aAnimal} hat {aOther} gestochen",
             "courtingAgain": "{aAnimal} wirbt wieder um seinen Partner",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Ein Angriff ist nicht immer das Ende: Ein Tier mit einem verbleibenden Herz entkommt verletzt und kommt zurück, und ein hungerndes Tier wird in Obhut genommen und kommt zurück, also zählen nur Tiere, die nicht zurückgekommen sind, als endgültig verloren. Das Alter ist endgültig.",
                 "recoverNoteEscapeOld": "Ein Angriff ist nicht immer das Ende: Ein Tier mit einem verbleibenden Herz entkommt verletzt und kommt zurück, und ein hungerndes Tier wird in Obhut genommen und kommt zurück. Ein Tier, das mit einem Herz übrig an Altersschwäche stirbt, kommt als junges erwachsenes Tier zurück, also zählen nur Tiere, die nicht zurückgekommen sind, als endgültig verloren.",
                 "causeUnknown": "Ursache unbekannt",
+                "causeWounds": "Wunden",
                 "faqA2Unknown": "In den letzten {days} Tagen zeigt die Aufzeichnung {old} Todesfälle durch Alter, {unknown} durch eine der Ark unbekannte Ursache, {starved} durch Hunger und {eaten} durch Raubtiere. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Nach dem Verstecken zurück",
             "diedOld": "Starb an Altersschwäche",
             "diedUnknown": "Starb, Ursache unbekannt",
+            "diedWounds": "An seinen Wunden gestorben",
             "closeCall": "Wäre fast gestorben, hat es aber überstanden",
             "diedOldPeaceful": "Starb friedlich an Altersschwäche",
             "eatenBy": "Von {predator} gefressen",

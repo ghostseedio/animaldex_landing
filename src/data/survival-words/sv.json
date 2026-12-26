@@ -131,6 +131,7 @@
     "farmPlace": "Gård: säkert. Det tjänar de dagar du gör en prövning.",
     "cantMove": "Det kan inte flytta just nu",
     "causeUnknown": "Orsaken är inte känd.",
+    "causeWounds": "Dog av sina sår",
     "goneUnknown": "Borta · okänd orsak",
     "letGoTitle": "Släppa {name} fri?",
     "letGoBody": "{name} kan dö där ute.",

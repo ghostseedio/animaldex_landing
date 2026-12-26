@@ -131,6 +131,7 @@
     "farmPlace": "Granja: segur. Guanya els dies que fas una prova.",
     "cantMove": "Ara no es pot moure",
     "causeUnknown": "No se'n sap la causa.",
+    "causeWounds": "Va morir a causa de les ferides",
     "goneUnknown": "Ja no hi és · causa desconeguda",
     "letGoTitle": "Vols alliberar {name}?",
     "letGoBody": "{name} pot morir allà.",

@@ -106,9 +106,9 @@ export type ArkCauseBar = {cause: ArkDeathCause; name: string; falls: number; lo
 
 export function arkCauseBars(survival: ArkSurvival, words: ArkRankingsWords, locale: string): ArkCauseBar[] {
     const s = words.survival;
-    const names: Record<ArkDeathCause, string> = {old: s.causeOld, starved: s.causeStarved, eaten: s.causeEaten, unknown: s.causeUnknown ?? "Cause not known"};
-    // (AGE-RISK: the "cause not known" bar is there only once the record holds such a death; until then the bars are as they were.)
-    const causes: readonly ArkDeathCause[] = survival.causes.falls.unknown > 0 ? [...ARK_DEATH_CAUSES, "unknown"] : ARK_DEATH_CAUSES;
+    const names: Record<ArkDeathCause, string> = {old: s.causeOld, starved: s.causeStarved, eaten: s.causeEaten, wounds: s.causeWounds ?? "Wounds", unknown: s.causeUnknown ?? "Cause not known"};
+    // (AGE-RISK: the "cause not known" bar, and the one for wounds, is there only once the record holds such a death; until then the bars are as they were.)
+    const causes: readonly ArkDeathCause[] = [...ARK_DEATH_CAUSES, ...(["wounds", "unknown"] as const).filter((cause) => survival.causes.falls[cause] > 0)];
     const total = causes.reduce((sum, cause) => sum + survival.causes.falls[cause], 0);
     return causes.map((cause) => ({
         cause,

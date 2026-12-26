@@ -293,6 +293,7 @@
                 "mimicry": "mimetisme"
             },
             "endedUnknown": "Va morir, causa desconeguda",
+            "endedWounds": "Va morir a causa de les ferides",
             "practise": {
                 "line": "Practica la lliçó de l'animal {animal} perquè sigui més hàbil caçant i més difícil d'atrapar quan no el dirigeixes tu",
                 "hunter": "Practica la lliçó de l'animal {animal} perquè sigui un caçador més hàbil quan no el dirigeixes tu",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 eclosió",
             "hatchedCountOther": "{count} eclosions",
             "deathUnknown": "{animal} ha mort. No se sap la causa",
+            "deathWounds": "{animal} ha mort a causa de les ferides",
             "deathsUnknownOne": "1 mort, causa desconeguda",
+            "deathsWoundsOne": "1 mort per ferides",
             "deathsUnknownOther": "{count} morts, causa desconeguda",
+            "deathsWoundsOther": "{count} morts per ferides",
             "extinctionLone": "{animal} ha mort, l'últim de la seva espècie a bord. Era l'únic que hi havia estat mai.",
             "lastGoneLone": "l'últim {animal} a bord, l'únic que hi havia estat mai"
         },
@@ -495,6 +499,7 @@
             "rescued": "Han trobat {aAnimal} morint-se de fam i se n'han fet càrrec",
             "lostHome": "{aAnimal} ha perdut la llar: li han talat el bosc",
             "deathUnknownOther": "{animals}: {count} han mort, causa desconeguda",
+            "deathWoundsOther": "{animals}: {count} han mort a causa de les ferides",
             "closeCall": "{aAnimal} ha estat a punt de morir. No se sap la causa. Se n'ha sortit",
             "bloodMeal": "{aAnimal} ha picat {aOther}",
             "courtingAgain": "{aAnimal} torna a festejar la seva parella",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Un atac no sempre és el final: un animal al qual queden cors s'escapa ferit i torna, i un de famèlic és acollit i torna, així que només compten com a perduts per sempre els que no han tornat. La vellesa és definitiva.",
                 "recoverNoteEscapeOld": "Un atac no sempre és el final: un animal al qual queden cors s'escapa ferit i torna, i un de famèlic és acollit i torna. Un que mor de vellesa quan encara li queden cors torna com a jove adult, així que només compten com a perduts per sempre els que no han tornat.",
                 "causeUnknown": "Causa desconeguda",
+                "causeWounds": "Ferides",
                 "faqA2Unknown": "En els últims {days} dies el registre mostra {old} morts de vellesa, {unknown} d'una causa que l'Ark no coneix, {starved} de fam i {eaten} devorats. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Va reaparèixer després d'amagar-se",
             "diedOld": "Va morir de vellesa",
             "diedUnknown": "Va morir, causa desconeguda",
+            "diedWounds": "Va morir a causa de les ferides",
             "closeCall": "Va estar a punt de morir i se'n va sortir",
             "diedOldPeaceful": "Va morir en pau, de vellesa",
             "eatenBy": "El va devorar {predator}",

@@ -293,6 +293,7 @@
                 "mimicry": "mimikrija"
             },
             "endedUnknown": "Uginula, uzrok nepoznat",
+            "endedWounds": "Uginula od rana",
             "practise": {
                 "line": "Vježbaj lekciju životinje {animal} da bude spretnija u lovu i da je teže uloviti kad njome ne upravljaš",
                 "hunter": "Vježbaj lekciju životinje {animal} da bude spretnija u lovu kad njome ne upravljaš",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 izlegnuto",
             "hatchedCountOther": "izlegnutih: {count}",
             "deathUnknown": "{animal} ugiba. Uzrok nije poznat",
+            "deathWounds": "{animal} ugiba od rana",
             "deathsUnknownOne": "1 smrt, uzrok nepoznat",
+            "deathsWoundsOne": "1 smrt od rana",
             "deathsUnknownOther": "smrti: {count}, uzrok nepoznat",
+            "deathsWoundsOther": "smrti od rana: {count}",
             "extinctionLone": "Životinja vrste {animal} uginula je, posljednja svoje vrste na brodu. Bila je jedina koja je ikad bila ovdje.",
             "lastGoneLone": "posljednja životinja vrste {animal} na brodu, jedina koja je ikad bila ovdje"
         },
@@ -495,6 +499,7 @@
             "rescued": "Našli su {aAnimal} kako gladuje i zbrinuli ga",
             "lostHome": "{aAnimal} gubi dom: posječena je šuma u kojoj živi",
             "deathUnknownOther": "{animals}: ugiba {count}, uzrok nepoznat",
+            "deathWoundsOther": "{animals}: od rana ugiba {count}",
             "closeCall": "{aAnimal}: smrt je bila blizu. Uzrok nije poznat. Sve je dobro prošlo",
             "bloodMeal": "{aAnimal} je ubo, žrtva: {aOther}",
             "courtingAgain": "{aAnimal} se ponovno udvara svom partneru",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Napad nije uvijek kraj: životinja s preostalim srcem umakne ranjena i vrati se, a ona koja gladuje biva zbrinuta i vrati se, pa se kao zauvijek izgubljene računaju samo one koje se nisu vratile. Starost je konačna.",
                 "recoverNoteEscapeOld": "Napad nije uvijek kraj: životinja s preostalim srcem umakne ranjena i vrati se, a ona koja gladuje biva zbrinuta i vrati se. Ona koja ugine od starosti s preostalim srcem vrati se kao mlada odrasla životinja, pa se kao zauvijek izgubljene računaju samo one koje se nisu vratile.",
                 "causeUnknown": "Uzrok nepoznat",
+                "causeWounds": "Rane",
                 "faqA2Unknown": "U posljednjih {days} dana zapis pokazuje {old} smrti od starosti, {unknown} od uzroka koji Ark ne zna, {starved} od gladi i {eaten} pojedenih. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Vratila se nakon skrivanja",
             "diedOld": "Uginula od starosti",
             "diedUnknown": "Uginula, uzrok nepoznat",
+            "diedWounds": "Uginula od rana",
             "closeCall": "Bila je blizu smrti, ali se izvukla",
             "diedOldPeaceful": "Mirno je preminula od starosti",
             "eatenBy": "Pojela ju je jedinka vrste {predator}",

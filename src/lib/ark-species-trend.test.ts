@@ -53,3 +53,15 @@ test("the line says only what happened, in a fixed order", () => {
     assert.equal(arkSpeciesTrendLine({arrived: 0, born: 0, eaten: 0, diedOld: 0, diedUnknown: 0, starved: 0, net: 0}, WORDS, "November 5", "en"), "None have come aboard or left since November 5.");
     assert.equal(arkSpeciesTrendLine({...trend, arrived: 1200}, WORDS, "5 November", "en"), "Since 5 November: 1,200 came aboard, 1 eaten.");
 });
+
+test("half hearts: a death by its wounds is its own count, taken off the net, never cause not known", () => {
+    const trends = arkSpeciesTrends({events: [
+        {kind: "death_old", animal: animal("a1", FOX), unknown: true, wounds: true},
+        {kind: "death_old", animal: animal("a2", FOX), unknown: true},
+        {kind: "death_old", animal: animal("a3", FOX)},
+        {kind: "death_old", animal: animal("a4", FOX), unknown: true, closeCall: true}
+    ]}, () => null);
+    assert.deepEqual(trends.get(FOX), {arrived: 0, born: 0, eaten: 0, diedOld: 1, diedUnknown: 1, diedWounds: 1, starved: 0, net: -3});
+    assert.deepEqual([arkSpeciesTrendOf(trends, [FOX]).diedWounds, arkSpeciesTrendOf(trends, [FOX]).net], [1, -3]);
+    assert.equal(arkSpeciesTrendLine(trends.get(FOX)!, WORDS, "November 5", "en"), "Since November 5: 1 died of old age, 1 died of their wounds, 1 died, cause not known.");
+});

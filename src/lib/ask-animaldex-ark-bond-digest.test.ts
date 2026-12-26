@@ -198,6 +198,11 @@ test("a hunt that is due is told only while it is awake; resting away says what 
   // The record may hold no cause for a death by its clock: nothing is said of it.
   const old = parseArkSelfFacts(selfRead({ status: "recovering", recover_cause: "died_old", returns_at: at(-4) }))!;
   assert.ok(!(arkSelfPromptLines(old, { mode: "self", greeting: false, asked: false, now: NOW })[0].includes("resting_after")));
+  // Unless its last end was its wounds (half hearts); one before that, or one of something else since, is not why it rests now.
+  const died = (id: string, days: number, extra: Record<string, unknown>) => ({ event_id: id, at: at(days * 24), what: "died_unknown", ...extra });
+  const after = (life: unknown[]) => arkSelfPromptLines(parseArkSelfFacts(selfRead({ status: "recovering", recover_cause: "died_old", returns_at: at(-4), life }))!, { mode: "self", greeting: false, asked: false, now: NOW })[0];
+  assert.ok(after([died("9", 1, { wounds: true }), died("5", 6, {})]).includes('"resting_after":"my_wounds"'));
+  assert.ok(!after([died("9", 1, {}), died("5", 6, { wounds: true })]).includes("resting_after"));
 });
 
 test("its life so far: one line a death, one coming aboard, repeats as one line, never the meals", () => {
@@ -303,4 +308,22 @@ test("a meal of eggs is told as eggs; only the read's own word counts, and only 
   assert.deepEqual(what({ ate: "someone" }), [[undefined, "caught_food"]]);
   assert.deepEqual(what({ kind: "escaped", ate: "eggs" })[0][0], undefined);
   assert.deepEqual(bondDiaryWeight("found_eggs_and_ate"), bondDiaryWeight("caught_food"));
+});
+
+test("half hearts: the diary says its wounds took the heart, and that it came back from them; any other end keeps its words", () => {
+  // (voyage_animal_diary_v1 hands on the row's `reason`, and since AnimalDex migration 20270298999600 what a comeback was from.)
+  const rows = parseBondDiary([
+    ev(2, "revived", "actor", { back: { after: "my_wounds" } }),
+    ev(20, "death_old", "actor", { reason: "wounds" }),
+    ev(22, "death_old", "actor"),
+    ev(23, "starved", "actor", { reason: "wounds" }),
+  ], NOW);
+  const told = bondDiaryForPrompt(rows, NOW);
+  assert.deepEqual(told.map((row) => [row.what, row.after]).sort(), [
+    ["i_came_back_to_the_ark", "my_wounds"], ["i_grew_too_weak_and_lost_a_heart", undefined],
+    ["i_grew_too_weak_from_my_wounds_and_lost_a_heart", undefined], ["i_starved_and_lost_a_heart", undefined],
+  ]);
+  // The rule for its own past ends (only when they ask, gently) goes with it.
+  const wounds = parseBondDiary([ev(20, "death_old", "actor", { reason: "wounds" })], NOW);
+  assert.ok(bondDiaryPromptLines(wounds, { species: "Red Fox", now: NOW })[0].includes(BOND_HEART_RULE));
 });

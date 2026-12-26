@@ -131,6 +131,7 @@
     "farmPlace": "Gård: trygt. Det tjener de dagene du gjør en prøve.",
     "cantMove": "Det kan ikke flytte akkurat nå",
     "causeUnknown": "Årsaken er ikke kjent.",
+    "causeWounds": "Døde av sårene sine",
     "goneUnknown": "Borte · ukjent årsak",
     "letGoTitle": "Slippe {name} fri?",
     "letGoBody": "{name} kan dø der ute.",

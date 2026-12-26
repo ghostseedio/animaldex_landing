@@ -293,6 +293,7 @@
                 "mimicry": "المحاكاة"
             },
             "endedUnknown": "مات، السبب غير معروف",
+            "endedWounds": "مات متأثرًا بجراحه",
             "practise": {
                 "line": "تدرّب على درس {animal} ليصبح صيّادًا أمهر وأصعب في الإمساك به حين لا توجّهه بنفسك",
                 "hunter": "تدرّب على درس {animal} ليصبح صيّادًا أمهر حين لا توجّهه بنفسك",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "فقس صغير واحد",
             "hatchedCountOther": "فقس {count} من الصغار",
             "deathUnknown": "مات {animal}. السبب غير معروف",
+            "deathWounds": "مات {animal} متأثرًا بجراحه",
             "deathsUnknownOne": "وفاة واحدة بسبب غير معروف",
+            "deathsWoundsOne": "وفاة واحدة بسبب الجراح",
             "deathsUnknownOther": "{count} من الوفيات بسبب غير معروف",
+            "deathsWoundsOther": "{count} من الوفيات بسبب الجراح",
             "extinctionLone": "مات {animal}، آخر فرد من نوعه على المتن. كان الوحيد الذي وُجد هنا.",
             "lastGoneLone": "آخر {animal} على المتن، وكان الوحيد الذي وُجد هنا"
         },
@@ -495,6 +499,7 @@
             "rescued": "وُجد {aAnimal} يتضور جوعًا وأُخذ إلى الرعاية",
             "lostHome": "فقد {aAnimal} بيته: قُطعت غابته",
             "deathUnknownOther": "مات {count} من {animals} بسبب غير معروف",
+            "deathWoundsOther": "مات {count} من {animals} بسبب الجراح",
             "closeCall": "{aAnimal} أوشك على الموت. السبب غير معروف. لكنه نجا",
             "bloodMeal": "{aAnimal} لدغ {aOther}",
             "courtingAgain": "{aAnimal} يتودد إلى شريكه مجددًا",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "الهجوم ليس دائمًا النهاية: الحيوان الذي بقي له قلب يفلت جريحًا ويعود، والذي يتضور جوعًا يُؤخذ إلى الرعاية ويعود، لذا لا يُحسب مفقودًا نهائيًا إلا من لم يعد. الشيخوخة لا رجعة فيها.",
                 "recoverNoteEscapeOld": "الهجوم ليس دائمًا النهاية: الحيوان الذي بقي له قلب يفلت جريحًا ويعود، والذي يتضور جوعًا يُؤخذ إلى الرعاية ويعود. ومن يموت من الشيخوخة وما زال له قلب يعود بالغًا شابًا، لذا لا يُحسب مفقودًا نهائيًا إلا من لم يعد.",
                 "causeUnknown": "السبب غير معروف",
+                "causeWounds": "الجراح",
                 "faqA2Unknown": "في آخر {days} أيام يُظهر السجل {old} وفاة بالشيخوخة و{unknown} بسبب لا يعرفه Ark و{starved} بالجوع و{eaten} افتراسًا. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "عاد بعد اختباء",
             "diedOld": "مات من الشيخوخة",
             "diedUnknown": "مات لسبب غير معروف",
+            "diedWounds": "مات متأثرًا بجراحه",
             "closeCall": "كاد أن يموت لكنه نجا",
             "diedOldPeaceful": "توفي بسلام بسبب الشيخوخة",
             "eatenBy": "افترسه {predator}",

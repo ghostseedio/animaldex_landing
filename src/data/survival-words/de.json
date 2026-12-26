@@ -131,6 +131,7 @@
     "farmPlace": "Bauernhof: sicher. Es verdient an Tagen, an denen du eine Prüfung machst.",
     "cantMove": "Es kann gerade nicht umziehen",
     "causeUnknown": "Die Ursache ist nicht bekannt.",
+    "causeWounds": "An seinen Wunden gestorben",
     "goneUnknown": "Nicht mehr da · Ursache unbekannt",
     "letGoTitle": "{name} freilassen?",
     "letGoBody": "{name} kann dort sterben.",

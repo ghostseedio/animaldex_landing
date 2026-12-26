@@ -293,6 +293,7 @@
                 "mimicry": "חיקוי"
             },
             "endedUnknown": "מת, הסיבה לא ידועה",
+            "endedWounds": "מת מפצעיו",
             "practise": {
                 "line": "תרגלו את הלקח של {animal} כדי להפוך אותו לצייד חד יותר וקשה יותר לתפיסה כשאתם לא שולטים בו",
                 "hunter": "תרגלו את הלקח של {animal} כדי להפוך אותו לצייד חד יותר כשאתם לא שולטים בו",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "אחד בקע",
             "hatchedCountOther": "{count} בקעו",
             "deathUnknown": "{animal} מת. הסיבה לא ידועה",
+            "deathWounds": "{animal} מת מפצעיו",
             "deathsUnknownOne": "מוות אחד, הסיבה לא ידועה",
+            "deathsWoundsOne": "מוות אחד מפצעים",
             "deathsUnknownOther": "{count} מקרי מוות, הסיבה לא ידועה",
+            "deathsWoundsOther": "{count} מקרי מוות מפצעים",
             "extinctionLone": "{animal} מת, האחרון מסוגו על הסיפון. הוא היה היחיד שהיה כאן אי פעם.",
             "lastGoneLone": "{animal} האחרון על הסיפון, היחיד שהיה כאן אי פעם"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} נמצא גווע ברעב ולקחו אותו לטיפול",
             "lostHome": "{aAnimal} איבד את ביתו: היער שלו נכרת",
             "deathUnknownOther": "{count} {animals} מתו, הסיבה לא ידועה",
+            "deathWoundsOther": "{count} {animals} מתו מפצעיהם",
             "closeCall": "{aAnimal} על סף מוות. הסיבה לא ידועה. הכול הסתיים בטוב",
             "bloodMeal": "{aAnimal} עקץ את {aOther}",
             "courtingAgain": "{aAnimal} מחזר שוב אחר בן זוגו",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "התקפה אינה תמיד הסוף: חיה שנותר לה לב נמלטת פצועה וחוזרת, וחיה שגוועת ברעב נלקחת לטיפול וחוזרת, ולכן רק מי שלא חזר נחשב אבוד לצמיתות. הזקנה סופית.",
                 "recoverNoteEscapeOld": "התקפה אינה תמיד הסוף: חיה שנותר לה לב נמלטת פצועה וחוזרת, וחיה שגוועת ברעב נלקחת לטיפול וחוזרת. חיה שמתה מזקנה כשנותר לה לב חוזרת כבוגרת צעירה, ולכן רק מי שלא חזר נחשב אבוד לצמיתות.",
                 "causeUnknown": "סיבה לא ידועה",
+                "causeWounds": "פצעים",
                 "faqA2Unknown": "ב-{days} הימים האחרונים הרישום מראה {old} מקרי מוות מזקנה, {unknown} מסיבה שאינה ידועה ל-Ark, {starved} מרעב ו-{eaten} שנאכלו. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "חזר אחרי שהסתתר",
             "diedOld": "מת מזקנה",
             "diedUnknown": "מת, הסיבה לא ידועה",
+            "diedWounds": "מת מפצעיו",
             "closeCall": "כמעט מת, אך התאושש",
             "diedOldPeaceful": "נפטר בשלווה מזקנה",
             "eatenBy": "נטרף על ידי {predator}",

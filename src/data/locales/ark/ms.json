@@ -293,6 +293,7 @@
                 "mimicry": "mimikri"
             },
             "endedUnknown": "Mati, punca tidak diketahui",
+            "endedWounds": "Mati kerana luka-lukanya",
             "practise": {
                 "line": "Amalkan pengajaran {animal} untuk menjadikannya pemburu yang lebih mahir dan lebih sukar ditangkap apabila anda tidak mengawalnya",
                 "hunter": "Amalkan pengajaran {animal} untuk menjadikannya pemburu yang lebih mahir apabila anda tidak mengawalnya",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 menetas",
             "hatchedCountOther": "{count} menetas",
             "deathUnknown": "{animal} mati. Puncanya tidak diketahui",
+            "deathWounds": "{animal} mati kerana luka-lukanya",
             "deathsUnknownOne": "1 mati, punca tidak diketahui",
+            "deathsWoundsOne": "1 mati kerana luka",
             "deathsUnknownOther": "{count} mati, punca tidak diketahui",
+            "deathsWoundsOther": "{count} mati kerana luka",
             "extinctionLone": "{animal} telah mati, yang terakhir daripada jenisnya di atas kapal. Ia satu-satunya yang pernah ada di sini.",
             "lastGoneLone": "{animal} yang terakhir di atas kapal, satu-satunya yang pernah ada di sini"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} ditemui kelaparan dan dibawa untuk dijaga",
             "lostHome": "{aAnimal} kehilangan rumahnya: hutannya ditebang",
             "deathUnknownOther": "{count} {animals} mati, puncanya tidak diketahui",
+            "deathWoundsOther": "{count} {animals} mati kerana luka-lukanya",
             "closeCall": "{aAnimal} hampir mati. Puncanya tidak diketahui. Ia berjaya bertahan",
             "bloodMeal": "{aAnimal} menggigit {aOther}",
             "courtingAgain": "{aAnimal} sedang memikat pasangannya semula",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Serangan bukan sentiasa pengakhiran: haiwan yang masih ada hati terlepas dalam keadaan cedera dan kembali, dan yang kelaparan dibawa untuk dijaga lalu kembali, jadi hanya haiwan yang tidak kembali dikira hilang selama-lamanya. Usia tua bersifat muktamad.",
                 "recoverNoteEscapeOld": "Serangan bukan sentiasa pengakhiran: haiwan yang masih ada hati terlepas dalam keadaan cedera dan kembali, dan yang kelaparan dibawa untuk dijaga lalu kembali. Yang mati kerana usia tua dengan hati yang masih tinggal kembali sebagai dewasa muda, jadi hanya haiwan yang tidak kembali dikira hilang selama-lamanya.",
                 "causeUnknown": "Punca tidak diketahui",
+                "causeWounds": "Luka",
                 "faqA2Unknown": "Dalam {days} hari lepas rekod menunjukkan {old} kematian kerana usia tua, {unknown} kerana punca yang tidak diketahui Ark, {starved} kerana kelaparan dan {eaten} dimakan. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Kembali selepas bersembunyi",
             "diedOld": "Mati kerana tua",
             "diedUnknown": "Mati, punca tidak diketahui",
+            "diedWounds": "Mati kerana luka-lukanya",
             "closeCall": "Hampir mati, tetapi berjaya selamat",
             "diedOldPeaceful": "Meninggal dunia dengan tenang kerana usia tua",
             "eatenBy": "Dimakan oleh {predator}",

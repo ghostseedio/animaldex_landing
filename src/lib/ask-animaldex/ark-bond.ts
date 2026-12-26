@@ -185,6 +185,8 @@ export type BondDiaryRow = {
   peril?: BondPeril;
   brood?: BondBrood;
   back?: BondBack;
+  /// Half hearts: this end (`death_old`) was its wounds (the read's reason).
+  wounds?: true;
   /// DIARY-EGGS (voyage_animal_diary_v1 20270294900000): this meal was a nest's eggs, so nothing was caught.
   ate?: "eggs";
   /// The window held more rows of this kind and side than the read gave (it gives the newest 10): a count of them is "or more".
@@ -225,7 +227,7 @@ export function parseBondBrood(raw: unknown): BondBrood | null {
 }
 
 /// A `revived` row: what the heart was lost to, in the self history's own words.
-export const BACK_CAUSES = ["was_caught", "starved", "grew_old", "cause_not_known", "was_swatted"] as const;
+export const BACK_CAUSES = ["was_caught", "starved", "grew_old", "cause_not_known", "was_swatted", "my_wounds"] as const;
 export type BondBack = { after: typeof BACK_CAUSES[number] | null };
 
 export function parseBondBack(raw: unknown): BondBack | null {
@@ -471,6 +473,7 @@ export function parseBondDiary(data: unknown, now?: Date): BondDiaryRow[] {
       ...(!derived && kind === "peril_end" && parseBondPeril(row.peril) ? { peril: parseBondPeril(row.peril)! } : {}),
       ...(!derived && BROOD_KINDS.has(kind) && parseBondBrood(row.brood) ? { brood: parseBondBrood(row.brood)! } : {}),
       ...(!derived && kind === "revived" && parseBondBack(row.back) ? { back: parseBondBack(row.back)! } : {}),
+      ...(!derived && kind === "death_old" && row.reason === "wounds" ? { wounds: true as const } : {}),
       ...(!derived && kind === "meal" && row.ate === "eggs" ? { ate: "eggs" as const } : {}),
       ...(!derived && row.capped === true ? { capped: true } : {}),
       ...(derived && kind === "place"
@@ -528,7 +531,7 @@ function pronoun(sex: BondSex): { subj: string; obj: string; pos: string } {
 }
 
 /// What happened, from the reader's own side: the row's kind, turned around when the reader was the other animal.
-export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts; journey?: BondJourney; injury?: BondInjury; peril?: BondPeril; brood?: BondBrood; ate?: "eggs" }): string {
+export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts; journey?: BondJourney; injury?: BondInjury; peril?: BondPeril; brood?: BondBrood; ate?: "eggs"; wounds?: true }): string {
   const mine = row.role === "actor";
   // FABLE-AWARENESS: the engine's life events, each from the side the ROW gives the reader (never a species list).
   const life = lifeDiaryWhat(row.kind, mine, row);
@@ -604,7 +607,7 @@ export const PERIL_END_WHATS: Record<typeof PERIL_OUTCOMES[number], string> = {
 /// (a peril is the hunted animal's: the hunter's side of it is its hunt, told by its own meal / escaped / hunt_abandoned rows), or the
 /// row does not say enough (a peril's end with no outcome). Kinds not listed here and not in bondDiaryWhat (eaten, the prey's copy of
 /// a meal row; witnessed, blamed, misjudged, false_alarm, extinct_wild and other bookkeeping) are never told: bondDiaryTold drops them.
-export function lifeDiaryWhat(kind: string, mine: boolean, row: { peril?: BondPeril; brood?: BondBrood } = {}): string | null {
+export function lifeDiaryWhat(kind: string, mine: boolean, row: { peril?: BondPeril; brood?: BondBrood; wounds?: true } = {}): string | null {
   switch (kind) {
     case "peril":
       return mine ? "a_hunter_was_after_me" : null;
@@ -636,7 +639,7 @@ export function lifeDiaryWhat(kind: string, mine: boolean, row: { peril?: BondPe
     case "starved":
       return mine ? "i_starved_and_lost_a_heart" : null;
     case "death_old":
-      return mine ? "i_grew_too_weak_and_lost_a_heart" : null;
+      return mine ? row.wounds ? "i_grew_too_weak_from_my_wounds_and_lost_a_heart" : "i_grew_too_weak_and_lost_a_heart" : null;
     case "grew_old":
       return mine ? "i_am_getting_old" : null;
     case "grown_up":
@@ -1225,7 +1228,8 @@ export const BOND_BROOD_RULE =
 /// FABLE-AWARENESS: the lines that are the animal's own death and return (a heart spent), and their rule, added ONLY on a diary that holds
 /// one. The same principle as ark_self's own (its past deaths are its to tell only when asked).
 const HEART_WHATS: ReadonlySet<string> = new Set([
-  "was_caught", "the_hunter_caught_me", "i_starved_and_lost_a_heart", "i_grew_too_weak_and_lost_a_heart", "i_came_back_to_the_ark",
+  "was_caught", "the_hunter_caught_me", "i_starved_and_lost_a_heart", "i_grew_too_weak_and_lost_a_heart", "i_grew_too_weak_from_my_wounds_and_lost_a_heart",
+  "i_came_back_to_the_ark",
 ]);
 export const BOND_HEART_RULE =
   "A line that says you were caught, starved, grew too weak or came back to the Ark is your own life there ending and starting again (it cost you one of your hearts, and you rested away from the Ark before you came back). It is yours to tell only when they ask what happened to you: gently, plainly, in the first person, never as a scare, never graphically, and never anyone's fault.";

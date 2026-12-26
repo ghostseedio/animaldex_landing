@@ -56,6 +56,7 @@ test("the queue: asked for first, then the newest, each once; a quarrel counts o
     assert.deepEqual(newestEach([{id: 1, w: "a"}, {id: 7, w: "a"}, {id: 3, w: "b"}], (x: {w: string}) => [x.w]).map((x: {id: number}) => x.id), [7, 3]);
     assert.equal(deathEventKind("died_old", null), "death_old");
     assert.equal(deathEventKind("died_unknown", null), "death_old", "the engine's row of both, told apart by its `unknown`");
+    assert.equal(deathEventKind("died_wounds", null), "death_old", "and one by its wounds");
     assert.equal(deathEventKind("recovering", "eaten"), "eaten");
 });
 
@@ -78,6 +79,8 @@ test("a death of unknown cause is never told as old age on the moment's page", (
     }
     assert.match(words(false, "en"), old);
     assert.match(words(true, "en"), /not known|unknown/i);
+    const wounds = survivalReplayRows([{id: 3, kind: "death_old", at: "2026-12-23T06:00:00Z", animal: hen, unknown: true, wounds: true}], "3");
+    assert.equal(arkReplayText(planArkEventReplay("3", wounds as never, null, {now: Date.parse("2026-12-23T07:00:00Z")}), null, "en").headline, "The Hen died of its wounds");
 });
 
 test("a dark film is lifted, a light one left as it is", () => {

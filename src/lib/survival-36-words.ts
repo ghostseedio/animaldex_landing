@@ -21,6 +21,7 @@ export type Survival36Words = {
     farmPlace: string;
     cantMove: string;
     causeUnknown: string;
+    causeWounds: string;
     /** The life row's "Gone · cause not known". */
     goneUnknown: string;
     letGoTitle: string;
@@ -53,6 +54,7 @@ const EN: Survival36Words = {
     farmPlace: "Farm: safe. It earns on days you do a Trial.",
     cantMove: "It can't move right now",
     causeUnknown: "The cause is not known.",
+    causeWounds: "Died of its wounds",
     goneUnknown: "Gone · cause not known",
     letGoTitle: "Let {name} go wild?",
     letGoBody: "{name} can die there.",
@@ -83,6 +85,7 @@ const ID: Survival36Words = {
     farmPlace: "Peternakan: aman. Menghasilkan pada hari kamu melakukan Tantangan.",
     cantMove: "Ia belum bisa pindah sekarang",
     causeUnknown: "Penyebabnya tidak diketahui.",
+    causeWounds: "Mati karena luka-lukanya",
     goneUnknown: "Sudah tiada · penyebab tidak diketahui",
     letGoTitle: "Lepaskan {name} ke alam liar?",
     letGoBody: "{name} bisa mati di sana.",

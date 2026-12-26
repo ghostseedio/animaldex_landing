@@ -131,6 +131,7 @@
     "farmPlace": "Farma: v bezpečí. Vydělává ve dnech, kdy uděláš zkoušku.",
     "cantMove": "Teď se nemůže stěhovat",
     "causeUnknown": "Příčina není známa.",
+    "causeWounds": "Zemřelo na následky zranění",
     "goneUnknown": "Už tu není · příčina neznámá",
     "letGoTitle": "Pustit {name} do přírody?",
     "letGoBody": "{name} tam může zemřít.",
