@@ -19,9 +19,18 @@ test("every legal page has one h1 and never skips a level", () => {
         assert.equal(levels.filter((level) => level === 1).length, 1, file);
         assert.equal(levels[0], 1, file);
         for (let i = 1; i < levels.length; i++) assert.ok(levels[i] <= levels[i - 1] + 1, `${file}: h${levels[i - 1]} -> h${levels[i]}`);
-        // The words are unchanged.
-        assert.equal(page.replace(/[#*]/g, "").replace(/\s+/g, " ").trim(), source.replace(/[#*]/g, "").replace(/\s+/g, " ").trim(), file);
+        // The words are unchanged (an address is the same word as a mail link and as `code`).
+        const words = (text: string) => text.replace(/\[([^\]\s]+@[^\]\s]+)\]\(mailto:\1\)/g, "$1").replace(/`([^`\s]+@[^`\s]+)`/g, "$1").replace(/[#*]/g, "").replace(/\s+/g, " ").trim();
+        assert.equal(words(page), words(source), file);
     }
+});
+
+test("our address opens an email and never stands in backticks", () => {
+    for (const file of ["privacy-policy.md", "terms-of-service.md", "refund-policy.md", "ai-and-safety.md"]) {
+        const page = legalMarkdownForPage(readFileSync(join(repoRoot, "src/data", file), "utf8"));
+        assert.doesNotMatch(page, /`[^`\n]*@[^`\n]*`/, file);
+    }
+    assert.match(legalMarkdownForPage("# A\n\nWrite to `support@animaldex.app`."), /\[support@animaldex\.app\]\(mailto:support@animaldex\.app\)\./);
 });
 
 test("the date under the title becomes a line, not a heading", () => {
