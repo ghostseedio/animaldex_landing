@@ -9,10 +9,10 @@ import {formatAnimalCount} from "@/lib/animal-count";
  */
 
 export const HOW_IT_WORKS_PATH = "/how-it-works";
-export const HOW_IT_WORKS_UPDATED = "2026-11-10";
+export const HOW_IT_WORKS_UPDATED = "2026-12-26";
 
 export type HowItWorksDetail = {
-    id: "your-step" | "trials" | "debates";
+    id: "your-step" | "trials" | "ark";
     eyebrow: string;
     title: string;
     paragraphs: string[];
@@ -39,7 +39,7 @@ export type HowItWorksContent = {
     /** Your step's links to the Ark and how it works (SEO lane S3). */
     arkLink: string;
     arkHowLink: string;
-    debateModes: Array<{title: string; body: string}>;
+    arkModes: Array<{title: string; body: string}>;
     safetyTitle: string;
     safetyBody: string;
     collectionEyebrow: string;
@@ -51,7 +51,7 @@ export type HowItWorksContent = {
 
 const en: HowItWorksContent = {
     metaTitle: "How AnimalDex works: every animal has a lesson",
-    metaDescription: "Every animal in AnimalDex answers from its own lesson, takes a side and keeps it. How the animals work, and how Trials and Debates turn a conversation into action.",
+    metaDescription: "Every animal in AnimalDex answers from its own lesson, takes a side and keeps it. How the animals work, and how a Trial turns a conversation into action.",
     eyebrow: "How it works",
     title: "Every animal has a **lesson**.",
     intro: "Know your animals. Steer yourself. Every animal's instinct is a little bit in us too: learn its lesson, and you steer, not the instinct.",
@@ -63,7 +63,7 @@ const en: HowItWorksContent = {
     powerExample: "Common Octopus · Flexible Intelligence: change the method when the environment changes.",
     loopEyebrow: "The loop",
     loopTitle: "From a photo to a lesson",
-    loopDescription: "Capture an animal, bring it something real, hear its side, do one Trial. Debates open once its lesson is yours.",
+    loopDescription: "Capture an animal, bring it something real, hear its side, do one Trial. On the Ark, tell it what to do and watch it.",
     details: [
         {
             id: "your-step",
@@ -84,20 +84,20 @@ const en: HowItWorksContent = {
             ]
         },
         {
-            id: "debates",
-            eyebrow: "Debates",
-            title: "Let them argue it out",
+            id: "ark",
+            eyebrow: "On the Ark",
+            title: "Tell it what to do",
             paragraphs: [
-                "Once an animal's lesson is yours, it can bring other animals in to argue your problem. They take turns, each from its own lesson, and a debate report sets out each animal's way: where it fits, what it costs, and what to try first. Then you choose a way to try."
+                "Your animal lives on the Ark, among everyone else's. Write to it in the chat, and if it can, it sets off. Then open the Ark and watch."
             ]
         }
     ],
     trialsLink: "Browse Animal Trials",
     arkLink: "See the Ark",
     arkHowLink: "How the Ark works",
-    debateModes: [
-        {title: "Private", body: "With your own animals. Nothing is at stake, and you choose the way to try."},
-        {title: "Public", body: "Other people's animals can join, and the community votes."}
+    arkModes: [
+        {title: "Give it an order", body: "Follow another animal, make a friend or run away: say it in your own words."},
+        {title: "Send it into battle", body: "Choose an animal within its reach. It can win, miss or get hurt."}
     ],
     safetyTitle: "Safety comes first",
     safetyBody: "Whatever an animal's nature, when someone is controlling, threatening or hurting you, it puts your safety first. On health, money or the law it tells you to ask a person who knows. If you're in danger, contact local emergency services or a crisis line.",
@@ -105,12 +105,12 @@ const en: HowItWorksContent = {
     collectionTitle: "Every animal you meet adds a new way of seeing.",
     collectionBody: `Photograph a real animal with the app's camera, or pick a photo or video you took yourself. AnimalDex identifies it, and it becomes yours to talk to. ${formatAnimalCount("en")} animals, each with its own lesson.`,
     ctaTitle: "Bring an animal a real problem.",
-    ctaBody: "Anyone can talk to an animal on the web, with no account. Your Trial and debates need an animal you've caught in the app."
+    ctaBody: "Anyone can talk to an animal on the web, with no account. Your Trial and your orders on the Ark need an animal you've caught in the app."
 };
 
 const id: HowItWorksContent = {
     metaTitle: "Cara kerja AnimalDex: setiap hewan punya pelajaran",
-    metaDescription: "Setiap hewan di AnimalDex menjawab dari pelajarannya sendiri, memilih satu sisi dan bertahan di sana. Cara kerja hewan-hewannya, dan bagaimana Langkahmu, Uji Coba, dan Debat mengubah percakapan menjadi tindakan.",
+    metaDescription: "Setiap hewan di AnimalDex menjawab dari pelajarannya sendiri, memilih satu sisi dan bertahan di sana. Cara kerja hewan-hewannya, dan bagaimana Langkahmu dan Uji Coba mengubah percakapan menjadi tindakan.",
     eyebrow: "Cara kerjanya",
     title: "Setiap hewan punya **pelajaran**.",
     intro: "Kenali hewanmu. Arahkan dirimu. Naluri setiap hewan juga sedikit ada di diri kita: petik pelajarannya, dan kamu yang pegang kendali, bukan nalurinya.",
@@ -122,7 +122,7 @@ const id: HowItWorksContent = {
     powerExample: "Gurita Biasa · Kecerdasan Lentur: ganti caranya saat lingkungannya berubah.",
     loopEyebrow: "Alurnya",
     loopTitle: "Dari sebuah foto sampai sebuah pelajaran",
-    loopDescription: "Tangkap seekor hewan, bawakan sesuatu yang nyata, dengarkan sisinya, ambil satu langkah. Debat terbuka setelah pelajarannya jadi milikmu.",
+    loopDescription: "Tangkap seekor hewan, bawakan sesuatu yang nyata, dengarkan sisinya, ambil satu langkah. Di Ark, beri tahu apa yang harus ia lakukan dan saksikan.",
     details: [
         {
             id: "your-step",
@@ -143,20 +143,20 @@ const id: HowItWorksContent = {
             ]
         },
         {
-            id: "debates",
-            eyebrow: "Debat",
-            title: "Biarkan mereka berdebat",
+            id: "ark",
+            eyebrow: "Di Ark",
+            title: "Beri tahu apa yang harus ia lakukan",
             paragraphs: [
-                "Setelah pelajaran seekor hewan jadi milikmu, ia bisa mengajak hewan lain memperdebatkan masalahmu. Mereka bergiliran, masing-masing dari pelajarannya sendiri, dan laporan debat menjabarkan cara setiap hewan: di mana cocoknya, apa harganya, dan apa yang perlu dicoba lebih dulu. Lalu kamu memilih satu cara untuk dicoba."
+                "Hewanmu hidup di Ark, di antara hewan milik semua orang. Tulis pesan kepadanya di obrolan, dan kalau bisa, ia berangkat. Lalu buka Ark dan saksikan."
             ]
         }
     ],
     trialsLink: "Jelajahi Ujian Hewan",
     arkLink: "Lihat Ark",
     arkHowLink: "Cara kerja Ark",
-    debateModes: [
-        {title: "Privat", body: "Dengan hewan-hewanmu sendiri. Tidak ada yang dipertaruhkan, dan kamu memilih cara yang akan dicoba."},
-        {title: "Publik", body: "Hewan milik orang lain bisa ikut, dan komunitas memberi suara."}
+    arkModes: [
+        {title: "Beri ia perintah", body: "Mengikuti hewan lain, berteman, atau kabur: katakan dengan kata-katamu sendiri."},
+        {title: "Kirim ia bertarung", body: "Pilih hewan yang ada dalam jangkauannya. Ia bisa menang, meleset, atau terluka."}
     ],
     safetyTitle: "Keselamatan lebih dulu",
     safetyBody: "Apa pun sifat seekor hewan, saat seseorang mengendalikan, mengancam, atau menyakitimu, ia mendahulukan keselamatanmu. Untuk kesehatan, uang, atau hukum ia akan memintamu bertanya kepada orang yang paham. Jika kamu dalam bahaya, hubungi layanan darurat setempat atau layanan krisis.",
@@ -164,7 +164,7 @@ const id: HowItWorksContent = {
     collectionTitle: "Setiap hewan yang kamu temui menambah satu cara pandang baru.",
     collectionBody: `Foto hewan sungguhan dengan kamera aplikasi, atau pilih foto atau video yang kamu ambil sendiri. AnimalDex mengenalinya, dan ia jadi milikmu untuk diajak bicara. ${formatAnimalCount("id")} hewan, masing-masing dengan pelajarannya sendiri.`,
     ctaTitle: "Bawakan seekor hewan masalah yang nyata.",
-    ctaBody: "Siapa pun bisa bicara dengan seekor hewan di web, tanpa akun. Langkahmu dan debat membutuhkan hewan yang sudah kamu tangkap di aplikasi."
+    ctaBody: "Siapa pun bisa bicara dengan seekor hewan di web, tanpa akun. Langkahmu dan perintahmu di Ark membutuhkan hewan yang sudah kamu tangkap di aplikasi."
 };
 
 const CONTENT: Record<PerspectiveLocale, HowItWorksContent> = {en, id};

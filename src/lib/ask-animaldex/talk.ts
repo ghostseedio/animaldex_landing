@@ -71,8 +71,8 @@ export const TALK_WORDS_EN = {
     /** The locked Debates chip on the public chat: the one capability that needs the app. */
     capDebatesInApp: "Bring other animals in to argue your problem out. Capture one in the app to start.",
     /** The two things only the app's own animals do, as one quiet chip under the contact card (visual first: no caption, no two locks). */
-    capInApp: "Trials and debates",
-    capInAppNote: "{animal} can set you a Trial from your own problem, and bring other animals in to argue it out. Capture one in the app to start.",
+    capInApp: "Trials and the Ark",
+    capInAppNote: "{animal} can set you a Trial from your own problem, and do what you tell it on the Ark. Capture one in the app to start.",
     locked: "Locked",
     createAccount: "Create a free account",
     doTrial: "Do this Trial",
@@ -80,7 +80,7 @@ export const TALK_WORDS_EN = {
     noTrials: "No Trials for this animal yet.",
     askAnother: "Ask another animal",
     /** Under the first real answer: steps and debates need a captured animal, so the app (W13). */
-    signUpForMore: "Get the app to keep your Trials and start debates",
+    signUpForMore: "Get the app to keep your Trials and tell your animals what to do",
     /** A share card's alt text. */
     ogAlt: "Talk to animals on AnimalDex",
     /** The Ark beside the chat (its panel, like an artifact's). */

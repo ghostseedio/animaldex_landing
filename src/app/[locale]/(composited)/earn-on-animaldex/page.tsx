@@ -148,9 +148,7 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
                             }),
                             fillEarnWords(words.earnCreditFactFirstWild, {credits: earnFacts.firstWildSpeciesCredits}),
                             fillEarnWords(words.earnCreditFactPacks, {percent: earnFacts.packPlatformFeePercent}),
-                            words.earnCreditFactDebates,
-                            words.earnCreditFactOffers,
-                            words.earnCreditFactGifts
+                            words.earnCreditFactOffers
                         ].map((item) => (
                             <li key={item} className="border-l border-primary-200/30 pl-3">
                                 {item}

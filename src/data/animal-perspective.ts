@@ -18,7 +18,7 @@ export function perspectiveLocale(locale: string): PerspectiveLocale {
 }
 
 export type AnimalsWorkPoint = {
-    id: "power" | "side" | "disagree" | "step" | "debates" | "trials";
+    id: "power" | "side" | "disagree" | "step" | "ark" | "trials";
     /** A short name for the point, for cards and headings. */
     title: string;
     /** The Help text, verbatim from the spec (§3.2). */
@@ -31,7 +31,7 @@ const ANIMALS_WORK_POINTS: Record<PerspectiveLocale, AnimalsWorkPoint[]> = {
         {id: "side", title: "Its own side", text: "It answers from its own life. It takes a side and keeps it, even when it isn't what you hoped to hear."},
         {id: "disagree", title: "Different sides", text: "Different animals disagree. That's the point: ask two, and you see your problem from two sides."},
         {id: "step", title: "Your Trial", text: "Your Trial: bring it a real problem and it gives you one Trial to try. Do it, and its lesson is yours."},
-        {id: "debates", title: "Debates", text: "Debates: once its lesson is yours, it can bring other animals in to argue your problem, privately or in public."},
+        {id: "ark", title: "On the Ark", text: "On the Ark: tell your animal what to do and watch it, or send it into battle."},
         {id: "trials", title: "Trials", text: "Trials: each animal's own challenges, ready to become your Trial."}
     ],
     id: [
@@ -39,7 +39,7 @@ const ANIMALS_WORK_POINTS: Record<PerspectiveLocale, AnimalsWorkPoint[]> = {
         {id: "side", title: "Sisinya sendiri", text: "Ia menjawab dari hidupnya sendiri. Ia memilih satu sisi dan bertahan di sana, meski itu bukan yang kamu harapkan."},
         {id: "disagree", title: "Sisi yang berbeda", text: "Hewan yang berbeda punya pendapat berbeda. Justru itu intinya: tanyakan pada dua hewan, dan kamu melihat masalahmu dari dua sisi."},
         {id: "step", title: "Langkahmu", text: "Langkahmu: bawakan ia masalah yang nyata, dan ia memberimu satu langkah untuk dicoba. Lakukan, dan pelajarannya jadi milikmu."},
-        {id: "debates", title: "Debat", text: "Debat: setelah pelajarannya jadi milikmu, ia bisa mengajak hewan lain memperdebatkan masalahmu, secara privat atau di depan publik."},
+        {id: "ark", title: "Di Ark", text: "Di Ark: beri tahu hewanmu apa yang harus dilakukan dan saksikan, atau kirim ia bertarung."},
         {id: "trials", title: "Uji Coba", text: "Uji Coba: tantangan milik setiap hewan, satu cara lagi untuk mendapatkan langkah."}
     ]
 };
@@ -66,7 +66,7 @@ export type PerspectiveFlow = {
     branch: DiagramStep;
 };
 
-/** The user flow: Capture → Bring a real problem → The animal takes a side → Your step → Power earned, with Debates as the branch. */
+/** The user flow: Capture → Bring a real problem → The animal takes a side → Your step → Power earned, with the Ark as the branch. */
 const FLOW: Record<PerspectiveLocale, PerspectiveFlow> = {
     en: {
         title: "AnimalDex user flow",
@@ -77,7 +77,7 @@ const FLOW: Record<PerspectiveLocale, PerspectiveFlow> = {
             {title: "4. Your Trial", body: "One real Trial to try in your own life. Do it, and tell it how it went."},
             {title: "5. Lesson learned", body: "The first Trial you finish together makes its lesson yours."}
         ],
-        branch: {title: "Debates", body: "It brings other animals in to argue your problem: private, or public with a community vote."}
+        branch: {title: "On the Ark", body: "Tell it what to do and watch it, or send it into battle."}
     },
     id: {
         title: "Alur pengguna AnimalDex",
@@ -88,7 +88,7 @@ const FLOW: Record<PerspectiveLocale, PerspectiveFlow> = {
             {title: "4. Langkahmu", body: "Satu langkah nyata untuk dicoba dalam hidupmu. Lakukan, lalu ceritakan hasilnya."},
             {title: "5. Pelajaran dipetik", body: "Langkah pertama yang kalian selesaikan bersama membuat pelajarannya jadi milikmu."}
         ],
-        branch: {title: "Debat", body: "Ia mengajak hewan lain memperdebatkan masalahmu: privat, atau publik dengan voting komunitas."}
+        branch: {title: "Di Ark", body: "Beri tahu apa yang harus ia lakukan dan saksikan, atau kirim ia bertarung."}
     }
 };
 
