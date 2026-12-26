@@ -58,6 +58,7 @@ import type {AppCaptureDetail} from "@/data/authenticated-app";
 import type {DiscoverCaptureItem, DiscoverCollectorRef, DiscoverMediaAsset} from "@/data/discover-timeline";
 import type {EnhancedAnimalPowerProfile} from "@/data/species-animal-power";
 import {resolveReferralId} from "@/lib/ask-animaldex/companion-loop";
+import {isPersonRow} from "@/lib/home-photo-wall";
 import {COMPANION_WORDS_EN, bondStageText, type CompanionWords} from "@/lib/companion-bond";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import {CAPTURE_NICKNAME_EVENT, type CaptureNicknameDetail} from "@/lib/capture-nickname";
@@ -827,7 +828,8 @@ export default function CaptureDetailClient({
                                     power={animalPower.power}
                                     speciesProfileId={speciesProfileId}
                                     words={cardWords}
-                                    qualityWords={capture.humanContext ? null : words.ark}
+                                    /* `humanContext` is "Pet", "Captive", "Free-ranging": it says nothing about a photo of a person. */
+                                    qualityWords={isPersonRow({normalized_identity_key: cohort.normalizedIdentityKey, animal_name: capture.animalName, scientific_name: capture.scientificName}) ? null : words.ark}
                                 />
                             </div>
                         ) : null}

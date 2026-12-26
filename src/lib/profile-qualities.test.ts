@@ -35,3 +35,13 @@ test("the new words stand in every language, and the life bars' words are gone",
         assert.equal(ark.profile34.life, undefined, file);
     }
 });
+
+test("the lesson's qualities show on every animal's card and in the Collection, never for a person", () => {
+    const APP = "src/app/[locale]/(authenticated)/app";
+    const card = readFileSync(`${APP}/capture/[id]/capture-detail-client.tsx`, "utf8");
+    // "Pet", "Captive" and "Free-ranging" stand in humanContext: it hid them on nearly every card until 26 December.
+    assert.doesNotMatch(card, /humanContext \?/);
+    assert.match(card, /qualityWords=\{isPersonRow\(\{[^}]+\}\) \? null : words\.ark\}/);
+    assert.match(readFileSync(`${APP}/collection/species/[slug]/page.tsx`, "utf8"), /qualityWords=\{isPersonRow\(/);
+    assert.match(readFileSync(`${APP}/collection/species/[slug]/species-view-client.tsx`, "utf8"), /qualityWords=\{qualityWords\}/);
+});
