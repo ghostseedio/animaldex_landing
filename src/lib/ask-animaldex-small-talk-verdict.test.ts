@@ -83,5 +83,5 @@ test("a failure inside the read is no verdict", async () => {
 });
 
 test("the turn still reads small talk as chat without waiting for a verdict", () => {
-    assert.match(route, /const turnRead = smallTalk \? null : await kindVerdict;/);
+    assert.match(route, /const messageRead = smallTalk \? null : await kindVerdict;/);
 });

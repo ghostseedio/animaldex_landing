@@ -1224,7 +1224,8 @@ function AskConversation({
         // Never into a chat with someone else's Ark animal: it was meant for another one.
         if (!context || subject.ark) return;
         const pending = takePendingQuestion();
-        if (pending) void send(pending);
+        // (Only a tapped suggestion opens the chat with a question.)
+        if (pending) void send(pending, {tapped: true});
         // `questionRequest`: a question asked while the drawer is already open.
     }, [context, subject.ark, questionRequest, takePendingQuestion, send]);
     // The Talk front door (docs/talk-front-door/SPEC.md, section 4.4): what
@@ -1866,7 +1867,7 @@ function AskConversation({
         }
         // (SPEECH-BUBBLES: the Ark beside this chat shows it rising from the foot while the chat is hidden.)
         if (messenger) emitAnimalVoice({kind: "said", text: question, ...voiceSubject});
-        void send(question, tagged.length > 0 ? {mentions: tagged} : undefined);
+        void send(question, {...(tagged.length > 0 ? {mentions: tagged} : {}), ...(source === "form" ? {} : {tapped: true})});
     }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions, messenger, voiceSubject, zooWait]);
     gatedSubmitRef.current = submit;
     // SPEECH-BUBBLES: the Ark's collapsed chat bar says something here (this chat is hidden, not gone).
@@ -3931,7 +3932,7 @@ function AskConversation({
                                             type="button"
                                             onClick={() => {
                                                 speech.prime();
-                                                void send(opener);
+                                                void send(opener, {tapped: true});
                                             }}
                                             className="border border-white/12 px-3 py-2 text-[13px] font-semibold text-ink-100 transition-colors hover:border-primary-300/50 hover:text-white active:bg-white/8"
                                         >

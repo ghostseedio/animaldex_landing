@@ -94,7 +94,7 @@ test("never kept: the safety rules, the age, asleep, gone, today's messages, the
     const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
     const names = Array.from(route.matchAll(/reads\(\s*["`]([a-z_]+)/g), (found) => found[1]);
     assert.deepEqual(Array.from(new Set(names)).sort(), [
-        "ark_snap", "ark_thread", "capture", "companion", "extras", "follow_up", "holds", "memory", "owner", "owner_context", "own_stories",
+        "ark_snap", "ark_thread", "capture", "companion", "extras", "follow_up", "help_open", "help_qualities", "holds", "memory", "owner", "owner_context", "own_stories",
         "packet", "settings", "talk", "visitor_notes", "voice", "voice_quiz", "wild_profile"
     ].sort());
     const never = ["loadSafetyTurn", "loadGuestSafety", "loadAgeBand", "chatsClosed", "readArkTalkBlock", "arkTurnRefused", "takeAskTurn", "takeAskGreeting", "askForCrisis", "askCrisis"];

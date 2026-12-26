@@ -93,6 +93,23 @@ export async function requestAskTurnRead(params: {
     }
 }
 
+/** One small question beside the turn read (`help-advice.ts`): the same model and provider, thinking off, never retried. Null on any failure. */
+export async function requestAskSmallJSON(params: {key: string; prompt: string; feature: string; timeoutMs: number; maxTokens: number}): Promise<Record<string, unknown> | null> {
+    try {
+        const client = anthropicClient({apiKey: params.key, timeout: params.timeoutMs, maxRetries: 0});
+        const response = await client.messages.create({
+            model: askVerdictModel(),
+            max_tokens: params.maxTokens,
+            thinking: {type: "disabled" as const},
+            messages: [{role: "user" as const, content: params.prompt}]
+        });
+        return jsonRecord(response.content.map((block) => (block.type === "text" ? block.text : "")).join(""));
+    } catch (error) {
+        console.warn(`[ask-animaldex] ${params.feature} failed`, error instanceof Error ? error.message.slice(0, 200) : "unknown");
+        return null;
+    }
+}
+
 /** The verdict alone (requestAskTurnRead). */
 export async function requestAskKindVerdict(params: Parameters<typeof requestAskTurnRead>[0]): Promise<AskKindVerdict | null> {
     return (await requestAskTurnRead(params))?.verdict ?? null;

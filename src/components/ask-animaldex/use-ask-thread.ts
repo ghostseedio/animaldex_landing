@@ -209,9 +209,9 @@ function writePayingUntil(until: number | null) {
  */
 const OWNER_CHAT_VISUALS = ["step", "card", "debate"] as const;
 
-/** A report asked again is the same report: its step, and the thumbnail its bubble shows. */
+/** Asked again, a message is what it was: a report with its step and the thumbnail its bubble shows, or words that came from a tap. */
 function reportOptions(asked: AskMessage) {
-    return {joins: asked.joins, stepReportId: asked.stepReportId, stepReportThumb: asked.stepReportThumb, stepReportKind: asked.stepReportKind};
+    return {tapped: asked.tapped, joins: asked.joins, stepReportId: asked.stepReportId, stepReportThumb: asked.stepReportThumb, stepReportKind: asked.stepReportKind};
 }
 
 /** Minutes ahead of UTC where the reader is (the apps send the same). */
@@ -550,6 +550,8 @@ export function useAskThread(params: {
             /** The report's photo or video as its bubble's thumbnail (docs/your-step/INLINE.md). */
             stepReportThumb?: string | null;
             stepReportKind?: "photo" | "video" | null;
+            /** The words came from a tap (a follow-up, an idea, a chip): never judged as advice of their own (`help-advice.ts`). */
+            tapped?: boolean;
             /**
              * Which door this message came in by: the Talk front door, or the
              * first message in a chat opened from a referral (talk front door
@@ -584,6 +586,7 @@ export function useAskThread(params: {
             ...(isCall ? {call: true} : {}),
             ...(options.joins?.length ? {joins: [...options.joins]} : {}),
             ...(options.stepReportId ? {stepReportId: options.stepReportId} : {}),
+            ...(options.tapped ? {tapped: true} : {}),
             ...(options.stepReportId && options.stepReportThumb
                 ? {stepReportThumb: options.stepReportThumb, stepReportKind: options.stepReportKind ?? "photo"}
                 : {})
@@ -720,6 +723,7 @@ export function useAskThread(params: {
             ...(isCall ? {call: true, keeps_call: true} : {}),
             ...(options.stepReportId ? {step_report: {step_id: options.stepReportId}} : {}),
             ...(options.origin ? {origin: options.origin} : {}),
+            ...(options.tapped ? {tapped: true} : {}),
             // How long this chat was left alone: whether our line above the answer is due again (`ai-line.ts`).
             ...(current.length > 0 ? {quiet_minutes: Math.floor((Date.now() - Date.parse(current[current.length - 1].createdAt)) / 60_000)} : {}),
             ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
