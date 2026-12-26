@@ -2889,7 +2889,8 @@
             "learnToGain": "Imparala e ottieni",
             "youGained": "Hai ottenuto",
             "qualitiesFrom": "Da: {1}",
-            "adviceFits": "Il tuo consiglio è in linea con la sua lezione"
+            "adviceFits": "Il tuo consiglio è in linea con la sua lezione",
+            "yourAnswers": "Le tue risposte"
         }
     },
     "home": {

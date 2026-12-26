@@ -2889,7 +2889,8 @@
             "learnToGain": "学会即可获得",
             "youGained": "你已获得",
             "qualitiesFrom": "来自{1}",
-            "adviceFits": "你的建议符合它的启示"
+            "adviceFits": "你的建议符合它的启示",
+            "yourAnswers": "你的回答"
         }
     },
     "home": {

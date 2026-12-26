@@ -4117,7 +4117,8 @@
       "learnToGain": "Pelajari untuk mendapat",
       "youGained": "Kamu mendapat",
       "qualitiesFrom": "Dari {1}",
-      "adviceFits": "Saranmu cocok dengan pelajarannya"
+      "adviceFits": "Saranmu cocok dengan pelajarannya",
+      "yourAnswers": "Jawabanmu"
     },
     "displayName": "{nickname} sang {animal}",
     "card": {

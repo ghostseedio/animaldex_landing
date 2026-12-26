@@ -2889,7 +2889,8 @@
             "learnToGain": "Tanuld meg, és tiéd",
             "youGained": "Megszerezted",
             "qualitiesFrom": "Tőle: {1}",
-            "adviceFits": "A tanácsod illik a leckéjéhez"
+            "adviceFits": "A tanácsod illik a leckéjéhez",
+            "yourAnswers": "A válaszaid"
         }
     },
     "home": {

@@ -22,7 +22,7 @@ test("the new words stand in every language, and the life bars' words are gone",
     assert.equal(files.length, 45);
     for (const file of files) {
         const ark = JSON.parse(readFileSync(file, "utf8")).companions.ark;
-        for (const key of ["learnToGain", "youGained", "qualitiesFrom", "adviceFits"]) {
+        for (const key of ["learnToGain", "youGained", "qualitiesFrom", "adviceFits", "yourAnswers"]) {
             assert.ok(ark[key], `${file}: ${key}`);
             if (!file.endsWith("/en.json")) assert.notEqual(ark[key], english[key], `${file}: ${key}`);
         }

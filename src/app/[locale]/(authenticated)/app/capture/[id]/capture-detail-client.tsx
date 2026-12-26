@@ -830,6 +830,7 @@ export default function CaptureDetailClient({
                                     words={cardWords}
                                     /* `humanContext` is "Pet", "Captive", "Free-ranging": it says nothing about a photo of a person. */
                                     qualityWords={isPersonRow({normalized_identity_key: cohort.normalizedIdentityKey, animal_name: capture.animalName, scientific_name: capture.scientificName}) ? null : words.ark}
+                                    answers={viewer.isOwner ? {captureId: capture.id, words: {yourAnswers: words.ark.yourAnswers, showMore: words.ark.appNav.showMore, showLess: words.ark.cards.circle.showLess, delete: words.ark.match.delete, more: words.tab.options}} : null}
                                 />
                             </div>
                         ) : null}

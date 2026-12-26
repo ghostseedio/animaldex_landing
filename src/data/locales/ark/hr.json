@@ -2889,7 +2889,8 @@
             "learnToGain": "Nauči je i dobivaš",
             "youGained": "Dobivaš",
             "qualitiesFrom": "Od: {1}",
-            "adviceFits": "Tvoj savjet odgovara njezinoj lekciji"
+            "adviceFits": "Tvoj savjet odgovara njezinoj lekciji",
+            "yourAnswers": "Tvoji odgovori"
         }
     },
     "home": {

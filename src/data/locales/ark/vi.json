@@ -2889,7 +2889,8 @@
             "learnToGain": "Học để nhận được",
             "youGained": "Bạn đã nhận được",
             "qualitiesFrom": "Từ {1}",
-            "adviceFits": "Lời khuyên của bạn hợp với bài học của nó"
+            "adviceFits": "Lời khuyên của bạn hợp với bài học của nó",
+            "yourAnswers": "Câu trả lời của bạn"
         }
     },
     "home": {

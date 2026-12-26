@@ -2889,7 +2889,8 @@
             "learnToGain": "כדאי ללמוד ולקבל",
             "youGained": "קיבלת",
             "qualitiesFrom": "מאת: {1}",
-            "adviceFits": "העצה שלך מתאימה ללקח שלו"
+            "adviceFits": "העצה שלך מתאימה ללקח שלו",
+            "yourAnswers": "התשובות שלך"
         }
     },
     "home": {
