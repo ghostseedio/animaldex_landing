@@ -14,7 +14,7 @@ import {orderScript, type OrderClaim, type OrderClaimHunter, type OrderPlan} fro
 import {decodeReplay, OrderRecorder, packReplay, readReplayFile, REPLAY_MAX_BYTES, replayPoseAt, type OrderResult, type ReplayFile, type ReplaySink} from "@/ark-control/order-recorder";
 import {restingY, type AnimalFacts} from "@/ark-control/rules";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
-import {huntAngles, huntAside, huntAzimuth, huntBack, huntDistance, huntEye, huntInside, huntMoment, huntPolar, huntView} from "@/ark-scene/replay-order/hunt-camera";
+import {HUNT_LENS, HUNT_NEAR, huntAngles, huntAway, huntAzimuth, huntClear, huntCover, huntDistance, huntEye, huntFrame, huntMoment, type HuntPoint, huntPolar, huntTogether, huntView} from "@/ark-scene/replay-order/hunt-camera";
 import {turningMoment} from "@/ark-scene/replay-order/frame";
 import {drawnPoseAt, labelsOf, planOrderReplay} from "@/ark-scene/replay-order/plan";
 import {FakeClock, FakeEngine, GridTerrain, settle, TEST_KEY, USER_A} from "@/lib/ark-control-fixtures";
@@ -189,26 +189,80 @@ test("the film's plan: the hunter is drawn, named as the predator, and the film'
     assert.equal(huntMoment({...p, hunter: undefined}), null);
 });
 
-test("the camera: both are in the picture from the first moment of a chase to its end, the animal clear of the bar at its foot", async () => {
-    const DEG = Math.PI / 180;
+const DEG = Math.PI / 180;
+type Body = {D: number; height: number};
+/** The picture the camera gives: where a body's feet and head are in it (-1 to 1 across and up), and the share of its height that body has. */
+function shot(P: HuntPoint, H: HuntPoint, a: Body, b: Body, height: (x: number, z: number) => number, aspect = 0.8) {
+    const ground = {floor: height, soil: height};
+    const angle = huntAngles()[0], d = huntAway(angle, P, H, a, b, ground, aspect).distance;
+    const eye = huntEye(P, d, huntPolar(angle, P, H, d), huntAzimuth(angle, P, H, d, a, b), ground);
+    const f = huntFrame(eye, P, H, a, b, huntTogether(P, H), aspect), v = huntView(P, eye, P.y - a.height / 2, f), half = Math.tan((f.lens * DEG) / 2);
+    const at = {x: (v.target.x - eye.x) / v.distance, y: (v.target.y - eye.y) / v.distance, z: (v.target.z - eye.z) / v.distance}, flat = Math.hypot(at.x, at.z);
+    const put = (p: HuntPoint) => {
+        const x = p.x - eye.x, y = p.y - eye.y, z = p.z - eye.z, deep = x * at.x + y * at.y + z * at.z, fore = (x * at.x + z * at.z) / flat;
+        return {x: (z * at.x - x * at.z) / flat / deep / half / aspect, y: (y * flat - fore * at.y) / deep / half};
+    };
+    const body = (p: HuntPoint, s: Body) => {
+        const foot = put({...p, y: p.y - s.height / 2}), head = put({...p, y: p.y + s.height / 2});
+        return {foot, head, tall: (head.y - foot.y) / 2, inside: Math.abs(foot.x) < 0.95 && Math.abs(head.x) < 0.95 && head.y < 0.95 && foot.y > -0.55};
+    };
+    return {eye, d, lens: f.lens, prey: body(P, a), hunter: body(H, b)};
+}
+
+test("the camera: both are whole in the picture while the hunter is within its 20 m, the animal clear of the bar at its foot", async () => {
     for (const [animal, p, h] of [[ZEBRA, FLEE, claimed("african-lion", 14, 0.9)], [RABBIT, FLEE, claimed("red-fox", 9, -1.2)], [PIGEON, FLEE, claimed("red-tailed-hawk", 12, Math.PI)]] as const) {
         const {file} = await film(animal, p, h);
         const pl = planOrderReplay(decodeReplay(file)!);
         const terrain = new GridTerrain("wild");
         const ground = (x: number, z: number) => terrain.height(x, z);
         const a = abilitiesOf(pl.subject.slug), b = abilitiesOf(pl.hunter!.slug);
-        const angle = huntAngles()[0];
-        for (let t = 0; t <= Math.min(pl.duration, 4000); t += 250) {
+        for (let t = 0; t <= pl.duration; t += 250) {
             const s = drawnPoseAt(pl, pl.subject, t)!, k = drawnPoseAt(pl, pl.hunter!, t)!;
             const P = {x: s.x, y: s.y + a.height / 2, z: s.z}, H = {x: k.x, y: k.y + b.height / 2, z: k.z};
-            const away = huntDistance(a.D, b.D);
-            const polar = huntPolar(angle, P, H, away);
-            const d = huntBack(away, P, H, polar, huntAzimuth(angle, P, H, away), ground);
-            const eye = huntEye(P, d, huntPolar(angle, P, H, d), huntAzimuth(angle, P, H, d), ground);
-            const v = huntView(P, H, eye, s.y);
-            assert.ok(eye.y >= ground(eye.x, eye.z) + 0.05, "over the ground");
-            assert.ok(huntInside(v, eye, P) && huntInside(v, eye, H), `${pl.subject.slug} at ${t}: both in its width`);
-            assert.ok(huntAside(v, eye, P) < 17 * DEG, `${pl.subject.slug} at ${t}: the animal ${(huntAside(v, eye, P) / DEG).toFixed(1)} degrees off the middle`);
+            const v = shot(P, H, a, b, ground), who = `${pl.subject.slug} at ${t}`;
+            assert.ok(v.eye.y >= ground(v.eye.x, v.eye.z) + 0.05, "over the ground");
+            assert.ok(v.prey.inside, `${who}: the animal`);
+            if (Math.hypot(P.x - H.x, P.y - H.y, P.z - H.z) <= HUNT_NEAR) assert.ok(v.hunter.inside, `${who}: its hunter`);
         }
+    }
+});
+
+test("the camera: sizes and distance alone decide, and the smaller one can still be made out", () => {
+    const flat = () => 0, on = (x: number, b: Body): HuntPoint => ({x, y: b.height / 2, z: 0});
+    const bodies: Record<string, Body> = {fly: {D: 0.018, height: 0.012}, toad: {D: 0.09, height: 0.075}, duck: {D: 0.42, height: 0.38}, zebra: {D: 2.3, height: 1.4}, otter: {D: 0.9, height: 0.34}, heron: {D: 0.84, height: 1.07}, lion: {D: 1.9, height: 1.1}};
+    for (const [prey, hunter, metres, least] of [["duck", "otter", 20, 0.05], ["duck", "otter", 8, 0.08], ["toad", "heron", 16, 0.09], ["toad", "heron", 3, 0.1], ["fly", "heron", 10, 0.04], ["fly", "heron", 3, 0.03], ["zebra", "lion", 18, 0.09], ["zebra", "lion", 5, 0.12]] as const) {
+        const a = bodies[prey], b = bodies[hunter], v = shot(on(0, a), on(metres, b), a, b, flat), who = `${prey} before ${hunter} at ${metres} m`;
+        assert.ok(v.prey.inside && v.hunter.inside, `${who}: both in it`);
+        assert.ok(Math.min(v.prey.tall, v.hunter.tall) >= least, `${who}: the smaller one ${(Math.min(v.prey.tall, v.hunter.tall) * 100).toFixed(1)}% of the picture's height`);
+        assert.ok(v.prey.tall < 0.4, `${who}: the animal doesn't fill it`);
+    }
+    // Under the sea with a fish: the camera is under it too, over its floor, and level with it.
+    for (const angle of huntAngles("sea")) {
+        const eye = huntEye({x: 0, y: -0.2, z: 0}, 1.4, huntPolar(angle, {x: 0, y: -0.2, z: 0}, {x: 7, y: 0.1, z: 0}, 1.4), 0.4, {floor: () => -4, soil: () => -4}, angle.dive);
+        assert.ok(eye.y < -0.1 && eye.y > -0.5);
+        assert.ok(huntEye({x: 0, y: -0.5, z: 0}, 1.4, 1.6, 0.4, {floor: () => -0.9, soil: () => -0.9}, true).y > -0.4, "clear of its floor");
+    }
+    // Low in the grass a hunter far off is not made out, over it it is; one overhead is from anywhere.
+    const land = {floor: flat, soil: flat}, low = {x: 0, y: 0.1, z: 0}, knee = {x: 0, y: 0.4, z: 0};
+    assert.ok(huntClear(low, {x: 12, y: 0.5, z: 0}, 1, land) < 0.25 && huntClear(knee, {x: 12, y: 0.5, z: 0}, 1, land) === 1 && huntClear(low, {x: 1, y: 6, z: 0}, 1, land) > 0.9);
+    // So a toad and a heron 14 m off are looked at from over the grass.
+    assert.ok(shot(on(0, {D: 0.12, height: 0.08}), on(14, {D: 1, height: 1}), {D: 0.12, height: 0.08}, {D: 1, height: 1}, flat).eye.y > 0.25);
+    // The leaves dissolve past the animal toward its hunter: the bush it hides in, never as far as the hunter itself.
+    assert.equal(huntCover({x: 0, y: 0, z: 0}, {x: 10, y: 0, z: 0}), 1.5);
+    assert.ok(Math.abs(huntCover({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 0.8}) - 0.4) < 1e-9);
+    // On its way up over its hunter it has more room over its head than on the ground: it is always a little ahead of the camera.
+    const up = shot({x: 0, y: 3, z: 0}, on(6, bodies.otter), bodies.duck, bodies.otter, flat);
+    assert.ok(up.prey.inside && up.hunter.inside && up.prey.head.y < 0.66, `room over it: ${up.prey.head.y.toFixed(2)}`);
+    // Its hunter lost: the animal alone, from as near as ever, in the middle, never through a long lens.
+    const {duck, otter} = bodies, far = shot(on(0, duck), on(45, otter), duck, otter, flat);
+    assert.equal(far.d, huntDistance(duck.D, otter.D));
+    assert.ok(far.prey.inside && Math.abs(far.prey.foot.x) < 0.02 && far.lens >= 15 && far.lens <= HUNT_LENS);
+    // On the way from the one to the other nothing jumps.
+    let was: ReturnType<typeof shot> | null = null;
+    for (let m = 17; m <= 30; m += 0.25) {
+        const v = shot(on(0, duck), on(m, otter), duck, otter, flat);
+        assert.ok(v.prey.inside, `the duck at ${m} m`);
+        if (was && m > 20.5) assert.ok(Math.abs(Math.log(v.d / was.d)) < 0.35 && Math.abs(Math.log(v.lens / was.lens)) < 0.35, `no jump at ${m} m`);
+        was = v;
     }
 });

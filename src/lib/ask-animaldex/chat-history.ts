@@ -4,8 +4,10 @@
  * answered one-to-one turn on the website stores for a signed-in reader, the
  * rows `record_animal_chat_messages_v1` takes, built by the same rules as the
  * edge function's `buildChatTranscript` (`_shared/animal-chat-history.ts`),
- * with `p_surface: "web"`. Never a group, a debate, a call or a Trial
- * thread; never a signed-out reader; never a refused or failed turn.
+ * with `p_surface: "web"`. Never a group, a debate or a Trial thread; never
+ * a signed-out reader; never a refused or failed turn. A voice call's words
+ * are kept like typed ones, as text (the privacy policy, "Chat history on
+ * every device"); its sound is not.
  *
  * Pure, so the rules are tested; the route makes the call.
  */
@@ -51,7 +53,7 @@ export async function chatMessageId(requestId: string): Promise<string> {
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-export type ChatTranscriptSkip = "signed_out" | "call" | "trial" | "no_thread" | "unanswered";
+export type ChatTranscriptSkip = "signed_out" | "trial" | "no_thread" | "unanswered";
 
 export type ChatTranscriptInput = {
     /** The signed-in reader; a signed-out one is never stored. */
@@ -59,7 +61,6 @@ export type ChatTranscriptInput = {
     captureId: string | null;
     /** The canonical species the route resolved. */
     speciesProfileId: string | null;
-    call: boolean;
     aboutTrial: boolean;
     /** The animal spoke first: only its reply is stored. */
     greeting: boolean;
@@ -108,7 +109,6 @@ export type ChatTranscript = {
 
 export function chatTranscriptSkip(input: ChatTranscriptInput): ChatTranscriptSkip | null {
     if (!lowerUUID(input.userId)) return "signed_out";
-    if (input.call) return "call";
     if (input.aboutTrial) return "trial";
     if (!chatThreadKey(input)) return "no_thread";
     if (!input.answer.trim()) return "unanswered";
