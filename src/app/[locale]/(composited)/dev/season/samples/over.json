@@ -1,0 +1,361 @@
+{
+ "now": "2026-12-27T20:00:00.92+00:00",
+ "quiet": false,
+ "next": {
+  "season": 4,
+  "starts_at": "2026-12-28T12:00:00+00:00",
+  "mine_all": 3,
+  "mine": [
+   {
+    "capture_id": "365f7f9e-0000-4000-8000-000000000050",
+    "kind": "Red Fox",
+    "species": "00000000-0000-4000-8000-000000000000",
+    "slug": "red-fox",
+    "level": 3,
+    "lesson": 0,
+    "step": "story"
+   },
+   {
+    "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "level": 7,
+    "name": "Biscuit",
+    "lesson": 2,
+    "step": "trial_1"
+   },
+   {
+    "capture_id": "680860d6-0000-4000-8000-000000000058",
+    "kind": "Snowy Owl",
+    "species": "31a8e138-0000-4000-8000-000000000008",
+    "slug": "snowy-owl",
+    "level": 35,
+    "lesson": 5
+   }
+  ]
+ },
+ "state": "over",
+ "season": 3,
+ "starts_at": "2026-12-21T12:00:00+00:00",
+ "final_at": "2026-12-27T12:00:00+00:00",
+ "ends_at": "2026-12-27T18:00:00+00:00",
+ "entered": 4000,
+ "left": 1,
+ "mine_in": 0,
+ "mine_all": 3,
+ "mine": [
+  {
+   "n": 417,
+   "kind": "Domestic Cat",
+   "species": "06351c27-0000-4000-8000-000000000001",
+   "slug": "domestic-cat",
+   "kg": 4,
+   "mine": true,
+   "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+   "name": "Biscuit",
+   "level": 7,
+   "hearts": 0,
+   "place": 1204,
+   "titles": [
+    "cat"
+   ]
+  },
+  {
+   "n": 100,
+   "kind": "Red Fox",
+   "species": "00000000-0000-4000-8000-000000000000",
+   "slug": "red-fox",
+   "kg": 6,
+   "mine": true,
+   "capture_id": "365f7f9e-0000-4000-8000-000000000050",
+   "hearts": 0,
+   "place": 1781,
+   "level": 3
+  },
+  {
+   "n": 2636,
+   "kind": "Snowy Owl",
+   "species": "31a8e138-0000-4000-8000-000000000008",
+   "slug": "snowy-owl",
+   "kg": 2,
+   "mine": true,
+   "capture_id": "680860d6-0000-4000-8000-000000000058",
+   "hearts": 0,
+   "place": 3012,
+   "level": 35
+  }
+ ],
+ "tale": [],
+ "moments": [],
+ "titles": [
+  {
+   "title": "cat",
+   "holder": {
+    "n": 417,
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "kg": 4,
+    "place": 1204
+   }
+  },
+  {
+   "title": "bird",
+   "holder": {
+    "n": 2636,
+    "kind": "Snowy Owl",
+    "species": "31a8e138-0000-4000-8000-000000000008",
+    "slug": "snowy-owl",
+    "kg": 2,
+    "place": 5
+   }
+  },
+  {
+   "title": "water",
+   "holder": {
+    "n": 3587,
+    "kind": "Koi",
+    "species": "444835ad-0000-4000-8000-000000000011",
+    "slug": "koi",
+    "kg": 4,
+    "place": 74
+   }
+  }
+ ],
+ "hall": [
+  {
+   "season": 3,
+   "ends_at": "2026-12-27T18:00:00+00:00",
+   "animal": {
+    "n": 734,
+    "kind": "African Lion",
+    "species": "0c6a384e-0000-4000-8000-000000000002",
+    "slug": "african-lion",
+    "kg": 190,
+    "place": 1
+   }
+  },
+  {
+   "season": 2,
+   "ends_at": "2026-12-20T18:00:00+00:00",
+   "animal": {
+    "n": 1685,
+    "kind": "Burmese Python",
+    "species": "1f098cc3-0000-4000-8000-000000000005",
+    "slug": "burmese-python",
+    "kg": 28,
+    "place": 1
+   }
+  },
+  {
+   "season": 1,
+   "ends_at": "2026-12-13T18:00:00+00:00",
+   "animal": {
+    "n": 1051,
+    "kind": "Great Blue Heron",
+    "species": "129f5475-0000-4000-8000-000000000003",
+    "slug": "great-blue-heron",
+    "kg": 2.4,
+    "place": 1
+   }
+  }
+ ],
+ "final": {
+  "ten": [
+   {
+    "n": 100,
+    "kind": "Red Fox",
+    "species": "00000000-0000-4000-8000-000000000000",
+    "slug": "red-fox",
+    "kg": 6,
+    "hearts": 0,
+    "place": 3
+   },
+   {
+    "n": 417,
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "kg": 4,
+    "mine": true,
+    "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+    "name": "Biscuit",
+    "hearts": 0,
+    "place": 2
+   },
+   {
+    "n": 734,
+    "kind": "African Lion",
+    "species": "0c6a384e-0000-4000-8000-000000000002",
+    "slug": "african-lion",
+    "kg": 190,
+    "hearts": 1,
+    "place": 1
+   },
+   {
+    "n": 1051,
+    "kind": "Great Blue Heron",
+    "species": "129f5475-0000-4000-8000-000000000003",
+    "slug": "great-blue-heron",
+    "kg": 2.4,
+    "hearts": 0,
+    "place": 4
+   },
+   {
+    "n": 1368,
+    "kind": "Rock Pigeon",
+    "species": "18d4709c-0000-4000-8000-000000000004",
+    "slug": "rock-pigeon",
+    "kg": 0.3,
+    "hearts": 0,
+    "place": 5
+   },
+   {
+    "n": 1685,
+    "kind": "Burmese Python",
+    "species": "1f098cc3-0000-4000-8000-000000000005",
+    "slug": "burmese-python",
+    "kg": 28,
+    "hearts": 0,
+    "place": 6
+   },
+   {
+    "n": 2002,
+    "kind": "American Alligator",
+    "species": "253ea8ea-0000-4000-8000-000000000006",
+    "slug": "american-alligator",
+    "kg": 230,
+    "hearts": 0,
+    "place": 7
+   },
+   {
+    "n": 2319,
+    "kind": "Honey Badger",
+    "species": "2b73c511-0000-4000-8000-000000000007",
+    "slug": "honey-badger",
+    "kg": 9,
+    "hearts": 0,
+    "place": 8
+   },
+   {
+    "n": 2636,
+    "kind": "Snowy Owl",
+    "species": "31a8e138-0000-4000-8000-000000000008",
+    "slug": "snowy-owl",
+    "kg": 2,
+    "hearts": 0,
+    "place": 9
+   },
+   {
+    "n": 2953,
+    "kind": "Domestic Dog",
+    "species": "37ddfd5f-0000-4000-8000-000000000009",
+    "slug": "domestic-dog",
+    "kg": 18,
+    "hearts": 0,
+    "place": 10
+   }
+  ],
+  "steps": [
+   {
+    "at": "2026-12-27T12:04:00+00:00",
+    "what": "away",
+    "a": 417,
+    "b": 734
+   },
+   {
+    "at": "2026-12-27T12:08:00+00:00",
+    "what": "out",
+    "why": "thirst",
+    "a": 2953,
+    "place": 10
+   },
+   {
+    "at": "2026-12-27T12:27:00+00:00",
+    "what": "out",
+    "why": "caught",
+    "a": 2636,
+    "place": 9,
+    "b": 417
+   },
+   {
+    "at": "2026-12-27T12:46:00+00:00",
+    "what": "out",
+    "why": "fight",
+    "a": 2319,
+    "place": 8,
+    "b": 734
+   },
+   {
+    "at": "2026-12-27T13:05:00+00:00",
+    "what": "out",
+    "why": "thirst",
+    "a": 2002,
+    "place": 7
+   },
+   {
+    "at": "2026-12-27T13:10:00+00:00",
+    "what": "away",
+    "a": 417,
+    "b": 100
+   },
+   {
+    "at": "2026-12-27T13:24:00+00:00",
+    "what": "out",
+    "why": "caught",
+    "a": 1685,
+    "place": 6,
+    "b": 417
+   },
+   {
+    "at": "2026-12-27T13:43:00+00:00",
+    "what": "out",
+    "why": "fight",
+    "a": 1368,
+    "place": 5,
+    "b": 734
+   },
+   {
+    "at": "2026-12-27T14:02:00+00:00",
+    "what": "out",
+    "why": "thirst",
+    "a": 1051,
+    "place": 4
+   },
+   {
+    "at": "2026-12-27T14:21:00+00:00",
+    "what": "out",
+    "why": "caught",
+    "a": 100,
+    "b": 734,
+    "place": 3
+   },
+   {
+    "at": "2026-12-27T15:00:00+00:00",
+    "what": "two",
+    "a": 417,
+    "b": 734
+   },
+   {
+    "at": "2026-12-27T18:00:00+00:00",
+    "what": "crown",
+    "a": 734,
+    "b": 417
+   }
+  ],
+  "friends": false
+ },
+ "winner": {
+  "n": 734,
+  "kind": "African Lion",
+  "species": "0c6a384e-0000-4000-8000-000000000002",
+  "slug": "african-lion",
+  "kg": 190,
+  "hearts": 1,
+  "place": 1,
+  "away": 14,
+  "friends": 3,
+  "titles": []
+ }
+}

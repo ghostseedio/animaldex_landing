@@ -7,6 +7,7 @@
 
 import type {ReactNode} from "react";
 import TalkSign from "@/components/ask-animaldex/talk-sign";
+import SeasonPlace from "@/components/season/season-gate";
 import {fillWords, type CompanionWords} from "@/lib/companion-bond";
 import {creditsAmount, levelMeans, type TalkGrowth} from "@/lib/talk-growth";
 import type {TalkArkState, TalkKindsWords, TalkStatusAt} from "@/lib/talk-kinds";
@@ -38,6 +39,7 @@ export default function TalkStatus({status, growth, words, locale, lessonLine, o
     // Safe, the server's sentence says it whole ("Safe in a zoo"): it is the line, and the word stands only where there is no sentence.
     const whole = ark?.state === "safe" && ark.text !== "" ? ark.text : null;
     const line = lesson ? (
+        <>
         <span className="flex max-w-full flex-wrap items-center gap-x-1.5 text-white">
             <TalkSign kind="lesson" />
             <span>{talk.itsLesson}</span>{" "}
@@ -49,6 +51,8 @@ export default function TalkStatus({status, growth, words, locale, lessonLine, o
             {/* Its own direction: "1 of 5" stays in order in a right-to-left chat while its words are still English. */}
             <bdi className="text-ink-300">{lesson.mastered ? talk.mastered : fillWords(talk.partsDone, {done: number(lesson.done), total: number(lesson.of)})}</bdi>
         </span>
+        {lesson.mastered ? null : <SeasonPlace at="talk" />}
+        </>
     ) : null;
     return (
         <div className="flex flex-col items-start" data-testid="talk-status">

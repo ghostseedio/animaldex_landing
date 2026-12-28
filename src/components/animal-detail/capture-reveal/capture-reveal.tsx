@@ -10,6 +10,7 @@ import {CAPTURE_WORDS_EN, fillCaptureWords, type CaptureWords} from "@/lib/captu
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ArkPlaceLine from "@/components/ark/ark-place-line";
+import SeasonPlace from "@/components/season/season-gate";
 import {ARK_LIFE_WORDS_EN, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {fillArkWords} from "@/lib/ark-words";
 
@@ -309,6 +310,7 @@ export function CaptureRevealFlow({
                             {stars != null ? <span className="mt-1.5"><RevealStars stars={stars} words={words} reduceMotion={reduceMotion} /></span> : null}
                         </div>
                         )}
+                        <SeasonPlace at="reveal" captureId={captureId} />
                     </div>
                     {isNewSpecies && binders.length ? (
                         <div className="-mx-[18px] w-[calc(100%+36px)]">

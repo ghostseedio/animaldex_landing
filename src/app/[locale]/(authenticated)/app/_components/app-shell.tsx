@@ -15,6 +15,7 @@ import {useUnreadAnimalMessages} from "@/components/companions/use-animal-conver
 import {APP_SHELL_WORDS_EN, type AppShellWords} from "@/lib/app-shell-words";
 import UpdatedTermsGate from "@/app/[locale]/(authenticated)/app/_components/updated-terms-gate";
 import AppToastHost from "@/components/app-toast-host";
+import {SeasonWatchHost} from "@/components/season/season-gate";
 const LevelUpMomentHost = dynamic(() => import("@/components/card-level/level-up-moment"), {ssr: false});
 
 type AppShellProps = {
@@ -224,6 +225,7 @@ export default function AppShell({
             {/* The app's one toast (C34-LEVELS: "+5 XP · Read its lesson", "It leaves the Ark on Dec 16."). */}
             {resolvedAuthenticated ? <AppToastHost /> : null}
             {resolvedAuthenticated ? <LevelUpMomentHost /> : null}
+            {resolvedAuthenticated ? <SeasonWatchHost person={profileId} /> : null}
             {/* The phone's tab bar (3.4 round 3, R15): the apps' floating bar, Capture the big one in the middle. */}
             {showsTabBar ? (
                 <AppTabBar

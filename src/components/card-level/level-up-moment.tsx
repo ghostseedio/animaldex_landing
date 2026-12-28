@@ -4,6 +4,7 @@ import {useEffect, useState} from "react";
 import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {useAppLocale} from "@/components/ark/ark-life-tag";
 import {frameTitle} from "@/components/card-level/level-perks-section";
+import SeasonPlace from "@/components/season/season-gate";
 import {LEVEL_NEON} from "@/lib/card-level";
 import {perkText, type CardLevelPerk, type CardLevelUp} from "@/lib/card-level-perks";
 import {fillPluralWords} from "@/lib/plural-words";
@@ -80,6 +81,7 @@ export default function LevelUpMomentHost() {
                     </span>
                 </div>
                 <p className="font-display text-[28px] font-black leading-8 tabular-nums text-white">{title}</p>
+                <SeasonPlace at="level" />
                 <ul className="flex w-full flex-col gap-1.5">
                     {moment.newFrames.map((frame) => (
                         <li key={frame.id} className="flex items-center gap-2 text-[14px] font-semibold text-white" data-testid="level-up-frame">

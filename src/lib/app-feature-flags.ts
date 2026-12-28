@@ -50,7 +50,9 @@ export const WEB_FEATURE_FLAGS = [
     "ark_return_stack",
     "ark_order_replays",
     // The chat with one's own animal shows its two kinds, the lesson and the Ark (`lib/talk-kinds.ts`).
-    "talk_two_kinds"
+    "talk_two_kinds",
+    // The weekly season (`lib/season.ts`). On, the server still answers null to whoever may not see it.
+    "season"
 ] as const;
 
 /** iOS `FeaturePause.title`. */

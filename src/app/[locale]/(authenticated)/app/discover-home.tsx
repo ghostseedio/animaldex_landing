@@ -31,6 +31,7 @@ import {ARK_COPY, type CompanionWords} from "@/lib/companion-bond";
 import FeedbackPollPost from "@/components/feedback-polls/feedback-poll-post";
 import {parseFeedbackPoll, placeFeedbackPoll, type FeedbackPoll} from "@/lib/feedback-polls";
 import DiscoverNearbyCard from "@/components/ark-yours/discover-nearby-card";
+import SeasonPlace from "@/components/season/season-gate";
 import ArkMomentPost from "@/components/ark-moments/ark-moment-post";
 import {
     ARK_MOMENT_ENGLISH,
@@ -1108,7 +1109,7 @@ export default function DiscoverHome({
                             >
                                 {/* Flush stacking: iOS uses VStack(spacing: 0) so one
                                     swipe always lands on exactly one post. */}
-                                {renderSlots.map((slot, slotIndex) => [slotIndex === 6 && viewerUserId ? <DiscoverNearbyCard key="discover-nearby" /> : null, slot.kind === "video" ? (
+                                {renderSlots.map((slot, slotIndex) => [slotIndex === 3 && viewerUserId ? <SeasonPlace key="discover-season" at="discover" /> : null, slotIndex === 6 && viewerUserId ? <DiscoverNearbyCard key="discover-nearby" /> : null, slot.kind === "video" ? (
                                     // 3.4 R10: a lesson video among the posts, the videos feed's player. No slot id.
                                     <div key={`video-${slot.video.id}`} data-timeline-snap-item className="h-full min-h-0 snap-start snap-always">
                                         <DiscoverLessonVideoCard video={slot.video} soundOn={lessonVideoSoundOn} onSoundChange={setLessonVideoSoundOn} />

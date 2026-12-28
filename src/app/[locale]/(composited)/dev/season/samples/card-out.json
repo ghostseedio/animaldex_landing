@@ -1,0 +1,20 @@
+{
+ "crowns": [],
+ "state": "out",
+ "season": 3,
+ "n": 417,
+ "left": 1086,
+ "entered": 4000,
+ "hearts": 0,
+ "place": 1204,
+ "titles": [
+  "cat"
+ ],
+ "next": {
+  "season": 4,
+  "starts_at": "2026-12-28T12:00:00+00:00",
+  "level": 7,
+  "lesson": 2,
+  "step": "trial_1"
+ }
+}

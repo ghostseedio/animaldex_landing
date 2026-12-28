@@ -1,0 +1,55 @@
+{
+ "now": "2026-12-23T21:36:00.92+00:00",
+ "quiet": false,
+ "next": {
+  "season": 4,
+  "starts_at": "2026-12-28T12:00:00+00:00"
+ },
+ "state": "running",
+ "season": 3,
+ "starts_at": "2026-12-21T12:00:00+00:00",
+ "final_at": "2026-12-27T12:00:00+00:00",
+ "ends_at": "2026-12-27T18:00:00+00:00",
+ "entered": 4000,
+ "left": 1086,
+ "mine_in": 2,
+ "mine_all": 3,
+ "mine": [
+  {
+   "n": 417,
+   "kind": "Domestic Cat",
+   "species": "06351c27-0000-4000-8000-000000000001",
+   "slug": "domestic-cat",
+   "kg": 4,
+   "mine": true,
+   "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+   "name": "Biscuit",
+   "level": 7,
+   "hearts": 3
+  },
+  {
+   "n": 100,
+   "kind": "Red Fox",
+   "species": "00000000-0000-4000-8000-000000000000",
+   "slug": "red-fox",
+   "kg": 6,
+   "mine": true,
+   "capture_id": "365f7f9e-0000-4000-8000-000000000050",
+   "hearts": 1,
+   "back_at": "2026-12-24T02:36:00+00:00",
+   "level": 3
+  },
+  {
+   "n": 2636,
+   "kind": "Snowy Owl",
+   "species": "31a8e138-0000-4000-8000-000000000008",
+   "slug": "snowy-owl",
+   "kg": 2,
+   "mine": true,
+   "capture_id": "680860d6-0000-4000-8000-000000000058",
+   "hearts": 0,
+   "place": 3012,
+   "level": 35
+  }
+ ]
+}
