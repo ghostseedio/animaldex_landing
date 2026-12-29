@@ -1442,7 +1442,7 @@ const rankingPagesData: RankingPage[] = [
     {
         slug: "ugliest-animals",
         title: "Ugliest Animals in the World: Top 10 Ranked",
-        description: "A structured ranking of the animals humans most often call ugly, balancing unusual facial structure, exposed skin, body proportions, and how strongly the species triggers an 'ugly' reaction in popular culture.",
+        description: "100 ugly or odd animals, with 25 real photos, what you notice about each, what it is good for and a source. The order is ours: nobody can measure ugliness.",
         category: "reputation",
         searchIntents: [
             "ugliest animals",
@@ -1451,101 +1451,102 @@ const rankingPagesData: RankingPage[] = [
             "top 10 ugliest animals",
             "animals people think are ugly"
         ],
-        quickAnswer: "Blobfish is the clearest popular-culture answer, but naked mole-rats, goblin sharks, aye-ayes, marabou storks, humpback anglerfish, proboscis monkeys, warthogs, vultures, and other extreme-looking species all belong in the conversation. This page ranks human aesthetic reaction, not biological value.",
+        quickAnswer: "In our order the blobfish comes first, then the naked mole-rat and the goblin shark. Nobody can measure ugliness, so the order is our own choice.",
         introduction: [
-            "Calling an animal ugly is always a human judgment, not a biological flaw. Many of the animals that people rank this way look strange because they are specialized for darkness, scavenging, underground life, or other hard environments.",
-            "So this page does not pretend ugliness is an objective scientific trait. It treats the topic as a reputation ranking built around the species people most often describe as ugly or bizarre-looking."
+            "Ugly is something people feel, not something an animal is. Many odd looks do a job, such as finding food, keeping clean or staying hidden.",
+            "Here are 100 animals that people often call ugly or odd, each with a source."
         ],
         methodology: [
-            "Ranking emphasizes unusual facial structure, exposed or wrinkled skin, awkward proportions, and how strongly the animal is treated as ugly in ordinary conversation and popular media.",
-            "This is not a measure of ecological worth, intelligence, or health. A highly ranked animal can still be highly specialized, successful, and important in its ecosystem.",
-            "Public familiarity matters here. An animal can look stranger in strict anatomical terms, but rank lower if it is less commonly recognized as an 'ugly animal' example."
+            "This says nothing about an animal's health, cleverness or worth to nature.",
+            "We chose the animals and the order ourselves."
         ],
         entries: [
-            {rank: 1, speciesSlug: "blobfish", primaryMetric: "Ultimate ugly-animal meme status", shortReason: "Blobfish takes the top slot because it became the global shorthand for 'ugly animal,' especially when pressure-adapted deep-sea bodies are shown outside their natural environment."},
-            {rank: 2, speciesSlug: "naked-mole-rat", primaryMetric: "Hairless wrinkled underground body", shortReason: "Naked mole-rat stays near the top because exposed skin, protruding teeth, and tunnel-life anatomy create one of the strongest ugly-first reactions humans have."},
-            {rank: 3, speciesSlug: "goblin-shark", primaryMetric: "Blade snout and projecting jaws", shortReason: "Goblin shark ranks highly because its long rostrum and sudden jaw extension look almost engineered to unsettle people."},
-            {rank: 4, speciesSlug: "aye-aye", primaryMetric: "Huge eyes and skeletal probing finger", shortReason: "Aye-aye belongs near the top because its face, teeth, and elongated finger combine into one of the strangest primate silhouettes on Earth."},
-            {rank: 5, speciesSlug: "marabou-stork", primaryMetric: "Bare head and hanging throat pouch", shortReason: "Marabou stork earns a high spot because its scavenger build, bald head, and dangling throat sac produce a reliably harsh human reaction."},
-            {rank: 6, speciesSlug: "humpback-anglerfish", primaryMetric: "Deep-sea lure and compressed face", shortReason: "Humpback anglerfish looks severe even by deep-sea standards, with a body plan that reads more like a monster sketch than a typical fish."},
-            {rank: 7, speciesSlug: "proboscis-monkey", primaryMetric: "Oversized pendulous nose", shortReason: "Proboscis monkey ranks because its nose is so visually dominant that people often describe it as absurd before they notice anything else."},
-            {rank: 8, speciesSlug: "common-warthog", primaryMetric: "Tusked face and coarse bristled build", shortReason: "Common warthog belongs in the top 10 because tusks, facial warts, and a rough body outline create a classic ugly-but-effective savannah profile."},
-            {rank: 9, speciesSlug: "lappet-faced-vulture", primaryMetric: "Bald carrion-specialist head", shortReason: "Lappet-faced vulture stays high because vultures already trigger strong aesthetic bias, and this species pushes the bare-headed scavenger look even harder."},
-            {rank: 10, speciesSlug: "turkey-vulture", primaryMetric: "Bare red scavenger face", shortReason: "Turkey vulture rounds out the list because its red bald head and carrion reputation make it one of the most commonly called ugly birds in the Americas."}
+            {rank: 1, speciesSlug: "blobfish", primaryMetric: "Soft, pale body that sags out of water", shortReason: "The best-known answer of all: it won a public vote in 2013."},
+            {rank: 2, speciesSlug: "naked-mole-rat", primaryMetric: "Bare, wrinkled skin and big front teeth", shortReason: "Pink, loose skin and teeth that stick out make many people wince."},
+            {rank: 3, speciesSlug: "goblin-shark", primaryMetric: "Long flat snout and jaws that shoot forward", shortReason: "A long flat snout and reaching jaws make an unsettling face."},
+            {rank: 4, speciesSlug: "aye-aye", primaryMetric: "A very thin middle finger, big ears and big teeth", shortReason: "Big eyes, big ears and a bony finger make a face people remember."},
+            {rank: 5, speciesSlug: "marabou-stork", primaryMetric: "Bare head and neck with a hanging throat pouch", shortReason: "A bare head and a swinging pouch sit on a very large bird."},
+            {rank: 6, speciesSlug: "humpback-anglerfish", primaryMetric: "Black body, huge mouth and long pointed teeth", shortReason: "A black ball of a fish with a mouth full of long teeth."},
+            {rank: 7, speciesSlug: "proboscis-monkey", primaryMetric: "A long nose that hangs over the mouth", shortReason: "People often notice the male's nose before anything else."},
+            {rank: 8, speciesSlug: "common-warthog", primaryMetric: "Big curved tusks and wart-like pads on a large head", shortReason: "Tusks and thick pads give its long face a rough look."},
+            {rank: 9, speciesSlug: "lappet-faced-vulture", primaryMetric: "Bare head with folds and flaps of skin", shortReason: "Folds of bare skin on the head put many people off."},
+            {rank: 10, speciesSlug: "turkey-vulture", primaryMetric: "Small, bare, red head", shortReason: "A bare red head and a diet of dead animals give it a poor name."}
         ],
         breakdown: [
-            "Blobfish is the easiest answer because internet culture turned it into the default ugly-animal icon. After that, the list splits into several aesthetic lanes: deep-sea nightmare faces like goblin shark and anglerfish, hairless or wrinkled mammals like naked mole-rat, and bald scavengers like marabou stork and vultures.",
-            "That is why this is a ranking of human reactions, not a science claim. Most of these animals look strange because they are built for environments and jobs that humans do not usually think of as beautiful."
+            "The list mixes deep-sea fish, bare-headed birds, burrowing mammals, amphibians and animals without backbones. We left out animals that most people find beautiful, and no animal is counted twice.",
+            "An odd look is usually a tool. Bare skin on a vulture's head is easier to keep clean, a lumpy stonefish passes for a rock, and a swallower's stretchy stomach takes a rare big meal."
         ],
         faq: [
             {
                 question: "What is the ugliest animal in the world?",
-                answer: "Blobfish is the clearest popular answer, though naked mole-rat and goblin shark are close behind in public ugly-animal rankings."
+                answer: "There is no way to measure it. The blobfish is the best-known answer because it won an online poll in 2013."
             },
             {
-                question: "Are ugly animals less successful in nature?",
-                answer: "No. Many animals people call ugly are highly specialized and very well adapted to their real environments."
+                question: "Are ugly animals badly made?",
+                answer: "No. What people call ugly is often what lets an animal feed, hide or stay clean where it lives."
             }
         ],
         relatedRankingSlugs: ["most-reviled-animals", "rarest-animals", "animals-with-best-camouflage"],
         publishedAt: "2026-04-12",
-        updatedAt: "2026-04-12",
+        updatedAt: "2026-12-29",
         featuredImage: contentThumb("ugliest-animals")
     },
     createRankingPage({
         slug: "rarest-animals",
         featuredImage: tierListHeroImage("rarest-animals"),
         title: "Rarest Animals in the World: Top 10 Ranked",
-        seoTitle: "Rarest Animal? Not the Panda: Black Rhino Tops 250 Ranked",
-        description: "The black rhinoceros, not the giant panda, is the rarest animal in our 250 ranked; Sunda pangolin and aye-aye follow. Ask the #1 yourself.",
+        seoTitle: "Rarest Animals in the World: 64 Ranked by How Many Are Left",
+        description: "Only 2 northern white rhinos are left (2026). 64 animals ranked with sources, first the Hawaiian crow: 5 wild (2026). Ask the #1 yourself.",
         category: "rarity",
-        statRankingKey: "rarity",
-        statRankingLimit: STAT_RANKING_TABLE_ENTRIES,
+        updatedAt: "2026-12-29",
         searchIntents: [
             "rarest animals in the world",
+            "rarest animal in the world",
             "most endangered animals in the world",
-            "rarest endangered animals",
             "animals closest to extinction",
-            "most rare animals"
+            "how many are left of rare animals"
         ],
-        quickAnswer: "Black rhinoceros, Sunda pangolin, aye-aye, bonobo, harpy eagle, orangutan, snow leopard, giant panda, Tasmanian devil, and other highly pressured species belong near the top. The exact order depends on whether you prioritize tiny range, low numbers, or broader extinction risk.",
+        quickAnswer: "Ranked by how many are left, the Hawaiian crow comes first with 5 birds in the wild in 2026, then the vaquita porpoise, with 7 to 10 seen in 2025, and the Lord Howe Island stick insect, with 17 seen in 2017.",
         introduction: [
-            "Rarity and endangerment overlap heavily, but they are not identical. Some animals are rare because they naturally occupy narrow ranges. Others are rare because human pressure has forced populations down.",
-            "This page combines both ideas because that is what most people mean when they ask for the rarest animals in the world."
+            "The animals here are ordered by one thing: how many are left, fewest first. Most counts are of wild animals only, and a row says so when it also holds animals in care. Each row gives the number, the year, what was counted and who counted it."
+        ],
+        rankingFactors: [
+            "Animals left, by the newest count we could open"
         ],
         methodology: [
-            "Ranking emphasizes small or pressured populations, range restriction, long-term decline, and how exposed the species is to extinction risk under current conditions.",
-            "This is not a formal IUCN list. It is a structured rarity ranking of the animals on AnimalDex, so it balances practical recognition with conservation seriousness.",
-            "The result is best read as a high-signal rarity page rather than a literal countdown of the ten lowest surviving population estimates on Earth."
+            "Numbers come from the people who counted: a study, a government service or a recovery programme. A few come from a news page that reports their count.",
+            "The list holds animals in our catalogue that somebody has counted. Animals nobody could count are left out, and rarer animals outside our catalogue can exist.",
+            "Rare here means 25,000 animals or fewer, so more numerous animals are not listed.",
+            "Fewest first. A range is placed by its middle, and a breeding pair counts as two animals."
         ],
         entries: [
-            {rank: 1, speciesSlug: "black-rhinoceros", primaryMetric: "Extreme poaching-driven rarity", shortReason: "Black rhinoceros leads because intense historical poaching and slow recovery make it one of the clearest globally recognized rare-animal answers."},
-            {rank: 2, speciesSlug: "sunda-pangolin", primaryMetric: "Heavy trafficking pressure", shortReason: "Sunda pangolin belongs near the top because illegal trade has pushed it into one of the harshest pressure profiles on this list."},
-            {rank: 3, speciesSlug: "aye-aye", primaryMetric: "Restricted and persecuted range", shortReason: "Aye-aye ranks highly because it combines limited range with habitat loss and long-standing human persecution."},
-            {rank: 4, speciesSlug: "bonobo", primaryMetric: "Narrow range and strong pressure", shortReason: "Bonobo stays in the top tier because it is geographically restricted and vulnerable to habitat disruption and hunting."},
-            {rank: 5, speciesSlug: "harpy-eagle", primaryMetric: "Large-range habitat dependence", shortReason: "Harpy eagle earns a high slot because it needs expansive intact forest, making fragmentation especially costly."},
-            {rank: 6, speciesSlug: "orangutan", primaryMetric: "Forest-loss vulnerability", shortReason: "Orangutan remains one of the strongest rare-and-endangered icons because habitat loss keeps shrinking safe strongholds."},
-            {rank: 7, speciesSlug: "snow-leopard", primaryMetric: "Low-density mountain rarity", shortReason: "Snow leopard belongs here because naturally low densities and hard terrain combine with ongoing human pressure."},
-            {rank: 8, speciesSlug: "giant-panda", primaryMetric: "Range-limited specialist dependence", shortReason: "Giant panda still fits the list because recovery progress does not erase how range-limited and habitat-specific the species remains."},
-            {rank: 9, speciesSlug: "tasmanian-devil", primaryMetric: "Disease-driven decline", shortReason: "Tasmanian devil stays high because disease pressure has made the species rarer and more fragile than its fierce image suggests."},
-            {rank: 10, speciesSlug: "chimpanzee", primaryMetric: "Broad decline across fragmented range", shortReason: "Chimpanzee rounds out the ranking because even a well-known species can become genuinely scarce once fragmentation and hunting accumulate long enough."}
+            {rank: 1, speciesSlug: "hawaiian-crow", primaryMetric: "5 in the wild (2026)", shortReason: "The crow died out in the wild. Birds raised in breeding centres have been released on Maui, and five were living there nearly two years later."},
+            {rank: 2, speciesSlug: "vaquita", primaryMetric: "7 to 10 seen (2025)", shortReason: "This small porpoise drowns in gillnets. Keeping those nets out of the part of the Gulf of California where it lives is what can save it."},
+            {rank: 3, speciesSlug: "lord-howe-island-stick-insect", primaryMetric: "17 seen (2017)", shortReason: "Ship rats wiped it out on Lord Howe Island. It was found again on a sea stack in 2001, and zoos breed it so it can go home once the rats are gone."},
+            {rank: 4, speciesSlug: "red-wolf", primaryMetric: "22 to 23 in the wild (2026)", shortReason: "Shootings and vehicle strikes have been the main killers. Wolves born in captivity are released, and their pups are placed into wild litters, in North Carolina."},
+            {rank: 5, speciesSlug: "sumatran-rhinoceros", primaryMetric: "34 to 47 (2025)", shortReason: "So few rhinos are left that breeding is a main hope. A sanctuary in Way Kambas National Park, Indonesia, has bred calves."},
+            {rank: 6, speciesSlug: "javan-rhinoceros", primaryMetric: "About 50 (2025)", shortReason: "A poaching gang killed as many as 26 of them between 2019 and 2023, so guarding the ones that remain comes first."},
+            {rank: 7, speciesSlug: "red-handfish", primaryMetric: "About 101 adults (2020)", shortReason: "It lives on small patches of reef in Tasmania, where grazing sea urchins strip its habitat. Young fish are raised in captivity and released."},
+            {rank: 8, speciesSlug: "madagascar-pochard", primaryMetric: "156 (2026)", shortReason: "This duck was left on one poor lake in Madagascar. Birds raised in captivity have been released at a second lake."},
+            {rank: 9, speciesSlug: "amur-leopard", primaryMetric: "At least 223 (2026)", shortReason: "There were only about 35 in the wild in the early 2000s. Russia and China now protect a shared reserve for it."},
+            {rank: 10, speciesSlug: "hirola", primaryMetric: "245 (2025)", shortReason: "This Kenyan antelope was about twice as numerous at the national count before, which found 497."}
         ],
         breakdown: [
-            "Black rhinoceros and Sunda pangolin are the clearest answers here because both rarity and human pressure are central to their story. Aye-aye, bonobo, and harpy eagle rise because restriction and habitat dependence make them unusually vulnerable even before a species disappears completely.",
-            "That is why a rarity page needs more than one metric. Tiny numbers, shrinking range, and high pressure each tell a different part of the conservation story."
+            "The first ten have about 250 animals or fewer. Some are confined to one island, one reef or one park. Others were shot, netted or poached down to these numbers.",
+            "A small number is not the whole story. The IUCN category, shown in every row, also weighs how fast an animal is declining and how much room it has left, so it does not follow this order."
         ],
         faq: [
             {
-                question: "What is the rarest animal in the world?",
-                answer: "There is no single permanent answer, but black rhinoceros and Sunda pangolin are among the clearest high-profile rare-animal examples on this list."
+                question: "Why is the giant panda so far down the list?",
+                answer: "Nearly 1,900 wild pandas were reported in 2024, far more than the animals at the top. The IUCN lists the giant panda as Vulnerable."
             },
             {
-                question: "Are the rarest animals always the most endangered?",
-                answer: "Often, but not always. Some species are naturally restricted, while others become rare because modern pressure drives them downward."
+                question: "Why do some rows say Estimate?",
+                answer: "Few wild animals can be counted one by one. Estimate marks a number worked out from a sample, or given as a rounded or open figure."
             }
         ],
         relatedRankingSlugs: ["most-adaptable-animals", "smartest-animals"],
-        systemsSpeciesSlugs: ["black-rhinoceros", "sunda-pangolin", "orangutan"]
+        systemsSpeciesSlugs: ["vaquita", "kakapo", "black-rhinoceros"]
     }),
     createRankingPage({
         slug: "deadliest-animals-to-humans-in-the-wild",

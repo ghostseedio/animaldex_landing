@@ -26,5 +26,5 @@ export function getListExtras(slug: string, locale = "en"): ListExtras {
 }
 
 export function listBlocks(extras: ListExtras): ListBlock[] {
-    return [...extras.before ?? [], ...extras.after ?? []];
+    return [...extras.first ?? [], ...extras.before ?? [], ...extras.after ?? []];
 }

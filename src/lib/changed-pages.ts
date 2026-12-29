@@ -7,7 +7,7 @@
 import {addDays, daysBetween} from "@/lib/product-analytics";
 
 export type ChangedPageGroup = "list" | "matchup" | "article" | "lesson";
-/** `path` is the English address; the other languages of the page count with it. */
+/** `path` is the English address; the other languages of the page count with it. One with a slug of its own is an entry of its own. */
 export type ChangedPage = {path: string; group: ChangedPageGroup; changedOn: string; what: string; isNew?: true};
 export type DayRange = {from: string; to: string};
 export type PageClicks = {page: string; clicks: number; impressions: number; position: number};
@@ -86,13 +86,13 @@ export function changedPagesReport(input: {
 }): ChangedPagesReport {
     const {pages, apart, baseline, lastDay, clicks, taps, dayOf} = input;
     const before = clicks.get(rangeKey(baseline)) ?? [];
-    const touched = new Set([...pages.map((page) => page.path), ...apart]);
+    const touched = new Set([...pages.map((page) => pageOf(page.path)), ...apart]);
     const seenBefore = Array.from(new Set(before.filter((row) => row.impressions > 0).map((row) => pageOf(row.page))));
     const on = (paths: ReadonlySet<string>, range: DayRange | null) => measure(paths, range, range ? clicks.get(rangeKey(range)) ?? [] : [], taps, dayOf);
 
     const rows = pages.map((page): ChangedPageRow => {
         const window = afterWindow(page.changedOn, lastDay);
-        const self = new Set([page.path]);
+        const self = new Set([pageOf(page.path)]);
         // The same kind of page, there before and not touched since. A page born later would look like growth.
         const others = new Set(seenBefore.filter((path) => path.startsWith(GROUP_PREFIX[page.group]) && !touched.has(path)));
         const [then, now] = [on(self, baseline), on(self, window)];

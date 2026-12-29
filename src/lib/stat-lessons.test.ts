@@ -54,7 +54,7 @@ test("the tier-list hub pages its grid at /tier-list/page/<n>, with page 1 as th
     assert.ok(pages >= 2);
     const config = readFileSync("next.config.js", "utf8");
     assert.match(config, /\["\/tier-list", "\/tier-list"\]/, "/tier-list/page/1 308s to the hub");
-    const wrapper = readFileSync("src/app/[locale]/(composited)/tier-list/page/[page]/page.tsx", "utf8");
+    const wrapper = readFileSync("src/app/[locale]/(composited)/(no-loading-screen)/tier-list/page/[page]/page.tsx", "utf8");
     assert.match(wrapper, /export const revalidate = 86400/);
     assert.doesNotMatch(wrapper, /searchParams|cookies\(|headers\(|force-dynamic/);
 });

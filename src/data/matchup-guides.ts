@@ -635,7 +635,7 @@ const tigerVsCheetah: MatchupGuide = {
 
 export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVsJaguar, lionVsGorilla, gorillaVsOrangutan, tigerVsCheetah];
 
-/** Articles with readers that show a matchup's guide above their own text, in English: article slug to matchup slug. */
+/** Articles with readers that show a matchup's guide above their own text: article slug to matchup slug. */
 const ARTICLE_GUIDES: Readonly<Record<string, string>> = {"tiger-vs-cheetah": "tiger-vs-cheetah-speed"};
 
 /**
@@ -659,8 +659,18 @@ const TOLD_BY_THE_GUIDE: Readonly<Record<string, {description: string; updatedAt
 export function articleUnderGuide<Post extends BlogPost | undefined>(post: Post): Post {
     const told = post && getArticleMatchupGuide(post.slug) ? TOLD_BY_THE_GUIDE[post.slug] : undefined;
     if (!post || !told) return post;
-    const {description, updatedAt, faq} = told;
-    return {...post, description, updatedAt, faq, sections: post.sections.filter((part) => !told.sections.includes(part.title))};
+    const {description, faq} = told, stays = (title: string) => !told.sections.includes(title);
+    return {
+        ...post, description, updatedAt: changedUnderGuide(post.slug, post.updatedAt), faq,
+        sections: post.sections.filter((part) => stays(part.title)),
+        ...(post.tableOfContents ? {tableOfContents: post.tableOfContents.filter(stays)} : {})
+    };
+}
+
+/** The day an article last changed: its own, or the day its guide came if that is later. */
+export function changedUnderGuide<Day extends string | null | undefined>(articleSlug: string, changed: Day): Day | string {
+    const guided = TOLD_BY_THE_GUIDE[articleSlug]?.updatedAt;
+    return guided && !(changed && changed > guided) ? guided : changed;
 }
 
 export function getArticleMatchupGuide(articleSlug: string): MatchupGuide | undefined {

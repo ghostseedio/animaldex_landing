@@ -101,5 +101,6 @@ export function statForRanking(ranking: {category: string; statRankingKey?: stri
     const direct = ranking.statRankingKey;
     if (direct && STAT_LESSONS.some((lesson) => lesson.key === direct)) return direct as StatLessonKey;
     const stat = CATEGORY_STAT[ranking.category] ?? null;
-    return measured && stat !== ranking.category ? null : stat;
+    // Rarity is a score; a list of counted animals does not lean on it.
+    return measured && (stat !== ranking.category || stat === "rarity") ? null : stat;
 }

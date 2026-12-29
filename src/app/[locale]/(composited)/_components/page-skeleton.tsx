@@ -15,6 +15,9 @@
  * 200 before the page could throw notFound() or redirect(), turning real 404s
  * into soft 404s. Only segments whose pages are statically rendered get one.
  *
+ * The same goes for a page that Next draws when somebody first asks for its address (/tier-list/page/<n>): below a
+ * loading screen, one that does not exist answers 200. Those of such a segment live in (no-loading-screen).
+ *
  * Every page of such a segment carries it, whether or not it is ever shown, so the bars' look is said once on the
  * elements around them: `i` is a strong bar, `b` a faint one.
  */

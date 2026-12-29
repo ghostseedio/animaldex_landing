@@ -1,7 +1,7 @@
 import "server-only";
 import type {BlogPost} from "@/data/blog/types";
 import {blogPosts} from "@/data/blog";
-import {getContentEntry, listContentEntries, saveContentEntry} from "@/lib/admin-content";
+import {getContentEntry, isOlderCopy, listContentEntries, saveContentEntry} from "@/lib/admin-content";
 import {normalizeBlogPost} from "@/data/blog/normalize";
 import {assembleBlogPost, isNewImageSlot, normalizeUrl, sectionImageKey, toEditable} from "@/lib/blog-generator/article-spec";
 import {loadSiteCatalog, searchCatalog, type CatalogItem} from "@/lib/blog-generator/catalog";
@@ -62,6 +62,7 @@ export async function listEditablePosts(): Promise<EditablePostSummary[]> {
     for (const entry of await listContentEntries("blog").catch(() => [])) {
         if (!looksLikePost(entry.payload)) continue;
         const existing = posts.get(entry.slug);
+        if (existing && isOlderCopy(entry.payload, existing)) continue;
         posts.set(entry.slug, {
             slug: entry.slug,
             title: entry.is_published ? entry.payload.title : existing?.title ?? entry.payload.title,
@@ -73,13 +74,13 @@ export async function listEditablePosts(): Promise<EditablePostSummary[]> {
     return Array.from(posts.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-/** The version readers currently see, and the Studio row behind it if any. */
+/** The version readers currently see (of two, the one changed last), where it is from, and the Studio row if there is one. */
 async function loadLivePost(slug: string) {
     const entry = await getContentEntry("blog", slug);
-    const compiled = blogPosts.find((post) => post.slug === slug) ?? null;
-    if (entry?.is_published && looksLikePost(entry.payload)) return {post: normalizeBlogPost(entry.payload), entry};
-    if (compiled) return {post: compiled, entry};
-    if (entry && looksLikePost(entry.payload)) return {post: normalizeBlogPost(entry.payload), entry};
+    const compiled = blogPosts.find((post) => post.slug === slug);
+    if (entry?.is_published && looksLikePost(entry.payload) && !isOlderCopy(entry.payload, compiled)) return {post: normalizeBlogPost(entry.payload), entry, from: "Content Studio"};
+    if (compiled) return {post: compiled, entry, from: "code"};
+    if (entry && looksLikePost(entry.payload)) return {post: normalizeBlogPost(entry.payload), entry, from: "Content Studio"};
     throw new Error(`No blog post with the slug "${slug}"`);
 }
 
@@ -103,11 +104,11 @@ export async function editArticle(input: EditInput, log: (line: string) => void)
 
 async function editMetered(input: EditInput, log: (line: string) => void): Promise<Omit<EditResult, "cost">> {
     const catalog = await loadSiteCatalog();
-    const {post: live, entry} = await loadLivePost(input.slug);
+    const {post: live, entry, from} = await loadLivePost(input.slug);
     const editable = toEditable(live);
     const instructions = input.instructions.trim() || REFRESH_INSTRUCTIONS;
     const fullRefresh = !input.instructions.trim();
-    log(`Editing "${live.title}" (${entry ? "Content Studio" : "code"} version)`);
+    log(`Editing "${live.title}" (${from} version)`);
 
     const brief: Brief = {mode: "custom", title: live.title, angle: instructions, notes: `This is an edit of the live article at /blog/${live.slug}.`};
     let research: Research;

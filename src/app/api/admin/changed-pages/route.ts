@@ -7,6 +7,8 @@ import {addDays, dayKeyOf, dayStartMs} from "@/lib/product-analytics";
 import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
 
 const SECTIONS = Object.values(GROUP_PREFIX);
+/** The languages a counted page can stand in: English, Indonesian, and Portuguese for the one list that has it. */
+const LANGUAGES = ["", "/id", "/pt"];
 /** Google counts once a day and the database is small: one reading serves for an hour. */
 const KEEP_MS = 60 * 60_000;
 let kept: {at: number; report: ChangedPagesReport; note: string | null} | null = null;
@@ -14,7 +16,7 @@ let kept: {at: number; report: ChangedPagesReport; note: string | null} | null =
 /** Store taps on the pages of these sections. Only counts leave this route, never a visitor's hash. */
 async function loadStoreTaps(range: DayRange): Promise<StoreTap[]> {
     const [start, end] = [range.from, addDays(range.to, 1)].map((day) => encodeURIComponent(new Date(dayStartMs(day)).toISOString()));
-    const paths = SECTIONS.flatMap((section) => [`path.like.${section}*`, `path.like./id${section}*`]).join(",");
+    const paths = SECTIONS.flatMap((section) => LANGUAGES.map((language) => `path.like.${language}${section}*`)).join(",");
     return fetchRows<StoreTap>("web_funnel_events", `select=path,visitor_hash,created_at&event=eq.store_click&created_at=gte.${start}&created_at=lt.${end}&or=(${paths})&order=created_at.asc`);
 }
 

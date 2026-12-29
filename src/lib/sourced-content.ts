@@ -60,13 +60,14 @@ export type CreditedVideo = {youtubeId: string; title: string; channel: string; 
 
 const OPEN_LICENCE = /^(Public domain|CC0( 1\.0)?|CC BY(-SA)? \d\.\d( [A-Za-z]+)?|Open Government Licence v\d\.\d)$/;
 
-/** Words that belong in a note to a colleague, not on a page. */
-const NOTE_TO_SELF = /\b(TODO|TBD|FIXME|SEO|lorem ipsum|undefined|null|NaN)\b|\[\s*(source|citation|check)[^\]]*\]/i;
+/** Words that belong in a note to a colleague, not on a page; "todo" in small letters is the Portuguese for "whole". */
+const NOTE_TO_SELF = /\b(TODO|TBD|FIXME|SEO|NaN)\b|\btodo:/;
+const LEFT_OVER = /\b(lorem ipsum|undefined|null)\b|\[\s*(source|citation|check)[^\]]*\]/i;
 
 function textProblems(where: string, text: string | undefined): string[] {
     if (text === undefined) return [];
     if (!text.trim()) return [`${where}: empty`];
-    return NOTE_TO_SELF.test(text) ? [`${where}: a note to ourselves in "${text.slice(0, 60)}"`] : [];
+    return NOTE_TO_SELF.test(text) || LEFT_OVER.test(text) ? [`${where}: a note to ourselves in "${text.slice(0, 60)}"`] : [];
 }
 
 export function sourceProblems(where: string, sources: readonly SourceLink[] | undefined): string[] {

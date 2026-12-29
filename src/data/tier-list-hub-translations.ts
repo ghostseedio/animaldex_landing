@@ -88,6 +88,8 @@ export type TranslatedTierListHubCopy = {
     introTitle: string;
     intro: [string, string];
     englishNotice: string;
+    /** Lists that have a page in this language too, by their English slug: what the link to it says. */
+    ownLists?: Record<string, string>;
     quickAnswersTitle: string;
     quickAnswersDescription: string;
     followedBy: (second: string, third: string) => string;
@@ -126,7 +128,8 @@ const pt: TranslatedTierListHubCopy = {
         "Uma tier list de animais organiza as espécies em níveis em vez de uma nota única: o tier S reúne os destaques absolutos, e os tiers A, B, C e D trazem os animais que se encaixam cada vez menos no critério. É um formato mais honesto do que um simples top 10, porque mostra quando vários animais estão praticamente empatados.",
         "Cada tier list do AnimalDex classifica 100 ou mais espécies em um único critério — velocidade, força, inteligência, perigo, agilidade, adaptabilidade e muito mais — e explica a metodologia por trás da ordem. As respostas rápidas abaixo vêm direto dos mesmos dados das listas completas."
     ],
-    englishNotice: "As listas completas estão em inglês, e os nomes das espécies aparecem em inglês.",
+    englishNotice: "As outras listas completas estão em inglês, e os nomes das espécies aparecem em inglês.",
+    ownLists: {"most-dangerous-animals": "Em português: os 100 animais mais perigosos do mundo"},
     quickAnswersTitle: "Respostas rápidas",
     quickAnswersDescription: "O primeiro colocado de cada tier list em destaque, com os dois seguintes.",
     followedBy: (second, third) => `Seguido por ${second} e ${third}`,

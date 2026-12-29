@@ -72,8 +72,11 @@ function RowName({cell, speciesSlug}: {cell: SourcedCell; speciesSlug?: string})
         : name;
 }
 
+/** The two columns a table adds by itself, for a page in another language. */
+export type SourcedTableLabels = {rankLabel?: string; sourceLabel?: string};
+
 /** The table alone, for a section that has its own heading. */
-export function SourcedTableView({table, sourceLabel = "Source"}: {table: SourcedTable; sourceLabel?: string}) {
+export function SourcedTableView({table, rankLabel = "Rank", sourceLabel = "Source"}: {table: SourcedTable} & SourcedTableLabels) {
     const withSources = table.rows.some((row) => row.sources?.length);
 
     return (
@@ -82,7 +85,7 @@ export function SourcedTableView({table, sourceLabel = "Source"}: {table: Source
                 <table className={TABLE} aria-label={table.title}>
                     <thead>
                         <tr>
-                            {table.ranked ? <th scope="col">Rank</th> : null}
+                            {table.ranked ? <th scope="col">{rankLabel}</th> : null}
                             {table.columns.map((column) => <th key={column} scope="col">{column}</th>)}
                             {withSources ? <th scope="col">{sourceLabel}</th> : null}
                         </tr>
@@ -90,7 +93,7 @@ export function SourcedTableView({table, sourceLabel = "Source"}: {table: Source
                     <tbody>
                         {table.rows.map((row, index) => (
                             <tr key={`${index}-${typeof row.cells[0] === "string" ? row.cells[0] : row.cells[0].text}`}>
-                                {table.ranked ? <td data-label="Rank">{`#${index + 1}`}</td> : null}
+                                {table.ranked ? <td data-label={rankLabel}>{`#${index + 1}`}</td> : null}
                                 <th scope="row"><RowName cell={row.cells[0]} speciesSlug={row.speciesSlug} /></th>
                                 {row.cells.slice(1).map((cell, at) => <td key={table.columns[at + 1]} data-label={table.columns[at + 1]}><Cell cell={cell} /></td>)}
                                 {withSources ? <td data-label={sourceLabel}>{row.sources?.length ? <SourceLinks sources={row.sources} /> : null}</td> : null}
@@ -106,20 +109,21 @@ export function SourcedTableView({table, sourceLabel = "Source"}: {table: Source
 }
 
 /** A table with its heading. */
-export function SourcedTableSection({table}: {table: SourcedTable}) {
+export function SourcedTableSection({table, ...labels}: {table: SourcedTable} & SourcedTableLabels) {
     return (
         <SourcedSection id={table.id} title={table.title} intro={table.intro}>
-            <SourcedTableView table={table} />
+            <SourcedTableView table={table} {...labels} />
         </SourcedSection>
     );
 }
 
 /** A photo with who made it and under which licence. Marks are drawn over it, so the file itself stays as it was. */
-export function CreditedFigure({photo, sizes, priority = false}: {photo: CreditedPhoto; sizes: string; priority?: boolean}) {
+/** `eager` loads a picture at once without giving it the first place that `priority` does. */
+export function CreditedFigure({photo, sizes, priority = false, eager = false}: {photo: CreditedPhoto; sizes: string; priority?: boolean; eager?: boolean}) {
     return (
         <figure className="min-w-0">
             <div className="relative">
-                <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes={sizes} priority={priority} className="h-auto w-full rounded-lg" />
+                <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes={sizes} priority={priority} loading={eager && !priority ? "eager" : undefined} className="h-auto w-full rounded-lg" />
                 {photo.marks?.map((mark, index) => (
                     <span
                         key={mark.text}

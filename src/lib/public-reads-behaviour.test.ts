@@ -999,7 +999,8 @@ test("the sitemap lists what the admin has published: every post and page that s
     const {getIndexedBlogPosts} = require("@/data/blog") as typeof import("@/data/blog");
     const {getManagedBlogPosts, getManagedPages} = require("@/lib/admin-content") as typeof import("@/lib/admin-content");
     const {listPublishedContentVideos} = require("@/lib/content-video/store") as typeof import("@/lib/content-video/store");
-    const ours = getIndexedBlogPosts()[3];
+    // (One of the site's own that the admin changed since: of two versions the later is listed.)
+    const ours = getIndexedBlogPosts().find((post) => (post.updatedAt ?? post.publishedAt) < "2026-12-20")!;
     db.written = [
         written("how-wolves-howl"), written("never-updated", {}, {updatedAt: undefined}), written("no-day", {}, {updatedAt: "soon", publishedAt: "2026-12-01"}), written(ours.slug),
         written("a-draft", {is_published: false}), written("no-picture", {}, {featuredImage: {src: ""}}), written("no-text", {}, {sections: undefined}), written("null-text", {}, {sections: null}), written("no-title", {}, {title: null}),
@@ -1194,7 +1195,7 @@ test("a slip while the sitemap is made is not a failure: it is asked again", asy
 
 /** The page as a visitor gets it: its posts in order, how many it says there are, and its search words. */
 async function frontPage(locale = "en") {
-    const page = require("@/app/[locale]/(composited)/blog/page") as {default(at: {params: {locale: string}}): Promise<ReactElement>; generateMetadata(at: {params: {locale: string}}): Promise<{keywords?: string[]}>; generateStaticParams(): unknown[]};
+    const page = require("@/app/[locale]/(composited)/blog/(list)/page") as {default(at: {params: {locale: string}}): Promise<ReactElement>; generateMetadata(at: {params: {locale: string}}): Promise<{keywords?: string[]}>; generateStaticParams(): unknown[]};
     const [element, {keywords = []}] = await Promise.all([page.default({params: {locale}}), page.generateMetadata({params: {locale}})]);
     const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, {value: {back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {}}}, element));
     return {html, keywords, posts: [...new Set(Array.from(html.matchAll(/href="(?:\/id)?\/blog\/([a-z0-9-]+)"/g), (match) => match[1]))], count: Number(/>(\d+)(?:<!-- -->)? stories</.exec(html)?.[1])};
@@ -1207,7 +1208,7 @@ const daysAfterOurs = (days: number) => {
 const newestOfAll = async () => (await (require("@/lib/admin-content") as typeof import("@/lib/admin-content")).getManagedBlogPosts()).map((post) => post.slug);
 
 test("the blog's front page shows the newest posts, what the admin wrote among them, from a release's first request on", async () => {
-    const {generateStaticParams} = require("@/app/[locale]/(composited)/blog/page") as {generateStaticParams(): unknown[]};
+    const {generateStaticParams} = require("@/app/[locale]/(composited)/blog/(list)/page") as {generateStaticParams(): unknown[]};
     assert.deepEqual(generateStaticParams(), [], "a build has no key for the admin's posts: its copy missed them for a day, and Cloudflare kept it as long");
     const own = (await newestOfAll()).length;
     db.written = [
@@ -1283,7 +1284,7 @@ test("an article is gone only when the database says so: one that cannot be read
         assert.deepEqual(en, id);
         return en;
     };
-    db.written = [written("only-in-the-admin"), written("a-draft", {is_published: false}), written("axolotl-symbolism")];
+    db.written = [written("only-in-the-admin"), written("a-draft", {is_published: false}), written("axolotl-symbolism", {}, {updatedAt: "2099-01-01"})];
     assert.deepEqual(await all(), ["the admin's", GONE, GONE, "the admin's"]);
     assert.ok(calls.every((call) => Number(call.init.next?.revalidate) <= 300), "one read that Next may not keep, and it refuses the page");
     db.down.add("admin_content_entries");
@@ -1307,6 +1308,61 @@ test("an article is gone only when the database says so: one that cannot be read
     } finally {
         process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
     }
+});
+
+test("of an article that the site has too, the version changed last is shown, on its page and in every list", async () => {
+    // (The admin's copy of the petrified giants, from July, hid the article as it was written anew in December.)
+    const {getIndexedBlogPosts} = require("@/data/blog") as typeof import("@/data/blog");
+    const {getManagedBlogPost, getManagedBlogPosts, getBlogCards} = require("@/lib/admin-content") as typeof import("@/lib/admin-content");
+    const {blogCopy} = require("@/lib/machine-copies/blog") as typeof import("@/lib/machine-copies/blog");
+    const {listEditablePosts} = require("@/lib/blog-generator/edit") as typeof import("@/lib/blog-generator/edit");
+    const feed = require("@/app/[locale]/(composited)/blog/feed.xml/route") as {GET(request: Request, at: {params: {locale: string}}): Promise<Response>};
+    const ours = getIndexedBlogPosts().find((post) => post.slug === "petrified-giants-animals-stone")!;
+    const own = ours.updatedAt!.slice(0, 10), daysFromOwn = (days: number) => iso(Date.parse(own) + days * DAY).slice(0, 10);
+    const saved = (updatedAt: string | undefined, extra: Args = {}) => written(ours.slug, extra, {title: "As the admin saved it", publishedAt: ours.publishedAt, updatedAt});
+    /** What each reader finds: the title, and in the sitemap the day. */
+    const everywhere = async () => {
+        restart();
+        const [page, posts, cards, copy, items, addresses, editable] = await Promise.all([
+            getManagedBlogPost(ours.slug), getManagedBlogPosts(), getBlogCards(), blogCopy(ours.slug),
+            feed.GET(new Request("https://animaldex.app/blog/feed.xml"), {params: {locale: "en"}}).then((response) => response.text()), sitemapFile("blog"), listEditablePosts()
+        ]);
+        const of = <T extends {slug: string}>(list: T[]) => list.filter((post) => post.slug === ours.slug);
+        assert.deepEqual([of(posts).length, of(cards).length, of(editable).length], [1, 1, 1], "once in each list");
+        const titles = [page!.title, of(posts)[0].title, of(cards)[0].title, /^title: "(.*)"$/m.exec(copy!)![1], items.includes("As the admin saved it") ? "As the admin saved it" : ours.title, of(editable)[0].title];
+        assert.equal(new Set(titles).size, 1, titles.join(" | "));
+        return [titles[0], dayOf(addresses, `/blog/${ours.slug}`)];
+    };
+    assert.deepEqual(await everywhere(), [ours.title, own], "nothing saved");
+    db.written = [saved(daysFromOwn(-1))];
+    assert.deepEqual(await everywhere(), [ours.title, own], "a copy older than the site's own text");
+    db.written = [saved(undefined)];
+    assert.deepEqual(await everywhere(), [ours.title, own], "and one never changed since the day it came out");
+    db.written = [saved(own)];
+    assert.deepEqual(await everywhere(), ["As the admin saved it", own], "on the same day the admin has the last word");
+    db.written = [saved(daysFromOwn(1))];
+    assert.deepEqual(await everywhere(), ["As the admin saved it", daysFromOwn(1)], "and from then on");
+    db.written = [saved(daysFromOwn(1), {is_published: false})];
+    assert.equal((await getManagedBlogPost(ours.slug))!.title, ours.title, "a draft is not shown");
+});
+
+test("the tiger and cheetah article says the same everywhere: on its page, on its card, in the feed and to a video", async () => {
+    const {getManagedBlogPost, getManagedBlogPosts, getBlogCards} = require("@/lib/admin-content") as typeof import("@/lib/admin-content");
+    const {MATCHUP_GUIDES} = require("@/data/matchup-guides") as typeof import("@/data/matchup-guides");
+    assert.ok(MATCHUP_GUIDES.some((guide) => guide.slug === "tiger-vs-cheetah-speed"));
+    const slug = "tiger-vs-cheetah", old = {description: "The cheetah is nearly twice as fast.", updatedAt: "2026-10-07"};
+    db.written = [written(slug, {}, old)];
+    restart();
+    const [page, posts, cards, addresses] = await Promise.all([getManagedBlogPost(slug), getManagedBlogPosts(), getBlogCards(), sitemapFile("blog")]);
+    const found = [page, posts.find((post) => post.slug === slug), cards.find((card) => card.slug === slug)];
+    assert.deepEqual(new Set(found.map((post) => post!.description)).size, 1);
+    assert.doesNotMatch(found[0]!.description, /twice as fast/);
+    assert.deepEqual([...found.map((post) => post!.updatedAt), dayOf(addresses, `/blog/${slug}`)], Array(4).fill(found[0]!.updatedAt));
+    assert.ok(found[0]!.updatedAt! > old.updatedAt);
+    // What the admin changes later has its own day.
+    db.written = [written(slug, {}, {...old, updatedAt: "2099-01-01"})];
+    restart();
+    assert.deepEqual([(await getManagedBlogPost(slug))!.updatedAt, dayOf(await sitemapFile("blog"), `/blog/${slug}`)], ["2099-01-01", "2099-01-01"]);
 });
 
 test("a save in the admin throws out its own page and the lists, never another article's: in an outage Next would have none to show", async () => {

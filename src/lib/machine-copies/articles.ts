@@ -1,7 +1,7 @@
 /**
  * The plain-text copy of a blog article (/blog/<slug>.md). A pure function of the post: blog.ts reads the post, from the
- * repository or the admin's database. Pictures, videos and hand-made HTML are on the page only, and the copy says so
- * where a section has nothing else.
+ * repository or the admin's database. Charts, quizzes and hand-made HTML are said in words. Pictures and videos are on the
+ * page only, and the copy says so where a section has nothing else.
  */
 import {articleUnderGuide, getArticleMatchupGuide} from "@/data/matchup-guides";
 import {matchupGuideInText} from "@/lib/machine-copies/comparisons";
@@ -9,6 +9,7 @@ import type {BlogLink, BlogPost, BlogSection, BlogSectionCard} from "@/data/blog
 import {getArticleBreakdown} from "@/data/lesson-breakdowns";
 import {articleBeliefsInText} from "@/lib/machine-copies/breakdowns";
 import type {ArticleBlock} from "@/lib/article-blocks";
+import {htmlPartInWords, type PartWords} from "@/lib/html-part-words";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {shortAnswers, sourcedRows, videoInText} from "@/lib/machine-copies/sourced";
 import {blocks, day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
@@ -34,7 +35,9 @@ export function articleCopy(saved: BlogPost): string {
 }
 
 function sectionCopy(part: BlogSection, url: string): Piece {
+    const drawn = part.html ? htmlPartInWords(part.title, part.html) : null;
     const written: Piece[] = [
+        ...(drawn?.words ?? []).map(wordsCopy),
         ...part.paragraphs.map(plain),
         part.pullQuote && `> ${plain(part.pullQuote)}`,
         list((part.cards ?? []).map(cardCopy)),
@@ -47,7 +50,16 @@ function sectionCopy(part: BlogSection, url: string): Piece {
         ])
     ];
     const onThePageOnly = Boolean(part.html || part.media || part.codeBlocks?.length);
-    return section(part.title, ...written, written.every((piece) => !piece) && onThePageOnly && `This part is a picture, a video or a drawing: ${url}`);
+    return section(drawn?.title || part.title, ...written, written.every((piece) => !piece) && onThePageOnly && `This part is a picture, a video or a drawing: ${url}`);
+}
+
+function wordsCopy(words: PartWords): Piece {
+    if (words.kind === "heading") return `### ${plain(words.text)}`;
+    if (words.kind === "text") return plain(words.text);
+    if (words.kind === "list") return list(words.items.map(sentence));
+    return words.columns.length > 0
+        ? table(words.columns.map(plain), words.rows.map((row) => row.map(plain)))
+        : list(words.rows.map((row) => sentence(row.join(", "))));
 }
 
 function blockCopy(block: ArticleBlock): Piece {
@@ -74,7 +86,8 @@ function linkTarget({href, kind, slug}: BlogLink): string {
 /** Every guide the article links to, once. */
 function guidesNamedIn(post: BlogPost): string[] {
     const links = post.sections.flatMap((part) => [...part.inlineLinks ?? [], ...(part.cards ?? []).flatMap((card) => card.links ?? [])]);
-    const named = links.map((item) => ({label: item.text, target: linkTarget(item)}))
+    const inDrawnParts = post.sections.flatMap((part) => part.html ? htmlPartInWords(part.title, part.html).links.map((item) => ({...item, slug: ""})) : []);
+    const named = [...links, ...inDrawnParts].map((item) => ({label: item.text, target: linkTarget(item)}))
         .filter(({target}) => target.startsWith(pageUrl("/")) && mayLinkTo(target));
     return distinct(named.map(({target}) => target)).map((target) => link(named.find((item) => item.target === target)?.label ?? target, target));
 }
