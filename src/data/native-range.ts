@@ -1,4 +1,5 @@
 import type {SpeciesEntry} from "@/data/species";
+import {rangeRegionsOf} from "@/lib/animal-range-regions";
 
 export type NativeRangeTier = "specific_land" | "marine" | "broad_land";
 
@@ -270,14 +271,26 @@ function dedupeRegions(regions: NativeRangeRegionKey[]) {
     }, []);
 }
 
+/**
+ * The land of a range. A small place ("Tasmania") has no shape of its own, so beside the large region it lies in only
+ * the large one is kept: that one is drawn, and holds the small place. The other way round the hooded crow of Europe,
+ * Scotland and the Middle East was shown in Scotland alone.
+ */
+function landRegionsOf({specificLandRegions, broadLandRegions}: NativeRangeMapping) {
+    const lone = specificLandRegions.filter((place) => !broadLandRegions.some((region) => REGION_FILTER_ALIASES[region]?.includes(place)));
+    return dedupeRegions([...broadLandRegions, ...lone]);
+}
+
 function resolveRegionsFromMapping(mapping: NativeRangeMapping) {
+    const landTier: NativeRangeTier = mapping.broadLandRegions.length > 0 ? "broad_land" : "specific_land";
+
     if (mapping.combineLandAndMarine) {
-        const landRegions = mapping.specificLandRegions.length > 0 ? mapping.specificLandRegions : mapping.broadLandRegions;
+        const landRegions = landRegionsOf(mapping);
 
         if (landRegions.length > 0 && mapping.marineRegions.length > 0) {
             return {
                 regions: dedupeRegions([...landRegions, ...mapping.marineRegions]),
-                rangeTier: mapping.specificLandRegions.length > 0 ? "specific_land" : "broad_land" as NativeRangeTier,
+                rangeTier: landTier,
                 usesCombinedLandAndMarineOverlays: true
             };
         }
@@ -285,8 +298,8 @@ function resolveRegionsFromMapping(mapping: NativeRangeMapping) {
 
     if (mapping.specificLandRegions.length > 0) {
         return {
-            regions: dedupeRegions(mapping.specificLandRegions),
-            rangeTier: "specific_land" as NativeRangeTier,
+            regions: landRegionsOf(mapping),
+            rangeTier: landTier,
             usesCombinedLandAndMarineOverlays: false
         };
     }
@@ -429,7 +442,8 @@ function buildDescriptor(entry: SpeciesEntry, habitatText: string | null): Nativ
         .join(" ")
         .toLowerCase();
     const matches = (fragments: string[]) => tokens.some((token) => fragments.some((fragment) => token.includes(fragment)));
-    const containsFragment = (fragment: string) => habitatTokens.includes(fragment);
+    // "Sub-Saharan" is the other half of Africa, not the Sahara.
+    const containsFragment = (fragment: string) => (fragment === "sahara" ? habitatTokens.replace(/sub-saharan/g, "") : habitatTokens).includes(fragment);
     const isNegatedFragment = (fragment: string) => [
         `except ${fragment}`,
         `excluding ${fragment}`,
@@ -438,9 +452,9 @@ function buildDescriptor(entry: SpeciesEntry, habitatText: string | null): Nativ
     ].some((pattern) => habitatTokens.includes(pattern));
     const habitatMatches = (fragments: string[]) => fragments.some((fragment) => containsFragment(fragment) && !isNegatedFragment(fragment));
 
-    // Explicit keys from the catalog pipeline win over prose inference. Entries
-    // built by `withReadableRangeText` carry them parsed; older text still has the line.
-    const parsedKeys = (entry.analysis.nativeRangeKeys ?? []).filter(isAnyNativeRangeRegionKey);
+    // Regions set by hand win over the catalog's keys, and those over prose inference. Entries built by
+    // `withReadableRangeText` carry the catalog's keys parsed; older text still has the line.
+    const parsedKeys = (rangeRegionsOf(entry.slug) ?? entry.analysis.nativeRangeKeys ?? []).filter(isAnyNativeRangeRegionKey);
     const declaredMapping = mappingFromDeclaredKeys(parsedKeys.length ? parsedKeys : readDeclaredRangeKeys(habitatTokens));
     if (declaredMapping) {
         return descriptorFromMapping(declaredMapping, habitatText);
