@@ -588,7 +588,9 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
     const tableOfContentsTitles = post.tableOfContents && post.tableOfContents.length > 0
         ? post.tableOfContents
         : post.sections.filter((section) => section.html === undefined).map((section) => section.title);
-    const tocItems = tableOfContentsTitles.map((title) => ({id: toAnchorId(title), title}));
+    // (A saved list can name a part that the article has lost since: a link to it would lead nowhere.)
+    const partIds = new Set(post.sections.flatMap((section) => [section, ...section.subsections ?? []]).map(({title}) => toAnchorId(title)));
+    const tocItems = tableOfContentsTitles.map((title) => ({id: toAnchorId(title), title})).filter(({id}) => partIds.has(id));
     // A short article gets no rail, and therefore no reserved column for one.
     const showsTocRail = tocItems.length >= MINIMUM_TOC_SECTIONS;
 
@@ -668,7 +670,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                             if (section.html !== undefined) {
                                 return (
                                     // The frame is transparent and defaults its text to white, so the backdrop must stay dark.
-                                    <section key={sectionIndex} className="span-wide my-10 overflow-hidden rounded-sm bg-[color:var(--paper-950)]">
+                                    <section key={sectionIndex} id={toAnchorId(section.title) || undefined} className="span-wide my-10 scroll-mt-28 overflow-hidden rounded-sm bg-[color:var(--paper-950)]">
                                         <RenderedCodeFrame title={section.title || "Custom page section"} documentHtml={getRenderedCodeDocument({language: "html+css+js", code: section.html})} minHeight={320} />
                                     </section>
                                 );

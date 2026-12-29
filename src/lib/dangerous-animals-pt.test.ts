@@ -64,7 +64,7 @@ test("every table row proves itself and nothing is left in English", () => {
     assert.deepEqual(tables.flatMap(tableProblems), []);
     assert.deepEqual(answers.flatMap(answerProblems), []);
     const words = [...tables.flatMap((table) => [table.title, table.intro ?? "", table.note ?? "", ...table.columns, ...table.rows.flatMap((row) => row.cells.map(cellText))]),
-        ...answers.flatMap((item) => [item.question, item.answer]), ...Object.values(dangerousPtCopy).filter((value): value is string => typeof value === "string" && value !== dangerousPtCopy.english)];
+        ...answers.flatMap((item) => [item.question, item.answer]), ...Object.values(dangerousPtCopy).flatMap((value) => typeof value === "string" && value !== dangerousPtCopy.english ? [value] : [])];
     for (const text of words) assert.doesNotMatch(text, /\b(the|of|and|with|deaths?|attacks?|bites?|stings?|from|about|only|undefined)\b/i, text);
 });
 

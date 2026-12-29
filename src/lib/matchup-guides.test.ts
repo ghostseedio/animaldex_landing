@@ -57,9 +57,11 @@ test("the tiger and cheetah article shows the matchup's guide, on the page and i
 
     // What the article says differently from the guide's measured figures stays off the page; the rest is untouched.
     const part = (title: string) => ({title, paragraphs: [`About ${title}`]});
-    const saved = {...post, description: "The cheetah is nearly twice as fast.", faq: [{question: "Is a tiger faster than a cheetah?", answer: "Tigers are usually estimated at 50–65 km/h."}], sections: ["Quick Answer: Tiger or Cheetah?", "Tiger vs Cheetah Compared", "Built for Power vs Built for Speed", "Who Would Win in a Fight?", "Explore More Big-Cat Matchups"].map(part)} as unknown as BlogPost;
+    const titles = ["Quick Answer: Tiger or Cheetah?", "Tiger vs Cheetah Compared", "Built for Power vs Built for Speed", "Who Would Win in a Fight?", "Explore More Big-Cat Matchups"];
+    const saved = {...post, description: "The cheetah is nearly twice as fast.", faq: [{question: "Is a tiger faster than a cheetah?", answer: "Tigers are usually estimated at 50–65 km/h."}], sections: titles.map(part), tableOfContents: titles} as unknown as BlogPost;
     const shown = articleUnderGuide(saved);
     assert.deepEqual(shown.sections.map((section) => section.title), ["Built for Power vs Built for Speed", "Explore More Big-Cat Matchups"]);
+    assert.deepEqual(shown.tableOfContents, shown.sections.map((section) => section.title), "its list of contents leads to no part that is left out");
     assert.doesNotMatch(articleCopy(saved), /nearly twice|50–65|112 km/);
     assert.ok(shown.description.length <= 155 && shown.faq?.length === 3);
     const other = {...saved, slug: "wolf-symbolism"};
