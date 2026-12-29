@@ -3,6 +3,7 @@ import {createSymbolismPost} from "./_helpers";
 export const orangutanSymbolism = createSymbolismPost({
         speciesSlug: "orangutan",
         displayName: "Orangutan",
+        updatedAt: "2026-12-29",
         principleCluster: "Memory",
         title: "Orangutan Symbolism: Canopy Memory, Slow Wisdom & Deliberate Intelligence",
         description: "Explore orangutan symbolism through long learning windows, spatial memory, canopy navigation, and the archetype of learning slowly and retaining deeply.",
