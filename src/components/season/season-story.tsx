@@ -14,11 +14,12 @@ import {
     BandHeader, Bands, Caption, MAIN_BUTTON, SeasonBackAt, SeasonHearts, SeasonInNext, SeasonOpener, SeasonRow, SeasonStanding, SeasonStrip, SECOND,
     TYPE, useFit, type SeasonSay
 } from "@/components/season/season-parts";
+import SeasonPersonLink from "@/components/season/season-person";
 import SeasonShareButton, {storyResult} from "@/components/season/season-share";
 import SeasonSheet from "@/components/season/season-sheet";
 import SeasonSign, {GOLD, HEART} from "@/components/season/season-signs";
 import {seasonStory} from "@/components/season/season-store";
-import {called, isLast, isOut, nobodyDidIt, seasonPlace, seasonShortWeekday, seasonStands, titleWord, withNumber, type SeasonStory as Story} from "@/lib/season";
+import {called, isLast, isOut, nobodyDidIt, seasonHandle, seasonPlace, seasonShortWeekday, seasonStands, titleWord, withNumber, type SeasonStory as Story} from "@/lib/season";
 
 type Open = (n: number) => void;
 
@@ -49,6 +50,7 @@ function Top({story: {animal, entered}, say}: {story: Story; say: SeasonSay}) {
                 </>
             )}
             {animal.place !== null ? <p className={`max-w-full break-words ${TYPE.callout} ${SECOND}`}>{called(animal)}</p> : null}
+            {animal.who ? <SeasonPersonLink who={animal.who} testId="season-story-person" /> : null}
             {animal.titles.length > 0 ? (
                 <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
                     {animal.titles.map((title) => (
@@ -87,7 +89,7 @@ function Fed({story: {fed}, say, onOpen}: {story: Story; say: SeasonSay; onOpen:
         <section className="pb-2">
             <BandHeader>{say.words.itFed}</BandHeader>
             {fed.map((eater) => (
-                <SeasonRow key={eater.n} picture={<SeasonArt animal={eater} size={44} />} title={eater.kind} end={<SeasonStanding animal={eater} say={say} />} onOpen={() => onOpen(eater.n)} />
+                <SeasonRow key={eater.n} picture={<SeasonArt animal={eater} size={44} />} title={eater.kind} detail={eater.who ? seasonHandle(eater.who) : null} end={<SeasonStanding animal={eater} say={say} />} onOpen={() => onOpen(eater.n)} />
             ))}
         </section>
     );

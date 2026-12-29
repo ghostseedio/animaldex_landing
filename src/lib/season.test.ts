@@ -22,7 +22,7 @@ const DAY = 24 * HOUR;
 const WORDS = SEASON_WORDS_EN;
 
 function animal(n: number, more: Partial<SeasonAnimal> = {}): SeasonAnimal {
-    return {n, kind: "Red Fox", species: STUB, slug: "red-fox", photo: null, kg: 6, mine: false, captureId: null, name: null, hearts: null, place: null, backAt: null, titles: [], level: null, ...more};
+    return {n, kind: "Red Fox", species: STUB, slug: "red-fox", photo: null, kg: 6, mine: false, captureId: null, name: null, hearts: null, place: null, backAt: null, titles: [], level: null, who: null, ...more};
 }
 
 function near(actual: number, expected: number, what: string) {
@@ -334,8 +334,15 @@ test("every made-up story is read", () => {
         assert.ok(story, name);
         assert.deepEqual([story.hurts.length, story.fed.length, story.tale.length], [raw.hurts.length, raw.fed.length, raw.tale.length], name);
         assert.equal(story.animal.mine, name !== "story-other", name);
+        // Whose it is stands there only where the server names somebody, and never on their own.
+        assert.equal(story.animal.who?.username ?? null, name === "story-other" ? "wild_ann" : null, name);
+        assert.deepEqual(story.fed.map(({who}) => who?.username ?? null), raw.fed.map((one: any) => one.who?.username ?? null), name);
         assert.notEqual(story.nextAt, null, name);
     }
+});
+
+test("what cannot be read of a person costs the name, never the story", () => {
+    for (const who of [undefined, null, "somebody", {username: "no id"}]) assert.equal(readSeasonStory({...read("story-other"), who})?.animal.who, null);
 });
 
 test("every made-up card is read and has something to say", () => {
