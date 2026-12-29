@@ -128,6 +128,7 @@ export const petrifiedGiantsPost: BlogPost = {
         "are petrified giants real"
     ],
     speciesSlugs: legendaryEarthBeastEntries.map((beast) => beast.slug),
+    relatedSlugs: ["was-all-rock-once-alive-red-soil-blood", "real-petrified-animals-fossil-sites-to-visit"],
     tableOfContents: [
         "Quick Answer: Are Petrified Giants Real?",
         "Petrified Animal or Animal-Shaped Rock?",
@@ -416,7 +417,12 @@ export const petrifiedGiantsPost: BlogPost = {
             title: "Final Verdict",
             paragraphs: [
                 "Petrified giants are compelling as a search idea, visual tradition and doorway into mythology, but they are not an established class of giant fossil animals. Real petrification happens at biological scales and leaves evidence that can be examined. Animal-shaped mountains and sea stacks are usually landforms interpreted through pareidolia and story.",
+                "To see real petrified animals, read our guide to fossil sites you can visit. To know which rock was once alive, and why red soil is not blood, read the article on rock and blood.",
                 "The better discovery is not that geology has hidden a dead menagerie in plain sight. It is that wind, water, heat, ice and time can create forms vivid enough to become guardians, monsters and animals in human memory. AnimalDex’s S-tier Legendary Earth Beasts turn that intersection into a global field guide—grounded in real species, real places and clearly labelled wonder."
+            ],
+            inlineLinks: [
+                {text: "our guide to fossil sites you can visit", slug: "real-petrified-animals-fossil-sites-to-visit", href: "/blog/real-petrified-animals-fossil-sites-to-visit"},
+                {text: "the article on rock and blood", slug: "was-all-rock-once-alive-red-soil-blood", href: "/blog/was-all-rock-once-alive-red-soil-blood"}
             ]
         }
     ],

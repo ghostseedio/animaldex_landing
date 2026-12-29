@@ -5,11 +5,12 @@ import {test} from "node:test";
 import {petrifiedGiantsPost} from "@/data/blog/petrified-giants";
 import {petrifiedGiantPlaces} from "@/data/blog/petrified-giants-places";
 import type {BlogPost} from "@/data/blog/types";
+import {rockAndBloodPost} from "@/data/blog/was-all-rock-once-alive";
 import {mapMarkers, worldPoint, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock} from "@/lib/article-blocks";
 import {answerProblems, photoProblems, tableProblems, videoProblems} from "@/lib/sourced-content";
 
 const isThere = (src: string) => existsSync(path.join(process.cwd(), "public", src));
-const posts: BlogPost[] = [petrifiedGiantsPost];
+const posts: BlogPost[] = [petrifiedGiantsPost, rockAndBloodPost];
 const blocksOf = (post: BlogPost): ArticleBlock[] => post.sections.flatMap((section) => section.blocks ?? []);
 
 test("every table, short answer, photo and film in the articles can be shown and proven", () => {
