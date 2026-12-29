@@ -22,7 +22,7 @@ export const orangutan: LessonBreakdown = {
     name: "orangutan",
     oneThing: "patience",
     about: "The orangutan is about patience: taking a very long time over growing up, raising young and getting from here to there. Its life runs slower than any other great ape's.",
-    species: "There are three species of orangutan, on Borneo and Sumatra, so a row says where or which animals were studied. Much of the long fieldwork is on the Sumatran orangutan, and some tests were on apes in human care.",
+    species: "There are three species: the Bornean orangutan, and on Sumatra the Sumatran and the Tapanuli orangutan, the last named in 2017. Rows say where or which animals were studied. Many studies here are of the Sumatran one, and some tests were on apes in human care.",
     features: [
         {
             feature: "Long gaps between babies",
