@@ -3,6 +3,7 @@ import {createSymbolismPost} from "./_helpers";
 export const wolfSymbolism = createSymbolismPost({
         speciesSlug: "wolf",
         displayName: "Wolf",
+        updatedAt: "2026-12-29",
         principleCluster: "Teamwork",
         title: "Wolf Symbolism: Pack Intelligence, Endurance & Coordinated Territory",
         description: "Explore wolf symbolism through pack coordination, long-distance endurance, territory governance, and the archetype of disciplined group intelligence.",
