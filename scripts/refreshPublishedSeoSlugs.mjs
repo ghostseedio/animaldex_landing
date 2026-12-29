@@ -226,11 +226,13 @@ const gone = new Set(recorded.removed ?? []);
 const followRenames = (slugs) => [...slugs]
     .map((slug) => renamed.get(slug) ?? (inUse.has(slug) ? undefined : recorded.redirects?.[slug]) ?? slug)
     .filter((slug) => inUse.has(slug) || !gone.has(slug));
+// The deployed sitemap lists a lesson page that next.config.js forwards since: it leaves the list.
+const forwardedLessons = JSON.parse(readFileSync(join(dataRoot, "moved-guides.json"), "utf8"))["animal-powers"];
 const payload = {
     generatedAt: new Date().toISOString().slice(0, 10),
     source: "indexed catalog species plus live sitemap.xml plus local static species/lesson slugs",
     animals: mergeSorted(mergeSorted(local.animals, followRenames(remote.animals)), catalog.slugs.values()),
-    lessons: mergeSorted(local.lessons, followRenames(remote.lessons))
+    lessons: mergeSorted(local.lessons, followRenames(remote.lessons)).filter((slug) => !Object.hasOwn(forwardedLessons, slug))
 };
 
 writeFileSync(outputPath, `${JSON.stringify(payload, null, 2)}\n`);

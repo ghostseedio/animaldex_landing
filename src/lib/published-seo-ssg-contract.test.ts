@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
 import {dirname, join} from "node:path";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -90,6 +91,30 @@ test("renamed species slugs redirect from an unserved URL to a served page", () 
     assert.ok(renamedSpeciesSlugs.removed.every((slug) => !isPublishedAnimalSlug(slug) && !isPublishedLessonSlug(slug)));
     assert.match(config, /renamedSpeciesSlugs\.removed/);
     assert.match(read("../package.json"), /"refresh:published-seo": "[^"]*refreshRenamedSpeciesSlugs\.mts"/);
+});
+
+test("a renamed species is found under its old name: its guide, its lesson and its chat", async () => {
+    const load = createRequire(import.meta.url);
+    const config = load("../../next.config.js") as {redirects: () => Promise<Array<{source: string; destination: string; permanent: boolean}>>};
+    const rules = new Map((await config.redirects()).map((rule) => [rule.source, rule]));
+    const serverOnly = load.resolve("server-only");
+    load.cache[serverOnly] = {id: serverOnly, filename: serverOnly, loaded: true, exports: {}} as unknown as NodeJS.Module;
+    const {getResolvedSpeciesBySlug} = await import("@/data/database-species-pages");
+
+    for (const [from, to] of Object.entries(renamedSpeciesSlugs.redirects)) {
+        assert.equal(isPublishedLessonSlug(from), false, `${from} has a lesson page of its own`);
+        for (const prefix of ["", "/id"]) {
+            const lesson = rules.get(`${prefix}/animal-powers/${from}`);
+            assert.equal(rules.get(`${prefix}/animals/${from}`)?.destination, `/animals/${to}`);
+            assert.equal(rules.get(`${prefix}/talk/${from}`)?.destination, `${prefix}/talk/${to}`);
+            assert.deepEqual(lesson && [lesson.destination, lesson.permanent], isPublishedLessonSlug(to) ? [`/animal-powers/${to}`, true] : undefined, from);
+        }
+        // A chat that is open, or the Ark's, still asks for the animal by the old name.
+        assert.equal((await getResolvedSpeciesBySlug(from))?.slug, (await getResolvedSpeciesBySlug(to))?.slug, from);
+    }
+    assert.equal((await getResolvedSpeciesBySlug("lutra-lutra"))?.slug, "european-otter");
+    assert.equal(rules.get("/animal-powers/domestic-donkey-legacy-corrupt")?.destination, "/animal-powers/donkey");
+    assert.equal(await getResolvedSpeciesBySlug("not-an-animal"), null);
 });
 
 test("stable SEO detail pages are static English SSG with dynamicParams=false", () => {

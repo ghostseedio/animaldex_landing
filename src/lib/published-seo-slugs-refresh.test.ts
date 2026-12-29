@@ -32,7 +32,7 @@ const SITEMAP = ["ardea-cinerea", "leafy-seadragon", "phyllopteryx-eques", "olde
 
 /** The three reads the script makes: the sitemap, the profiles, the catalog view. */
 function serve(url: URL): {type: string; body: string} {
-    if (url.pathname === "/sitemap.xml") return {type: "application/xml", body: SITEMAP.map((slug) => `<loc>https://animaldex.app/animals/${slug}</loc><loc>https://animaldex.app/animal-powers/${slug}</loc>`).join("")};
+    if (url.pathname === "/sitemap.xml") return {type: "application/xml", body: SITEMAP.map((slug) => `<loc>https://animaldex.app/animals/${slug}</loc><loc>https://animaldex.app/animal-powers/${slug}</loc>`).join("") + "<loc>https://animaldex.app/animal-powers/second-leafy-lesson</loc>"};
     const wanted = url.searchParams.get("catalog_status") === "eq.hidden"
         ? CATALOG.filter((entry) => entry.catalog_status === "hidden")
         : CATALOG.filter((entry) => entry.animaldex_number !== null);
@@ -56,18 +56,20 @@ test("old pages of renamed, merged and removed species leave the list and lead t
         const snapshot = (...entries: Array<[string, string]>) => writeFileSync(data("published-seo-animal-pages.json"), JSON.stringify({entries: entries.map(([slug, speciesProfileId]) => ({slug, speciesProfileId}))}));
         writeFileSync(data("species.ts"), 'export const entries = [{slug: "lion"}];\n');
         writeFileSync(data("renamed-species-slugs.json"), JSON.stringify({note: "", redirects: {"older-name": "leafy-seadragon"}}));
+        // A second lesson of one animal: next.config.js forwards it.
+        writeFileSync(data("moved-guides.json"), JSON.stringify({"animal-powers": {"second-leafy-lesson": "leafy-seadragon"}}));
         const refresh = async () => {
             await promisify(execFile)(process.execPath, ["--import", "tsx", "scripts/refreshPublishedSeoSlugs.mjs", "--base", base], {
                 cwd: dir,
                 env: {NODE_ENV: "test", PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", SUPABASE_URL: base, SUPABASE_SERVICE_ROLE_KEY: "test", NO_PROXY: "127.0.0.1"}
             });
             const {animals, lessons} = JSON.parse(readFileSync(data("published-seo-slugs.json"), "utf8")) as Record<string, string[]>;
-            return {animals, flytrapLesson: lessons.includes("venus-flytrap"), leafyLesson: lessons.includes("leafy-seadragon")};
+            return {animals, flytrapLesson: lessons.includes("venus-flytrap"), leafyLesson: lessons.includes("leafy-seadragon"), forwardedLesson: lessons.includes("second-leafy-lesson")};
         };
         const list = () => JSON.parse(readFileSync(data("renamed-species-slugs.json"), "utf8")) as {redirects: Record<string, string>; removed: string[]};
 
         snapshot(["leafy-seadragon", "leafy"], ["phyllopteryx-eques", "eques"], ["ardea-cinerea", "heron"], ["venus-flytrap", "flytrap"], ["australian-kelpie", "kelpie"]);
-        const expected = {animals: ["australian-kelpie", "grey-heron", "leafy-seadragon", "lion", "tiger"], flytrapLesson: false, leafyLesson: true};
+        const expected = {animals: ["australian-kelpie", "grey-heron", "leafy-seadragon", "lion", "tiger"], flytrapLesson: false, leafyLesson: true, forwardedLesson: false};
         assert.deepEqual(await refresh(), expected);
         assert.deepEqual(list().redirects, {"older-name": "leafy-seadragon", "phyllopteryx-eques": "leafy-seadragon"});
         assert.deepEqual(list().removed, ["venus-flytrap"]);
