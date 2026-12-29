@@ -4,8 +4,8 @@ import path from "node:path";
 import test from "node:test";
 import {SEASON_WORDS_EN, seasonWordsOf} from "./season-words";
 import {
-    around, called, drawingSize, eventSign, eventWord, FINAL_ROOM, finalSpot, finalStand, furthestOut, hasNobody, isLast, isOut, isSeasonShowing, nobodyDidIt, onTheCircle, otherIn, readSeason, readSeasonCard,
-    readSeasonStory, readSeasonTime, readSeasonWords, SEASON_RULES, seasonCardRow, seasonCircle, seasonDate, seasonLocale, seasonPlace, seasonShortWeekday, seasonTime, seasonWeek, seasonWeekday, toTeach,
+    around, called, eventSign, eventWord, FINAL_ROOM, finalSpot, finalStand, followedHall, furthestOut, hasNobody, isLast, isOut, isSeasonShowing, nobodyDidIt, onTheCircle, otherIn, readSeason, readSeasonCard,
+    readSeasonHall, readSeasonStory, readSeasonTime, readSeasonWords, renewedHall, SEASON_RULES, seasonCardRow, seasonCircle, seasonDate, seasonLocale, seasonPlace, seasonShortWeekday, seasonStands, seasonTime, seasonWeek, seasonWeekday, toTeach,
     type SeasonAnimal, type SeasonEvent, type SeasonFinal, type SeasonReady, type SeasonStep
 } from "./season";
 
@@ -22,7 +22,7 @@ const DAY = 24 * HOUR;
 const WORDS = SEASON_WORDS_EN;
 
 function animal(n: number, more: Partial<SeasonAnimal> = {}): SeasonAnimal {
-    return {n, kind: "Red Fox", species: STUB, slug: "red-fox", kg: 6, mine: false, captureId: null, name: null, hearts: null, place: null, backAt: null, titles: [], level: null, ...more};
+    return {n, kind: "Red Fox", species: STUB, slug: "red-fox", photo: null, kg: 6, mine: false, captureId: null, name: null, hearts: null, place: null, backAt: null, titles: [], level: null, ...more};
 }
 
 function near(actual: number, expected: number, what: string) {
@@ -36,6 +36,12 @@ test("a time is read however it is written", () => {
     ];
     for (const [text, after] of times) assert.ok(Math.abs((readSeasonTime(text) ?? 0) - MONDAY - after) < 0.1, text);
     for (const none of ["", "Monday", "2027-02-22", "2027-13-22T12:00:00Z", "2027-02-22T12:00:00", null, 5]) assert.equal(readSeasonTime(none), null, String(none));
+});
+
+test("while the week runs it is asked again within a minute", () => {
+    for (const state of ["starting", "running", "final"] as const) assert.deepEqual([seasonStands({state}), seasonStands({state}, true)], [60_000, 30_000], state);
+    for (const state of ["before", "over"] as const) assert.deepEqual([seasonStands({state}), seasonStands({state}, true)], [300_000, 300_000], state);
+    assert.equal(seasonStands(null), 3_600_000, "nothing for them: not again and again");
 });
 
 test("nothing for them is nothing", () => {
@@ -79,7 +85,7 @@ test("a week is read whole, and what this build does not know is left out, not t
 
 test("the one to teach is the least ready one whose next part counts today", () => {
     const ready = (lesson: number, wait: number | null = null): SeasonReady => ({
-        captureId: STUB, kind: "Red Fox", species: STUB, slug: null, level: 1, name: null, lesson, waitUntil: wait === null ? null : MONDAY + wait
+        captureId: STUB, kind: "Red Fox", species: STUB, slug: null, photo: null, level: 1, name: null, lesson, waitUntil: wait === null ? null : MONDAY + wait
     });
     const waits = ready(2, HOUR), can = ready(3, -60_000), done = ready(5);
     const next = (mine: SeasonReady[]) => ({season: 1, startsAt: MONDAY, mineAll: mine.length, mine});
@@ -147,7 +153,7 @@ test("the light closes, and the ones that are out lie outside it", () => {
 });
 
 test("before the start each of theirs keeps its place on the circle", () => {
-    const ready: SeasonReady = {captureId: "0102ff00-0000-4000-8000-000000000000", kind: "Red Fox", species: STUB, slug: null, level: 4, name: "Rusty", lesson: 2, waitUntil: null};
+    const ready: SeasonReady = {captureId: "0102ff00-0000-4000-8000-000000000000", kind: "Red Fox", species: STUB, slug: null, photo: null, level: 4, name: "Rusty", lesson: 2, waitUntil: null};
     assert.equal(onTheCircle(ready).n, (1 << 16) | (2 << 8) | 255);
     assert.equal(called(onTheCircle(ready)), "Rusty");
     assert.equal(isOut(onTheCircle(ready)), false);
@@ -206,11 +212,19 @@ test("saved is told from either side, and every event has words and a sign", () 
     assert.deepEqual((["cat", "bird", "water", "kind"] as const).map((title) => WORDS[eventWord(event("title", title), null)]), ["Last cat", "Last bird", "Last swimmer", "Last of its kind"]);
 });
 
-test("a drawing is as big beside another as the animal is, within reason", () => {
-    assert.equal(drawingSize(0.001), 44);
-    assert.equal(drawingSize(6000), 104);
-    assert.equal(drawingSize(6000, 88), 88);
-    near(drawingSize(4), 44 + 13 * Math.log10(200), "a cat");
+test("a photo: of theirs the file, of everybody else's an address that says nothing, and else its drawing", () => {
+    const photo = (more: Record<string, unknown>) => readSeasonStory({n: 7, kind: "Red Fox", species: STUB, slug: "red-fox", season: 4, entered: 10, starts_at: "2027-02-22T12:00:00Z", ...more})?.animal.photo;
+    const key = "22222222-2222-4222-8222-222222222222", folder = `u/${STUB}/derived/${key}`;
+    const own = {bucket: "captures", large: `${folder}/card_640.jpg`, small: `${folder}/thumb_320.jpg`};
+    assert.deepEqual(photo({photo: key}), {small: `/api/season/photo/${key}/small`, large: `/api/season/photo/${key}/large`});
+    const theirs = photo({mine: true, capture_id: STUB, own_photo: own}), file = new URL(theirs?.small ?? "", "https://example.test");
+    assert.equal(file.pathname, `/api/capture-images/${STUB}`);
+    assert.deepEqual([...file.searchParams], [["bucket", "captures"], ["path", own.small]]);
+    assert.ok(theirs?.large.endsWith("card_640.jpg"));
+    for (const none of [{}, {photo: null}, {photo: "../captures/x.jpg"}, {own_photo: own}, {capture_id: STUB, own_photo: {bucket: "captures"}}]) assert.equal(photo(none), null, JSON.stringify(none));
+    const next = readSeason({now: "2027-02-20T12:00:00Z", state: "before", entered: 9, next: {season: 1, starts_at: "2027-02-22T12:00:00Z", mine: [{capture_id: STUB, kind: "Red Fox", species: STUB, own_photo: own}]}})?.next;
+    assert.deepEqual(next?.mine[0].photo, theirs, "the ones of the next season, too");
+    assert.deepEqual(onTheCircle(next!.mine[0]).photo, theirs, "and on the circle");
 });
 
 test("the final stands where the clock is, and from the start it is the same final step by step", () => {
@@ -289,7 +303,7 @@ const read = (name: string) => JSON.parse(readFileSync(path.join(SAMPLES, `${nam
 const names = readdirSync(SAMPLES).map((file) => file.replace(/\.json$/, ""));
 
 test("every made-up page is read with nothing left out", () => {
-    const pages = names.filter((name) => !name.startsWith("story-") && !name.startsWith("card-"));
+    const pages = names.filter((name) => !/^(story|card|hall)/.test(name));
     assert.equal(pages.length, 14);
     for (const name of pages) {
         const raw = read(name), season = readSeason(raw);
@@ -335,11 +349,37 @@ test("every made-up card is read and has something to say", () => {
     }
 });
 
-test("a language's missing words are the English ones, and the rules are six sentences", () => {
+test("every made-up hall is read, and a person stands there only where the server names one", () => {
+    const halls = names.filter((name) => name.startsWith("hall"));
+    assert.deepEqual(halls.sort(), ["hall", "hall-none", "hall-one"]);
+    for (const name of halls) {
+        const raw = read(name), hall = readSeasonHall(raw);
+        assert.ok(hall, name);
+        assert.deepEqual(hall.winners.map(({season, who}) => [season, who !== null]), raw.winners.map((one: any) => [one.season, one.who !== undefined]), name);
+        assert.deepEqual(hall.winners.filter(({animal}) => animal.mine).map(({animal}) => called(animal)), name === "hall" ? ["Biscuit"] : [], name);
+    }
+    const [first] = read("hall").winners;
+    const odd = readSeasonHall({winners: [{...first, who: {id: first.who.id, username: "@wild_ann"}}, {...first, season: 6, who: {username: "no id"}}, {season: 5, animal: "of another time"}], more: true});
+    assert.deepEqual(odd?.winners.map(({season, who}) => [season, who?.username ?? null]), [[7, "wild_ann"], [6, null]], "what this build cannot read is left out, the hall is not");
+    assert.equal(odd?.more, true);
+    for (const nothing of [null, undefined, {}, [], "no"]) assert.equal(readSeasonHall(nothing), null);
+});
+
+test("the older winners stay until somebody new stands in front of them", () => {
+    const all = readSeasonHall(read("hall"))!.winners, hall = (from: number, to: number, more = false) => ({winners: all.slice(from, to), more});
+    const whole = followedHall(hall(1, 3, true), hall(2, 5));
+    assert.deepEqual(whole, hall(1, 5));
+    assert.equal(renewedHall(whole, hall(1, 3, true)), whole);
+    assert.deepEqual(renewedHall(whole, hall(0, 2, true)), hall(0, 2, true));
+    assert.deepEqual(renewedHall(whole, hall(1, 3)), hall(1, 3), "a whole answer counts as it is");
+    assert.deepEqual(renewedHall(null, hall(0, 2)), hall(0, 2));
+});
+
+test("a language's missing words are the English ones, and the rules are seven sentences", () => {
     assert.equal(seasonWordsOf({title: "Hewan terakhir", left: "  "}).title, "Hewan terakhir");
     assert.equal(seasonWordsOf({title: "Hewan terakhir", left: "  "}).left, WORDS.left);
     assert.deepEqual(seasonWordsOf(null), WORDS);
-    assert.equal(SEASON_RULES.length, 6);
+    assert.equal(SEASON_RULES.length, 7);
     assert.equal(readSeasonWords(seasonWordsOf(null))?.title, WORDS.title);
     assert.equal(readSeasonWords(undefined), null);
 });

@@ -7,7 +7,7 @@
 
 import {useState} from "react";
 import {shareFile} from "@/ark-scene/share-image";
-import {seasonDrawing, seasonFit} from "@/components/season/season-art";
+import {seasonDrawing, seasonFit, seasonPhoto} from "@/components/season/season-art";
 import type {SeasonSay} from "@/components/season/season-parts";
 import {BarButton} from "@/components/season/season-sheet";
 import {AS_IN_THE_APPS, SEASON_SIGN_PATHS} from "@/components/season/season-signs";
@@ -25,7 +25,7 @@ export const storyResult = ({animal, entered, left}: SeasonStory): SeasonResult 
 export const winnerResult = ({winner, entered}: Season): SeasonResult | null => winner && {animal: winner.animal, entered, left: null};
 
 const WIDTH = 360, HEIGHT = 450, SHARP = 3, SITE = "animaldex.app";
-const RING = 138, INNER = 0.66, CROWN = 46, DRAWING = 158;
+const RING = 138, INNER = 0.66, CROWN = 46, DRAWING = 158, PHOTO = 166;
 /** Longer than this no picture waits for a font. */
 const FONT_WAIT_MS = 2000;
 const WHITE = "#fff", GREY = "#A8B0AA", GOLD = "#FFC83D", HEART = "#FF6B7A";
@@ -51,7 +51,7 @@ export async function seasonPicture({animal, entered, left}: SeasonResult, {word
         Promise.all([place, of, fact, label].map((font) => document.fonts.load(font.split(",")[0], `#0 ${words.title} ${animal.kind}`).catch(() => []))),
         new Promise((resolve) => window.setTimeout(resolve, FONT_WAIT_MS))
     ]);
-    const drawing = await seasonDrawing(animal.slug);
+    const photo = await seasonPhoto(animal.photo), drawing = photo ? null : await seasonDrawing(animal.slug);
 
     const sign = (name: SeasonSignName, x: number, y: number, size: number, colour: string) => {
         context.save();
@@ -101,10 +101,18 @@ export async function seasonPicture({animal, entered, left}: SeasonResult, {word
         context.fillStyle = isLit ? "rgba(255,255,255,0.82)" : "rgba(255,255,255,0.16)";
         context.fill();
     }
-    if (drawing) {
+    context.imageSmoothingQuality = "high";
+    if (photo) {
+        const {naturalWidth: width, naturalHeight: height} = photo, part = Math.min(width, height);
+        context.save();
+        context.beginPath();
+        context.arc(middle.x, middle.y, PHOTO / 2, 0, 2 * Math.PI);
+        context.clip();
+        context.drawImage(photo, (width - part) / 2, (height - part) / 2, part, part, middle.x - PHOTO / 2, middle.y - PHOTO / 2, PHOTO, PHOTO);
+        context.restore();
+    } else if (drawing) {
         const {image, edge} = drawing, fit = seasonFit(drawing, DRAWING, DRAWING * 0.86);
         const {naturalWidth: width, naturalHeight: height} = image;
-        context.imageSmoothingQuality = "high";
         context.drawImage(image, edge.left * width, edge.top * height, edge.width * width, edge.height * height, middle.x - fit.width / 2, middle.y - fit.height / 2, fit.width, fit.height);
     }
     if (wearsCrown) sign("crown", middle.x - CROWN / 2, middle.y - RING * 0.84 - CROWN / 2, CROWN, GOLD);

@@ -9,14 +9,15 @@
 import {useEffect, useState} from "react";
 import {changeSeason, seasonKnown, useSeason, type SeasonKnown} from "@/components/season/season-known";
 import {loadAppFeatureFlag} from "@/components/use-app-feature-flag";
-import {readSeason, readSeasonCard, readSeasonChoice, readSeasonStory, readSeasonWords, type Season, type SeasonChoice, type SeasonNext, type SeasonStory} from "@/lib/season";
+import {
+    followedHall, readSeason, readSeasonCard, readSeasonChoice, readSeasonHall, readSeasonStory, readSeasonWords, renewedHall, seasonStands,
+    type Season, type SeasonChoice, type SeasonNext, type SeasonStory
+} from "@/lib/season";
 import type {SeasonWords} from "@/lib/season-words";
 
 const MINUTE = 60_000;
-/** The small places look again this often. */
-export const SEASON_LOOK_MS = 5 * MINUTE;
-/** Nothing for them: that seldom changes, so it is not asked again and again. */
-const NOTHING_MS = 60 * MINUTE;
+/** The small places look this often whether it is time to ask again. */
+export const SEASON_LOOK_MS = MINUTE;
 /** An answer the server put into the page is as good as asked now, up to this age. */
 const FRESH_MS = 30_000;
 const TOLD_KEY = "animaldex.season.told.v1";
@@ -29,6 +30,7 @@ let watchers = 0;
 let ahead = 0;
 let glancedAt: number | null = null;
 let glancing = false;
+let askingHall = false;
 let wordsFor = "";
 const cardsAskedAt = new Map<string, number>();
 
@@ -55,6 +57,7 @@ function forget() {
     turn += 1;
     glancedAt = null;
     glancing = false;
+    askingHall = false;
     wordsFor = "";
     cardsAskedAt.clear();
     changeSeason(null);
@@ -110,7 +113,7 @@ async function askSeason(full: boolean): Promise<{season: Season | null; words: 
 /** The short answer, unless it was asked a moment ago (in this language). */
 export async function seasonGlance(): Promise<void> {
     const {glance} = seasonKnown();
-    if (glancing || (glancedAt !== null && (!glance || wordsFor === language()) && Date.now() - glancedAt < (glance ? SEASON_LOOK_MS - 1000 : NOTHING_MS))) return;
+    if (glancing || (glancedAt !== null && (!glance || wordsFor === language()) && Date.now() - glancedAt < seasonStands(glance) - 1000)) return;
     const mine = turn;
     glancing = true;
     try {
@@ -154,13 +157,37 @@ export async function seasonStory(season: number, n: number): Promise<SeasonStor
 
 export async function seasonCardFor(captureId: string, force = false): Promise<void> {
     const id = captureId.toLowerCase();
-    if (!force && Date.now() - (cardsAskedAt.get(id) ?? 0) < SEASON_LOOK_MS) return;
+    if (!force && Date.now() - (cardsAskedAt.get(id) ?? 0) < seasonStands(seasonKnown().glance) - 1000) return;
     if (!(await loadAppFeatureFlag("season"))) return;
     const mine = turn;
     const body = await ask(`/api/season/card?capture=${encodeURIComponent(id)}`);
     if (!body || mine !== turn) return;
     cardsAskedAt.set(id, Date.now());
     changeSeason({cards: {...seasonKnown().cards, [id]: readSeasonCard(body.card)}});
+}
+
+/** The Hall of Fame from its newest winner on, or the ones behind `before`. What was there stays while it asks. */
+async function askHall(before: number | null): Promise<void> {
+    if (askingHall) return;
+    const mine = turn;
+    askingHall = true;
+    try {
+        const body = await ask(`/api/season/hall${before === null ? "" : `?before=${new Date(before).toISOString()}`}`);
+        if (mine !== turn) return;
+        const {hall} = seasonKnown(), answer = readSeasonHall(body?.hall);
+        if (!body) changeSeason({hallFailed: hall === null});
+        else if (before === null) changeSeason({hall: answer && renewedHall(hall, answer), hallFailed: false, noHall: answer === null});
+        else if (hall && answer) changeSeason({hall: followedHall(hall, answer)});
+    } finally {
+        if (mine === turn) askingHall = false;
+    }
+}
+
+export const seasonHall = (): Promise<void> => askHall(null);
+
+export async function seasonMoreOfHall(): Promise<void> {
+    const {hall} = seasonKnown(), last = hall?.more ? hall.winners.at(-1) : undefined;
+    if (last) await askHall(last.endsAt);
 }
 
 /** A lesson moved on: the next look at a card, the menu or the page asks again. */

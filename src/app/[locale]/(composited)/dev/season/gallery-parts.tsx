@@ -4,6 +4,8 @@
 
 import {useEffect, useState} from "react";
 import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import DiscoverHome from "@/app/[locale]/(authenticated)/app/discover-home";
+import NotificationsClient from "@/app/[locale]/(authenticated)/app/notifications/notifications-client";
 import ProfileOwnTopBar from "@/app/[locale]/(composited)/u/[handle]/profile-app-rows";
 import {CaptureRevealFlow} from "@/components/animal-detail/capture-reveal/capture-reveal";
 import TalkStatus from "@/components/ask-animaldex/talk-status";
@@ -11,7 +13,10 @@ import {LEVEL_UP_EVENT} from "@/components/card-level/use-card-level-seen";
 import SeasonPlace from "@/components/season/season-gate";
 import {seasonWriting} from "@/components/season/season-parts";
 import {seasonPicture, type SeasonResult} from "@/components/season/season-share";
+import type {AppNotification} from "@/data/authenticated-app";
+import type {DiscoverCollectorItem} from "@/data/discover-collectors";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
+import {notificationWords} from "@/lib/notification-words";
 import type {SeasonWords} from "@/lib/season-words";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 
@@ -37,6 +42,24 @@ export function SeasonLines({language}: {language: string}) {
                 <TalkStatus status={{lesson: {done: 2, of: 5, mastered: false, parts: [true, true, false, false, false]}, ark: null}} growth={{level: null, earned: null}} words={words} locale={language} lessonLine={null} onArk={nothing} />
             </div>
             <ProfileOwnTopBar localePrefix={language === "id" ? "/id" : ""} settingsLabel="Settings and activity" locale={language} />
+        </div>
+    );
+}
+
+/** The app's own list of notices, with the season's in the words of its server, and another one of the system's. */
+export function SeasonBell({language}: {language: string}) {
+    const notice = (n: number, sourceKey: string, serverTitle: string, serverBody: string): AppNotification => ({
+        id: `00000000-0000-4000-8000-00000000000${n}`, captureId: null, actorUserId: null, actorDisplayName: null, actorUsername: null, tradeOfferId: null, creditOfferId: null,
+        comparisonSlug: null, campaignId: null, challengeId: null, eventType: "system_message", likeCount: null, endorsedStat: null, giftSlug: null, subjectAnimalName: null,
+        subjectAnimalDexNumber: null, sourceKey, serverTitle, serverBody, createdAt: new Date(Date.now() - n * 60_000).toISOString(), readAt: null
+    });
+    const items = [
+        notice(1, "season-news:3", "Last one standing", "Biscuit · Lost a heart ❤️❤️🤍\nLuna · Out · No. 1,204\nMia · Last cat 👑"),
+        notice(9, "ark-news:1", "Luna found the river", "She is drinking at the ford.")
+    ];
+    return (
+        <div className="mx-auto max-w-2xl" data-testid="season-gallery-part">
+            <NotificationsClient initialPage={{items, hasMore: false, actors: {}, followingIds: [], animalNames: {}}} currentUserId={CARD} locale={language} words={notificationWords(null)} />
         </div>
     );
 }
@@ -70,6 +93,18 @@ export const SeasonFeed = () => (
     </div>
 );
 const Slot = ({post}: {post: number}) => <div data-timeline-snap-item className="grid h-full snap-start snap-always place-items-center text-white/30">{post}</div>;
+
+const collector = (name: string, captureCount: number): DiscoverCollectorItem => ({
+    userId: name, username: name.toLowerCase(), displayName: name, avatarUrl: null, bio: null, isPro: false, collectorScore: captureCount * 31, scoreTierLabel: "Explorer", arkScore: null,
+    powersEarned: null, stepsTotal: null, captureCount, indexedSpeciesCount: captureCount, catalogSpeciesCount: 1200, rareFinds: 0, bestFindImageSrc: null, bestFindAnimalName: null, href: null
+});
+
+/** The app's own leaderboards. (Its own address has no room around them on a phone; here the frame's is taken back.) */
+export const SeasonBoardsPage = ({language}: {language: string}) => (
+    <div className="-mx-4 -my-7 h-[100dvh] sm:-mx-7 lg:m-0 lg:h-auto">
+        <DiscoverHome locale={language} timeline={[]} timelineCursor={null} featured={[]} collectors={[collector("Lena", 42), collector("Marta", 31), collector("Ann", 12)]} initialSegment="collectors" syncPostUrls={false} viewerUserId={CARD} />
+    </div>
+);
 
 export function SeasonShared({result, words, language}: {result: SeasonResult | null; words: SeasonWords; language: string}) {
     const [address, setAddress] = useState("");

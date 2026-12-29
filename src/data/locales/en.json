@@ -9073,6 +9073,9 @@
     "yourAnimal": "Your animal",
     "yourAnimals": "Your animals",
     "hallOfFame": "Hall of Fame",
+    "leaderboard": "Leaderboard",
+    "season": "Season {n}",
+    "you": "You",
     "nextSeason": "Next season",
     "inTheNextSeason": "In the next season",
     "getItReady": "Get it ready",
@@ -9126,7 +9129,8 @@
     "ruleFree": "It's free. Stars and Credits don't count.",
     "ruleHow": "The animal's kind, its level and luck decide. Our computer plays the season at the start and shows it hour by hour.",
     "ruleFriends": "If the last two are friends, their people choose how it ends.",
-    "rulePrize": "The prize is a crown in the app. It has no money value."
+    "rulePrize": "The prize is a crown in the app. It has no money value.",
+    "ruleHall": "The winner stands in the Hall of Fame. Its person is named there only from the age of 18."
   },
   "pageAnswers": {
     "bestEyebrow": "By the makers of AnimalDex · Updated December 25th 2026",

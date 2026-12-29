@@ -14,8 +14,10 @@ import SeasonGallery from "./gallery-client";
  *   /dev/season?look=before|starting|running|out|final|choice|over|…   the page (any file of `samples` without "card" and "story")
  *   /dev/season?look=running&open=<number>            with that animal's story open
  *   /dev/season?look=places&card=next|in|out|crown    the lines in the rest of the app: a card, Talk, Profile's menu
+ *   /dev/season?look=boards&hall=many|one|nobody|none&season=over|running|before    the leaderboards, with the Hall of Fame
  *   /dev/season?look=reveal, ?look=level              after a catch, and when a level rises
  *   /dev/season?look=discover                         its page between the posts
+ *   /dev/season?look=bell                             its notice under the bell
  *   /dev/season?look=share&of=out|in|crown            the picture that is shared
  */
 

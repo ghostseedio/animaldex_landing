@@ -12,7 +12,7 @@ import type {AppShellWords} from "@/lib/app-shell-words";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {readSeason, readSeasonStory} from "@/lib/season";
 import type {SeasonWords} from "@/lib/season-words";
-import {SeasonFeed, SeasonLevel, SeasonLines, SeasonReveal, SeasonShared} from "./gallery-parts";
+import {SeasonBell, SeasonBoardsPage, SeasonFeed, SeasonLevel, SeasonLines, SeasonReveal, SeasonShared} from "./gallery-parts";
 import beforeNobody from "./samples/before-nobody.json";
 import beforeTaught from "./samples/before-taught.json";
 import before from "./samples/before.json";
@@ -22,6 +22,9 @@ import cardNext from "./samples/card-next.json";
 import cardOut from "./samples/card-out.json";
 import choice from "./samples/choice.json";
 import final from "./samples/final.json";
+import hallNone from "./samples/hall-none.json";
+import hallOne from "./samples/hall-one.json";
+import hall from "./samples/hall.json";
 import out from "./samples/out.json";
 import overMine from "./samples/over-mine.json";
 import over from "./samples/over.json";
@@ -44,6 +47,8 @@ const PAGES: Record<string, Sample> = {
 const CARDS: Record<string, {card: Sample; page: Sample}> = {
     next: {card: cardNext, page: before}, in: {card: cardIn, page: running}, out: {card: cardOut, page: out}, crown: {card: cardCrown, page: over}
 };
+/** The Hall of Fame: nobody yet, the first one, or seven. (`none`: a server that has no hall yet.) */
+const HALLS: Record<string, Sample | null> = {many: hall, one: hallOne, nobody: hallNone, none: null};
 const SHARED: Record<string, () => SeasonResult | null> = {
     out: () => told(storyOut), in: () => told(storyIn),
     crown: () => {
@@ -66,7 +71,7 @@ function animals(value: unknown): Sample[] {
 
 /** Their own have a story of their own; everybody else shares one. */
 function storyOf(page: Sample, n: number): Sample | null {
-    const animal = animals(page).find((one) => one.n === n);
+    const animal = animals([page, hall, hallOne]).find((one) => one.n === n);
     if (!animal) return null;
     if (n !== storyIn.n) return {...storyOther, ...animal};
     return animal.place === 1 ? storyCrown : typeof animal.place === "number" ? storyOut : storyIn;
@@ -77,7 +82,8 @@ const json = (body: unknown) => new Response(JSON.stringify(body), {status: 200,
 function answerFromSamples(look: string, query: URLSearchParams, words: SeasonWords) {
     const real = window.fetch.bind(window);
     // As if the answer came just now: the samples' times stay what they are, seen from the time they were made at.
-    const card = CARDS[query.get("card") ?? (look === "reveal" ? "next" : "in")] ?? CARDS.in, page = PAGES[look] ?? card.page;
+    const card = CARDS[query.get("card") ?? (look === "reveal" ? "next" : "in")] ?? CARDS.in, page = PAGES[look] ?? PAGES[query.get("season") ?? ""] ?? card.page;
+    const winners = HALLS[query.get("hall") ?? "many"] ?? null;
     let quiet = false, chosen: unknown = (page.choice as Sample | undefined)?.chosen;
     window.fetch = async (input, init) => {
         const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, window.location.origin);
@@ -87,6 +93,7 @@ function answerFromSamples(look: string, query: URLSearchParams, words: SeasonWo
             case "/api/season": return json({season: {...page, quiet, ...(page.choice ? {choice: {...page.choice as Sample, chosen}} : {})}, words});
             case "/api/season/entry": return json({story: storyOf(page, Number(url.searchParams.get("n")))});
             case "/api/season/card": return json({card: card.card});
+            case "/api/season/hall": return json({hall: winners});
             case "/api/season/quiet": quiet = sent.quiet === true; return json({ok: true, quiet});
             case "/api/season/choose": chosen = sent.choice; return json({ok: true, chosen});
         }
@@ -95,11 +102,32 @@ function answerFromSamples(look: string, query: URLSearchParams, words: SeasonWo
     };
 }
 
+/** The made-up animals' photos are pictures of the blog: by the number that make.py gave each kind. */
+const BLOG = "/images/blog/", PHOTOS: Record<string, string> = {
+    "00": "fox-symbolism/what-is-a-fox.webp", "01": "cat-symbolism/cat-symbolism-lesson.webp", "02": "lion-symbolism/what-is-a-lion.webp",
+    "03": "birding-guide-vs-going-alone/great-blue-heron-wetland.webp", "05": "snake-symbolism/ball-python-coil-symbolism.webp", "06": "crocodile-symbolism/what-is-a-crocodile.webp",
+    "08": "snowy-owl-symbolism/owl-watcher-symbolism.webp", "12": "how-many-animals-have-you-already-encountered/house-sparrow.webp"
+};
+
+/** (Pictures are asked for by the browser itself, so nothing but their address can be answered here.) */
+function photosFromTheBlog() {
+    const picture = (address: string) => {
+        const known = PHOTOS[/-8000-0000000007(\d\d)/.exec(decodeURIComponent(address))?.[1] ?? ""];
+        return known ? BLOG + known : address;
+    };
+    const {prototype} = HTMLImageElement, src = Object.getOwnPropertyDescriptor(prototype, "src"), set = Element.prototype.setAttribute;
+    if (src?.set) Object.defineProperty(prototype, "src", {...src, set(this: HTMLImageElement, address: string) { src.set?.call(this, picture(address)); }});
+    prototype.setAttribute = function setAttribute(name: string, value: string) {
+        set.call(this, name, name === "src" ? picture(value) : value);
+    };
+}
+
 const LOOKS = [
     ...Object.keys(PAGES).map((look) => `look=${look}`),
     "look=out&open=417", "look=running&open=417", "look=over-mine&open=417", "look=final&open=734",
     ...Object.keys(CARDS).map((card) => `look=places&card=${card}`),
-    "look=reveal", "look=level", "look=discover", ...Object.keys(SHARED).map((of) => `look=share&of=${of}`)
+    ...Object.keys(HALLS).map((winners) => `look=boards&season=over&hall=${winners}`), "look=boards&season=running&hall=nobody", "look=boards&season=before&hall=nobody",
+    "look=reveal", "look=level", "look=discover", "look=bell", ...Object.keys(SHARED).map((of) => `look=share&of=${of}`)
 ];
 
 export default function SeasonGallery({language, words, shellWords, companionWords}: {
@@ -117,6 +145,7 @@ export default function SeasonGallery({language, words, shellWords, companionWor
         const asked = new URLSearchParams(window.location.search), look = asked.get("look");
         if (look) {
             answerFromSamples(look, asked, words);
+            photosFromTheBlog();
             // The page reads which story to open from its own address.
             const open = asked.get("open");
             if (open) window.history.replaceState(window.history.state, "", `${window.location.pathname}?animal=${open}`);
@@ -138,6 +167,8 @@ export default function SeasonGallery({language, words, shellWords, companionWor
         reveal: () => <SeasonReveal language={language} />,
         level: () => <SeasonLevel />,
         discover: () => <SeasonFeed />,
+        bell: () => <SeasonBell language={language} />,
+        boards: () => <SeasonBoardsPage language={language} />,
         share: () => <SeasonShared result={(SHARED[query.get("of") ?? ""] ?? SHARED.out)()} words={words} language={language} />
     };
     const page = parts[look]?.() ?? <SeasonScreen raw={PAGES[look] ?? running} words={words} language={language} />;

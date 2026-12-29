@@ -31,7 +31,8 @@ import {ARK_COPY, type CompanionWords} from "@/lib/companion-bond";
 import FeedbackPollPost from "@/components/feedback-polls/feedback-poll-post";
 import {parseFeedbackPoll, placeFeedbackPoll, type FeedbackPoll} from "@/lib/feedback-polls";
 import DiscoverNearbyCard from "@/components/ark-yours/discover-nearby-card";
-import SeasonPlace from "@/components/season/season-gate";
+import SeasonPlace, {SeasonLeaderboards} from "@/components/season/season-gate";
+import {useSeason} from "@/components/season/season-known";
 import ArkMomentPost from "@/components/ark-moments/ark-moment-post";
 import {
     ARK_MOMENT_ENGLISH,
@@ -90,11 +91,13 @@ function seedTimelineWithFocus(timeline: DiscoverTimelineItem[], focus: Discover
 /** Collectors (the leaderboards), and back to the feed from there. */
 function CollectorsButton({active, onToggle, className = ""}: {active: boolean; onToggle: () => void; className?: string}) {
     const {words} = useAppShellChrome();
+    // (Where there is a season, the collectors are one of two leaderboards.)
+    const {words: season, noHall} = useSeason();
     return (
         <button
             type="button"
             onClick={onToggle}
-            aria-label={active ? words.exploreBackToTimeline : words.exploreCollectors}
+            aria-label={active ? words.exploreBackToTimeline : season && !noHall ? season.leaderboard : words.exploreCollectors}
             className={`grid place-items-center rounded-[2px] text-white ${className}`}
         >
             {active ? (
@@ -313,6 +316,20 @@ function CollectorCard({collector, arkWords = ARK_COPY}: {collector: DiscoverCol
     }
 
     return content;
+}
+
+/** The end of a list: what comes next is asked for a little before it is reached. */
+function ListEnd({onNear}: {onNear: () => void}) {
+    const end = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        if (!end.current) return undefined;
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) onNear();
+        }, {rootMargin: "500px 0px"});
+        observer.observe(end.current);
+        return () => observer.disconnect();
+    }, [onNear]);
+    return <div ref={end} aria-hidden="true" className="h-px" />;
 }
 
 export default function DiscoverHome({
@@ -562,7 +579,6 @@ export default function DiscoverHome({
     const [isLoadingCollectors, setIsLoadingCollectors] = useState(false);
     const timelineScrollerRef = useRef<HTMLElement | null>(null);
     const timelineSentinelRef = useRef<HTMLDivElement | null>(null);
-    const collectorSentinelRef = useRef<HTMLDivElement | null>(null);
     const timelineSnapLockUntilRef = useRef(0);
     const activePostIdRef = useRef<string | null>(initialFocusPostId ?? timeline[0]?.id ?? null);
     /**
@@ -978,19 +994,6 @@ export default function DiscoverHome({
         return () => observer.disconnect();
     }, [timelineVisible, hasMoreTimeline, loadNextTimelinePage, timelineItems.length]);
 
-    useEffect(() => {
-        if (segment !== "collectors" || !hasMoreCollectors) return undefined;
-        const node = collectorSentinelRef.current;
-        if (!node) return undefined;
-        const observer = new IntersectionObserver((entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) {
-                void loadNextCollectorPage();
-            }
-        }, {rootMargin: "500px 0px"});
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, [segment, hasMoreCollectors, loadNextCollectorPage]);
-
     useLayoutEffect(() => {
         if (!timelineVisible) return;
         const scroller = timelineScrollerRef.current;
@@ -1167,23 +1170,21 @@ export default function DiscoverHome({
                         <FeaturedPanel items={featuredItems} />
                     )}
                 </div>
-            ) : collectorItems.length ? (
+            ) : <SeasonLeaderboards collectorsWord={shellWords.exploreCollectors} collectors={collectorItems.length ? (
                 // iOS keeps the last collector row and pagination spinner above
                 // the floating tab bar (padding.bottom 124) — same here.
-                <section className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-8 pt-[calc(var(--app-hud-top,0px)+0.5rem)] [scrollbar-width:none] lg:mx-auto lg:h-auto lg:max-w-3xl lg:overflow-visible lg:px-0 lg:pb-0 lg:pt-0 [&::-webkit-scrollbar]:hidden">
+                <section className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-[calc(var(--app-tabbar-h,0px)+2rem)] pt-[calc(var(--app-hud-top,0px)+0.5rem)] [scrollbar-width:none] lg:mx-auto lg:h-auto lg:max-w-3xl lg:overflow-visible lg:px-0 lg:pb-0 lg:pt-0 [&::-webkit-scrollbar]:hidden">
                     {collectorItems.map((collector) => <CollectorCard key={collector.userId} collector={collector} arkWords={debateWords?.ark ?? ARK_COPY} />)}
                     {isLoadingCollectors ? (
                         <CollectorLoadingSkeleton />
                     ) : null}
-                    {hasMoreCollectors ? (
-                        <div ref={collectorSentinelRef} aria-hidden="true" className="h-px" />
-                    ) : null}
+                    {hasMoreCollectors ? <ListEnd onNear={loadNextCollectorPage} /> : null}
                 </section>
             ) : (
                 <div className="px-4 pb-6 pt-[calc(var(--app-hud-top,0px)+1.5rem)] lg:p-0">
                     <AppEmpty icon="collection" title={shellWords.noCollectors} detail={shellWords.noCollectorsDetail} />
                 </div>
-            )}
+            )} />}
         </div>
     );
 }

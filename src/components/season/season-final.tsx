@@ -3,7 +3,7 @@
 /** The last hours: ten animals around one pool that dries up, and then the last one. Whoever comes later can see it from the start. */
 
 import {useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode} from "react";
-import SeasonArt from "@/components/season/season-art";
+import SeasonArt, {SeasonMarkArt} from "@/components/season/season-art";
 import {
     MAIN_BUTTON, PRESS, SeasonHearts, SeasonNumber, SeasonOpener, SeasonWeekBar, SECOND, SECOND_BUTTON, Tick, TYPE, useReducedMotion, type SeasonSay
 } from "@/components/season/season-parts";
@@ -11,7 +11,7 @@ import SeasonSign, {BLUE, HEART, SeasonCrown} from "@/components/season/season-s
 import {seasonChoose, useSeasonNow} from "@/components/season/season-store";
 import {useSeasonTalk} from "@/components/season/use-season-talk";
 import {
-    called, drawingSize, FINAL_ROOM, finalSpot, finalStand, seasonNumber, seasonPlace, seasonTime, withNumber, type Season, type SeasonAnimal, type SeasonAsks, type SeasonChoice,
+    called, FINAL_ROOM, finalSpot, finalStand, seasonNumber, seasonPlace, seasonTime, withNumber, type Season, type SeasonAnimal, type SeasonAsks, type SeasonChoice,
     type SeasonFinal, type SeasonStand, type SeasonStep
 } from "@/lib/season";
 
@@ -54,7 +54,7 @@ function Finalist({animal, place, step, say, onOpen, isPlaying}: PoolLook & {ani
             {/* It got away just now: one hop. */}
             <span aria-hidden="true" className={`relative block duration-300 ease-out ${motion}`} style={{transform: now === "away" ? "translateY(-14px)" : "none"}}>
                 {/* The last one grows from its feet. */}
-                <span className={`block origin-bottom duration-500 ease-in-out ${motion} ${isLast ? "scale-150" : ""}`}><SeasonArt animal={animal} size={drawingSize(animal.kg, FINAL_ROOM.widest)} grey={out} /></span>
+                <span className={`block origin-bottom duration-500 ease-in-out ${motion} ${isLast ? "scale-150" : ""}`}><SeasonMarkArt animal={animal} size={FINAL_ROOM.mark} isOut={out} /></span>
                 {now ? <span className={`absolute inset-x-0 -top-[26px] flex justify-center ${now === "away" ? "text-white" : HEART}`}><SeasonSign name={now === "away" ? "away" : "broken"} size={24} /></span> : null}
             </span>
             {/* (Its room is there from the first moment, so nobody moves when a number comes.) */}
@@ -229,7 +229,7 @@ export function SeasonChoiceHead({final, asks, say: {words, locale}}: {final: Se
                     {two.map((animal) => (
                         <span key={animal.n} className="flex flex-col items-center gap-1">
                             <span className={`h-[18px] text-white ${TYPE.label}`}>{animal.n === asks.n ? words.yourAnimal : ""}</span>
-                            <SeasonArt animal={animal} size={132} />
+                            <SeasonArt animal={animal} size={116} />
                             <span className="sr-only">{animal.kind}</span>
                         </span>
                     ))}
@@ -270,7 +270,7 @@ export function SeasonCrownHead({season, winner: {animal, away, friends}, say, o
     return (
         <div className="flex flex-col gap-6 px-4 pb-6 pt-4 text-center xl:px-12 xl:pt-12" data-testid="season-over">
             <div className="flex flex-col items-center gap-2">
-                <SeasonOpener animal={animal} onOpen={onOpen} name={animal.kind}><SeasonArt animal={animal} size={190} crown={60} /></SeasonOpener>
+                <SeasonOpener animal={animal} onOpen={onOpen} name={animal.kind}><SeasonArt animal={animal} size={190} frame="free" crown={60} /></SeasonOpener>
                 <h2 className={`[text-wrap:balance] ${TYPE.display} text-[clamp(34px,11.5vw,44px)]`}>{words.title}</h2>
                 <p className={`${TYPE.headline} ${SECOND}`}>{animal.mine ? called(animal) : `${animal.kind} · ${withNumber(words.entry, animal.n, locale)}`}</p>
             </div>

@@ -31,7 +31,7 @@ test("the band's own words are not cut on a narrow phone", () => {
 });
 
 test("the collectors list starts below the floating bar", () => {
-    const lists = home.slice(home.indexOf(") : collectorItems.length ? ("));
+    const lists = home.slice(home.indexOf("collectorItems.length ? ("));
     assert.equal((lists.match(/pt-\[calc\(var\(--app-hud-top,0px\)\+[\d.]+rem\)\]/g) ?? []).length, 2);
 });
 

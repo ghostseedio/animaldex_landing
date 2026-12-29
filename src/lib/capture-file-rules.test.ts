@@ -166,6 +166,7 @@ const OPENS_FILES: Record<string, string> = {
     "app/api/capture-images/[captureId]/card/route.ts": "captureFileAccess",
     "app/api/capture-images/[captureId]/route.ts": "operators, or respondWithCapturePhoto",
     "app/api/capture-media/[captureId]/route.ts": "captureFileAccess",
+    "app/api/season/photo/[id]/[size]/route.ts": "season_photo_v1",
     "app/api/species-images/[slug]/route.ts": "captureFileAccess",
     "app/api/trial-evidence/[postId]/route.ts": "the public post names the file",
     "data/capture-videos.ts": "capture_video_public_v1 or capture_video_v1 returned the row",

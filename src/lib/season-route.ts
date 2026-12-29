@@ -6,7 +6,9 @@
 
 import {isAppFeatureOn, type AppFeatureFlags} from "@/lib/app-feature-flags";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {readSeasonChoice} from "@/lib/season";
+import {isSmallPhotoCopy} from "@/lib/capture-photo-credit";
+import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
+import {readSeasonChoice, readSeasonTime} from "@/lib/season";
 import type {SeasonWords} from "@/lib/season-words";
 
 type RpcError = {code?: string | null; message?: string | null};
@@ -66,6 +68,23 @@ export async function seasonStoryGet(query: URLSearchParams, deps: SeasonDeps): 
 export async function seasonCardGet(query: URLSearchParams, deps: SeasonDeps): Promise<SeasonReply> {
     const capture = (query.get("capture") ?? "").trim().toLowerCase();
     return reply("card", UUID.test(capture) ? await askSeason(deps, "season_card_v1", {p_capture: capture}) : NOTHING);
+}
+
+/** `?before=<time>`: the Hall of Fame, or the winners that stand behind the one of that time. */
+export async function seasonHallGet(query: URLSearchParams, deps: SeasonDeps): Promise<SeasonReply> {
+    const before = query.get("before"), at = readSeasonTime(before);
+    return reply("hall", before !== null && at === null ? NOTHING : await askSeason(deps, "season_hall_v1", {p_before: at === null ? null : new Date(at).toISOString()}));
+}
+
+/**
+ * `/api/season/photo/<key>/small|large`: the file behind an animal's key (`season_photo_v1`), or null. Only the copies the server makes itself:
+ * they say nothing about the place or the camera. The key says nothing about the person, and the file's own place must not either way out.
+ */
+export function seasonPhotoFile(answer: unknown, size: string): {bucket: string; path: string} | null {
+    if (!answer || typeof answer !== "object" || (size !== "small" && size !== "large")) return null;
+    const {bucket, [size]: path} = answer as Record<string, unknown>;
+    if (typeof bucket !== "string" || typeof path !== "string") return null;
+    return isServableCaptureMediaReference(bucket, path) && isSmallPhotoCopy(path) ? {bucket, path} : null;
 }
 
 /** What a POST carried, or the refusal of one that another site sent or that nobody signed in sent. */

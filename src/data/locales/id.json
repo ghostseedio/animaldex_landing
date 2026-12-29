@@ -9075,6 +9075,9 @@
     "yourAnimal": "Hewanmu",
     "yourAnimals": "Hewanmu",
     "hallOfFame": "Balai Juara",
+    "leaderboard": "Papan peringkat",
+    "season": "Musim {n}",
+    "you": "Kamu",
     "nextSeason": "Musim berikutnya",
     "inTheNextSeason": "Ikut musim berikutnya",
     "getItReady": "Siapkan dia",
@@ -9128,7 +9131,8 @@
     "ruleFree": "Gratis. Bintang dan Kredit tidak dihitung.",
     "ruleHow": "Jenis hewan, levelnya, dan keberuntungan yang menentukan. Komputer kami memainkan musim itu saat mulai dan menampilkannya jam demi jam.",
     "ruleFriends": "Jika dua yang terakhir berteman, pemiliknya memilih bagaimana akhirnya.",
-    "rulePrize": "Hadiahnya mahkota di aplikasi. Tidak punya nilai uang."
+    "rulePrize": "Hadiahnya mahkota di aplikasi. Tidak punya nilai uang.",
+    "ruleHall": "Pemenangnya berdiri di Balai Juara. Nama pemiliknya hanya ditampilkan di sana jika berusia 18 tahun ke atas."
   },
   "pageAnswers": {
     "bestEyebrow": "Dari pembuat AnimalDex · Diperbarui 25 Desember 2026",

@@ -13,6 +13,7 @@ import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 const Watch = dynamic(() => import("@/components/season/season-watch"), {ssr: false});
 const Places = dynamic(() => import("@/components/season/season-places"), {ssr: false});
 const Discover = dynamic(() => import("@/components/season/season-discover"), {ssr: false});
+const Boards = dynamic(() => import("@/components/season/season-hall").then(({SeasonBoards}) => SeasonBoards), {ssr: false});
 
 /** What a menu puts into a row of its own. */
 export type SeasonMenuRow = {href: string; title: string; /** How many are left, while it runs. */ left: string | null; crown: (size: number) => ReactNode};
@@ -29,6 +30,12 @@ export default function SeasonPlace(place: SeasonPlaceProps) {
     const {glance} = useSeason();
     if (!glance) return null;
     return place.at === "discover" ? <Discover /> : <Places {...place} />;
+}
+
+/** The leaderboards: where there is a season, its Hall of Fame stands before the collectors; else they are as ever. */
+export function SeasonLeaderboards({collectors, collectorsWord}: {collectors: ReactNode; collectorsWord: string}) {
+    const {glance, noHall} = useSeason();
+    return glance && !noHall ? <Boards collectors={collectors} collectorsWord={collectorsWord} /> : <>{collectors}</>;
 }
 
 /** Behind the app's pages, for whoever is signed in: it asks now and again, so that no place has to wait for it. */
