@@ -1,0 +1,25 @@
+# The server's picture store and its lanes (scripts/install-nginx-visitors-first.sh), tried on a throw-away machine with the
+# same nginx as the server (Ubuntu 24.04). Runs when one of these files changes, or by hand.
+name: nginx visitors first
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/install-nginx-visitors-first.sh"
+      - "scripts/nginx-visitors-first-test.mjs"
+      - ".github/workflows/nginx-visitors-first.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+      - name: nginx
+        run: sudo apt-get update -q && sudo apt-get install -y -q nginx && nginx -v
+      - name: Try it
+        run: sudo "$(which node)" scripts/nginx-visitors-first-test.mjs
