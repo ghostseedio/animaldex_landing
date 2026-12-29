@@ -169,7 +169,114 @@ const leopardVsJaguar: MatchupGuide = {
     ]
 };
 
-export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar];
+const CATSG_TIGER = {name: "IUCN Cat Specialist Group: tiger", url: "https://www.catsg.org/living-species-tiger"};
+const ADW_TIGER = {name: "Animal Diversity Web: tiger", url: "https://animaldiversity.org/accounts/Panthera_tigris/"};
+const SDZ_TIGER = {name: "San Diego Zoo Wildlife Alliance fact sheet: tiger", url: "https://ielc.libguides.com/sdzg/factsheets/tiger"};
+const NZ_TIGER = {name: "Smithsonian's National Zoo: tiger", url: "https://nationalzoo.si.edu/animals/tiger"};
+
+const JAGUAR_PHOTO = leopardVsJaguar.photos[1];
+
+const tigerVsJaguar: MatchupGuide = {
+    slug: "tiger-vs-jaguar",
+    answer: [
+        "A tiger has stripes, while a jaguar has rosettes, often with small black spots inside them.",
+        "In a fight the tiger would usually win, because it is much the bigger cat and a skull study put its bite about half as strong again as the jaguar's."
+    ],
+    photosTitle: "How to tell a tiger from a jaguar",
+    photosIntro: "The coat settles it: stripes or rosettes. The numbers on each photo match the lines under it. The two photos are not to the same scale.",
+    photos: [
+        {
+            src: "/images/matchups/tiger-walking-ranthambore.webp",
+            alt: "A female tiger walking past dry grass, seen from the side",
+            width: 1200,
+            height: 800,
+            caption: "Tiger: a female in Ranthambore National Park, India.",
+            author: "Rushil2u",
+            licence: "CC BY-SA 3.0",
+            licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+            sourceUrl: "https://commons.wikimedia.org/wiki/File:T-19.jpg",
+            changes: "Resized.",
+            marks: [
+                {x: 69, y: 38, text: "Stripes: long black stripes down the body. No other cat has them."},
+                {x: 20, y: 45, text: "Head: white patches and black bars around the face, and canine teeth of 7.5 to 10 cm (3 to 4 in)."},
+                {x: 95, y: 50, text: "Tail: ringed and long, 90 to 110 cm (35 to 43 in)."}
+            ]
+        },
+        {
+            ...JAGUAR_PHOTO,
+            marks: [
+                {x: 58, y: 23, text: "Rosettes: broken rings, often around small black spots. No stripes."},
+                {x: 11.5, y: 25, text: "Head: unusually large and broad for the body, with powerful jaws."},
+                {x: 89.5, y: 53, text: "Tail: shorter, 44 to 80 cm (17 to 31 in)."}
+            ]
+        }
+    ],
+    table: {
+        id: "stats",
+        title: "Tiger and jaguar in numbers",
+        intro: "Weights and lengths cover both sexes across the whole range of each cat. Males are the larger sex.",
+        columns: ["", "Tiger", "Jaguar"],
+        rows: [
+            {cells: ["Weight", cell("75 to 325 kg (165 to 717 lb)", CATSG_TIGER), cell("36 to 148 kg (79 to 326 lb)", CATSG_JAGUAR)]},
+            {cells: ["Head and body length", cell("150 to 230 cm (59 to 91 in)", CATSG_TIGER), cell("110 to 170 cm (43 to 67 in)", CATSG_JAGUAR)]},
+            {cells: ["Tail length", cell("90 to 110 cm (35 to 43 in)", CATSG_TIGER), cell("44 to 80 cm (17 to 31 in)", CATSG_JAGUAR)]},
+            {cells: ["Shoulder height", cell("80 to 100 cm (31 to 39 in)", SDZ_TIGER), cell("Up to 75 cm (30 in)", ADW_JAGUAR)]},
+            {cells: ["Top speed", cell("We found no measured figure.", CATSG_TIGER, NZ_TIGER), cell("We found no measured figure.", CATSG_JAGUAR, ADW_JAGUAR)]},
+            {cells: ["Bite force at the canine teeth, estimated from a skull", cell("1,525 newtons, for an animal of about 187 kg", WROE_2005), cell("1,014 newtons, for an animal of about 83 kg", WROE_2005)]},
+            {cells: ["Prey", cell("Mostly large hoofed animals: deer, wild pigs and gaur", CATSG_TIGER), cell("Over 85 kinds, among them peccaries, capybaras, deer, caimans and turtles", CATSG_JAGUAR)]},
+            {cells: ["Habitat", cell("From tropical rainforest and mangrove swamp to cold forest and grassland", NZ_TIGER, SDZ_TIGER), cell("Forest, swamp and wet savanna, often near water", CATSG_JAGUAR)]},
+            {cells: ["Where it lives", cell("Asia", CATSG_TIGER), cell("The Americas, from southern Arizona to northern Argentina", CATSG_JAGUAR)]},
+            {cells: ["Status on the IUCN Red List", cell("Endangered", CATSG_TIGER), cell("Near Threatened", CATSG_JAGUAR)]}
+        ],
+        note: "The bite figures are estimates made from skull shape, not measurements on living cats. Use them to compare the two with each other, not with figures from other methods."
+    },
+    meetingTitle: "Do tigers and jaguars meet in the wild?",
+    meeting: [
+        {
+            question: "Do their ranges touch?",
+            answer: "No. Tigers live in Asia and jaguars in the Americas, so they never meet in the wild.",
+            sources: [CATSG_TIGER, CATSG_JAGUAR]
+        },
+        {
+            question: "Has a fight ever been recorded?",
+            answer: "There is no wild fight to record, because the two are never in the same place.",
+            sources: [CATSG_TIGER, CATSG_JAGUAR]
+        }
+    ],
+    fightTitle: "Who would win, a tiger or a jaguar?",
+    fight: [
+        {
+            question: "Usually the tiger",
+            answer: "Nobody has tested this, so it is a comparison and not a result. The tiger is the largest living cat. It is heavier, longer and taller than the jaguar, and it has massive forelimbs made for grappling with large prey.",
+            sources: [CATSG_TIGER, ADW_TIGER]
+        },
+        {
+            question: "Which has the stronger bite?",
+            answer: "The tiger, in total force: 1,525 newtons against 1,014 in one study of skulls. Allowing for body size the jaguar scores higher, so it bites hard for its weight.",
+            sources: [WROE_2005]
+        }
+    ],
+    changesTitle: "What would change the result",
+    changes: [
+        {
+            question: "Size",
+            answer: "Female tigers weigh 75 to 177 kg (165 to 390 lb). Male jaguars in the Pantanal average 100 kg (220 lb). A big male jaguar could match or outweigh a small tigress.",
+            sources: [SDZ_TIGER, ADW_JAGUAR]
+        },
+        {
+            question: "Water",
+            answer: "Water would not hand the fight to either. Both cats swim well.",
+            sources: [NZ_TIGER, CATSG_JAGUAR]
+        },
+        {
+            question: "Surprise and age",
+            answer: "Both cats ambush their prey, so whichever saw the other first would start ahead. A very young or very old cat would be at a disadvantage. This is our reasoning, not an observation.",
+            sources: [CATSG_TIGER, CATSG_JAGUAR]
+        }
+    ]
+};
+
+export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVsJaguar];
 
 export function getMatchupGuide(slug: string): MatchupGuide | undefined {
     return MATCHUP_GUIDES.find((guide) => guide.slug === slug);

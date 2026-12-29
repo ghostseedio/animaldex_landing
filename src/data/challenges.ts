@@ -184,6 +184,7 @@ function createExtremeBattleChallengeEntry({
 }
 
 // Two sentences each, the same as the top of the page's guide (matchup-guides.ts; a test compares them).
+const tigerJaguarAnswer = "A tiger has stripes, while a jaguar has rosettes, often with small black spots inside them. In a fight the tiger would usually win, because it is much the bigger cat and a skull study put its bite about half as strong again as the jaguar's.";
 const leopardJaguarAnswer = "Look inside the rosettes: a jaguar's often have small black spots in the middle, a leopard's do not. In a fight the jaguar would usually win, because it is generally the heavier cat and a skull study put its bite at more than twice the leopard's.";
 
 const challengeData: ChallengeEntry[] = [
@@ -2839,78 +2840,80 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "tiger-vs-jaguar",
+        updatedAt: "2026-12-29",
         animalASlug: "tiger",
         animalBSlug: "jaguar",
         comparisonType: "battle",
         title: "Tiger vs Jaguar: Who Would Win in a Fight?",
-        description: "A real tiger vs jaguar comparison covering size, bite power, ambush design, and why the jaguar's famous force still meets a bigger cat.",
-        quickVerdict: "Tiger is the stronger overall fight answer because it is significantly larger while still being an elite ambush predator. Jaguar remains dangerous because its bite mechanics and close-range force are unusually efficient.",
+        seoDescription: "Stripes or rosettes: how to tell a tiger from a jaguar, their sizes and bite estimates with sources, and why the tiger would usually win.",
+        description: tigerJaguarAnswer,
+        quickVerdict: tigerJaguarAnswer,
         shortAnswer: [
-            "Jaguar is one of the most force-dense cats on Earth, but tiger still brings more total body, reach, and grappling weight to the matchup."
+            "The tiger is the largest living cat. The jaguar is smaller and bites hard for its size."
         ],
         whyThisMatchupIsInteresting: [
-            "It compares the most crushing smaller big-cat design against a much larger ambush heavyweight."
+            "These two cats never meet: one lives in Asia, the other in the Americas."
         ],
         statCategories: [
             {
                 key: "size",
-                label: "Body scale",
-                animalAValue: "Larger frame and more total fight mass",
-                animalBValue: "Compact but extremely powerful body",
+                label: "Weight",
+                animalAValue: "75 to 325 kg",
+                animalBValue: "36 to 148 kg",
                 advantage: "animalA",
-                takeaway: "Tiger starts with a major size advantage."
+                takeaway: "The tiger is much the heavier cat."
             },
             {
                 key: "bite",
-                label: "Finishing bite",
-                animalAValue: "Strong bite paired with heavy grappling",
-                animalBValue: "Exceptionally forceful short-range bite mechanics",
-                advantage: "animalB",
-                takeaway: "Jaguar keeps one of the most dangerous single-tool advantages in this matchup."
+                label: "Bite estimate from a skull",
+                animalAValue: "1,525 newtons",
+                animalBValue: "1,014 newtons",
+                advantage: "animalA",
+                takeaway: "The tiger bites with more total force; the jaguar scores higher for its size."
             },
             {
-                key: "wrestling",
-                label: "Sustained wrestling",
-                animalAValue: "Better suited to longer heavy contact",
-                animalBValue: "Best in short violent finishing windows",
-                advantage: "animalA",
-                takeaway: "If the fight stretches, tiger usually benefits."
+                key: "water",
+                label: "Water",
+                animalAValue: "Swims well",
+                animalBValue: "Swims well",
+                advantage: "even",
+                takeaway: "Neither is out of place in water."
             }
         ],
         scenarioBreakdown: [
             {
-                slug: "open-land-fight",
-                title: "Open land fight",
+                slug: "adult-males",
+                title: "Two adult males",
                 winner: "animalA",
-                verdict: "Tiger edge",
-                explanation: "The size gap is hardest to overcome in a clean engagement."
+                verdict: "Tiger",
+                explanation: "Far more weight and reach. Nobody has tested it."
             },
             {
-                slug: "wet-broken-edge",
-                title: "Wet broken edge habitat",
-                winner: "animalB",
-                verdict: "Jaguar improves",
-                explanation: "This is the terrain logic that makes jaguar unusually dangerous."
-            },
-            {
-                slug: "messy-close-collision",
-                title: "Messy close collision",
+                slug: "big-jaguar-small-tigress",
+                title: "Big male jaguar, small female tiger",
                 winner: "depends",
-                verdict: "Depends on first control",
-                explanation: "Jaguar wants a short decisive finish; tiger wants the bigger body contest."
+                verdict: "Much closer",
+                explanation: "Their weights can overlap."
+            },
+            {
+                slug: "surprise",
+                title: "One strikes first",
+                winner: "depends",
+                verdict: "Depends on who saw whom",
+                explanation: "Both are ambush hunters."
             }
         ],
         finalTake: [
-            "Tiger is the safer overall verdict. Jaguar remains the kind of opponent that keeps the matchup interesting because it hits above its size through bite mechanics and terrain fit."
+            "The tiger would usually win on size. This is a comparison, not a recorded fight."
         ],
         faq: [
             {
-                question: "Who wins, tiger or jaguar?",
-                answer: "Tiger usually gets the edge overall because it is the larger cat while still keeping elite ambush hardware."
+                question: "Who would win, a tiger or a jaguar?",
+                answer: "Usually the tiger, because it is much the bigger cat. Nobody has tested it, and the two never meet in the wild."
             },
             {
-                question: "Does jaguar have a stronger bite than tiger?",
-                answer: "Jaguar is famous for extremely efficient bite force at its size, which is why it remains dangerous in this matchup."
+                question: "Does a jaguar have a stronger bite than a tiger?",
+                answer: "Not in total force. One study of skulls put the tiger's canine bite at 1,525 newtons and the jaguar's at 1,014. Allowing for body size the jaguar scores higher."
             }
         ],
         searchIntents: [
