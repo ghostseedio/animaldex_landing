@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {existsSync, readdirSync, readFileSync} from "node:fs";
+import {dirname, join} from "node:path";
 import test from "node:test";
 import {locationPages} from "@/data/locations";
 import {animalHybridsPagination, comparisonsPagination} from "@/data/hub-pagination";
@@ -53,5 +55,23 @@ test("a paged hub has as many pages as the page itself counts, and not one more"
         assert.ok(pages > 2, family);
         assert.equal(resolveClosedSeoNamespacePath(`/${family}/page/${pages}`)?.action, "allow", `${family}: its last page`);
         assert.equal(resolveClosedSeoNamespacePath(`/${family}/page/${pages + 1}`)?.action, "block", `${family}: one page further`);
+    }
+});
+
+test("a page drawn when first asked for has no loading screen above it, so an address without a page answers 404", () => {
+    const root = "src/app/[locale]/(composited)";
+    // The middleware refuses their made-up addresses before anything is drawn (the tests above).
+    const refusedEarlier = ["comparisons/page/[page]", "animal-hybrids/page/[page]", "wildlife-guides/[location]", "wildlife-guides/[location]/[category]"];
+    const drawnOnRequest = (readdirSync(root, {recursive: true}) as string[])
+        .filter((file) => /\[.+\].*\/page\.tsx$/.test(file) && !/dynamicParams = false/.test(readFileSync(join(root, file), "utf8")))
+        .map((file) => dirname(file));
+
+    assert.ok(drawnOnRequest.includes("blog/[slug]") && drawnOnRequest.includes("(no-loading-screen)/tier-list/page/[page]"));
+
+    for (const page of drawnOnRequest.filter((path) => !refusedEarlier.includes(path))) {
+        for (let folder = page; folder !== "."; folder = dirname(folder)) {
+            assert.equal(existsSync(join(root, folder, "loading.tsx")), false, `${page}: loading screen in ${folder}`);
+        }
+        assert.equal(existsSync(join(root, "loading.tsx")), false);
     }
 });

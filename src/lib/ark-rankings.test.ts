@@ -376,16 +376,18 @@ test("no ranking word has the ICU characters that break the Ark's formatter outs
 
 const read = (file: string) => readFileSync(file, "utf8");
 const TIER = "src/app/[locale]/(composited)/tier-list";
+// Not below the tier lists' loading screen: there an unknown language answered 200.
+const LANGUAGES = "src/app/[locale]/(composited)/(no-loading-screen)/tier-list";
 
 test("both pages and their language routes are static: revalidated, no searchParams, no cookies, no dynamic rendering", () => {
     for (const slug of ["ark-survival", "ark-fastest-breeders"]) {
-        for (const file of [`${TIER}/${slug}/page.tsx`, `${TIER}/${slug}/lang/[lang]/page.tsx`]) {
+        for (const file of [`${TIER}/${slug}/page.tsx`, `${LANGUAGES}/${slug}/lang/[lang]/page.tsx`]) {
             const source = read(file);
             assert.match(source, /export const revalidate = 3600/, file);
             assert.match(source, /export function generateStaticParams\(\)/, file);
             assert.doesNotMatch(source, /searchParams|cookies\(|headers\(|force-dynamic/, file);
         }
-        assert.match(read(`${TIER}/${slug}/lang/[lang]/page.tsx`), /arkLanguage\(params\.lang\)/, "an unknown language is a 404");
+        assert.match(read(`${LANGUAGES}/${slug}/lang/[lang]/page.tsx`), /arkLanguage\(params\.lang\)/, "an unknown language is a 404");
     }
 });
 
