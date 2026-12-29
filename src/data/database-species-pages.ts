@@ -14,6 +14,7 @@ import {dedupeCatalogSpeciesEntries, speciesCatalogIdentityKey} from "@/lib/cata
 import {resolveCollectionIdentityToken, setRuntimeSpeciesIdentityAliases} from "@/lib/collection-identity-aliases";
 import {isNonCanonicalLifeStageCatalogIdentity, resolveCanonicalSlugFromIdentity} from "@/lib/species-life-stage-policy";
 import {logDevPerfEvent} from "@/lib/dev-request-timing";
+import renamedSpeciesSlugs from "@/data/renamed-species-slugs.json";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotSpeciesBySlug} from "@/lib/published-seo-page-data";
 import {readableTraits} from "@/lib/species-field-guide";
@@ -1186,7 +1187,14 @@ async function withCatalogIdentity(staticEntry: SpeciesEntry): Promise<SpeciesEn
     }
 }
 
-async function resolveSpeciesBySlugOnce(normalized: string): Promise<SpeciesEntry | null> {
+/**
+ * Names a species page had before. next.config.js forwards the page; a chat link, a guide or an Ark model that still has
+ * the old name finds the animal here.
+ */
+const RENAMED_SLUGS = new Map(Object.entries((renamedSpeciesSlugs as {redirects: Record<string, string>}).redirects));
+
+async function resolveSpeciesBySlugOnce(requested: string): Promise<SpeciesEntry | null> {
+    const normalized = RENAMED_SLUGS.get(requested) ?? requested;
     const identityKey = normalized.replace(/-/g, "_");
     const staticCanonical = resolveCollectionIdentityToken(identityKey);
     const staticCanonicalSlug = resolveCanonicalSlugFromIdentity(staticCanonical) ?? staticCanonical.replace(/_/g, "-");

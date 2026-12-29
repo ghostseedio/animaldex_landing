@@ -36,7 +36,7 @@ export function compactKey(value: string) {
  */
 export const ARTWORK_ALIASES: Record<string, string> = {
     "pallas-cat": "pallass-cat",
-    "xantus-murrelet": "xantuss-murrelet",
+    "xantus-murrelet": "guadalupe-murrelet",
     "kirk-dik-dik": "kirks-dik-dik",
     "reeves-muntjac": "reevess-muntjac",
     "common-tailorbird": "tailorbird",
@@ -48,7 +48,7 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "lasiodora-parahybana": "salmon-pink-bird",
     "agelenopsis-aperta": "grass-funnel-web-spider",
     "agouti": "central-american-agouti",
-    "antlion": "spotted-winged-antlion",
+    "antlion": "pit-trapping-antlion",
     "arothron-stellatus": "starry-pufferfish",
     "assassin-bug": "milkweed-assassin-bug",
     "bradysia-impatiens": "dark-winged-fungus-gnat",

@@ -30,8 +30,8 @@ export const SAME_ANIMAL_PAGES: Readonly<Record<string, string>> = {
 /** Animals whose page forwards to another one's (next.config.js). They have a lesson of their own all the same. */
 const FORWARDED_ANIMAL_PAGES: Readonly<Record<string, string>> = movedGuides.animals;
 
-/** A lesson the catalogue also keeps under a second, broken entry, which has no animal page. */
-const SAME_LESSON_PAGES: Readonly<Record<string, string>> = {"domestic-donkey-legacy-corrupt": "donkey"};
+/** Lessons whose page forwards to another one: the catalogue keeps the donkey's under a second, broken entry too. */
+const FORWARDED_LESSON_PAGES: Readonly<Record<string, string>> = movedGuides["animal-powers"];
 
 /** The address an animal is known by: its own, or that of the page that is the original of the two. */
 export function originalAnimalSlug(slug: string): string {
@@ -40,5 +40,5 @@ export function originalAnimalSlug(slug: string): string {
 
 /** The same for "What can we learn from the …?" at /animal-powers. */
 export function originalLessonSlug(slug: string): string {
-    return SAME_LESSON_PAGES[slug] ?? SAME_ANIMAL_PAGES[slug] ?? slug;
+    return FORWARDED_LESSON_PAGES[slug] ?? SAME_ANIMAL_PAGES[slug] ?? slug;
 }

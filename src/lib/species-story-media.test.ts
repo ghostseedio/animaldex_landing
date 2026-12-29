@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {groupStoryMedia, toAnimalPageSlug, type StoryMediaItem} from "./species-story-media";
 
 function item(kind: StoryMediaItem["kind"], media_type: StoryMediaItem["media_type"], n = 0): StoryMediaItem {
@@ -44,4 +45,11 @@ test("story_video leads, narrated in the page language when there is one", () =>
     assert.equal(groupStoryMedia([en, id], "fr")?.storyVideo?.stable_url, en.stable_url);
     assert.equal(groupStoryMedia([item("hook", "video")], "en")?.storyVideo, null);
     assert.ok(groupStoryMedia([en]));
+});
+
+test("an animal page does not show the stills: they are backgrounds of the story video, not pictures of the animal", () => {
+    for (const file of ["page.tsx", "species-story-media.tsx"]) {
+        const source = readFileSync(`src/app/[locale]/(composited)/animals/[slug]/${file}`, "utf8");
+        assert.doesNotMatch(source, /\.stills\b|\bstills=/, file);
+    }
 });

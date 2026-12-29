@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25",
+  "generatedAt": "2026-12-29",
   "note": "Hand-coded /animals pages linked to the catalog: their own indexed species_profile_id, a folded duplicate's canonical profile, or, for group pages with no indexed group profile, the indexed species they cover. Written by scripts/refreshStaticSpeciesProfiles.mts; the build never queries Supabase.",
   "entries": {
     "aardvark": {
@@ -1084,7 +1084,7 @@
           "animalDexNumber": 2447
         },
         {
-          "slug": "hairy-shore-crab",
+          "slug": "hairy-handed-crab",
           "name": "Hairy-handed Crab",
           "animalDexNumber": 2502
         },
@@ -1094,7 +1094,7 @@
           "animalDexNumber": 2503
         },
         {
-          "slug": "warty-crab",
+          "slug": "scaly-rock-crab",
           "name": "Scaly Rock Crab",
           "animalDexNumber": 2586
         }
@@ -1153,7 +1153,7 @@
           "animalDexNumber": 2329
         },
         {
-          "slug": "malagasy-crocodile",
+          "slug": "nile-crocodile",
           "name": "Nile Crocodile",
           "animalDexNumber": 2557
         },
@@ -4802,11 +4802,6 @@
           "slug": "ladder-snake",
           "name": "Ladder Snake",
           "animalDexNumber": 2396
-        },
-        {
-          "slug": "blunt-tailed-snake",
-          "name": "Blunt-tailed Snake Millipede",
-          "animalDexNumber": 2562
         }
       ]
     },
