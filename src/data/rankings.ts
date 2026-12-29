@@ -1442,7 +1442,7 @@ const rankingPagesData: RankingPage[] = [
     {
         slug: "ugliest-animals",
         title: "Ugliest Animals in the World: Top 10 Ranked",
-        description: "100 animals people call ugly or odd, with the thing you notice about each, what it is good for and a source. The order is our own: nobody can measure ugliness.",
+        description: "100 ugly or odd animals, with 25 real photos, what you notice about each, what it is good for and a source. The order is ours: nobody can measure ugliness.",
         category: "reputation",
         searchIntents: [
             "ugliest animals",
@@ -1496,7 +1496,7 @@ const rankingPagesData: RankingPage[] = [
         featuredImage: tierListHeroImage("rarest-animals"),
         title: "Rarest Animals in the World: Top 10 Ranked",
         seoTitle: "Rarest Animals in the World: 64 Ranked by How Many Are Left",
-        description: "Only 2 northern white rhinos are left (2024). 64 animals ranked with sources, first the Hawaiian crow: 5 wild (2026). Ask the #1 yourself.",
+        description: "Only 2 northern white rhinos are left (2026). 64 animals ranked with sources, first the Hawaiian crow: 5 wild (2026). Ask the #1 yourself.",
         category: "rarity",
         updatedAt: "2026-12-29",
         searchIntents: [
@@ -1508,7 +1508,7 @@ const rankingPagesData: RankingPage[] = [
         ],
         quickAnswer: "Ranked by how many are left, the Hawaiian crow comes first with 5 birds in the wild in 2026, then the vaquita porpoise, with 7 to 10 seen in 2025, and the red wolf, with 22 to 23 in the wild in 2026.",
         introduction: [
-            "The animals here are ordered by one thing: how many are left in the wild, fewest first. Each row gives the number, the year it was counted, what was counted and who counted it."
+            "The animals here are ordered by one thing: how many are left, fewest first. Most counts are of wild animals only, and a row says so when it also holds animals in care. Each row gives the number, the year, what was counted and who counted it."
         ],
         rankingFactors: [
             "Animals left, by the newest count we could open"

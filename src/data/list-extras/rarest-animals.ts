@@ -5,7 +5,8 @@ import type {SourceLink, SourcedRow} from "@/lib/sourced-content";
 
 const redList = (path: string): SourceLink => ({name: "IUCN Red List page", url: `https://www.iucnredlist.org/species/${path}`});
 
-const kenyaCensus: SourceLink = {name: "Kenya National Wildlife Census 2025", url: "https://rhinoresourcecenter.com/wp-content/uploads/2026/01/2025-Kenya-National-Wildlife-Census-2025-Technical-Report-Abridged-Version-AA.pdf"};
+const lastTwoRhinos: SourceLink = {name: "Ol Pejeta Conservancy, November 2026", url: "https://www.olpejetaconservancy.org/2026/11/14/ol-pejeta-faces-rhino-conservation-challenges-as-population-growth-adds-pressure-on-habitat/"};
+const rhinoEmbryos: SourceLink = {name: "Ol Pejeta Conservancy, April 2026", url: "https://www.olpejetaconservancy.org/2026/04/22/new-embryo-boosts-survival-chances-for-the-northern-white-rhino/"};
 const turtle: SourceLink = {name: "Mongabay, 2025", url: "https://news.mongabay.com/2025/02/can-a-new-dna-test-un-extinct-the-worlds-rarest-turtle/"};
 const gibbon: SourceLink = {name: "Chinese Academy of Sciences, 2026", url: "https://english.cas.cn/newsroom/research-news/202602/t20260224_1151097.shtml"};
 const albatrosses: SourceLink = {name: "ACAP, summary of albatross status 2024", url: "https://www.acap.aq/documents/meeting-of-the-parties/mop8/mop8-meeting-documents/4907-mop8-doc-13/file"};
@@ -22,7 +23,7 @@ function counted(speciesSlug: string, name: string, year?: string): SourcedRow {
 }
 
 export const rarestAnimalsExtras: ListExtras = {
-    answer: "Only 2 northern white rhinos are left, both females (end of 2024), and only 2 or 3 Yangtze giant softshell turtles are known (2025). In the ranking below, the Hawaiian crow comes first, with 5 birds living in the wild (2026).",
+    answer: "Only 2 northern white rhinos are left, both females (November 2026), and only 2 or 3 Yangtze giant softshell turtles are known (2025). In the ranking below, the Hawaiian crow comes first, with 5 birds living in the wild (2026).",
     before: [
         {
             kind: "table",
@@ -33,7 +34,7 @@ export const rarestAnimalsExtras: ListExtras = {
                 columns: ["Animal", "How many", "Year", "IUCN category"],
                 ranked: true,
                 rows: [
-                    {cells: ["Northern white rhinoceros", "2, both female", "2024", "Critically Endangered"], sources: [kenyaCensus, redList("4183/45813838")]},
+                    {cells: ["Northern white rhinoceros", "2, both female", "2026", "Critically Endangered"], sources: [lastTwoRhinos, rhinoEmbryos, redList("4183/45813838")]},
                     {cells: ["Yangtze giant softshell turtle", "2 or 3 known", "2025", "Critically Endangered"], sources: [turtle, redList("39621/2931537")]},
                     counted("hawaiian-crow", "Hawaiian crow"),
                     counted("vaquita", "Vaquita"),
@@ -72,7 +73,7 @@ export const rarestAnimalsExtras: ListExtras = {
                     },
                     {
                         cells: ["Dama gazelle", "A large gazelle of the Sahara. Surely under 200 are left in the wild in Chad and Niger, says Sahara Conservation. That is a judgement, not a count.", "Critically Endangered"],
-                        sources: [{name: "Sahara Conservation", url: "https://saharaconservation.org/sahel-and-sahara-fauna/dama-gazelle/"}, redList("8968/12940888")]
+                        sources: [{name: "Sahara Conservation", url: "https://saharaconservation.org/sahel-and-sahara-fauna/dama-gazelle/"}, redList("8968/280381412")]
                     },
                     {
                         cells: ["Addax", "A desert antelope. A released herd in Chad numbers more than 140, but the few that never left the wild have not been counted.", "Critically Endangered"],
@@ -108,8 +109,8 @@ export const rarestAnimalsExtras: ListExtras = {
             items: [
                 {
                     question: "What is the rarest animal in the world?",
-                    answer: "By number, it is one of those with only two or three left: the northern white rhino, with 2 females at the end of 2024, or the Yangtze giant softshell turtle, with 2 or 3 known in 2025. Among animals living wild in our ranking, it is the Hawaiian crow, with 5 birds in 2026.",
-                    sources: [kenyaCensus, turtle, rarestTop[0].countSource]
+                    answer: "By number, it is one of those with only two or three left: the northern white rhino, with 2 females in November 2026, or the Yangtze giant softshell turtle, with 2 or 3 known in 2025. Among animals living wild in our ranking, it is the Hawaiian crow, with 5 birds in 2026.",
+                    sources: [lastTwoRhinos, turtle, rarestTop[0].countSource]
                 },
                 {
                     question: "Is the rarest animal the most endangered?",
@@ -118,8 +119,8 @@ export const rarestAnimalsExtras: ListExtras = {
                 },
                 {
                     question: "What animal has only two left?",
-                    answer: "The northern white rhino. Both survivors are females, Najin and her daughter Fatu, at Ol Pejeta Conservancy in Kenya, so they cannot breed naturally. Scientists have made embryos to try to bring the animal back.",
-                    sources: [kenyaCensus]
+                    answer: "The northern white rhino. Both survivors are females, Najin and her daughter Fatu, at Ol Pejeta Conservancy in Kenya, so they cannot breed naturally. Scientists had made 39 embryos by April 2026 to try to bring the animal back.",
+                    sources: [lastTwoRhinos, rhinoEmbryos]
                 },
                 {
                     question: "Which animals came back?",

@@ -44,7 +44,7 @@ test("rarest animals: every row has a year, a count nobody took from IUCN or Bir
 test("rarest animals: the tables above and below are sound, and the first sentence carries numbers and years", () => {
     const extras = getListExtras("rarest-animals");
 
-    assert.match(extras.answer!, /\b2\b.*2024.*Hawaiian crow.*5 birds.*2026/);
+    assert.match(extras.answer!, /\b2\b.*2026.*Hawaiian crow.*5 birds.*2026/);
 
     for (const block of [...extras.before ?? [], ...extras.after ?? []]) {
         assert.deepEqual(block.kind === "table" ? tableProblems(block.table) : block.items.flatMap(answerProblems), []);
