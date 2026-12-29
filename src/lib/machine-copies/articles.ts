@@ -13,6 +13,7 @@ import {htmlPartInWords, type PartWords} from "@/lib/html-part-words";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {shortAnswers, sourcedRows, videoInText} from "@/lib/machine-copies/sourced";
 import {blocks, day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
+import {originalAddress} from "@/lib/same-animal-pages";
 
 export function articleCopy(saved: BlogPost): string {
     const post = articleUnderGuide(saved);
@@ -78,8 +79,8 @@ function cardCopy(card: BlogSectionCard): string {
 
 /** Where a link inside an article leads: a full address, one of our pages, or an animal or comparison by its slug. */
 function linkTarget({href, kind, slug}: BlogLink): string {
-    if (href?.startsWith("/")) return pageUrl(href);
-    return href || pageUrl(`/${kind === "challenge" ? "comparisons" : "animals"}/${slug}`);
+    const address = originalAddress(href || `/${kind === "challenge" ? "comparisons" : "animals"}/${slug}`);
+    return address.startsWith("/") ? pageUrl(address) : address;
 }
 
 /** Every guide the article links to, once. */

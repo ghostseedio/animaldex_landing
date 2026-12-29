@@ -22,6 +22,7 @@ import {BlogLink, getBlogPost, getMentionedSpeciesSlugs, getRelatedBlogPosts, ge
 import {getSpeciesBySlug} from "@/data/species";
 import {getSystemsIntelligenceEntriesForSpeciesSlugs} from "@/data/species-systems-intelligence";
 import {buildContentMetadata} from "@/lib/content-metadata";
+import {originalAddress, originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import BlogListenControl from "@/app/[locale]/(composited)/blog/_components/blog-listen-control";
@@ -234,11 +235,23 @@ function renderTableOfContents(items: string[], variant: "mobile" | "desktop") {
 }
 
 function resolveBlogLinkHref(link: BlogLink) {
-    if (link.href) {
-        return link.href;
+    return originalAddress(link.href || (link.kind === "challenge" ? `/comparisons/${link.slug}` : `/animals/${link.slug}`));
+}
+
+/** The named animals that have a page, with the address of the original one. An animal with two names is listed under the first. */
+function animalsWithPages(speciesSlugs: string[]) {
+    const animals = new Map<string, {slug: string; name: string; href: string}>();
+
+    for (const speciesSlug of speciesSlugs) {
+        const species = getSpeciesBySlug(speciesSlug);
+        const original = species && originalAnimalSlug(species.slug);
+
+        if (original && !animals.has(original)) {
+            animals.set(original, {slug: species.slug, name: species.name, href: `/animals/${original}`});
+        }
     }
 
-    return link.kind === "challenge" ? `/comparisons/${link.slug}` : `/animals/${link.slug}`;
+    return Array.from(animals.values());
 }
 
 function buildSpeciesTextLinks(speciesSlugs: string[]): BlogLink[] {
@@ -425,7 +438,9 @@ function renderTextWithLinks(text: string, links: BlogLink[]) {
             parts.push(text.slice(cursor, index));
         }
 
-        if (linkedSlugs.has(link.slug)) {
+        const linkedSlug = originalAnimalSlug(link.slug);
+
+        if (linkedSlugs.has(linkedSlug)) {
             parts.push(matchText);
         } else {
             parts.push(
@@ -433,7 +448,7 @@ function renderTextWithLinks(text: string, links: BlogLink[]) {
                     {matchText}
                 </EarnContentLink>
             );
-            linkedSlugs.add(link.slug);
+            linkedSlugs.add(linkedSlug);
         }
 
         cursor = index + matchText.length;
@@ -483,9 +498,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
     const relatedPosts = getRelatedBlogPosts(post.slug, 3);
     const relatedChallenges = getRelatedChallengesForBlogPost(post.slug, 4);
     const relatedAnswerPages = getAnswerPagesForIntents(post.searchIntents, 3);
-    const mentionedSpeciesLinks = getMentionedSpeciesSlugs(post)
-        .map((speciesSlug) => getSpeciesBySlug(speciesSlug))
-        .filter((entry): entry is NonNullable<ReturnType<typeof getSpeciesBySlug>> => Boolean(entry));
+    const mentionedSpeciesLinks = animalsWithPages(getMentionedSpeciesSlugs(post));
     const systemsItems = getSystemsIntelligenceEntriesForSpeciesSlugs(post.systemsSpeciesSlugs || [])
         .flatMap(({slug: speciesSlug, entry}) => {
             const species = getSpeciesBySlug(speciesSlug);
@@ -493,7 +506,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
             return [{
                 slug: speciesSlug,
                 name: species?.name || formatSpeciesSlugName(speciesSlug),
-                href: species ? `/animals/${species.slug}` : undefined,
+                href: species ? `/animals/${originalAnimalSlug(species.slug)}` : undefined,
                 entry
             }];
         });
@@ -685,9 +698,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                 ]),
                                 ...(section.inlineLinks || [])
                             ];
-                            const sectionSpecies = (section.speciesSlugs || [])
-                                .map((speciesSlug) => getSpeciesBySlug(speciesSlug))
-                                .filter((entry): entry is NonNullable<ReturnType<typeof getSpeciesBySlug>> => Boolean(entry));
+                            const sectionSpecies = animalsWithPages(section.speciesSlugs || []);
                             const isAnswerSection = Boolean(section.kicker?.toLowerCase().includes("answer"));
                             const leadParagraph = isAnswerSection ? section.paragraphs[0] : undefined;
                             const bodyParagraphs = isAnswerSection ? section.paragraphs.slice(1) : section.paragraphs;
@@ -752,7 +763,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
 
                                     {sectionSpecies.length > 0 ? (
                                         <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-                                            {sectionSpecies.map((species) => <Link key={species.slug} href={`/animals/${species.slug}`}>{species.name}</Link>)}
+                                            {sectionSpecies.map((species) => <Link key={species.slug} href={species.href}>{species.name}</Link>)}
                                         </p>
                                     ) : null}
                                 </Fragment>
@@ -798,7 +809,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                             <div className="flex flex-col gap-5">
                                 <EditorialSectionHeading title={t("animalsMentionedTitle")} description={t("animalsMentionedDescription")} />
                                 <p className={mentionedLook}>
-                                    {mentionedSpeciesLinks.map((species) => <Link key={species.slug} href={`/animals/${species.slug}`}>{species.name}</Link>)}
+                                    {mentionedSpeciesLinks.map((species) => <Link key={species.slug} href={species.href}>{species.name}</Link>)}
                                 </p>
                             </div>
                         </section>

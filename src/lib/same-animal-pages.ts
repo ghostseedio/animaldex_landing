@@ -63,6 +63,12 @@ export function originalLessonSlug(slug: string): string {
     return FORWARDED_LESSON_PAGES[slug] ?? SAME_ANIMAL_PAGES[slug] ?? slug;
 }
 
+/** Where a link should lead: an address of an animal's or a lesson's second page becomes the original's, any other stays. */
+export function originalAddress(address: string): string {
+    return address.replace(/^((?:https:\/\/animaldex\.app)?\/)(animals|animal-powers)\/([a-z0-9-]+)(?=$|[?#])/, (_, site: string, section: string, slug: string) =>
+        `${site}${section}/${section === "animals" ? originalAnimalSlug(slug) : originalLessonSlug(slug)}`);
+}
+
 /** Every name an animal has a page under, the given one first. */
 export function sameAnimalSlugs(slug: string): string[] {
     const original = originalAnimalSlug(slug);

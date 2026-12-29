@@ -14,7 +14,7 @@ import {parseComparisonSlug} from "@/lib/comparison-slug";
 import {animalCatalogue, catalogueAnimal} from "@/lib/machine-copies/catalogue";
 import {getNextPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {qualityPageSlug} from "@/lib/quality-pages";
-import {originalAnimalSlug, originalLessonSlug, SAME_ANIMAL_PAGES} from "@/lib/same-animal-pages";
+import {originalAddress, originalAnimalSlug, originalLessonSlug, SAME_ANIMAL_PAGES} from "@/lib/same-animal-pages";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 
@@ -121,6 +121,19 @@ test("an article about an animal is linked from both of its pages, whichever nam
         assert.deepEqual(other, one, original);
     }
     assert.deepEqual(getBlogPostsForSpecies("pit-trapping-antlion").map((post) => post.slug), ["antlion-symbolism"]);
+});
+
+test("a link to a second page leads to the original, any other link stays as it is", () => {
+    const leads = {
+        "/animals/cat": "/animals/domestic-cat",
+        "/animals/cat?from=blog#facts": "/animals/domestic-cat?from=blog#facts",
+        "https://animaldex.app/animals/antlion": "https://animaldex.app/animals/pit-trapping-antlion",
+        "/animal-powers/cat": "/animal-powers/domestic-cat",
+        "/animals/grizzly-bear": "/animals/brown-bear"
+    };
+    for (const [address, original] of Object.entries(leads)) assert.equal(originalAddress(address), original);
+    const stay = ["/animals/domestic-cat", "/animals/catfish", "/animals/cat.md", "/animal-powers/grizzly-bear", "/comparisons/cat-vs-dog", "/blog/cat-symbolism", "https://example.org/animals/cat", "#cat"];
+    assert.deepEqual(stay.map(originalAddress), stay);
 });
 
 test("a page that forwards does so with a real redirect, not in the browser", async () => {
