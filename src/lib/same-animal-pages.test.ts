@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
+import {locationPages} from "@/data/locations";
+import {getPlaceAnimals, placesWithAnimals} from "@/data/place-animals";
+import {getPlaceSightings, placesWithSightings} from "@/data/place-sightings";
 import publishedSlugs from "@/data/published-seo-slugs.json";
+import {getRelatedSpecies} from "@/data/species";
 import {getBehaviorLessonBySlug, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {animalCatalogue, catalogueAnimal} from "@/lib/machine-copies/catalogue";
 import {originalAnimalSlug, originalLessonSlug, SAME_ANIMAL_PAGES} from "@/lib/same-animal-pages";
@@ -51,6 +55,24 @@ test("the lists of all animals name each one once, under its original page", () 
     assert.deepEqual(listed.filter((slug) => originalAnimalSlug(slug) !== slug), []);
     assert.equal(listed.length, animals.length - animals.filter((slug) => originalAnimalSlug(slug) !== slug).length);
     assert.equal(catalogueAnimal("pallas-cat")?.slug, "pallass-cat");
+});
+
+test("the places an animal lives in are kept under its original page, which would be empty of them otherwise", () => {
+    const named = [
+        ...placesWithAnimals.flatMap((place) => (getPlaceAnimals(place)?.animals ?? []).map((animal) => animal.slug)),
+        ...placesWithSightings.flatMap((place) => getPlaceSightings(place).map((sighting) => sighting.slug)),
+        ...locationPages.flatMap((page) => page.animalsToSpot.map((animal) => animal.speciesSlug))
+    ];
+    assert.deepEqual(Array.from(new Set(named)).filter((slug) => slug in SAME_ANIMAL_PAGES), []);
+});
+
+test("neither page offers the same animal under its other name as a related one", () => {
+    for (const [double, original] of Object.entries(SAME_ANIMAL_PAGES)) {
+        for (const slug of [double, original]) {
+            const related = getRelatedSpecies(slug, 6).map((entry) => entry.slug);
+            assert.deepEqual(related.filter((other) => originalAnimalSlug(other) === original), [], `/animals/${slug}`);
+        }
+    }
 });
 
 test("a page that forwards does so with a real redirect, not in the browser", async () => {

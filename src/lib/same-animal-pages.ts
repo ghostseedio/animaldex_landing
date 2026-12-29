@@ -8,23 +8,41 @@ import movedGuides from "@/data/moved-guides.json";
  */
 export const SAME_ANIMAL_PAGES: Readonly<Record<string, string>> = {
     "agouti": "central-american-agouti",
+    "argentine-horned-frog": "ornate-horned-frog",
+    "basilisk-lizard": "common-basilisk",
+    "bearded-dragon": "central-bearded-dragon",
     "brush-tailed-bettong": "eastern-bettong",
+    "burrowing-parrot": "burrowing-parakeet",
     "caecilian": "yellow-banded-caecilian",
+    "cat": "domestic-cat",
+    "common-mudpuppy": "mudpuppy",
+    "drill-monkey": "drill",
     "fire-bellied-toad": "oriental-fire-bellied-toad",
     "frogfish": "warty-frogfish",
     "gal-pagos-sea-lion": "galapagos-sea-lion",
     "gal-pagos-tortoise": "galapagos-tortoise",
+    "giant-stick-insect": "lord-howe-island-stick-insect",
+    "giant-waxy-monkey-tree-frog": "giant-waxy-monkey-frog",
+    "jewel-wasp": "emerald-cockroach-wasp",
     "kirk-dik-dik": "kirks-dik-dik",
+    "lammergeier": "bearded-vulture",
+    "mantled-guereza": "black-and-white-colobus",
     "mayfly": "giant-burrowing-mayfly",
     "midwife-toad": "common-midwife-toad",
     "musk-deer": "siberian-musk-deer",
     "pallas-cat": "pallass-cat",
+    "pig": "domestic-pig",
     "reeves-muntjac": "reevess-muntjac",
     "robber-fly": "red-footed-cannibalfly",
     "secretary-bird": "secretarybird",
+    "southern-viscacha": "southern-mountain-viscacha",
     "spadefoot-toad": "couchs-spadefoot",
     "stonefly": "giant-stonefly",
-    "xantus-hummingbird": "xantuss-hummingbird"
+    "striped-polecat": "zorilla",
+    "sunda-flying-lemur": "sunda-colugo",
+    "uakari": "bald-uakari",
+    "xantus-hummingbird": "xantuss-hummingbird",
+    "zebra-mongoose": "banded-mongoose"
 };
 
 /** Animals whose page forwards to another one's (next.config.js). They have a lesson of their own all the same. */
