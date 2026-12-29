@@ -1,0 +1,38 @@
+import {SourcedSection, SourcedTableSection, SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
+import type {ListBlock} from "@/data/list-extras/types";
+
+/** Where the list's own short tables and answers stand on the page: the full ranking between them is a hundred rows long. */
+export function ListJumpLinks({blocks}: {blocks: readonly ListBlock[]}) {
+    if (blocks.length === 0) return null;
+
+    return (
+        <nav aria-label="On this page" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base leading-7">
+            <span className="text-ink-300">On this page:</span>
+            {blocks.map((block) => {
+                const {id, title} = block.kind === "table" ? block.table : block;
+                return <a key={id} href={`#${id}`} className="text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">{title}</a>;
+            })}
+        </nav>
+    );
+}
+
+/** A list's own short tables and answers (src/data/list-extras), each a section of the page. */
+export default function ListExtraBlocks({blocks}: {blocks?: readonly ListBlock[]}) {
+    return (
+        <>
+            {blocks?.map((block) => block.kind === "table" ? <SourcedTableSection key={block.table.id} table={block.table} /> : (
+                <SourcedSection key={block.id} id={block.id} title={block.title} intro={block.intro}>
+                    <div className="flex max-w-3xl flex-col gap-6">
+                        {block.items.map((item) => (
+                            <div key={item.question} className="flex flex-col gap-2">
+                                <h3 className="text-xl font-semibold text-white">{item.question}</h3>
+                                <p className="text-base leading-7 text-ink-200">{item.answer}</p>
+                                {item.sources?.length ? <SourceLinks sources={item.sources} /> : null}
+                            </div>
+                        ))}
+                    </div>
+                </SourcedSection>
+            ))}
+        </>
+    );
+}

@@ -5,6 +5,8 @@
  * (sourced-rankings.ts) are in.
  */
 import {getChallenge} from "@/data/challenges";
+import {getListExtras} from "@/data/list-extras";
+import type {ListBlock} from "@/data/list-extras/types";
 import {rankingLifeLessons} from "@/data/ranking-life-lessons";
 import {getExpandedRankingEntries, getRankingHeadline, getRankingPage, getRelatedRankings, type RankingPage} from "@/data/rankings";
 import {getSourcedRanking, sourcedRankCopy} from "@/data/sourced-rankings";
@@ -12,6 +14,7 @@ import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
 import {animalLink, animalName} from "@/lib/machine-copies/catalogue";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {day, facts, link, list, markdownDocument, plain, section, sentence, table} from "@/lib/machine-copies/markdown";
+import {shortAnswers, sourcedSection} from "@/lib/machine-copies/sourced";
 
 export function tierListCopy(slug: string): string | null {
     const ranking = getRankingPage(slug);
@@ -21,6 +24,7 @@ export function tierListCopy(slug: string): string | null {
     const title = getRankingHeadline(ranking);
     const {rows, left} = writtenRows(ranking);
     const lead = ranking.entries.find((entry) => entry.rank === 1);
+    const extras = getListExtras(ranking.slug);
     const questions = [...ranking.faq ?? [], ...(ranking.lifeLessons ?? rankingLifeLessons[ranking.slug])?.faq ?? []]
         .filter((item, index, all) => all.findIndex((other) => other.question.toLowerCase() === item.question.toLowerCase()) === index);
     const matchups = (ranking.relatedChallengeSlugs ?? []).filter((other) => isPublishedClosedSeoSlug("comparisons", other)).flatMap((other) => getChallenge(other) ?? []);
@@ -28,12 +32,14 @@ export function tierListCopy(slug: string): string | null {
     return markdownDocument(
         {title, url, type: "tier list", updated: day(ranking.updatedAt)},
         title,
-        lead && `Number one is the ${plain(animalName(lead.speciesSlug))}: ${sentence(lead.shortReason)}`,
+        extras.answer ? sentence(extras.answer) : lead && `Number one is the ${plain(animalName(lead.speciesSlug))}: ${sentence(lead.shortReason)}`,
         plain(ranking.quickAnswer),
+        ...(extras.before ?? []).map(blockCopy),
         section(left > 0 ? `The first ${rows.length}` : "The ranking", table(["Rank", "Animal", "Measure", "Why"], rows)),
         left > 0 && `The table on the page goes on for ${left} more animals. ${ranking.qualityRanking
             ? "They are placed by the lesson AnimalDex gives them, not by a measurement"
             : "They are placed by AnimalDex game scores, not by measurements"}, so they are not repeated here.`,
+        ...(extras.after ?? []).map(blockCopy),
         section("How the list is made", ...introductionOf(ranking).map(plain), list(methodologyOf(ranking).map(sentence))),
         section("In more detail", ...ranking.breakdown.map(plain)),
         section("Questions and answers", ...questions.map((item) => `**${plain(item.question)}** ${sentence(item.answer)}`)),
@@ -46,15 +52,21 @@ export function tierListCopy(slug: string): string | null {
     );
 }
 
+function blockCopy(block: ListBlock): string | null {
+    return block.kind === "table" ? sourcedSection(block.table) : shortAnswers(block.title, block.items, block.intro);
+}
+
 /** The rows with a reason of their own, and how many more the page shows. */
 function writtenRows(ranking: RankingPage): {rows: string[][]; left: number} {
     const all = getExpandedRankingEntries(ranking);
-    const curated = new Set(ranking.entries.map((entry) => entry.speciesSlug));
+    const curated = new Map(ranking.entries.map((entry) => [entry.speciesSlug, entry.shortReason]));
     const written = all.filter((entry) => entry.sourced || curated.has(entry.speciesSlug));
     const rows = written.map((entry) => {
         const sourced = entry.sourced && sourcedRankCopy(entry.sourced, "en");
         const sources = (sourced ? sourced.sources : []).map((source) => link(source.name, source.url));
-        const reason = sentence(sourced ? sourced.reason : entry.shortReason);
+        const reason = sourced
+            ? [curated.get(entry.speciesSlug), sourced.reason].filter(Boolean).map(sentence).join(" ")
+            : sentence(entry.shortReason);
         return [
             String(entry.rank),
             animalLink(entry.speciesSlug),

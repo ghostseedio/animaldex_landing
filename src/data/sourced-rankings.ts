@@ -1,16 +1,21 @@
+import type {SourceLink} from "@/lib/sourced-content";
+
 /**
- * Ranks 11 to 100 with a source for every row. Each row carries its number, what was measured, where it comes from and
- * how sure it is; ranks 1 to 10 stay in rankings.ts.
+ * The full rankings with a source for every row. Each row carries its number, what was measured, where it comes from and
+ * how sure it is. Who the first ten are, and the sentence on each, stays in rankings.ts; `top` holds their numbers.
  *
- * SOURCED_RANKS_PUBLISHED is the one switch. While it is false the pages show what they showed before.
+ * Every list has a switch of its own. While it is false the page shows what it showed before.
  */
-export const SOURCED_RANKS_PUBLISHED: boolean = false;
+export const SOURCED_LISTS_PUBLISHED: Readonly<Record<string, boolean>> = {
+    "strongest-animals": false,
+    "fastest-animals": false,
+    "smartest-animals": false,
+    "most-dangerous-animals": false
+};
 
 /** The languages the tier lists are published in; every text below has both, so the pages stay in step. */
 export type SourcedLanguage = "en" | "id";
 type Words = Record<SourcedLanguage, string>;
-
-export type SourceLink = {name: string; url: string};
 
 export type StrengthRank = {
     speciesSlug: string;
@@ -83,6 +88,8 @@ export type SourcedRanking = {
     /** The one sentence that says how the estimate is made. */
     method: Words;
     factor: Words;
+    /** The numbers and sources of the first ten, by animal; their order and their sentences are in rankings.ts. */
+    top?: SourcedRank[];
     ranks: SourcedRank[];
 };
 
@@ -585,7 +592,7 @@ export function sourcedLanguage(locale: string): SourcedLanguage {
 }
 
 /** The sourced rows of a list, or null while they are not published (or not written yet). */
-export function getSourcedRanking(slug: string, published = SOURCED_RANKS_PUBLISHED): SourcedRanking | null {
+export function getSourcedRanking(slug: string, published = SOURCED_LISTS_PUBLISHED[slug] ?? false): SourcedRanking | null {
     return published ? sourcedRankings[slug] ?? null : null;
 }
 

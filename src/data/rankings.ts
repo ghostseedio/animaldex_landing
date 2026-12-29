@@ -50,7 +50,7 @@ export type RankingStatKey = keyof SpeciesStats;
 
 export type ResolvedRankingEntry = RankingEntry & {
     tier: RankingTier;
-    /** Ranks 11 to 100 once they are published: the row's number and its sources (see sourced-rankings.ts). */
+    /** Once the list's sourced rows are published: the row's number and its sources (see sourced-rankings.ts). */
     sourced?: SourcedRank;
 };
 
@@ -2060,10 +2060,16 @@ function getQualityRankingEntries(page: RankingPage, config: QualityRankingConfi
     return renumberRankingEntries([...pinned, ...generated].slice(0, limit));
 }
 
-/** The curated top ten, then the sourced rows in the order they are written. */
-export function getSourcedRankingEntries(page: RankingPage, ranks: SourcedRank[]): ResolvedRankingEntry[] {
+/** The curated top ten, each with its number and sources where `top` has them, then the sourced rows in the order they are written. */
+export function getSourcedRankingEntries(page: RankingPage, ranks: SourcedRank[], top: SourcedRank[] = []): ResolvedRankingEntry[] {
+    const topBySlug = new Map(top.map((sourced) => [sourced.speciesSlug, sourced]));
+
     return renumberRankingEntries([
-        ...page.entries.map((entry): ResolvedRankingEntry => ({...entry, tier: getCuratedRankingTier(entry.rank)})),
+        ...page.entries.map((entry): ResolvedRankingEntry => {
+            const sourced = topBySlug.get(entry.speciesSlug);
+
+            return {...entry, tier: getCuratedRankingTier(entry.rank), ...(sourced ? {primaryMetric: sourcedRankCopy(sourced, "en").metric, sourced} : {})};
+        }),
         ...ranks.map((sourced): ResolvedRankingEntry => {
             const copy = sourcedRankCopy(sourced, "en");
 
@@ -2077,7 +2083,7 @@ export function getExpandedRankingEntries(page: RankingPage, minEntries = MIN_RA
     const sourced = getSourcedRanking(page.slug);
 
     if (sourced) {
-        return getSourcedRankingEntries(page, sourced.ranks);
+        return getSourcedRankingEntries(page, sourced.ranks, sourced.top);
     }
 
     if (page.statRankingKey) {
