@@ -993,7 +993,7 @@ const dangerousPost: BlogPost = {
                 {
                     title: "Crocodile: the ambush predator that does hunt people",
                     paragraphs: [
-                        "Nile and saltwater crocodiles are the large predators most likely to treat a person as prey. They wait submerged at places people use every day, such as water points, fords and washing spots, and an attack is usually a single lunge and a drag into deep water. Saltwater crocodiles can exceed 6 m. One database lists 4,429 attacks by crocodiles and their kin in Africa, Asia and Oceania from 2015 to 2024, and 2,434 of them killed."
+                        "Nile and saltwater crocodiles are the large predators most likely to treat a person as prey. They wait submerged at places people use every day, such as water points, fords and washing spots, and an attack is usually a single lunge and a drag into deep water. Saltwater crocodiles can exceed 6 m. Added up, the figures by country in one database come to 4,429 attacks by crocodiles and their kin in Africa, Asia and Oceania from 2015 to 2024, and 2,434 of them killed."
                     ]
                 },
                 {

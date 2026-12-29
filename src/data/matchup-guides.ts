@@ -442,7 +442,7 @@ const gorillaVsOrangutan: MatchupGuide = {
         columns: ["", "Male gorilla", "Male orangutan"],
         rows: [
             {cells: ["Weight", cell("Averages given: 136 kg (300 lb) for western lowland males, 180 kg (397 lb) for wild western males", NZ_GORILLA, ADW_GORILLA), cell("77 to 100 kg (170 to 220 lb) in the wild; Bornean males average 87 kg (192 lb)", NZ_ORANGUTAN, ADW_ORANGUTAN)]},
-            {cells: ["Standing height", cell("Usually about 175 cm (69 in) with bent knees", ADW_GORILLA), cell("About 137 cm (54 in), Bornean", SDZ_ORANGUTAN)]},
+            {cells: ["Standing height", cell("Usually about 175 cm (69 in) with bent knees", ADW_GORILLA), cell("About 137 cm (54 in)", SDZ_ORANGUTAN)]},
             {cells: ["Arms", cell("Longer than the legs; span about 2.4 m (8 ft)", NZ_GORILLA), cell("Much longer than the legs; span about 2.1 m (7 ft)", NZ_ORANGUTAN, SDZ_ORANGUTAN)]},
             {cells: ["Top speed", cell("We found no measured figure.", NZ_GORILLA, ADW_GORILLA), cell("We found no measured figure.", NZ_ORANGUTAN, ADW_ORANGUTAN)]},
             {cells: ["Bite force", cell("We found no measured figure.", ADW_GORILLA), cell("We found no measured figure.", ADW_ORANGUTAN)]},

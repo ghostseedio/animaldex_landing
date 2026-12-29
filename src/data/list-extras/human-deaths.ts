@@ -26,7 +26,7 @@ export const humanDeathsTable: SourcedTable = {
         {cells: ["Elephants", "About 1,000; older figures say 500", "Trampling and goring."], sources: [OWID("elephants")]},
         {cells: ["Bees, wasps and hornets", "More than 500", "Stings, mostly through allergic shock."], sources: [OWID("bees-wasps-and-hornets")]},
         {cells: ["Lions, tigers, leopards and other big cats", "About 300", "Attacks."], sources: [OWID("big-cats")]},
-        {cells: ["Crocodiles and their kin", "About 150 to 240", "Attacks. The higher figure is the yearly average of one database for Africa, Asia and Oceania, 2015 to 2024."], sources: [OWID("crocodiles"), {name: "CrocAttack database, 2015-2024", url: "https://crocattack.org/2015-2024attackstats/"}]},
+        {cells: ["Crocodiles and their kin", "About 150 to 240", "Attacks. The higher figure is a yearly average: we added up one database's figures by country for Africa, Asia and Oceania, 2015 to 2024."], sources: [OWID("crocodiles"), {name: "CrocAttack database, 2015-2024", url: "https://crocattack.org/2015-2024attackstats/"}]},
         {cells: ["Jellyfish", "About 100", "Stings, mostly box jellyfish."], sources: [OWID("jellyfish")]},
         {cells: ["Hippopotamuses", "About 50; often quoted as 500", "Attacks. We print the lower figure, which rests on national records."], sources: [OWID("hippopotamuses")]},
         {cells: ["Spiders", "About 50", "Bites. The records are incomplete."], sources: [OWID("spiders")]},
