@@ -394,7 +394,109 @@ const lionVsGorilla: MatchupGuide = {
     ]
 };
 
-export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVsJaguar, lionVsGorilla];
+const ADW_ORANGUTAN = {name: "Animal Diversity Web: Bornean orangutan", url: "https://animaldiversity.org/accounts/Pongo_pygmaeus/"};
+const NZ_ORANGUTAN = {name: "Smithsonian's National Zoo: orangutan", url: "https://nationalzoo.si.edu/animals/orangutan"};
+const DORTMUND_ORANGUTANS = {name: "Study of orangutan conflicts at Dortmund Zoo, with a review of wild behaviour", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6074800/"};
+
+const gorillaVsOrangutan: MatchupGuide = {
+    slug: "gorilla-vs-orangutan",
+    answer: [
+        "A gorilla is black and lives mostly on the ground, while an orangutan is orange-red and lives mostly in the trees.",
+        "In a fight on the ground the gorilla would usually win, because a wild adult male weighs roughly one and a half to two times as much as a male orangutan."
+    ],
+    photosTitle: "What a gorilla and an orangutan bring to a fight",
+    photosIntro: "Both photos show adult males. The numbers on each photo match the lines under it. The two photos are not to the same scale.",
+    photos: [
+        {
+            ...GORILLA_PHOTO,
+            marks: [
+                {x: 33, y: 29, text: "Head: a big male has large canine teeth and strong jaw muscles."},
+                {x: 50, y: 56, text: "Arms: longer than the legs, with a span of about 2.4 m (8 ft) in western lowland males."},
+                {x: 69.5, y: 52, text: "Silver back: the mark of a grown male, who leads and defends a group."}
+            ]
+        },
+        {
+            src: "/images/matchups/orangutan-male-borneo.webp",
+            alt: "A male Bornean orangutan with wide dark cheek pads and a red beard, one arm raised",
+            width: 1200,
+            height: 800,
+            caption: "Orangutan: an adult male Bornean orangutan with full cheek pads, in a zoo.",
+            author: "Eric Kilby",
+            licence: "CC BY-SA 2.0",
+            licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0/",
+            sourceUrl: "https://commons.wikimedia.org/wiki/File:Male_Bornean_Orangutan_-_Big_Cheeks.jpg",
+            changes: "Resized.",
+            marks: [
+                {x: 36, y: 38, text: "Cheek pads: many adult males grow them. They help the long call carry."},
+                {x: 58, y: 87, text: "Throat sac: very large in adult males, it adds resonance to the call."},
+                {x: 85, y: 30, text: "Arms: much longer than the legs, made for moving through trees."}
+            ]
+        }
+    ],
+    table: {
+        id: "stats",
+        title: "Gorilla and orangutan in numbers",
+        intro: "Adult males on both sides. Gorilla figures are for the western gorilla. The photo above shows its eastern relative, the mountain gorilla.",
+        columns: ["", "Male gorilla", "Male orangutan"],
+        rows: [
+            {cells: ["Weight", cell("Averages given: 136 kg (300 lb) for western lowland males, 180 kg (397 lb) for wild western males", NZ_GORILLA, ADW_GORILLA), cell("77 to 100 kg (170 to 220 lb) in the wild; Bornean males average 87 kg (192 lb)", NZ_ORANGUTAN, ADW_ORANGUTAN)]},
+            {cells: ["Height", cell("Usually about 175 cm (69 in) with bent knees", ADW_GORILLA), cell("About 97 cm (38 in) on average, Bornean", ADW_ORANGUTAN)]},
+            {cells: ["Arms", cell("Longer than the legs; span about 2.4 m (8 ft)", NZ_GORILLA), cell("Much longer than the legs", NZ_ORANGUTAN)]},
+            {cells: ["Top speed", cell("We found no measured figure.", NZ_GORILLA, ADW_GORILLA), cell("We found no measured figure.", NZ_ORANGUTAN, ADW_ORANGUTAN)]},
+            {cells: ["Bite force", cell("We found no measured figure.", ADW_GORILLA), cell("We found no measured figure.", ADW_ORANGUTAN)]},
+            {cells: ["Food", cell("Mostly plants: leaves, stems and fruit", NZ_GORILLA), cell("Mainly fruit, also insects and flowers", NZ_ORANGUTAN)]},
+            {cells: ["Habitat", cell("Tropical forest, mostly on the ground", ADW_GORILLA, NZ_GORILLA), cell("Rainforest and peat swamp, mostly in trees", NZ_ORANGUTAN, ADW_ORANGUTAN)]},
+            {cells: ["Where it lives", cell("The forests of equatorial Africa", ADW_GORILLA), cell("Sumatra and Borneo", NZ_ORANGUTAN)]},
+            {cells: ["Status on the IUCN Red List", cell("Critically Endangered (western gorilla)", NZ_GORILLA), cell("Critically Endangered (all three species)", NZ_ORANGUTAN)]}
+        ]
+    },
+    meetingTitle: "Do gorillas and orangutans meet in the wild?",
+    meeting: [
+        {
+            question: "Do their ranges touch?",
+            answer: "No. Gorillas live in Africa, and orangutans live only on Sumatra and Borneo, so they never meet in the wild.",
+            sources: [ADW_GORILLA, NZ_ORANGUTAN]
+        },
+        {
+            question: "Do the males fight their own kind?",
+            answer: "Yes. Male gorillas fight over females. Orangutan males with cheek pads rarely meet, but when they do the meeting is hostile and often ends in injury, sometimes death.",
+            sources: [NZ_GORILLA, DORTMUND_ORANGUTANS]
+        }
+    ],
+    fightTitle: "Who would win, a gorilla or an orangutan?",
+    fight: [
+        {
+            question: "On the ground, usually the gorilla",
+            answer: "Nobody has tested this, so it is a comparison and not a result. The gorilla is far heavier and at home on the ground. Orangutans on the ground walk on all fours, on their fists or palms.",
+            sources: [NZ_GORILLA, ADW_GORILLA, NZ_ORANGUTAN]
+        },
+        {
+            question: "Which is stronger?",
+            answer: "The gorilla, in total, because it has much more body. We found no controlled strength test of either ape, so any claim that one is so many times stronger than a person is not something we can check.",
+            sources: [ADW_GORILLA, ADW_ORANGUTAN]
+        }
+    ],
+    changesTitle: "What would change the result",
+    changes: [
+        {
+            question: "Trees",
+            answer: "In the canopy the orangutan would have the advantage. It moves carefully through large trees, spreading its weight between branches, with hands and feet made to grip.",
+            sources: [NZ_ORANGUTAN, ADW_ORANGUTAN]
+        },
+        {
+            question: "Size and age",
+            answer: "A young or old gorilla would give up much of its advantage. So would a female: females of both apes are far smaller than males.",
+            sources: [ADW_GORILLA, ADW_ORANGUTAN]
+        },
+        {
+            question: "Would they even fight?",
+            answer: "Gorillas are described as peaceful unless provoked, and orangutans as living largely alone. A warning and a retreat is likelier than a fight. This is our reasoning, not an observation.",
+            sources: [NZ_GORILLA, NZ_ORANGUTAN]
+        }
+    ]
+};
+
+export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVsJaguar, lionVsGorilla, gorillaVsOrangutan];
 
 export function getMatchupGuide(slug: string): MatchupGuide | undefined {
     return MATCHUP_GUIDES.find((guide) => guide.slug === slug);

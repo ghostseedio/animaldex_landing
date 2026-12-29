@@ -186,6 +186,7 @@ function createExtremeBattleChallengeEntry({
 // Two sentences each, the same as the top of the page's guide (matchup-guides.ts; a test compares them).
 const tigerJaguarAnswer = "A tiger has stripes, while a jaguar has rosettes, often with small black spots inside them. In a fight the tiger would usually win, because it is much the bigger cat and a skull study put its bite about half as strong again as the jaguar's.";
 const lionGorillaAnswer = "Nobody mixes them up: a lion is a hunter built to kill large animals, and a gorilla is a plant-eating ape with great arm strength. In a fight a grown male lion would usually win, because it kills large prey for a living and is often the heavier of the two.";
+const gorillaOrangutanAnswer = "A gorilla is black and lives mostly on the ground, while an orangutan is orange-red and lives mostly in the trees. In a fight on the ground the gorilla would usually win, because a wild adult male weighs roughly one and a half to two times as much as a male orangutan.";
 const leopardJaguarAnswer = "Look inside the rosettes: a jaguar's often have small black spots in the middle, a leopard's do not. In a fight the jaguar would usually win, because it is generally the heavier cat and a skull study put its bite at more than twice the leopard's.";
 
 const challengeData: ChallengeEntry[] = [
@@ -3368,84 +3369,81 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "gorilla-vs-orangutan",
+        updatedAt: "2026-12-29",
         animalASlug: "gorilla",
         animalBSlug: "orangutan",
         comparisonType: "strength",
         title: "Gorilla vs Orangutan: Which Is Stronger?",
         seoTitle: "Gorilla vs Orangutan: 2x Heavier Gorilla Wins, Not in Trees",
-        seoDescription: "The gorilla is stronger: a silverback weighs about twice a male orangutan. But the orangutan wins 1 of 3 scenarios, up in the trees. Ask the #1 yourself.",
-        description: "A biology-first gorilla vs orangutan comparison covering body plan, raw power, climbing, and why these apes express strength very differently.",
-        quickVerdict: "The gorilla is stronger overall: an adult male is roughly twice the weight of a large male orangutan, with far more total muscle. Orangutans have remarkable arm and grip strength for climbing, but on the ground the gorilla wins.",
+        seoDescription: "The gorilla is stronger: a male far outweighs a male orangutan. Sizes and arms with sources, and why the trees change it. Ask the #1 yourself.",
+        description: gorillaOrangutanAnswer,
+        quickVerdict: gorillaOrangutanAnswer,
         shortAnswer: [
-            "The gorilla is the stronger ape. Adult male gorillas (silverbacks) commonly weigh around 140 to 200 kg, while adult male orangutans are usually well under 100 kg, so the gorilla brings far more total muscle and mass. Orangutans are still extraordinarily strong for their size, especially in the arms, shoulders and grip, because they spend most of their lives hanging and climbing in the forest canopy."
+            "The gorilla is the heavier, stronger ape. The orangutan is the better climber."
         ],
         whyThisMatchupIsInteresting: [
-            "Ape strength is easily treated as one thing, but the real answer is strongly shaped by habitat."
+            "One great ape is built for the ground, the other for the trees."
         ],
         statCategories: [
             {
-                key: "raw-strength",
-                label: "Raw strength",
-                animalAValue: "Greater total body power and heavier frame",
-                animalBValue: "Exceptional arm and grip strength",
+                key: "size",
+                label: "Adult male weight",
+                animalAValue: "136 to 180 kg on average",
+                animalBValue: "77 to 100 kg",
                 advantage: "animalA",
-                takeaway: "Orangutan is incredibly strong, but gorilla still gets the broader power verdict."
+                takeaway: "The gorilla has far more body."
             },
             {
                 key: "arboreal",
-                label: "Tree-based leverage",
-                animalAValue: "Less tree-specialized",
-                animalBValue: "Elite hanging and branch control",
+                label: "Trees",
+                animalAValue: "Mostly on the ground",
+                animalBValue: "Made to climb",
                 advantage: "animalB",
-                takeaway: "In vertical space, orangutan's design becomes much more impressive."
+                takeaway: "The orangutan is at home in the canopy."
             },
             {
-                key: "ground-contact",
-                label: "Ground contact",
-                animalAValue: "Better suited to heavy ground presence",
-                animalBValue: "Not designed for dominant ground collision",
+                key: "ground",
+                label: "Ground",
+                animalAValue: "At home",
+                animalBValue: "Walks on fists or palms",
                 advantage: "animalA",
-                takeaway: "The more the contest stays on the ground, the clearer the gorilla answer gets."
+                takeaway: "On the ground the gorilla has the advantage."
             }
         ],
         scenarioBreakdown: [
             {
                 slug: "ground-strength",
-                title: "Ground strength question",
+                title: "On the ground",
                 winner: "animalA",
-                verdict: "Gorilla clearly",
-                explanation: "This is the strongest form of the gorilla case."
+                verdict: "Gorilla",
+                explanation: "More weight, and it lives there."
             },
             {
                 slug: "tree-leverage",
-                title: "Tree leverage question",
+                title: "In the trees",
                 winner: "animalB",
-                verdict: "Orangutan improves",
-                explanation: "Arboreal control is where orangutan strength looks most special."
+                verdict: "Orangutan",
+                explanation: "Climbing is what it is built for."
             },
             {
                 slug: "abstract-power-comparison",
-                title: "Abstract power comparison",
+                title: "Total strength",
                 winner: "animalA",
-                verdict: "Still gorilla overall",
-                explanation: "The broader answer still points to the larger ape."
+                verdict: "Gorilla",
+                explanation: "Much more body. No strength test exists."
             }
         ],
         finalTake: [
-            "Gorilla is the stronger overall answer. Orangutan is the reminder that leverage and habitat-specific strength can still be extraordinary without winning the total power question."
+            "On the ground the gorilla would usually win. This is a comparison, not a recorded fight."
         ],
         faq: [
             {
-                question: "Who is stronger, gorilla or orangutan?",
-                answer: "The gorilla. An adult male gorilla commonly weighs 140 to 200 kg, about twice a large male orangutan, and that extra muscle mass makes it stronger in total. Orangutans have exceptional arm and grip strength for hauling their bodies through the trees, so pound for pound the gap narrows, but no controlled strength tests exist that would put an orangutan ahead overall."
+                question: "Who is stronger, a gorilla or an orangutan?",
+                answer: "The gorilla in total, because it has much more body. We found no controlled strength test of either."
             },
             {
-                question: "Would a gorilla beat an orangutan in a fight?",
-                answer: "Almost certainly, if the fight happened on the ground. The gorilla is much heavier, and male gorillas use chest-beating displays, charges and powerful bites against rivals. An orangutan would do better in the trees, where its long arms and climbing skill matter most. In reality they never meet: gorillas live in central Africa, while orangutans live only on Borneo and Sumatra."
-            },
-            {
-                question: "How strong is an orangutan?",
-                answer: "Very strong for its size. An adult male orangutan has an arm span that can exceed 2 metres and spends much of its life supporting its full body weight by its arms, which builds exceptional upper-body and grip strength. Claims that orangutans are a precise number of times stronger than a person are common, but they are rarely based on controlled measurements, so treat any exact multiplier with caution."
+                question: "Do gorillas and orangutans meet?",
+                answer: "No. Gorillas live in Africa and orangutans on Sumatra and Borneo."
             }
         ],
         searchIntents: [
