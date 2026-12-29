@@ -1,4 +1,5 @@
 import {BlogMediaBlock, CanonicalContentMetadata} from "@/data/content-schema";
+import type {ArticleBlock} from "@/lib/article-blocks";
 
 export type BlogLink = {
     text: string;
@@ -59,6 +60,8 @@ export type BlogSection = {
         render?: boolean;
     }>;
     subsections?: BlogSubsection[];
+    /** Sourced tables, photos, films and maps shown under the section's text. */
+    blocks?: ArticleBlock[];
 };
 
 export type BlogFAQ = {

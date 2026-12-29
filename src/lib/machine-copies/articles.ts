@@ -4,8 +4,10 @@
  * where a section has nothing else.
  */
 import type {BlogLink, BlogPost, BlogSection, BlogSectionCard} from "@/data/blog/types";
+import type {ArticleBlock} from "@/lib/article-blocks";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
-import {day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
+import {shortAnswers, sourcedRows, videoInText} from "@/lib/machine-copies/sourced";
+import {blocks, day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
 
 export function articleCopy(post: BlogPost): string {
     const url = pageUrl(`/blog/${post.slug}`);
@@ -27,6 +29,7 @@ function sectionCopy(part: BlogSection, url: string): Piece {
         part.pullQuote && `> ${plain(part.pullQuote)}`,
         list((part.cards ?? []).map(cardCopy)),
         part.table && table(part.table.columns.map(plain), part.table.rows.map((row) => row.cells.map(plain))),
+        ...(part.blocks ?? []).map(blockCopy),
         ...(part.subsections ?? []).flatMap((sub) => [
             `### ${plain(sub.title)}`,
             ...sub.paragraphs.map(plain),
@@ -35,6 +38,17 @@ function sectionCopy(part: BlogSection, url: string): Piece {
     ];
     const onThePageOnly = Boolean(part.html || part.media || part.codeBlocks?.length);
     return section(part.title, ...written, written.every((piece) => !piece) && onThePageOnly && `This part is a picture, a video or a drawing: ${url}`);
+}
+
+function blockCopy(block: ArticleBlock): Piece {
+    if (block.kind === "table") return blocks(block.table.intro && sentence(block.table.intro), sourcedRows(block.table), block.table.note && sentence(block.table.note));
+    // (Its heading is the section's own.)
+    if (block.kind === "answers") return shortAnswers("Short answers", block.items);
+    // The copy carries no pictures, so it names what the page shows; each photo's maker and licence stand beside it there.
+    if (block.kind === "photos") return sentence(`The page shows photos of: ${block.photos.map((item) => plain(item.name)).join("; ")}`);
+    if (block.kind === "videos") return blocks(...block.videos.map(videoInText));
+    // The map says nothing the table of places does not.
+    return null;
 }
 
 function cardCopy(card: BlogSectionCard): string {

@@ -52,7 +52,8 @@ const FAMILIES: Record<CopyFamily, {slugs: readonly string[]; limit: number}> = 
     "pokemon-animals": {slugs: closedSlugs.pokemon, limit: 20 * KB},
     "tier-list": {slugs: rankingPages.map((page) => page.slug), limit: 12 * KB},
     "qualities": {slugs: closedSlugs.powers, limit: 20 * KB},
-    "blog": {slugs: blogPosts.map((post) => post.slug).filter((slug) => markdownPathFor(`/blog/${slug}`)), limit: 40 * KB}
+    // (48: the petrified giants article carries a table of 25 places, each row with its sources.)
+    "blog": {slugs: blogPosts.map((post) => post.slug).filter((slug) => markdownPathFor(`/blog/${slug}`)), limit: 48 * KB}
 };
 
 /** What a copy must never carry: signs of a missing value, and anything that belongs to a person. */
