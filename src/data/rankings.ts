@@ -1600,7 +1600,7 @@ const rankingPagesData: RankingPage[] = [
         relatedRankingSlugs: ["most-dangerous-animals", "most-reviled-animals"],
         systemsSpeciesSlugs: ["crocodile", "king-cobra", "hippopotamus"]
     }),
-    createRankingPage({
+    {...createRankingPage({
         slug: "most-sacred-animals-in-history",
         featuredImage: tierListHeroImage("most-sacred-animals-in-history"),
         title: "Most Sacred Animals in History: Top 10 Ranked",
@@ -1611,11 +1611,15 @@ const rankingPagesData: RankingPage[] = [
             "most sacred animals in history",
             "animals worshipped by humans",
             "animals with religious significance",
-            "holy animals in ancient history"
+            "holy animals in ancient history",
+            "holy animals",
+            "religious animals",
+            "divine animals",
+            "animal worship"
         ],
         quickAnswer: "If you ask which animals people have held most sacred, elephant, cobra, lion, eagle, peafowl, crocodile, wolf, dolphin, scarab-like beetles, and tiger all belong near the top. The exact order depends on whether you prioritize direct worship, divine symbolism, or long-term ritual persistence.",
         introduction: [
-            "Human history did not only fear animals. In many cultures, animals carried divine power, protective symbolism, royal meaning, or direct ritual importance.",
+            "Human history did not only fear animals. In many cultures animals have carried divine power, protective symbolism, royal meaning or ritual importance, and in many they still do.",
             "This page ranks that sacred status instead of simple popularity. The key question is not whether the animal was admired, but how deeply it entered worship, myth, and long-lived symbolic systems."
         ],
         methodology: [
@@ -1651,7 +1655,7 @@ const rankingPagesData: RankingPage[] = [
         ],
         relatedRankingSlugs: ["smartest-animals", "most-communicative-animals-in-the-wild"],
         systemsSpeciesSlugs: ["elephant", "king-cobra", "lion"]
-    }),
+    }), updatedAt: "2026-12-29"},
     createRankingPage({
         slug: "most-communicative-animals-in-the-wild",
         featuredImage: tierListHeroImage("most-communicative-animals-in-the-wild"),
