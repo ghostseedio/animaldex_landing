@@ -256,6 +256,17 @@ module.exports = withNextIntl({
                 destination: "/comparisons/:slug",
                 permanent: true
             },
+            // Pictures have no language: Google found these in the page data of Indonesian pages until December 2026.
+            {
+                source: "/id/images/:path*",
+                destination: "/images/:path*",
+                permanent: true
+            },
+            {
+                source: "/id/api/species-images/:slug",
+                destination: "/api/species-images/:slug",
+                permanent: true
+            },
             {
                 source: "/journal",
                 destination: "/blog",

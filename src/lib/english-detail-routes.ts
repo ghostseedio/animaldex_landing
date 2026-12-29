@@ -7,7 +7,9 @@ const COLLAPSED_DETAIL_PREFIXES = [
     "/tier-list/"
 ] as const;
 
-const COLLAPSED_DETAIL_RE = /^\/(animals|animal-powers|pokemon-animals|animal-hybrids|comparisons|tier-list)\/[a-z0-9-]+\/?$/i;
+// The last branch: /videos and a page video's own page, /videos/<type>/<slug>. A player's clip, under a name with a
+// hyphen (/videos/ark-moment/<id>, /videos/card-video/<id>), has its page in both languages.
+const COLLAPSED_DETAIL_RE = /^\/((animals|animal-powers|pokemon-animals|animal-hybrids|comparisons|tier-list)\/[a-z0-9-]+|videos(\/\w+\/[^/]+)?)\/?$/i;
 
 export const CLOSED_SEO_NAMESPACE_FAMILIES = [
     "animals",
@@ -32,7 +34,7 @@ export const COLLAPSED_ID_DETAIL_FAMILIES = [
     "tier-list"
 ] as const;
 
-export type CollapsedIdDetailFamily = typeof COLLAPSED_ID_DETAIL_FAMILIES[number];
+export type CollapsedIdDetailFamily = typeof COLLAPSED_ID_DETAIL_FAMILIES[number] | "videos";
 
 function pathnameOnly(path: string) {
     const withoutQuery = path.split("?")[0]?.split("#")[0] ?? path;
@@ -49,6 +51,11 @@ export function isCollapsedEnglishDetailPath(path: string) {
 
 export function matchCollapsedIdDetailPath(path: string): {family: CollapsedIdDetailFamily; englishPath: string} | null {
     const normalized = pathnameOnly(path);
+    if (/^\/id\/videos(\/|$)/i.test(normalized)) {
+        const englishPath = normalized.slice("/id".length).replace(/\/+$/, "");
+        return isCollapsedEnglishDetailPath(englishPath) ? {family: "videos", englishPath} : null;
+    }
+
     const match = normalized.match(/^\/id\/(animals|animal-powers|pokemon-animals|animal-hybrids|comparisons|tier-list)\/([a-z0-9-]+)\/?$/i);
     if (!match) {
         return null;

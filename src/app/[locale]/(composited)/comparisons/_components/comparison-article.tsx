@@ -24,7 +24,7 @@ import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {getSpeciesBySlug, type SpeciesEntry} from "@/data/species";
 import {getSystemsIntelligenceEntriesForSpeciesSlugs} from "@/data/species-systems-intelligence";
 import {resolveLocalSpeciesStats} from "@/data/species-stats";
-import {getAbsoluteUrl} from "@/lib/site";
+import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
 import PageOffer from "@/components/store/page-offer";
@@ -144,7 +144,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
             dateModified: challenge.updatedAt,
             inLanguage: locale,
             url: pageUrl,
-            image: getAbsoluteUrl(locale, challenge.featuredImage.src),
+            image: getAbsoluteAssetUrl(challenge.featuredImage.src),
             author: {"@type": "Organization", name: "AnimalDex"},
             publisher: {"@type": "Organization", name: "AnimalDex"},
             commentCount: comments.length,

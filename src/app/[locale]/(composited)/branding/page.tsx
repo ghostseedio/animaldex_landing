@@ -1,6 +1,6 @@
 import type {Metadata} from "next";
 import {localeConfig} from "@/i18n";
-import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
+import {getAbsoluteAssetUrl, getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
 import {pageEarnWords, type PageEarnWords} from "@/lib/page-earn-words";
 import {loadLocaleMessages} from "@/loaders/locale";
@@ -109,12 +109,12 @@ export default async function BrandingPage({params}: {params: {locale: string}})
         about: {
             "@type": "Organization",
             name: "AnimalDex",
-            logo: getAbsoluteUrl(locale, "/images/logo.webp"),
+            logo: getAbsoluteAssetUrl("/images/logo.webp"),
             url: getAbsoluteUrl(locale)
         },
         primaryImageOfPage: {
             "@type": "ImageObject",
-            contentUrl: getAbsoluteUrl(locale, "/images/logo.webp"),
+            contentUrl: getAbsoluteAssetUrl("/images/logo.webp"),
             caption: words.brandingSchemaCaption
         }
     };
