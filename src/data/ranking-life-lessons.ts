@@ -161,12 +161,12 @@ export const rankingLifeLessons: Record<string, RankingLifeLessons> = {
             {
                 title: "Choose an environment that carries the load",
                 body: "Hippos spend much of the day in water, which supports their weight and keeps them cool. Pick routines, teams and places that make your work lighter instead of relying on willpower in a setting that drains you.",
-                speciesSlug: "hippopotamus"
+                speciesSlug: "common-hippopotamus"
             },
             {
                 title: "Keep running costs low",
                 body: "Large crocodiles have slow metabolisms and can go long periods between meals. Keeping your fixed expenses and commitments low gives you the room to survive lean periods without panic.",
-                speciesSlug: "crocodile"
+                speciesSlug: "saltwater-crocodile"
             }
         ],
         faq: [

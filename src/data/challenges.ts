@@ -8977,7 +8977,7 @@ const challengeData: ChallengeEntry[] = [
         comparisonType: "battle",
         title: "Crocodile vs Polar Bear: Who Would Win in a Fight?",
         description: "A grounded crocodile vs polar bear comparison covering ambush control, terrain, and why this is really a battle between edge-trap geometry and brute land authority.",
-        quickVerdict: "Polar bear gets the overall edge on land or partial land because it is larger, more mobile out of water, and better at sustained violent contact once the crocodile loses ambush shape. Crocodile becomes far more dangerous in water-linked ambush where the bite starts first and the bear does not control footing.",
+        quickVerdict: "Polar bear gets the overall edge on land or partial land because it is far more mobile out of water and better at sustained violent contact once the crocodile loses ambush shape. Crocodile becomes far more dangerous in water-linked ambush where the bite starts first and the bear does not control footing.",
         shortAnswer: [
             "This is not a simple predator ranking. It is about who controls the terrain. The bear wants enough land to impose itself. The crocodile wants the waterline and the first clamp."
         ],
@@ -9991,7 +9991,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         animalBSlug: "crocodile",
         title: "Grizzly Bear vs Crocodile: Who Would Win in a Fight?",
         description: "A grounded grizzly bear vs crocodile comparison covering land force, ambush starts, and whether the bear can avoid the worst water-edge geometry.",
-        quickVerdict: "Grizzly bear gets the slight overall edge on land because it is heavier, more mobile away from water, and excellent in brutal ground contact. Crocodile becomes much more dangerous if the encounter starts with a hidden clamp at the waterline.",
+        quickVerdict: "Grizzly bear gets the slight overall edge on land because it is more mobile away from water and excellent in brutal ground contact. Crocodile becomes much more dangerous if the encounter starts with a hidden clamp at the waterline.",
         shortAnswer: "The grizzly wants land and visibility. The crocodile wants one awful first moment.",
         whyInteresting: "Both animals are terrifying once they get the shape they want.",
         statCategories: [
@@ -10002,7 +10002,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         scenarioBreakdown: [
             {slug: "dry-ground", title: "Dry ground", winner: "animalA", verdict: "Grizzly edge", explanation: "This removes too much of the crocodile's ideal shape."},
             {slug: "waterline-start", title: "Waterline start", winner: "animalB", verdict: "Crocodile edge", explanation: "A hidden clamp changes the fight immediately."},
-            {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Grizzly slight overall edge", explanation: "The larger land fighter gets the safer total answer."}
+            {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Grizzly slight overall edge", explanation: "The better land fighter gets the safer total answer."}
         ],
         finalTake: "Crocodile remains terrifying at the waterline. Grizzly bear still gets the slight overall verdict because the broader terrestrial framing works much better for the bear.",
         relatedChallengeSlugs: ["crocodile-vs-polar-bear", "grizzly-bear-vs-polar-bear"],

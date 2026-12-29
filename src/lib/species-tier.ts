@@ -1,6 +1,7 @@
 import type {SpeciesEntry} from "@/data/species";
 import {buildDeterministicCanonicalStats} from "@/data/species-stats";
 import {getBattleTier, type AnimalBattleTier, type SpeciesStats} from "@/lib/battle-tier";
+import {getCatalogStats} from "@/lib/catalog-stats";
 
 const STAT_KEYS = ["dominance", "speed", "size", "intelligence", "rarity"] as const;
 
@@ -30,9 +31,9 @@ function readCanonicalStats(entry: SpeciesEntry): SpeciesStats | null {
  * The stat tier (S to E) for a resolved species entry, as the location pages
  * badge it.
  *
- * Prefers the catalog's canonical stats so the tier matches the species' own stats. Entries resolved from the local species file alone have no canonical
- * stats, so those fall back to the same deterministic stats the species page uses.
+ * From the catalog's numbers, so the tier matches the species' own page: those the entry carries, else those the website
+ * has on file for its name (a general page such as "Lion" too).
  */
 export function getSpeciesTier(entry: SpeciesEntry): AnimalBattleTier {
-    return getBattleTier(readCanonicalStats(entry) ?? buildDeterministicCanonicalStats(entry));
+    return getBattleTier(readCanonicalStats(entry) ?? getCatalogStats(entry.slug) ?? buildDeterministicCanonicalStats(entry));
 }

@@ -4,9 +4,7 @@ import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import type {AnimalBattleTier, SpeciesStats} from "@/lib/battle-tier";
 import {getBattlePower, getBattleTier} from "@/lib/battle-tier";
 import {buildDeterministicCanonicalStats} from "@/data/species-stats-deterministic";
-import {getSnapshotSpeciesBySlug} from "@/lib/published-seo-page-data";
-import {sameAnimalSlugs} from "@/lib/same-animal-pages";
-import {getStaticSpeciesOverlay} from "@/lib/static-species-overlay";
+import {getCatalogStats, parseSpeciesStats} from "@/lib/catalog-stats";
 
 export type {AnimalBattleTier, SpeciesStats};
 export {getBattlePower, getBattleTier, buildDeterministicCanonicalStats};
@@ -16,11 +14,8 @@ import {
     getSupabaseUrl
 } from "@/lib/supabase-http";
 
-const SPECIES_STATS_KEYS = ["dominance", "speed", "size", "intelligence", "rarity"] as const;
 const PLACEHOLDER_SCIENTIFIC_NAME = "Scientific classification under review";
 const SPECIES_STATS_REVALIDATE_SECONDS = 86400;
-
-type SpeciesStatsKey = (typeof SPECIES_STATS_KEYS)[number];
 
 export type SpeciesStatsSource =
     | "species_profile"
@@ -91,43 +86,12 @@ function getReadSupabaseConfig() {
     return {supabaseUrl, key: anonKey};
 }
 
-function clampStatValue(value: number) {
-    return Math.max(1, Math.min(100, Math.round(value)));
-}
-
 function asRecord(value: unknown): Record<string, unknown> | null {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
         return null;
     }
 
     return value as Record<string, unknown>;
-}
-
-function parseSpeciesStats(value: unknown): SpeciesStats | null {
-    const record = asRecord(value);
-
-    if (!record) {
-        return null;
-    }
-
-    const parsed = {} as SpeciesStats;
-
-    for (const key of SPECIES_STATS_KEYS) {
-        const rawValue = record[key];
-        const numericValue = typeof rawValue === "number"
-            ? rawValue
-            : typeof rawValue === "string" && rawValue.trim()
-                ? Number(rawValue)
-                : Number.NaN;
-
-        if (!Number.isFinite(numericValue)) {
-            return null;
-        }
-
-        parsed[key] = clampStatValue(numericValue);
-    }
-
-    return parsed;
 }
 
 function extractRawJsonStats(rawJson: unknown) {
@@ -356,22 +320,13 @@ function getCatalogCanonicalStats(entry: SpeciesEntry) {
 }
 
 /**
- * The catalogue's numbers in the website's own copy, for an entry that carries none itself: a hand-written one read
- * without its overlay, a comparison's stand-in for a catalogue animal, or an animal's second page. Without this every
- * comparison page printed estimates (blue whale: size 55 there, 100 on its own page).
+ * What a page shows without asking the database. An entry that carries no numbers itself (a hand-written one read without
+ * its overlay, a comparison's stand-in for a catalogue animal, an animal's second page, a general page such as "Lion")
+ * gets the catalogue's from the website's own copy. Without this every comparison page printed estimates (blue whale:
+ * size 55 there, 100 on its own page).
  */
-function getPublishedCatalogStats(slug: string) {
-    for (const name of sameAnimalSlugs(slug)) {
-        const stats = parseSpeciesStats(
-            getStaticSpeciesOverlay(name)?.canonicalGameStats ?? getSnapshotSpeciesBySlug(name)?.databaseSource?.canonicalGameStats
-        );
-        if (stats) return stats;
-    }
-    return null;
-}
-
 export function resolveLocalSpeciesStats(entry: SpeciesEntry): SpeciesStatsResolution {
-    const catalogStats = getCatalogCanonicalStats(entry) ?? getPublishedCatalogStats(entry.slug);
+    const catalogStats = getCatalogCanonicalStats(entry) ?? getCatalogStats(entry.slug);
 
     if (catalogStats) {
         return {
@@ -401,14 +356,11 @@ export async function resolveSpeciesStats(slug: string, entryOverride?: SpeciesE
         };
     }
 
-    const catalogStats = getCatalogCanonicalStats(entry);
+    // What the pages show comes first: under names like "gorilla" the database still keeps the old estimates.
+    const local = resolveLocalSpeciesStats(entry);
 
-    if (catalogStats) {
-        return {
-            stats: catalogStats,
-            statsSource: "species_profile",
-            ...getResolvedIdentity(entry, null)
-        };
+    if (local.statsSource === "species_profile") {
+        return local;
     }
 
     const speciesProfile = await fetchSpeciesProfile(entry);

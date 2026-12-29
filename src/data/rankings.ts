@@ -7,7 +7,12 @@ import {getQualityRankingCandidates, type QualityRankingConfig} from "@/data/qua
 import {buildDeterministicCanonicalStats} from "@/data/species-stats-deterministic";
 import {getSourcedRanking, sourcedRankCopy, type SourcedRank} from "@/data/sourced-rankings";
 import type {SpeciesStats} from "@/lib/battle-tier";
+import {getAnimalBehindPage, getCatalogStats} from "@/lib/catalog-stats";
+import {listSnapshotSpecies} from "@/lib/published-seo-page-data";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
+import {isBreedSpeciesEntry} from "@/lib/species-breed";
+import {getStaticSpeciesOverlay} from "@/lib/static-species-overlay";
 import {speciesEntries, SpeciesEntry} from "@/data/species";
 import {tierListHeroImage} from "@/data/tier-list-hero-images";
 
@@ -318,6 +323,7 @@ const rankingPagesData: RankingPage[] = [
         featuredImage: tierListHeroImage("biggest-animals"),
         title: "Biggest Animals in the World: Top 10 Ranked",
         description: "A structured ranking of the biggest animals in the world, using the AnimalDex size stat to compare body scale across sea, land, and air.",
+        updatedAt: "2026-12-29",
         category: "size",
         statRankingKey: "size",
         statRankingLimit: STAT_RANKING_TABLE_ENTRIES,
@@ -339,16 +345,16 @@ const rankingPagesData: RankingPage[] = [
             "When two species have the same size score, the rarer one comes first, and after that the alphabet decides."
         ],
         entries: [
-            {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Top size stat", shortReason: "Blue whale is the clearest overall body-scale leader in any biggest-animal comparison."},
-            {rank: 2, speciesSlug: "elephant", primaryMetric: "Elite land size stat", shortReason: "Elephant is the strongest land-based size answer because its mass and height dominate terrestrial comparisons."},
-            {rank: 3, speciesSlug: "giraffe", primaryMetric: "Extreme height profile", shortReason: "Giraffe ranks high because vertical scale changes how it feeds, moves, and is recognized in the field."},
-            {rank: 4, speciesSlug: "white-rhinoceros", primaryMetric: "Massive megafauna build", shortReason: "White rhinoceros combines heavy body mass with a broad, forceful terrestrial profile."},
-            {rank: 5, speciesSlug: "hippopotamus", primaryMetric: "Heavy semi-aquatic body", shortReason: "Hippopotamus earns its place because its compact frame carries enormous mass and close-range force."},
-            {rank: 6, speciesSlug: "orca", primaryMetric: "Large marine predator scale", shortReason: "Orca brings high marine size into a fast, intelligent predator body."},
-            {rank: 7, speciesSlug: "great-white-shark", primaryMetric: "Large apex fish profile", shortReason: "Great white shark ranks as one of the clearest large-bodied predatory fish in AnimalDex."},
-            {rank: 8, speciesSlug: "crocodile", primaryMetric: "Large reptile body scale", shortReason: "Crocodile adds major reptile mass and length to the biggest-animal conversation."},
-            {rank: 9, speciesSlug: "ostrich", primaryMetric: "Largest bird body plan", shortReason: "Ostrich stands out as the largest living bird and a major land-speed size outlier."},
-            {rank: 10, speciesSlug: "gorilla", primaryMetric: "Large primate build", shortReason: "Gorilla represents heavy primate size, strength, and social presence in one species profile."}
+            {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Largest animal on Earth", shortReason: "Blue whale is the clearest overall body-scale leader in any biggest-animal comparison."},
+            {rank: 2, speciesSlug: "fin-whale", primaryMetric: "Second-largest whale", shortReason: "Second only to the blue whale: adults typically reach about 18 to 25 m, slim and fast for their size."},
+            {rank: 3, speciesSlug: "bowhead-whale", primaryMetric: "Heavy Arctic build", shortReason: "A very heavy whale of Arctic waters whose head alone makes up about a third of its body length."},
+            {rank: 4, speciesSlug: "sperm-whale", primaryMetric: "Largest toothed whale", shortReason: "The largest toothed predator on Earth: it dives deep for squid."},
+            {rank: 5, speciesSlug: "southern-right-whale", primaryMetric: "Broad, heavy body", shortReason: "A broad, rounded baleen whale of the southern oceans, much stouter than the slim fin whale."},
+            {rank: 6, speciesSlug: "gray-whale", primaryMetric: "Large coastal whale", shortReason: "A big coastal whale of the North Pacific that swims roughly 16,000 to 20,000 km each year."},
+            {rank: 7, speciesSlug: "elephant", primaryMetric: "Largest land animal", shortReason: "Elephant is the strongest land-based size answer because its mass and height dominate terrestrial comparisons."},
+            {rank: 8, speciesSlug: "humpback-whale", primaryMetric: "Large baleen whale", shortReason: "A bulky baleen whale whose calves are already 4 to 4.5 m long at birth."},
+            {rank: 9, speciesSlug: "sei-whale", primaryMetric: "Long, slim baleen whale", shortReason: "A long, slim whale of deep offshore waters, smaller than the blue and fin whales it resembles."},
+            {rank: 10, speciesSlug: "whale-shark", primaryMetric: "Largest fish on Earth", shortReason: "The largest fish on Earth, a slow filter feeder of warm seas."}
         ],
         breakdown: [
             "Blue whale and elephant are the easy answers. The table shows the whole ladder below them, across every group of animals.",
@@ -1919,7 +1925,8 @@ function formatStatMetric(statKey: RankingStatKey, score: number) {
 
 function buildStatRankingReason(entry: SpeciesEntry, statKey: RankingStatKey, score: number, tier: RankingTier) {
     const label = statKey.replace(/_/g, " ");
-    const context = entry.analysis.summary.split(".")[0].trim();
+    // The first sentence: a full stop inside "1.5 metres" or "U.S. habitats" does not end it.
+    const context = entry.analysis.summary.split(/\.(?=\s+["'“‘(]?[A-Z]|\s*$)/)[0].trim();
 
     return `${score}/100 ${label} profile. ${context || `${entry.name} is a strong fit for this category`}, which places it in ${tier} tier for this list.`;
 }
@@ -1928,6 +1935,28 @@ function getRankableSpeciesEntries(entries: SpeciesEntry[]) {
     return entries.filter((entry) => !isLegendaryEarthBeastSpeciesSlug(entry.slug));
 }
 
+/**
+ * What a list by one number ranks: every published animal once, hand-written or catalogue-only, by its number in the app.
+ * Left out: an animal's second page, a breed (its species is there), an animal without numbers, and a general page whose
+ * animal has a row itself. Where a written row names the general page ("Elephant"), that one stands and its animal goes.
+ */
+function getStatRankingCandidates(page: RankingPage, entries: SpeciesEntry[]) {
+    const written = new Set(page.entries.map((entry) => entry.speciesSlug));
+    const spokenFor = new Set(page.entries.map((entry) => getAnimalBehindPage(entry.speciesSlug)));
+
+    return [...entries, ...getRankableSpeciesEntries(listSnapshotSpecies())].flatMap((entry) => {
+        const kind = entry.databaseSource?.identityKind ?? getStaticSpeciesOverlay(entry.slug)?.identityKind;
+        const stats = getCatalogStats(entry.slug);
+        const leftOut = originalAnimalSlug(entry.slug) !== entry.slug
+            || isBreedSpeciesEntry(entry) || kind === "breed" || kind === "cross_breed"
+            || spokenFor.has(entry.slug)
+            || (!written.has(entry.slug) && getAnimalBehindPage(entry.slug) !== null);
+
+        return stats && !leftOut ? [{entry, stats}] : [];
+    });
+}
+
+/** The order is the number's own, so the rows written by hand must be the first ones it gives (catalog-numbers.test.ts). */
 function getStatRankingEntries(page: RankingPage, entries: SpeciesEntry[]): ResolvedRankingEntry[] {
     const statKey = page.statRankingKey;
 
@@ -1935,41 +1964,27 @@ function getStatRankingEntries(page: RankingPage, entries: SpeciesEntry[]): Reso
         return [];
     }
 
-    const limit = Math.min(page.statRankingLimit ?? STAT_RANKING_TABLE_ENTRIES, entries.length);
-    // The curated top ten leads, as on category lists: sorting by the stat alone
-    // put Xantus's Murrelet at #1 of "fastest animals" under a headline that
-    // names the peregrine falcon.
-    const entriesBySlug = new Map(entries.map((entry) => [entry.slug, entry]));
-    const pinned = page.entries
-        .filter((entry) => entriesBySlug.has(entry.speciesSlug))
-        .map((entry): ResolvedRankingEntry => ({...entry, tier: getCuratedRankingTier(entry.rank)}));
-    const pinnedSlugs = new Set(pinned.map((entry) => entry.speciesSlug));
+    const reasons = new Map(page.entries.map((entry) => [entry.speciesSlug, entry.shortReason]));
 
-    const generated = entries
-        .filter((entry) => !pinnedSlugs.has(entry.slug))
-        .map((entry) => {
-            const stats = readRankingStats(entry);
-            const score = stats[statKey];
-            const tier = pinned.length ? capGeneratedRankingTier(getRankingTier(score)) : getRankingTier(score);
-
-            return {entry, stats, score, tier};
-        })
+    return renumberRankingEntries(getStatRankingCandidates(page, entries)
         .sort((left, right) =>
-            right.score - left.score
+            right.stats[statKey] - left.stats[statKey]
             || right.stats.rarity - left.stats.rarity
-            || right.stats.dominance - left.stats.dominance
             || left.entry.name.localeCompare(right.entry.name)
         )
-        .slice(0, Math.max(0, limit - pinned.length))
-        .map((item): ResolvedRankingEntry => ({
-            rank: 0,
-            speciesSlug: item.entry.slug,
-            tier: item.tier,
-            primaryMetric: formatStatMetric(statKey, item.score),
-            shortReason: buildStatRankingReason(item.entry, statKey, item.score, item.tier)
-        }));
+        .slice(0, page.statRankingLimit ?? STAT_RANKING_TABLE_ENTRIES)
+        .map(({entry, stats}): ResolvedRankingEntry => {
+            const score = stats[statKey];
+            const tier = getRankingTier(score);
 
-    return renumberRankingEntries([...pinned, ...generated].slice(0, limit));
+            return {
+                rank: 0,
+                speciesSlug: entry.slug,
+                tier,
+                primaryMetric: formatStatMetric(statKey, score),
+                shortReason: reasons.get(entry.slug) ?? buildStatRankingReason(entry, statKey, score, tier)
+            };
+        }));
 }
 
 /** Ranks are positions in the rendered table: 1..n, no gaps, no repeats. */

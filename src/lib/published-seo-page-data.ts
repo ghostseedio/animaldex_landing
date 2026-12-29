@@ -7,6 +7,7 @@ import comparisonSnapshot from "@/data/published-seo-comparison-pages.json";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import closedSeoNamespaceSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {withReadableRangeText} from "@/data/native-range";
+import {OUTDATED_NUMBER_TEXTS} from "@/data/outdated-number-texts";
 import {repairedFieldGuide, withCatalogueAnimalFacts} from "@/lib/catalogue-animal-facts";
 import {withExactRange} from "@/lib/exact-animal-ranges";
 import {readableTraits} from "@/lib/species-field-guide";
@@ -48,9 +49,14 @@ function withReadableSides(entry: ChallengeEntry): ChallengeEntry {
         .replace(/(^|"|[.!?] )?Animal ([AB])\b/g, (_, start: string | undefined, side: "A" | "B") => `${start ? `${start}The` : "the"} ${names[side]}`));
 }
 
+function withCurrentNumbers(entry: ChallengeEntry): ChallengeEntry {
+    const texts = OUTDATED_NUMBER_TEXTS[entry.slug];
+    return texts ? JSON.parse(texts.reduce((all, [saved, shown]) => all.replaceAll(saved, shown), JSON.stringify(entry))) : entry;
+}
+
 const comparisonPages: SnapshotFile<ChallengeEntry> = {
     ...(comparisonSnapshot as SnapshotFile<ChallengeEntry>),
-    entries: (comparisonSnapshot as SnapshotFile<ChallengeEntry>).entries.map(withReadableSides)
+    entries: (comparisonSnapshot as SnapshotFile<ChallengeEntry>).entries.map(withReadableSides).map(withCurrentNumbers)
 };
 const snapshotComparisonsBySlug = new Map(
     comparisonPages.entries.map((entry) => [entry.slug, entry] as const)
