@@ -1,18 +1,17 @@
 #!/usr/bin/env node
 
 /**
- * Rebuild src/data/published-seo-slugs.json from the live sitemap plus local
- * static species/lesson slugs.
+ * Rebuild src/data/published-seo-slugs.json from the pages it lists now, the
+ * indexed catalog species and the local static species/lesson slugs.
  *
  * Operator-run or CI-run before publishing newly catalogued species.
- * Do NOT add this to Next prebuild: it must not crawl remotely at deploy time.
+ * Do NOT add this to Next prebuild: it must not read the database at deploy time.
  *
  * Tradeoff: unknown slugs 404 with zero Supabase. A species added only in the
  * database is not publicly indexable until this file is refreshed.
  *
  * Usage:
  *   yarn refresh:published-seo-slugs
- *   node scripts/refreshPublishedSeoSlugs.mjs --base https://animaldex.app
  */
 
 import {readdirSync, readFileSync, writeFileSync} from "node:fs";
@@ -23,9 +22,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const outputPath = join(root, "src/data/published-seo-slugs.json");
 const dataRoot = join(root, "src/data");
-
-const baseIndex = process.argv.indexOf("--base");
-const BASE = (baseIndex >= 0 ? process.argv[baseIndex + 1] : process.env.ANIMALDEX_SITEMAP_BASE) || "https://animaldex.app";
 
 const SLUG_RE = /\bslug:\s*"([a-z0-9-]+)"/g;
 
@@ -66,35 +62,16 @@ function collectLocalSlugs() {
     return {animals, lessons};
 }
 
-function pathFamily(pathname) {
-    const parts = pathname.split("/").filter(Boolean);
-    if (parts[0] === "id") {
-        parts.shift();
-    }
-    return parts;
-}
-
-async function collectSitemapSlugs() {
-    const animals = new Set();
-    const lessons = new Set();
-    const response = await fetch(new URL("/sitemap.xml", BASE).toString(), {
-        headers: {"user-agent": "AnimalDexPublishedSeoSlugRefresh/1.0"}
-    });
-    if (!response.ok) {
-        throw new Error(`sitemap fetch failed: ${response.status}`);
-    }
-
-    const xml = await response.text();
-    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-    for (const loc of locs) {
-        const parts = pathFamily(new URL(loc).pathname);
-        if (parts[0] === "animals" && parts[1] && !parts[2]) {
-            animals.add(parts[1]);
-        }
-        if (parts[0] === "animal-powers" && parts[1] && !parts[2] && parts[1] !== "what-if-every-animal-is-a-lesson") {
-            lessons.add(parts[1]);
-        }
-    }
+/**
+ * The pages that are listed now. A listed page stays, also that of an animal
+ * the catalog gives no number (a breed), unless its species was renamed,
+ * merged or taken out of the dex. The live sitemap is no such list: it leaves
+ * out the second page of an animal that has two, and names pages that are no
+ * species (/animals/a-z).
+ */
+function collectListedSlugs() {
+    const {animals, lessons} = JSON.parse(readFileSync(outputPath, "utf8"));
+    if (!animals?.length || !lessons?.length) throw new Error(`${outputPath} lists no animals or no lessons: bring back its last good version first`);
     return {animals, lessons};
 }
 
@@ -116,8 +93,7 @@ function readEnv(name) {
 /**
  * Every indexed catalog species (AnimalDex number set, not hidden), slugged the
  * way the site does. Reading the catalog directly means a species can't miss
- * its page just because the deployed sitemap predates it — copying the live
- * sitemap alone could never publish a species the last build left out.
+ * its page just because the list of published pages predates it.
  * Keyed by species_profile_id, so a renamed species can be followed.
  * `mergedInto`: hidden entries that were merged into another one, to the kept
  * entry's id, so a merged species can be followed too. `hidden`: every hidden
@@ -127,7 +103,7 @@ async function collectIndexedCatalogSlugs() {
     const url = readEnv("SUPABASE_URL") || readEnv("NEXT_PUBLIC_SUPABASE_URL");
     const key = readEnv("SUPABASE_SERVICE_ROLE_KEY") || readEnv("SUPABASE_ANON_KEY") || readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
     if (!url || !key) {
-        console.warn("No Supabase credentials: publishing from the live sitemap only.");
+        console.warn("No Supabase credentials: only the pages that are listed already stay published.");
         return {slugs: new Map(), mergedInto: new Map(), hidden: new Set()};
     }
     const {isNonCanonicalLifeStageCatalogIdentity} = await import("../src/lib/species-life-stage-policy.ts");
@@ -166,8 +142,8 @@ async function collectIndexedCatalogSlugs() {
 /**
  * Published pages whose species has another slug in the catalog now, old → new
  * (ardea-cinerea → grey-heron), or was merged into another species
- * (phyllopteryx-eques → leafy-seadragon). The deployed sitemap still lists the
- * old slug, so without this it stays in the index with no page behind it, and
+ * (phyllopteryx-eques → leafy-seadragon). The list still has the old slug, so
+ * without this it stays in the index with no page behind it, and
  * refreshRenamedSpeciesSlugs.mts never sees it go, so never redirects it.
  * `removed`: pages of entries taken out of the dex (Venus Flytrap, a plant).
  */
@@ -214,25 +190,25 @@ function recordMergedAndRemoved(merged, removed) {
 }
 
 const local = collectLocalSlugs();
-const remote = await collectSitemapSlugs();
+const listed = collectListedSlugs();
 const catalog = await collectIndexedCatalogSlugs();
 const {renamed, merged, removed} = renamedSinceSnapshot(catalog, local.animals);
 recordMergedAndRemoved(merged, removed);
-// The deployed sitemap also lists slugs that an earlier refresh, not deployed yet, already moved or removed: follow those
-// too, unless the slug is in use again.
+// A slug that an earlier refresh already moved or removed can be on the list again (two branches merged): follow those too,
+// unless the slug is in use again.
 const recorded = JSON.parse(readFileSync(join(dataRoot, "renamed-species-slugs.json"), "utf8"));
 const inUse = new Set([...catalog.slugs.values(), ...local.animals]);
 const gone = new Set(recorded.removed ?? []);
 const followRenames = (slugs) => [...slugs]
     .map((slug) => renamed.get(slug) ?? (inUse.has(slug) ? undefined : recorded.redirects?.[slug]) ?? slug)
     .filter((slug) => inUse.has(slug) || !gone.has(slug));
-// The deployed sitemap lists a lesson page that next.config.js forwards since: it leaves the list.
+// A lesson page that next.config.js forwards leaves the list.
 const forwardedLessons = JSON.parse(readFileSync(join(dataRoot, "moved-guides.json"), "utf8"))["animal-powers"];
 const payload = {
     generatedAt: new Date().toISOString().slice(0, 10),
-    source: "indexed catalog species plus live sitemap.xml plus local static species/lesson slugs",
-    animals: mergeSorted(mergeSorted(local.animals, followRenames(remote.animals)), catalog.slugs.values()),
-    lessons: mergeSorted(local.lessons, followRenames(remote.lessons)).filter((slug) => !Object.hasOwn(forwardedLessons, slug))
+    source: "the pages listed before plus indexed catalog species plus local static species/lesson slugs",
+    animals: mergeSorted(mergeSorted(local.animals, followRenames(listed.animals)), catalog.slugs.values()),
+    lessons: mergeSorted(local.lessons, followRenames(listed.lessons)).filter((slug) => !Object.hasOwn(forwardedLessons, slug))
 };
 
 writeFileSync(outputPath, `${JSON.stringify(payload, null, 2)}\n`);
