@@ -642,7 +642,6 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                             <div className="mx-auto w-full max-w-[15rem] overflow-hidden border border-amber-200/20 shadow-2xl shadow-black/30 sm:max-w-xs">
                                 <StoryPlayer
                                     src={storyMedia.storyVideo.stable_url}
-                                    poster={storyMedia.stills[0]?.stable_url}
                                     label={t("storyMediaStoryVideoLabel", {animal: entry.name})}
                                     fallback={heroArt}
                                 />
@@ -651,7 +650,6 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                             <div className="mx-auto w-full max-w-[15rem] overflow-hidden border border-amber-200/20 shadow-2xl shadow-black/30 sm:max-w-xs">
                                 <StoryVideo
                                     src={storyMedia.hook.stable_url}
-                                    poster={storyMedia.stills[0]?.stable_url}
                                     label={t("storyMediaHookLabel", {animal: anAnimal})}
                                     eager
                                     fallback={heroArt}
@@ -684,13 +682,11 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
             {storyMedia ? (
                 <SpeciesStoryMediaSection
                     scene={storyMedia.trialScenes[0]?.stable_url ?? null}
-                    stills={storyMedia.stills.map((still) => still.stable_url)}
                     labels={{
                         eyebrow: t("storyMediaEyebrow"),
                         title: t("storyMediaTitle", {animal: entry.name}),
                         description: t("storyMediaDescription", {animal: entry.name}),
-                        trialScene: t("storyMediaTrialSceneLabel", {animal: entry.name}),
-                        still: t("storyMediaStillLabel", {animal: entry.name})
+                        trialScene: t("storyMediaTrialSceneLabel", {animal: entry.name})
                     }}
                 />
             ) : null}
