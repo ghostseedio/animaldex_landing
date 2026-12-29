@@ -66,7 +66,9 @@ const NEVER: Array<[what: string, pattern: RegExp]> = [
     ["a person's handle", /(?:^|[\s(])@[a-z0-9_]/im],
     ["a person's page or photo post", /animaldex\.app\/(?:id\/)?(?:u|p)\//],
     ["a capture photo or a file in our storage", /capture-images|supabase|\/storage\//i],
-    ["a note to ourselves", /canonical rarity score|live indexed species profile|launch candidate/i]
+    ["a note to ourselves", /canonical rarity score|live indexed species profile|launch candidate/i],
+    // A program takes the full stop for a part of the address, and asks for a page that does not exist.
+    ["an address with a punctuation mark right after it", /(?<!\()https?:\/\/[^\s()"]+[.,;:!?](?=[\s"]|$)/]
 ];
 
 /** An animal with two pages is on the lists once, and both of its copies name the page that is the original. */
@@ -100,12 +102,13 @@ for (const family of COPY_FAMILIES) {
             const path = `/${family}/${slug}`;
             const text = await renderCopy({family, slug});
             checkCopy(path, text);
-            assert.match(text, new RegExp(`You may quote this guide, with a link to ${SITE}${pageOf(path)}\\.`), path);
+            assert.match(text, new RegExp(`You may quote this guide, with a link to it: ${SITE}${pageOf(path)}\\n$`), path);
             // A lesson with the story behind it (features, beliefs, their sources) is longer, and may be. So is the smartest list:
             // it links the study behind every ability.
-            // And the ugliest list: a source in all hundred rows, and 25 credited photos.
+            // And the ugliest list: a source in all hundred rows, and 25 credited photos. And the biomimicry article: 35 inventions,
+            // each in the table and told in full, with its source at both places.
             const most = family === "animal-powers" && lessonBreakdowns.some((data) => data.slug === slug) ? 12 * KB
-                : family === "tier-list" && ["smartest-animals", "ugliest-animals"].includes(slug) ? 64 * KB : limit;
+                : ["smartest-animals", "ugliest-animals", "biomimicry-in-animals"].includes(slug) ? 64 * KB : limit;
             assert.ok(Buffer.byteLength(text) <= most, `${path}: ${Buffer.byteLength(text)} bytes, at most ${most}`);
         }
         assert.equal(await renderCopy({family, slug: "no-such-guide-here"}), null, "an unknown guide has no copy");
@@ -235,6 +238,21 @@ test("next.config.js sends these addresses to the copies, and leaves the pages a
     for (const path of ["/talk.md", "/llms.txt", "/data/animals.json", "/locations/bali/zoos.md", "/blog/feed.xml"]) assert.equal(routeOf(path), null, path);
 });
 
+test("an address copied with the full stop of its sentence leads to its page, never to another site", async () => {
+    const rules: {source: string; destination: string; permanent: boolean}[] = await require(join(process.cwd(), "next.config.js")).redirects();
+    const {source, destination, permanent} = rules[0];
+    const leadsTo = (path: string) => {
+        const params = getPathMatch(source, {strict: true, removeUnnamedParams: true})(path);
+        return params ? destination.replace(/:(\w+)/g, (_, name) => String(params[name])) : null;
+    };
+    assert.equal(permanent, true);
+    for (const path of ["/animals", "/comparisons/lion-vs-gorilla", "/id/locations/bali", "/animals/red-fox.md", "/data/animals.json", "/llms.txt"]) {
+        assert.equal(leadsTo(`${path}.`), path);
+        assert.equal(leadsTo(path), null, path);
+    }
+    for (const path of ["//example.com.", "/example.com.", "/\\example.com.", "/animals/red-fox..", "/_next/static."]) assert.equal(leadsTo(path), null, path);
+});
+
 const guide = (family: string, slug: string) => copyOfGuide(new Request(SITE), {params: {family, slug}});
 
 test("what a program is answered at a .md address: the text, where it moved, or that there is none, never HTML", async () => {
@@ -334,7 +352,7 @@ test("llms.txt: short, and every address in it exists", async () => {
     assert.throws(() => readFileSync("public/llms.txt"), /ENOENT/, "a file in public/ would hide the route");
 
     const pages = appAddresses("src/app");
-    const addresses = Array.from(text.matchAll(/https:\/\/animaldex\.app(\/[^\s)]*)/g), ([, path]) => path.replace(/[.:,;]+$/, ""));
+    const addresses = Array.from(text.matchAll(/https:\/\/animaldex\.app(\/[^\s)]*)/g), ([, path]) => path);
     assert.ok(addresses.length > 20);
     for (const path of addresses) {
         const copy = path.match(/^(.+)\.md$/)?.[1];

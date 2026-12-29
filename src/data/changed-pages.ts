@@ -25,6 +25,7 @@ export const CHANGED_PAGES: ChangedPage[] = [
     {path: "/blog/petrified-giants-animals-stone", group: "article", changedOn: RELEASED, what: "Real photos, a map and a table of 25 places, the legends, three videos"},
     {path: "/blog/was-all-rock-once-alive-red-soil-blood", group: "article", changedOn: RELEASED, what: "New article", isNew: true},
     {path: "/blog/real-petrified-animals-fossil-sites-to-visit", group: "article", changedOn: RELEASED, what: "New article", isNew: true},
+    {path: "/blog/biomimicry-in-animals", group: "article", changedOn: RELEASED, what: "A table of 35 animals, ideas and inventions with a source for each, and four stories put right"},
     {path: "/animal-powers/honey-badger", group: "lesson", changedOn: RELEASED, what: LESSON},
     {path: "/animal-powers/snake", group: "lesson", changedOn: RELEASED, what: LESSON},
     {path: "/animal-powers/tree-pangolin", group: "lesson", changedOn: RELEASED, what: LESSON},

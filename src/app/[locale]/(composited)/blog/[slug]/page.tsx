@@ -15,6 +15,7 @@ import ArticleAppCta from "@/app/[locale]/(composited)/blog/_components/article-
 import ArticleBeliefs from "@/app/[locale]/(composited)/blog/_components/article-beliefs";
 import {buildNarrationText, isReadFromPage, SAY, SAY_CELLS, SAY_FAQ, sayInstead} from "@/app/[locale]/(composited)/blog/_components/article-narration";
 import EditorialCard, {EditorialRows, EditorialSectionHeading} from "@/app/[locale]/(composited)/blog/_components/editorial-card";
+import {SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
 import SystemsIntelligenceSection from "@/app/[locale]/(composited)/_components/systems-intelligence-section";
 import {getAnswerPagesForIntents} from "@/data/answer-pages";
 import {BlogMediaBlock, ContentImage} from "@/data/content-schema";
@@ -75,7 +76,7 @@ function renderImageGallery(images: ContentImage[]) {
 
 function renderSectionMedia(media: BlogMediaBlock) {
     if (media.type === "image") {
-        return <ArticleFigure image={media.image} />;
+        return <ArticleFigure image={media.image} width={media.width} />;
     }
 
     if (media.type === "video") {
@@ -139,8 +140,11 @@ function renderPullQuote(quote: string) {
     );
 }
 
-function parseGenerationParagraph(paragraph: string) {
-    const match = paragraph.match(/^(Generation [IVX]+):\s*(.+)$/);
+/** Lines that begin with one of these names are shown as a list, each name above its text. */
+const LABELLED = /^(Generation [IVX]+|Animal adaptation|Biomimicry example|Human problem|Nature’s solution|Human lesson|AnimalDex principle|Simple lesson|Real-life application):\s*(.+)$/;
+
+function parseLabelledParagraph(paragraph: string) {
+    const match = paragraph.match(LABELLED);
 
     if (!match) {
         return null;
@@ -274,16 +278,16 @@ function buildSpeciesTextLinks(speciesSlugs: string[]): BlogLink[] {
 // (The lists below are keyed by their place. A key travels with the page's data, and these were whole paragraphs, so an
 // article's text went out once more with every key.)
 function renderSectionParagraphs(paragraphs: string[], links: BlogLink[]) {
-    const generationItems = paragraphs
+    const items = paragraphs
         .map((paragraph) => ({
             paragraph,
-            parsed: parseGenerationParagraph(paragraph)
+            parsed: parseLabelledParagraph(paragraph)
         }));
 
-    if (generationItems.every((item) => item.parsed)) {
+    if (items.every((item) => item.parsed)) {
         return (
-            <ul className="editorial-plain-list my-8 grid grid-cols-1 gap-x-8 gap-y-5 border-y border-[color:var(--rule)] py-6 sm:grid-cols-2">
-                {generationItems.map(({paragraph, parsed}, index) => (
+            <ul className="editorial-plain-list my-8 grid grid-cols-1 gap-x-8 gap-y-5 border-y border-[color:var(--rule)] py-6 sm:grid-cols-2 [&>li]:!mt-0">
+                {items.map(({paragraph, parsed}, index) => (
                     <li key={index} {...sayInstead(paragraph)} className="flex list-none flex-col gap-1.5 pl-0">
                         <p className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--lime)]">
                             {parsed!.label}
@@ -297,7 +301,7 @@ function renderSectionParagraphs(paragraphs: string[], links: BlogLink[]) {
         );
     }
 
-    return generationItems.map(({paragraph, parsed}, index) => {
+    return items.map(({paragraph, parsed}, index) => {
         if (parsed) {
             return (
                 <div key={index} {...sayInstead(paragraph)} className="my-6 border-l-2 border-[color:var(--rule-strong)] pl-5">
@@ -743,6 +747,12 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                             {subsection.media ? renderSectionMedia(subsection.media) : null}
                                             {renderSectionParagraphs(subsection.paragraphs, sectionTextLinks)}
                                             {subsection.pullQuote ? renderPullQuote(subsection.pullQuote) : null}
+                                            {subsection.sources?.length ? (
+                                                <div className="!-mt-4 flex flex-wrap gap-x-3 text-sm leading-6 text-ink-300">
+                                                    <span>Source:</span>
+                                                    <SourceLinks sources={subsection.sources} />
+                                                </div>
+                                            ) : null}
                                         </Fragment>
                                     )) : null}
 

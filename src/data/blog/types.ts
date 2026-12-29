@@ -1,5 +1,6 @@
 import {BlogMediaBlock, CanonicalContentMetadata} from "@/data/content-schema";
 import type {ArticleBlock} from "@/lib/article-blocks";
+import type {SourceLink} from "@/lib/sourced-content";
 
 export type BlogLink = {
     text: string;
@@ -39,6 +40,8 @@ export type BlogSubsection = {
     paragraphs: string[];
     media?: BlogMediaBlock;
     pullQuote?: string;
+    /** The pages that hold its facts, shown under its text. */
+    sources?: SourceLink[];
 };
 
 export type BlogSection = {

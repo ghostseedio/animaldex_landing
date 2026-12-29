@@ -16,9 +16,9 @@ export function ownPictureUrl(src: string | null | undefined): string | null {
     return getAbsoluteAssetUrl(src);
 }
 
-/** The last line of every copy. */
+/** The last line of every copy. No full stop after the address: programs take it for a part of it, and ask for a page that does not exist. */
 export function quoteLine(url: string): string {
-    return `You may quote this guide, with a link to ${url}.`;
+    return `You may quote this guide, with a link to it: ${url}`;
 }
 
 /** "Steller's Sea Eagle" → "stellers-sea-eagle": how nearly every guide's address follows from its name. */

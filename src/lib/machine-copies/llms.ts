@@ -49,7 +49,7 @@ AnimalDex is also an animal encyclopedia: a guide to each of its animals, and to
 
 ## Read the guides as plain text
 
-Every guide has a copy in Markdown: a few KB, no JavaScript, no account. Its address is the page's own with .md at the end: ${pageUrl("/animals/red-fox")} is also ${pageUrl("/animals/red-fox.md")}. A request for the page with the header "Accept: text/markdown" gets the same text.
+Every guide has a copy in Markdown: a few KB, no JavaScript, no account. Its address is the page's own with .md at the end: the copy of ${pageUrl("/animals/red-fox")} is ${link("red-fox.md", pageUrl("/animals/red-fox.md"))}. A request for the page with the header "Accept: text/markdown" gets the same text.
 
 ${list([
         `Which animals live in a place? The location's copy says it: ${link("Bali", pageUrl("/locations/bali.md"))} has the animals to look for, when and how likely, and every AnimalDex animal recorded there.`,

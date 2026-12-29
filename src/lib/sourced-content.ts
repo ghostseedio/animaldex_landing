@@ -37,12 +37,7 @@ export type SourcedTable = {
 /** A question people ask in these words, answered in two or three sentences. */
 export type ShortAnswer = {question: string; answer: string; sources?: SourceLink[]};
 
-export type CreditedPhoto = {
-    src: string;
-    alt: string;
-    width: number;
-    height: number;
-    caption?: string;
+export type PhotoCredit = {
     author: string;
     /** As its own page writes it: "CC BY-SA 4.0", "CC0", "Public domain". */
     licence: string;
@@ -51,6 +46,14 @@ export type CreditedPhoto = {
     sourceUrl: string;
     /** What we did to it: "Cropped." */
     changes?: string;
+};
+
+export type CreditedPhoto = PhotoCredit & {
+    src: string;
+    alt: string;
+    width: number;
+    height: number;
+    caption?: string;
     /** Numbered points on the photo, placed in percent of its width and height; the words stand under it. */
     marks?: {x: number; y: number; text: string}[];
 };

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type {ContentImage} from "@/data/content-schema";
+import {PhotoCreditLine} from "@/app/[locale]/(composited)/_components/sourced-blocks";
 import {figureAspect, hasImage, imageFit} from "@/app/[locale]/(composited)/blog/_components/article-media";
 
 type ArticleFigureProps = {
@@ -35,8 +36,11 @@ export default function ArticleFigure({image, width = "wide", priority = false}:
                     className={imageFit(image)}
                 />
             </div>
-            {image.caption ? (
-                <figcaption className="editorial-caption mt-3 max-w-[52ch]">{image.caption}</figcaption>
+            {image.caption || image.credit ? (
+                <figcaption className="editorial-caption mt-3 max-w-[52ch]">
+                    {image.caption}
+                    {image.credit ? <>{" "}<PhotoCreditLine credit={image.credit} /></> : null}
+                </figcaption>
             ) : null}
         </figure>
     );

@@ -89,6 +89,13 @@ module.exports = withNextIntl({
             // redirect on /en/:path* then 308s back to the same public URL
             // (self-redirect loop on standalone / next start). Middleware
             // collapses external /en URLs with 308 instead.
+
+            // An address copied together with the full stop of its sentence: "…/animals/red-fox." and "…/red-fox.md.".
+            {
+                source: "/:path([a-z][\\w-]*(?:/[\\w-]+)*(?:\\.md|\\.json|\\.xml|\\.txt)?)\\.",
+                destination: "/:path",
+                permanent: true
+            },
             {
                 source: "/privacy",
                 destination: "/legal/privacy",
@@ -260,6 +267,22 @@ module.exports = withNextIntl({
             {
                 source: "/id/images/:path*",
                 destination: "/images/:path*",
+                permanent: true
+            },
+            // Three photos of the biomimicry article were replaced in December 2026.
+            {
+                source: "/images/blog/biomimicry-in-animals/beaver.webp",
+                destination: "/images/blog/biomimicry-in-animals/beaver-dam.webp",
+                permanent: true
+            },
+            {
+                source: "/images/blog/biomimicry-in-animals/spider-web.webp",
+                destination: "/images/blog/biomimicry-in-animals/orb-weaver-web.webp",
+                permanent: true
+            },
+            {
+                source: "/images/blog/biomimicry-in-animals/humpback-fluke.webp",
+                destination: "/images/blog/biomimicry-in-animals/humpback-flipper.webp",
                 permanent: true
             },
             {

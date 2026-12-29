@@ -37,7 +37,7 @@ export function animalsIndexCopy(): string {
         "Animals on AnimalDex",
         `Every animal with a guide on AnimalDex, ${count(animals.length)} in all, by group and from A to Z: name, link, scientific name. `
         + "A guide says where the animal lives, what it eats, how to recognise it and in which places it has been recorded. "
-        + `Add .md to a link for the guide as plain text. The same list as data: ${pageUrl("/data/animals.json")}. By place: ${pageUrl("/locations.md")}.`,
+        + `Add .md to a link for the guide as plain text. The same list as data: ${link("animals.json", pageUrl("/data/animals.json"))}. By place: ${link("locations.md", pageUrl("/locations.md"))}.`,
         orderLine(parts),
         ...parts.map(({title, lines, about}) => section(`${title} (${count(lines.length)})`, about, list(lines)))
     );
@@ -74,7 +74,7 @@ export function locationsIndexCopy(): string {
         "Places on AnimalDex",
         `Every place with a guide on AnimalDex, ${count(locationPages.length)} in all, by part of the world. A guide answers "which animals live in this `
         + "place\": the ones to look for, when and how likely, and every AnimalDex animal that lives there. "
-        + `Add .md to a link for the guide as plain text. The same list as data: ${pageUrl("/data/locations.json")}. By animal: ${pageUrl("/animals.md")}.`,
+        + `Add .md to a link for the guide as plain text. The same list as data: ${link("locations.json", pageUrl("/data/locations.json"))}. By animal: ${link("animals.md", pageUrl("/animals.md"))}.`,
         `The numbers count the animals with an AnimalDex guide that live there: from open sighting records, and a few added by hand where no open record shows them. ${recordsSource()}`,
         orderLine(parts),
         ...parts.map(({title, lines}) => section(`${title} (${count(lines.length)})`, lines.join("\n")))

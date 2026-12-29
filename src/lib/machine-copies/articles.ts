@@ -11,7 +11,7 @@ import {articleBeliefsInText} from "@/lib/machine-copies/breakdowns";
 import type {ArticleBlock} from "@/lib/article-blocks";
 import {htmlPartInWords, type PartWords} from "@/lib/html-part-words";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
-import {shortAnswers, sourcedRows, videoInText} from "@/lib/machine-copies/sourced";
+import {shortAnswers, sourcedRows, sourcesInText, videoInText} from "@/lib/machine-copies/sourced";
 import {blocks, day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
 import {originalAddress} from "@/lib/same-animal-pages";
 
@@ -46,7 +46,8 @@ function sectionCopy(part: BlogSection, url: string): Piece {
         ...(part.subsections ?? []).flatMap((sub) => [
             `### ${plain(sub.title)}`,
             ...sub.paragraphs.map(plain),
-            sub.pullQuote && `> ${plain(sub.pullQuote)}`
+            sub.pullQuote && `> ${plain(sub.pullQuote)}`,
+            sub.sources?.length ? `Source: ${sourcesInText(sub.sources)}` : null
         ])
     ];
     const onThePageOnly = Boolean(part.html || part.media || part.codeBlocks?.length);

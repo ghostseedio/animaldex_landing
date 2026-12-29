@@ -1,14 +1,20 @@
+import type {PhotoCredit} from "@/lib/sourced-content";
+
 export type ContentImage = {
     src: string;
     alt: string;
     width: number;
     height: number;
     caption?: string;
+    /** Who made it and under which licence, shown as links under the caption. */
+    credit?: PhotoCredit;
 };
 
 export type ContentImageBlock = {
     type: "image";
     image: ContentImage;
+    /** "prose" keeps a photo to the text's column: one as tall as it is wide would fill more than a screen. */
+    width?: "prose" | "wide";
 };
 
 export type ContentGalleryBlock = {

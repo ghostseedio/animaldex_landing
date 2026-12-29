@@ -4,7 +4,7 @@ import Link from "@/app/[locale]/_components/link";
 import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {originalAnimalSlug} from "@/lib/same-animal-pages";
-import type {CreditedPhoto, CreditedVideo, SourcedCell, SourcedTable, SourceLink} from "@/lib/sourced-content";
+import type {CreditedPhoto, CreditedVideo, PhotoCredit, SourcedCell, SourcedTable, SourceLink} from "@/lib/sourced-content";
 
 // The sourced parts of lists, matchups, lesson pages and articles: a table with a source for every row, a photo with its
 // maker, somebody else's film with its credit. All of it is plain HTML from the server.
@@ -117,6 +117,19 @@ export function SourcedTableSection({table, ...labels}: {table: SourcedTable} & 
     );
 }
 
+/** Who made a photo and under which licence, each a link. */
+export function PhotoCreditLine({credit}: {credit: PhotoCredit}) {
+    return (
+        <span>
+            {"Photo: "}
+            <a href={credit.sourceUrl} target="_blank" rel="noopener noreferrer" className={SOURCE}>{credit.author}</a>
+            {", "}
+            {credit.licenceUrl ? <a href={credit.licenceUrl} target="_blank" rel="noopener noreferrer license" className={SOURCE}>{credit.licence}</a> : credit.licence}
+            {credit.changes ? `. ${credit.changes}` : "."}
+        </span>
+    );
+}
+
 /** A photo with who made it and under which licence. Marks are drawn over it, so the file itself stays as it was. */
 /** `eager` loads a picture at once without giving it the first place that `priority` does. */
 export function CreditedFigure({photo, sizes, priority = false, eager = false}: {photo: CreditedPhoto; sizes: string; priority?: boolean; eager?: boolean}) {
@@ -142,13 +155,7 @@ export function CreditedFigure({photo, sizes, priority = false, eager = false}: 
                         {photo.marks.map((mark) => <li key={mark.text}>{mark.text}</li>)}
                     </ol>
                 ) : null}
-                <span>
-                    {"Photo: "}
-                    <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className={SOURCE}>{photo.author}</a>
-                    {", "}
-                    {photo.licenceUrl ? <a href={photo.licenceUrl} target="_blank" rel="noopener noreferrer license" className={SOURCE}>{photo.licence}</a> : photo.licence}
-                    {photo.changes ? `. ${photo.changes}` : "."}
-                </span>
+                <PhotoCreditLine credit={photo} />
             </figcaption>
         </figure>
     );
