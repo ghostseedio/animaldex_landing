@@ -98,9 +98,10 @@ wait_healthy() {
 
 # A fresh copy starts with cold code and an empty ISR cache (the home page pre-renders no locale, the hubs revalidate daily): the
 # first visitor to each hub pays 3-10 s, and everybody else waits behind them. So its main pages are asked for once before
-# visitors come. Best effort, two and a half minutes at most; never fails the deploy.
+# visitors come. Best effort, two and a half minutes at most; never fails the deploy. One page at a time, and none in the minute
+# after a full ten minutes, when many timed jobs run: on 24 December 2026 the database hung twice when both came together.
 warm() { # warm <port>
-    local start paths path count=0 asked=" "
+    local start paths path count=0 asked=" " spent=0 at
     start=$(date +%s)
     paths="/ /id /es/tier-list /fr/tier-list /pt/tier-list /animals /blog
         /tier-list /locations /animal-hybrids /comparisons /animal-powers
@@ -118,12 +119,19 @@ warm() { # warm <port>
         | grep -E '^/' | head -40 || true)"
     for path in $paths; do
         case "$asked" in *" $path "*) continue ;; esac
-        [ $(( $(date +%s) - start )) -lt 150 ] || break
+        [ "$spent" -lt 150 ] || break
+        while [ "${WARM_AT_ANY_MINUTE:-0}" = 0 ] && [ "$(date +%M | cut -c2)" = 0 ]; do sleep 3; done
+        if [ "$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)" -lt 400 ]; then
+            echo "less than 400 MB of memory left, so warming stops here" >&2
+            break
+        fi
+        at=$(date +%s)
         curl -s -o /dev/null --max-time 30 "${PROXY[@]}" "http://127.0.0.1:$1$path" || true
+        spent=$((spent + $(date +%s) - at))
         asked="${asked}${path} "
         count=$((count + 1))
     done
-    echo "warmed ${count} URL(s) on :$1 in $(( $(date +%s) - start )) s"
+    echo "warmed ${count} URL(s) on :$1 in $(( $(date +%s) - start )) s ($(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo) MB of memory left)"
 }
 
 # A pull needs several GB. If the disk is tight, drop stale image tags first

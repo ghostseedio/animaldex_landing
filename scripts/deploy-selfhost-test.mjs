@@ -139,7 +139,7 @@ async function visitorsWhile(during) {
 }
 const deploy = (version, {script = SCRIPT, watch} = {}) => new Promise((done) => {
     let text = "";
-    const child = spawn("bash", [script, sha(version)], {env: {...process.env, PATH: `${work}/bin:${process.env.PATH}`, HEALTH_TRIES: "5"}, stdio: ["ignore", "pipe", "pipe"]});
+    const child = spawn("bash", [script, sha(version)], {env: {...process.env, PATH: `${work}/bin:${process.env.PATH}`, HEALTH_TRIES: "5", WARM_AT_ANY_MINUTE: "1"}, stdio: ["ignore", "pipe", "pipe"]});
     const more = (d) => { text += d; watch?.(text, child); };
     child.stdout.on("data", more);
     child.stderr.on("data", more);
