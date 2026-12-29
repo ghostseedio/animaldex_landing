@@ -11,7 +11,7 @@ const published = new Set((publishedPages as unknown as {entries: {slug: string}
 const LISTS = ["strongest-animals", "fastest-animals", "smartest-animals", "most-dangerous-animals"];
 
 test("every list is switched on by itself: a list that is on has a source in every row, one that is off in none", () => {
-    assert.deepEqual(Object.keys(SOURCED_LISTS_PUBLISHED), LISTS);
+    assert.deepEqual(Object.keys(SOURCED_LISTS_PUBLISHED), [...LISTS, "ugliest-animals"]);
 
     for (const slug of LISTS) {
         const on = SOURCED_LISTS_PUBLISHED[slug];

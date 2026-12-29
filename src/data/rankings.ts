@@ -1442,7 +1442,7 @@ const rankingPagesData: RankingPage[] = [
     {
         slug: "ugliest-animals",
         title: "Ugliest Animals in the World: Top 10 Ranked",
-        description: "A structured ranking of the animals humans most often call ugly, balancing unusual facial structure, exposed skin, body proportions, and how strongly the species triggers an 'ugly' reaction in popular culture.",
+        description: "100 animals people call ugly or odd, with the thing you notice about each, what it is good for and a source. The order is our own: nobody can measure ugliness.",
         category: "reputation",
         searchIntents: [
             "ugliest animals",
@@ -1451,45 +1451,44 @@ const rankingPagesData: RankingPage[] = [
             "top 10 ugliest animals",
             "animals people think are ugly"
         ],
-        quickAnswer: "Blobfish is the clearest popular-culture answer, but naked mole-rats, goblin sharks, aye-ayes, marabou storks, humpback anglerfish, proboscis monkeys, warthogs, vultures, and other extreme-looking species all belong in the conversation. This page ranks human aesthetic reaction, not biological value.",
+        quickAnswer: "The blobfish is the best-known answer: it won a public vote in 2013. In its own deep water it looks much like a big tadpole. Nobody can measure ugliness, so this order is our own choice.",
         introduction: [
-            "Calling an animal ugly is always a human judgment, not a biological flaw. Many of the animals that people rank this way look strange because they are specialized for darkness, scavenging, underground life, or other hard environments.",
-            "So this page does not pretend ugliness is an objective scientific trait. It treats the topic as a reputation ranking built around the species people most often describe as ugly or bizarre-looking."
+            "Ugly is something people feel, not something an animal is. Many odd looks do a job, such as finding food, keeping clean or staying hidden.",
+            "Here are 100 animals that people often call ugly or odd, each with a source."
         ],
         methodology: [
-            "Ranking emphasizes unusual facial structure, exposed or wrinkled skin, awkward proportions, and how strongly the animal is treated as ugly in ordinary conversation and popular media.",
-            "This is not a measure of ecological worth, intelligence, or health. A highly ranked animal can still be highly specialized, successful, and important in its ecosystem.",
-            "Public familiarity matters here. An animal can look stranger in strict anatomical terms, but rank lower if it is less commonly recognized as an 'ugly animal' example."
+            "This says nothing about an animal's health, cleverness or worth to nature.",
+            "We chose the animals and the order ourselves."
         ],
         entries: [
-            {rank: 1, speciesSlug: "blobfish", primaryMetric: "Ultimate ugly-animal meme status", shortReason: "Blobfish takes the top slot because it became the global shorthand for 'ugly animal,' especially when pressure-adapted deep-sea bodies are shown outside their natural environment."},
-            {rank: 2, speciesSlug: "naked-mole-rat", primaryMetric: "Hairless wrinkled underground body", shortReason: "Naked mole-rat stays near the top because exposed skin, protruding teeth, and tunnel-life anatomy create one of the strongest ugly-first reactions humans have."},
-            {rank: 3, speciesSlug: "goblin-shark", primaryMetric: "Blade snout and projecting jaws", shortReason: "Goblin shark ranks highly because its long rostrum and sudden jaw extension look almost engineered to unsettle people."},
-            {rank: 4, speciesSlug: "aye-aye", primaryMetric: "Huge eyes and skeletal probing finger", shortReason: "Aye-aye belongs near the top because its face, teeth, and elongated finger combine into one of the strangest primate silhouettes on Earth."},
-            {rank: 5, speciesSlug: "marabou-stork", primaryMetric: "Bare head and hanging throat pouch", shortReason: "Marabou stork earns a high spot because its scavenger build, bald head, and dangling throat sac produce a reliably harsh human reaction."},
-            {rank: 6, speciesSlug: "humpback-anglerfish", primaryMetric: "Deep-sea lure and compressed face", shortReason: "Humpback anglerfish looks severe even by deep-sea standards, with a body plan that reads more like a monster sketch than a typical fish."},
-            {rank: 7, speciesSlug: "proboscis-monkey", primaryMetric: "Oversized pendulous nose", shortReason: "Proboscis monkey ranks because its nose is so visually dominant that people often describe it as absurd before they notice anything else."},
-            {rank: 8, speciesSlug: "common-warthog", primaryMetric: "Tusked face and coarse bristled build", shortReason: "Common warthog belongs in the top 10 because tusks, facial warts, and a rough body outline create a classic ugly-but-effective savannah profile."},
-            {rank: 9, speciesSlug: "lappet-faced-vulture", primaryMetric: "Bald carrion-specialist head", shortReason: "Lappet-faced vulture stays high because vultures already trigger strong aesthetic bias, and this species pushes the bare-headed scavenger look even harder."},
-            {rank: 10, speciesSlug: "turkey-vulture", primaryMetric: "Bare red scavenger face", shortReason: "Turkey vulture rounds out the list because its red bald head and carrion reputation make it one of the most commonly called ugly birds in the Americas."}
+            {rank: 1, speciesSlug: "blobfish", primaryMetric: "Soft, pale body that sags out of water", shortReason: "The best-known answer of all: it won a public vote in 2013."},
+            {rank: 2, speciesSlug: "naked-mole-rat", primaryMetric: "Bare, wrinkled skin and big front teeth", shortReason: "Pink, loose skin and teeth that stick out make many people wince."},
+            {rank: 3, speciesSlug: "goblin-shark", primaryMetric: "Long flat snout and jaws that shoot forward", shortReason: "A long flat snout and reaching jaws make an unsettling face."},
+            {rank: 4, speciesSlug: "aye-aye", primaryMetric: "A very thin middle finger, big ears and big teeth", shortReason: "Big eyes, big ears and a bony finger make a face people remember."},
+            {rank: 5, speciesSlug: "marabou-stork", primaryMetric: "Bare head and neck with a hanging throat pouch", shortReason: "A bare head and a swinging pouch sit on a very large bird."},
+            {rank: 6, speciesSlug: "humpback-anglerfish", primaryMetric: "Black body, huge mouth and long pointed teeth", shortReason: "A black ball of a fish with a mouth full of long teeth."},
+            {rank: 7, speciesSlug: "proboscis-monkey", primaryMetric: "A long nose that hangs over the mouth", shortReason: "People often notice the male's nose before anything else."},
+            {rank: 8, speciesSlug: "common-warthog", primaryMetric: "Big curved tusks and wart-like pads on a large head", shortReason: "Tusks and thick pads give its long face a rough look."},
+            {rank: 9, speciesSlug: "lappet-faced-vulture", primaryMetric: "Bare head with folds and flaps of skin", shortReason: "Folds of bare skin on the head put many people off."},
+            {rank: 10, speciesSlug: "turkey-vulture", primaryMetric: "Small, bare, red head", shortReason: "A bare red head and a diet of dead animals give it a poor name."}
         ],
         breakdown: [
-            "Blobfish is the easiest answer because internet culture turned it into the default ugly-animal icon. After that, the list splits into several aesthetic lanes: deep-sea nightmare faces like goblin shark and anglerfish, hairless or wrinkled mammals like naked mole-rat, and bald scavengers like marabou stork and vultures.",
-            "That is why this is a ranking of human reactions, not a science claim. Most of these animals look strange because they are built for environments and jobs that humans do not usually think of as beautiful."
+            "The list mixes deep-sea fish, bare-headed birds, burrowing mammals, amphibians and animals without backbones. We left out animals that most people find beautiful, and no animal is counted twice.",
+            "An odd look is usually a tool. Bare skin on a vulture's head is easier to keep clean, a lumpy stonefish passes for a rock, and a swallower's stretchy stomach takes a rare big meal."
         ],
         faq: [
             {
                 question: "What is the ugliest animal in the world?",
-                answer: "Blobfish is the clearest popular answer, though naked mole-rat and goblin shark are close behind in public ugly-animal rankings."
+                answer: "There is no way to measure it. The blobfish is the best-known answer because it won an online poll in 2013."
             },
             {
-                question: "Are ugly animals less successful in nature?",
-                answer: "No. Many animals people call ugly are highly specialized and very well adapted to their real environments."
+                question: "Are ugly animals badly made?",
+                answer: "No. What people call ugly is often what lets an animal feed, hide or stay clean where it lives."
             }
         ],
         relatedRankingSlugs: ["most-reviled-animals", "rarest-animals", "animals-with-best-camouflage"],
         publishedAt: "2026-04-12",
-        updatedAt: "2026-04-12",
+        updatedAt: "2026-12-29",
         featuredImage: contentThumb("ugliest-animals")
     },
     createRankingPage({

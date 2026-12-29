@@ -2,6 +2,8 @@ import TierBadge from "@/app/[locale]/(composited)/rankings/_components/tier-bad
 
 type TierLegendProps = {
     tiers: string[];
+    /** A list's own words for its tiers. */
+    words?: Record<string, string>;
 };
 
 const definitions: Record<string, string> = {
@@ -13,7 +15,7 @@ const definitions: Record<string, string> = {
     E: "edge cases or low-fit entries in expanded lists"
 };
 
-export default function TierLegend({tiers}: TierLegendProps) {
+export default function TierLegend({tiers, words}: TierLegendProps) {
     const uniqueTiers = Array.from(new Set(tiers)).sort((left, right) => "SABCDE".indexOf(left) - "SABCDE".indexOf(right));
 
     if (uniqueTiers.length === 0) {
@@ -30,7 +32,7 @@ export default function TierLegend({tiers}: TierLegendProps) {
                 {uniqueTiers.map((tier) => (
                     <div key={tier} className="flex items-start gap-3 rounded-md border border-line-400 bg-canvas-900/40 p-3">
                         <TierBadge tier={tier} />
-                        <p className="text-sm leading-6 text-ink-200">{definitions[tier] ?? definitions.E}</p>
+                        <p className="text-sm leading-6 text-ink-200">{words?.[tier] ?? definitions[tier] ?? definitions.E}</p>
                     </div>
                 ))}
             </div>

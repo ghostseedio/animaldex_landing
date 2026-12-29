@@ -456,7 +456,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
 
             <ListExtraBlocks blocks={extras.after} />
 
-            <TierLegend tiers={entries.map((entry) => entry.tier)} />
+            <TierLegend tiers={entries.map((entry) => entry.tier)} words={extras.tierGuide} />
 
             <RankingMethodology
                 title={t("methodologyTitle")}
