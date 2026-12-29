@@ -4,6 +4,9 @@ import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import type {AnimalBattleTier, SpeciesStats} from "@/lib/battle-tier";
 import {getBattlePower, getBattleTier} from "@/lib/battle-tier";
 import {buildDeterministicCanonicalStats} from "@/data/species-stats-deterministic";
+import {getSnapshotSpeciesBySlug} from "@/lib/published-seo-page-data";
+import {sameAnimalSlugs} from "@/lib/same-animal-pages";
+import {getStaticSpeciesOverlay} from "@/lib/static-species-overlay";
 
 export type {AnimalBattleTier, SpeciesStats};
 export {getBattlePower, getBattleTier, buildDeterministicCanonicalStats};
@@ -352,8 +355,23 @@ function getCatalogCanonicalStats(entry: SpeciesEntry) {
     return parseSpeciesStats(entry.databaseSource?.canonicalGameStats);
 }
 
+/**
+ * The catalogue's numbers in the website's own copy, for an entry that carries none itself: a hand-written one read
+ * without its overlay, a comparison's stand-in for a catalogue animal, or an animal's second page. Without this every
+ * comparison page printed estimates (blue whale: size 55 there, 100 on its own page).
+ */
+function getPublishedCatalogStats(slug: string) {
+    for (const name of sameAnimalSlugs(slug)) {
+        const stats = parseSpeciesStats(
+            getStaticSpeciesOverlay(name)?.canonicalGameStats ?? getSnapshotSpeciesBySlug(name)?.databaseSource?.canonicalGameStats
+        );
+        if (stats) return stats;
+    }
+    return null;
+}
+
 export function resolveLocalSpeciesStats(entry: SpeciesEntry): SpeciesStatsResolution {
-    const catalogStats = getCatalogCanonicalStats(entry);
+    const catalogStats = getCatalogCanonicalStats(entry) ?? getPublishedCatalogStats(entry.slug);
 
     if (catalogStats) {
         return {

@@ -172,7 +172,7 @@
       "normalizedIdentityKey": "acorn_woodpecker",
       "heroTitle": "Acorn Woodpecker — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-09-28T23:43:54.223935+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/acorn-woodpecker",
         "alt": "Acorn Woodpecker AnimalDex species guide",
@@ -229,7 +229,7 @@
         "animalDexNumber": 1587,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 14,
           "speed": 55,
           "rarity": 28,
           "dominance": 28,
@@ -1879,7 +1879,7 @@
       "normalizedIdentityKey": "scolopendra_gigantea",
       "heroTitle": "Amazonian Giant Centipede — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-05T12:20:29.918174+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/amazonian-giant-centipede",
         "alt": "Amazonian Giant Centipede AnimalDex species guide",
@@ -1936,7 +1936,7 @@
         "animalDexNumber": 2226,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 20,
+          "size": 14,
           "speed": 24,
           "rarity": 58,
           "dominance": 35,
@@ -2367,7 +2367,7 @@
       "normalizedIdentityKey": "american_crocodile",
       "heroTitle": "American Crocodile — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-22T15:44:33.940837+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/american-crocodile",
         "alt": "American Crocodile AnimalDex species guide",
@@ -2394,8 +2394,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america, north_atlantic, north_pacific. Coastal lagoons, mangroves, estuaries, river mouths, brackish canals, and tropical shore waters.",
         "nativeRange": "Native range keys: north_america, south_america, north_atlantic, north_pacific. Coastal lagoons, mangroves, estuaries, river mouths, brackish canals, and tropical shore waters.",
-        "rarityScore": 55,
-        "rarityReason": "AnimalDex canonical rarity score: 55/100, maintained by the live indexed species profile."
+        "rarityScore": 44,
+        "rarityReason": "AnimalDex canonical rarity score: 44/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -2424,7 +2424,7 @@
         "canonicalGameStats": {
           "size": 82,
           "speed": 40,
-          "rarity": 55,
+          "rarity": 44,
           "dominance": 88,
           "intelligence": 40
         },
@@ -2928,7 +2928,7 @@
       "normalizedIdentityKey": "american_kestrel",
       "heroTitle": "American Kestrel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-31T22:47:45.593652+00:00",
-      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/american-kestrel",
         "alt": "American Kestrel AnimalDex species guide",
@@ -2985,7 +2985,7 @@
         "animalDexNumber": 1864,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 19,
+          "size": 14,
           "speed": 63,
           "rarity": 22,
           "dominance": 46,
@@ -3245,7 +3245,7 @@
       "normalizedIdentityKey": "mountain_pika",
       "heroTitle": "American Pika — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-28T23:46:53.498724+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/american-pika",
         "alt": "American Pika AnimalDex species guide",
@@ -3306,7 +3306,7 @@
           "speed": 42,
           "rarity": 45,
           "dominance": 22,
-          "intelligence": 42
+          "intelligence": 34
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -3575,7 +3575,7 @@
       "normalizedIdentityKey": "american_white_pelican",
       "heroTitle": "American White Pelican — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-12T04:32:55.586576+00:00",
-      "updatedAt": "2026-09-28T23:49:00.517628+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/american-white-pelican",
         "alt": "American White Pelican AnimalDex species guide",
@@ -3602,8 +3602,8 @@
         ],
         "habitat": "Native range keys: north_america. Breeds in colonies on flat islands in large inland lakes and marshes of the western prairies and Great Basin. Winters on coastal bays, estuaries and warm inland lakes along the Gulf coast, California and Mexico.",
         "nativeRange": "Native range keys: north_america. Breeds in colonies on flat islands in large inland lakes and marshes of the western prairies and Great Basin. Winters on coastal bays, estuaries and warm inland lakes along the Gulf coast, California and Mexico.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 28,
+        "rarityReason": "AnimalDex canonical rarity score: 28/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -3632,7 +3632,7 @@
         "canonicalGameStats": {
           "size": 48,
           "speed": 56,
-          "rarity": 40,
+          "rarity": 28,
           "dominance": 50,
           "intelligence": 43
         },
@@ -3900,7 +3900,7 @@
       "normalizedIdentityKey": "anegada_rock_iguana",
       "heroTitle": "Anegada Rock Iguana — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T03:58:51.850018+00:00",
-      "updatedAt": "2026-09-28T22:19:15.085379+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/anegada-rock-iguana",
         "alt": "Anegada Rock Iguana AnimalDex species guide",
@@ -3955,7 +3955,7 @@
         "animalDexNumber": 688,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 33,
+          "size": 38,
           "speed": 33,
           "rarity": 78,
           "dominance": 45,
@@ -4221,7 +4221,7 @@
       "normalizedIdentityKey": "watusi_cattle",
       "heroTitle": "Ankole-Watusi Cattle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/ankole-watusi-cattle",
         "alt": "Ankole-Watusi Cattle AnimalDex species guide",
@@ -4277,7 +4277,7 @@
         "animalDexNumber": 1666,
         "identityKind": "breed",
         "canonicalGameStats": {
-          "size": 58,
+          "size": 64,
           "speed": 48,
           "rarity": 35,
           "dominance": 72,
@@ -5755,7 +5755,7 @@
       "normalizedIdentityKey": "irena_puella",
       "heroTitle": "Asian Fairy-bluebird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-25T09:42:36.447445+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/asian-fairy-bluebird",
         "alt": "Asian Fairy-bluebird AnimalDex species guide",
@@ -5810,7 +5810,7 @@
         "animalDexNumber": 2200,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 20,
+          "size": 12,
           "speed": 50,
           "rarity": 55,
           "dominance": 25,
@@ -5915,7 +5915,7 @@
       "normalizedIdentityKey": "asian_glossy_starling",
       "heroTitle": "Asian Glossy Starling — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T14:33:22.352419+00:00",
-      "updatedAt": "2026-09-28T23:40:09.733596+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/asian-glossy-starling",
         "alt": "Asian Glossy Starling AnimalDex species guide",
@@ -5973,7 +5973,7 @@
         "animalDexNumber": 1289,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 14,
+          "size": 9,
           "speed": 63,
           "rarity": 17,
           "dominance": 19,
@@ -7377,7 +7377,7 @@
       "normalizedIdentityKey": "atlantic_herring",
       "heroTitle": "Atlantic Herring — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:45:52.841463+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/atlantic-herring",
         "alt": "Atlantic Herring AnimalDex species guide",
@@ -7434,7 +7434,7 @@
         "animalDexNumber": 1776,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 8,
+          "size": 12,
           "speed": 38,
           "rarity": 14,
           "dominance": 7,
@@ -7459,7 +7459,7 @@
       "normalizedIdentityKey": "atlantic_mackerel",
       "heroTitle": "Atlantic Mackerel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:14:02.747153+00:00",
-      "updatedAt": "2026-09-28T23:45:24.072425+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/atlantic-mackerel",
         "alt": "Atlantic Mackerel AnimalDex species guide",
@@ -7514,7 +7514,7 @@
         "animalDexNumber": 1690,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 15,
           "speed": 44,
           "rarity": 14,
           "dominance": 18,
@@ -8198,7 +8198,7 @@
       "normalizedIdentityKey": "australian_brush_turkey",
       "heroTitle": "Australian Brush-turkey — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/australian-brush-turkey",
         "alt": "Australian Brush-turkey AnimalDex species guide",
@@ -8254,7 +8254,7 @@
         "animalDexNumber": 1552,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 24,
+          "size": 29,
           "speed": 45,
           "rarity": 20,
           "dominance": 42,
@@ -9012,7 +9012,7 @@
       "normalizedIdentityKey": "chenonetta_jubata",
       "heroTitle": "Australian Wood Duck — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-07T21:27:06.872152+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/australian-wood-duck",
         "alt": "Australian Wood Duck AnimalDex species guide",
@@ -9069,7 +9069,7 @@
         "animalDexNumber": 2423,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 20,
+          "size": 25,
           "speed": 56,
           "rarity": 12,
           "dominance": 33,
@@ -9174,7 +9174,7 @@
       "normalizedIdentityKey": "azure_winged_magpie",
       "heroTitle": "Azure-winged Magpie — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-09-28T23:44:55.206543+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/azure-winged-magpie",
         "alt": "Azure-winged Magpie AnimalDex species guide",
@@ -9229,7 +9229,7 @@
         "animalDexNumber": 1652,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 14,
           "speed": 52,
           "rarity": 24,
           "dominance": 38,
@@ -9497,7 +9497,7 @@
       "normalizedIdentityKey": "python_regius",
       "heroTitle": "Ball Python — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-09T06:27:11.567909+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/ball-python",
         "alt": "Ball Python AnimalDex species guide",
@@ -9550,7 +9550,7 @@
         "animalDexNumber": 2,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 26,
+          "size": 33,
           "speed": 22,
           "rarity": 14,
           "dominance": 38,
@@ -9575,7 +9575,7 @@
       "normalizedIdentityKey": "ballan_wrasse",
       "heroTitle": "Ballan Wrasse — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:45:24.072425+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/ballan-wrasse",
         "alt": "Ballan Wrasse AnimalDex species guide",
@@ -9632,7 +9632,7 @@
         "animalDexNumber": 1704,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 14,
+          "size": 20,
           "speed": 24,
           "rarity": 18,
           "dominance": 16,
@@ -10305,7 +10305,7 @@
       "normalizedIdentityKey": "bank_vole",
       "heroTitle": "Bank Vole — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T09:46:05.038356+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/bank-vole",
         "alt": "Bank Vole AnimalDex species guide",
@@ -10361,10 +10361,10 @@
         "identityKind": "species",
         "canonicalGameStats": {
           "size": 5,
-          "speed": 20,
+          "speed": 26,
           "rarity": 18,
-          "dominance": 8,
-          "intelligence": 27
+          "dominance": 14,
+          "intelligence": 32
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -10629,7 +10629,7 @@
       "normalizedIdentityKey": "bar_tailed_godwit",
       "heroTitle": "Bar-tailed Godwit — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-09-28T23:44:27.314685+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/bar-tailed-godwit",
         "alt": "Bar-tailed Godwit AnimalDex species guide",
@@ -10687,7 +10687,7 @@
         "animalDexNumber": 1605,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 22,
+          "size": 19,
           "speed": 62,
           "rarity": 45,
           "dominance": 38,
@@ -10872,7 +10872,7 @@
       "normalizedIdentityKey": "barbel",
       "heroTitle": "Barbel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/barbel",
         "alt": "Barbel AnimalDex species guide",
@@ -10929,7 +10929,7 @@
         "animalDexNumber": 1546,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 18,
+          "size": 26,
           "speed": 36,
           "rarity": 18,
           "dominance": 30,
@@ -11590,7 +11590,7 @@
       "normalizedIdentityKey": "belize_crocodile",
       "heroTitle": "Belize Crocodile — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:03.558123+00:00",
-      "updatedAt": "2026-12-22T18:12:12.448385+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/belize-crocodile",
         "alt": "Belize Crocodile AnimalDex species guide",
@@ -11615,8 +11615,8 @@
         ],
         "habitat": "Belize Crocodile habitat data is maintained in the live AnimalDex field guide.",
         "nativeRange": "Belize Crocodile habitat data is maintained in the live AnimalDex field guide.",
-        "rarityScore": 62,
-        "rarityReason": "AnimalDex canonical rarity score: 62/100, maintained by the live indexed species profile."
+        "rarityScore": 50,
+        "rarityReason": "AnimalDex canonical rarity score: 50/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -11637,7 +11637,7 @@
         "canonicalGameStats": {
           "size": 61,
           "speed": 41,
-          "rarity": 62,
+          "rarity": 50,
           "dominance": 77,
           "intelligence": 38
         },
@@ -12643,7 +12643,7 @@
       "normalizedIdentityKey": "black_ant",
       "heroTitle": "Black Ant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T13:16:42.026109+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/black-ant",
         "alt": "Black Ant AnimalDex species guide",
@@ -12670,8 +12670,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Soil nests, rotting wood, leaf litter, under stones, tree trunks, and buildings wherever Formicidae colonies can forage.",
         "nativeRange": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Soil nests, rotting wood, leaf litter, under stones, tree trunks, and buildings wherever Formicidae colonies can forage.",
-        "rarityScore": 18,
-        "rarityReason": "AnimalDex canonical rarity score: 18/100, maintained by the live indexed species profile."
+        "rarityScore": 4,
+        "rarityReason": "AnimalDex canonical rarity score: 4/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -12701,7 +12701,7 @@
         "canonicalGameStats": {
           "size": 1,
           "speed": 8,
-          "rarity": 18,
+          "rarity": 4,
           "dominance": 8,
           "intelligence": 18
         },
@@ -13051,7 +13051,7 @@
       "normalizedIdentityKey": "lophornis_helenae",
       "heroTitle": "Black-crested Coquette — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-15T14:48:41.951797+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/black-crested-coquette",
         "alt": "Black-crested Coquette AnimalDex species guide",
@@ -13109,7 +13109,7 @@
         "identityKind": "species",
         "canonicalGameStats": {
           "size": 5,
-          "speed": 45,
+          "speed": 52,
           "rarity": 62,
           "dominance": 16,
           "intelligence": 36
@@ -13456,7 +13456,7 @@
       "normalizedIdentityKey": "chroicocephalus_ridibundus",
       "heroTitle": "Black-headed Gull — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-04T13:30:58.031154+00:00",
-      "updatedAt": "2026-09-28T23:48:02.625673+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/black-headed-gull",
         "alt": "Black-headed Gull AnimalDex species guide",
@@ -13514,7 +13514,7 @@
         "animalDexNumber": 1916,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 22,
+          "size": 18,
           "speed": 57,
           "rarity": 9,
           "dominance": 29,
@@ -14516,7 +14516,7 @@
       "normalizedIdentityKey": "black_spiny_tailed_iguana",
       "heroTitle": "Black Spiny-tailed Iguana — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-09T22:14:28.235636+00:00",
-      "updatedAt": "2026-08-23T06:19:12.717354+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/black-spiny-tailed-iguana",
         "alt": "Black Spiny-tailed Iguana AnimalDex species guide",
@@ -14544,8 +14544,8 @@
         ],
         "habitat": "Native range keys: north_america. Dry tropical forest, scrub, rocky hillsides and open coast from southern Mexico to Panama, including beaches, farmland, roadsides and ruins. It shelters in burrows, tree hollows and rock crevices and basks on walls and trunks.",
         "nativeRange": "Native range keys: north_america. Dry tropical forest, scrub, rocky hillsides and open coast from southern Mexico to Panama, including beaches, farmland, roadsides and ruins. It shelters in burrows, tree hollows and rock crevices and basks on walls and trunks.",
-        "rarityScore": 32,
-        "rarityReason": "AnimalDex canonical rarity score: 32/100, maintained by the live indexed species profile."
+        "rarityScore": 22,
+        "rarityReason": "AnimalDex canonical rarity score: 22/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -14575,7 +14575,7 @@
         "canonicalGameStats": {
           "size": 30,
           "speed": 43,
-          "rarity": 32,
+          "rarity": 22,
           "dominance": 46,
           "intelligence": 30
         },
@@ -14841,7 +14841,7 @@
       "normalizedIdentityKey": "black_winged_stilt",
       "heroTitle": "Black-winged Stilt — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-05T07:06:30.159487+00:00",
-      "updatedAt": "2026-09-28T23:48:02.625673+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/black-winged-stilt",
         "alt": "Black-winged Stilt AnimalDex species guide",
@@ -14868,8 +14868,8 @@
         ],
         "habitat": "Native range keys: europe, sub_saharan_africa, south_asia, southeast_asia. Shallow fresh, brackish and salt water with open margins: saltpans, lagoons, marshes, flooded fields, rice paddies and sewage ponds, mostly in lowlands from southern Europe through sub-Saharan Africa to southern and South-East Asia.",
         "nativeRange": "Native range keys: europe, sub_saharan_africa, south_asia, southeast_asia. Shallow fresh, brackish and salt water with open margins: saltpans, lagoons, marshes, flooded fields, rice paddies and sewage ponds, mostly in lowlands from southern Europe through sub-Saharan Africa to southern and South-East Asia.",
-        "rarityScore": 47,
-        "rarityReason": "AnimalDex canonical rarity score: 47/100, maintained by the live indexed species profile."
+        "rarityScore": 28,
+        "rarityReason": "AnimalDex canonical rarity score: 28/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -14898,7 +14898,7 @@
         "canonicalGameStats": {
           "size": 18,
           "speed": 63,
-          "rarity": 47,
+          "rarity": 28,
           "dominance": 32,
           "intelligence": 39
         },
@@ -15082,7 +15082,7 @@
       "normalizedIdentityKey": "fish_owl",
       "heroTitle": "Blakiston's Fish Owl — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/blakistons-fish-owl",
         "alt": "Blakiston's Fish Owl AnimalDex species guide",
@@ -15138,7 +15138,7 @@
         "animalDexNumber": 1399,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 30,
+          "size": 35,
           "speed": 48,
           "rarity": 85,
           "dominance": 68,
@@ -15979,7 +15979,7 @@
       "normalizedIdentityKey": "blue_crane",
       "heroTitle": "Blue Crane — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-11T20:47:57.690481+00:00",
-      "updatedAt": "2026-09-28T23:48:30.76132+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/blue-crane",
         "alt": "Blue Crane AnimalDex species guide",
@@ -16006,8 +16006,8 @@
         ],
         "habitat": "Native range keys: sub_saharan_africa. Open grassland, often on the high inland plateau, and dry Karoo shrubland, plus pastures and cereal farmland in the Western Cape. It nests in open grassland or among crops and pasture.",
         "nativeRange": "Native range keys: sub_saharan_africa. Open grassland, often on the high inland plateau, and dry Karoo shrubland, plus pastures and cereal farmland in the Western Cape. It nests in open grassland or among crops and pasture.",
-        "rarityScore": 76,
-        "rarityReason": "AnimalDex canonical rarity score: 76/100, maintained by the live indexed species profile."
+        "rarityScore": 56,
+        "rarityReason": "AnimalDex canonical rarity score: 56/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -16037,7 +16037,7 @@
         "canonicalGameStats": {
           "size": 40,
           "speed": 58,
-          "rarity": 76,
+          "rarity": 56,
           "dominance": 45,
           "intelligence": 41
         },
@@ -18823,7 +18823,7 @@
       "normalizedIdentityKey": "bornean_bristlehead",
       "heroTitle": "Bornean Bristlehead — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:13:23.972997+00:00",
-      "updatedAt": "2026-09-30T04:28:27.786542+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/bornean-bristlehead",
         "alt": "Bornean Bristlehead AnimalDex species guide",
@@ -18883,7 +18883,7 @@
           "size": 12,
           "speed": 45,
           "rarity": 84,
-          "dominance": 41,
+          "dominance": 31,
           "intelligence": 27
         },
         "seoIndexable": true,
@@ -19716,7 +19716,7 @@
       "normalizedIdentityKey": "brill",
       "heroTitle": "Brill — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:45:52.841463+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/brill",
         "alt": "Brill AnimalDex species guide",
@@ -19774,7 +19774,7 @@
         "animalDexNumber": 1778,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 16,
+          "size": 21,
           "speed": 22,
           "rarity": 22,
           "dominance": 22,
@@ -21592,7 +21592,7 @@
       "normalizedIdentityKey": "brown_wood_owl",
       "heroTitle": "Brown Wood Owl — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-07T05:15:38.276409+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/brown-wood-owl",
         "alt": "Brown Wood Owl AnimalDex species guide",
@@ -21649,7 +21649,7 @@
         "animalDexNumber": 2234,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 30,
+          "size": 25,
           "speed": 50,
           "rarity": 62,
           "dominance": 45,
@@ -22165,7 +22165,7 @@
       "normalizedIdentityKey": "bucephala_albeola",
       "heroTitle": "Bufflehead — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-25T15:15:14.45175+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/bufflehead",
         "alt": "Bufflehead AnimalDex species guide",
@@ -22193,8 +22193,8 @@
         ],
         "habitat": "Native range keys: north_america. Breeds on small lakes and ponds in boreal forest and aspen parkland of Canada and Alaska, where trees with cavities stand near water. Winters on sheltered coastal bays, estuaries, lakes and reservoirs.",
         "nativeRange": "Native range keys: north_america. Breeds on small lakes and ponds in boreal forest and aspen parkland of Canada and Alaska, where trees with cavities stand near water. Winters on sheltered coastal bays, estuaries, lakes and reservoirs.",
-        "rarityScore": 36,
-        "rarityReason": "AnimalDex canonical rarity score: 36/100, maintained by the live indexed species profile."
+        "rarityScore": 24,
+        "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -22224,7 +22224,7 @@
         "canonicalGameStats": {
           "size": 20,
           "speed": 54,
-          "rarity": 36,
+          "rarity": 24,
           "dominance": 31,
           "intelligence": 32
         },
@@ -22408,7 +22408,7 @@
       "normalizedIdentityKey": "burbot",
       "heroTitle": "Burbot — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:46:53.498724+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/burbot",
         "alt": "Burbot AnimalDex species guide",
@@ -22465,7 +22465,7 @@
         "animalDexNumber": 1843,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 18,
+          "size": 23,
           "speed": 20,
           "rarity": 24,
           "dominance": 38,
@@ -22734,7 +22734,7 @@
       "normalizedIdentityKey": "by_the_wind_sailor",
       "heroTitle": "By-the-wind Sailor — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-28T23:41:44.990762+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/by-the-wind-sailor",
         "alt": "By-the-wind Sailor AnimalDex species guide",
@@ -22761,8 +22761,8 @@
         ],
         "habitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. The surface of warm and temperate oceans worldwide, living at the boundary between water and air. Onshore winds in spring and summer drive huge fleets onto beaches.",
         "nativeRange": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. The surface of warm and temperate oceans worldwide, living at the boundary between water and air. Onshore winds in spring and summer drive huge fleets onto beaches.",
-        "rarityScore": 35,
-        "rarityReason": "AnimalDex canonical rarity score: 35/100, maintained by the live indexed species profile."
+        "rarityScore": 24,
+        "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -22791,7 +22791,7 @@
         "canonicalGameStats": {
           "size": 6,
           "speed": 7,
-          "rarity": 35,
+          "rarity": 24,
           "dominance": 7,
           "intelligence": 2
         },
@@ -23141,7 +23141,7 @@
       "normalizedIdentityKey": "saguaro_cactus_wren",
       "heroTitle": "Cactus Wren — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-09-28T23:44:27.314685+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/cactus-wren",
         "alt": "Cactus Wren AnimalDex species guide",
@@ -23203,7 +23203,7 @@
           "speed": 42,
           "rarity": 35,
           "dominance": 28,
-          "intelligence": 42
+          "intelligence": 34
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -23387,7 +23387,7 @@
       "normalizedIdentityKey": "spiny_mouse",
       "heroTitle": "Cairo Spiny Mouse — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/cairo-spiny-mouse",
         "alt": "Cairo Spiny Mouse AnimalDex species guide",
@@ -23449,7 +23449,7 @@
           "speed": 24,
           "rarity": 19,
           "dominance": 13,
-          "intelligence": 45
+          "intelligence": 36
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -25425,7 +25425,7 @@
       "normalizedIdentityKey": "cedar_waxwing",
       "heroTitle": "Cedar Waxwing — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/cedar-waxwing",
         "alt": "Cedar Waxwing AnimalDex species guide",
@@ -25453,8 +25453,8 @@
         ],
         "habitat": "Native range keys: north_america. Open woodland, forest edges, river corridors, orchards, farm hedgerows and suburban gardens with fruiting trees and shrubs. Breeds across southern Canada and the northern United States; winters across much of the United States and south through Mexico into Central America.",
         "nativeRange": "Native range keys: north_america. Open woodland, forest edges, river corridors, orchards, farm hedgerows and suburban gardens with fruiting trees and shrubs. Breeds across southern Canada and the northern United States; winters across much of the United States and south through Mexico into Central America.",
-        "rarityScore": 35,
-        "rarityReason": "AnimalDex canonical rarity score: 35/100, maintained by the live indexed species profile."
+        "rarityScore": 15,
+        "rarityReason": "AnimalDex canonical rarity score: 15/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -25484,7 +25484,7 @@
         "canonicalGameStats": {
           "size": 7,
           "speed": 53,
-          "rarity": 35,
+          "rarity": 15,
           "dominance": 24,
           "intelligence": 42
         },
@@ -25755,7 +25755,7 @@
       "normalizedIdentityKey": "agouti",
       "heroTitle": "Central American Agouti — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/central-american-agouti",
         "alt": "Central American Agouti AnimalDex species guide",
@@ -25782,8 +25782,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america. Tropical forests, cacao groves, fruiting trees, riverine woodland, and dense understory.",
         "nativeRange": "Native range keys: north_america, south_america. Tropical forests, cacao groves, fruiting trees, riverine woodland, and dense understory.",
-        "rarityScore": 47,
-        "rarityReason": "AnimalDex canonical rarity score: 47/100, maintained by the live indexed species profile."
+        "rarityScore": 36,
+        "rarityReason": "AnimalDex canonical rarity score: 36/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -25810,9 +25810,9 @@
         "animalDexNumber": 264,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 16,
+          "size": 20,
           "speed": 50,
-          "rarity": 47,
+          "rarity": 36,
           "dominance": 34,
           "intelligence": 40
         },
@@ -26403,7 +26403,7 @@
       "normalizedIdentityKey": "mimus_saturninus",
       "heroTitle": "Chalk-browed Mockingbird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-14T14:38:17.329018+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/chalk-browed-mockingbird",
         "alt": "Chalk-browed Mockingbird AnimalDex species guide",
@@ -26461,7 +26461,7 @@
         "animalDexNumber": 2519,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 15,
+          "size": 11,
           "speed": 56,
           "rarity": 12,
           "dominance": 29,
@@ -30289,7 +30289,7 @@
       "normalizedIdentityKey": "common_bream",
       "heroTitle": "Common Bream — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:45:24.072425+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-bream",
         "alt": "Common Bream AnimalDex species guide",
@@ -30346,7 +30346,7 @@
         "animalDexNumber": 1685,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 16,
+          "size": 20,
           "speed": 25,
           "rarity": 12,
           "dominance": 23,
@@ -31670,7 +31670,7 @@
       "normalizedIdentityKey": "common_evening_brown",
       "heroTitle": "Common Evening Brown — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.957541+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-evening-brown",
         "alt": "Common Evening Brown AnimalDex species guide",
@@ -31725,7 +31725,7 @@
         "animalDexNumber": 2335,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 9,
+          "size": 5,
           "speed": 22,
           "rarity": 19,
           "dominance": 8,
@@ -33454,7 +33454,7 @@
       "normalizedIdentityKey": "falco_tinnunculus",
       "heroTitle": "Common Kestrel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-04T07:45:39.990265+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-kestrel",
         "alt": "Common Kestrel AnimalDex species guide",
@@ -33511,7 +33511,7 @@
         "animalDexNumber": 2409,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 20,
+          "size": 16,
           "speed": 58,
           "rarity": 20,
           "dominance": 47,
@@ -33939,7 +33939,7 @@
       "normalizedIdentityKey": "midwife_toad",
       "heroTitle": "Common Midwife Toad — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-midwife-toad",
         "alt": "Common Midwife Toad AnimalDex species guide",
@@ -33966,8 +33966,8 @@
         ],
         "habitat": "Native range keys: europe. Damp grassland, gardens, stone walls, quarries, woodland edges, loose soil, and nearby ponds fit Common Midwife Toads because egg carrying needs land refuge connected to water.",
         "nativeRange": "Native range keys: europe. Damp grassland, gardens, stone walls, quarries, woodland edges, loose soil, and nearby ponds fit Common Midwife Toads because egg carrying needs land refuge connected to water.",
-        "rarityScore": 58,
-        "rarityReason": "AnimalDex canonical rarity score: 58/100, maintained by the live indexed species profile."
+        "rarityScore": 46,
+        "rarityReason": "AnimalDex canonical rarity score: 46/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -33996,8 +33996,8 @@
         "canonicalGameStats": {
           "size": 6,
           "speed": 20,
-          "rarity": 58,
-          "dominance": 31,
+          "rarity": 46,
+          "dominance": 20,
           "intelligence": 29
         },
         "seoIndexable": true,
@@ -34755,7 +34755,7 @@
       "normalizedIdentityKey": "45_khz_pipistrelle",
       "heroTitle": "Common Pipistrelle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.525774+00:00",
-      "updatedAt": "2026-12-29T03:54:39.961795+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-pipistrelle",
         "alt": "Common Pipistrelle AnimalDex species guide",
@@ -34816,7 +34816,7 @@
           "speed": 45,
           "rarity": 22,
           "dominance": 17,
-          "intelligence": 31
+          "intelligence": 40
         },
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261209",
@@ -35163,7 +35163,7 @@
       "normalizedIdentityKey": "common_roach",
       "heroTitle": "Common Roach — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-roach",
         "alt": "Common Roach AnimalDex species guide",
@@ -35220,7 +35220,7 @@
         "animalDexNumber": 1550,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 8,
+          "size": 13,
           "speed": 24,
           "rarity": 10,
           "dominance": 15,
@@ -35895,7 +35895,7 @@
       "normalizedIdentityKey": "common_sole",
       "heroTitle": "Common Sole — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:45:52.841463+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-sole",
         "alt": "Common Sole AnimalDex species guide",
@@ -35952,7 +35952,7 @@
         "animalDexNumber": 1740,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 12,
+          "size": 17,
           "speed": 20,
           "rarity": 16,
           "dominance": 15,
@@ -36381,7 +36381,7 @@
       "normalizedIdentityKey": "tenrec",
       "heroTitle": "Common Tenrec — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-28T23:41:44.990762+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-tenrec",
         "alt": "Common Tenrec AnimalDex species guide",
@@ -36439,7 +36439,7 @@
         "animalDexNumber": 1407,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 15,
           "speed": 28,
           "rarity": 45,
           "dominance": 30,
@@ -37109,7 +37109,7 @@
       "normalizedIdentityKey": "common_wombat",
       "heroTitle": "Common Wombat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:13:52.768393+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/common-wombat",
         "alt": "Common Wombat AnimalDex species guide",
@@ -37162,7 +37162,7 @@
         "animalDexNumber": 89,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 28,
+          "size": 36,
           "speed": 38,
           "rarity": 38,
           "dominance": 38,
@@ -38001,7 +38001,7 @@
       "normalizedIdentityKey": "spadefoot_toad",
       "heroTitle": "Couch's Spadefoot — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:17:45.652366+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/couchs-spadefoot",
         "alt": "Couch's Spadefoot AnimalDex species guide",
@@ -38028,8 +38028,8 @@
         ],
         "habitat": "Native range keys: north_america. Deserts, arid grasslands, sandy soils, washes, temporary rain pools, and burrowable ground.",
         "nativeRange": "Native range keys: north_america. Deserts, arid grasslands, sandy soils, washes, temporary rain pools, and burrowable ground.",
-        "rarityScore": 68,
-        "rarityReason": "AnimalDex canonical rarity score: 68/100, maintained by the live indexed species profile."
+        "rarityScore": 44,
+        "rarityReason": "AnimalDex canonical rarity score: 44/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -38058,7 +38058,7 @@
         "canonicalGameStats": {
           "size": 6,
           "speed": 18,
-          "rarity": 68,
+          "rarity": 44,
           "dominance": 18,
           "intelligence": 33
         },
@@ -38406,7 +38406,7 @@
       "normalizedIdentityKey": "crab_spider",
       "heroTitle": "Crab Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-27T05:15:10.349867+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/crab-spider",
         "alt": "Crab Spider AnimalDex species guide",
@@ -38461,7 +38461,7 @@
         "animalDexNumber": 2361,
         "identityKind": "group",
         "canonicalGameStats": {
-          "size": 7,
+          "size": 3,
           "speed": 8,
           "rarity": 12,
           "dominance": 15,
@@ -38809,7 +38809,7 @@
       "normalizedIdentityKey": "caracara",
       "heroTitle": "Crested Caracara — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/crested-caracara",
         "alt": "Crested Caracara AnimalDex species guide",
@@ -38837,8 +38837,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america. Open and semi-open country: grassland, pasture, savanna, desert scrub, marsh edges and farmland with scattered trees, from sea level into the highlands. In the broad sense it ranges from the southern United States to Tierra del Fuego; some authorities treat northern birds as a separate species.",
         "nativeRange": "Native range keys: north_america, south_america. Open and semi-open country: grassland, pasture, savanna, desert scrub, marsh edges and farmland with scattered trees, from sea level into the highlands. In the broad sense it ranges from the southern United States to Tierra del Fuego; some authorities treat northern birds as a separate species.",
-        "rarityScore": 36,
-        "rarityReason": "AnimalDex canonical rarity score: 36/100, maintained by the live indexed species profile."
+        "rarityScore": 25,
+        "rarityReason": "AnimalDex canonical rarity score: 25/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -38868,8 +38868,8 @@
         "canonicalGameStats": {
           "size": 24,
           "speed": 60,
-          "rarity": 36,
-          "dominance": 62,
+          "rarity": 25,
+          "dominance": 54,
           "intelligence": 58
         },
         "seoIndexable": true,
@@ -39944,7 +39944,7 @@
       "normalizedIdentityKey": "cuckoo_wrasse",
       "heroTitle": "Cuckoo Wrasse — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:45:24.072425+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/cuckoo-wrasse",
         "alt": "Cuckoo Wrasse AnimalDex species guide",
@@ -39999,7 +39999,7 @@
         "animalDexNumber": 1695,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 8,
+          "size": 14,
           "speed": 26,
           "rarity": 42,
           "dominance": 10,
@@ -40270,7 +40270,7 @@
       "normalizedIdentityKey": "curl_crested_aracari",
       "heroTitle": "Curl-crested Aracari — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:04:42.068703+00:00",
-      "updatedAt": "2026-09-28T23:39:37.886614+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/curl-crested-aracari",
         "alt": "Curl-crested Aracari AnimalDex species guide",
@@ -40327,7 +40327,7 @@
         "animalDexNumber": 1239,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 26,
+          "size": 20,
           "speed": 55,
           "rarity": 78,
           "dominance": 42,
@@ -41005,7 +41005,7 @@
       "normalizedIdentityKey": "junco_hyemalis",
       "heroTitle": "Dark-eyed Junco — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-15T19:18:26.006115+00:00",
-      "updatedAt": "2026-09-28T23:49:00.517628+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/dark-eyed-junco",
         "alt": "Dark-eyed Junco AnimalDex species guide",
@@ -41062,7 +41062,7 @@
         "animalDexNumber": 2077,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 12,
+          "size": 7,
           "speed": 50,
           "rarity": 10,
           "dominance": 20,
@@ -41813,7 +41813,7 @@
       "normalizedIdentityKey": "delicate_skink",
       "heroTitle": "Delicate Skink — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-11T00:29:39.572466+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/delicate-skink",
         "alt": "Delicate Skink AnimalDex species guide",
@@ -41870,7 +41870,7 @@
         "animalDexNumber": 2511,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 5,
           "speed": 30,
           "rarity": 15,
           "dominance": 16,
@@ -41973,7 +41973,7 @@
       "normalizedIdentityKey": "desert_cottontail",
       "heroTitle": "Desert Cottontail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-11T19:02:53.269647+00:00",
-      "updatedAt": "2026-09-28T23:48:30.76132+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/desert-cottontail",
         "alt": "Desert Cottontail AnimalDex species guide",
@@ -42028,7 +42028,7 @@
         "animalDexNumber": 1995,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 12,
+          "size": 16,
           "speed": 46,
           "rarity": 19,
           "dominance": 22,
@@ -43342,7 +43342,7 @@
       "normalizedIdentityKey": "cat",
       "heroTitle": "Domestic Cat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-06T15:54:08.875149+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/domestic-cat",
         "alt": "Domestic Cat AnimalDex species guide",
@@ -43404,7 +43404,7 @@
           "speed": 55,
           "rarity": 5,
           "dominance": 42,
-          "intelligence": 44
+          "intelligence": 52
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -43425,7 +43425,7 @@
       "normalizedIdentityKey": "domestic_cattle",
       "heroTitle": "Cow — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-12-22T18:09:34.695+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/domestic-cattle",
         "alt": "Cow AnimalDex species guide",
@@ -43483,7 +43483,7 @@
         "animalDexNumber": 1021,
         "identityKind": "domestic_parent",
         "canonicalGameStats": {
-          "size": 58,
+          "size": 66,
           "speed": 38,
           "rarity": 5,
           "dominance": 58,
@@ -43591,7 +43591,7 @@
       "normalizedIdentityKey": "domestic_duck",
       "heroTitle": "Domestic Duck — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-16T07:28:22.23504+00:00",
-      "updatedAt": "2026-10-18T21:17:03.796+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/domestic-duck",
         "alt": "Domestic Duck AnimalDex species guide",
@@ -43649,7 +43649,7 @@
         "animalDexNumber": 2098,
         "identityKind": "domestic_parent",
         "canonicalGameStats": {
-          "size": 22,
+          "size": 27,
           "speed": 35,
           "rarity": 5,
           "dominance": 30,
@@ -43674,7 +43674,7 @@
       "normalizedIdentityKey": "ferret",
       "heroTitle": "Domestic Ferret — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-10-18T02:56:23.944+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/domestic-ferret",
         "alt": "Domestic Ferret AnimalDex species guide",
@@ -43732,7 +43732,7 @@
         "animalDexNumber": 1872,
         "identityKind": "domestic_parent",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 16,
           "speed": 52,
           "rarity": 8,
           "dominance": 32,
@@ -43757,7 +43757,7 @@
       "normalizedIdentityKey": "domestic_goat",
       "heroTitle": "Domestic Goat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-12-22T18:10:12.589+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/domestic-goat",
         "alt": "Domestic Goat AnimalDex species guide",
@@ -43815,7 +43815,7 @@
         "animalDexNumber": 1023,
         "identityKind": "domestic_parent",
         "canonicalGameStats": {
-          "size": 36,
+          "size": 41,
           "speed": 40,
           "rarity": 12,
           "dominance": 38,
@@ -44168,7 +44168,7 @@
       "normalizedIdentityKey": "domestic_sheep",
       "heroTitle": "Domestic Sheep — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-10-29T16:20:06.083+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/domestic-sheep",
         "alt": "Domestic Sheep AnimalDex species guide",
@@ -44226,7 +44226,7 @@
         "animalDexNumber": 1022,
         "identityKind": "domestic_parent",
         "canonicalGameStats": {
-          "size": 38,
+          "size": 42,
           "speed": 30,
           "rarity": 8,
           "dominance": 38,
@@ -44251,7 +44251,7 @@
       "normalizedIdentityKey": "domestic_turkey",
       "heroTitle": "Domestic Turkey — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-11T02:48:09.243052+00:00",
-      "updatedAt": "2026-09-28T23:48:30.76132+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/domestic-turkey",
         "alt": "Domestic Turkey AnimalDex species guide",
@@ -44309,7 +44309,7 @@
         "animalDexNumber": 1989,
         "identityKind": "domestic_parent",
         "canonicalGameStats": {
-          "size": 30,
+          "size": 35,
           "speed": 28,
           "rarity": 10,
           "dominance": 40,
@@ -45478,7 +45478,7 @@
       "normalizedIdentityKey": "box_turtle",
       "heroTitle": "Eastern Box Turtle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-09-28T23:43:54.223935+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/eastern-box-turtle",
         "alt": "Eastern Box Turtle AnimalDex species guide",
@@ -45505,8 +45505,8 @@
         ],
         "habitat": "Native range keys: north_america. Box Turtle belongs in woodlands, meadows, scrub edges, moist leaf litter, and seasonal shallow wetlands.",
         "nativeRange": "Native range keys: north_america. Box Turtle belongs in woodlands, meadows, scrub edges, moist leaf litter, and seasonal shallow wetlands.",
-        "rarityScore": 45,
-        "rarityReason": "AnimalDex canonical rarity score: 45/100, maintained by the live indexed species profile."
+        "rarityScore": 26,
+        "rarityReason": "AnimalDex canonical rarity score: 26/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -45535,7 +45535,7 @@
         "canonicalGameStats": {
           "size": 16,
           "speed": 12,
-          "rarity": 45,
+          "rarity": 26,
           "dominance": 32,
           "intelligence": 29
         },
@@ -45881,7 +45881,7 @@
       "normalizedIdentityKey": "eastern_cottontail",
       "heroTitle": "Eastern Cottontail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-11T00:08:28.08851+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/eastern-cottontail",
         "alt": "Eastern Cottontail AnimalDex species guide",
@@ -45939,7 +45939,7 @@
         "animalDexNumber": 121,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 12,
+          "size": 17,
           "speed": 46,
           "rarity": 10,
           "dominance": 24,
@@ -46701,7 +46701,7 @@
       "normalizedIdentityKey": "papilio_glaucus",
       "heroTitle": "Eastern Tiger Swallowtail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-17T12:39:19.442088+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/eastern-tiger-swallowtail",
         "alt": "Eastern Tiger Swallowtail AnimalDex species guide",
@@ -46729,8 +46729,8 @@
         ],
         "habitat": "Native range keys: north_america. Woodland edges, gardens, roadsides, fields, and host-tree areas.",
         "nativeRange": "Eastern North America, with range extending into parts of the Great Plains and Mexico.",
-        "rarityScore": 25,
-        "rarityReason": "AnimalDex canonical rarity score: 25/100, maintained by the live indexed species profile."
+        "rarityScore": 12,
+        "rarityReason": "AnimalDex canonical rarity score: 12/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -46760,7 +46760,7 @@
         "canonicalGameStats": {
           "size": 7,
           "speed": 34,
-          "rarity": 25,
+          "rarity": 12,
           "dominance": 12,
           "intelligence": 18
         },
@@ -47026,7 +47026,7 @@
       "normalizedIdentityKey": "eclectus_parrot",
       "heroTitle": "Eclectus Parrot — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T09:28:56.76822+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/eclectus-parrot",
         "alt": "Eclectus Parrot AnimalDex species guide",
@@ -47083,7 +47083,7 @@
         "animalDexNumber": 1049,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 18,
+          "size": 22,
           "speed": 50,
           "rarity": 39,
           "dominance": 31,
@@ -49216,7 +49216,7 @@
       "normalizedIdentityKey": "oystercatcher",
       "heroTitle": "Eurasian Oystercatcher — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:16:31.885081+00:00",
-      "updatedAt": "2026-09-28T23:42:14.980145+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/eurasian-oystercatcher",
         "alt": "Eurasian Oystercatcher AnimalDex species guide",
@@ -49244,8 +49244,8 @@
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, central_asia, east_asia, north_atlantic. Rocky shores, sandy beaches, estuaries and muddy tidal flats, where most birds spend the winter. In the breeding season many also nest inland on shingle riverbanks, lake shores and farmland, and in some towns on flat gravel roofs.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, central_asia, east_asia, north_atlantic. Rocky shores, sandy beaches, estuaries and muddy tidal flats, where most birds spend the winter. In the breeding season many also nest inland on shingle riverbanks, lake shores and farmland, and in some towns on flat gravel roofs.",
-        "rarityScore": 45,
-        "rarityReason": "AnimalDex canonical rarity score: 45/100, maintained by the live indexed species profile."
+        "rarityScore": 32,
+        "rarityReason": "AnimalDex canonical rarity score: 32/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -49276,7 +49276,7 @@
         "canonicalGameStats": {
           "size": 20,
           "speed": 54,
-          "rarity": 45,
+          "rarity": 32,
           "dominance": 35,
           "intelligence": 40
         },
@@ -49712,7 +49712,7 @@
       "normalizedIdentityKey": "european_anchovy",
       "heroTitle": "European Anchovy — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-18T11:56:38.195965+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-anchovy",
         "alt": "European Anchovy AnimalDex species guide",
@@ -49769,7 +49769,7 @@
         "animalDexNumber": 2442,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 4,
           "speed": 28,
           "rarity": 12,
           "dominance": 5,
@@ -49794,7 +49794,7 @@
       "normalizedIdentityKey": "bee_eater",
       "heroTitle": "European Bee-eater — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-28T23:41:13.424351+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-bee-eater",
         "alt": "European Bee-eater AnimalDex species guide",
@@ -49822,8 +49822,8 @@
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia. Warm, open lowland country with scattered trees: river valleys, farmland with hedgerows, vineyards, olive groves, steppe and scrubby hillsides, often near rivers or lakes where flying insects are plentiful. In winter it uses African savanna and open woodland.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia. Warm, open lowland country with scattered trees: river valleys, farmland with hedgerows, vineyards, olive groves, steppe and scrubby hillsides, often near rivers or lakes where flying insects are plentiful. In winter it uses African savanna and open woodland.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 30,
+        "rarityReason": "AnimalDex canonical rarity score: 30/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -49853,7 +49853,7 @@
         "canonicalGameStats": {
           "size": 16,
           "speed": 58,
-          "rarity": 40,
+          "rarity": 30,
           "dominance": 32,
           "intelligence": 48
         },
@@ -49876,7 +49876,7 @@
       "normalizedIdentityKey": "bison_bonasus",
       "heroTitle": "European Bison — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-14T09:17:04.177744+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-bison",
         "alt": "European Bison AnimalDex species guide",
@@ -49904,8 +49904,8 @@
         ],
         "habitat": "Native range keys: europe. Deciduous and mixed forest with meadows and clearings, such as the Białowieża Forest on the border of Poland and Belarus and the Carpathian forests. Reintroduced herds now live in Poland, Belarus, Romania, Slovakia, Ukraine, the Baltic states and several western European countries.",
         "nativeRange": "Native range keys: europe. Deciduous and mixed forest with meadows and clearings, such as the Białowieża Forest on the border of Poland and Belarus and the Carpathian forests. Reintroduced herds now live in Poland, Belarus, Romania, Slovakia, Ukraine, the Baltic states and several western European countries.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 52,
+        "rarityReason": "AnimalDex canonical rarity score: 52/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -49935,7 +49935,7 @@
         "canonicalGameStats": {
           "size": 78,
           "speed": 58,
-          "rarity": 40,
+          "rarity": 52,
           "dominance": 78,
           "intelligence": 38
         },
@@ -49958,7 +49958,7 @@
       "normalizedIdentityKey": "european_chub",
       "heroTitle": "European Chub — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-chub",
         "alt": "European Chub AnimalDex species guide",
@@ -50015,7 +50015,7 @@
         "animalDexNumber": 1514,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 13,
+          "size": 18,
           "speed": 30,
           "rarity": 12,
           "dominance": 26,
@@ -50286,7 +50286,7 @@
       "normalizedIdentityKey": "european_flounder",
       "heroTitle": "European Flounder — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:44:27.314685+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-flounder",
         "alt": "European Flounder AnimalDex species guide",
@@ -50341,7 +50341,7 @@
         "animalDexNumber": 1630,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 12,
+          "size": 18,
           "speed": 18,
           "rarity": 16,
           "dominance": 20,
@@ -50608,7 +50608,7 @@
       "normalizedIdentityKey": "european_lobster",
       "heroTitle": "European Lobster — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-lobster",
         "alt": "European Lobster AnimalDex species guide",
@@ -50666,7 +50666,7 @@
         "animalDexNumber": 1496,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 22,
+          "size": 27,
           "speed": 18,
           "rarity": 22,
           "dominance": 30,
@@ -50936,7 +50936,7 @@
       "normalizedIdentityKey": "european_perch",
       "heroTitle": "European Perch — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:42:14.980145+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-perch",
         "alt": "European Perch AnimalDex species guide",
@@ -50993,7 +50993,7 @@
         "animalDexNumber": 1466,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 15,
           "speed": 30,
           "rarity": 12,
           "dominance": 22,
@@ -51018,7 +51018,7 @@
       "normalizedIdentityKey": "sardina_pilchardus",
       "heroTitle": "European Pilchard — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-18T10:46:04.070289+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-pilchard",
         "alt": "European Pilchard AnimalDex species guide",
@@ -51076,7 +51076,7 @@
         "animalDexNumber": 2440,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 6,
           "speed": 30,
           "rarity": 12,
           "dominance": 6,
@@ -51181,7 +51181,7 @@
       "normalizedIdentityKey": "european_pond_terrapin",
       "heroTitle": "European Pond Terrapin — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:03.558123+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-pond-terrapin",
         "alt": "European Pond Terrapin AnimalDex species guide",
@@ -51208,8 +51208,8 @@
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, central_asia. Still or slow, well-vegetated fresh water: ponds, marshes, oxbow lakes, ditches and slow rivers with soft muddy bottoms, reedbeds, and fallen logs or banks for basking, mostly in lowlands across Europe, north-west Africa and western Asia.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, central_asia. Still or slow, well-vegetated fresh water: ponds, marshes, oxbow lakes, ditches and slow rivers with soft muddy bottoms, reedbeds, and fallen logs or banks for basking, mostly in lowlands across Europe, north-west Africa and western Asia.",
-        "rarityScore": 54,
-        "rarityReason": "AnimalDex canonical rarity score: 54/100, maintained by the live indexed species profile."
+        "rarityScore": 42,
+        "rarityReason": "AnimalDex canonical rarity score: 42/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -51238,7 +51238,7 @@
         "canonicalGameStats": {
           "size": 11,
           "speed": 17,
-          "rarity": 54,
+          "rarity": 42,
           "dominance": 27,
           "intelligence": 25
         },
@@ -51344,7 +51344,7 @@
       "normalizedIdentityKey": "european_rhinoceros_beetle",
       "heroTitle": "European Rhinoceros Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-24T13:12:39.627194+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/european-rhinoceros-beetle",
         "alt": "European Rhinoceros Beetle AnimalDex species guide",
@@ -51372,8 +51372,8 @@
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, central_asia. Lowland broadleaved woods, parkland, orchards and gardens, from the Mediterranean north to southern Scandinavia and east into Central Asia. Breeding sites are hollow trees, rotting stumps and heaps of decaying plant material.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, central_asia. Lowland broadleaved woods, parkland, orchards and gardens, from the Mediterranean north to southern Scandinavia and east into Central Asia. Breeding sites are hollow trees, rotting stumps and heaps of decaying plant material.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 26,
+        "rarityReason": "AnimalDex canonical rarity score: 26/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -51403,7 +51403,7 @@
         "canonicalGameStats": {
           "size": 8,
           "speed": 15,
-          "rarity": 40,
+          "rarity": 26,
           "dominance": 20,
           "intelligence": 14
         },
@@ -52405,7 +52405,7 @@
       "normalizedIdentityKey": "false_wolf_spider",
       "heroTitle": "False Wolf Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-26T21:44:23.906763+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/false-wolf-spider",
         "alt": "False Wolf Spider AnimalDex species guide",
@@ -52463,8 +52463,8 @@
           "size": 5,
           "speed": 20,
           "rarity": 12,
-          "dominance": 10,
-          "intelligence": 15
+          "dominance": 16,
+          "intelligence": 18
         },
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261209",
@@ -53218,7 +53218,7 @@
       "normalizedIdentityKey": "fieldfare",
       "heroTitle": "Fieldfare — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T11:05:41.657364+00:00",
-      "updatedAt": "2026-09-28T23:40:37.709962+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/fieldfare",
         "alt": "Fieldfare AnimalDex species guide",
@@ -53273,7 +53273,7 @@
         "animalDexNumber": 1304,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 8,
+          "size": 11,
           "speed": 54,
           "rarity": 18,
           "dominance": 25,
@@ -55569,7 +55569,7 @@
       "normalizedIdentityKey": "forest_wagtail",
       "heroTitle": "Forest Wagtail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-23T13:13:21.72315+00:00",
-      "updatedAt": "2026-08-23T13:13:21.72315+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/forest-wagtail",
         "alt": "Forest Wagtail AnimalDex species guide",
@@ -55596,8 +55596,8 @@
         ],
         "habitat": "Native range keys: east_asia, south_asia, southeast_asia. Breeding in East Asian woodland; wintering on forest floors, parks and shaded paths from India to the Malay Peninsula. Trees overhead and leaf litter underfoot are the requirements.",
         "nativeRange": "Native range keys: east_asia, south_asia, southeast_asia. Breeding in East Asian woodland; wintering on forest floors, parks and shaded paths from India to the Malay Peninsula. Trees overhead and leaf litter underfoot are the requirements.",
-        "rarityScore": 32,
-        "rarityReason": "AnimalDex canonical rarity score: 32/100, maintained by the live indexed species profile."
+        "rarityScore": 46,
+        "rarityReason": "AnimalDex canonical rarity score: 46/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -55626,7 +55626,7 @@
         "canonicalGameStats": {
           "size": 8,
           "speed": 48,
-          "rarity": 32,
+          "rarity": 46,
           "dominance": 14,
           "intelligence": 36
         },
@@ -58409,7 +58409,7 @@
       "normalizedIdentityKey": "mayfly",
       "heroTitle": "Giant Burrowing Mayfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/giant-burrowing-mayfly",
         "alt": "Giant Burrowing Mayfly AnimalDex species guide",
@@ -58435,8 +58435,8 @@
         ],
         "habitat": "Native range keys: north_america. Large rivers, lakes, silty bottoms, mud burrows, and clean oxygenated freshwater fit Giant Burrowing Mayflies because most of the life is spent hidden below the surface.",
         "nativeRange": "Native range keys: north_america. Large rivers, lakes, silty bottoms, mud burrows, and clean oxygenated freshwater fit Giant Burrowing Mayflies because most of the life is spent hidden below the surface.",
-        "rarityScore": 39,
-        "rarityReason": "AnimalDex canonical rarity score: 39/100, maintained by the live indexed species profile."
+        "rarityScore": 28,
+        "rarityReason": "AnimalDex canonical rarity score: 28/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -58463,7 +58463,7 @@
         "canonicalGameStats": {
           "size": 3,
           "speed": 17,
-          "rarity": 39,
+          "rarity": 28,
           "dominance": 2,
           "intelligence": 5
         },
@@ -59051,7 +59051,7 @@
       "normalizedIdentityKey": "giant_honey_bee",
       "heroTitle": "Giant Honey Bee — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/giant-honey-bee",
         "alt": "Giant Honey Bee AnimalDex species guide",
@@ -59077,8 +59077,8 @@
         ],
         "habitat": "Native range keys: south_asia, southeast_asia. Tropical forests, farmland, orchards, towns, tall trees, cliffs, and flower-rich edges fit Giant Honey Bees because colony life depends on many scattered blooms and a high, open place to hang a single comb.",
         "nativeRange": "Native range keys: south_asia, southeast_asia. Tropical forests, farmland, orchards, towns, tall trees, cliffs, and flower-rich edges fit Giant Honey Bees because colony life depends on many scattered blooms and a high, open place to hang a single comb.",
-        "rarityScore": 39,
-        "rarityReason": "AnimalDex canonical rarity score: 39/100, maintained by the live indexed species profile."
+        "rarityScore": 26,
+        "rarityReason": "AnimalDex canonical rarity score: 26/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -59105,7 +59105,7 @@
         "canonicalGameStats": {
           "size": 3,
           "speed": 42,
-          "rarity": 39,
+          "rarity": 26,
           "dominance": 16,
           "intelligence": 20
         },
@@ -59694,7 +59694,7 @@
       "normalizedIdentityKey": "giant_otter",
       "heroTitle": "Giant Otter — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-09-28T22:14:26.56678+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/giant-otter",
         "alt": "Giant Otter AnimalDex species guide",
@@ -59748,7 +59748,7 @@
         "identityKind": "species",
         "canonicalGameStats": {
           "size": 38,
-          "speed": 58,
+          "speed": 44,
           "rarity": 58,
           "dominance": 68,
           "intelligence": 65
@@ -61214,7 +61214,7 @@
       "normalizedIdentityKey": "golden_hamster",
       "heroTitle": "Golden Hamster — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/golden-hamster",
         "alt": "Golden Hamster AnimalDex species guide",
@@ -61275,7 +61275,7 @@
           "speed": 24,
           "rarity": 10,
           "dominance": 22,
-          "intelligence": 44
+          "intelligence": 35
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -61535,7 +61535,7 @@
       "normalizedIdentityKey": "goldenrod_crab_spider",
       "heroTitle": "Flower Crab Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/goldenrod-crab-spider",
         "alt": "Flower Crab Spider AnimalDex species guide",
@@ -61562,8 +61562,8 @@
         ],
         "habitat": "Native range keys: north_america, europe. Flower-rich meadows, field edges, roadside verges, gardens and sunny woodland clearings. It lives on flowering plants, favouring white and yellow blooms such as daisies, goldenrod and milkweed, from lowland fields to open hill country.",
         "nativeRange": "Native range keys: north_america, europe. Flower-rich meadows, field edges, roadside verges, gardens and sunny woodland clearings. It lives on flowering plants, favouring white and yellow blooms such as daisies, goldenrod and milkweed, from lowland fields to open hill country.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 18,
+        "rarityReason": "AnimalDex canonical rarity score: 18/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -61592,7 +61592,7 @@
         "canonicalGameStats": {
           "size": 3,
           "speed": 7,
-          "rarity": 40,
+          "rarity": 18,
           "dominance": 15,
           "intelligence": 20
         },
@@ -62018,7 +62018,7 @@
       "normalizedIdentityKey": "grasshopper_and_locust",
       "heroTitle": "Grasshopper & Locust — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-22T18:17:17.483+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/grasshopper-and-locust",
         "alt": "Grasshopper & Locust AnimalDex species guide",
@@ -62044,8 +62044,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania. Grasslands, fields, roadsides, lawns, disturbed ground, and sunny open patches fit grasshoppers because they feed on plants while staying ready to launch from exposure.",
         "nativeRange": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania. Grasslands, fields, roadsides, lawns, disturbed ground, and sunny open patches fit grasshoppers because they feed on plants while staying ready to launch from exposure.",
-        "rarityScore": 18,
-        "rarityReason": "AnimalDex canonical rarity score: 18/100, maintained by the live indexed species profile."
+        "rarityScore": 8,
+        "rarityReason": "AnimalDex canonical rarity score: 8/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -62072,7 +62072,7 @@
         "canonicalGameStats": {
           "size": 8,
           "speed": 24,
-          "rarity": 18,
+          "rarity": 8,
           "dominance": 8,
           "intelligence": 6
         },
@@ -62340,7 +62340,7 @@
       "normalizedIdentityKey": "grayling",
       "heroTitle": "Grayling — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:43:54.223935+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/grayling",
         "alt": "Grayling AnimalDex species guide",
@@ -62398,7 +62398,7 @@
         "animalDexNumber": 1597,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 19,
           "speed": 34,
           "rarity": 20,
           "dominance": 20,
@@ -62503,7 +62503,7 @@
       "normalizedIdentityKey": "great_crested_grebe",
       "heroTitle": "Great Crested Grebe — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-28T10:28:15.433318+00:00",
-      "updatedAt": "2026-09-28T22:23:21.946025+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/great-crested-grebe",
         "alt": "Great Crested Grebe AnimalDex species guide",
@@ -62531,8 +62531,8 @@
         ],
         "habitat": "Native range keys: europe, central_asia, sub_saharan_africa, australia_oceania. Lakes, reedbeds, reservoirs, and slow freshwater.",
         "nativeRange": "Native range keys: europe, central_asia, sub_saharan_africa, australia_oceania. Lakes, reedbeds, reservoirs, and slow freshwater.",
-        "rarityScore": 28,
-        "rarityReason": "AnimalDex canonical rarity score: 28/100, maintained by the live indexed species profile."
+        "rarityScore": 20,
+        "rarityReason": "AnimalDex canonical rarity score: 20/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -62563,7 +62563,7 @@
         "canonicalGameStats": {
           "size": 24,
           "speed": 57,
-          "rarity": 28,
+          "rarity": 20,
           "dominance": 33,
           "intelligence": 37
         },
@@ -64221,7 +64221,7 @@
       "normalizedIdentityKey": "greater_weever",
       "heroTitle": "Greater Weever — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:45:24.072425+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/greater-weever",
         "alt": "Greater Weever AnimalDex species guide",
@@ -64279,7 +64279,7 @@
         "animalDexNumber": 1688,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 15,
           "speed": 20,
           "rarity": 40,
           "dominance": 32,
@@ -65116,7 +65116,7 @@
       "normalizedIdentityKey": "green_lynx_spider",
       "heroTitle": "Green Lynx Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:18:04.283655+00:00",
-      "updatedAt": "2026-09-28T23:46:22.876705+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/green-lynx-spider",
         "alt": "Green Lynx Spider AnimalDex species guide",
@@ -65143,8 +65143,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america. Shrubs, tall grasses and wildflowers in open, sunny places such as old fields, prairie, roadsides, gardens and crop fields, from the southern United States through Mexico and Central America and reportedly into northern South America.",
         "nativeRange": "Native range keys: north_america, south_america. Shrubs, tall grasses and wildflowers in open, sunny places such as old fields, prairie, roadsides, gardens and crop fields, from the southern United States through Mexico and Central America and reportedly into northern South America.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 24,
+        "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -65173,7 +65173,7 @@
         "canonicalGameStats": {
           "size": 4,
           "speed": 18,
-          "rarity": 40,
+          "rarity": 24,
           "dominance": 18,
           "intelligence": 22
         },
@@ -65930,7 +65930,7 @@
       "normalizedIdentityKey": "somniosus_microcephalus",
       "heroTitle": "Greenland Shark — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:07:53.729674+00:00",
-      "updatedAt": "2026-09-28T22:23:50.250224+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/greenland-shark",
         "alt": "Greenland Shark AnimalDex species guide",
@@ -65988,7 +65988,7 @@
         "animalDexNumber": 1187,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 86,
+          "size": 76,
           "speed": 12,
           "rarity": 82,
           "dominance": 74,
@@ -66092,7 +66092,7 @@
       "normalizedIdentityKey": "grey_crowned_babbler",
       "heroTitle": "Grey-crowned Babbler — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-23T07:19:40.577363+00:00",
-      "updatedAt": "2026-09-28T23:42:14.980145+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/grey-crowned-babbler",
         "alt": "Grey-crowned Babbler AnimalDex species guide",
@@ -66149,7 +66149,7 @@
         "animalDexNumber": 1440,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 17,
+          "size": 13,
           "speed": 47,
           "rarity": 32,
           "dominance": 27,
@@ -66336,7 +66336,7 @@
       "normalizedIdentityKey": "ardea_cinerea",
       "heroTitle": "Grey Heron — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-12T17:17:06.288224+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/grey-heron",
         "alt": "Grey Heron AnimalDex species guide",
@@ -66364,8 +66364,8 @@
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, east_asia. Shallow fresh and salt water with fringing cover: lakes, rivers, canals, ponds, marshes, estuaries, mudflats and rocky shores, as well as garden fish ponds and farmland ditches. Breeds in colonies in tall trees, reedbeds or on cliffs across Europe, much of Asia and Africa; northern birds move south in winter.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, east_asia. Shallow fresh and salt water with fringing cover: lakes, rivers, canals, ponds, marshes, estuaries, mudflats and rocky shores, as well as garden fish ponds and farmland ditches. Breeds in colonies in tall trees, reedbeds or on cliffs across Europe, much of Asia and Africa; northern birds move south in winter.",
-        "rarityScore": 27,
-        "rarityReason": "AnimalDex canonical rarity score: 27/100, maintained by the live indexed species profile."
+        "rarityScore": 14,
+        "rarityReason": "AnimalDex canonical rarity score: 14/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -66395,7 +66395,7 @@
         "canonicalGameStats": {
           "size": 34,
           "speed": 46,
-          "rarity": 27,
+          "rarity": 14,
           "dominance": 46,
           "intelligence": 37
         },
@@ -66899,7 +66899,7 @@
       "normalizedIdentityKey": "cavia_porcellus",
       "heroTitle": "Guinea Pig — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T08:22:26.075261+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/guinea-pig",
         "alt": "Guinea Pig AnimalDex species guide",
@@ -66954,7 +66954,7 @@
         "animalDexNumber": 1057,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 9,
+          "size": 14,
           "speed": 18,
           "rarity": 7,
           "dominance": 20,
@@ -69248,7 +69248,7 @@
       "normalizedIdentityKey": "himalayan_monal",
       "heroTitle": "Himalayan Monal — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-09-28T23:43:54.223935+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/himalayan-monal",
         "alt": "Himalayan Monal AnimalDex species guide",
@@ -69306,7 +69306,7 @@
         "animalDexNumber": 1594,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 23,
+          "size": 28,
           "speed": 43,
           "rarity": 68,
           "dominance": 33,
@@ -71526,7 +71526,7 @@
       "normalizedIdentityKey": "hummingbird_moth",
       "heroTitle": "Hummingbird Clearwing — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-09-28T23:45:52.841463+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/hummingbird-clearwing",
         "alt": "Hummingbird Clearwing AnimalDex species guide",
@@ -71553,8 +71553,8 @@
         ],
         "habitat": "Native range keys: north_america. Open woodland edges, meadows, old fields, stream sides and gardens across much of southern Canada and the United States, most common in the east, wherever nectar flowers grow close to shrubby cover.",
         "nativeRange": "Native range keys: north_america. Open woodland edges, meadows, old fields, stream sides and gardens across much of southern Canada and the United States, most common in the east, wherever nectar flowers grow close to shrubby cover.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 28,
+        "rarityReason": "AnimalDex canonical rarity score: 28/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -71583,7 +71583,7 @@
         "canonicalGameStats": {
           "size": 4,
           "speed": 42,
-          "rarity": 40,
+          "rarity": 28,
           "dominance": 8,
           "intelligence": 22
         },
@@ -71988,7 +71988,7 @@
       "normalizedIdentityKey": "ili_pika",
       "heroTitle": "Ili Pika — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T03:58:51.850018+00:00",
-      "updatedAt": "2026-09-28T22:20:44.521659+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/ili-pika",
         "alt": "Ili Pika AnimalDex species guide",
@@ -72047,7 +72047,7 @@
           "speed": 38,
           "rarity": 90,
           "dominance": 18,
-          "intelligence": 40
+          "intelligence": 34
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -72473,7 +72473,7 @@
       "normalizedIdentityKey": "indochinese_tiger",
       "heroTitle": "Indochinese Tiger — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:18:45.978438+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/indochinese-tiger",
         "alt": "Indochinese Tiger AnimalDex species guide",
@@ -72529,7 +72529,7 @@
         "identityKind": "species",
         "canonicalGameStats": {
           "size": 58,
-          "speed": 76,
+          "speed": 68,
           "rarity": 93,
           "dominance": 90,
           "intelligence": 58
@@ -72553,7 +72553,7 @@
       "normalizedIdentityKey": "indonesian_blue_tongued_skink",
       "heroTitle": "Indonesian Blue-tongued Skink — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T07:56:34.292031+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/indonesian-blue-tongued-skink",
         "alt": "Indonesian Blue-tongued Skink AnimalDex species guide",
@@ -72611,7 +72611,7 @@
         "animalDexNumber": 1063,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 16,
+          "size": 26,
           "speed": 24,
           "rarity": 37,
           "dominance": 31,
@@ -73368,7 +73368,7 @@
       "normalizedIdentityKey": "japanese_marten",
       "heroTitle": "Japanese Marten — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-30T04:28:29.703732+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/japanese-marten",
         "alt": "Japanese Marten AnimalDex species guide",
@@ -73423,7 +73423,7 @@
         "animalDexNumber": 1844,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 22,
+          "size": 18,
           "speed": 55,
           "rarity": 50,
           "dominance": 48,
@@ -73775,7 +73775,7 @@
       "normalizedIdentityKey": "melogale_orientalis",
       "heroTitle": "Javan Ferret-Badger — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-07T05:15:16.149532+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/javan-ferret-badger",
         "alt": "Javan Ferret-Badger AnimalDex species guide",
@@ -73834,7 +73834,7 @@
         "animalDexNumber": 2233,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 14,
+          "size": 18,
           "speed": 40,
           "rarity": 68,
           "dominance": 36,
@@ -74503,7 +74503,7 @@
       "normalizedIdentityKey": "john_dory",
       "heroTitle": "John Dory — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/john-dory",
         "alt": "John Dory AnimalDex species guide",
@@ -74560,7 +74560,7 @@
         "animalDexNumber": 1522,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 14,
+          "size": 23,
           "speed": 22,
           "rarity": 44,
           "dominance": 18,
@@ -75234,7 +75234,7 @@
       "normalizedIdentityKey": "killdeer",
       "heroTitle": "Killdeer — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-28T23:41:13.424351+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/killdeer",
         "alt": "Killdeer AnimalDex species guide",
@@ -75262,8 +75262,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america. Killdeer belongs to fields, shores, gravel, and open ground.",
         "nativeRange": "Native range keys: north_america, south_america. Killdeer belongs to fields, shores, gravel, and open ground.",
-        "rarityScore": 25,
-        "rarityReason": "AnimalDex canonical rarity score: 25/100, maintained by the live indexed species profile."
+        "rarityScore": 14,
+        "rarityReason": "AnimalDex canonical rarity score: 14/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -75294,7 +75294,7 @@
         "canonicalGameStats": {
           "size": 12,
           "speed": 55,
-          "rarity": 25,
+          "rarity": 14,
           "dominance": 28,
           "intelligence": 42
         },
@@ -75720,7 +75720,7 @@
       "normalizedIdentityKey": "koi_ornamental_carp",
       "heroTitle": "Koi — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-07T12:27:38.94867+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/koi",
         "alt": "Koi AnimalDex species guide",
@@ -75778,7 +75778,7 @@
         "animalDexNumber": 1113,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 18,
+          "size": 25,
           "speed": 24,
           "rarity": 7,
           "dominance": 22,
@@ -75883,7 +75883,7 @@
       "normalizedIdentityKey": "kuhl_s_pipistrelle_bat",
       "heroTitle": "Kuhl's Pipistrelle Bat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-23T10:38:51.252493+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/kuhls-pipistrelle-bat",
         "alt": "Kuhl's Pipistrelle Bat AnimalDex species guide",
@@ -75944,7 +75944,7 @@
           "speed": 45,
           "rarity": 24,
           "dominance": 19,
-          "intelligence": 32
+          "intelligence": 40
         },
         "seoIndexable": true,
         "fieldGuideVersion": "v1_pending",
@@ -76943,7 +76943,7 @@
       "normalizedIdentityKey": "larus_occidentalis",
       "heroTitle": "Western Gull — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-24T05:31:27.836803+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/larus-occidentalis",
         "alt": "Western Gull AnimalDex species guide",
@@ -77001,7 +77001,7 @@
         "animalDexNumber": 2544,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 24,
+          "size": 27,
           "speed": 54,
           "rarity": 12,
           "dominance": 43,
@@ -77258,7 +77258,7 @@
       "normalizedIdentityKey": "laughing_gull",
       "heroTitle": "Laughing Gull — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-04T03:17:15.660539+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/laughing-gull",
         "alt": "Laughing Gull AnimalDex species guide",
@@ -77316,7 +77316,7 @@
         "animalDexNumber": 2566,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 22,
+          "size": 18,
           "speed": 54,
           "rarity": 10,
           "dominance": 28,
@@ -78876,7 +78876,7 @@
       "normalizedIdentityKey": "lesser_whistling_duck",
       "heroTitle": "Lesser Whistling Duck — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-18T05:58:28.885277+00:00",
-      "updatedAt": "2026-09-28T23:49:35.377249+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/lesser-whistling-duck",
         "alt": "Lesser Whistling Duck AnimalDex species guide",
@@ -78933,7 +78933,7 @@
         "animalDexNumber": 2104,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 19,
+          "size": 23,
           "speed": 56,
           "rarity": 27,
           "dominance": 35,
@@ -79108,7 +79108,7 @@
       "normalizedIdentityKey": "aramus_guarauna",
       "heroTitle": "Limpkin — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-18T14:33:56.259293+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/limpkin",
         "alt": "Limpkin AnimalDex species guide",
@@ -79136,8 +79136,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america. Freshwater marshes, swamps, spring runs, slow rivers and lake shores with dense emergent and floating plants and plenty of apple snails, mainly in lowlands from Florida and southern Georgia through Mexico, Central America and the Caribbean to Argentina.",
         "nativeRange": "Native range keys: north_america, south_america. Freshwater marshes, swamps, spring runs, slow rivers and lake shores with dense emergent and floating plants and plenty of apple snails, mainly in lowlands from Florida and southern Georgia through Mexico, Central America and the Caribbean to Argentina.",
-        "rarityScore": 42,
-        "rarityReason": "AnimalDex canonical rarity score: 42/100, maintained by the live indexed species profile."
+        "rarityScore": 30,
+        "rarityReason": "AnimalDex canonical rarity score: 30/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -79167,7 +79167,7 @@
         "canonicalGameStats": {
           "size": 30,
           "speed": 50,
-          "rarity": 42,
+          "rarity": 30,
           "dominance": 40,
           "intelligence": 37
         },
@@ -79501,7 +79501,7 @@
       "normalizedIdentityKey": "egretta_caerulea",
       "heroTitle": "Little Blue Heron — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-18T14:28:45.544909+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/little-blue-heron",
         "alt": "Little Blue Heron AnimalDex species guide",
@@ -79529,8 +79529,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america. Freshwater marshes, swamps, flooded fields, rice fields and the margins of ponds and lakes, and also tidal flats, salt marshes and mangroves, mainly in the lowlands from the eastern United States through Central America and the Caribbean to much of lowland South America.",
         "nativeRange": "Native range keys: north_america, south_america. Freshwater marshes, swamps, flooded fields, rice fields and the margins of ponds and lakes, and also tidal flats, salt marshes and mangroves, mainly in the lowlands from the eastern United States through Central America and the Caribbean to much of lowland South America.",
-        "rarityScore": 38,
-        "rarityReason": "AnimalDex canonical rarity score: 38/100, maintained by the live indexed species profile."
+        "rarityScore": 26,
+        "rarityReason": "AnimalDex canonical rarity score: 26/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -79558,9 +79558,9 @@
         "animalDexNumber": 2280,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 30,
+          "size": 26,
           "speed": 56,
-          "rarity": 38,
+          "rarity": 26,
           "dominance": 35,
           "intelligence": 38
         },
@@ -79667,7 +79667,7 @@
       "normalizedIdentityKey": "little_owl",
       "heroTitle": "Little Owl — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-08T17:37:12.051359+00:00",
-      "updatedAt": "2026-09-28T23:48:02.625673+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/little-owl",
         "alt": "Little Owl AnimalDex species guide",
@@ -79695,8 +79695,8 @@
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, central_asia. Open farmland with old trees, hedgerows, orchards, pollarded willows and stone barns, as well as steppe, semi-desert and rocky hillsides. It needs short, grazed grass for hunting and holes for nesting, and is mainly a lowland bird.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, central_asia. Open farmland with old trees, hedgerows, orchards, pollarded willows and stone barns, as well as steppe, semi-desert and rocky hillsides. It needs short, grazed grass for hunting and holes for nesting, and is mainly a lowland bird.",
-        "rarityScore": 19,
-        "rarityReason": "AnimalDex canonical rarity score: 19/100, maintained by the live indexed species profile."
+        "rarityScore": 32,
+        "rarityReason": "AnimalDex canonical rarity score: 32/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -79727,7 +79727,7 @@
         "canonicalGameStats": {
           "size": 14,
           "speed": 50,
-          "rarity": 19,
+          "rarity": 32,
           "dominance": 31,
           "intelligence": 39
         },
@@ -79914,7 +79914,7 @@
       "normalizedIdentityKey": "bower_s_shrike",
       "heroTitle": "Loggerhead Shrike — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/loggerhead-shrike",
         "alt": "Loggerhead Shrike AnimalDex species guide",
@@ -79942,8 +79942,8 @@
         ],
         "habitat": "Native range keys: north_america. Open country with short grass and scattered shrubs or small trees: pastures, prairie, farmland edges, desert scrub and roadsides with fences and utility wires. It breeds from southern Canada through the United States into Mexico.",
         "nativeRange": "Native range keys: north_america. Open country with short grass and scattered shrubs or small trees: pastures, prairie, farmland edges, desert scrub and roadsides with fences and utility wires. It breeds from southern Canada through the United States into Mexico.",
-        "rarityScore": 45,
-        "rarityReason": "AnimalDex canonical rarity score: 45/100, maintained by the live indexed species profile."
+        "rarityScore": 32,
+        "rarityReason": "AnimalDex canonical rarity score: 32/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -79973,7 +79973,7 @@
         "canonicalGameStats": {
           "size": 10,
           "speed": 58,
-          "rarity": 45,
+          "rarity": 32,
           "dominance": 38,
           "intelligence": 42
         },
@@ -80729,7 +80729,7 @@
       "normalizedIdentityKey": "long_tailed_widowbird",
       "heroTitle": "Long-tailed Widowbird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/long-tailed-widowbird",
         "alt": "Long-tailed Widowbird AnimalDex species guide",
@@ -80756,8 +80756,8 @@
         ],
         "habitat": "Native range keys: sub_saharan_africa. Open highland grassland with tall grass and damp hollows, in southern Africa, central Kenya and the Angola-Zambia plateau, fits this bird because memorable presence needs a stage as much as a body.",
         "nativeRange": "Native range keys: sub_saharan_africa. Open highland grassland with tall grass and damp hollows, in southern Africa, central Kenya and the Angola-Zambia plateau, fits this bird because memorable presence needs a stage as much as a body.",
-        "rarityScore": 24,
-        "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
+        "rarityScore": 44,
+        "rarityReason": "AnimalDex canonical rarity score: 44/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -80787,7 +80787,7 @@
         "canonicalGameStats": {
           "size": 16,
           "speed": 42,
-          "rarity": 24,
+          "rarity": 44,
           "dominance": 22,
           "intelligence": 36
         },
@@ -80891,7 +80891,7 @@
       "normalizedIdentityKey": "longhorned_orbweaver",
       "heroTitle": "Longhorned Orbweaver — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:04:42.068703+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/longhorned-orbweaver",
         "alt": "Longhorned Orbweaver AnimalDex species guide",
@@ -80918,8 +80918,8 @@
         ],
         "habitat": "Native range keys: southeast_asia. Humid tropical forest in South-East Asia, including lowland rainforest, secondary growth and forest edges, where webs are strung across gaps in the shaded lower vegetation.",
         "nativeRange": "Native range keys: southeast_asia. Humid tropical forest in South-East Asia, including lowland rainforest, secondary growth and forest edges, where webs are strung across gaps in the shaded lower vegetation.",
-        "rarityScore": 62,
-        "rarityReason": "AnimalDex canonical rarity score: 62/100, maintained by the live indexed species profile."
+        "rarityScore": 42,
+        "rarityReason": "AnimalDex canonical rarity score: 42/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -80948,7 +80948,7 @@
         "canonicalGameStats": {
           "size": 3,
           "speed": 10,
-          "rarity": 62,
+          "rarity": 42,
           "dominance": 14,
           "intelligence": 18
         },
@@ -85091,7 +85091,7 @@
       "normalizedIdentityKey": "mexican_mole_lizard",
       "heroTitle": "Mexican Mole Lizard — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/mexican-mole-lizard",
         "alt": "Mexican Mole Lizard AnimalDex species guide",
@@ -85148,7 +85148,7 @@
         "animalDexNumber": 1512,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 15,
+          "size": 11,
           "speed": 20,
           "rarity": 70,
           "dominance": 15,
@@ -85572,7 +85572,7 @@
       "normalizedIdentityKey": "milk_snake",
       "heroTitle": "Milk Snake — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T08:01:02.097107+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/milk-snake",
         "alt": "Milk Snake AnimalDex species guide",
@@ -85629,7 +85629,7 @@
         "animalDexNumber": 1070,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 17,
+          "size": 23,
           "speed": 37,
           "rarity": 19,
           "dominance": 29,
@@ -85976,7 +85976,7 @@
       "normalizedIdentityKey": "mistle_thrush",
       "heroTitle": "Mistle Thrush — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T11:05:41.657364+00:00",
-      "updatedAt": "2026-09-28T23:42:14.980145+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/mistle-thrush",
         "alt": "Mistle Thrush AnimalDex species guide",
@@ -86034,7 +86034,7 @@
         "animalDexNumber": 1463,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 8,
+          "size": 12,
           "speed": 54,
           "rarity": 16,
           "dominance": 26,
@@ -86631,7 +86631,7 @@
       "normalizedIdentityKey": "montezuma_oropendola",
       "heroTitle": "Montezuma Oropendola — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:16:31.885081+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/montezuma-oropendola",
         "alt": "Montezuma Oropendola AnimalDex species guide",
@@ -86686,7 +86686,7 @@
         "animalDexNumber": 1476,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 28,
+          "size": 21,
           "speed": 54,
           "rarity": 44,
           "dominance": 38,
@@ -86794,7 +86794,7 @@
       "normalizedIdentityKey": "moon_rat",
       "heroTitle": "Moon Rat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/moon-rat",
         "alt": "Moon Rat AnimalDex species guide",
@@ -86821,8 +86821,8 @@
         ],
         "habitat": "Native range keys: southeast_asia. Tropical forests, damp undergrowth, stream edges, swampy ground, and leaf litter.",
         "nativeRange": "Native range keys: southeast_asia. Tropical forests, damp undergrowth, stream edges, swampy ground, and leaf litter.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 62,
+        "rarityReason": "AnimalDex canonical rarity score: 62/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -86851,7 +86851,7 @@
         "canonicalGameStats": {
           "size": 18,
           "speed": 32,
-          "rarity": 40,
+          "rarity": 62,
           "dominance": 30,
           "intelligence": 30
         },
@@ -88579,7 +88579,7 @@
       "normalizedIdentityKey": "paracheirodon_innesi",
       "heroTitle": "Neon Tetra — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-30T16:15:19.495167+00:00",
-      "updatedAt": "2026-11-20T09:37:45.661238+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/neon-tetra",
         "alt": "Neon Tetra AnimalDex species guide",
@@ -88636,11 +88636,11 @@
         "animalDexNumber": 2402,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 5,
+          "size": 3,
           "speed": 20,
           "rarity": 12,
-          "dominance": 10,
-          "intelligence": 15
+          "dominance": 4,
+          "intelligence": 18
         },
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261011",
@@ -88661,7 +88661,7 @@
       "normalizedIdentityKey": "neotropic_cormorant",
       "heroTitle": "Neotropic Cormorant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:14:26.56678+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/neotropic-cormorant",
         "alt": "Neotropic Cormorant AnimalDex species guide",
@@ -88687,8 +88687,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america. Rivers, lakes, lagoons, marshes, mangroves, reservoirs, and coastal waters fit Neotropic Cormorants because they need fish-rich water and drying perches.",
         "nativeRange": "Native range keys: north_america, south_america. Rivers, lakes, lagoons, marshes, mangroves, reservoirs, and coastal waters fit Neotropic Cormorants because they need fish-rich water and drying perches.",
-        "rarityScore": 34,
-        "rarityReason": "AnimalDex canonical rarity score: 34/100, maintained by the live indexed species profile."
+        "rarityScore": 24,
+        "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -88715,7 +88715,7 @@
         "canonicalGameStats": {
           "size": 28,
           "speed": 58,
-          "rarity": 34,
+          "rarity": 24,
           "dominance": 42,
           "intelligence": 40
         },
@@ -88820,7 +88820,7 @@
       "normalizedIdentityKey": "bellbird",
       "heroTitle": "New Zealand Bellbird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:59:08.25476+00:00",
-      "updatedAt": "2026-09-28T23:39:37.886614+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/new-zealand-bellbird",
         "alt": "New Zealand Bellbird AnimalDex species guide",
@@ -88847,8 +88847,8 @@
         ],
         "habitat": "Native range keys: australia_oceania. Forests, canopy edges, and fruiting trees.",
         "nativeRange": "Native range keys: australia_oceania. Forests, canopy edges, and fruiting trees.",
-        "rarityScore": 45,
-        "rarityReason": "AnimalDex canonical rarity score: 45/100, maintained by the live indexed species profile."
+        "rarityScore": 33,
+        "rarityReason": "AnimalDex canonical rarity score: 33/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -88877,7 +88877,7 @@
         "canonicalGameStats": {
           "size": 8,
           "speed": 51,
-          "rarity": 45,
+          "rarity": 33,
           "dominance": 28,
           "intelligence": 46
         },
@@ -89392,7 +89392,7 @@
       "normalizedIdentityKey": "river_otter",
       "heroTitle": "North American River Otter — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/north-american-river-otter",
         "alt": "North American River Otter AnimalDex species guide",
@@ -89420,8 +89420,8 @@
         ],
         "habitat": "Native range keys: north_america. Rivers, streams, lakes, marshes and estuaries with good bank cover, and rocky sea coasts in Alaska and the Pacific Northwest. Dens are in old beaver lodges, burrows dug by other animals, root tangles and log jams near water.",
         "nativeRange": "Native range keys: north_america. Rivers, streams, lakes, marshes and estuaries with good bank cover, and rocky sea coasts in Alaska and the Pacific Northwest. Dens are in old beaver lodges, burrows dug by other animals, root tangles and log jams near water.",
-        "rarityScore": 55,
-        "rarityReason": "AnimalDex canonical rarity score: 55/100, maintained by the live indexed species profile."
+        "rarityScore": 40,
+        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -89450,9 +89450,9 @@
         "animalDexNumber": 1490,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 24,
+          "size": 30,
           "speed": 42,
-          "rarity": 55,
+          "rarity": 40,
           "dominance": 54,
           "intelligence": 62
         },
@@ -90039,7 +90039,7 @@
       "normalizedIdentityKey": "northern_mockingbird",
       "heroTitle": "Northern Mockingbird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-10T02:36:58.325999+00:00",
-      "updatedAt": "2026-09-28T22:13:52.768393+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/northern-mockingbird",
         "alt": "Northern Mockingbird AnimalDex species guide",
@@ -90097,7 +90097,7 @@
         "animalDexNumber": 21,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 16,
+          "size": 11,
           "speed": 57,
           "rarity": 7,
           "dominance": 28,
@@ -90204,7 +90204,7 @@
       "normalizedIdentityKey": "northern_pig_tailed_macaque",
       "heroTitle": "Northern Pig-tailed Macaque — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-04T07:51:54.384167+00:00",
-      "updatedAt": "2026-09-28T22:13:52.768393+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/northern-pig-tailed-macaque",
         "alt": "Northern Pig-tailed Macaque AnimalDex species guide",
@@ -90259,7 +90259,7 @@
         "animalDexNumber": 3,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 26,
+          "size": 31,
           "speed": 59,
           "rarity": 37,
           "dominance": 54,
@@ -90938,7 +90938,7 @@
       "normalizedIdentityKey": "ocean_quahog",
       "heroTitle": "Ocean Quahog — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/ocean-quahog",
         "alt": "Ocean Quahog AnimalDex species guide",
@@ -90965,8 +90965,8 @@
         ],
         "habitat": "Native range keys: north_atlantic, arctic_ocean. Firm sand and muddy sand on the continental shelf on both sides of the North Atlantic, from Newfoundland to Cape Hatteras and from Iceland and Norway to the Bay of Biscay, mostly at about 10 to 250 metres where bottom water stays cold.",
         "nativeRange": "Native range keys: north_atlantic, arctic_ocean. Firm sand and muddy sand on the continental shelf on both sides of the North Atlantic, from Newfoundland to Cape Hatteras and from Iceland and Norway to the Bay of Biscay, mostly at about 10 to 250 metres where bottom water stays cold.",
-        "rarityScore": 72,
-        "rarityReason": "AnimalDex canonical rarity score: 72/100, maintained by the live indexed species profile."
+        "rarityScore": 45,
+        "rarityReason": "AnimalDex canonical rarity score: 45/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -90995,7 +90995,7 @@
         "canonicalGameStats": {
           "size": 8,
           "speed": 1,
-          "rarity": 72,
+          "rarity": 45,
           "dominance": 4,
           "intelligence": 2
         },
@@ -94002,7 +94002,7 @@
       "normalizedIdentityKey": "pacific_herring",
       "heroTitle": "Pacific Herring — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T16:21:15.517387+00:00",
-      "updatedAt": "2026-09-28T23:47:28.940651+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/pacific-herring",
         "alt": "Pacific Herring AnimalDex species guide",
@@ -94057,7 +94057,7 @@
         "animalDexNumber": 1882,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 9,
+          "size": 13,
           "speed": 38,
           "rarity": 20,
           "dominance": 8,
@@ -94646,7 +94646,7 @@
       "normalizedIdentityKey": "painted_turtle",
       "heroTitle": "Painted Turtle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-11T22:35:37.049324+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/painted-turtle",
         "alt": "Painted Turtle AnimalDex species guide",
@@ -94704,7 +94704,7 @@
         "animalDexNumber": 1117,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 19,
+          "size": 14,
           "speed": 18,
           "rarity": 10,
           "dominance": 27,
@@ -96333,7 +96333,7 @@
       "normalizedIdentityKey": "peacock_butterfly",
       "heroTitle": "Peacock Butterfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/peacock-butterfly",
         "alt": "Peacock Butterfly AnimalDex species guide",
@@ -96360,8 +96360,8 @@
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, central_asia, east_asia. Open, flower-rich places across temperate Europe and Asia: woodland edges and rides, meadows, gardens, parks and river banks, from lowlands into the hills. Its caterpillars need sunny clumps of stinging nettle.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, central_asia, east_asia. Open, flower-rich places across temperate Europe and Asia: woodland edges and rides, meadows, gardens, parks and river banks, from lowlands into the hills. Its caterpillars need sunny clumps of stinging nettle.",
-        "rarityScore": 22,
-        "rarityReason": "AnimalDex canonical rarity score: 22/100, maintained by the live indexed species profile."
+        "rarityScore": 12,
+        "rarityReason": "AnimalDex canonical rarity score: 12/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -96390,7 +96390,7 @@
         "canonicalGameStats": {
           "size": 4,
           "speed": 28,
-          "rarity": 22,
+          "rarity": 12,
           "dominance": 9,
           "intelligence": 14
         },
@@ -97219,7 +97219,7 @@
       "normalizedIdentityKey": "persian_leopard",
       "heroTitle": "Persian Leopard — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:17:45.652366+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/persian-leopard",
         "alt": "Persian Leopard AnimalDex species guide",
@@ -97274,7 +97274,7 @@
         "animalDexNumber": 452,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 46,
+          "size": 52,
           "speed": 70,
           "rarity": 88,
           "dominance": 86,
@@ -97299,7 +97299,7 @@
       "normalizedIdentityKey": "peruvian_anchovy",
       "heroTitle": "Peruvian Anchovy — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-08T19:11:26.863871+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/peruvian-anchovy",
         "alt": "Peruvian Anchovy AnimalDex species guide",
@@ -97356,7 +97356,7 @@
         "animalDexNumber": 2499,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 5,
           "speed": 30,
           "rarity": 12,
           "dominance": 6,
@@ -97940,7 +97940,7 @@
       "normalizedIdentityKey": "physella_acuta",
       "heroTitle": "Bladder snail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-04T03:25:37.004836+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/physella-acuta",
         "alt": "Bladder snail AnimalDex species guide",
@@ -98001,7 +98001,7 @@
           "speed": 3,
           "rarity": 8,
           "dominance": 5,
-          "intelligence": 10
+          "intelligence": 5
         },
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261209",
@@ -98263,7 +98263,7 @@
       "normalizedIdentityKey": "pied_butcherbird",
       "heroTitle": "Pied Butcherbird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-19T11:37:19.47138+00:00",
-      "updatedAt": "2026-08-23T06:19:12.717354+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/pied-butcherbird",
         "alt": "Pied Butcherbird AnimalDex species guide",
@@ -98326,7 +98326,7 @@
         "animalDexNumber": 1122,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 20,
+          "size": 16,
           "speed": 48,
           "rarity": 18,
           "dominance": 42,
@@ -98434,7 +98434,7 @@
       "normalizedIdentityKey": "clamator_jacobinus",
       "heroTitle": "Pied Cuckoo — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-20T09:59:59.279841+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/pied-cuckoo",
         "alt": "Pied Cuckoo AnimalDex species guide",
@@ -98461,8 +98461,8 @@
         ],
         "habitat": "Native range keys: south_asia, sub_saharan_africa, southeast_asia. Open woodland, thorn scrub, farmland edge and gardens — anywhere with babbler flocks to parasitise. The host, not the vegetation, is what defines suitable habitat.",
         "nativeRange": "Native range keys: south_asia, sub_saharan_africa, southeast_asia. Open woodland, thorn scrub, farmland edge and gardens — anywhere with babbler flocks to parasitise. The host, not the vegetation, is what defines suitable habitat.",
-        "rarityScore": 22,
-        "rarityReason": "AnimalDex canonical rarity score: 22/100, maintained by the live indexed species profile."
+        "rarityScore": 40,
+        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -98492,7 +98492,7 @@
         "canonicalGameStats": {
           "size": 20,
           "speed": 50,
-          "rarity": 22,
+          "rarity": 40,
           "dominance": 30,
           "intelligence": 35
         },
@@ -100227,7 +100227,7 @@
       "normalizedIdentityKey": "pomoxis_nigromaculatus",
       "heroTitle": "Black Crappie — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-25T02:43:57.562652+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/pomoxis-nigromaculatus",
         "alt": "Black Crappie AnimalDex species guide",
@@ -100272,7 +100272,7 @@
         "animalDexNumber": 2609,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 14,
           "speed": 28,
           "rarity": 16,
           "dominance": 21,
@@ -100377,7 +100377,7 @@
       "normalizedIdentityKey": "pond_slider_turtle",
       "heroTitle": "Pond Slider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:59:08.25476+00:00",
-      "updatedAt": "2026-09-28T23:39:37.886614+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/pond-slider",
         "alt": "Pond Slider AnimalDex species guide",
@@ -100404,8 +100404,8 @@
         ],
         "habitat": "Native range keys: north_america. Ponds, lakes, marshes, slow streams, logs, and sunny banks.",
         "nativeRange": "Native range keys: north_america. Ponds, lakes, marshes, slow streams, logs, and sunny banks.",
-        "rarityScore": 25,
-        "rarityReason": "AnimalDex canonical rarity score: 25/100, maintained by the live indexed species profile."
+        "rarityScore": 10,
+        "rarityReason": "AnimalDex canonical rarity score: 10/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -100433,9 +100433,9 @@
         "animalDexNumber": 1220,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 14,
+          "size": 18,
           "speed": 19,
-          "rarity": 25,
+          "rarity": 10,
           "dominance": 28,
           "intelligence": 26
         },
@@ -100781,7 +100781,7 @@
       "normalizedIdentityKey": "postman_butterfly",
       "heroTitle": "Postman Butterfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-11T18:30:49.853572+00:00",
-      "updatedAt": "2026-09-28T22:23:21.946025+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/postman-butterfly",
         "alt": "Postman Butterfly AnimalDex species guide",
@@ -100808,8 +100808,8 @@
         ],
         "habitat": "Native range keys: south_america. Tropical forests, edges, gardens, and passionflower corridors.",
         "nativeRange": "Native range keys: south_america. Tropical forests, edges, gardens, and passionflower corridors.",
-        "rarityScore": 19,
-        "rarityReason": "AnimalDex canonical rarity score: 19/100, maintained by the live indexed species profile."
+        "rarityScore": 34,
+        "rarityReason": "AnimalDex canonical rarity score: 34/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -100839,7 +100839,7 @@
         "canonicalGameStats": {
           "size": 5,
           "speed": 21,
-          "rarity": 19,
+          "rarity": 34,
           "dominance": 16,
           "intelligence": 19
         },
@@ -101267,7 +101267,7 @@
       "normalizedIdentityKey": "microtus_ochrogaster",
       "heroTitle": "Prairie Vole — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:46:32.799108+00:00",
-      "updatedAt": "2026-09-28T22:23:50.250224+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/prairie-vole",
         "alt": "Prairie Vole AnimalDex species guide",
@@ -101326,7 +101326,7 @@
           "speed": 28,
           "rarity": 35,
           "dominance": 20,
-          "intelligence": 42
+          "intelligence": 34
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -101593,7 +101593,7 @@
       "normalizedIdentityKey": "psychedelic_frogfish",
       "heroTitle": "Psychedelic Frogfish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:04:42.068703+00:00",
-      "updatedAt": "2026-09-30T04:28:25.547488+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/psychedelic-frogfish",
         "alt": "Psychedelic Frogfish AnimalDex species guide",
@@ -101649,7 +101649,7 @@
         "identityKind": "species",
         "canonicalGameStats": {
           "size": 12,
-          "speed": 26,
+          "speed": 16,
           "rarity": 94,
           "dominance": 27,
           "intelligence": 25
@@ -101673,7 +101673,7 @@
       "normalizedIdentityKey": "purple_crowned_fairywren",
       "heroTitle": "Purple-crowned Fairywren — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:13:23.972997+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/purple-crowned-fairywren",
         "alt": "Purple-crowned Fairywren AnimalDex species guide",
@@ -101730,7 +101730,7 @@
         "animalDexNumber": 1503,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 10,
+          "size": 6,
           "speed": 41,
           "rarity": 80,
           "dominance": 22,
@@ -102239,7 +102239,7 @@
       "normalizedIdentityKey": "rail_babbler",
       "heroTitle": "Rail-babbler — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-30T04:28:29.703732+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/rail-babbler",
         "alt": "Rail-babbler AnimalDex species guide",
@@ -102294,7 +102294,7 @@
         "animalDexNumber": 1807,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 18,
+          "size": 13,
           "speed": 34,
           "rarity": 65,
           "dominance": 22,
@@ -102399,7 +102399,7 @@
       "normalizedIdentityKey": "trichoglossus_haematodus",
       "heroTitle": "Rainbow Lorikeet — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-11T20:42:23.619947+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/rainbow-lorikeet",
         "alt": "Rainbow Lorikeet AnimalDex species guide",
@@ -102427,8 +102427,8 @@
         ],
         "habitat": "Native range keys: australia_oceania. Woodland, rainforest edges, mangroves, heath, coconut groves, parks, gardens and suburban trees in eastern Australia, from the coast into lower ranges. It favours edges and open growth more than deep closed forest.",
         "nativeRange": "Native range keys: australia_oceania. Woodland, rainforest edges, mangroves, heath, coconut groves, parks, gardens and suburban trees in eastern Australia, from the coast into lower ranges. It favours edges and open growth more than deep closed forest.",
-        "rarityScore": 19,
-        "rarityReason": "AnimalDex canonical rarity score: 19/100, maintained by the live indexed species profile."
+        "rarityScore": 11,
+        "rarityReason": "AnimalDex canonical rarity score: 11/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -102458,7 +102458,7 @@
         "canonicalGameStats": {
           "size": 18,
           "speed": 59,
-          "rarity": 19,
+          "rarity": 11,
           "dominance": 29,
           "intelligence": 55
         },
@@ -103205,7 +103205,7 @@
       "normalizedIdentityKey": "red_ant",
       "heroTitle": "Red Ant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T13:16:42.026109+00:00",
-      "updatedAt": "2026-09-28T23:40:09.733596+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/red-ant",
         "alt": "Red Ant AnimalDex species guide",
@@ -103232,8 +103232,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Small reddish house ants settle in wall voids, under floors and behind skirting in heated buildings, close to moisture and food. Outdoors, red ants of many genera nest in soil, in turf and rotting wood and under stones and paving, from gardens and grassland to woodland edges.",
         "nativeRange": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Small reddish house ants settle in wall voids, under floors and behind skirting in heated buildings, close to moisture and food. Outdoors, red ants of many genera nest in soil, in turf and rotting wood and under stones and paving, from gardens and grassland to woodland edges.",
-        "rarityScore": 18,
-        "rarityReason": "AnimalDex canonical rarity score: 18/100, maintained by the live indexed species profile."
+        "rarityScore": 6,
+        "rarityReason": "AnimalDex canonical rarity score: 6/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -103261,7 +103261,7 @@
         "canonicalGameStats": {
           "size": 1,
           "speed": 8,
-          "rarity": 18,
+          "rarity": 6,
           "dominance": 8,
           "intelligence": 18
         },
@@ -104246,7 +104246,7 @@
       "normalizedIdentityKey": "crossbill",
       "heroTitle": "Red Crossbill — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-28T23:41:44.990762+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/red-crossbill",
         "alt": "Red Crossbill AnimalDex species guide",
@@ -104274,8 +104274,8 @@
         ],
         "habitat": "Native range keys: europe, north_america, central_asia. Crossbill belongs to conifer forests. It lives in spruce, pine, larch and fir woods from lowlands to high mountain slopes, and moves wherever the cone crop is heaviest, sometimes turning up in parks and gardens with planted conifers.",
         "nativeRange": "Native range keys: europe, north_america, central_asia. Crossbill belongs to conifer forests. It lives in spruce, pine, larch and fir woods from lowlands to high mountain slopes, and moves wherever the cone crop is heaviest, sometimes turning up in parks and gardens with planted conifers.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 30,
+        "rarityReason": "AnimalDex canonical rarity score: 30/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -104303,9 +104303,9 @@
         "animalDexNumber": 1382,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 12,
+          "size": 8,
           "speed": 48,
-          "rarity": 40,
+          "rarity": 30,
           "dominance": 28,
           "intelligence": 38
         },
@@ -104411,7 +104411,7 @@
       "normalizedIdentityKey": "trachemys_scripta_elegans",
       "heroTitle": "Red-eared Slider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-10T12:30:41.413209+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/red-eared-slider",
         "alt": "Red-eared Slider AnimalDex species guide",
@@ -104468,7 +104468,7 @@
         "animalDexNumber": 1979,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 15,
+          "size": 18,
           "speed": 18,
           "rarity": 9,
           "dominance": 27,
@@ -104575,7 +104575,7 @@
       "normalizedIdentityKey": "robber_fly",
       "heroTitle": "Red-footed Cannibalfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/red-footed-cannibalfly",
         "alt": "Red-footed Cannibalfly AnimalDex species guide",
@@ -104601,8 +104601,8 @@
         ],
         "habitat": "Native range keys: north_america. Fields, woodland edges, gardens, meadows, fence lines, and sunny perches fit Red-footed Cannibalflies because they need open air for intercepting insects and perches for launching.",
         "nativeRange": "Native range keys: north_america. Fields, woodland edges, gardens, meadows, fence lines, and sunny perches fit Red-footed Cannibalflies because they need open air for intercepting insects and perches for launching.",
-        "rarityScore": 42,
-        "rarityReason": "AnimalDex canonical rarity score: 42/100, maintained by the live indexed species profile."
+        "rarityScore": 30,
+        "rarityReason": "AnimalDex canonical rarity score: 30/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -104629,7 +104629,7 @@
         "canonicalGameStats": {
           "size": 5,
           "speed": 42,
-          "rarity": 42,
+          "rarity": 30,
           "dominance": 13,
           "intelligence": 9
         },
@@ -104981,7 +104981,7 @@
       "normalizedIdentityKey": "red_junglefowl",
       "heroTitle": "Red Junglefowl — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T06:38:17.173584+00:00",
-      "updatedAt": "2026-09-28T23:47:28.940651+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/red-junglefowl",
         "alt": "Red Junglefowl AnimalDex species guide",
@@ -105038,7 +105038,7 @@
         "animalDexNumber": 1907,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 18,
+          "size": 22,
           "speed": 51,
           "rarity": 19,
           "dominance": 32,
@@ -106679,7 +106679,7 @@
       "normalizedIdentityKey": "red_vented_bulbul",
       "heroTitle": "Red-vented Bulbul — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.957541+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/red-vented-bulbul",
         "alt": "Red-vented Bulbul AnimalDex species guide",
@@ -106736,7 +106736,7 @@
         "animalDexNumber": 2331,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 13,
+          "size": 9,
           "speed": 53,
           "rarity": 7,
           "dominance": 20,
@@ -107169,7 +107169,7 @@
       "normalizedIdentityKey": "reef_manta_ray",
       "heroTitle": "Reef Manta Ray — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/reef-manta-ray",
         "alt": "Reef Manta Ray AnimalDex species guide",
@@ -107226,7 +107226,7 @@
         "animalDexNumber": 1662,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 64,
+          "size": 72,
           "speed": 49,
           "rarity": 63,
           "dominance": 59,
@@ -110665,7 +110665,7 @@
       "normalizedIdentityKey": "sally_lightfoot_crab",
       "heroTitle": "Sally Lightfoot Crab — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:15:30.413471+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/sally-lightfoot-crab",
         "alt": "Sally Lightfoot Crab AnimalDex species guide",
@@ -110693,8 +110693,8 @@
         ],
         "habitat": "Native range keys: south_america, north_america. Rocky tropical shores, lava rocks, tide pools, wave-splashed cliffs, and intertidal edges fit this crab because every step is a balance test.",
         "nativeRange": "Native range keys: south_america, north_america. Rocky tropical shores, lava rocks, tide pools, wave-splashed cliffs, and intertidal edges fit this crab because every step is a balance test.",
-        "rarityScore": 44,
-        "rarityReason": "AnimalDex canonical rarity score: 44/100, maintained by the live indexed species profile."
+        "rarityScore": 30,
+        "rarityReason": "AnimalDex canonical rarity score: 30/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -110725,7 +110725,7 @@
         "canonicalGameStats": {
           "size": 8,
           "speed": 20,
-          "rarity": 44,
+          "rarity": 30,
           "dominance": 18,
           "intelligence": 18
         },
@@ -110988,7 +110988,7 @@
       "normalizedIdentityKey": "rusa_unicolor",
       "heroTitle": "Sambar Deer — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-10T12:21:21.610895+00:00",
-      "updatedAt": "2026-09-28T23:48:30.76132+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/sambar-deer",
         "alt": "Sambar Deer AnimalDex species guide",
@@ -111016,8 +111016,8 @@
         ],
         "habitat": "Native range keys: south_asia, southeast_asia. Forest with water close by, from India and Sri Lanka through Southeast Asia: dry deciduous woodland, evergreen rainforest, swamp margins and montane forest, reaching about 3,500 metres on the southern slopes of the Himalayas. It favours hillsides and dense undergrowth over open plains.",
         "nativeRange": "Native range keys: south_asia, southeast_asia. Forest with water close by, from India and Sri Lanka through Southeast Asia: dry deciduous woodland, evergreen rainforest, swamp margins and montane forest, reaching about 3,500 metres on the southern slopes of the Himalayas. It favours hillsides and dense undergrowth over open plains.",
-        "rarityScore": 56,
-        "rarityReason": "AnimalDex canonical rarity score: 56/100, maintained by the live indexed species profile."
+        "rarityScore": 44,
+        "rarityReason": "AnimalDex canonical rarity score: 44/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -111047,7 +111047,7 @@
         "canonicalGameStats": {
           "size": 62,
           "speed": 57,
-          "rarity": 56,
+          "rarity": 44,
           "dominance": 62,
           "intelligence": 38
         },
@@ -111315,7 +111315,7 @@
       "normalizedIdentityKey": "sanderling",
       "heroTitle": "Sanderling — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T05:28:04.149038+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/sanderling",
         "alt": "Sanderling AnimalDex species guide",
@@ -111343,8 +111343,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania, arctic_antarctic. Sanderling belongs in sandy beaches, tidal flats, Arctic breeding tundra, and wave-washed shorelines. That habitat matters to Wave-Line Timing because it creates the exact problem the animal is built to answer; remove that setting, and the behavior loses much of its meaning.",
         "nativeRange": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania, arctic_antarctic. Sanderling belongs in sandy beaches, tidal flats, Arctic breeding tundra, and wave-washed shorelines. That habitat matters to Wave-Line Timing because it creates the exact problem the animal is built to answer; remove that setting, and the behavior loses much of its meaning.",
-        "rarityScore": 35,
-        "rarityReason": "AnimalDex canonical rarity score: 35/100, maintained by the live indexed species profile."
+        "rarityScore": 26,
+        "rarityReason": "AnimalDex canonical rarity score: 26/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -111374,7 +111374,7 @@
         "canonicalGameStats": {
           "size": 8,
           "speed": 60,
-          "rarity": 35,
+          "rarity": 26,
           "dominance": 20,
           "intelligence": 38
         },
@@ -111397,7 +111397,7 @@
       "normalizedIdentityKey": "sandhill_crane",
       "heroTitle": "Sandhill Crane — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-28T23:40:37.709962+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/sandhill-crane",
         "alt": "Sandhill Crane AnimalDex species guide",
@@ -111425,8 +111425,8 @@
         ],
         "habitat": "Native range keys: north_america. Sandhill Crane belongs to wetlands, prairies, and migration stopovers.",
         "nativeRange": "Native range keys: north_america. Sandhill Crane belongs to wetlands, prairies, and migration stopovers.",
-        "rarityScore": 35,
-        "rarityReason": "AnimalDex canonical rarity score: 35/100, maintained by the live indexed species profile."
+        "rarityScore": 24,
+        "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -111457,7 +111457,7 @@
         "canonicalGameStats": {
           "size": 38,
           "speed": 55,
-          "rarity": 35,
+          "rarity": 24,
           "dominance": 48,
           "intelligence": 48
         },
@@ -111480,7 +111480,7 @@
       "normalizedIdentityKey": "sargassum_fish",
       "heroTitle": "Sargassum Fish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:04:42.068703+00:00",
-      "updatedAt": "2026-09-28T23:41:13.424351+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/sargassum-fish",
         "alt": "Sargassum Fish AnimalDex species guide",
@@ -111538,7 +111538,7 @@
         "identityKind": "species",
         "canonicalGameStats": {
           "size": 12,
-          "speed": 34,
+          "speed": 18,
           "rarity": 62,
           "dominance": 28,
           "intelligence": 25
@@ -113858,7 +113858,7 @@
       "normalizedIdentityKey": "stink_bug",
       "heroTitle": "Shield & Stink Bug — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-20T13:49:19.137385+00:00",
-      "updatedAt": "2026-12-22T18:11:08.892+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/shield-stink-bug",
         "alt": "Shield & Stink Bug AnimalDex species guide",
@@ -113885,8 +113885,8 @@
         ],
         "habitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Vegetation of almost every kind — crops, hedgerows, orchards, woodland edge and gardens. A defence that costs nothing to carry travels well, which is part of why the group is everywhere.",
         "nativeRange": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Vegetation of almost every kind — crops, hedgerows, orchards, woodland edge and gardens. A defence that costs nothing to carry travels well, which is part of why the group is everywhere.",
-        "rarityScore": 30,
-        "rarityReason": "AnimalDex canonical rarity score: 30/100, maintained by the live indexed species profile."
+        "rarityScore": 8,
+        "rarityReason": "AnimalDex canonical rarity score: 8/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -113916,7 +113916,7 @@
         "canonicalGameStats": {
           "size": 4,
           "speed": 21,
-          "rarity": 30,
+          "rarity": 8,
           "dominance": 8,
           "intelligence": 12
         },
@@ -114021,7 +114021,7 @@
       "normalizedIdentityKey": "short_beaked_echidna",
       "heroTitle": "Short-beaked Echidna — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/short-beaked-echidna",
         "alt": "Short-beaked Echidna AnimalDex species guide",
@@ -114048,8 +114048,8 @@
         ],
         "habitat": "Native range keys: australia_oceania, tasmania. Australian forests, scrub, grassland, logs, termite mounds, and loose soil.",
         "nativeRange": "Native range keys: australia_oceania, tasmania. Australian forests, scrub, grassland, logs, termite mounds, and loose soil.",
-        "rarityScore": 46,
-        "rarityReason": "AnimalDex canonical rarity score: 46/100, maintained by the live indexed species profile."
+        "rarityScore": 36,
+        "rarityReason": "AnimalDex canonical rarity score: 36/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -114078,7 +114078,7 @@
         "canonicalGameStats": {
           "size": 16,
           "speed": 10,
-          "rarity": 46,
+          "rarity": 36,
           "dominance": 24,
           "intelligence": 46
         },
@@ -114343,7 +114343,7 @@
       "normalizedIdentityKey": "siberian_ibex",
       "heroTitle": "Siberian Ibex — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/siberian-ibex",
         "alt": "Siberian Ibex AnimalDex species guide",
@@ -114398,7 +114398,7 @@
         "animalDexNumber": 1717,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 48,
+          "size": 54,
           "speed": 47,
           "rarity": 55,
           "dominance": 55,
@@ -114990,7 +114990,7 @@
       "normalizedIdentityKey": "chroicocephalus_novaehollandiae",
       "heroTitle": "Silver Gull — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-15T21:16:58.168383+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/silver-gull",
         "alt": "Silver Gull AnimalDex species guide",
@@ -115048,7 +115048,7 @@
         "animalDexNumber": 2438,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 23,
+          "size": 18,
           "speed": 56,
           "rarity": 8,
           "dominance": 30,
@@ -116120,7 +116120,7 @@
       "normalizedIdentityKey": "buttonquail",
       "heroTitle": "Small Buttonquail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:59:08.25476+00:00",
-      "updatedAt": "2026-09-28T23:40:37.709962+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/small-buttonquail",
         "alt": "Small Buttonquail AnimalDex species guide",
@@ -116147,8 +116147,8 @@
         ],
         "habitat": "Native range keys: europe, sub_saharan_africa, south_asia, southeast_asia. Grasslands, scrub, crop edges, and dry ground cover.",
         "nativeRange": "Native range keys: europe, sub_saharan_africa, south_asia, southeast_asia. Grasslands, scrub, crop edges, and dry ground cover.",
-        "rarityScore": 45,
-        "rarityReason": "AnimalDex canonical rarity score: 45/100, maintained by the live indexed species profile."
+        "rarityScore": 60,
+        "rarityReason": "AnimalDex canonical rarity score: 60/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -116177,7 +116177,7 @@
         "canonicalGameStats": {
           "size": 6,
           "speed": 38,
-          "rarity": 45,
+          "rarity": 60,
           "dominance": 18,
           "intelligence": 32
         },
@@ -118621,7 +118621,7 @@
       "normalizedIdentityKey": "southern_three_banded_armadillo",
       "heroTitle": "Southern Three-banded Armadillo — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-09-28T22:14:58.502435+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/southern-three-banded-armadillo",
         "alt": "Southern Three-banded Armadillo AnimalDex species guide",
@@ -118676,7 +118676,7 @@
         "animalDexNumber": 209,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 8,
+          "size": 14,
           "speed": 30,
           "rarity": 44,
           "dominance": 22,
@@ -118781,7 +118781,7 @@
       "normalizedIdentityKey": "flabellinopsis_iodinea",
       "heroTitle": "Spanish Shawl Nudibranch — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:46:32.799108+00:00",
-      "updatedAt": "2026-09-28T22:23:50.250224+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/spanish-shawl-nudibranch",
         "alt": "Spanish Shawl Nudibranch AnimalDex species guide",
@@ -118808,8 +118808,8 @@
         ],
         "habitat": "Native range keys: north_america, north_pacific. Pacific rocky reefs, kelp forests, and hydroid-covered surfaces.",
         "nativeRange": "Native range keys: north_america, north_pacific. Pacific rocky reefs, kelp forests, and hydroid-covered surfaces.",
-        "rarityScore": 65,
-        "rarityReason": "AnimalDex canonical rarity score: 65/100, maintained by the live indexed species profile."
+        "rarityScore": 46,
+        "rarityReason": "AnimalDex canonical rarity score: 46/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -118838,7 +118838,7 @@
         "canonicalGameStats": {
           "size": 4,
           "speed": 4,
-          "rarity": 65,
+          "rarity": 46,
           "dominance": 18,
           "intelligence": 7
         },
@@ -119433,7 +119433,7 @@
       "normalizedIdentityKey": "spinner_dolphin",
       "heroTitle": "Spinner Dolphin — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/spinner-dolphin",
         "alt": "Spinner Dolphin AnimalDex species guide",
@@ -119492,7 +119492,7 @@
           "speed": 68,
           "rarity": 48,
           "dominance": 55,
-          "intelligence": 92
+          "intelligence": 82
         },
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
@@ -119835,7 +119835,7 @@
       "normalizedIdentityKey": "softshell_turtle",
       "heroTitle": "Spiny Softshell Turtle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:59:08.25476+00:00",
-      "updatedAt": "2026-09-28T23:40:37.709962+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/spiny-softshell-turtle",
         "alt": "Spiny Softshell Turtle AnimalDex species guide",
@@ -119863,8 +119863,8 @@
         ],
         "habitat": "Native range keys: north_america. Rivers, lakes, sandy bottoms, mud flats, and shallow basking banks.",
         "nativeRange": "Native range keys: north_america. Rivers, lakes, sandy bottoms, mud flats, and shallow basking banks.",
-        "rarityScore": 40,
-        "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
+        "rarityScore": 30,
+        "rarityReason": "AnimalDex canonical rarity score: 30/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -119894,7 +119894,7 @@
         "canonicalGameStats": {
           "size": 32,
           "speed": 33,
-          "rarity": 40,
+          "rarity": 30,
           "dominance": 40,
           "intelligence": 28
         },
@@ -122352,7 +122352,7 @@
       "normalizedIdentityKey": "steppe_eagle",
       "heroTitle": "Steppe Eagle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-22T15:44:33.940837+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/steppe-eagle",
         "alt": "Steppe Eagle AnimalDex species guide",
@@ -122410,7 +122410,7 @@
         "animalDexNumber": 252,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 27,
+          "size": 33,
           "speed": 68,
           "rarity": 58,
           "dominance": 61,
@@ -122680,7 +122680,7 @@
       "normalizedIdentityKey": "stick_mimic_assassin_bug",
       "heroTitle": "Stick Mimic Assassin Bug — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-13T07:12:44.704077+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/stick-mimic-assassin-bug",
         "alt": "Stick Mimic Assassin Bug AnimalDex species guide",
@@ -122738,7 +122738,7 @@
         "identityKind": "species",
         "canonicalGameStats": {
           "size": 5,
-          "speed": 22,
+          "speed": 8,
           "rarity": 55,
           "dominance": 12,
           "intelligence": 30
@@ -123577,7 +123577,7 @@
       "normalizedIdentityKey": "macaca_arctoides",
       "heroTitle": "Stump-tailed Macaque — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-27T00:15:11.052296+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/stump-tailed-macaque",
         "alt": "Stump-tailed Macaque AnimalDex species guide",
@@ -123634,7 +123634,7 @@
         "animalDexNumber": 2314,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 28,
+          "size": 34,
           "speed": 44,
           "rarity": 56,
           "dominance": 52,
@@ -123825,7 +123825,7 @@
       "normalizedIdentityKey": "sulcata_tortoise",
       "heroTitle": "Sulcata Tortoise — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T07:48:15.821718+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/sulcata-tortoise",
         "alt": "Sulcata Tortoise AnimalDex species guide",
@@ -123880,7 +123880,7 @@
         "animalDexNumber": 805,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 34,
+          "size": 42,
           "speed": 11,
           "rarity": 19,
           "dominance": 46,
@@ -125508,7 +125508,7 @@
       "normalizedIdentityKey": "tench",
       "heroTitle": "Tench — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:46:22.876705+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/tench",
         "alt": "Tench AnimalDex species guide",
@@ -125566,7 +125566,7 @@
         "animalDexNumber": 1810,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 14,
+          "size": 21,
           "speed": 32,
           "rarity": 16,
           "dominance": 22,
@@ -126076,7 +126076,7 @@
       "normalizedIdentityKey": "thick_billed_murre",
       "heroTitle": "Thick-billed Murre — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-09-28T23:46:22.876705+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/thick-billed-murre",
         "alt": "Thick-billed Murre AnimalDex species guide",
@@ -126131,7 +126131,7 @@
         "animalDexNumber": 1785,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 28,
+          "size": 22,
           "speed": 61,
           "rarity": 54,
           "dominance": 42,
@@ -127782,7 +127782,7 @@
       "normalizedIdentityKey": "egretta_tricolor",
       "heroTitle": "Tricolored Heron — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-18T14:30:10.673414+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/tricolored-heron",
         "alt": "Tricolored Heron AnimalDex species guide",
@@ -127810,8 +127810,8 @@
         ],
         "habitat": "Native range keys: north_america, south_america. Coastal salt marshes, mangroves, estuaries, tidal creeks and mudflats, and inland freshwater marshes and swamps, especially in Florida. A mainly coastal lowland bird, it breeds along the Atlantic and Gulf coasts of the United States, both coasts of Mexico and Central America, the Caribbean, and South American coasts south to Peru and Brazil.",
         "nativeRange": "Native range keys: north_america, south_america. Coastal salt marshes, mangroves, estuaries, tidal creeks and mudflats, and inland freshwater marshes and swamps, especially in Florida. A mainly coastal lowland bird, it breeds along the Atlantic and Gulf coasts of the United States, both coasts of Mexico and Central America, the Caribbean, and South American coasts south to Peru and Brazil.",
-        "rarityScore": 41,
-        "rarityReason": "AnimalDex canonical rarity score: 41/100, maintained by the live indexed species profile."
+        "rarityScore": 30,
+        "rarityReason": "AnimalDex canonical rarity score: 30/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -127839,9 +127839,9 @@
         "animalDexNumber": 2281,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 30,
+          "size": 27,
           "speed": 56,
-          "rarity": 41,
+          "rarity": 30,
           "dominance": 40,
           "intelligence": 37
         },
@@ -128107,7 +128107,7 @@
       "normalizedIdentityKey": "tropical_kingbird",
       "heroTitle": "Tropical Kingbird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:02.126512+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/tropical-kingbird",
         "alt": "Tropical Kingbird AnimalDex species guide",
@@ -128165,7 +128165,7 @@
         "animalDexNumber": 2541,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 14,
+          "size": 10,
           "speed": 54,
           "rarity": 8,
           "dominance": 30,
@@ -128678,7 +128678,7 @@
       "normalizedIdentityKey": "turbot",
       "heroTitle": "Turbot — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:44:55.206543+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/turbot",
         "alt": "Turbot AnimalDex species guide",
@@ -128735,7 +128735,7 @@
         "animalDexNumber": 1670,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 20,
+          "size": 26,
           "speed": 24,
           "rarity": 22,
           "dominance": 27,
@@ -128840,7 +128840,7 @@
       "normalizedIdentityKey": "turtle_frog",
       "heroTitle": "Turtle Frog — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T15:24:47.917628+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/turtle-frog",
         "alt": "Turtle Frog AnimalDex species guide",
@@ -128898,7 +128898,7 @@
           "size": 5,
           "speed": 16,
           "rarity": 88,
-          "dominance": 34,
+          "dominance": 20,
           "intelligence": 27
         },
         "seoIndexable": true,
@@ -130062,7 +130062,7 @@
       "normalizedIdentityKey": "chamaeleo_calyptratus",
       "heroTitle": "Veiled Chameleon — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-21T06:49:51.753265+00:00",
-      "updatedAt": "2026-11-20T09:37:45.661238+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/veiled-chameleon",
         "alt": "Veiled Chameleon AnimalDex species guide",
@@ -130117,7 +130117,7 @@
         "animalDexNumber": 2293,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 15,
+          "size": 20,
           "speed": 20,
           "rarity": 35,
           "dominance": 25,
@@ -130306,7 +130306,7 @@
       "normalizedIdentityKey": "vendace",
       "heroTitle": "Vendace — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-28T23:44:55.206543+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/vendace",
         "alt": "Vendace AnimalDex species guide",
@@ -130363,7 +130363,7 @@
         "animalDexNumber": 1647,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 6,
+          "size": 10,
           "speed": 28,
           "rarity": 28,
           "dominance": 12,
@@ -130959,7 +130959,7 @@
       "normalizedIdentityKey": "violet_sea_snail",
       "heroTitle": "Violet Sea Snail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-28T23:46:53.498724+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/violet-sea-snail",
         "alt": "Violet Sea Snail AnimalDex species guide",
@@ -130986,8 +130986,8 @@
         ],
         "habitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. The surface of warm and temperate open oceans, far from land, drifting among floating hydrozoans at the very top of the water; it reaches coasts only when onshore winds blow it in.",
         "nativeRange": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. The surface of warm and temperate open oceans, far from land, drifting among floating hydrozoans at the very top of the water; it reaches coasts only when onshore winds blow it in.",
-        "rarityScore": 65,
-        "rarityReason": "AnimalDex canonical rarity score: 65/100, maintained by the live indexed species profile."
+        "rarityScore": 52,
+        "rarityReason": "AnimalDex canonical rarity score: 52/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -131016,7 +131016,7 @@
         "canonicalGameStats": {
           "size": 3,
           "speed": 2,
-          "rarity": 65,
+          "rarity": 52,
           "dominance": 12,
           "intelligence": 5
         },
@@ -131363,7 +131363,7 @@
       "normalizedIdentityKey": "vulturine_guineafowl",
       "heroTitle": "Vulturine Guineafowl — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:13:23.972997+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/vulturine-guineafowl",
         "alt": "Vulturine Guineafowl AnimalDex species guide",
@@ -131420,7 +131420,7 @@
         "animalDexNumber": 1517,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 34,
+          "size": 28,
           "speed": 58,
           "rarity": 76,
           "dominance": 43,
@@ -132422,7 +132422,7 @@
       "normalizedIdentityKey": "water_chevrotain",
       "heroTitle": "Water Chevrotain — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-09-28T22:15:30.413471+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/water-chevrotain",
         "alt": "Water Chevrotain AnimalDex species guide",
@@ -132479,7 +132479,7 @@
         "animalDexNumber": 218,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 18,
+          "size": 27,
           "speed": 42,
           "rarity": 70,
           "dominance": 34,
@@ -132750,7 +132750,7 @@
       "normalizedIdentityKey": "leptonychotes_weddellii",
       "heroTitle": "Weddell Seal — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:46:32.799108+00:00",
-      "updatedAt": "2026-09-28T22:23:50.250224+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/weddell-seal",
         "alt": "Weddell Seal AnimalDex species guide",
@@ -132807,7 +132807,7 @@
         "animalDexNumber": 1207,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 64,
+          "size": 70,
           "speed": 42,
           "rarity": 70,
           "dominance": 66,
@@ -133238,7 +133238,7 @@
       "normalizedIdentityKey": "western_gorilla",
       "heroTitle": "Western Gorilla — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-24T20:24:34.255893+00:00",
-      "updatedAt": "2026-09-28T22:23:21.946025+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/western-gorilla",
         "alt": "Western Gorilla AnimalDex species guide",
@@ -133266,8 +133266,8 @@
         ],
         "habitat": "Native range keys: sub_saharan_africa. Lowland rainforest, swamp forest, and forest clearings.",
         "nativeRange": "Native range keys: sub_saharan_africa. Lowland rainforest, swamp forest, and forest clearings.",
-        "rarityScore": 84,
-        "rarityReason": "AnimalDex canonical rarity score: 84/100, maintained by the live indexed species profile."
+        "rarityScore": 78,
+        "rarityReason": "AnimalDex canonical rarity score: 78/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -133298,7 +133298,7 @@
         "canonicalGameStats": {
           "size": 60,
           "speed": 46,
-          "rarity": 84,
+          "rarity": 78,
           "dominance": 86,
           "intelligence": 86
         },
@@ -133485,7 +133485,7 @@
       "normalizedIdentityKey": "motacilla_flava",
       "heroTitle": "Western Yellow Wagtail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-23T16:33:01.159689+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/western-yellow-wagtail",
         "alt": "Western Yellow Wagtail AnimalDex species guide",
@@ -133542,7 +133542,7 @@
         "animalDexNumber": 2161,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 12,
+          "size": 7,
           "speed": 45,
           "rarity": 14,
           "dominance": 20,
@@ -134055,7 +134055,7 @@
       "normalizedIdentityKey": "garrulax_leucolophus",
       "heroTitle": "White-crested Laughingthrush — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-06T18:07:09.32853+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/white-crested-laughingthrush",
         "alt": "White-crested Laughingthrush AnimalDex species guide",
@@ -134113,7 +134113,7 @@
         "animalDexNumber": 2229,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 20,
+          "size": 15,
           "speed": 40,
           "rarity": 34,
           "dominance": 30,
@@ -134938,7 +134938,7 @@
       "normalizedIdentityKey": "white_throated_kingfisher",
       "heroTitle": "White-throated Kingfisher — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-30T04:36:02.664895+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/white-throated-kingfisher",
         "alt": "White-throated Kingfisher AnimalDex species guide",
@@ -134995,7 +134995,7 @@
         "animalDexNumber": 2218,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 20,
+          "size": 14,
           "speed": 50,
           "rarity": 12,
           "dominance": 35,
@@ -135742,7 +135742,7 @@
       "normalizedIdentityKey": "willow_tit",
       "heroTitle": "Willow Tit — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T11:05:41.657364+00:00",
-      "updatedAt": "2026-09-28T23:44:27.314685+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/willow-tit",
         "alt": "Willow Tit AnimalDex species guide",
@@ -135770,8 +135770,8 @@
         ],
         "habitat": "Native range keys: europe, central_asia. Damp woodland and scrub with birch, alder and willow in western Europe, including wet ground beside rivers and old gravel pits. Further east and in the mountains it lives in spruce and mixed conifer forest.",
         "nativeRange": "Native range keys: europe, central_asia. Damp woodland and scrub with birch, alder and willow in western Europe, including wet ground beside rivers and old gravel pits. Further east and in the mountains it lives in spruce and mixed conifer forest.",
-        "rarityScore": 35,
-        "rarityReason": "AnimalDex canonical rarity score: 35/100, maintained by the live indexed species profile."
+        "rarityScore": 24,
+        "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
@@ -135801,7 +135801,7 @@
         "canonicalGameStats": {
           "size": 4,
           "speed": 48,
-          "rarity": 35,
+          "rarity": 24,
           "dominance": 17,
           "intelligence": 40
         },
@@ -137200,7 +137200,7 @@
       "normalizedIdentityKey": "caecilian",
       "heroTitle": "Yellow-banded Caecilian — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:20:14.53913+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/yellow-banded-caecilian",
         "alt": "Yellow-banded Caecilian AnimalDex species guide",
@@ -137255,7 +137255,7 @@
         "animalDexNumber": 761,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 23,
+          "size": 16,
           "speed": 12,
           "rarity": 73,
           "dominance": 26,
@@ -137362,7 +137362,7 @@
       "normalizedIdentityKey": "corvinella_corvina",
       "heroTitle": "Yellow-billed Shrike — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-17T12:39:22.229947+00:00",
-      "updatedAt": "2026-09-30T04:28:22.720182+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/yellow-billed-shrike",
         "alt": "Yellow-billed Shrike AnimalDex species guide",
@@ -137417,7 +137417,7 @@
         "animalDexNumber": 1100,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 18,
+          "size": 14,
           "speed": 52,
           "rarity": 45,
           "dominance": 33,
@@ -137849,7 +137849,7 @@
       "normalizedIdentityKey": "yellow_legged_gull",
       "heroTitle": "Yellow-legged Gull — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-23T12:32:02.111529+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/yellow-legged-gull",
         "alt": "Yellow-legged Gull AnimalDex species guide",
@@ -137906,7 +137906,7 @@
         "animalDexNumber": 1535,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 30,
+          "size": 27,
           "speed": 57,
           "rarity": 14,
           "dominance": 43,
@@ -138821,7 +138821,7 @@
       "normalizedIdentityKey": "zebra_danio",
       "heroTitle": "Zebra Danio — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-18T19:48:40.25696+00:00",
-      "updatedAt": "2026-11-15T04:15:13.127+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/zebra-danio",
         "alt": "Zebra Danio AnimalDex species guide",
@@ -138879,7 +138879,7 @@
         "identityKind": "species",
         "canonicalGameStats": {
           "size": 3,
-          "speed": 12,
+          "speed": 22,
           "rarity": 15,
           "dominance": 2,
           "intelligence": 18
@@ -139066,7 +139066,7 @@
       "normalizedIdentityKey": "bos_taurus_indicus",
       "heroTitle": "Zebu — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-14T17:53:16.446949+00:00",
-      "updatedAt": "2026-10-14T08:53:59.609+00:00",
+      "updatedAt": "2026-12-29",
       "featuredImage": {
         "src": "/api/species-images/zebu",
         "alt": "Zebu AnimalDex species guide",
@@ -139124,7 +139124,7 @@
         "animalDexNumber": 2271,
         "identityKind": "domestic_parent",
         "canonicalGameStats": {
-          "size": 50,
+          "size": 60,
           "speed": 38,
           "rarity": 5,
           "dominance": 60,

@@ -8,7 +8,7 @@
  * animal's lesson is lived. Copy lives in the locale files under
  * `rankings.statLessons`; this holds the structure and the example animals.
  *
- * Example values are the live canonical stats (Oct 11 2026). Each example has a
+ * Example values are the live canonical stats (29 Dec 2026). Each example has a
  * published species page.
  */
 
@@ -37,7 +37,7 @@ export const STAT_LESSONS: StatLesson[] = [
         key: "speed",
         shortTitle: "SPD",
         tint: "#A7F432",
-        high: {slug: "cheetah", name: "Cheetah", value: 100},
+        high: {slug: "cheetah", name: "Cheetah", value: 99},
         low: {slug: "aldabra-giant-tortoise", name: "Aldabra Giant Tortoise", value: 8}
     },
     {
@@ -58,14 +58,14 @@ export const STAT_LESSONS: StatLesson[] = [
         key: "intelligence",
         shortTitle: "INT",
         tint: "rgba(34, 211, 238, 0.92)",
-        high: {slug: "chimpanzee", name: "Chimpanzee", value: 96},
+        high: {slug: "chimpanzee", name: "Chimpanzee", value: 94},
         low: {slug: "koala", name: "Koala", value: 32}
     },
     {
         key: "rarity",
         shortTitle: "RAR",
         tint: "rgba(251, 146, 60, 0.92)",
-        high: {slug: "kakapo", name: "Kakapo", value: 99},
+        high: {slug: "kakapo", name: "Kakapo", value: 95},
         low: {slug: "house-sparrow", name: "House Sparrow", value: 5}
     }
 ];

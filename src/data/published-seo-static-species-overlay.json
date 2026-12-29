@@ -256,7 +256,7 @@
       "canonicalGameStats": {
         "size": 92,
         "speed": 38,
-        "rarity": 65,
+        "rarity": 48,
         "dominance": 95,
         "intelligence": 90
       },
@@ -284,7 +284,7 @@
         "femaleOffspringNotes": "Females carry calves through a long pregnancy and raise them with help from the herd.",
         "sexDifferenceNotes": "Males are larger and often leave natal herds, while females remain in family groups."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "african-civet": {
       "animalDexNumber": 337,
@@ -853,7 +853,7 @@
       "canonicalGameStats": {
         "size": 8,
         "speed": 20,
-        "rarity": 69,
+        "rarity": 56,
         "dominance": 24,
         "intelligence": 28
       },
@@ -880,7 +880,7 @@
         "femaleOffspringNotes": "Females give birth to one or two fully developed young after a long internal development period.",
         "sexDifferenceNotes": "Males and females look broadly similar, with subtle size or body-shape differences at most. The important distinction is reproductive role, especially the female's remarkable live-bearing strategy."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "amazon-milk-frog": {
       "animalDexNumber": 336,
@@ -923,7 +923,7 @@
       "canonicalGameStats": {
         "size": 78,
         "speed": 38,
-        "rarity": 35,
+        "rarity": 22,
         "dominance": 88,
         "intelligence": 40
       },
@@ -948,15 +948,15 @@
         "femaleOffspringNotes": "Females build mound nests and guard eggs and hatchlings, sometimes carrying young gently in the mouth. Offspring matter because the same jaws used for power also become careful transport and defense.",
         "sexDifferenceNotes": "Males grow larger than females and may defend territories or display with bellows."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "american-avocet": {
       "animalDexNumber": 384,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 27,
+        "size": 19,
         "speed": 57,
-        "rarity": 50,
+        "rarity": 34,
         "dominance": 39,
         "intelligence": 38
       },
@@ -983,7 +983,7 @@
         "femaleOffspringNotes": "Females lay eggs in shallow ground nests near water, and chicks leave the nest soon after hatching.",
         "sexDifferenceNotes": "Females often have a more strongly upcurved bill than males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "american-bison": {
       "animalDexNumber": 451,
@@ -1027,7 +1027,7 @@
         "size": 14,
         "speed": 32,
         "rarity": 10,
-        "dominance": 29,
+        "dominance": 40,
         "intelligence": 25
       },
       "spotlight": "American Bullfrog teaches Amplification through a wetland body that makes sound larger than itself. Its deep boom, inflated vocal sac, pond territory, and patient water-edge posture show how a small signal can command space when the body is shaped to carry it.",
@@ -1051,7 +1051,7 @@
         "femaleOffspringNotes": "Females lay large masses of eggs in water, and the young begin as aquatic tadpoles.",
         "sexDifferenceNotes": "Males are often recognized by larger eardrums and calling behavior."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "american-dipper": {
       "animalDexNumber": 195,
@@ -1127,7 +1127,7 @@
       "animalDexNumber": 831,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 36,
+        "size": 46,
         "speed": 44,
         "rarity": 68,
         "dominance": 51,
@@ -1157,7 +1157,7 @@
         "femaleOffspringNotes": "Females spawn many eggs over gravel in flowing rivers, so the next generation depends on current, timing, and open migration routes.",
         "sexDifferenceNotes": "Females usually grow larger and mature later, while males mature earlier; both rely on the paddle-shaped sensory rostrum."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "amur-leopard": {
       "animalDexNumber": 967,
@@ -1235,7 +1235,7 @@
       "canonicalGameStats": {
         "size": 50,
         "speed": 56,
-        "rarity": 70,
+        "rarity": 60,
         "dominance": 55,
         "intelligence": 44
       },
@@ -1262,7 +1262,7 @@
         "femaleOffspringNotes": "Females usually lay a single egg, and both parents invest for a long time.",
         "sexDifferenceNotes": "Males are larger and have more pronounced combs or neck features; females are slightly smaller. Both sexes depend on the same lift-reading intelligence of wing and cliff."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "andean-goose": {
       "animalDexNumber": 385,
@@ -1340,7 +1340,7 @@
       "canonicalGameStats": {
         "size": 32,
         "speed": 44,
-        "rarity": 41,
+        "rarity": 28,
         "dominance": 45,
         "intelligence": 37
       },
@@ -1365,7 +1365,7 @@
         "femaleOffspringNotes": "Females lay eggs in stick nests over or near water, usually in colonies or loose groups. Chicks depend on adults turning underwater strikes into repeated food deliveries.",
         "sexDifferenceNotes": "Males are often darker with more striking plumage, while females have a browner neck and chest. Both sexes share the snake-neck fishing body, but the visual difference is noticeable."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "arabian-sand-boa": {
       "animalDexNumber": 706,
@@ -1478,7 +1478,7 @@
       "canonicalGameStats": {
         "size": 16,
         "speed": 61,
-        "rarity": 64,
+        "rarity": 50,
         "dominance": 39,
         "intelligence": 42
       },
@@ -1505,7 +1505,7 @@
         "femaleOffspringNotes": "Females usually lay one to three eggs in a shallow ground scrape, and both parents incubate and defend the chicks. Offspring begin life on exposed ground.",
         "sexDifferenceNotes": "Males and females look broadly similar, so the story is less about visible sex difference and more about shared travel and shared parental defense. Both sexes carry the same clean migratory design."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "argentine-black-and-white-tegu": {
       "animalDexNumber": 185,
@@ -1657,7 +1657,7 @@
       "canonicalGameStats": {
         "size": 13,
         "speed": 63,
-        "rarity": 64,
+        "rarity": 50,
         "dominance": 38,
         "intelligence": 38
       },
@@ -1684,7 +1684,7 @@
         "femaleOffspringNotes": "Females lay a single egg in a burrow or crevice, and both parents bring fish to the puffling.",
         "sexDifferenceNotes": "Males and females look broadly similar, though males may be slightly larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "atlantic-sailfish": {
       "animalDexNumber": 557,
@@ -2044,7 +2044,7 @@
       "canonicalGameStats": {
         "size": 57,
         "speed": 52,
-        "rarity": 88,
+        "rarity": 76,
         "dominance": 54,
         "intelligence": 47
       },
@@ -2071,15 +2071,15 @@
         "femaleOffspringNotes": "Females usually bear a single striped calf that hides early, then follows the mother through forest and water routes.",
         "sexDifferenceNotes": "Males and females share the same colouring and markings. Females are often slightly larger and heavier, but the difference is too small to judge reliably in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "bald-eagle": {
       "animalDexNumber": 229,
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 38,
-        "speed": 78,
-        "rarity": 48,
+        "speed": 70,
+        "rarity": 32,
         "dominance": 68,
         "intelligence": 55
       },
@@ -2106,7 +2106,7 @@
         "femaleOffspringNotes": "Females usually lay one to three eggs in a large nest, and both parents feed and guard the young.",
         "sexDifferenceNotes": "Females are usually larger than males, giving the species a useful division of strength while both birds share hunting, guarding, and parenting."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "bald-uakari": {
       "animalDexNumber": 748,
@@ -2460,7 +2460,7 @@
       "animalDexNumber": 726,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 92,
+        "size": 86,
         "speed": 35,
         "rarity": 65,
         "dominance": 48,
@@ -2489,7 +2489,7 @@
         "femaleOffspringNotes": "So far as is known, females give birth to live young after long development. Gestation is thought to last more than a year, and embryos are thought to feed on unfertilised eggs in the womb, as in related sharks. The one well-documented litter held six pups, each about 1.5 to 2 metres long.",
         "sexDifferenceNotes": "The sexes are similar, though females may grow large and carry pups internally. Mature males are told by the two claspers trailing from the pelvic fins, and they mature at a shorter body length than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "bat-eared-fox": {
       "animalDexNumber": 275,
@@ -2782,7 +2782,7 @@
       "canonicalGameStats": {
         "size": 15,
         "speed": 64,
-        "rarity": 35,
+        "rarity": 25,
         "dominance": 42,
         "intelligence": 45
       },
@@ -2808,7 +2808,7 @@
         "femaleOffspringNotes": "Females lay eggs in long burrows excavated into banks, and both parents help feed the young. The next generation begins inside the same waterside method the adults depend on.",
         "sexDifferenceNotes": "Females have an extra rusty belly band, while males usually lack it."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "beluga-sturgeon": {
       "animalDexNumber": 962,
@@ -2885,7 +2885,7 @@
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 62,
-        "speed": 76,
+        "speed": 68,
         "rarity": 68,
         "dominance": 96,
         "intelligence": 62
@@ -2914,7 +2914,7 @@
         "femaleOffspringNotes": "Females raise cubs alone, teaching them to hunt before independence.",
         "sexDifferenceNotes": "Males are larger and hold wider territories than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "bharal": {
       "animalDexNumber": 536,
@@ -3309,7 +3309,7 @@
       "animalDexNumber": 892,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 12,
+        "size": 16,
         "speed": 55,
         "rarity": 88,
         "dominance": 42,
@@ -3338,7 +3338,7 @@
         "femaleOffspringNotes": "Females raise kits in prairie dog burrows, where young learn the same underground world. Offspring show that the tunnel is not just a hunting path; it is the nursery of the species.",
         "sexDifferenceNotes": "Sexes look similar, though males are usually larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "black-headed-ibis": {
       "animalDexNumber": 656,
@@ -3450,7 +3450,7 @@
       "animalDexNumber": 334,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 44,
+        "size": 48,
         "speed": 40,
         "rarity": 59,
         "dominance": 88,
@@ -3479,7 +3479,7 @@
         "femaleOffspringNotes": "Females lay eggs in hidden warm places such as burrows, vegetation, or sheltered cavities.",
         "sexDifferenceNotes": "Males and females are broadly similar, though males may grow larger in some cases."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "black-naped-tern": {
       "animalDexNumber": 404,
@@ -3557,7 +3557,7 @@
       "canonicalGameStats": {
         "size": 17,
         "speed": 62,
-        "rarity": 41,
+        "rarity": 26,
         "dominance": 31,
         "intelligence": 43
       },
@@ -3586,7 +3586,7 @@
         "femaleOffspringNotes": "Clutches are usually four eggs, laid in a shallow scrape and incubated for about 25 days; ground-nesting females and males both protect precocial chicks. The young leave the nest within hours of hatching and can fly at four to five weeks.",
         "sexDifferenceNotes": "Males have a glossy black back, sometimes with a greenish sheen; the female's back is tinged brown. Otherwise the sexes share the same pattern and size."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "black-necked-swan": {
       "animalDexNumber": 369,
@@ -3700,7 +3700,7 @@
       "animalDexNumber": 542,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 27,
+        "size": 21,
         "speed": 58,
         "rarity": 38,
         "dominance": 37,
@@ -3729,7 +3729,7 @@
         "femaleOffspringNotes": "Females lay eggs in shallow scrapes on sand or shell, and chicks depend on protected colonies because the nest has little cover.",
         "sexDifferenceNotes": "Sexes look similar, though males are typically larger with larger bills."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "black-swan": {
       "animalDexNumber": 67,
@@ -3771,7 +3771,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 57,
-        "rarity": 32,
+        "rarity": 20,
         "dominance": 52,
         "intelligence": 48
       },
@@ -3797,7 +3797,7 @@
         "femaleOffspringNotes": "Females lay eggs in hidden sites such as hollow logs, caves, thickets, or abandoned structures rather than building elaborate nests. Offspring make convergence private: social feeding supports young hidden away from the flock scene.",
         "sexDifferenceNotes": "Males and females look similar, so the Convergence lesson is not based on sex display. It is shared through flock behavior, visual searching, and scavenger cooperation."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "blackbuck": {
       "animalDexNumber": 622,
@@ -3805,7 +3805,7 @@
       "canonicalGameStats": {
         "size": 38,
         "speed": 80,
-        "rarity": 67,
+        "rarity": 52,
         "dominance": 45,
         "intelligence": 45
       },
@@ -3833,7 +3833,7 @@
         "femaleOffspringNotes": "A single fawn is born after about five to six months of gestation and lies hidden in grass for its first weeks. Breeding can happen in any month, with two rutting peaks reported, in spring and after the monsoon.",
         "sexDifferenceNotes": "Males are dark with spiral horns while females are tan and usually hornless."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "blesbok": {
       "animalDexNumber": 538,
@@ -4051,7 +4051,7 @@
       "canonicalGameStats": {
         "size": 8,
         "speed": 15,
-        "rarity": 55,
+        "rarity": 44,
         "dominance": 24,
         "intelligence": 30
       },
@@ -4078,13 +4078,13 @@
         "femaleOffspringNotes": "Females lay eggs in breeding pools or wetland water, where larvae grow before metamorphosis.",
         "sexDifferenceNotes": "Males and females look similar, though breeding condition can make females heavier with eggs."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "blue-tongued-skink": {
       "animalDexNumber": 76,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 18,
+        "size": 26,
         "speed": 19,
         "rarity": 33,
         "dominance": 31,
@@ -4111,13 +4111,13 @@
         "femaleOffspringNotes": "Females give birth to live young that are independent soon after birth.",
         "sexDifferenceNotes": "Males usually have a broader head and a stockier body, while females may grow slightly longer, but the differences can be subtle."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "blue-tree-monitor": {
       "animalDexNumber": 996,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 41,
+        "size": 32,
         "speed": 36,
         "rarity": 85,
         "dominance": 38,
@@ -4145,14 +4145,14 @@
         "femaleOffspringNotes": "Females lay eggs in protected sites, with hatchlings needing cover quickly.",
         "sexDifferenceNotes": "Males may be larger, but color and climbing define both sexes as branch-skilled animals shaped by the same island canopy pressures."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "blue-whale": {
       "animalDexNumber": 757,
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 100,
-        "speed": 42,
+        "speed": 50,
         "rarity": 68,
         "dominance": 70,
         "intelligence": 64
@@ -4180,13 +4180,13 @@
         "femaleOffspringNotes": "Females give birth to a single calf after a long pregnancy and nurse it on rich milk, turning huge growth into intimate care.",
         "sexDifferenceNotes": "Females are generally larger, carrying the magnitude of calf growth and nursing, while both sexes share the vast filter-feeding body."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "bluefin-tuna": {
       "animalDexNumber": 779,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 55,
+        "size": 70,
         "speed": 86,
         "rarity": 68,
         "dominance": 72,
@@ -4215,7 +4215,7 @@
         "femaleOffspringNotes": "Spawning takes place in warm seas, chiefly the Gulf of Mexico and the Mediterranean, in late spring and early summer. Large females release millions of small eggs in batches, fertilised in open water; the larvae hatch within about two days and receive no care.",
         "sexDifferenceNotes": "No outward feature separates males from females, and differences in size between the sexes are small and not consistent between studies."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "boa-constrictor": {
       "animalDexNumber": 188,
@@ -4293,7 +4293,7 @@
       "animalDexNumber": 69,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 28,
+        "size": 34,
         "speed": 57,
         "rarity": 38,
         "dominance": 62,
@@ -4320,7 +4320,7 @@
         "femaleOffspringNotes": "Females raise kittens in hidden dens and supply them with prey until they can hunt. Offspring make stealth practical because a mother’s quiet success becomes repeated food at a concealed den.",
         "sexDifferenceNotes": "Males are larger and range more widely, while females’ ranges are often tied closely to raising young. Both sexes share the ambush body, but their space use can differ."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "boelens-python": {
       "animalDexNumber": 809,
@@ -4542,7 +4542,7 @@
       "canonicalGameStats": {
         "size": 36,
         "speed": 40,
-        "rarity": 72,
+        "rarity": 60,
         "dominance": 72,
         "intelligence": 30
       },
@@ -4569,7 +4569,7 @@
         "femaleOffspringNotes": "Females lay eggs in tree hollows, leaf litter, or sheltered sites, placing the next danger quietly inside the landscape.",
         "sexDifferenceNotes": "Males are often greener or more patterned, females usually brownish; the difference itself shows how concealment changes with body and context."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "bornean-orangutan": {
       "animalDexNumber": 891,
@@ -4790,7 +4790,7 @@
       "canonicalGameStats": {
         "size": 42,
         "speed": 52,
-        "rarity": 30,
+        "rarity": 20,
         "dominance": 52,
         "intelligence": 42
       },
@@ -4815,7 +4815,7 @@
         "femaleOffspringNotes": "Females lay eggs in colony nests on islands, mangroves, cliffs, or ground sites, and both parents feed the chicks. The plunge hunter begins as a helpless colony chick.",
         "sexDifferenceNotes": "Males and females look similar, though males are usually slightly larger. The visible power is in dive posture, pouch bill, and timing rather than bright sex difference."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "budgetts-frog": {
       "animalDexNumber": 540,
@@ -4893,7 +4893,7 @@
       "canonicalGameStats": {
         "size": 3,
         "speed": 18,
-        "rarity": 55,
+        "rarity": 44,
         "dominance": 32,
         "intelligence": 22
       },
@@ -4921,7 +4921,7 @@
         "femaleOffspringNotes": "Each colony, often of several hundred workers, has a single queen that lays eggs in a nest at the base of a tree. Sterile female workers rear the larvae on insect prey and nectar, and winged queens and males leave to found new colonies.",
         "sexDifferenceNotes": "Queens, males, and workers differ strongly by role."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "burmese-python": {
       "animalDexNumber": 304,
@@ -4964,7 +4964,7 @@
       "canonicalGameStats": {
         "size": 18,
         "speed": 58,
-        "rarity": 43,
+        "rarity": 32,
         "dominance": 37,
         "intelligence": 48
       },
@@ -4991,7 +4991,7 @@
         "femaleOffspringNotes": "Females lay eggs underground, and chicks grow at the burrow mouth where watching and hiding are learned together.",
         "sexDifferenceNotes": "Sexes are similar, though females may appear darker during nesting wear; both share the same grounded sentry design."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "burrowing-parakeet": {
       "animalDexNumber": 562,
@@ -5383,7 +5383,7 @@
       "canonicalGameStats": {
         "size": 37,
         "speed": 63,
-        "rarity": 23,
+        "rarity": 8,
         "dominance": 47,
         "intelligence": 37
       },
@@ -5409,7 +5409,7 @@
         "femaleOffspringNotes": "Females lay eggs in ground nests near water, and both parents guard the goslings after hatching. The offspring story matters because rotation is not just travel efficiency; it carries young birds into a learned route system.",
         "sexDifferenceNotes": "Males and females look similar, though males are often larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "canada-lynx": {
       "animalDexNumber": 710,
@@ -5483,7 +5483,7 @@
       "animalDexNumber": 95,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 34,
+        "size": 40,
         "speed": 39,
         "rarity": 34,
         "dominance": 42,
@@ -5511,7 +5511,7 @@
         "femaleOffspringNotes": "Females give birth to precocial young that can join the group and nurse, sometimes with communal tolerance. Offspring make calm social space essential because many small bodies need shared vigilance near water.",
         "sexDifferenceNotes": "Females are often slightly heavier, while males carry a large bare scent gland on top of the snout and one of them dominates the group. The Social Calm lesson is shared, but dominance and breeding roles shape group structure."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "caracal": {
       "animalDexNumber": 630,
@@ -5587,7 +5587,7 @@
       "animalDexNumber": 2163,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 20,
+        "size": 27,
         "speed": 26,
         "rarity": 6,
         "dominance": 30,
@@ -5618,15 +5618,15 @@
         "femaleOffspringNotes": "A large female broadcasts hundreds of thousands of sticky eggs over flooded vegetation in spring, with no parental care at all. Survival is a numbers game, which suits a fish that can occupy water almost nothing else tolerates.",
         "sexDifferenceNotes": "Males and females look alike outside the breeding season. Spawning males develop small white tubercles on the head and gill covers; females are deeper-bodied when carrying eggs."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "cattle-egret": {
       "animalDexNumber": 13,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 28,
+        "size": 24,
         "speed": 56,
-        "rarity": 28,
+        "rarity": 16,
         "dominance": 35,
         "intelligence": 44
       },
@@ -5651,7 +5651,7 @@
         "femaleOffspringNotes": "Females lay eggs in colony nests, often in trees or shrubs near water or feeding areas. The colony setting gives the next generation safety through numbers.",
         "sexDifferenceNotes": "Males and females are similar, though breeding plumage can intensify with buff tones. Display and nesting behavior matter more than dramatic sex differences."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "cayenne-caecilian": {
       "animalDexNumber": 705,
@@ -5694,7 +5694,7 @@
       "canonicalGameStats": {
         "size": 11,
         "speed": 31,
-        "rarity": 41,
+        "rarity": 33,
         "dominance": 10,
         "intelligence": 12
       },
@@ -5721,13 +5721,13 @@
         "femaleOffspringNotes": "Females release pheromones, mate, and lay eggs on host plants for the next caterpillars.",
         "sexDifferenceNotes": "Males usually have larger, more feathered antennae than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "chambered-nautilus": {
       "animalDexNumber": 878,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 10,
+        "size": 16,
         "speed": 18,
         "rarity": 72,
         "dominance": 28,
@@ -5756,7 +5756,7 @@
         "femaleOffspringNotes": "Females lay relatively large eggs attached to hard surfaces, and development is slow.",
         "sexDifferenceNotes": "Males are usually slightly larger, with a broader shell. A male carries the spadix, a cluster of modified tentacles used to pass sperm, and is reported to have fewer tentacles overall than a female."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "chamois": {
       "animalDexNumber": 122,
@@ -5835,7 +5835,7 @@
         "speed": 49,
         "rarity": 72,
         "dominance": 72,
-        "intelligence": 96
+        "intelligence": 94
       },
       "spotlight": "Great apes of equatorial Africa, chimpanzees are, with bonobos, our closest living relatives. They make and use tools: stripped stems to fish termites from mounds, stone and wooden hammers to crack nuts, chewed leaves to sponge up water. Which tools a community uses differs from one forest to the next, and the young learn by watching their mothers.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. African forests and woodland mosaics fit because tool culture needs materials, problems, and social learning close together.",
@@ -5862,7 +5862,7 @@
         "femaleOffspringNotes": "After a pregnancy of about eight months, a female bears a single infant that clings to her belly and later rides on her back. Nursing lasts four to five years, so births are usually five or more years apart. Many young females leave to join a neighbouring community.",
         "sexDifferenceNotes": "Males are larger and often more involved in dominance politics, while females carry long teaching roles through infant care and foraging."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "chinese-alligator": {
       "animalDexNumber": 955,
@@ -5938,7 +5938,7 @@
       "animalDexNumber": 945,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 28,
+        "size": 21,
         "speed": 24,
         "rarity": 92,
         "dominance": 30,
@@ -5967,7 +5967,7 @@
         "femaleOffspringNotes": "Females give birth to live young, usually a small number at a time. Young begin life already shaped for the same stream-edge hiding and waiting.",
         "sexDifferenceNotes": "Males may show brighter breeding color and broader heads, while females are generally less vivid. The difference makes display secondary to the shared stream strategy."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "chinese-giant-salamander": {
       "animalDexNumber": 946,
@@ -6043,7 +6043,7 @@
       "animalDexNumber": 356,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 22,
+        "size": 27,
         "speed": 42,
         "rarity": 34,
         "dominance": 36,
@@ -6072,7 +6072,7 @@
         "femaleOffspringNotes": "Females lay eggs in soil or suitable nesting substrate near humid habitat, and hatchlings must quickly rely on small size, cover, and escape reflexes. Offspring survival begins with choosing a place close enough to moisture and shelter.",
         "sexDifferenceNotes": "Males are often larger with more pronounced crests, jowls, and territorial display features, while females are smaller and built around egg production."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "chiru": {
       "animalDexNumber": 848,
@@ -6116,7 +6116,7 @@
       "canonicalGameStats": {
         "size": 4,
         "speed": 35,
-        "rarity": 31,
+        "rarity": 18,
         "dominance": 8,
         "intelligence": 10
       },
@@ -6145,7 +6145,7 @@
         "femaleOffspringNotes": "The female cuts slits in twigs with her ovipositor and lays batches of eggs, up to several hundred in total. Eggs hatch after several weeks to several months, depending on species; the nymphs drop to the ground and burrow to the roots.",
         "sexDifferenceNotes": "Only males sing, using a pair of ribbed, drum-like membranes called tymbals at the base of the abdomen. Females lack tymbals and have a pointed ovipositor at the abdomen tip; otherwise the sexes look alike."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "cicada-killer-wasp": {
       "animalDexNumber": 65,
@@ -6153,7 +6153,7 @@
       "canonicalGameStats": {
         "size": 6,
         "speed": 30,
-        "rarity": 35,
+        "rarity": 24,
         "dominance": 32,
         "intelligence": 22
       },
@@ -6179,7 +6179,7 @@
         "femaleOffspringNotes": "Females do almost the famous work: digging burrows, hunting cicadas, stinging them, and laying eggs on the stored prey. Offspring are the whole reason the heavy carry exists.",
         "sexDifferenceNotes": "Sex difference is important: females are larger and can sting, while males guard areas but lack a sting."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "cinereous-vulture": {
       "animalDexNumber": 673,
@@ -6187,7 +6187,7 @@
       "canonicalGameStats": {
         "size": 42,
         "speed": 58,
-        "rarity": 70,
+        "rarity": 58,
         "dominance": 62,
         "intelligence": 44
       },
@@ -6215,7 +6215,7 @@
         "femaleOffspringNotes": "Breeding from late winter, pairs usually raise one chick slowly in a large nest. The stick platform, built on a treetop or less often a cliff ledge, is reused and can grow to two metres across. The egg hatches after about 50 to 55 days, and the chick fledges at roughly three and a half to four months.",
         "sexDifferenceNotes": "Plumage is the same in both sexes. Females average slightly heavier, but the sexes cannot reliably be told apart in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "clouded-leopard": {
       "animalDexNumber": 859,
@@ -6539,7 +6539,7 @@
       "canonicalGameStats": {
         "size": 27,
         "speed": 34,
-        "rarity": 52,
+        "rarity": 36,
         "dominance": 31,
         "intelligence": 32
       },
@@ -6566,7 +6566,7 @@
         "femaleOffspringNotes": "Females lay eggs in soil or hidden nesting sites near suitable habitat. Offspring fit the principle because young basilisks must quickly rely on speed, cover, and water-edge timing.",
         "sexDifferenceNotes": "Males are usually larger with more obvious crests, while females are less ornamented. The difference adds display, but both sexes rely on the same timed escape logic."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "common-genet": {
       "animalDexNumber": 164,
@@ -6642,7 +6642,7 @@
       "canonicalGameStats": {
         "size": 12,
         "speed": 57,
-        "rarity": 48,
+        "rarity": 30,
         "dominance": 37,
         "intelligence": 37
       },
@@ -6669,7 +6669,7 @@
         "femaleOffspringNotes": "Females lay eggs in a tunnel nest dug into a bank, and both parents may feed the chicks with small fish.",
         "sexDifferenceNotes": "The female usually has an orange-red base to the lower half of the bill, while the male's bill is all black. Plumage and size are otherwise alike."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "common-loon": {
       "animalDexNumber": 449,
@@ -6677,7 +6677,7 @@
       "canonicalGameStats": {
         "size": 33,
         "speed": 68,
-        "rarity": 40,
+        "rarity": 28,
         "dominance": 46,
         "intelligence": 38
       },
@@ -6704,15 +6704,15 @@
         "femaleOffspringNotes": "Females lay eggs near the water’s edge, and chicks enter the lake soon after hatching.",
         "sexDifferenceNotes": "Males and females look similar, though males may be larger and yodel in territory defense."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "common-murre": {
       "animalDexNumber": 352,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 27,
+        "size": 22,
         "speed": 62,
-        "rarity": 42,
+        "rarity": 32,
         "dominance": 40,
         "intelligence": 43
       },
@@ -6739,7 +6739,7 @@
         "femaleOffspringNotes": "Females lay a single large egg on a cliff ledge, and both parents incubate and feed the chick.",
         "sexDifferenceNotes": "Males and females look alike in plumage and size, so the sexes cannot be told apart in the field. Only the male escorts the fledgling at sea, feeding it there for several weeks."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "common-potoo": {
       "animalDexNumber": 569,
@@ -6815,7 +6815,7 @@
       "canonicalGameStats": {
         "size": 32,
         "speed": 24,
-        "rarity": 32,
+        "rarity": 22,
         "dominance": 56,
         "intelligence": 23
       },
@@ -6843,7 +6843,7 @@
         "femaleOffspringNotes": "Females lay eggs in dug nests on land, often far from water, and provide no parental care after laying.",
         "sexDifferenceNotes": "Males often grow larger with longer tails, while females invest heavily in egg laying and nesting journeys. Both sexes carry the same patient aquatic design."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "common-warthog": {
       "animalDexNumber": 137,
@@ -7026,7 +7026,7 @@
         "speed": 53,
         "rarity": 72,
         "dominance": 27,
-        "intelligence": 42
+        "intelligence": 50
       },
       "spotlight": "Cotton-top Tamarin teaches Shared Carrying through a tiny primate family that keeps energy alive by sharing babies. Its white crest, group calls, cooperative infant carrying, and fast branch movement show that liveliness lasts longer when care is distributed.",
       "typicalHabitat": "Native range keys: south_america. Tropical dry forest, humid forest edges, secondary growth, and Colombian canopy routes fit Cotton-top Tamarins because group foraging and infant carrying need connected branches.",
@@ -7051,7 +7051,7 @@
         "femaleOffspringNotes": "Females often give birth to twins, and the group helps carry them while the mother nurses. Offspring survival depends on teamwork rather than one exhausted parent.",
         "sexDifferenceNotes": "Males and females look broadly similar, though females carry pregnancy and nurse. The strongest difference is social role during infant care, where several helpers can matter as much as display."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "cougar": {
       "animalDexNumber": 374,
@@ -7094,7 +7094,7 @@
       "canonicalGameStats": {
         "size": 33,
         "speed": 61,
-        "rarity": 31,
+        "rarity": 21,
         "dominance": 52,
         "intelligence": 60
       },
@@ -7119,7 +7119,7 @@
         "femaleOffspringNotes": "Females den to give birth to pups, and both parents may help feed and protect them. Offspring make adaptability urgent because pups need stable care inside unstable edge landscapes.",
         "sexDifferenceNotes": "Males are often slightly larger, but both sexes share the flexible canid body and broad diet."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "crab-eating-fox": {
       "animalDexNumber": 202,
@@ -7161,7 +7161,7 @@
       "animalDexNumber": 123,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 28,
+        "size": 19,
         "speed": 53,
         "rarity": 46,
         "dominance": 41,
@@ -7189,7 +7189,7 @@
         "femaleOffspringNotes": "Females do most or all nest weaving and raise the young in hanging nests. Offspring make the craft practical: beauty must hold eggs, chicks, wind, and distance from predators.",
         "sexDifferenceNotes": "Males are much larger and more display-focused, while females build and care for the nest. This species’ sex difference is central because courtship display and actual shelter-making are not the same job."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "crested-pigeon": {
       "animalDexNumber": 77,
@@ -7267,7 +7267,7 @@
       "canonicalGameStats": {
         "size": 24,
         "speed": 57,
-        "rarity": 58,
+        "rarity": 40,
         "dominance": 55,
         "intelligence": 42
       },
@@ -7294,7 +7294,7 @@
         "femaleOffspringNotes": "Females lay eggs in tree nests, where chicks depend on adults bringing difficult prey safely.",
         "sexDifferenceNotes": "Females are often slightly larger than males, as in many raptors. The difference may support nesting and defense, while both sexes share the same focused hunting design."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "crocodile-monitor": {
       "animalDexNumber": 762,
@@ -7479,7 +7479,7 @@
       "canonicalGameStats": {
         "size": 9,
         "speed": 44,
-        "rarity": 57,
+        "rarity": 42,
         "dominance": 13,
         "intelligence": 17
       },
@@ -7506,7 +7506,7 @@
         "femaleOffspringNotes": "Females lay eggs on suitable host plants so larvae can feed heavily before pupation. Offspring success depends less on adult care and more on placing the next appetite correctly.",
         "sexDifferenceNotes": "Males and females are broadly similar in the famous skull-marked body, though size and reproductive anatomy differ."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "degu": {
       "animalDexNumber": 132,
@@ -7619,7 +7619,7 @@
         "size": 4,
         "speed": 9,
         "rarity": 77,
-        "dominance": 29,
+        "dominance": 17,
         "intelligence": 27
       },
       "spotlight": "Desert Rain Frog teaches Tiny Defiance through squeaking sand burrow. Moist sand, coastal desert life, burrowing, small size, and a sharp defensive squeak make refusal audible even from a tiny body.",
@@ -7646,7 +7646,7 @@
         "femaleOffspringNotes": "Females lay eggs in moist underground chambers after rain or fog-supported periods, beginning life hidden inside the desert’s brief softness.",
         "sexDifferenceNotes": "Sexes are broadly similar, with the tiny defensive voice more important than visual difference."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "devils-flower-mantis": {
       "animalDexNumber": 679,
@@ -7724,7 +7724,7 @@
       "canonicalGameStats": {
         "size": 18,
         "speed": 24,
-        "rarity": 58,
+        "rarity": 45,
         "dominance": 30,
         "intelligence": 26
       },
@@ -7754,7 +7754,7 @@
         "femaleOffspringNotes": "Females come ashore in early summer to dig nests in sand above the high-tide line, laying about 4 to 20 eggs and often two or three clutches a season. Eggs hatch in roughly two to three months, and nest temperature decides the sex of the hatchlings.",
         "sexDifferenceNotes": "Females are much larger than males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "dibatag": {
       "animalDexNumber": 819,
@@ -7832,7 +7832,7 @@
       "canonicalGameStats": {
         "size": 7,
         "speed": 18,
-        "rarity": 48,
+        "rarity": 32,
         "dominance": 11,
         "intelligence": 5
       },
@@ -7858,13 +7858,13 @@
         "femaleOffspringNotes": "Females lay eggs in masses near water so hatchlings can reach streams. Offspring begin as underwater predators, not as the dramatic winged adults people usually notice.",
         "sexDifferenceNotes": "Males have extremely long mandibles, while females have shorter, stronger-looking jaws that can bite more effectively. The sex difference is one of the species’ clearest traits."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "domestic-chicken": {
       "animalDexNumber": 1131,
       "identityKind": "domestic_parent",
       "canonicalGameStats": {
-        "size": 18,
+        "size": 25,
         "speed": 34,
         "rarity": 4,
         "dominance": 24,
@@ -7895,7 +7895,7 @@
         "femaleOffspringNotes": "A broody hen gathers a clutch of about 8 to 12 eggs, laid roughly one a day, then sits on them for 21 days. Chicks hatch covered in down and feed themselves within a day, staying close to the hen for several weeks.",
         "sexDifferenceNotes": "Roosters have larger combs, wattles, spurs, and stronger display. They also grow long, pointed neck and saddle feathers and arched tail plumes, and they crow. Hens are smaller, with rounded feathers and a shorter tail."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "double-crested-cormorant": {
       "animalDexNumber": 98,
@@ -7903,7 +7903,7 @@
       "canonicalGameStats": {
         "size": 31,
         "speed": 55,
-        "rarity": 31,
+        "rarity": 14,
         "dominance": 44,
         "intelligence": 36
       },
@@ -7929,7 +7929,7 @@
         "femaleOffspringNotes": "Females lay eggs in stick nests, usually in colonies on trees, islands, cliffs, or human structures near water. Chicks depend on adults returning from repeated fishing trips.",
         "sexDifferenceNotes": "Males and females look similar, though males may be slightly larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "dragonfly": {
       "animalDexNumber": 1515,
@@ -8427,7 +8427,7 @@
       "canonicalGameStats": {
         "size": 8,
         "speed": 20,
-        "rarity": 46,
+        "rarity": 24,
         "dominance": 33,
         "intelligence": 31
       },
@@ -8452,7 +8452,7 @@
         "femaleOffspringNotes": "Females lay eggs singly on aquatic vegetation, starting young in water before later stages may move onto land. Offspring make the life cycle visibly staged rather than simple.",
         "sexDifferenceNotes": "Males develop breeding structures and behaviors in the aquatic adult stage, while females carry and place eggs. Sex difference appears most clearly during reproduction rather than during the famous red eft wandering."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "eastern-quoll": {
       "animalDexNumber": 735,
@@ -8495,7 +8495,7 @@
       "canonicalGameStats": {
         "size": 6,
         "speed": 18,
-        "rarity": 42,
+        "rarity": 20,
         "dominance": 15,
         "intelligence": 27
       },
@@ -8522,7 +8522,7 @@
         "femaleOffspringNotes": "In early summer a female lays a small grape-like cluster of eggs, typically fewer than about 15, hung inside a damp cavity under a log or stone; females guard eggs in hidden cavities until hatching. There is no aquatic larval stage, and the young hatch in late summer as tiny copies of the adults.",
         "sexDifferenceNotes": "The sexes share the same colour forms and are hard to separate in the field. Adult males tend to have a squarer snout and a small gland under the chin used in courtship."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "egyptian-cobra": {
       "animalDexNumber": 492,
@@ -8598,7 +8598,7 @@
       "animalDexNumber": 588,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 39,
+        "size": 45,
         "speed": 26,
         "rarity": 63,
         "dominance": 66,
@@ -8627,7 +8627,7 @@
         "femaleOffspringNotes": "Males of some electric eel species build foam or saliva nests and guard eggs or young, while details vary across species. Offspring begin life small, making the growth into hidden voltage feel even more striking.",
         "sexDifferenceNotes": "Males and females look alike in shape and colour. Males grow larger, and the biggest eels, well over 1.5 metres long, are usually males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "elephant-beetle": {
       "animalDexNumber": 488,
@@ -8670,7 +8670,7 @@
       "canonicalGameStats": {
         "size": 62,
         "speed": 66,
-        "rarity": 48,
+        "rarity": 38,
         "dominance": 70,
         "intelligence": 44
       },
@@ -8697,7 +8697,7 @@
         "femaleOffspringNotes": "Females give birth to calves that hide quietly before joining stronger herd movement.",
         "sexDifferenceNotes": "Males grow antlers and bugle during the rut, while females carry and raise calves."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "elongated-tortoise": {
       "animalDexNumber": 837,
@@ -8774,7 +8774,7 @@
       "animalDexNumber": 664,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 42,
+        "size": 38,
         "speed": 25,
         "rarity": 70,
         "dominance": 55,
@@ -8804,7 +8804,7 @@
         "femaleOffspringNotes": "As in other boas, females give birth to live young rather than laying eggs. Litters usually number between about 5 and 20, born after a pregnancy of roughly six to seven months. The young fend for themselves from birth.",
         "sexDifferenceNotes": "In colour and pattern the sexes are similar, though females may grow larger. Males have longer, more prominent spurs on either side of the vent."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "emerald-tree-skink": {
       "animalDexNumber": 149,
@@ -9258,9 +9258,9 @@
       "animalDexNumber": 283,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 8,
+        "size": 13,
         "speed": 24,
-        "rarity": 38,
+        "rarity": 24,
         "dominance": 28,
         "intelligence": 34
       },
@@ -9287,7 +9287,7 @@
         "femaleOffspringNotes": "Females raise hoglets in hidden nests, where the young begin soft and vulnerable before their spines harden.",
         "sexDifferenceNotes": "From above the sexes look alike. Males average slightly larger, and turned over, a male's genital opening lies mid-belly while a female's sits close to the tail."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "european-robin": {
       "animalDexNumber": 1,
@@ -9536,7 +9536,7 @@
       "canonicalGameStats": {
         "size": 12,
         "speed": 14,
-        "rarity": 41,
+        "rarity": 28,
         "dominance": 24,
         "intelligence": 23
       },
@@ -9563,7 +9563,7 @@
         "femaleOffspringNotes": "Mating happens on land, and the female keeps the fertilised eggs inside her body for months. Most females then release a few dozen gilled larvae into cool streams or pools, where they grow for several months before transforming; some northern Spanish populations bear fully formed young on land.",
         "sexDifferenceNotes": "Males and females look similar, though females may be heavier when carrying young."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "firefly": {
       "animalDexNumber": 2037,
@@ -9891,7 +9891,7 @@
         "size": 38,
         "speed": 22,
         "rarity": 71,
-        "dominance": 89,
+        "dominance": 82,
         "intelligence": 28
       },
       "spotlight": "The Gaboon Viper was designed to show the secret power of Hidden Magnitude. The main rule for this creature is that giant, explosive power should look completely invisible. Instead of making a snake that slithers around chasing things, the design compressed a heavy body, the longest fangs in the world, and super-strong venom into a living rug that sits perfectly still on the forest floor, waiting to surprise its dinner.",
@@ -9917,7 +9917,7 @@
         "femaleOffspringNotes": "Giving birth to live babies instead of laying eggs means the young snakes don't have to wait in a defenseless nest; they start life ready to hide and hunt instantly.",
         "sexDifferenceNotes": "Both sexes share the same pattern. Females grow heavier and thicker-bodied, while males have relatively longer tails; the sexes are hard to tell apart without handling."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "gargoyle-gecko": {
       "animalDexNumber": 460,
@@ -10416,7 +10416,7 @@
       "animalDexNumber": 776,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 12,
+        "size": 16,
         "speed": 15,
         "rarity": 77,
         "dominance": 26,
@@ -10445,7 +10445,7 @@
         "femaleOffspringNotes": "Females brood relatively large eggs, investing heavily in fewer deep-sea young where every beginning is expensive.",
         "sexDifferenceNotes": "Sex differences are subtle; survival is centered on armor, patience, and endurance rather than display."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "giant-leaf-tailed-gecko": {
       "animalDexNumber": 737,
@@ -10486,7 +10486,7 @@
       "animalDexNumber": 447,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 42,
+        "size": 48,
         "speed": 38,
         "rarity": 55,
         "dominance": 48,
@@ -10515,7 +10515,7 @@
         "femaleOffspringNotes": "Females lay large strings of eggs and guard them without leaving to feed much, often dying after they hatch.",
         "sexDifferenceNotes": "Males have a specialized arm for reproduction, while females invest heavily in egg guarding."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "giant-panda": {
       "animalDexNumber": 712,
@@ -10593,7 +10593,7 @@
       "canonicalGameStats": {
         "size": 7,
         "speed": 24,
-        "rarity": 45,
+        "rarity": 34,
         "dominance": 34,
         "intelligence": 8
       },
@@ -10620,7 +10620,7 @@
         "femaleOffspringNotes": "Females glue a cluster of dozens of eggs to a plant stem or stick just above the waterline. The male is reported to guard the clutch and wet it with water, and nymphs hatch after roughly one to two weeks and drop into the pond.",
         "sexDifferenceNotes": "Males and females look alike in the field. They are separated by the shape of the plates at the tip of the abdomen."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "giant-waxy-monkey-frog": {
       "animalDexNumber": 659,
@@ -10697,7 +10697,7 @@
       "animalDexNumber": 638,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 32,
+        "size": 28,
         "speed": 20,
         "rarity": 73,
         "dominance": 52,
@@ -10728,7 +10728,7 @@
         "femaleOffspringNotes": "Mating takes place in late spring, and in midsummer the female buries a clutch of about 2 to 12 eggs in damp soil. The eggs hatch underground in autumn after about four months, and the hatchlings stay in the nest through winter and emerge late the following spring or in summer. Parents give no care.",
         "sexDifferenceNotes": "Males may be bulkier, but sexes are similar."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "giraffe": {
       "animalDexNumber": 1018,
@@ -10842,7 +10842,7 @@
       "canonicalGameStats": {
         "size": 25,
         "speed": 56,
-        "rarity": 43,
+        "rarity": 32,
         "dominance": 42,
         "intelligence": 39
       },
@@ -10868,7 +10868,7 @@
         "femaleOffspringNotes": "Females lay eggs in colony nests built in reeds, shrubs, or trees near water. Offspring depend on wetland timing because food and safety rise and fall with water levels.",
         "sexDifferenceNotes": "Males and females look similar, though males may be somewhat larger. Flock Passage is not built on bright sex difference; it is built on shared movement and timing."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "goblin-shark": {
       "animalDexNumber": 829,
@@ -10945,9 +10945,9 @@
       "animalDexNumber": 348,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 35,
+        "size": 38,
         "speed": 84,
-        "rarity": 57,
+        "rarity": 46,
         "dominance": 72,
         "intelligence": 46
       },
@@ -10974,7 +10974,7 @@
         "femaleOffspringNotes": "Females lay eggs in large nests on cliffs or tall trees, and both parents help feed the young. Offspring begin life high above danger, but that height also demands careful guarding and steady food delivery.",
         "sexDifferenceNotes": "Females are usually larger than males, a common pattern in many raptors."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "golden-headed-lion-tamarin": {
       "animalDexNumber": 883,
@@ -11364,7 +11364,7 @@
       "animalDexNumber": 671,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 34,
+        "size": 45,
         "speed": 55,
         "rarity": 74,
         "dominance": 68,
@@ -11394,7 +11394,7 @@
         "femaleOffspringNotes": "Breeding of this species has not been studied, beyond the general fact that females release eggs into aquatic habitats during spawning. Spawning season, number of eggs and any care of the young are not known.",
         "sexDifferenceNotes": "To the eye, sex differences are not strongly obvious outside size and breeding condition. No external mark is known that reliably separates males from females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "gopher-tortoise": {
       "animalDexNumber": 745,
@@ -11402,7 +11402,7 @@
       "canonicalGameStats": {
         "size": 24,
         "speed": 10,
-        "rarity": 50,
+        "rarity": 38,
         "dominance": 32,
         "intelligence": 31
       },
@@ -11429,7 +11429,7 @@
         "femaleOffspringNotes": "Females lay eggs in sandy nests near burrows, but hatchlings receive no direct care, so the habitat and soil inherit part of the parenting role.",
         "sexDifferenceNotes": "Males often have longer tails and more concave lower shells; females carry the future into sandy nests while both sexes engineer refuge."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "gouldian-finch": {
       "animalDexNumber": 925,
@@ -11507,7 +11507,7 @@
       "canonicalGameStats": {
         "size": 22,
         "speed": 58,
-        "rarity": 42,
+        "rarity": 30,
         "dominance": 42,
         "intelligence": 48
       },
@@ -11535,7 +11535,7 @@
         "femaleOffspringNotes": "After a pregnancy of about 53 days, females den in hidden sites and raise kits until they follow adults. Litters usually number three to five, born in spring, and the male brings food to the den. Young begin foraging with their parents at about three months.",
         "sexDifferenceNotes": "The sexes look alike in coat colour and pattern; males average slightly larger and heavier than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "great-argus": {
       "animalDexNumber": 771,
@@ -11576,9 +11576,9 @@
       "animalDexNumber": 87,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 33,
+        "size": 37,
         "speed": 45,
-        "rarity": 35,
+        "rarity": 12,
         "dominance": 48,
         "intelligence": 38
       },
@@ -11604,7 +11604,7 @@
         "femaleOffspringNotes": "Females lay eggs in large stick nests, often in colonies, and both parents feed chicks by regurgitation. Offspring make poise practical because every clean strike becomes fuel for tall hungry young.",
         "sexDifferenceNotes": "Males and females look similar, though males are often slightly larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "great-blue-turaco": {
       "animalDexNumber": 503,
@@ -11647,7 +11647,7 @@
       "canonicalGameStats": {
         "size": 33,
         "speed": 62,
-        "rarity": 37,
+        "rarity": 18,
         "dominance": 40,
         "intelligence": 43
       },
@@ -11672,7 +11672,7 @@
         "femaleOffspringNotes": "Females lay eggs in stick or seaweed nests in colonies, and both parents feed the chicks. The young grow from repeated adult trips between depth, surface, and nest.",
         "sexDifferenceNotes": "Males and females look similar, though males may average larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "great-curassow": {
       "animalDexNumber": 711,
@@ -11680,7 +11680,7 @@
       "canonicalGameStats": {
         "size": 34,
         "speed": 54,
-        "rarity": 71,
+        "rarity": 58,
         "dominance": 40,
         "intelligence": 39
       },
@@ -11707,7 +11707,7 @@
         "femaleOffspringNotes": "After pairing, females lay eggs in tree nests and care for chicks. The clutch is two large, rough-shelled white eggs, incubated for about a month. Chicks leave the nest within a day or two of hatching and can flutter up to low perches when a few days old.",
         "sexDifferenceNotes": "Adult males are usually black with a yellow bill knob; females are more barred or rufous. The male's belly is white. Females lack the knob, occur in barred, rufous and dark forms, and have a crest banded black and white."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "great-egret": {
       "animalDexNumber": 117,
@@ -11715,7 +11715,7 @@
       "canonicalGameStats": {
         "size": 32,
         "speed": 44,
-        "rarity": 34,
+        "rarity": 12,
         "dominance": 44,
         "intelligence": 37
       },
@@ -11741,7 +11741,7 @@
         "femaleOffspringNotes": "Females lay eggs in stick nests, often in mixed colonies with other wading birds. Both parents feed the chicks, making graceful hunting directly serve the nest.",
         "sexDifferenceNotes": "Males and females look similar, though breeding plumes and courtship displays appear seasonally. White Elegance is shared by both sexes rather than held in one ornamental sex."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "great-frigatebird": {
       "animalDexNumber": 401,
@@ -11856,7 +11856,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 58,
-        "rarity": 38,
+        "rarity": 28,
         "dominance": 68,
         "intelligence": 41
       },
@@ -11882,13 +11882,13 @@
         "femaleOffspringNotes": "Females lay eggs in reused nests, tree cavities, cliffs, or platforms, and chicks depend on fierce defense and steady prey. Offspring make dominion protective, not just intimidating.",
         "sexDifferenceNotes": "Females are larger than males, while males often have lower-pitched territorial calls."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "great-kiskadee": {
       "animalDexNumber": 54,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 18,
+        "size": 11,
         "speed": 58,
         "rarity": 14,
         "dominance": 30,
@@ -11915,7 +11915,7 @@
         "femaleOffspringNotes": "Pairs build bulky nests and feed chicks with insects and other small prey. Offspring make the loud perch strategy practical because bold adults must repeatedly convert visibility into food delivery.",
         "sexDifferenceNotes": "The sexes look alike: both have the black-and-white striped head, rufous edges to the wings and bright yellow underparts, and both can raise a partly hidden yellow crown patch."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "great-potoo": {
       "animalDexNumber": 382,
@@ -11956,7 +11956,7 @@
       "animalDexNumber": 489,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 32,
+        "size": 27,
         "speed": 56,
         "rarity": 61,
         "dominance": 51,
@@ -11985,7 +11985,7 @@
         "femaleOffspringNotes": "Females lay eggs on ground nests, and both parents defend chicks aggressively.",
         "sexDifferenceNotes": "Males and females look similar, though size can vary."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "great-white-pelican": {
       "animalDexNumber": 416,
@@ -12240,7 +12240,7 @@
       "animalDexNumber": 423,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 38,
+        "size": 42,
         "speed": 55,
         "rarity": 32,
         "dominance": 42,
@@ -12269,7 +12269,7 @@
         "femaleOffspringNotes": "Females lay a single egg on a mud mound, and both parents feed the chick with crop milk.",
         "sexDifferenceNotes": "Males and females look similar, though males are often larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "greater-glider": {
       "animalDexNumber": 817,
@@ -12347,7 +12347,7 @@
       "canonicalGameStats": {
         "size": 62,
         "speed": 56,
-        "rarity": 52,
+        "rarity": 42,
         "dominance": 64,
         "intelligence": 42
       },
@@ -12374,7 +12374,7 @@
         "femaleOffspringNotes": "Females give birth to calves that hide for early protection before joining the mother more openly.",
         "sexDifferenceNotes": "Males are larger and carry spiral horns, while females are hornless. This sex difference is central: the horns make power visible, while the species as a whole still depends on brush-wise grace."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "greater-roadrunner": {
       "animalDexNumber": 71,
@@ -12485,7 +12485,7 @@
       "canonicalGameStats": {
         "size": 42,
         "speed": 33,
-        "rarity": 30,
+        "rarity": 18,
         "dominance": 46,
         "intelligence": 29
       },
@@ -12511,7 +12511,7 @@
         "femaleOffspringNotes": "Females lay clutches of eggs in burrows or nest chambers, often after moving to suitable nesting ground. The young hatch independent, already needing warmth before action.",
         "sexDifferenceNotes": "Males are often larger with bigger dewlaps, larger jowls, and more pronounced spines, while females invest in eggs."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "green-jay": {
       "animalDexNumber": 83,
@@ -12618,9 +12618,9 @@
       "animalDexNumber": 775,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 48,
+        "size": 55,
         "speed": 35,
-        "rarity": 62,
+        "rarity": 42,
         "dominance": 48,
         "intelligence": 32
       },
@@ -12647,13 +12647,13 @@
         "femaleOffspringNotes": "Females return to nesting beaches to bury clutches in sand, carrying the map of birth back into the next generation.",
         "sexDifferenceNotes": "Males develop longer tails and claws; females carry the long return to shore, making migration and nesting the central female story."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "green-tree-python": {
       "animalDexNumber": 522,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 44,
+        "size": 37,
         "speed": 26,
         "rarity": 66,
         "dominance": 46,
@@ -12682,7 +12682,7 @@
         "femaleOffspringNotes": "Females lay eggs and coil around them for protection until hatching.",
         "sexDifferenceNotes": "Males and females look similar, though females may be larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "grey-crowned-crane": {
       "animalDexNumber": 494,
@@ -12868,7 +12868,7 @@
         "size": 4,
         "speed": 16,
         "rarity": 95,
-        "dominance": 29,
+        "dominance": 16,
         "intelligence": 27
       },
       "spotlight": "Hamilton's Frog turns Primitive Persistence into a tiny island holdout, keeping an ancient frog design alive in rocky refuges where lasting itself becomes the achievement.",
@@ -12894,7 +12894,7 @@
         "femaleOffspringNotes": "Females lay relatively few eggs in moist hidden places, and young develop directly rather than as swimming tadpoles. Offspring are tied immediately to land refuge.",
         "sexDifferenceNotes": "Sexes are similar in appearance, with differences subtle. The species’ story is lineage, place, and survival rather than dramatic dimorphism."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "hammerkop": {
       "animalDexNumber": 231,
@@ -12970,9 +12970,9 @@
       "animalDexNumber": 112,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 43,
+        "size": 50,
         "speed": 48,
-        "rarity": 38,
+        "rarity": 24,
         "dominance": 61,
         "intelligence": 58
       },
@@ -12998,7 +12998,7 @@
         "femaleOffspringNotes": "Females give birth to a single pup on shore or exposed haul-out areas, and the pup nurses on rich milk before independence. Offspring make safe resting sites biologically urgent.",
         "sexDifferenceNotes": "Males are usually larger than females, but both share the same smooth coastal body. Sex differences matter most during breeding competition and maternal investment."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "harlequin-duck": {
       "animalDexNumber": 414,
@@ -13006,7 +13006,7 @@
       "canonicalGameStats": {
         "size": 24,
         "speed": 58,
-        "rarity": 56,
+        "rarity": 44,
         "dominance": 40,
         "intelligence": 42
       },
@@ -13033,7 +13033,7 @@
         "femaleOffspringNotes": "Clutches of usually five to seven eggs are laid in a hidden ground nest close to a rushing stream. The female incubates alone for about four weeks while the male returns to the coast; the ducklings feed themselves from hatching and fly at roughly two months.",
         "sexDifferenceNotes": "Males are brightly patterned, while females are browner and camouflaged."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "harpy-eagle": {
       "animalDexNumber": 855,
@@ -13075,9 +13075,9 @@
       "animalDexNumber": 824,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 40,
+        "size": 45,
         "speed": 33,
-        "rarity": 64,
+        "rarity": 58,
         "dominance": 44,
         "intelligence": 30
       },
@@ -13106,7 +13106,7 @@
         "femaleOffspringNotes": "Females crawl onto sandy beaches to bury eggs, linking reef feeding life with vulnerable shorelines where the next generation begins.",
         "sexDifferenceNotes": "Males usually have longer tails and claws."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "hellbender": {
       "animalDexNumber": 873,
@@ -13466,7 +13466,7 @@
       "animalDexNumber": 427,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 22,
+        "size": 26,
         "speed": 48,
         "rarity": 52,
         "dominance": 69,
@@ -13495,7 +13495,7 @@
         "femaleOffspringNotes": "Females raise one or two cubs in dens, moving them when needed.",
         "sexDifferenceNotes": "Males are usually larger than females. The difference affects range and conflict, while both sexes share the same tough tool-based body plan."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "hooded-vulture": {
       "animalDexNumber": 465,
@@ -13536,7 +13536,7 @@
       "animalDexNumber": 830,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 36,
+        "size": 31,
         "speed": 58,
         "rarity": 83,
         "dominance": 50,
@@ -13566,7 +13566,7 @@
         "femaleOffspringNotes": "Females usually raise a single infant that clings for long care, learning movement and social rhythm through the family pair.",
         "sexDifferenceNotes": "Males and females often differ in coat color, making the pair visually distinct while both share the same swinging design."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "hoopoe": {
       "animalDexNumber": 204,
@@ -13574,7 +13574,7 @@
       "canonicalGameStats": {
         "size": 13,
         "speed": 57,
-        "rarity": 42,
+        "rarity": 28,
         "dominance": 30,
         "intelligence": 38
       },
@@ -13603,7 +13603,7 @@
         "femaleOffspringNotes": "The clutch is usually 5 to 8 eggs, fewer in the tropics, laid in a hole in a tree, wall or bank. The female incubates alone for about 15 to 18 days while the male brings her food. Hatching is staggered, and chicks leave the nest at roughly four weeks.",
         "sexDifferenceNotes": "The sexes look very alike. Females average slightly smaller and a little duller, with less pink on the breast, and only the male sings."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "horned-grebe": {
       "animalDexNumber": 177,
@@ -13611,7 +13611,7 @@
       "canonicalGameStats": {
         "size": 15,
         "speed": 57,
-        "rarity": 46,
+        "rarity": 34,
         "dominance": 32,
         "intelligence": 40
       },
@@ -13640,7 +13640,7 @@
         "femaleOffspringNotes": "Usually four to six eggs are laid and incubated by both parents for a little over three weeks. The striped chicks can swim within a day but spend much of their first week or two riding on a parent's back, while the other adult brings food.",
         "sexDifferenceNotes": "Breeding and winter plumage are identical in both sexes. Males tend to be slightly bigger, with heavier bills, but sizes overlap, so a lone bird cannot be sexed by sight."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "horned-puffin": {
       "animalDexNumber": 321,
@@ -13753,7 +13753,7 @@
       "canonicalGameStats": {
         "size": 4,
         "speed": 46,
-        "rarity": 34,
+        "rarity": 22,
         "dominance": 8,
         "intelligence": 20
       },
@@ -13778,7 +13778,7 @@
         "femaleOffspringNotes": "Females lay eggs on host plants that caterpillars can eat after hatching.",
         "sexDifferenceNotes": "Males and females are similar in flight and feeding behavior, with differences mainly reproductive."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "humpback-anglerfish": {
       "animalDexNumber": 893,
@@ -13821,7 +13821,7 @@
       "canonicalGameStats": {
         "size": 92,
         "speed": 42,
-        "rarity": 52,
+        "rarity": 42,
         "dominance": 72,
         "intelligence": 78
       },
@@ -13850,7 +13850,7 @@
         "femaleOffspringNotes": "After a pregnancy of about 11 months, females nurse single calves on warm breeding grounds. A newborn is 4 to 4.5 metres long. It follows its mother to the feeding grounds and is weaned at around a year old; most females calve every two to three years.",
         "sexDifferenceNotes": "Females average a metre or so longer than males. Otherwise the sexes look alike at sea, though breeding males often carry more scars from fights over females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "humphead-parrotfish": {
       "animalDexNumber": 901,
@@ -13999,7 +13999,7 @@
       "canonicalGameStats": {
         "size": 40,
         "speed": 72,
-        "rarity": 38,
+        "rarity": 30,
         "dominance": 42,
         "intelligence": 40
       },
@@ -14024,7 +14024,7 @@
         "femaleOffspringNotes": "Females give birth to calves that must stand, hide, and later join nursery groups. Offspring survival depends on timing birth with food, cover, and herd protection.",
         "sexDifferenceNotes": "Males carry lyre-shaped horns and compete for breeding access, while females are hornless. The herd’s escape rhythm is shared, but male display and contest shape the breeding season."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "inca-tern": {
       "animalDexNumber": 619,
@@ -14204,7 +14204,7 @@
       "animalDexNumber": 902,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 14,
+        "size": 19,
         "speed": 10,
         "rarity": 40,
         "dominance": 28,
@@ -14233,7 +14233,7 @@
         "femaleOffspringNotes": "Females lay clutches of eggs in nests dug in soil, with young hatching as miniature shelled walkers. Offspring begin with the same need for hidden, patterned protection.",
         "sexDifferenceNotes": "Females are usually larger and rounder, while males are smaller with longer tails. The difference reflects reproduction and movement rather than flashy display."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "indochinese-box-turtle": {
       "animalDexNumber": 949,
@@ -14379,7 +14379,7 @@
       "animalDexNumber": 52,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 14,
+        "size": 17,
         "speed": 58,
         "rarity": 15,
         "dominance": 38,
@@ -14406,7 +14406,7 @@
         "femaleOffspringNotes": "Females lay eggs inside cavities where the narrow entrance protects chicks from weather and many predators. Offspring turn the gap into more than shelter; it becomes a guarded future.",
         "sexDifferenceNotes": "Males and females share the grey shawl on the nape and the pale eye and cannot reliably be told apart in the field; males average slightly larger and heavier."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "jaguar": {
       "animalDexNumber": 690,
@@ -14869,7 +14869,7 @@
       "canonicalGameStats": {
         "size": 29,
         "speed": 64,
-        "rarity": 78,
+        "rarity": 60,
         "dominance": 42,
         "intelligence": 80
       },
@@ -14897,7 +14897,7 @@
         "femaleOffspringNotes": "Under boulders, logs and tree roots, females nest in cavities and males help feed them. Two to four eggs are usual, incubated by the female for about three to four weeks. Chicks leave the nest at roughly three months.",
         "sexDifferenceNotes": "Plumage is alike in both sexes. Males are larger and heavier, with a noticeably longer, more strongly curved upper bill, which lets experienced observers sex many birds."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "keel-billed-toucan": {
       "animalDexNumber": 214,
@@ -14978,7 +14978,7 @@
         "size": 64,
         "speed": 38,
         "rarity": 72,
-        "dominance": 82,
+        "dominance": 87,
         "intelligence": 42
       },
       "spotlight": "King Cobra is known for height, hood display, nest defense, and snake-hunting specialization.",
@@ -15005,13 +15005,13 @@
         "femaleOffspringNotes": "Females gather vegetation into a nest mound and guard eggs with unusual intensity for a snake.",
         "sexDifferenceNotes": "Males are generally larger than females and may compete during breeding season."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "king-eider": {
       "animalDexNumber": 571,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 24,
+        "size": 29,
         "speed": 66,
         "rarity": 74,
         "dominance": 37,
@@ -15040,7 +15040,7 @@
         "femaleOffspringNotes": "Females lay eggs in tundra nests and incubate them with cryptic plumage, proving that quiet endurance supports the male's visible style.",
         "sexDifferenceNotes": "Males are colorful with a crown-like head pattern, while females are mottled brown for nesting camouflage."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "king-penguin": {
       "animalDexNumber": 339,
@@ -15186,7 +15186,7 @@
       "animalDexNumber": 866,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 22,
+        "size": 26,
         "speed": 32,
         "rarity": 83,
         "dominance": 34,
@@ -15215,7 +15215,7 @@
         "femaleOffspringNotes": "Females lay very large eggs, and in many kiwi species males do much of the incubation. Offspring begin as a huge investment.",
         "sexDifferenceNotes": "Females are often larger, partly linked to egg production. The difference makes the reproductive cost visible: a ground bird's future is carried in one enormous hidden promise."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "klipspringer": {
       "animalDexNumber": 359,
@@ -15223,7 +15223,7 @@
       "canonicalGameStats": {
         "size": 27,
         "speed": 58,
-        "rarity": 59,
+        "rarity": 50,
         "dominance": 37,
         "intelligence": 47
       },
@@ -15250,7 +15250,7 @@
         "femaleOffspringNotes": "Females usually give birth to a single calf hidden in cover until it can follow. Offspring survival begins with stillness, concealment, and eventually learning the stone-footed route of the adults.",
         "sexDifferenceNotes": "Males have short straight horns, while females usually lack horns and may be similar in size."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "koala": {
       "animalDexNumber": 576,
@@ -15258,7 +15258,7 @@
       "canonicalGameStats": {
         "size": 33,
         "speed": 24,
-        "rarity": 69,
+        "rarity": 40,
         "dominance": 42,
         "intelligence": 32
       },
@@ -15285,7 +15285,7 @@
         "femaleOffspringNotes": "Females give birth to a tiny joey that grows in the pouch, then transitions by eating pap to gain the gut microbes needed for eucalyptus life.",
         "sexDifferenceNotes": "Males are larger, with scent glands and louder bellows; females carry the pouch-based care that passes the specialized leaf life to the next generation."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "komodo-dragon": {
       "animalDexNumber": 806,
@@ -15434,7 +15434,7 @@
       "canonicalGameStats": {
         "size": 48,
         "speed": 44,
-        "rarity": 55,
+        "rarity": 38,
         "dominance": 60,
         "intelligence": 45
       },
@@ -15462,7 +15462,7 @@
         "femaleOffspringNotes": "Females lay eggs in protected sites such as termite mounds or soil chambers.",
         "sexDifferenceNotes": "Males are usually larger and may compete during breeding periods."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "lake-oku-clawed-frog": {
       "animalDexNumber": 993,
@@ -16033,7 +16033,7 @@
       "canonicalGameStats": {
         "size": 25,
         "speed": 56,
-        "rarity": 31,
+        "rarity": 17,
         "dominance": 39,
         "intelligence": 39
       },
@@ -16058,7 +16058,7 @@
         "femaleOffspringNotes": "Females lay eggs in stick nests, usually within colonies, and both parents feed the young. Offspring make the small-foot advantage important because every flushed prey item can become nest energy.",
         "sexDifferenceNotes": "Males and females look very similar, though breeding plumes and display behavior appear seasonally. The Advantage lesson belongs to the shared yellow-footed hunting design."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "llama": {
       "animalDexNumber": 38,
@@ -16099,7 +16099,7 @@
       "canonicalGameStats": {
         "size": 52,
         "speed": 32,
-        "rarity": 68,
+        "rarity": 56,
         "dominance": 58,
         "intelligence": 32
       },
@@ -16128,7 +16128,7 @@
         "femaleOffspringNotes": "A female usually nests every two to four years, laying three to five clutches of roughly 100 to 120 eggs about two weeks apart. Eggs hatch after about two months. Warm sand produces mostly females and cooler sand mostly males.",
         "sexDifferenceNotes": "Females come ashore to nest; males remain at sea."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "long-eared-owl": {
       "animalDexNumber": 351,
@@ -16206,7 +16206,7 @@
       "animalDexNumber": 847,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 8,
+        "size": 12,
         "speed": 43,
         "rarity": 24,
         "dominance": 20,
@@ -16237,13 +16237,13 @@
         "femaleOffspringNotes": "Females bear well-developed young that are furred and mobile early, helping them enter the rocky world quickly and carefully.",
         "sexDifferenceNotes": "Sexes are broadly similar, though females may be larger; both share dense fur, agile feet, and cliff-shelter dependence."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "long-wattled-umbrellabird": {
       "animalDexNumber": 917,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 28,
+        "size": 23,
         "speed": 54,
         "rarity": 90,
         "dominance": 41,
@@ -16272,7 +16272,7 @@
         "femaleOffspringNotes": "Females build nests and raise young with far less ornament than males. Offspring survival depends more on hidden care than on the male’s spectacle.",
         "sexDifferenceNotes": "Males are dramatically ornamented with the long wattle and crest, while females are plainer."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "longnose-gar": {
       "animalDexNumber": 276,
@@ -16313,7 +16313,7 @@
       "animalDexNumber": 895,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 43,
+        "size": 49,
         "speed": 47,
         "rarity": 88,
         "dominance": 60,
@@ -16342,7 +16342,7 @@
         "femaleOffspringNotes": "Females usually give birth to one calf hidden in cover. Offspring begin as small forest shadows, learning that survival depends on fitting before confronting.",
         "sexDifferenceNotes": "Both sexes carry horns, though males may be heavier."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "lumpfish": {
       "animalDexNumber": 393,
@@ -16385,7 +16385,7 @@
       "canonicalGameStats": {
         "size": 8,
         "speed": 30,
-        "rarity": 38,
+        "rarity": 28,
         "dominance": 4,
         "intelligence": 10
       },
@@ -16412,7 +16412,7 @@
         "femaleOffspringNotes": "Females release pheromones and lay eggs on host plants after mating.",
         "sexDifferenceNotes": "Males usually have larger, more feathery antennae for detecting female pheromones."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "madagascar-day-gecko": {
       "animalDexNumber": 602,
@@ -16559,7 +16559,7 @@
       "canonicalGameStats": {
         "size": 32,
         "speed": 78,
-        "rarity": 48,
+        "rarity": 34,
         "dominance": 50,
         "intelligence": 48
       },
@@ -16588,7 +16588,7 @@
         "femaleOffspringNotes": "Once paired, females lay a single egg in island colonies. Both parents incubate for about eight weeks. The male leaves when the chick is around three months old and the female goes on feeding it for most of a year, so she can breed only every second year.",
         "sexDifferenceNotes": "Males are entirely black with a purple sheen and a red throat pouch that is blown up like a balloon in courtship. Females are larger, with a white breast and a dark head."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "magpie-goose": {
       "animalDexNumber": 495,
@@ -16833,7 +16833,7 @@
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 58,
-        "speed": 76,
+        "speed": 68,
         "rarity": 95,
         "dominance": 94,
         "intelligence": 60
@@ -16861,7 +16861,7 @@
         "femaleOffspringNotes": "Females give birth to small litters in hidden dens and raise cubs alone. Cubs learn stalking, territory, and caution from the mother.",
         "sexDifferenceNotes": "Males are larger and hold wider territories, while females raise cubs and defend smaller core areas. The difference makes jungle fit both solitary and maternal."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "manatee": {
       "animalDexNumber": 479,
@@ -16904,7 +16904,7 @@
       "canonicalGameStats": {
         "size": 21,
         "speed": 57,
-        "rarity": 49,
+        "rarity": 30,
         "dominance": 38,
         "intelligence": 38
       },
@@ -16932,7 +16932,7 @@
         "femaleOffspringNotes": "In spring, females nest in tree cavities and ducklings leap down to water. The clutch of about 9 to 12 eggs is incubated by the female alone for roughly four weeks, and the ducklings jump from the hole within a day of hatching. They fly at around six weeks.",
         "sexDifferenceNotes": "Females are grey-brown with a white ring around the eye that trails back as a thin line, and pale spots along the flanks. Males in summer moult look similar but keep a reddish bill, where the female's is grey."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "mandarinfish": {
       "animalDexNumber": 314,
@@ -16973,7 +16973,7 @@
       "animalDexNumber": 634,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 37,
+        "size": 42,
         "speed": 48,
         "rarity": 76,
         "dominance": 57,
@@ -17004,7 +17004,7 @@
         "femaleOffspringNotes": "One infant is born after a gestation of about six months, at intervals of one to two years. It clings to its mother's belly for the first weeks. Daughters stay in the group for life, while sons leave as they approach maturity.",
         "sexDifferenceNotes": "Males are much larger and far more brightly colored."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "maned-wolf": {
       "animalDexNumber": 668,
@@ -17153,7 +17153,7 @@
       "animalDexNumber": 759,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 72,
+        "size": 82,
         "speed": 48,
         "rarity": 68,
         "dominance": 62,
@@ -17182,7 +17182,7 @@
         "femaleOffspringNotes": "Females give birth to usually one large live pup after a long reproductive cycle, making each new life a major investment rather than a swarm.",
         "sexDifferenceNotes": "Females are generally larger; males have claspers used in mating, while both sexes share the winged calm that defines the lesson."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "mantidfly": {
       "animalDexNumber": 179,
@@ -17226,7 +17226,7 @@
       "canonicalGameStats": {
         "size": 32,
         "speed": 38,
-        "rarity": 55,
+        "rarity": 42,
         "dominance": 46,
         "intelligence": 53
       },
@@ -17253,7 +17253,7 @@
         "femaleOffspringNotes": "Females give birth to single infants that cling to the mother before gaining independence.",
         "sexDifferenceNotes": "Males are often larger and may have stronger throat structures linked to loud calling."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "marabou-stork": {
       "animalDexNumber": 56,
@@ -17292,9 +17292,9 @@
       "animalDexNumber": 330,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 28,
+        "size": 20,
         "speed": 63,
-        "rarity": 51,
+        "rarity": 40,
         "dominance": 41,
         "intelligence": 44
       },
@@ -17321,7 +17321,7 @@
         "femaleOffspringNotes": "Females lay eggs in ground nests in open prairie habitat, and chicks leave the nest soon after hatching.",
         "sexDifferenceNotes": "Females often have longer bills than males, which can affect feeding depth and style."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "marbled-newt": {
       "animalDexNumber": 344,
@@ -17402,7 +17402,7 @@
         "speed": 54,
         "rarity": 70,
         "dominance": 46,
-        "intelligence": 58
+        "intelligence": 48
       },
       "spotlight": "About the size of a small house cat at 2.5 to 4 kilograms, this spotted forest cat ranges from Mexico to Uruguay and northern Argentina. It can hang from a branch by one hind foot. In Brazil one was recorded imitating the calls of young pied tamarins, apparently to draw the monkeys within reach.",
       "typicalHabitat": "Native range keys: north_america, south_america. Margays live in tropical and subtropical forests with dense canopy.",
@@ -17427,7 +17427,7 @@
         "femaleOffspringNotes": "After a gestation of about 80 days, females usually raise one kitten in a hidden den. Twins are rare. The kitten opens its eyes at around two weeks and starts on solid food at about two months. Females have a single pair of teats.",
         "sexDifferenceNotes": "Adult males are larger; females provide kitten care. The size difference is slight and the coat is patterned alike, so the two are hard to separate on a wild sighting."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "marine-iguana": {
       "animalDexNumber": 744,
@@ -17750,7 +17750,7 @@
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 14,
-        "speed": 58,
+        "speed": 48,
         "rarity": 22,
         "dominance": 38,
         "intelligence": 58
@@ -17776,7 +17776,7 @@
         "femaleOffspringNotes": "Females usually give birth in underground burrows, and the group helps babysit, feed, and guard the pups. Offspring survival depends on the mob turning watchfulness into shared labor.",
         "sexDifferenceNotes": "Males and females look broadly similar, though dominant breeding animals shape the group’s reproductive structure. The useful difference is less visual than social: who watches, who breeds, who helps, and when."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "mexican-beaded-lizard": {
       "animalDexNumber": 908,
@@ -18030,7 +18030,7 @@
         "size": 1,
         "speed": 9,
         "rarity": 95,
-        "dominance": 32,
+        "dominance": 12,
         "intelligence": 30
       },
       "spotlight": "Monte Iberia Eleuth teaches Micro Significance through a frog so small that a leaf-litter world becomes enormous. Its pin-sized body, damp forest dependence, tiny prey, and extreme rarity show that meaning is not measured by body size.",
@@ -18056,7 +18056,7 @@
         "femaleOffspringNotes": "Females lay very small clutches compared with larger frogs, and development is tied to protected damp places. Offspring begin life already dependent on the leaf-litter world.",
         "sexDifferenceNotes": "Sex differences are subtle to a casual observer. Females are often larger in many frogs, while males may call, but the species’ main message is smallness rather than display."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "moorish-idol": {
       "animalDexNumber": 331,
@@ -18099,7 +18099,7 @@
       "canonicalGameStats": {
         "size": 68,
         "speed": 58,
-        "rarity": 52,
+        "rarity": 42,
         "dominance": 78,
         "intelligence": 46
       },
@@ -18127,7 +18127,7 @@
         "femaleOffspringNotes": "After about 8 months' gestation, cows give birth in late spring to one calf, sometimes twins. Calves follow their mother within days, stay with her through their first winter, and are driven off shortly before she calves again.",
         "sexDifferenceNotes": "Bulls are much larger than cows and grow antlers each summer, shed in early winter; many bulls have broad, palm-shaped antlers, while others carry narrower, branched ones. Cows have no antlers and a pale patch below the tail."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "moray-eel": {
       "animalDexNumber": 274,
@@ -18380,7 +18380,7 @@
       "canonicalGameStats": {
         "size": 56,
         "speed": 62,
-        "rarity": 76,
+        "rarity": 62,
         "dominance": 58,
         "intelligence": 42
       },
@@ -18408,7 +18408,7 @@
         "femaleOffspringNotes": "Roughly once every one to three years, mares bear a single foal after a long pregnancy. Gestation lasts about 12 months. The foal stands within an hour or so, is weaned at around 10 months, and leaves its birth herd between about one and three years of age.",
         "sexDifferenceNotes": "Stallions and mares carry the same stripe pattern and are close in size, so they are hard to tell apart at a distance. Males without mares live in separate bachelor groups."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "mudpuppy": {
       "animalDexNumber": 548,
@@ -18659,9 +18659,9 @@
       "animalDexNumber": 932,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 25,
+        "size": 30,
         "speed": 60,
-        "rarity": 70,
+        "rarity": 58,
         "dominance": 39,
         "intelligence": 41
       },
@@ -18687,7 +18687,7 @@
         "femaleOffspringNotes": "Females lay eggs in ground nests, and goslings walk with parents soon after hatching. Offspring inherit the land path from their first days.",
         "sexDifferenceNotes": "Males and females look similar, though males may be slightly larger. The important difference is not sex display but the species’ changed feet."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "new-zealand-fur-seal": {
       "animalDexNumber": 1895,
@@ -18799,7 +18799,7 @@
       "animalDexNumber": 142,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 54,
+        "size": 50,
         "speed": 42,
         "rarity": 46,
         "dominance": 64,
@@ -18827,7 +18827,7 @@
         "femaleOffspringNotes": "Females lay eggs in protected sites such as burrows, termite mounds, or soil cavities depending on conditions. Hatchlings must immediately use hiding, climbing, and speed to survive.",
         "sexDifferenceNotes": "Males are often larger and more robust, while females invest in egg production and nesting."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "nilgai": {
       "animalDexNumber": 141,
@@ -18938,7 +18938,7 @@
       "canonicalGameStats": {
         "size": 32,
         "speed": 28,
-        "rarity": 35,
+        "rarity": 25,
         "dominance": 48,
         "intelligence": 55
       },
@@ -18963,7 +18963,7 @@
         "femaleOffspringNotes": "Females give birth to kits inside lodges, and family members may share work around the colony. Offspring make engineering protective because water entrances and lodges keep young safer from land predators.",
         "sexDifferenceNotes": "Males and females look similar and both may participate in territory and family work."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "north-american-raccoon": {
       "animalDexNumber": 26,
@@ -19145,7 +19145,7 @@
       "animalDexNumber": 921,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 31,
+        "size": 37,
         "speed": 38,
         "rarity": 95,
         "dominance": 38,
@@ -19174,7 +19174,7 @@
         "femaleOffspringNotes": "Females usually raise one joey in the pouch, then shelter it near the burrow as it grows. Offspring inherit safety as a place before it becomes a habit.",
         "sexDifferenceNotes": "Males and females look similar, though females average slightly heavier. The shared digging body expresses the principle more than any sex display."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "northern-hawk-owl": {
       "animalDexNumber": 271,
@@ -19217,7 +19217,7 @@
       "canonicalGameStats": {
         "size": 14,
         "speed": 63,
-        "rarity": 44,
+        "rarity": 28,
         "dominance": 41,
         "intelligence": 44
       },
@@ -19242,7 +19242,7 @@
         "femaleOffspringNotes": "Females lay eggs in shallow ground scrapes, and chicks leave the nest soon after hatching. Parents defend the open field with alarm calls and distraction.",
         "sexDifferenceNotes": "Males and females look similar, though males often have longer crests and stronger breeding gloss."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "northern-shoveler": {
       "animalDexNumber": 66,
@@ -19250,7 +19250,7 @@
       "canonicalGameStats": {
         "size": 25,
         "speed": 60,
-        "rarity": 39,
+        "rarity": 22,
         "dominance": 36,
         "intelligence": 41
       },
@@ -19275,7 +19275,7 @@
         "femaleOffspringNotes": "Clutches usually hold about 8 to 12 pale olive or buff eggs in a down-lined scrape hidden in grass. Only the female incubates, for around 22 to 25 days; she leads the ducklings to water soon after hatching, and they fly at about six to seven weeks.",
         "sexDifferenceNotes": "Males have bold breeding colors, while females are mottled brown for nesting camouflage."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "northern-tamandua": {
       "animalDexNumber": 618,
@@ -19552,7 +19552,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 33,
-        "rarity": 52,
+        "rarity": 42,
         "dominance": 33,
         "intelligence": 29
       },
@@ -19579,7 +19579,7 @@
         "femaleOffspringNotes": "Females lay eggs in soil, sand, or protected ground sites where warmth drives development.",
         "sexDifferenceNotes": "Males are often larger and more brightly marked, especially with stronger blue side spots."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "ocelot": {
       "animalDexNumber": 511,
@@ -19833,7 +19833,7 @@
       "animalDexNumber": 609,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 35,
+        "size": 48,
         "speed": 56,
         "rarity": 63,
         "dominance": 50,
@@ -19862,7 +19862,7 @@
         "femaleOffspringNotes": "Females release eggs into the open ocean, where larvae develop as planktonic young. Offspring begin in the drifting surface world before growing into deep-cruising warmth.",
         "sexDifferenceNotes": "Females may grow larger in some populations, but sex differences are not obvious at a glance. The key identity is the shared warm-bodied design."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "orca": {
       "animalDexNumber": 208,
@@ -19872,7 +19872,7 @@
         "speed": 78,
         "rarity": 52,
         "dominance": 98,
-        "intelligence": 96
+        "intelligence": 94
       },
       "spotlight": "The largest of the dolphins has no single way of hunting. In the Antarctic, groups swim side by side to raise a wave that washes seals off ice floes. Off Argentina, orcas surge onto beaches to seize sea lion pups. Norwegian pods herd herring into tight balls and stun them with tail slaps.",
       "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean, southern_ocean, arctic_ocean, arctic_antarctic. Oceans, coastal shelves, polar waters, fjords, and deep channels fit Orcas because different pods learn different hunting traditions.",
@@ -19898,7 +19898,7 @@
         "femaleOffspringNotes": "After a pregnancy of about 17 months, females give birth to single calves and may live long after reproduction. Calves suckle for a year or more, and a female typically has one every five years or so, stopping at around 40.",
         "sexDifferenceNotes": "Adult males are larger, typically about 6 to 8 metres long against about 5 to 7 for females, and carry a tall, upright dorsal fin up to about 1.8 metres high. A female's fin is roughly half that height and curves backwards."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "orchid-bee": {
       "animalDexNumber": 227,
@@ -19975,7 +19975,7 @@
       "animalDexNumber": 531,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 18,
+        "size": 14,
         "speed": 14,
         "rarity": 50,
         "dominance": 34,
@@ -20004,7 +20004,7 @@
         "femaleOffspringNotes": "Females lay eggs in shallow nests dug in soil, and hatchlings are small and vulnerable.",
         "sexDifferenceNotes": "Males and females can differ in eye color, tail shape, and shell features."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "ornate-horned-frog": {
       "animalDexNumber": 464,
@@ -20047,7 +20047,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 57,
-        "rarity": 37,
+        "rarity": 26,
         "dominance": 54,
         "intelligence": 44
       },
@@ -20072,14 +20072,14 @@
         "femaleOffspringNotes": "Females lay eggs in large stick nests near water, and both parents contribute to raising the chicks. Offspring depend on adults converting specialized hunting into steady deliveries.",
         "sexDifferenceNotes": "Females are usually larger and may show a darker chest band, while males are often slimmer. The shared fish-catching design matters more than the subtle plumage difference."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "ostrich": {
       "animalDexNumber": 5,
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 66,
-        "speed": 88,
+        "speed": 74,
         "rarity": 22,
         "dominance": 72,
         "intelligence": 33
@@ -20106,7 +20106,7 @@
         "femaleOffspringNotes": "Females lay large eggs in ground nests, often with communal nesting around a dominant pair.",
         "sexDifferenceNotes": "Males are usually black-and-white, while females are brownish-gray. The contrast reflects different roles in display, breeding, and camouflage around the nest."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "owl-butterfly": {
       "animalDexNumber": 212,
@@ -20292,7 +20292,7 @@
       "animalDexNumber": 226,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 26,
+        "size": 31,
         "speed": 52,
         "rarity": 77,
         "dominance": 41,
@@ -20321,7 +20321,7 @@
         "femaleOffspringNotes": "Each nesting attempt produces a single chick: females lay one egg in tree hollows with slow chick development. Incubation lasts about a month, the chick stays in the hollow for roughly 100 days or more, and many pairs raise a chick only every second year or less often.",
         "sexDifferenceNotes": "Males are larger than females and have a noticeably bigger, heavier bill. In plumage the sexes look alike."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "palm-warbler": {
       "animalDexNumber": 68,
@@ -20711,11 +20711,11 @@
       "animalDexNumber": 186,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 20,
+        "size": 24,
         "speed": 99,
         "rarity": 41,
         "dominance": 60,
-        "intelligence": 58
+        "intelligence": 46
       },
       "spotlight": "Peregrine Falcon teaches Altitude through high-speed hunting stoop. Its pointed wings, height, and height-powered dives show why this animal cannot be reduced to a generic creature: the lesson is built into its body, timing, habitat, and risks.",
       "typicalHabitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania, arctic_antarctic. Cliffs, coasts, mountains, cities, towers, and open airspace fit Peregrines because height creates the stoop.",
@@ -20741,13 +20741,13 @@
         "femaleOffspringNotes": "Females are much larger than males, often up to about half again as heavy. The usual clutch is 3 or 4 eggs in a bare scrape on a ledge, incubated for about a month mainly by the female; young fly at about 5 to 6 weeks.",
         "sexDifferenceNotes": "Plumage is alike in both sexes, but females are markedly larger and heavier than males; the smaller male is traditionally called a tiercel."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "perentie": {
       "animalDexNumber": 362,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 48,
+        "size": 52,
         "speed": 48,
         "rarity": 66,
         "dominance": 66,
@@ -20776,7 +20776,7 @@
         "femaleOffspringNotes": "Females lay eggs in protected soil, burrows, or termite-mound-like warm sites where incubation heat can support development. The next generation begins hidden inside the desert itself.",
         "sexDifferenceNotes": "Males are often larger and may compete for access to females, while both sexes share the same forked-tongue tracking body plan."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "philippine-crocodile": {
       "animalDexNumber": 952,
@@ -20887,9 +20887,9 @@
       "animalDexNumber": 153,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 26,
+        "size": 19,
         "speed": 61,
-        "rarity": 47,
+        "rarity": 36,
         "dominance": 39,
         "intelligence": 42
       },
@@ -20914,7 +20914,7 @@
         "femaleOffspringNotes": "Females lay eggs in simple ground scrapes near shallow water, and both parents help incubate and guard mobile chicks. The young must learn exposed edges quickly.",
         "sexDifferenceNotes": "Males and females look similar, though females may have a slightly shorter or more upcurved bill."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "pied-kingfisher": {
       "animalDexNumber": 96,
@@ -20990,9 +20990,9 @@
       "canonicalGameStats": {
         "size": 9,
         "speed": 32,
-        "rarity": 66,
+        "rarity": 45,
         "dominance": 18,
-        "intelligence": 42
+        "intelligence": 34
       },
       "spotlight": "Pika teaches Haypiling through a small mountain mammal preparing before the season closes. Rock piles, short summers, plant cutting, drying caches, and winter stores make planning visible as little stacks of survival.",
       "typicalHabitat": "Native range keys: central_asia, east_asia, europe, north_africa_middle_east, north_america, south_asia. Alpine talus, rocky slopes, mountain meadows, cold highlands, and boulder fields fit Pikas because Haypiling needs nearby plants and rock shelter. The habitat makes summer a preparation window, not just a comfortable season.",
@@ -21017,7 +21017,7 @@
         "femaleOffspringNotes": "Females give birth in sheltered rock nests, and young grow quickly during short mountain seasons. Offspring fit the principle because every generation must learn timing before the warm window disappears.",
         "sexDifferenceNotes": "Males and females look very similar, with little visible dimorphism. The shared small mountain body carries the preparation lesson."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "pileated-woodpecker": {
       "animalDexNumber": 46,
@@ -21025,7 +21025,7 @@
       "canonicalGameStats": {
         "size": 24,
         "speed": 58,
-        "rarity": 39,
+        "rarity": 22,
         "dominance": 34,
         "intelligence": 39
       },
@@ -21050,7 +21050,7 @@
         "femaleOffspringNotes": "Females lay eggs in deep tree cavities excavated by the pair.",
         "sexDifferenceNotes": "Males have a red stripe running back from the bill across the cheek and red on the crest reaching right down to the forehead. Females have a black cheek stripe and a grey-brown forehead, with red only on the rear of the crest."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "pine-marten": {
       "animalDexNumber": 324,
@@ -21162,7 +21162,7 @@
       "canonicalGameStats": {
         "size": 9,
         "speed": 55,
-        "rarity": 71,
+        "rarity": 58,
         "dominance": 20,
         "intelligence": 40
       },
@@ -21188,7 +21188,7 @@
         "femaleOffspringNotes": "Females lay eggs in shallow scrapes on open ground, and chicks leave the nest quickly to feed themselves. Offspring begin life by looking like the sand.",
         "sexDifferenceNotes": "Breeding males usually show a bold, complete black breast band and a black bar across the forehead; in females these marks are often thinner, browner or broken. In winter both sexes lose the black and look alike."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "plains-vizcacha": {
       "animalDexNumber": 221,
@@ -21232,7 +21232,7 @@
       "canonicalGameStats": {
         "size": 55,
         "speed": 65,
-        "rarity": 42,
+        "rarity": 32,
         "dominance": 65,
         "intelligence": 42
       },
@@ -21260,7 +21260,7 @@
         "femaleOffspringNotes": "After a gestation of 12 to 13 months, mares give birth to a single foal able to follow the herd. It stands within minutes and can run within about an hour. For the first days the mare keeps other zebras away while the foal learns to recognise her.",
         "sexDifferenceNotes": "The sexes are alike in pattern and close in size. Stallions average slightly heavier, with thicker necks, and have larger canine teeth, which they use in fights."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "platypus": {
       "animalDexNumber": 617,
@@ -21376,7 +21376,7 @@
       "canonicalGameStats": {
         "size": 6,
         "speed": 28,
-        "rarity": 42,
+        "rarity": 26,
         "dominance": 7,
         "intelligence": 12
       },
@@ -21403,7 +21403,7 @@
         "femaleOffspringNotes": "Females release pheromones to attract males, then lay eggs on host plants where caterpillars can feed.",
         "sexDifferenceNotes": "Males usually have larger, featherier antennae for detecting female pheromones."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "pool-frog": {
       "animalDexNumber": 603,
@@ -21479,7 +21479,7 @@
       "canonicalGameStats": {
         "size": 33,
         "speed": 7,
-        "rarity": 46,
+        "rarity": 34,
         "dominance": 40,
         "intelligence": 1
       },
@@ -21507,7 +21507,7 @@
         "femaleOffspringNotes": "There is no pregnancy or brood care: reproductive zooids handle colony reproduction rather than a single female body. Clusters of them are thought to break away and release eggs or sperm into the sea, and each fertilised egg buds into a new colony.",
         "sexDifferenceNotes": "Each colony is either male or female, producing only sperm or only eggs. The two look the same, and the sex of a colony cannot be told by eye."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "potto": {
       "animalDexNumber": 463,
@@ -21618,7 +21618,7 @@
       "canonicalGameStats": {
         "size": 39,
         "speed": 45,
-        "rarity": 82,
+        "rarity": 68,
         "dominance": 54,
         "intelligence": 58
       },
@@ -21645,7 +21645,7 @@
         "femaleOffspringNotes": "Females usually bear one infant, which is carried and protected within the group. Young learn river-edge life slowly, inheriting not just a body but a social map of water, leaves, and danger.",
         "sexDifferenceNotes": "Males are much larger with bigger noses and stronger display roles; females are smaller and more infant-focused."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "pronghorn": {
       "animalDexNumber": 175,
@@ -21826,7 +21826,7 @@
       "animalDexNumber": 924,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 49,
+        "size": 56,
         "speed": 42,
         "rarity": 72,
         "dominance": 68,
@@ -21854,7 +21854,7 @@
         "femaleOffspringNotes": "Females usually give birth to a single calf, often hidden near water or dense cover. The calf’s first safety is the same hidden pool and forest path as the adult’s.",
         "sexDifferenceNotes": "Males are generally larger than females, but both share the same compact, secretive form. The sex difference is smaller than the contrast between hidden power and open display."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "pygmy-marmoset": {
       "animalDexNumber": 484,
@@ -22279,7 +22279,7 @@
       "animalDexNumber": 328,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 11,
+        "size": 17,
         "speed": 40,
         "rarity": 30,
         "dominance": 46,
@@ -22308,7 +22308,7 @@
         "femaleOffspringNotes": "Females lay eggs in guarded nesting areas, and males may help protect eggs depending on breeding context.",
         "sexDifferenceNotes": "Males and females look broadly similar, though breeding condition can change body color or behavior."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "red-billed-tropicbird": {
       "animalDexNumber": 523,
@@ -22386,7 +22386,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 63,
-        "rarity": 52,
+        "rarity": 38,
         "dominance": 41,
         "intelligence": 44
       },
@@ -22413,7 +22413,7 @@
         "femaleOffspringNotes": "Nests are hidden in reeds or thick waterside vegetation, with a clutch of usually 8 to 10 eggs incubated by the female for about four weeks. She leads the ducklings to open water, where they feed themselves and fly at about six to seven weeks.",
         "sexDifferenceNotes": "Males are brightly colored with the red crest, while females are browner and more camouflaged."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "red-crowned-crane": {
       "animalDexNumber": 813,
@@ -23049,7 +23049,7 @@
       "canonicalGameStats": {
         "size": 27,
         "speed": 64,
-        "rarity": 26,
+        "rarity": 15,
         "dominance": 61,
         "intelligence": 46
       },
@@ -23074,7 +23074,7 @@
         "femaleOffspringNotes": "Females lay eggs in large stick nests on trees, cliffs, or structures, and both parents feed young.",
         "sexDifferenceNotes": "Females are generally larger than males, a common pattern in raptors. Size difference can shape hunting, incubation, and nest defense roles."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "red-wolf": {
       "animalDexNumber": 992,
@@ -23222,7 +23222,7 @@
       "canonicalGameStats": {
         "size": 26,
         "speed": 50,
-        "rarity": 81,
+        "rarity": 68,
         "dominance": 33,
         "intelligence": 42
       },
@@ -23249,13 +23249,13 @@
         "femaleOffspringNotes": "Females lay eggs in tree cavities, and both parents may help incubate and feed young.",
         "sexDifferenceNotes": "Males have the most dramatic long green tail coverts, while females are more subdued."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "reticulated-python": {
       "animalDexNumber": 295,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 78,
+        "size": 84,
         "speed": 28,
         "rarity": 55,
         "dominance": 84,
@@ -23284,7 +23284,7 @@
         "femaleOffspringNotes": "Females lay eggs and coil around them, using muscular shivering to help regulate warmth in some conditions.",
         "sexDifferenceNotes": "Females are often larger than males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "rhinoceros-hornbill": {
       "animalDexNumber": 691,
@@ -23326,7 +23326,7 @@
       "animalDexNumber": 867,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 34,
+        "size": 39,
         "speed": 27,
         "rarity": 80,
         "dominance": 43,
@@ -23355,7 +23355,7 @@
         "femaleOffspringNotes": "Females dig nests and lay eggs in soil or sand, often guarding or choosing sites carefully. Offspring begin beneath the surface, showing that even bold island presence starts with hidden placement.",
         "sexDifferenceNotes": "Males are usually larger with more pronounced head features and territorial behavior. Females carry the nesting role."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "rhinoceros-rat-snake": {
       "animalDexNumber": 718,
@@ -23712,7 +23712,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 55,
-        "rarity": 53,
+        "rarity": 36,
         "dominance": 41,
         "intelligence": 38
       },
@@ -23739,7 +23739,7 @@
         "femaleOffspringNotes": "Females lay eggs in stick nests, often in colonies, and both parents feed the chicks.",
         "sexDifferenceNotes": "Males and females look similar, though males may average larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "roseate-tern": {
       "animalDexNumber": 778,
@@ -23814,7 +23814,7 @@
       "animalDexNumber": 807,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 12,
+        "size": 19,
         "speed": 50,
         "rarity": 84,
         "dominance": 26,
@@ -23843,7 +23843,7 @@
         "femaleOffspringNotes": "Females usually give birth to a single tiny fawn hidden in vegetation.",
         "sexDifferenceNotes": "Males have small horns; females usually lack them."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "ruby-throated-hummingbird": {
       "animalDexNumber": 81,
@@ -23851,7 +23851,7 @@
       "canonicalGameStats": {
         "size": 4,
         "speed": 56,
-        "rarity": 35,
+        "rarity": 20,
         "dominance": 22,
         "intelligence": 38
       },
@@ -23876,7 +23876,7 @@
         "femaleOffspringNotes": "Females build tiny cup nests and raise the young without male care.",
         "sexDifferenceNotes": "Sex difference is clear in adults: males have the ruby throat, while females lack the bright gorget."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "ruddy-shelduck": {
       "animalDexNumber": 135,
@@ -23884,7 +23884,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 63,
-        "rarity": 47,
+        "rarity": 35,
         "dominance": 41,
         "intelligence": 44
       },
@@ -23910,7 +23910,7 @@
         "femaleOffspringNotes": "Females lay eggs in cavities, burrows, holes, or sheltered sites near suitable habitat, and both parents may guard the young. Offspring turn the pair bond into active defense.",
         "sexDifferenceNotes": "Males and females look similar, though males may show a dark neck ring in breeding plumage."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "ruffed-grouse": {
       "animalDexNumber": 44,
@@ -24019,7 +24019,7 @@
       "animalDexNumber": 856,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 10,
+        "size": 14,
         "speed": 48,
         "rarity": 82,
         "dominance": 48,
@@ -24050,7 +24050,7 @@
         "femaleOffspringNotes": "Females raise small litters in hidden dens, giving kittens time to develop stealth before they begin independent hunting.",
         "sexDifferenceNotes": "Males are slightly larger and heavier than females. Both sexes have the same coat pattern, so they cannot be told apart reliably in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "sable-antelope": {
       "animalDexNumber": 520,
@@ -24126,7 +24126,7 @@
       "canonicalGameStats": {
         "size": 13,
         "speed": 52,
-        "rarity": 47,
+        "rarity": 28,
         "dominance": 33,
         "intelligence": 36
       },
@@ -24153,7 +24153,7 @@
         "femaleOffspringNotes": "Females lay eggs in protected cavities or tunnels, and both parents may help raise the young.",
         "sexDifferenceNotes": "Males and females are broadly similar, so the lesson is shared. Both sexes rely on the same perch, bill, and timing rather than a dramatic difference between them."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "saddle-billed-stork": {
       "animalDexNumber": 601,
@@ -24371,7 +24371,7 @@
       "animalDexNumber": 643,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 43,
+        "size": 48,
         "speed": 58,
         "rarity": 73,
         "dominance": 52,
@@ -24402,7 +24402,7 @@
         "femaleOffspringNotes": "The nest is a large mound of reeds and grass built in shallow water or a flooded field. Both sexes incubate the one or two eggs, rarely three, for about a month. Chicks follow their parents within days, fly at around three months and stay until the next breeding season.",
         "sexDifferenceNotes": "Sexes similar; males are often larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "satanic-leaf-tailed-gecko": {
       "animalDexNumber": 857,
@@ -24652,7 +24652,7 @@
       "canonicalGameStats": {
         "size": 32,
         "speed": 26,
-        "rarity": 62,
+        "rarity": 50,
         "dominance": 52,
         "intelligence": 68
       },
@@ -24679,7 +24679,7 @@
         "femaleOffspringNotes": "Females usually have one pup, carrying it on the belly and grooming it carefully because warmth and floating safety are immediate survival needs.",
         "sexDifferenceNotes": "Males are generally larger and may hold territories, while females carry the visible burden of pup care; both use the same intelligent paws."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "sedge-wren": {
       "animalDexNumber": 333,
@@ -24689,7 +24689,7 @@
         "speed": 40,
         "rarity": 54,
         "dominance": 17,
-        "intelligence": 45
+        "intelligence": 34
       },
       "spotlight": "Sedge Wren teaches Grass Weaving through a tiny bird building shelter exactly where stems bend. Sedge nests, hidden movement, small songs, and damp meadow life make safety from careful placement.",
       "typicalHabitat": "Native range keys: north_america. Wet meadows, sedge marshes, tall grass, prairie potholes, and damp fields. The habitat supplies both building material and concealment.",
@@ -24714,7 +24714,7 @@
         "femaleOffspringNotes": "Females lay eggs in grass nests, while males may build several nest structures that shape territory and courtship.",
         "sexDifferenceNotes": "Males and females look similar, though males are more conspicuous through singing and territorial behavior."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "senegal-bichir": {
       "animalDexNumber": 420,
@@ -24825,7 +24825,7 @@
       "animalDexNumber": 450,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 14,
+        "size": 22,
         "speed": 12,
         "rarity": 30,
         "dominance": 24,
@@ -24854,7 +24854,7 @@
         "femaleOffspringNotes": "Females give birth to a small number of large live young.",
         "sexDifferenceNotes": "Males and females look similar, though males may be broader-headed in some cases."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "shoebill": {
       "animalDexNumber": 804,
@@ -25001,10 +25001,10 @@
       "animalDexNumber": 633,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 32,
+        "size": 36,
         "speed": 48,
         "rarity": 72,
-        "dominance": 48,
+        "dominance": 54,
         "intelligence": 72
       },
       "spotlight": "Largest of the gibbons, the siamang has a bare throat sac that inflates to about the size of its head and works as a resonator. Mated pairs sing loud duets of booms and barks most mornings, each partner taking set parts, and the sound carries a kilometre or more through the forest.",
@@ -25032,13 +25032,13 @@
         "femaleOffspringNotes": "A single infant is born after a gestation of about seven and a half months, usually two to three years after the last. It clings to the mother at first; from around its second year the father often carries it. Young leave at roughly six to eight years.",
         "sexDifferenceNotes": "Sexes are similar; both duet and care."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "siamese-crocodile": {
       "animalDexNumber": 951,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 72,
+        "size": 64,
         "speed": 38,
         "rarity": 72,
         "dominance": 83,
@@ -25067,7 +25067,7 @@
         "femaleOffspringNotes": "Females build nests and lay clutches of eggs, often guarding the nest or young. Offspring start vulnerable and depend on protected wetland edges.",
         "sexDifferenceNotes": "Males usually grow larger than females, while females carry the nesting role. The difference reinforces calm strength as both size and care."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "siberian-cat": {
       "animalDexNumber": 1008,
@@ -25455,7 +25455,7 @@
       "canonicalGameStats": {
         "size": 25,
         "speed": 60,
-        "rarity": 66,
+        "rarity": 48,
         "dominance": 35,
         "intelligence": 41
       },
@@ -25482,7 +25482,7 @@
         "femaleOffspringNotes": "The clutch is usually 7 to 9 eggs, incubated by the female for about four weeks. A day or two after hatching the ducklings jump from the nest hole and are led to water, where they feed themselves and fly at roughly ten weeks.",
         "sexDifferenceNotes": "Sex differences are strong: males are crisp black and white, while females are gray with a chestnut head."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "smooth-newt": {
       "animalDexNumber": 127,
@@ -25591,7 +25591,7 @@
       "canonicalGameStats": {
         "size": 25,
         "speed": 57,
-        "rarity": 39,
+        "rarity": 18,
         "dominance": 40,
         "intelligence": 38
       },
@@ -25616,7 +25616,7 @@
         "femaleOffspringNotes": "Females lay eggs in stick nests, often in colonies over water or in shrubs and trees.",
         "sexDifferenceNotes": "Males and females look alike. In the breeding season both grow long lacy plumes, and during courtship the bare skin between bill and eye flushes from yellow to orange-red."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "snowy-owl": {
       "animalDexNumber": 590,
@@ -25729,7 +25729,7 @@
       "canonicalGameStats": {
         "size": 17,
         "speed": 30,
-        "rarity": 30,
+        "rarity": 20,
         "dominance": 27,
         "intelligence": 23
       },
@@ -25756,7 +25756,7 @@
         "femaleOffspringNotes": "Females lay eggs in late spring and early summer, often about a dozen, hidden in loose soil, rotting wood or under cover. That fits Flexible Passage because the next generation begins tucked into the same hidden gaps the adults use, and the young must learn the cover-following routes for themselves.",
         "sexDifferenceNotes": "Males and females are broadly similar, though males may have slightly wider heads or stronger proportions."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "southern-cassowary": {
       "animalDexNumber": 742,
@@ -25832,7 +25832,7 @@
       "animalDexNumber": 783,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 30,
+        "size": 35,
         "speed": 34,
         "rarity": 77,
         "dominance": 42,
@@ -25861,7 +25861,7 @@
         "femaleOffspringNotes": "Females carry a single joey in a backward-facing pouch that avoids filling with soil while digging.",
         "sexDifferenceNotes": "Males and females are broadly similar, though males may be heavier. The important difference is not display, but the shared digging body built for dryland refuge."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "southern-pudu": {
       "animalDexNumber": 701,
@@ -26220,7 +26220,7 @@
       "animalDexNumber": 51,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 8,
+        "size": 5,
         "speed": 41,
         "rarity": 35,
         "dominance": 22,
@@ -26247,7 +26247,7 @@
         "femaleOffspringNotes": "Females build nests hidden in low vegetation and raise small clutches that begin life inside cover. Offspring matter because the bright adult signal still depends on protected beginnings.",
         "sexDifferenceNotes": "Breeding males can be vivid blue while females are usually browner and more camouflaged."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "spoon-billed-sandpiper": {
       "animalDexNumber": 910,
@@ -26288,7 +26288,7 @@
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 26,
-        "speed": 36,
+        "speed": 24,
         "rarity": 59,
         "dominance": 36,
         "intelligence": 43
@@ -26316,7 +26316,7 @@
         "femaleOffspringNotes": "Females carry young in a pouch before the young gradually become independent climbers.",
         "sexDifferenceNotes": "Males are often more boldly spotted or differently colored than females in some populations. The difference adds visual character, but both sexes share the slow canopy body plan."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "spotted-hyena": {
       "animalDexNumber": 428,
@@ -26359,7 +26359,7 @@
       "canonicalGameStats": {
         "size": 12,
         "speed": 14,
-        "rarity": 52,
+        "rarity": 34,
         "dominance": 33,
         "intelligence": 34
       },
@@ -26386,7 +26386,7 @@
         "femaleOffspringNotes": "Females lay egg masses in vernal pools, where larvae hatch and grow before metamorphosis.",
         "sexDifferenceNotes": "Males and females look similar, though females may be heavier with eggs in breeding season."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "spotted-tailed-quoll": {
       "animalDexNumber": 784,
@@ -26429,7 +26429,7 @@
       "canonicalGameStats": {
         "size": 12,
         "speed": 16,
-        "rarity": 70,
+        "rarity": 58,
         "dominance": 30,
         "intelligence": 28
       },
@@ -26456,7 +26456,7 @@
         "femaleOffspringNotes": "Females lay small clutches in soil or mossy nesting spots near wetlands.",
         "sexDifferenceNotes": "Sex differences are subtle; males often have darker faces and different eye or tail features."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "springbok": {
       "animalDexNumber": 93,
@@ -26777,7 +26777,7 @@
       "canonicalGameStats": {
         "size": 1,
         "speed": 15,
-        "rarity": 65,
+        "rarity": 48,
         "dominance": 35,
         "intelligence": 33
       },
@@ -26804,7 +26804,7 @@
         "femaleOffspringNotes": "Females move tadpoles to small water-filled sites and feed them unfertilized eggs.",
         "sexDifferenceNotes": "Males often call and defend territories, while females invest heavily in tadpole feeding."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "striped-hyena": {
       "animalDexNumber": 608,
@@ -26879,9 +26879,9 @@
       "animalDexNumber": 27,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 31,
+        "size": 28,
         "speed": 55,
-        "rarity": 27,
+        "rarity": 12,
         "dominance": 44,
         "intelligence": 76
       },
@@ -26906,7 +26906,7 @@
         "femaleOffspringNotes": "Females lay eggs in tree hollows, and both parents may care for the young. Nest cavities make learning begin in protected darkness before the young join the louder intelligence of the flock.",
         "sexDifferenceNotes": "Males and females look similar, though eye color can differ in adults."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "sumatran-orangutan": {
       "animalDexNumber": 964,
@@ -26983,7 +26983,7 @@
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 55,
-        "speed": 74,
+        "speed": 68,
         "rarity": 84,
         "dominance": 94,
         "intelligence": 58
@@ -27011,7 +27011,7 @@
         "femaleOffspringNotes": "Females give birth to small litters in hidden dens and raise cubs alone. Cubs learn stealth slowly from the mother’s forest routes.",
         "sexDifferenceNotes": "Males are larger than females and hold larger territories. The difference reflects solitary command, while both sexes carry the same striped ambush design."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "sun-bear": {
       "animalDexNumber": 791,
@@ -27088,7 +27088,7 @@
       "animalDexNumber": 445,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 33,
+        "size": 26,
         "speed": 32,
         "rarity": 55,
         "dominance": 33,
@@ -27117,7 +27117,7 @@
         "femaleOffspringNotes": "Females lay eggs in protected warm sites, and hatchlings begin life small and secretive. Offspring fit the principle because the shine is inherited before the world notices it.",
         "sexDifferenceNotes": "Outwardly the sexes are alike in colour and sheen; as in many snakes, males tend to have a longer, thicker tail base, which is seldom noticeable."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "sunbittern": {
       "animalDexNumber": 309,
@@ -27195,7 +27195,7 @@
       "animalDexNumber": 521,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 18,
+        "size": 22,
         "speed": 52,
         "rarity": 65,
         "dominance": 34,
@@ -27224,7 +27224,7 @@
         "femaleOffspringNotes": "Females usually give birth to a single fawn hidden in vegetation.",
         "sexDifferenceNotes": "Males carry short horns while females usually lack them. The difference matters in display, but both sexes depend on small hidden movement."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "sunset-moth": {
       "animalDexNumber": 725,
@@ -27407,7 +27407,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 60,
-        "rarity": 58,
+        "rarity": 46,
         "dominance": 38,
         "intelligence": 42
       },
@@ -27434,7 +27434,7 @@
         "femaleOffspringNotes": "Females lay eggs in high tree nests, and young depend on precise parent flight bringing food back through the canopy.",
         "sexDifferenceNotes": "Males and females share the same plumage. Females average slightly larger, but the difference cannot be judged in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "swamp-harrier": {
       "animalDexNumber": 139,
@@ -27824,9 +27824,9 @@
       "animalDexNumber": 223,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 30,
+        "size": 22,
         "speed": 42,
-        "rarity": 43,
+        "rarity": 30,
         "dominance": 42,
         "intelligence": 38
       },
@@ -27855,7 +27855,7 @@
         "femaleOffspringNotes": "From August to December, both parents incubate eggs on branch nests. The nest is a loose platform of sticks in a horizontal fork, holding one to three white eggs. The male sits by day. Eggs hatch after about 30 days and chicks fledge around a month later.",
         "sexDifferenceNotes": "The sexes look much alike. Males are slightly larger with a heavier bill, and females often show more rufous or chestnut tones in the plumage."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "tawny-owl": {
       "animalDexNumber": 53,
@@ -28320,7 +28320,7 @@
       "animalDexNumber": 719,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 14,
+        "size": 10,
         "speed": 18,
         "rarity": 73,
         "dominance": 34,
@@ -28349,7 +28349,7 @@
         "femaleOffspringNotes": "Breeding in stagnant pools and ditches, females lay many eggs in water after rains. A clutch of about 1,000 to 1,500 small black-and-white eggs floats as a film on still water. Tadpoles hatch within about two days and transform in roughly six weeks.",
         "sexDifferenceNotes": "Adult females are larger and often brighter red-orange than males. Females reach about 9 to 10 centimetres, while males are around 6 to 6.5 and tend towards a duller yellowish-orange. Only males call."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "tooth-billed-pigeon": {
       "animalDexNumber": 984,
@@ -28602,7 +28602,7 @@
       "canonicalGameStats": {
         "size": 49,
         "speed": 55,
-        "rarity": 48,
+        "rarity": 36,
         "dominance": 55,
         "intelligence": 42
       },
@@ -28628,15 +28628,15 @@
         "femaleOffspringNotes": "Females lay eggs in large wetland nests, and both parents guard the cygnets. Offspring turn the lake-filling voice into family defense and guidance.",
         "sexDifferenceNotes": "Males are usually larger than females, but both share the white body and trumpet call. The sex difference is subtle beside the pair’s combined presence."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "tuatara": {
       "animalDexNumber": 978,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 32,
+        "size": 27,
         "speed": 24,
-        "rarity": 91,
+        "rarity": 80,
         "dominance": 44,
         "intelligence": 31
       },
@@ -28665,13 +28665,13 @@
         "femaleOffspringNotes": "Females lay eggs in soil nests, and development can be very slow compared with many reptiles.",
         "sexDifferenceNotes": "Males are usually larger and may carry stronger crests, while females invest heavily in slow egg production."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "tufted-deer": {
       "animalDexNumber": 687,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 32,
+        "size": 35,
         "speed": 52,
         "rarity": 73,
         "dominance": 38,
@@ -28700,7 +28700,7 @@
         "femaleOffspringNotes": "Births fall in late spring and early summer, and females usually bear one fawn hidden in cover. Twins are born occasionally. Mating follows a rut in autumn and early winter, and gestation lasts about six months.",
         "sexDifferenceNotes": "Adult males have tusks and small antlers; females lack antlers. The female's canines are much shorter and do not show. Body size and coat colour are much the same in both sexes."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "tufted-puffin": {
       "animalDexNumber": 544,
@@ -29054,7 +29054,7 @@
       "canonicalGameStats": {
         "size": 3,
         "speed": 14,
-        "rarity": 53,
+        "rarity": 40,
         "dominance": 29,
         "intelligence": 16
       },
@@ -29081,7 +29081,7 @@
         "femaleOffspringNotes": "Females lay eggs in the nests or brood chambers of host bees or wasps, where larvae develop on the host young.",
         "sexDifferenceNotes": "Sex differences are dramatic: females are wingless and ant-like, while males are winged."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "verdin": {
       "animalDexNumber": 243,
@@ -29406,7 +29406,7 @@
         "speed": 47,
         "rarity": 69,
         "dominance": 20,
-        "intelligence": 45
+        "intelligence": 32
       },
       "spotlight": "This small grey songbird, about 16 centimetres long, is usually placed in a family of its own. It works up a sheer rock face in short hops, and after climbing a stretch it drops away to a lower point and begins again, covering the same cliff in repeated circuits.",
       "typicalHabitat": "Native range keys: europe, central_asia, south_asia. Wallcreepers live around cliffs, rocky gorges, mountain walls, and sometimes old stone buildings.",
@@ -29431,7 +29431,7 @@
         "femaleOffspringNotes": "Females lay eggs in crevice nests or protected cliff cavities, where the rock itself helps shelter the young. Offspring begin life tucked inside the same hard vertical world the adults have learned to read.",
         "sexDifferenceNotes": "Males and females are similar, though males can show darker throat coloration in breeding plumage. The difference is secondary to the shared cliff-adapted grace that defines the species."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "walrus": {
       "animalDexNumber": 599,
@@ -29542,9 +29542,9 @@
       "animalDexNumber": 375,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 50,
+        "size": 54,
         "speed": 34,
-        "rarity": 51,
+        "rarity": 30,
         "dominance": 63,
         "intelligence": 42
       },
@@ -29571,7 +29571,7 @@
         "femaleOffspringNotes": "Females lay eggs in burrows, termite mounds, or protected soil where warmth and cover support incubation. The next generation starts hidden near the same edges adults patrol.",
         "sexDifferenceNotes": "Males are often larger and more robust, while both sexes share the same swim-walk foraging design. Range belongs to the whole body plan."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "water-scorpion": {
       "animalDexNumber": 211,
@@ -29616,7 +29616,7 @@
       "canonicalGameStats": {
         "size": 58,
         "speed": 52,
-        "rarity": 49,
+        "rarity": 42,
         "dominance": 58,
         "intelligence": 39
       },
@@ -29641,7 +29641,7 @@
         "femaleOffspringNotes": "Females give birth to calves that may hide in cover before joining more open movement. Offspring make the nearby fallback route especially important during early vulnerability.",
         "sexDifferenceNotes": "Males carry heavy ringed horns and are larger, while females are hornless."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "wedge-tailed-eagle": {
       "animalDexNumber": 322,
@@ -29858,7 +29858,7 @@
       "animalDexNumber": 661,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 100,
+        "size": 90,
         "speed": 35,
         "rarity": 68,
         "dominance": 55,
@@ -29888,7 +29888,7 @@
         "femaleOffspringNotes": "As far as is known, females give birth to live young after eggs develop inside the body. The one pregnant female examined in detail, caught off Taiwan in 1995, carried about 300 embryos at different stages of growth. Newborns are roughly 40 to 60 centimetres long, and no parental care is known.",
         "sexDifferenceNotes": "Males carry a pair of claspers, finger-like organs on the pelvic fins that are visible from below and become long and hardened at maturity. Records suggest that females tend to grow larger than males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "wheel-bug": {
       "animalDexNumber": 99,
@@ -29896,7 +29896,7 @@
       "canonicalGameStats": {
         "size": 3,
         "speed": 12,
-        "rarity": 39,
+        "rarity": 24,
         "dominance": 14,
         "intelligence": 7
       },
@@ -29922,7 +29922,7 @@
         "femaleOffspringNotes": "Females lay clusters of barrel-shaped eggs, often on twigs or surfaces where young can hatch near prey-rich plants. The next generation begins as tiny predators already built for piercing work.",
         "sexDifferenceNotes": "Females are often larger-bodied because of egg production, while males may be slimmer."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "whirligig-beetle": {
       "animalDexNumber": 58,
@@ -30103,7 +30103,7 @@
       "animalDexNumber": 247,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 20,
+        "size": 25,
         "speed": 58,
         "rarity": 45,
         "dominance": 36,
@@ -30132,7 +30132,7 @@
         "femaleOffspringNotes": "Females lay eggs in nests near water or vegetation, and ducklings soon need the safety of group awareness and wetland cover.",
         "sexDifferenceNotes": "The sexes look alike; they cannot be separated reliably by plumage or size in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "white-headed-vulture": {
       "animalDexNumber": 555,
@@ -30140,7 +30140,7 @@
       "canonicalGameStats": {
         "size": 34,
         "speed": 58,
-        "rarity": 84,
+        "rarity": 72,
         "dominance": 56,
         "intelligence": 38
       },
@@ -30167,7 +30167,7 @@
         "femaleOffspringNotes": "Females typically lay one egg in a tree nest, so each chick represents a slow replacement for a bird doing a critical job.",
         "sexDifferenceNotes": "Sexes are broadly similar in appearance, so the principle rests on the shared scavenging role rather than display difference."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "white-nosed-coati": {
       "animalDexNumber": 124,
@@ -30209,7 +30209,7 @@
       "canonicalGameStats": {
         "size": 38,
         "speed": 55,
-        "rarity": 42,
+        "rarity": 26,
         "dominance": 52,
         "intelligence": 40
       },
@@ -30235,7 +30235,7 @@
         "femaleOffspringNotes": "Females lay eggs in large stick nests, and both parents incubate and feed the chicks. The family begins on a high platform built for return.",
         "sexDifferenceNotes": "Males and females look alike, though males are usually larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "white-tailed-tropicbird": {
       "animalDexNumber": 505,
@@ -30417,7 +30417,7 @@
       "animalDexNumber": 703,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 28,
+        "size": 33,
         "speed": 48,
         "rarity": 62,
         "dominance": 78,
@@ -30446,7 +30446,7 @@
         "femaleOffspringNotes": "Mating is in summer but the embryos do not implant until winter; females den in snow and raise small litters of kits. Two or three kits are usual, born white-furred from February to April and weaned at about ten weeks.",
         "sexDifferenceNotes": "Across the range males are larger and range more widely; females carry the denning work. A male is about a third heavier than a female, and his territory overlaps those of several females. Coat colour and markings are alike."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "wood-duck": {
       "animalDexNumber": 41,
@@ -30454,7 +30454,7 @@
       "canonicalGameStats": {
         "size": 24,
         "speed": 58,
-        "rarity": 33,
+        "rarity": 20,
         "dominance": 40,
         "intelligence": 42
       },
@@ -30479,7 +30479,7 @@
         "femaleOffspringNotes": "Clutches usually hold about 9 to 14 creamy white to tan eggs in a down-lined tree cavity, and other females often add eggs. Only the female incubates, for about 30 days. The day after hatching she calls from below and the ducklings leap from the cavity to ground or water, then feed themselves.",
         "sexDifferenceNotes": "Males are brightly colored, while females are more camouflaged for nesting. The difference supports the species’ design: display has its season, but hidden maternal cover carries the descent."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "wood-frog": {
       "animalDexNumber": 150,
@@ -30487,7 +30487,7 @@
       "canonicalGameStats": {
         "size": 8,
         "speed": 26,
-        "rarity": 42,
+        "rarity": 20,
         "dominance": 19,
         "intelligence": 28
       },
@@ -30513,7 +30513,7 @@
         "femaleOffspringNotes": "Females lay masses of eggs in vernal pools soon after thaw, giving tadpoles a fish-free but temporary nursery. Offspring must develop before the pool disappears.",
         "sexDifferenceNotes": "Males are usually smaller and call during breeding season, while females carry egg masses. Sex difference becomes most visible in the urgent spring chorus."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "wood-stork": {
       "animalDexNumber": 556,
@@ -30521,7 +30521,7 @@
       "canonicalGameStats": {
         "size": 38,
         "speed": 52,
-        "rarity": 44,
+        "rarity": 32,
         "dominance": 43,
         "intelligence": 42
       },
@@ -30548,7 +30548,7 @@
         "femaleOffspringNotes": "Females lay eggs in stick nests, and both parents feed chicks; successful offspring depend on the right water level as much as parental effort.",
         "sexDifferenceNotes": "Sexes look similar, though males may be larger; the important difference is not sex but the bill's shared sensitivity."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "woolly-monkey": {
       "animalDexNumber": 693,
@@ -31042,7 +31042,7 @@
       "canonicalGameStats": {
         "size": 4,
         "speed": 19,
-        "rarity": 35,
+        "rarity": 22,
         "dominance": 18,
         "intelligence": 22
       },
@@ -31068,7 +31068,7 @@
         "femaleOffspringNotes": "Females lay eggs on passionflower host plants, giving caterpillars the food chemistry they need. Offspring begin the endurance story by feeding on plants that also support defense.",
         "sexDifferenceNotes": "Males and females look similar, though reproductive roles differ in egg laying and mate searching."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     "zebra-shark": {
       "animalDexNumber": 734,
@@ -31111,7 +31111,7 @@
       "canonicalGameStats": {
         "size": 3,
         "speed": 32,
-        "rarity": 43,
+        "rarity": 30,
         "dominance": 8,
         "intelligence": 12
       },
@@ -31137,7 +31137,7 @@
         "femaleOffspringNotes": "Females lay eggs on pawpaw leaves so caterpillars hatch directly onto the food they need. The next generation is tied to one host-plant choice.",
         "sexDifferenceNotes": "Males and females are similar, though females may be larger or darker in some broods. The strongest difference is seasonal form rather than dramatic sex contrast."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-29"
     },
     "zokor": {
       "animalDexNumber": 579,
