@@ -3,16 +3,20 @@
  * repository or the admin's database. Pictures, videos and hand-made HTML are on the page only, and the copy says so
  * where a section has nothing else.
  */
+import {getArticleMatchupGuide} from "@/data/matchup-guides";
+import {matchupGuideInText} from "@/lib/machine-copies/comparisons";
 import type {BlogLink, BlogPost, BlogSection, BlogSectionCard} from "@/data/blog/types";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
 
 export function articleCopy(post: BlogPost): string {
     const url = pageUrl(`/blog/${post.slug}`);
+    const guide = getArticleMatchupGuide(post.slug);
     return markdownDocument(
         {title: post.title, url, type: "article", published: day(post.publishedAt), updated: day(post.updatedAt)},
         post.title,
         plain(post.description),
+        ...(guide ? [guide.answer.join(" "), ...matchupGuideInText(guide)] : []),
         ...post.sections.map((part) => sectionCopy(part, url)),
         section("Questions and answers", ...(post.faq ?? []).map((item) => `**${plain(item.question)}** ${sentence(item.answer)}`)),
         section("Related guides", list(guidesNamedIn(post))),

@@ -72,7 +72,7 @@ export type ChallengeDirectoryPage = {
     animal: string | "all";
 };
 
-type ChallengeEntryInput = Omit<ChallengeEntry, "publishedAt" | "updatedAt" | "featuredImage" | "speciesSlugs">;
+type ChallengeEntryInput = Omit<ChallengeEntry, "publishedAt" | "updatedAt" | "featuredImage" | "speciesSlugs"> & {updatedAt?: string};
 type ChallengeDirectoryPageInput = {
     query?: string;
     comparisonType?: ChallengeComparisonType | "all";
@@ -113,7 +113,7 @@ function createChallengeEntry(entry: ChallengeEntryInput): ChallengeEntry {
     return {
         ...entry,
         publishedAt: "2026-04-12",
-        updatedAt: "2026-04-12",
+        updatedAt: entry.updatedAt ?? "2026-04-12",
         featuredImage: {
             src: `${CHALLENGE_IMAGE_BASE_URL}/${getChallengeImageSlug(entry)}.webp`,
             alt: `${entry.title} comparison image on AnimalDex`,
@@ -182,6 +182,13 @@ function createExtremeBattleChallengeEntry({
         systemsSpeciesSlugs
     });
 }
+
+// Two sentences each, the same as the top of the page's guide (matchup-guides.ts; a test compares them).
+const tigerJaguarAnswer = "A tiger has stripes, while a jaguar has rosettes, often with small black spots inside them. In a fight the tiger would usually win, because it is much the bigger cat and a skull study put its bite about half as strong again as the jaguar's.";
+const lionGorillaAnswer = "Nobody mixes them up: a lion is a hunter built to kill large animals, and a gorilla is a plant-eating ape with great arm strength. In a fight a grown male lion would usually win, because it kills large prey for a living and is often the heavier of the two.";
+const gorillaOrangutanAnswer = "A gorilla is black and lives mostly on the ground, while an orangutan is orange-red and lives mostly in the trees. In a fight on the ground the gorilla would usually win, because a wild adult male weighs roughly one and a half to two times as much as a male orangutan.";
+const tigerCheetahAnswer = "A tiger has stripes and is far bigger, while a cheetah has round black spots, a black line from each eye to the mouth and a much slimmer body. The cheetah is much faster, but in a fight the tiger would usually win, because it is several times heavier and the cheetah has small teeth.";
+const leopardJaguarAnswer = "Look inside the rosettes: a jaguar's often have small black spots in the middle, a leopard's do not. In a fight the jaguar would usually win, because it is generally the heavier cat and a skull study put its bite at more than twice the leopard's.";
 
 const challengeData: ChallengeEntry[] = [
     createChallengeEntry({
@@ -302,6 +309,7 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "tiger-vs-cheetah-speed",
+        updatedAt: "2026-12-29",
         relatedArticles: [
             {
                 slug: "tiger-vs-cheetah",
@@ -313,104 +321,79 @@ const challengeData: ChallengeEntry[] = [
         animalBSlug: "cheetah",
         comparisonType: "speed",
         title: "Tiger vs Cheetah: Which Is Faster?",
-        description: "A speed-first tiger vs cheetah comparison looking at acceleration, top-end running, terrain fit, endurance limits, and what 'faster' really means in biology.",
-        quickVerdict: "Cheetah is the faster cat when the question is raw land speed. Tiger is more powerful and more dangerous in a fight, but speed is the cheetah's clear domain.",
+        seoDescription: "Stripes or spots, sizes and speed with sources, whether tigers and cheetahs ever meet, and why the faster cat would still usually lose a fight.",
+        description: tigerCheetahAnswer,
+        quickVerdict: tigerCheetahAnswer,
         shortAnswer: [
-            "'Who wins' and 'who is faster' are two different questions, and this pair shows why: the answer changes with the question.",
-            "Cheetah is built for high-value short sprints on open ground, with lightweight structure, huge respiratory throughput, and steering hardware designed around fast pursuit. Tiger can move quickly in bursts, but it is not a top-speed specialist in the same way."
+            "The cheetah is the faster cat. The tiger is the far bigger and stronger one."
         ],
         whyThisMatchupIsInteresting: [
-            "Both animals are famous cats, but they solve hunting through different physics. Cheetah trades brute force for acceleration and open-ground pursuit. Tiger trades top-end running for strength, stealth, and close-range finishing.",
-            "The short answer is the cheetah. The longer one is what each body is built to do."
+            "'Who is faster' and 'who would win' have different answers for this pair."
         ],
         statCategories: [
             {
                 key: "top-speed",
-                label: "Top-end land speed",
-                animalAValue: "Fast for a heavy ambush predator, but not a sprint specialist",
-                animalBValue: "Elite top-end runner built for brief open-ground pursuit",
+                label: "Top speed",
+                animalAValue: "No measured figure found",
+                animalBValue: "93 km/h measured",
                 advantage: "animalB",
-                takeaway: "If the question is pure speed, cheetah gets the answer quickly."
+                takeaway: "The cheetah is much faster."
             },
             {
-                key: "acceleration",
-                label: "Acceleration",
-                animalAValue: "Explosive short-burst launch from cover",
-                animalBValue: "Exceptional acceleration across flat open terrain",
-                advantage: "animalB",
-                takeaway: "Tiger launches hard, but cheetah turns acceleration into a central design feature."
-            },
-            {
-                key: "maneuvering",
-                label: "High-speed maneuvering",
-                animalAValue: "Strong close-range body control, less built for extended sprint turning",
-                animalBValue: "Long tail steering and light frame for fast directional corrections",
-                advantage: "animalB",
-                takeaway: "Cheetah is engineered to stay stable while moving at far higher speed."
-            },
-            {
-                key: "burst-power",
-                label: "Burst power in contact range",
-                animalAValue: "Massive strength and finishing force once distance closes",
-                animalBValue: "Lower emphasis on wrestling power",
+                key: "size",
+                label: "Weight",
+                animalAValue: "75 to 325 kg",
+                animalBValue: "23 to 65 kg",
                 advantage: "animalA",
-                takeaway: "Tiger dominates the force question, but that is different from winning the speed question."
+                takeaway: "The tiger is several times heavier."
             },
             {
-                key: "terrain-fit",
-                label: "Best terrain fit",
-                animalAValue: "Cover, forest edge, broken ground",
-                animalBValue: "Open plains and cleaner sprint lanes",
-                advantage: "depends",
-                takeaway: "Speed expression depends on whether the terrain allows a true sprint."
+                key: "bite",
+                label: "Bite estimate from a skull",
+                animalAValue: "1,525 newtons",
+                animalBValue: "472 newtons",
+                advantage: "animalA",
+                takeaway: "The tiger bites far harder."
             }
         ],
         scenarioBreakdown: [
             {
                 slug: "flat-open-run",
-                title: "Flat open run",
+                title: "A race",
                 winner: "animalB",
-                verdict: "Cheetah clearly",
-                explanation: "Open ground gives the cheetah the exact lane its body is designed to exploit."
+                verdict: "Cheetah",
+                explanation: "It is the fastest land mammal."
             },
             {
-                slug: "short-ambush-burst",
-                title: "Short ambush burst from cover",
+                slug: "close-fight",
+                title: "A fight at close range",
                 winner: "animalA",
-                verdict: "Tiger first-step edge",
-                explanation: "Tiger can explode out of concealment with heavy force, but that is not the same as sustaining a faster run."
+                verdict: "Tiger",
+                explanation: "Far more weight and a far stronger bite."
             },
             {
-                slug: "rough-terrain",
-                title: "Broken terrain or dense cover",
+                slug: "open-ground",
+                title: "Open ground with warning",
                 winner: "depends",
-                verdict: "Depends on footing",
-                explanation: "The cheetah loses some of its main advantage when the sprint lane disappears or footing becomes irregular."
-            },
-            {
-                slug: "extended-pursuit",
-                title: "Extended pursuit after the sprint window",
-                winner: "depends",
-                verdict: "Depends on what 'extended' means",
-                explanation: "Cheetah is unmatched at brief speed, but it also pays a high recovery cost. Once the burst window closes, the comparison stops being about pure top speed."
+                verdict: "No fight",
+                explanation: "The cheetah would most likely leave."
             }
         ],
         finalTake: [
-            "Cheetah is the faster cat, and by a wide margin.",
-            "Tiger remains the more powerful and dangerous animal overall in a combat sense, but those are separate categories. On speed alone, cheetah wins."
+            "The cheetah wins the race and the tiger would usually win the fight. This is a comparison, not a recorded fight."
         ],
         faq: [
             {
                 question: "Is a tiger faster than a cheetah?",
-                answer: "No. A tiger can burst quickly, but the cheetah is the clear specialist in top-end land speed and sprint acceleration."
+                answer: "No. The cheetah is the fastest land mammal. We found no measured top speed for a tiger."
             },
             {
-                question: "Can a tiger run fast enough to catch prey?",
-                answer: "Yes, but it usually relies on stealth and short-range explosive commitment rather than extended open-ground sprinting."
+                question: "Who would win, a tiger or a cheetah?",
+                answer: "Usually the tiger, because it is several times heavier and the cheetah has small teeth. Nobody has tested it."
             },
             {
-                question: "Why is the cheetah so much faster?",
-                answer: "Its lightweight frame, long limbs, large respiratory capacity, traction-focused claws, and steering tail all push the design toward brief, extreme speed."
+                question: "Do tigers and cheetahs meet in the wild?",
+                answer: "Hardly ever. Tigers live in Asia and most cheetahs in Africa. In 2023 a tiger walked into India's Kuno National Park, where African cheetahs have been introduced."
             }
         ],
         searchIntents: [
@@ -2666,78 +2649,80 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "lion-vs-gorilla",
+        updatedAt: "2026-12-29",
         animalASlug: "lion",
         animalBSlug: "gorilla",
         comparisonType: "battle",
         title: "Lion vs Gorilla: Who Would Win in a Fight?",
-        description: "A real-biology lion vs gorilla comparison covering predatory hardware, primate strength, terrain, and why strength alone is not the whole answer.",
-        quickVerdict: "Lion is the stronger overall fight answer because it is a dedicated large-prey predator. Gorilla has huge strength, but it is not built around finishing predator-level combat under pressure.",
+        seoDescription: "What a lion and a gorilla bring to a fight: sizes, teeth and arms with sources, whether they ever meet, and why the lion would usually win.",
+        description: lionGorillaAnswer,
+        quickVerdict: lionGorillaAnswer,
         shortAnswer: [
-            "This matchup attracts attention because gorilla looks overwhelmingly strong. The missing piece is operating model: lion is built for violent killing mechanics, while gorilla is built for social authority and forest life."
+            "A lion is a hunter of large animals. A gorilla is a plant-eater that fights mostly rivals of its own kind."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the best examples of why raw strength and true combat advantage are not identical."
+            "It sets a hunter's weapons against an ape's weight and reach."
         ],
         statCategories: [
             {
-                key: "predation",
-                label: "Predatory hardware",
-                animalAValue: "Claws, bite, and finishing mechanics built for killing prey",
-                animalBValue: "Massive strength, but not a predator design",
+                key: "size",
+                label: "Adult male weight",
+                animalAValue: "150 to 250 kg",
+                animalBValue: "136 to 180 kg on average",
                 advantage: "animalA",
-                takeaway: "Lion brings the more relevant equipment for a committed fight."
+                takeaway: "A lion is often the heavier of the two, but the weights overlap."
             },
             {
-                key: "strength",
-                label: "Body strength",
-                animalAValue: "High grappling and forequarter power",
-                animalBValue: "Exceptional upper-body force",
+                key: "weapons",
+                label: "Weapons",
+                animalAValue: "Jaws and forepaws for killing large prey",
+                animalBValue: "Long arms, hands and canine teeth",
+                advantage: "animalA",
+                takeaway: "Only the lion kills big animals to eat."
+            },
+            {
+                key: "reach",
+                label: "Arms",
+                animalAValue: "Powerful forelegs",
+                animalBValue: "Arm span of about 2.4 m",
                 advantage: "animalB",
-                takeaway: "Gorilla strength is real, but it is only one layer of the outcome."
-            },
-            {
-                key: "decision-model",
-                label: "Decision model",
-                animalAValue: "Built to close and finish",
-                animalBValue: "Built to warn, display, and avoid useless damage",
-                advantage: "animalA",
-                takeaway: "Lion is more structurally committed to this kind of violence."
+                takeaway: "The gorilla has the reach."
             }
         ],
         scenarioBreakdown: [
             {
-                slug: "clean-approach",
-                title: "Clean predator approach",
+                slug: "unseen-attack",
+                title: "The lion attacks unseen",
                 winner: "animalA",
-                verdict: "Lion edge",
-                explanation: "A clean entry rewards the predator's finishing system."
+                verdict: "Lion",
+                explanation: "This is how a lion kills."
             },
             {
-                slug: "front-on-awareness",
-                title: "Front-on awareness",
+                slug: "head-on",
+                title: "Face to face",
                 winner: "depends",
-                verdict: "More chaotic",
-                explanation: "Awareness and posture give the gorilla more chance to make the exchange ugly."
+                verdict: "Closer",
+                explanation: "An alert silverback has weight and reach."
             },
             {
-                slug: "forest-chaos",
-                title: "Dense forest chaos",
+                slug: "big-silverback",
+                title: "Very big silverback, small lion",
                 winner: "depends",
-                verdict: "Still not simple",
-                explanation: "Clutter reduces clean access, but it does not turn the gorilla into a predator."
+                verdict: "Too close to call",
+                explanation: "Their weights overlap."
             }
         ],
         finalTake: [
-            "Lion is the better real-fight answer. Gorilla remains massively strong, but this is another matchup where predator hardware beats abstract power."
+            "A grown male lion would usually win. This is a comparison, not a recorded fight."
         ],
         faq: [
             {
-                question: "Who wins, lion or gorilla?",
-                answer: "Lion usually gets the edge because it is built for predatory finishing rather than just raw body strength."
+                question: "Who would win, a lion or a gorilla?",
+                answer: "Usually the lion, because it is a hunter of large animals. Nobody has tested it."
             },
             {
-                question: "Is a gorilla stronger than a lion?",
-                answer: "In some pure strength dimensions, yes. In an actual fight, lion still has the more relevant combat design."
+                question: "Do lions and gorillas live in the same place?",
+                answer: "Rarely if ever. Gorillas live in tropical forest, and lions are absent from the moist forest around the equator."
             }
         ],
         searchIntents: [
@@ -2836,78 +2821,80 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "tiger-vs-jaguar",
+        updatedAt: "2026-12-29",
         animalASlug: "tiger",
         animalBSlug: "jaguar",
         comparisonType: "battle",
         title: "Tiger vs Jaguar: Who Would Win in a Fight?",
-        description: "A real tiger vs jaguar comparison covering size, bite power, ambush design, and why the jaguar's famous force still meets a bigger cat.",
-        quickVerdict: "Tiger is the stronger overall fight answer because it is significantly larger while still being an elite ambush predator. Jaguar remains dangerous because its bite mechanics and close-range force are unusually efficient.",
+        seoDescription: "Stripes or rosettes: how to tell a tiger from a jaguar, their sizes and bite estimates with sources, and why the tiger would usually win.",
+        description: tigerJaguarAnswer,
+        quickVerdict: tigerJaguarAnswer,
         shortAnswer: [
-            "Jaguar is one of the most force-dense cats on Earth, but tiger still brings more total body, reach, and grappling weight to the matchup."
+            "The tiger is the largest living cat. The jaguar is smaller and bites hard for its size."
         ],
         whyThisMatchupIsInteresting: [
-            "It compares the most crushing smaller big-cat design against a much larger ambush heavyweight."
+            "These two cats never meet: one lives in Asia, the other in the Americas."
         ],
         statCategories: [
             {
                 key: "size",
-                label: "Body scale",
-                animalAValue: "Larger frame and more total fight mass",
-                animalBValue: "Compact but extremely powerful body",
+                label: "Weight",
+                animalAValue: "75 to 325 kg",
+                animalBValue: "36 to 148 kg",
                 advantage: "animalA",
-                takeaway: "Tiger starts with a major size advantage."
+                takeaway: "The tiger is much the heavier cat."
             },
             {
                 key: "bite",
-                label: "Finishing bite",
-                animalAValue: "Strong bite paired with heavy grappling",
-                animalBValue: "Exceptionally forceful short-range bite mechanics",
-                advantage: "animalB",
-                takeaway: "Jaguar keeps one of the most dangerous single-tool advantages in this matchup."
+                label: "Bite estimate from a skull",
+                animalAValue: "1,525 newtons",
+                animalBValue: "1,014 newtons",
+                advantage: "animalA",
+                takeaway: "The tiger bites with more total force; the jaguar scores higher for its size."
             },
             {
-                key: "wrestling",
-                label: "Sustained wrestling",
-                animalAValue: "Better suited to longer heavy contact",
-                animalBValue: "Best in short violent finishing windows",
-                advantage: "animalA",
-                takeaway: "If the fight stretches, tiger usually benefits."
+                key: "water",
+                label: "Water",
+                animalAValue: "Swims well",
+                animalBValue: "Swims well",
+                advantage: "even",
+                takeaway: "Neither is out of place in water."
             }
         ],
         scenarioBreakdown: [
             {
-                slug: "open-land-fight",
-                title: "Open land fight",
+                slug: "adult-males",
+                title: "Two adult males",
                 winner: "animalA",
-                verdict: "Tiger edge",
-                explanation: "The size gap is hardest to overcome in a clean engagement."
+                verdict: "Tiger",
+                explanation: "Far more weight and reach. Nobody has tested it."
             },
             {
-                slug: "wet-broken-edge",
-                title: "Wet broken edge habitat",
-                winner: "animalB",
-                verdict: "Jaguar improves",
-                explanation: "This is the terrain logic that makes jaguar unusually dangerous."
-            },
-            {
-                slug: "messy-close-collision",
-                title: "Messy close collision",
+                slug: "big-jaguar-small-tigress",
+                title: "Big male jaguar, small female tiger",
                 winner: "depends",
-                verdict: "Depends on first control",
-                explanation: "Jaguar wants a short decisive finish; tiger wants the bigger body contest."
+                verdict: "Much closer",
+                explanation: "Their weights can overlap."
+            },
+            {
+                slug: "surprise",
+                title: "One strikes first",
+                winner: "depends",
+                verdict: "Depends on who saw whom",
+                explanation: "Both are ambush hunters."
             }
         ],
         finalTake: [
-            "Tiger is the safer overall verdict. Jaguar remains the kind of opponent that keeps the matchup interesting because it hits above its size through bite mechanics and terrain fit."
+            "The tiger would usually win on size. This is a comparison, not a recorded fight."
         ],
         faq: [
             {
-                question: "Who wins, tiger or jaguar?",
-                answer: "Tiger usually gets the edge overall because it is the larger cat while still keeping elite ambush hardware."
+                question: "Who would win, a tiger or a jaguar?",
+                answer: "Usually the tiger, because it is much the bigger cat. Nobody has tested it, and the two never meet in the wild."
             },
             {
-                question: "Does jaguar have a stronger bite than tiger?",
-                answer: "Jaguar is famous for extremely efficient bite force at its size, which is why it remains dangerous in this matchup."
+                question: "Does a jaguar have a stronger bite than a tiger?",
+                answer: "Not in total force. One study of skulls put the tiger's canine bite at 1,525 newtons and the jaguar's at 1,014. Allowing for body size the jaguar scores higher."
             }
         ],
         searchIntents: [
@@ -2921,86 +2908,88 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "leopard-vs-jaguar",
+        updatedAt: "2026-12-29",
         animalASlug: "leopard",
         animalBSlug: "jaguar",
         comparisonType: "battle",
         title: "Jaguar vs Leopard: Differences and Who Would Win",
-        description: "A biology-first leopard vs jaguar comparison covering body build, bite mechanics, terrain, and why these similar-looking cats fight very differently.",
-        quickVerdict: "A jaguar would usually beat a leopard: it is stockier and more muscular, with the strongest bite for its size of any big cat. Tell them apart by the jaguar's rosettes, which have spots inside.",
+        description: leopardJaguarAnswer,
+        seoDescription: "How to tell a jaguar from a leopard: look for black dots inside the rosettes. The jaguar would usually win. Photos, sizes and sources.",
+        quickVerdict: leopardJaguarAnswer,
         shortAnswer: [
-            "Jaguars and leopards look alike, but they are easy to tell apart once you know where to look. Jaguar rosettes are larger and often have one or more dark spots in the centre; leopard rosettes are smaller, more tightly packed and have no central spot. Jaguars are stockier, with a broader head, deeper chest and shorter tail, and they live only in the Americas, while leopards live in Africa and Asia. In a fight, the heavier jaguar, which has the strongest bite relative to its size of any big cat, would usually win."
+            "A jaguar's rosettes are larger, with broken edges, and often hold small black spots. A leopard's are smaller, closer together and have no black spot inside. The jaguar also has an unusually large head and a shorter tail. Leopards live in Africa and Asia and jaguars in the Americas, so the two never meet in the wild."
         ],
         whyThisMatchupIsInteresting: [
-            "Two cats that look alike turn out to be built for different kinds of killing."
+            "Two cats on different continents look so alike that their coats are the quickest way to tell them apart."
         ],
         statCategories: [
             {
                 key: "power",
-                label: "Close-range power",
-                animalAValue: "Strong for size and very efficient",
-                animalBValue: "Heavier body with more finishing force",
+                label: "Weight",
+                animalAValue: "17 to 90 kg",
+                animalBValue: "36 to 148 kg",
                 advantage: "animalB",
-                takeaway: "Jaguar carries the stronger direct-contact answer."
+                takeaway: "The jaguar is generally the heavier cat, though the two ranges overlap."
             },
             {
                 key: "agility",
-                label: "Agility and climbing",
-                animalAValue: "Excellent climbing and escape flexibility",
-                animalBValue: "Strong climber, but less defined by vertical retreat",
+                label: "Trees",
+                animalAValue: "Climbs very well and caches prey in trees",
+                animalBValue: "An excellent swimmer, often near water",
                 advantage: "animalA",
-                takeaway: "Leopard is better at turning trees into tactical advantage."
+                takeaway: "Trees give the leopard a way out."
             },
             {
                 key: "terrain",
-                label: "Wet broken terrain",
-                animalAValue: "Good generalist use of edges and cover",
-                animalBValue: "Especially dangerous in wet river-linked habitat",
+                label: "Bite, estimated from a skull",
+                animalAValue: "467 newtons at the canines",
+                animalBValue: "1,014 newtons at the canines",
                 advantage: "animalB",
-                takeaway: "Jaguar's preferred habitat strengthens its style even more."
+                takeaway: "The jaguar's bite came out more than twice as strong."
             }
         ],
         scenarioBreakdown: [
             {
                 slug: "dry-ground-duel",
-                title: "Dry-ground duel",
+                title: "Open ground",
                 winner: "animalB",
                 verdict: "Jaguar edge",
-                explanation: "This rewards the heavier stronger spotted cat."
+                explanation: "Weight and bite favour the jaguar."
             },
             {
                 slug: "tree-rich-cover",
-                title: "Tree-rich cover",
+                title: "Among trees",
                 winner: "animalA",
                 verdict: "Leopard improves",
-                explanation: "Vertical movement gives leopard a more meaningful answer."
+                explanation: "The leopard climbs very well and could get away."
             },
             {
                 slug: "river-edge-fight",
-                title: "River-edge fight",
+                title: "At the water",
                 winner: "animalB",
-                verdict: "Jaguar strongly",
-                explanation: "This is the jaguar's preferred operating zone."
+                verdict: "Jaguar edge",
+                explanation: "The jaguar swims well and hunts in water."
             }
         ],
         finalTake: [
-            "Jaguar wins the cleaner fight question. Leopard remains the more evasive and tree-smart side of the comparison."
+            "The jaguar would usually win. A big male leopard against a small jaguar is the case where it might not."
         ],
         faq: [
             {
                 question: "What is the difference between a jaguar and a leopard?",
-                answer: "Look at the spots and the build. Jaguar rosettes are larger, with dark spots inside them, while leopard rosettes are smaller, closer together and empty in the middle. Jaguars are stockier and more muscular, with a broader head and shorter tail; leopards are slimmer and longer-limbed. Range settles it too: jaguars live in the Americas, leopards in Africa and Asia, so the two never meet in the wild."
+                answer: "Look inside the rosettes. A jaguar's are larger and often hold small black spots, while a leopard's are smaller, closer together and have none. The jaguar has an unusually large head, a stocky body and a shorter tail. Jaguars live in the Americas and leopards in Africa and Asia."
             },
             {
                 question: "Who would win, a jaguar or a leopard?",
-                answer: "The jaguar, in most cases. Jaguars are generally heavier and more muscular than leopards, and they have the strongest bite relative to body size of any big cat, strong enough to pierce turtle shells and the skulls of their prey. Leopards are agile, superb climbers and very strong for their weight, but in a close fight the jaguar's extra mass and bite would usually decide it."
+                answer: "Usually the jaguar. It is generally heavier, and a study of skulls estimated its canine bite at 1,014 newtons against 467 for the leopard. Nobody has tested a fight, and a large leopard could outweigh a small jaguar."
             },
             {
                 question: "Is a black panther a jaguar or a leopard?",
-                answer: "It can be either. \"Black panther\" is not a separate species but a name for melanistic, all-black jaguars in the Americas or leopards in Africa and Asia. Their rosettes are still there and can often be seen in good light. So a black panther in South America is a jaguar, while one in India or Africa is a leopard."
+                answer: "It can be either. A black panther is not a separate species but a very dark jaguar or leopard. In South America it is a jaguar, and in Africa or Asia it is a leopard."
             },
             {
-                question: "Why do people confuse jaguars and leopards?",
-                answer: "Because both are spotted big cats, even though jaguars are more compact and power-heavy while leopards are more flexible and tree-oriented."
+                question: "Do jaguars and leopards live in the same place?",
+                answer: "No. Leopards live in Africa and Asia and jaguars in the Americas, so they never meet in the wild."
             }
         ],
         searchIntents: [
@@ -3357,84 +3346,81 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "gorilla-vs-orangutan",
+        updatedAt: "2026-12-29",
         animalASlug: "gorilla",
         animalBSlug: "orangutan",
         comparisonType: "strength",
         title: "Gorilla vs Orangutan: Which Is Stronger?",
         seoTitle: "Gorilla vs Orangutan: 2x Heavier Gorilla Wins, Not in Trees",
-        seoDescription: "The gorilla is stronger: a silverback weighs about twice a male orangutan. But the orangutan wins 1 of 3 scenarios, up in the trees. Ask the #1 yourself.",
-        description: "A biology-first gorilla vs orangutan comparison covering body plan, raw power, climbing, and why these apes express strength very differently.",
-        quickVerdict: "The gorilla is stronger overall: an adult male is roughly twice the weight of a large male orangutan, with far more total muscle. Orangutans have remarkable arm and grip strength for climbing, but on the ground the gorilla wins.",
+        seoDescription: "The gorilla is stronger: a male far outweighs a male orangutan. Sizes and arms with sources, and why the trees change it. Ask the #1 yourself.",
+        description: gorillaOrangutanAnswer,
+        quickVerdict: gorillaOrangutanAnswer,
         shortAnswer: [
-            "The gorilla is the stronger ape. Adult male gorillas (silverbacks) commonly weigh around 140 to 200 kg, while adult male orangutans are usually well under 100 kg, so the gorilla brings far more total muscle and mass. Orangutans are still extraordinarily strong for their size, especially in the arms, shoulders and grip, because they spend most of their lives hanging and climbing in the forest canopy."
+            "The gorilla is the heavier, stronger ape. The orangutan is the better climber."
         ],
         whyThisMatchupIsInteresting: [
-            "Ape strength is easily treated as one thing, but the real answer is strongly shaped by habitat."
+            "One great ape is built for the ground, the other for the trees."
         ],
         statCategories: [
             {
-                key: "raw-strength",
-                label: "Raw strength",
-                animalAValue: "Greater total body power and heavier frame",
-                animalBValue: "Exceptional arm and grip strength",
+                key: "size",
+                label: "Adult male weight",
+                animalAValue: "136 to 180 kg on average",
+                animalBValue: "77 to 100 kg",
                 advantage: "animalA",
-                takeaway: "Orangutan is incredibly strong, but gorilla still gets the broader power verdict."
+                takeaway: "The gorilla has far more body."
             },
             {
                 key: "arboreal",
-                label: "Tree-based leverage",
-                animalAValue: "Less tree-specialized",
-                animalBValue: "Elite hanging and branch control",
+                label: "Trees",
+                animalAValue: "Mostly on the ground",
+                animalBValue: "Made to climb",
                 advantage: "animalB",
-                takeaway: "In vertical space, orangutan's design becomes much more impressive."
+                takeaway: "The orangutan is at home in the canopy."
             },
             {
-                key: "ground-contact",
-                label: "Ground contact",
-                animalAValue: "Better suited to heavy ground presence",
-                animalBValue: "Not designed for dominant ground collision",
+                key: "ground",
+                label: "Ground",
+                animalAValue: "At home",
+                animalBValue: "Walks on fists or palms",
                 advantage: "animalA",
-                takeaway: "The more the contest stays on the ground, the clearer the gorilla answer gets."
+                takeaway: "On the ground the gorilla has the advantage."
             }
         ],
         scenarioBreakdown: [
             {
                 slug: "ground-strength",
-                title: "Ground strength question",
+                title: "On the ground",
                 winner: "animalA",
-                verdict: "Gorilla clearly",
-                explanation: "This is the strongest form of the gorilla case."
+                verdict: "Gorilla",
+                explanation: "More weight, and it lives there."
             },
             {
                 slug: "tree-leverage",
-                title: "Tree leverage question",
+                title: "In the trees",
                 winner: "animalB",
-                verdict: "Orangutan improves",
-                explanation: "Arboreal control is where orangutan strength looks most special."
+                verdict: "Orangutan",
+                explanation: "Climbing is what it is built for."
             },
             {
                 slug: "abstract-power-comparison",
-                title: "Abstract power comparison",
+                title: "Total strength",
                 winner: "animalA",
-                verdict: "Still gorilla overall",
-                explanation: "The broader answer still points to the larger ape."
+                verdict: "Gorilla",
+                explanation: "Much more body. No strength test exists."
             }
         ],
         finalTake: [
-            "Gorilla is the stronger overall answer. Orangutan is the reminder that leverage and habitat-specific strength can still be extraordinary without winning the total power question."
+            "On the ground the gorilla would usually win. This is a comparison, not a recorded fight."
         ],
         faq: [
             {
-                question: "Who is stronger, gorilla or orangutan?",
-                answer: "The gorilla. An adult male gorilla commonly weighs 140 to 200 kg, about twice a large male orangutan, and that extra muscle mass makes it stronger in total. Orangutans have exceptional arm and grip strength for hauling their bodies through the trees, so pound for pound the gap narrows, but no controlled strength tests exist that would put an orangutan ahead overall."
+                question: "Who is stronger, a gorilla or an orangutan?",
+                answer: "The gorilla in total, because it has much more body. We found no controlled strength test of either."
             },
             {
-                question: "Would a gorilla beat an orangutan in a fight?",
-                answer: "Almost certainly, if the fight happened on the ground. The gorilla is much heavier, and male gorillas use chest-beating displays, charges and powerful bites against rivals. An orangutan would do better in the trees, where its long arms and climbing skill matter most. In reality they never meet: gorillas live in central Africa, while orangutans live only on Borneo and Sumatra."
-            },
-            {
-                question: "How strong is an orangutan?",
-                answer: "Very strong for its size. An adult male orangutan has an arm span that can exceed 2 metres and spends much of its life supporting its full body weight by its arms, which builds exceptional upper-body and grip strength. Claims that orangutans are a precise number of times stronger than a person are common, but they are rarely based on controlled measurements, so treat any exact multiplier with caution."
+                question: "Do gorillas and orangutans meet?",
+                answer: "No. Gorillas live in Africa and orangutans on Sumatra and Borneo."
             }
         ],
         searchIntents: [
