@@ -823,7 +823,7 @@ const blogPostsData: BlogPost[] = [
         title: "Snake Symbolism: Spine, DNA, Transformation, Occult Meaning & Hidden Sight",
         description: "Explore snake symbolism through biology, ancient occult imagery, staffs, the spine, DNA, kundalini energy, ball python coils, slit eyes, transformation, and the idea that snakes can sense the past and future.",
         publishedAt: "2026-06-14",
-        updatedAt: "2026-06-14",
+        updatedAt: "2026-12-29",
         featuredImage: snakeSymbolismImage(
             "snake-symbolism-hero-wide.webp",
             "A symbolic snake in a dark mystical naturalist scene, representing spine, DNA, transformation, and hidden sight",
