@@ -1,6 +1,6 @@
 // Runs once when the Node server starts (experimental.instrumentationHook in
-// next.config.js): serves the Ark's precompressed scripts, and logs every paid AI call into ai_usage_events
-// (src/lib/ai-usage.ts, read by /admin/ai-spend).
+// next.config.js): serves the Ark's precompressed scripts, keeps stored pages from going empty, and logs every paid AI call into
+// ai_usage_events (src/lib/ai-usage.ts, read by /admin/ai-spend).
 export async function register() {
     // (The `if` around the imports, not an early return: the edge build drops what is inside, Node's modules and all.)
     if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -9,5 +9,8 @@ export async function register() {
         // The Ark's precompressed scripts and uncached errors (src/lib/ark-static-server.ts).
         const {installArkStatic} = await import("@/lib/ark-static-server");
         installArkStatic();
+        // A page is never stored as "not changed", which would leave it empty for everybody (src/lib/not-modified-status.ts).
+        const {installPageStatus} = await import("@/lib/not-modified-status");
+        installPageStatus();
     }
 }
