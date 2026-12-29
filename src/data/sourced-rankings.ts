@@ -8,7 +8,7 @@ import type {SourceLink} from "@/lib/sourced-content";
  */
 export const SOURCED_LISTS_PUBLISHED: Readonly<Record<string, boolean>> = {
     "strongest-animals": true,
-    "fastest-animals": false,
+    "fastest-animals": true,
     "smartest-animals": false,
     "most-dangerous-animals": false
 };
@@ -213,13 +213,21 @@ const strongest: StrengthRank[] = [
 // has none on record; it is not used for other animals, whose recorded relatives it overshoots. Left out because a top
 // ten row stands for them: the other eagles, the gray wolf and the Atlantic sailfish. Left out for want of a speed we
 // can cite: most other birds and fish.
-const fastest: SpeedRank[] = [
-    {speciesSlug: "red-tailed-hawk", speedKmh: 193, speedBasis: "dive", measured: false, speedSource: {name: "University of California Agriculture and Natural Resources", url: "https://ucanr.edu/node/170339"}},
+// Ranks 1 to 10, in the order of rankings.ts.
+const fastestTop: SpeedRank[] = [
+    {speciesSlug: "peregrine-falcon", speedKmh: 320, speedBasis: "dive", measured: false, speedSource: {name: "Guinness World Records", url: "https://guinnessworldrecords.com/world-records/70929-fastest-bird-diving"}},
+    {speciesSlug: "golden-eagle", speedKmh: 240, speedBasis: "dive", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/goldeneagle/behavior"}},
+    {speciesSlug: "red-tailed-hawk", speedKmh: 193, speedBasis: "dive", measured: false, speedSource: {name: "Syracuse University", url: "https://artsandsciences.syracuse.edu/alumni/nest-cam/top-10-facts-about-red-tailed-and-other-hawks/"}},
     {speciesSlug: "white-throated-needletail", speedKmh: 170, speedBasis: "fly", measured: false, speedSource: {name: "New Zealand Birds Online", url: "https://www.nzbirdsonline.org.nz/species/white-throated-needletail"}},
+    {speciesSlug: "bald-eagle", speedKmh: 160, speedBasis: "dive", measured: false, speedSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/science/bald-eagle-specimen/"}},
     {speciesSlug: "wandering-albatross", speedKmh: 127, speedBasis: "wind", measured: true, speedSource: {name: "PLOS ONE, 2012", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0041449"}},
-    {speciesSlug: "common-loon", speedKmh: 113, speedBasis: "fly", measured: false, speedSource: {name: "Cornell Lab of Ornithology", url: "https://www.allaboutbirds.org/guide/Common_Loon/overview"}},
+    {speciesSlug: "common-loon", speedKmh: 113, speedBasis: "fly", measured: false, speedSource: {name: "National Park Service, Acadia", url: "https://www.nps.gov/acad/learn/nature/loons.htm"}},
     {speciesSlug: "common-swift", speedKmh: 112, speedBasis: "fly", measured: true, speedSource: {name: "Journal of Avian Biology, 2010", url: "https://lup.lub.lu.se/record/1568547"}},
-    {speciesSlug: "alpine-swift", speedKmh: 110, speedBasis: "fly", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tachymarptis_melba/"}},
+    {speciesSlug: "cheetah", speedKmh: 112, speedBasis: "run", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/cheetah/behavior"}},
+    {speciesSlug: "alpine-swift", speedKmh: 110, speedBasis: "fly", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tachymarptis_melba/"}}
+];
+
+const fastest: SpeedRank[] = [
     {speciesSlug: "blackbuck", speedKmh: 105, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "wilsons-snipe", speedKmh: 105, speedBasis: "fly", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Gallinago_delicata/"}},
     {speciesSlug: "pronghorn", speedKmh: 98, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Antilocapra_americana/"}},
@@ -234,14 +242,16 @@ const fastest: SpeedRank[] = [
     {speciesSlug: "northern-gannet", speedKmh: 86, speedBasis: "dive", measured: false, speedSource: {name: "PNAS, 2016", url: "https://doi.org/10.1073/pnas.1608628113"}},
     {speciesSlug: "blue-wildebeest", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "european-starling", speedKmh: 80, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
-    {speciesSlug: "hartebeest", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "reindeer", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "hartebeest", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Alcelaphus_buselaphus/"}},
+    {speciesSlug: "lion", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "IFAW", url: "https://www.ifaw.org/au/journal/fastest-animals-on-earth"}},
+    {speciesSlug: "reindeer", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rangifer_tarandus/"}},
     {speciesSlug: "saiga-antelope", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "swordfish", speedKmh: 80, speedBasis: "swim", measured: false, speedSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/north-atlantic-swordfish"}},
-    {speciesSlug: "wahoo", speedKmh: 77, speedBasis: "swim", measured: true, speedSource: {name: "Nature, 1964 and 1980", url: "https://www.nature.com/articles/284445a0"}},
     {speciesSlug: "impala", speedKmh: 75, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "wahoo", speedKmh: 75, speedBasis: "swim", measured: true, speedSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/wahoo/"}},
     {speciesSlug: "american-crow", speedKmh: 72, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
     {speciesSlug: "black-tailed-jackrabbit", speedKmh: 72, speedBasis: "run", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
+    {speciesSlug: "bluefin-tuna", speedKmh: 72, speedBasis: "swim", measured: false, speedSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bluefin-tuna/"}},
     {speciesSlug: "elk", speedKmh: 72, speedBasis: "run", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
     {speciesSlug: "red-deer", speedKmh: 72, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "bontebok", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
@@ -249,13 +259,16 @@ const fastest: SpeedRank[] = [
     {speciesSlug: "domestic-horse", speedKmh: 70, speedBasis: "run", measured: true, speedSource: {name: "Guinness World Records", url: "https://guinnessworldrecords.com/world-records/fastest-speed-for-a-race-horse"}},
     {speciesSlug: "giant-eland", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "hirola", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "ostrich", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Live Science, citing San Diego Zoo", url: "https://www.livescience.com/59822-fastest-animals.html"}},
     {speciesSlug: "plains-zebra", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "red-fox", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "topi", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "wolf", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Canis_lupus/"}},
+    {speciesSlug: "onager", speedKmh: 69, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Equus_hemionus/"}},
     {speciesSlug: "african-wild-dog", speedKmh: 68, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "gray-fox", speedKmh: 68, speedBasis: "run", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
-    {speciesSlug: "onager", speedKmh: 68, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "bar-tailed-godwit", speedKmh: 66, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "coyote", speedKmh: 65, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Canis_latrans/"}},
     {speciesSlug: "fallow-deer", speedKmh: 65, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "red-kangaroo", speedKmh: 65, speedBasis: "hop", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance", url: "https://ielc.libguides.com/sdzg/factsheets/redkangaroo/behavior"}},
     {speciesSlug: "common-pheasant", speedKmh: 64, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
@@ -263,11 +276,11 @@ const fastest: SpeedRank[] = [
     {speciesSlug: "moose", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
     {speciesSlug: "mountain-zebra", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "mule-deer", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "tiger", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "IFAW", url: "https://www.ifaw.org/au/journal/fastest-animals-on-earth"}},
     {speciesSlug: "white-tailed-deer", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "addax", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 125, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Addax_nasomaculatus/"}},
     {speciesSlug: "bushbuck", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 80, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_scriptus/"}},
     {speciesSlug: "common-wood-pigeon", speedKmh: 63, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
-    {speciesSlug: "coyote", speedKmh: 63, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "dama-gazelle", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 75, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Nanger_dama/"}},
     {speciesSlug: "gerenuk", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 58, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Litocranius_walleri/"}},
     {speciesSlug: "lesser-kudu", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 105, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_imberbis/"}},
@@ -295,6 +308,7 @@ const fastest: SpeedRank[] = [
     {speciesSlug: "bactrian-camel", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "canada-goose", speedKmh: 60, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
     {speciesSlug: "dibatag", speedKmh: 60, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 35, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ammodorcas_clarkei/"}},
+    {speciesSlug: "dolphin", speedKmh: 60, speedBasis: "swim", measured: false, speedSource: {name: "IFAW", url: "https://www.ifaw.org/international/journal/fastest-whales-dolphins-ocean"}},
     {speciesSlug: "giraffe", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "leopard", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
     {speciesSlug: "pere-davids-deer", speedKmh: 60, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 214, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Elaphurus_davidianus/"}},
@@ -523,13 +537,14 @@ const sourcedRankings: Record<string, SourcedRanking> = {
     "fastest-animals": {
         replacesFromEnd: 3,
         method: {
-            en: "Ranks 11 to 100 go by the highest speed a source gives, whether the animal dives, flies, runs or swims, marked \"Measured\" when it was timed or tracked with instruments and \"Estimate\" when it was only reported or worked out from body weight.",
-            id: "Peringkat 11 sampai 100 diurutkan menurut kecepatan tertinggi yang disebut sumbernya, baik saat menukik, terbang, berlari, maupun berenang, dan ditandai \"Terukur\" jika dicatat dengan alat serta \"Perkiraan\" jika hanya dilaporkan atau dihitung dari berat tubuh."
+            en: "Every rank goes by the highest speed a source gives, whether the animal dives, flies, runs or swims, marked \"Measured\" when it was timed or tracked with instruments and \"Estimate\" when it was only reported or worked out from body weight.",
+            id: "Setiap peringkat diurutkan menurut kecepatan tertinggi yang disebut sumbernya, baik saat menukik, terbang, berlari, maupun berenang, dan ditandai \"Terukur\" jika dicatat dengan alat serta \"Perkiraan\" jika hanya dilaporkan atau dihitung dari berat tubuh."
         },
         factor: {
-            en: "Highest sourced speed for ranks 11 to 100",
-            id: "Kecepatan tertinggi yang bersumber untuk peringkat 11 sampai 100"
+            en: "Highest sourced speed, in any medium",
+            id: "Kecepatan tertinggi yang bersumber, di medium apa pun"
         },
+        top: fastestTop,
         ranks: fastest
     },
     "smartest-animals": {

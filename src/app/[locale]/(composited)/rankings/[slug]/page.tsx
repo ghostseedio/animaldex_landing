@@ -213,25 +213,16 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         avatarUrl: speciesPictureSrc(leader.species.slug),
         words: await getInlineAskWords(locale)
     } : null;
-    const fastestHighlights = ranking.slug === "fastest-animals"
+    // English has a top ten for air, land and water above the ranking (list-extras); other languages keep these three.
+    const fastestHighlights = ranking.slug === "fastest-animals" && locale !== "en"
         ? [
             {label: t("fastestFlyingAnimal"), speciesSlug: "peregrine-falcon"},
             {label: t("fastestLandAnimal"), speciesSlug: "cheetah"},
-            {label: t("fastestMarineAnimal"), speciesSlug: "sailfish"}
+            {label: t("fastestMarineAnimal"), speciesSlug: "swordfish"}
         ].flatMap((item) => {
-            const species = getSpeciesBySlug(item.speciesSlug);
-            const entry = ranking.entries.find((ranked) => ranked.speciesSlug === item.speciesSlug);
+            const row = tableItems.find((ranked) => ranked.speciesSlug === item.speciesSlug);
 
-            if (!species || !entry) {
-                return [];
-            }
-
-            return [{
-                ...item,
-                speciesName: species.name,
-                metric: entry.primaryMetric,
-                href: `/animals/${species.slug}`
-            }];
+            return row ? [{...item, speciesName: row.speciesName, metric: row.primaryMetric, href: `/animals/${row.speciesSlug}`}] : [];
         })
         : [];
     const pageUrl = getAbsoluteUrl(locale, `${RANKING_CANONICAL_BASE_PATH}/${ranking.slug}`);
