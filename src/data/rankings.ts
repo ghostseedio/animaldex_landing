@@ -104,6 +104,8 @@ export type RankingPage = CanonicalContentMetadata & {
 type RankingPageInput = Omit<RankingPage, "publishedAt" | "updatedAt" | "featuredImage"> & {
     /** Explicit hero (e.g. a local tierListHeroImage); defaults to the AnimalDex CDN image named after the title. */
     featuredImage?: ContentImage;
+    /** Set when a page's words or numbers changed after it was first published. */
+    updatedAt?: string;
 };
 
 const RANKING_IMAGE_BASE_URL = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals";
@@ -136,7 +138,7 @@ function createRankingPage(page: RankingPageInput): RankingPage {
     return {
         ...page,
         publishedAt: "2026-04-12",
-        updatedAt: "2026-04-12",
+        updatedAt: page.updatedAt ?? "2026-04-12",
         featuredImage: page.featuredImage ?? {
             src: `${RANKING_IMAGE_BASE_URL}/${getRankingImageSlug(page)}.webp`,
             alt: `${page.title} ranking page on AnimalDex`,
@@ -442,12 +444,13 @@ const rankingPagesData: RankingPage[] = [
         seoTitle: "Most Dangerous Animal? Not the Shark: Crocodile Tops 100",
         immediateQuestion: "What are the most dangerous animals?",
         rankingFactors: [
-            "Lethal capability and encounter risk",
-            "Willingness to use force",
+            "Our own pick and order for the first ten",
+            "Recorded attacks, bites or stings, and how many killed",
             "AnimalDex dominance, size, and speed profiles, plus predator and venom signals"
         ],
-        description: "The crocodile, not the shark, is the most dangerous animal to meet; hippo, elephant and king cobra follow in 100 ranked by risk. Ask the #1 yourself.",
+        description: "Mosquitoes kill the most people. Face to face, crocodile, hippo and elephant lead 100 animals with their numbers. Ask the #1 yourself.",
         category: "danger",
+        updatedAt: "2026-12-29",
         searchIntents: [
             "dangerous animals list",
             "most dangerous animals",
@@ -457,40 +460,44 @@ const rankingPagesData: RankingPage[] = [
             "deadliest animals",
             "dangerous animals to humans"
         ],
-        quickAnswer: "In this ranking, dangerous means the chance of a wild encounter turning lethal or severely injuring: crocodile, hippopotamus, elephant, king cobra, black mamba, great white shark, lion, and tiger all sit in the top tier. Disease-vector lists are a different question and are not what this page ranks.",
+        quickAnswer: "Mosquitoes kill the most people, through disease. Face to face, our first ten are crocodile, hippopotamus, elephant, lion, tiger, polar bear, Indian rhinoceros, leopard, great white shark and king cobra.",
         introduction: [
-            "Danger is not the same as strength, and it is not the same as intelligence. Some animals are dangerous because they are huge and intolerant of close approach. Others because venom or a predator attack finishes the encounter quickly.",
-            "This dangerous animals list stays on large-animal and apex-animal threat. The editorial top is pinned, then the rest of the top 100 is filled from AnimalDex dominance, size, and speed profiles with predator and venom signals from species guides."
+            "Two questions hide in this one. Which animals kill the most people, and which are the most dangerous to meet? The table below answers the first; the ranking answers the second.",
+            "This dangerous animals list ranks how likely an attack, bite or sting on record was to kill."
         ],
         methodology: [
-            "Danger here means lethal capability, willingness to use force, and how hard the encounter is to survive once it turns bad — not a single official fatality statistic.",
-            "Exact human-fatality data is inconsistent across species and regions, so this is not a CDC-style death-count ranking.",
+            "Danger here means face to face. It does not count diseases an animal passes on, or how often people meet it.",
+            "The first ten are our own choice of animals that can kill an adult, in our own order; each shows its recorded numbers.",
             "After the editorial top entries, the remaining list uses AnimalDex dominance, size, and speed profiles, boosted when species-guide text points to predators, venom, or ambush hunting."
         ],
         entries: [
-            {rank: 1, speciesSlug: "crocodile", primaryMetric: "Ambush lethality", shortReason: "Crocodiles combine stealth, crushing force, and water-edge surprise into one of the harshest large-animal danger profiles."},
-            {rank: 2, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range danger", shortReason: "Hippos are not predators, but they remain one of the most dangerous large animals because of aggression and brute short-range violence."},
-            {rank: 3, speciesSlug: "elephant", primaryMetric: "Mass-based lethal force", shortReason: "Elephants are usually calm, but when a conflict turns serious, body scale alone makes the outcome terrifying."},
-            {rank: 4, speciesSlug: "king-cobra", primaryMetric: "Lethal venom and control", shortReason: "King cobra belongs near the top because one clean venom-delivery event can decide everything."},
-            {rank: 5, speciesSlug: "black-mamba", primaryMetric: "Fast venomous strike", shortReason: "Black mamba stays iconic for exactly the reason you would expect: speed plus extremely dangerous venom."},
-            {rank: 6, speciesSlug: "great-white-shark", primaryMetric: "Apex marine attack danger", shortReason: "Great white is not the most likely animal to encounter, but the danger profile is still severe once the attack occurs."},
-            {rank: 7, speciesSlug: "lion", primaryMetric: "Predatory finishing danger", shortReason: "Lion remains one of the clearest examples of a large predator that can turn opportunity into fatal force quickly."},
-            {rank: 8, speciesSlug: "tiger", primaryMetric: "Heavy ambush danger", shortReason: "Tiger is one of the most dangerous solitary predators on Earth because it combines stealth and finishing power."},
-            {rank: 9, speciesSlug: "white-rhinoceros", primaryMetric: "Charge and horn danger", shortReason: "Rhinoceros belongs because one bad encounter with a charging megaherbivore is catastrophically serious."},
-            {rank: 10, speciesSlug: "honey-badger", primaryMetric: "Small-body high-friction danger", shortReason: "Honey badger is not here for raw lethality alone, but because its fight tolerance and escalation profile make it extremely dangerous to underestimate."}
+            {rank: 1, speciesSlug: "crocodile", primaryMetric: "Waits unseen at the water's edge", shortReason: "A crocodile waits unseen at the water's edge, and more than half of recorded attacks kill."},
+            {rank: 2, speciesSlug: "hippopotamus", primaryMetric: "Defends its water and calves", shortReason: "Not a hunter, but it defends its water and its calves. In one country's records more than half of those attacked died."},
+            {rank: 3, speciesSlug: "elephant", primaryMetric: "Sheer size", shortReason: "Usually calm. When an attack does happen, its size alone makes it deadly."},
+            {rank: 4, speciesSlug: "lion", primaryMetric: "A hunter of large prey", shortReason: "A hunter that can treat a person as prey; most recorded attacks killed."},
+            {rank: 5, speciesSlug: "tiger", primaryMetric: "A solitary ambush hunter", shortReason: "It stalks and ambushes alone, and most recorded attacks ended in death."},
+            {rank: 6, speciesSlug: "polar-bear", primaryMetric: "Hunts large mammals", shortReason: "A hunter of large mammals. Attacks on people are rare, but half of those recorded killed."},
+            {rank: 7, speciesSlug: "indian-rhinoceros", primaryMetric: "Charges at close range", shortReason: "It charges at close range, often in tall grass."},
+            {rank: 8, speciesSlug: "leopard", primaryMetric: "A quiet ambush hunter", shortReason: "A quiet hunter strong enough to kill an adult."},
+            {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "The most recorded bites of any shark", shortReason: "The shark with the most unprovoked bites on record; most people survive them."},
+            {rank: 10, speciesSlug: "king-cobra", primaryMetric: "A very large venom dose", shortReason: "One bite can hold enough venom to kill, yet with hospital care most people survive."}
         ],
         breakdown: [
-            "The most important part is the definition. If you mean dangerous to humans in real-world encounters, crocodile and hippopotamus rise because both can turn ordinary proximity into disaster quickly. If you mean pure predator danger, lion, tiger, and great white shark rise. If you mean venom, king cobra and black mamba matter immediately.",
-            "That is why the page uses a blended danger model instead of pretending one single risk metric answers everything."
+            "The most important part is the definition. By deaths a year, mosquitoes come first, then people, snakes and dogs. Face to face, a large crocodile or an elephant is far more likely to kill than any of the small animals that bite most often.",
+            "A rank here is not a chance of meeting the animal. Most people will never meet a polar bear, and most dog bites do not kill."
         ],
         faq: [
             {
-                question: "What is the most dangerous animal in the world in this ranking?",
-                answer: "Crocodile gets the top spot here because stealth, crushing force, and real encounter danger combine unusually well."
+                question: "What is the most dangerous animal in the world?",
+                answer: "By deaths a year it is the mosquito, at about 760,000. Face to face we rank the crocodile first: of 4,429 recorded crocodile attacks in Africa, Asia and Oceania from 2015 to 2024, 2,434 killed."
             },
             {
                 question: "Why is hippopotamus ranked so high if it is not a predator?",
-                answer: "Because danger is about lethal encounter risk, not just hunting behavior."
+                answer: "Because danger here is about what an attack does, not about hunting. In Mozambique, 12 of 22 people attacked by hippos from 2006 to 2008 died."
+            },
+            {
+                question: "Are sharks among the most dangerous animals?",
+                answer: "Sharks kill about 6 to 9 people a year, far fewer than snakes or dogs. Of 351 unprovoked great white bites on record, 59 killed."
             }
         ],
         relatedChallengeSlugs: [
@@ -1531,8 +1538,9 @@ const rankingPagesData: RankingPage[] = [
         slug: "deadliest-animals-to-humans-in-the-wild",
         featuredImage: tierListHeroImage("deadliest-animals-to-humans-in-the-wild"),
         title: "Deadliest Animals to Humans in the Wild: Top 10 Ranked",
-        description: "A structured ranking of the deadliest animals to humans in the wild, focusing on direct encounter lethality rather than disease-vector statistics.",
+        description: "Which animals kill the most people each year, with sources, then 100 animals in our order of danger in a direct wild encounter.",
         category: "fatality",
+        updatedAt: "2026-12-29",
         searchIntents: [
             "animals with most human deaths",
             "deadliest animals to humans",
@@ -1540,15 +1548,15 @@ const rankingPagesData: RankingPage[] = [
             "most dangerous animals to humans",
             "animals with highest human fatality risk"
         ],
-        quickAnswer: "If you exclude disease vectors and focus on direct wild encounters, crocodiles and large venomous snakes are among the clearest top-tier answers. Hippopotamus, elephant, big cats, dangerous jellyfish, and large ambush reptiles also remain highly relevant depending on region and encounter context.",
+        quickAnswer: "Counting every death, mosquitoes come first, through disease. Among direct encounters snakes kill by far the most people; among large wild animals, elephants, big cats and crocodiles are high.",
         introduction: [
-            "This page answers a narrower and cleaner question than a generic 'deadliest animals' list. It focuses on direct contact danger in the wild instead of mixing in mosquito-borne disease or other indirect mortality categories.",
-            "That matters because the story changes fast once you remove vectors. The top of the ranking shifts toward crocodilians, venomous snakes, and large aggressive animals humans survive only inconsistently."
+            "This page answers two questions: which animals kill the most people in a year, shown in the table, and which are hardest to survive face to face, shown in the ranking.",
+            "The ranking leaves out diseases passed on by animals. It is our own order; our most dangerous animals list is the one with recorded numbers in every row."
         ],
         methodology: [
-            "Ranking balances documented fatality reputation, direct lethality in wild encounters, speed of outcome once an attack begins, and how difficult the encounter is to survive without immediate help.",
-            "This is not a precise annual death-count table. Global numbers vary by region, reporting quality, and whether indirect outcomes are included.",
-            "The ranking is best read as a biologically grounded danger order for direct human encounters, not as a legal or public-health database."
+            "The first ten are our own order, weighing how often an encounter kills, how fast it happens and how hard it is to survive without help.",
+            "The ranking is not a table of yearly deaths. Those are in the table above it, with a source in every row.",
+            "Ranks 11 to 100 come from AnimalDex species profiles, not from death records. Many of those animals have never been known to kill anyone."
         ],
         entries: [
             {rank: 1, speciesSlug: "crocodile", primaryMetric: "High direct-fatality encounter risk", shortReason: "Crocodile leads because ambush success, bite power, and water-edge surprise make a bad encounter extraordinarily hard to survive."},
@@ -1563,17 +1571,17 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "reticulated-python", primaryMetric: "Rare but extreme constrictor risk", shortReason: "Reticulated python closes the list because such attacks are less common, but the size ceiling makes the risk biologically real."}
         ],
         breakdown: [
-            "Crocodiles and large venomous snakes dominate because they combine lethal hardware with encounters that become catastrophic very quickly. Hippopotamus and elephant stay surprisingly high because raw aggression and body mass can rival predatory danger in the wrong place.",
-            "This ranking should not be confused with public-health death tables. It is about what happens when a human and a dangerous wild animal meet directly and the situation goes bad."
+            "Crocodiles and large venomous snakes lead the first ten because an encounter with them can turn deadly very quickly. Hippopotamus and elephant are high because of their size and how they defend themselves.",
+            "A high place is not the same as many deaths a year. Snakebite kills far more people than crocodiles, hippos and sharks together."
         ],
         faq: [
             {
                 question: "Which animal kills the most humans in direct wild encounters?",
-                answer: "In this animal-only, direct-encounter framing, crocodiles are among the clearest top answers."
+                answer: "Snakes, by a long way. The World Health Organization estimates 81,000 to 138,000 deaths a year from snakebite. Among large wild animals, elephants kill about 1,000 people a year and crocodiles about 150 to 240."
             },
             {
-                question: "Why are mosquitoes not on this page?",
-                answer: "Because this ranking is intentionally limited to direct wild-animal encounters rather than disease-vector mortality."
+                question: "Why are mosquitoes not in the ranking?",
+                answer: "They kill through the diseases they carry, not by force. They are at the top of the yearly table on this page, at about 760,000 deaths a year."
             }
         ],
         relatedRankingSlugs: ["most-dangerous-animals", "most-reviled-animals"],

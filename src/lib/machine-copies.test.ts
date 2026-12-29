@@ -1,3 +1,4 @@
+import {getSourcedRanking} from "@/data/sourced-rankings";
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import {join} from "node:path";
@@ -98,7 +99,9 @@ for (const family of COPY_FAMILIES) {
             const text = await renderCopy({family, slug});
             checkCopy(path, text);
             assert.match(text, new RegExp(`You may quote this guide, with a link to ${SITE}${pageOf(path)}\\.`), path);
-            assert.ok(Buffer.byteLength(text) <= limit, `${path}: ${Buffer.byteLength(text)} bytes, at most ${limit}`);
+            // A list with a number and a source in every row carries all hundred of them in its copy.
+            const most = family === "tier-list" && getSourcedRanking(slug) ? 48 * KB : limit;
+            assert.ok(Buffer.byteLength(text) <= most, `${path}: ${Buffer.byteLength(text)} bytes, at most ${most}`);
         }
         assert.equal(await renderCopy({family, slug: "no-such-guide-here"}), null, "an unknown guide has no copy");
     });
