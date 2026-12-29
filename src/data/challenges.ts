@@ -185,6 +185,7 @@ function createExtremeBattleChallengeEntry({
 
 // Two sentences each, the same as the top of the page's guide (matchup-guides.ts; a test compares them).
 const tigerJaguarAnswer = "A tiger has stripes, while a jaguar has rosettes, often with small black spots inside them. In a fight the tiger would usually win, because it is much the bigger cat and a skull study put its bite about half as strong again as the jaguar's.";
+const lionGorillaAnswer = "Nobody mixes them up: a lion is a hunter built to kill large animals, and a gorilla is a plant-eating ape with great arm strength. In a fight a grown male lion would usually win, because it kills large prey for a living and is often the heavier of the two.";
 const leopardJaguarAnswer = "Look inside the rosettes: a jaguar's often have small black spots in the middle, a leopard's do not. In a fight the jaguar would usually win, because it is generally the heavier cat and a skull study put its bite at more than twice the leopard's.";
 
 const challengeData: ChallengeEntry[] = [
@@ -2670,78 +2671,80 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "lion-vs-gorilla",
+        updatedAt: "2026-12-29",
         animalASlug: "lion",
         animalBSlug: "gorilla",
         comparisonType: "battle",
         title: "Lion vs Gorilla: Who Would Win in a Fight?",
-        description: "A real-biology lion vs gorilla comparison covering predatory hardware, primate strength, terrain, and why strength alone is not the whole answer.",
-        quickVerdict: "Lion is the stronger overall fight answer because it is a dedicated large-prey predator. Gorilla has huge strength, but it is not built around finishing predator-level combat under pressure.",
+        seoDescription: "What a lion and a gorilla bring to a fight: sizes, teeth and arms with sources, whether they ever meet, and why the lion would usually win.",
+        description: lionGorillaAnswer,
+        quickVerdict: lionGorillaAnswer,
         shortAnswer: [
-            "This matchup attracts attention because gorilla looks overwhelmingly strong. The missing piece is operating model: lion is built for violent killing mechanics, while gorilla is built for social authority and forest life."
+            "A lion is a hunter of large animals. A gorilla is a plant-eater that fights mostly rivals of its own kind."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the best examples of why raw strength and true combat advantage are not identical."
+            "It sets a hunter's weapons against an ape's weight and reach."
         ],
         statCategories: [
             {
-                key: "predation",
-                label: "Predatory hardware",
-                animalAValue: "Claws, bite, and finishing mechanics built for killing prey",
-                animalBValue: "Massive strength, but not a predator design",
+                key: "size",
+                label: "Adult male weight",
+                animalAValue: "150 to 250 kg",
+                animalBValue: "136 to 180 kg on average",
                 advantage: "animalA",
-                takeaway: "Lion brings the more relevant equipment for a committed fight."
+                takeaway: "A lion is often the heavier of the two, but the weights overlap."
             },
             {
-                key: "strength",
-                label: "Body strength",
-                animalAValue: "High grappling and forequarter power",
-                animalBValue: "Exceptional upper-body force",
+                key: "weapons",
+                label: "Weapons",
+                animalAValue: "Jaws and forepaws for killing large prey",
+                animalBValue: "Long arms, hands and canine teeth",
+                advantage: "animalA",
+                takeaway: "Only the lion kills big animals to eat."
+            },
+            {
+                key: "reach",
+                label: "Arms",
+                animalAValue: "Powerful forelegs",
+                animalBValue: "Arm span of about 2.4 m",
                 advantage: "animalB",
-                takeaway: "Gorilla strength is real, but it is only one layer of the outcome."
-            },
-            {
-                key: "decision-model",
-                label: "Decision model",
-                animalAValue: "Built to close and finish",
-                animalBValue: "Built to warn, display, and avoid useless damage",
-                advantage: "animalA",
-                takeaway: "Lion is more structurally committed to this kind of violence."
+                takeaway: "The gorilla has the reach."
             }
         ],
         scenarioBreakdown: [
             {
-                slug: "clean-approach",
-                title: "Clean predator approach",
+                slug: "unseen-attack",
+                title: "The lion attacks unseen",
                 winner: "animalA",
-                verdict: "Lion edge",
-                explanation: "A clean entry rewards the predator's finishing system."
+                verdict: "Lion",
+                explanation: "This is how a lion kills."
             },
             {
-                slug: "front-on-awareness",
-                title: "Front-on awareness",
+                slug: "head-on",
+                title: "Face to face",
                 winner: "depends",
-                verdict: "More chaotic",
-                explanation: "Awareness and posture give the gorilla more chance to make the exchange ugly."
+                verdict: "Closer",
+                explanation: "An alert silverback has weight and reach."
             },
             {
-                slug: "forest-chaos",
-                title: "Dense forest chaos",
+                slug: "big-silverback",
+                title: "Very big silverback, small lion",
                 winner: "depends",
-                verdict: "Still not simple",
-                explanation: "Clutter reduces clean access, but it does not turn the gorilla into a predator."
+                verdict: "Too close to call",
+                explanation: "Their weights overlap."
             }
         ],
         finalTake: [
-            "Lion is the better real-fight answer. Gorilla remains massively strong, but this is another matchup where predator hardware beats abstract power."
+            "A grown male lion would usually win. This is a comparison, not a recorded fight."
         ],
         faq: [
             {
-                question: "Who wins, lion or gorilla?",
-                answer: "Lion usually gets the edge because it is built for predatory finishing rather than just raw body strength."
+                question: "Who would win, a lion or a gorilla?",
+                answer: "Usually the lion, because it is a hunter of large animals. Nobody has tested it."
             },
             {
-                question: "Is a gorilla stronger than a lion?",
-                answer: "In some pure strength dimensions, yes. In an actual fight, lion still has the more relevant combat design."
+                question: "Do lions and gorillas live in the same place?",
+                answer: "Rarely if ever. Gorillas live in tropical forest, and lions are absent from the moist forest around the equator."
             }
         ],
         searchIntents: [

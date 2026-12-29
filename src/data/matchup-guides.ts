@@ -276,7 +276,125 @@ const tigerVsJaguar: MatchupGuide = {
     ]
 };
 
-export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVsJaguar];
+const CATSG_LION = {name: "IUCN Cat Specialist Group: lion", url: "https://www.catsg.org/living-species-lions"};
+const ADW_LION = {name: "Animal Diversity Web: lion", url: "https://animaldiversity.org/accounts/Panthera_leo/"};
+const SDZ_LION = {name: "San Diego Zoo Wildlife Alliance fact sheet: lion", url: "https://ielc.libguides.com/sdzg/factsheets/lions"};
+const NZ_LION = {name: "Smithsonian's National Zoo: lion", url: "https://nationalzoo.si.edu/animals/lion"};
+const ADW_GORILLA = {name: "Animal Diversity Web: western gorilla", url: "https://animaldiversity.org/accounts/Gorilla_gorilla/"};
+const NZ_GORILLA = {name: "Smithsonian's National Zoo: western lowland gorilla", url: "https://nationalzoo.si.edu/animals/western-lowland-gorilla"};
+
+const GORILLA_PHOTO = {
+    src: "/images/matchups/gorilla-silverback-bwindi.webp",
+    alt: "A silverback gorilla on all fours among green leaves, looking at the camera",
+    width: 1200,
+    height: 801,
+    caption: "Gorilla: an adult male mountain gorilla in Bwindi Impenetrable Forest, Uganda.",
+    author: "RomanoPhileas",
+    ...CC_BY_SA_4,
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Silverback01_Bwindi.jpg",
+    changes: "Cropped."
+};
+
+const lionVsGorilla: MatchupGuide = {
+    slug: "lion-vs-gorilla",
+    answer: [
+        "Nobody mixes them up: a lion is a hunter built to kill large animals, and a gorilla is a plant-eating ape with great arm strength.",
+        "In a fight a grown male lion would usually win, because it kills large prey for a living and is often the heavier of the two."
+    ],
+    photosTitle: "What a lion and a gorilla bring to a fight",
+    photosIntro: "Both are big males. The numbers on each photo match the lines under it. The two photos are not to the same scale.",
+    photos: [
+        {
+            src: "/images/matchups/lion-walking-kruger.webp",
+            alt: "A male lion with a dark mane walking through grass, seen from the side",
+            width: 1200,
+            height: 800,
+            caption: "Lion: a male in Kruger National Park, South Africa.",
+            author: "Bernard DUPONT",
+            licence: "CC BY-SA 2.0",
+            licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0/",
+            sourceUrl: "https://commons.wikimedia.org/wiki/File:Lion_(Panthera_leo)_(52496614246).jpg",
+            changes: "Cropped.",
+            marks: [
+                {x: 17.5, y: 52, text: "Teeth and jaws: made for pulling down and killing prey."},
+                {x: 30, y: 42, text: "Mane: only male lions have one. It serves to attract females."},
+                {x: 47, y: 73, text: "Shoulders and forepaws: very large and powerful, for tackling big prey."}
+            ]
+        },
+        {
+            ...GORILLA_PHOTO,
+            marks: [
+                {x: 33, y: 29, text: "Head: a big male has large canine teeth and strong jaw muscles."},
+                {x: 50, y: 56, text: "Arms: longer than the legs, with a span of about 2.4 m (8 ft) in western lowland males."},
+                {x: 69.5, y: 52, text: "Silver back: the mark of a grown male, who leads and defends a group."}
+            ]
+        }
+    ],
+    table: {
+        id: "stats",
+        title: "Lion and gorilla in numbers",
+        intro: "Adult males on both sides. Gorilla figures are for the western gorilla. The photo above shows its eastern relative, the mountain gorilla.",
+        columns: ["", "Male lion", "Male gorilla"],
+        rows: [
+            {cells: ["Weight", cell("150 to 250 kg (330 to 550 lb)", NZ_LION), cell("Averages given: 136 kg (300 lb) for western lowland males, 180 kg (397 lb) for wild western males; up to 227 kg (500 lb)", NZ_GORILLA, ADW_GORILLA)]},
+            {cells: ["Length or height", cell("Head and body 172 to 250 cm (68 to 98 in)", SDZ_LION), cell("Usually about 175 cm (69 in) tall with bent knees", ADW_GORILLA)]},
+            {cells: ["Shoulder height", cell("123 cm (48 in)", SDZ_LION), cell("No figure found. Gorillas are measured by standing height.", ADW_GORILLA)]},
+            {cells: ["Top speed", cell("Short bursts of 45 to 60 km/h (28 to 37 mph)", SDZ_LION), cell("We found no measured figure.", NZ_GORILLA, ADW_GORILLA)]},
+            {cells: ["Bite force at the canine teeth, estimated from a skull", cell("1,768 newtons, for an animal of about 295 kg", WROE_2005), cell("Not in the same study. We found no comparable figure.", WROE_2005)]},
+            {cells: ["Food", cell("Mostly large hoofed animals such as zebra and wildebeest", NZ_LION), cell("Mostly plants: leaves, stems and fruit", NZ_GORILLA)]},
+            {cells: ["Habitat", cell("Mainly savanna and open country, also dry forest", CATSG_LION), cell("Tropical forest", ADW_GORILLA)]},
+            {cells: ["Where it lives", cell("Africa south of the Sahara, and one forest area in India", CATSG_LION), cell("The forests of equatorial Africa", ADW_GORILLA)]},
+            {cells: ["Status on the IUCN Red List", cell("Vulnerable", CATSG_LION), cell("Critically Endangered (western gorilla)", NZ_GORILLA)]}
+        ],
+        note: "The lion bite figure is an estimate made from skull shape, not a measurement on a living cat. Bite numbers for gorillas that circulate online are not in this study, so we leave them out."
+    },
+    meetingTitle: "Do lions and gorillas meet in the wild?",
+    meeting: [
+        {
+            question: "Do their ranges touch?",
+            answer: "Rarely if ever. Lions are absent from the moist tropical forest around the equator, and that forest is where gorillas live.",
+            sources: [NZ_LION, ADW_LION, NZ_GORILLA]
+        },
+        {
+            question: "Has a fight ever been recorded?",
+            answer: "We found no record of a wild fight between a lion and a gorilla.",
+            sources: [NZ_LION, NZ_GORILLA]
+        }
+    ],
+    fightTitle: "Who would win, a lion or a gorilla?",
+    fight: [
+        {
+            question: "Usually the lion",
+            answer: "Nobody has tested this, so it is a comparison and not a result. A lion kills large animals to eat, with jaws and forelegs built for it. A gorilla eats plants. It can charge and it fights rivals, but it is not a hunter of big animals.",
+            sources: [NZ_LION, CATSG_LION, NZ_GORILLA]
+        },
+        {
+            question: "What does the gorilla have?",
+            answer: "Weight, reach and hands. A big male can weigh as much as a lion, its arms span about 2.4 m (8 ft), and large males have long canine teeth and strong jaws.",
+            sources: [NZ_GORILLA, ADW_GORILLA]
+        }
+    ],
+    changesTitle: "What would change the result",
+    changes: [
+        {
+            question: "Size",
+            answer: "The weights overlap. A very big silverback of 227 kg (500 lb) against a lion of 150 kg (330 lb) would be a much closer contest.",
+            sources: [NZ_GORILLA, NZ_LION]
+        },
+        {
+            question: "Surprise and light",
+            answer: "Lions do nearly all their killing at night. A lion that attacked unseen would have a far better chance than one facing an alert gorilla head on.",
+            sources: [CATSG_LION]
+        },
+        {
+            question: "Company",
+            answer: "Both live in groups. Several lions together, or a gorilla with its group around it, would not be the same contest. This is our reasoning, not an observation.",
+            sources: [CATSG_LION, NZ_GORILLA]
+        }
+    ]
+};
+
+export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVsJaguar, lionVsGorilla];
 
 export function getMatchupGuide(slug: string): MatchupGuide | undefined {
     return MATCHUP_GUIDES.find((guide) => guide.slug === slug);
