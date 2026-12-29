@@ -29,6 +29,7 @@ import {
     BlogSubsection,
     createAnimalSystemsPost
 } from "@/data/blog/types";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 
 export type {
     BlogFAQ,
@@ -4571,12 +4572,10 @@ export function getRelatedBlogPosts(slug: string, limit = 3) {
 }
 
 export function getBlogPostsForSpecies(speciesSlug: string, limit = 3) {
+    // An animal with two pages: an article tagged with either name is about it.
+    const original = originalAnimalSlug(speciesSlug);
     return getIndexedBlogPosts()
-        .filter((post) =>
-            post.speciesSlugs.includes(speciesSlug)
-            || (post.systemsSpeciesSlugs || []).includes(speciesSlug)
-            || post.sections.some((section) => (section.speciesSlugs || []).includes(speciesSlug))
-        )
+        .filter((post) => getMentionedSpeciesSlugs(post).some((slug) => originalAnimalSlug(slug) === original))
         .slice(0, limit);
 }
 

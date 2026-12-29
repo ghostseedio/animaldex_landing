@@ -8,6 +8,7 @@ import movedGuides from "@/data/moved-guides.json";
  */
 export const SAME_ANIMAL_PAGES: Readonly<Record<string, string>> = {
     "agouti": "central-american-agouti",
+    "antlion": "pit-trapping-antlion",
     "argentine-horned-frog": "ornate-horned-frog",
     "basilisk-lizard": "common-basilisk",
     "bearded-dragon": "central-bearded-dragon",
@@ -42,6 +43,7 @@ export const SAME_ANIMAL_PAGES: Readonly<Record<string, string>> = {
     "sunda-flying-lemur": "sunda-colugo",
     "uakari": "bald-uakari",
     "xantus-hummingbird": "xantuss-hummingbird",
+    "xantus-murrelet": "guadalupe-murrelet",
     "zebra-mongoose": "banded-mongoose"
 };
 
