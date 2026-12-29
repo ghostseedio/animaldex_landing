@@ -1,12 +1,36 @@
 import type {ChangedPage, DayRange} from "@/lib/changed-pages";
 
-/**
- * The pages changed for search, for /admin/changed-pages. `changedOn` is the day the change went live. No clicks and no
- * goals in here: this repository is public, the numbers are read when the screen is opened.
- */
+const RELEASED = "2026-12-29";
+const MATCHUP = "Photos side by side, a table with a source in every row, recorded meetings";
+const LESSON = "The body and behaviour behind the lesson, and what people have believed, with sources";
+
 export const CHANGED_PAGES: ChangedPage[] = [
-    {path: "/tier-list/strongest-animals", group: "list", changedOn: "2026-12-29", what: "A number and a source in all 100 rows, three short lists, new title"},
-    {path: "/tier-list/fastest-animals", group: "list", changedOn: "2026-12-29", what: "New first ten by recorded speed, top tens for air, land and water, a source in every row"}
+    {path: "/tier-list/strongest-animals", group: "list", changedOn: RELEASED, what: "A number and a source in all 100 rows, three short lists, new title"},
+    {path: "/tier-list/fastest-animals", group: "list", changedOn: RELEASED, what: "New first ten by recorded speed, top tens for air, land and water, a source in every row"},
+    {path: "/tier-list/most-dangerous-animals", group: "list", changedOn: RELEASED, what: "Who kills the most people a year, attacks and deaths with a source in every row"},
+    {path: "/tier-list/deadliest-animals-to-humans-in-the-wild", group: "list", changedOn: RELEASED, what: "The same yearly table and the same first answer"},
+    {path: "/tier-list/smartest-animals", group: "list", changedOn: RELEASED, what: "Ranked by tested abilities, a study for each, four short answers"},
+    {path: "/tier-list/most-sacred-animals-in-history", group: "list", changedOn: RELEASED, what: "Holy, religious and divine animals, with people, place and period"},
+    {path: "/comparisons/leopard-vs-jaguar", group: "matchup", changedOn: RELEASED, what: MATCHUP},
+    {path: "/comparisons/tiger-vs-jaguar", group: "matchup", changedOn: RELEASED, what: MATCHUP},
+    {path: "/comparisons/lion-vs-gorilla", group: "matchup", changedOn: RELEASED, what: MATCHUP},
+    {path: "/comparisons/gorilla-vs-orangutan", group: "matchup", changedOn: RELEASED, what: MATCHUP},
+    {path: "/comparisons/tiger-vs-cheetah-speed", group: "matchup", changedOn: RELEASED, what: MATCHUP},
+    {path: "/blog/tiger-vs-cheetah", group: "article", changedOn: RELEASED, what: "The matchup guide above the article, and one set of figures"},
+    {path: "/blog/petrified-giants-animals-stone", group: "article", changedOn: RELEASED, what: "Real photos, a map and a table of 25 places, the legends, three videos"},
+    {path: "/blog/was-all-rock-once-alive-red-soil-blood", group: "article", changedOn: RELEASED, what: "New article", isNew: true},
+    {path: "/blog/real-petrified-animals-fossil-sites-to-visit", group: "article", changedOn: RELEASED, what: "New article", isNew: true},
+    {path: "/animal-powers/honey-badger", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/snake", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/tree-pangolin", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/lion", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/polar-bear", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/chameleon", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/owl", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/tiger", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/wolf", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/beluga-whale", group: "lesson", changedOn: RELEASED, what: LESSON},
+    {path: "/animal-powers/orangutan", group: "lesson", changedOn: RELEASED, what: LESSON}
 ];
 
 /** Left as they are on purpose, and counted apart: their searches would hide how the lists are doing. */
