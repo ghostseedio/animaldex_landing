@@ -28,6 +28,7 @@ import BlogListenControl from "@/app/[locale]/(composited)/blog/_components/blog
 import {getManagedBlogPost} from "@/lib/admin-content";
 import {canRenderCodeBlock, getRenderedCodeDocument} from "@/lib/rendered-code-block";
 import RenderedCodeFrame from "@/app/_components/rendered-code-frame";
+import ArticleBlocks from "@/app/[locale]/(composited)/blog/_components/article-blocks";
 import ArticleVideoBrief from "@/app/[locale]/(composited)/blog/_components/article-video-brief";
 import {getPublishedContentVideo} from "@/lib/content-video/store";
 
@@ -728,6 +729,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                     {section.pullQuote ? renderPullQuote(section.pullQuote) : null}
                                     {renderCodeBlocks(section.codeBlocks)}
                                     {section.media ? renderSectionMedia(section.media) : null}
+                                    {section.blocks ? <ArticleBlocks blocks={section.blocks} /> : null}
 
                                     {section.subsections ? section.subsections.map((subsection, subsectionIndex) => (
                                         <Fragment key={subsectionIndex}>
