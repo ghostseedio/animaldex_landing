@@ -14,6 +14,7 @@ import SeasonCircle from "@/components/season/season-circle";
 import SeasonFailed from "@/components/season/season-failed";
 import {useSeason} from "@/components/season/season-known";
 import {FOCUS, PRESS, SeasonRow, SECOND, TYPE, useFit, seasonWriting, type SeasonSay} from "@/components/season/season-parts";
+import SeasonPersonLink from "@/components/season/season-person";
 import SeasonSheet from "@/components/season/season-sheet";
 import {SeasonCrown} from "@/components/season/season-signs";
 import {seasonHall, seasonMoreOfHall} from "@/components/season/season-store";
@@ -70,20 +71,7 @@ function Person({champion: {who, animal}, isLarge, say: {words}}: {champion: Sea
     const type = isLarge ? TYPE.callout : TYPE.caption;
     if (!who) return animal.mine ? <p className={`relative mt-2 text-white ${type}`}>{words.yourAnimal}</p> : null;
     return (
-        <Link href={`/u/${encodeURIComponent(who.username)}`} className={`relative mt-1 flex max-w-full items-center gap-2 px-2 ${isLarge ? "min-h-11" : "min-h-9"} ${PRESS}`} data-testid="season-hall-person">
-            <Face name={who.username} picture={who.picture} size={isLarge ? 32 : 22} />
-            <bdi className={`truncate ${type} ${animal.mine ? "text-white" : SECOND}`}>{animal.mine ? words.you : `@${who.username}`}</bdi>
-        </Link>
-    );
-}
-
-function Face({name, picture, size}: {name: string; picture: string | null; size: number}) {
-    const [isBroken, setIsBroken] = useState(false);
-    return (
-        <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#252D28] font-bold text-white ring-1 ring-white/10" style={{width: size, height: size, fontSize: size * 0.42}}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {picture && !isBroken ? <img src={picture} alt="" className="h-full w-full object-cover" onError={() => setIsBroken(true)} /> : name.slice(0, 1).toUpperCase()}
-        </span>
+        <SeasonPersonLink who={who} them={animal.mine ? words.you : null} isLarge={isLarge} className="relative mt-1" testId="season-hall-person" />
     );
 }
 

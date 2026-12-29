@@ -47,7 +47,7 @@ http.createServer((req, res) => {
     const page = new URL(req.url, "http://site").pathname;
     if (sick) { res.writeHead(500); return res.end("sick"); }
     if (!warm.has(page)) {
-        for (const until = Date.now() + (page === "/" ? 2000 : 250); Date.now() < until;);
+        for (const until = Date.now() + (page === "/id/tier-list" ? 4000 : page === "/" ? 2000 : 250); Date.now() < until;);
         warm.add(page);
     }
     res.writeHead(200, {"X-Version": version, "Content-Type": "text/html"});
@@ -67,7 +67,7 @@ const build = (version) => {
 };
 // The images are made here, so there is nothing to pull.
 fs.mkdirSync(path.join(work, "bin"));
-fs.writeFileSync(path.join(work, "bin/docker"), "#!/bin/bash\n[ \"$1\" = pull ] && exit 0\nexec /usr/bin/docker \"$@\"\n", {mode: 0o755});
+fs.writeFileSync(path.join(work, "bin/docker"), `#!/bin/bash\n[ "$1" = pull ] && exit 0\n[ "$1" = run ] || [ "$1" = update ] && echo "$*" | grep -oE "^(run|update)|animaldex-(app|next)|--cpu-shares [0-9]+" | paste -sd" " >> ${work}/docker.log\nexec /usr/bin/docker "$@"\n`, {mode: 0o755});
 
 // ------------------------------------------------------------------------------------------------------------ the server around it
 fs.mkdirSync("/etc/nginx/ssl/animaldex", {recursive: true});
@@ -112,7 +112,7 @@ const ask = (page) => new Promise((done) => {
     req.on("error", () => end({}));
     req.on("timeout", () => req.destroy());
 });
-const PAGES = ["/", "/animals", "/blog", "/tier-list", "/locations", "/animals/lion", "/animals/red-fox", "/animal-survival", "/locations/bali", "/llms.txt", "/animals/from-the-sitemap", "/id"];
+const PAGES = ["/", "/animals", "/blog", "/tier-list", "/locations", "/animals/lion", "/animals/red-fox", "/animal-survival", "/locations/bali", "/llms.txt", "/animals/from-the-sitemap", "/id", "/id/tier-list"];
 
 // Ten visitors a second, and every second a long answer (a chat reply of six seconds), while `during` runs.
 async function visitorsWhile(during) {
@@ -181,6 +181,11 @@ quiet("a release", good);
 check("a release: no long answer is cut off", good.cut === 0, `${good.long} long answers`);
 check("a release: from the old version straight to the new one", good.versions.join() === `${current},three` || good.versions.lastIndexOf(current) <= 4 && good.versions.at(-1) === "three", good.versions.join());
 tidy("a release", "three");
+check("a release: a page that took long is named", /\/id\/tier-list took [345] s/.test(good.text));
+const share = (name) => docker("inspect", name, "--format", "{{.HostConfig.CpuShares}}");
+const shares = fs.readFileSync(path.join(work, "docker.log"), "utf8").trim().split("\n").slice(-4).join(" | ");
+check("a release: a copy that warms up stands behind the one that serves visitors, and gets its full share for them", share("animaldex-app") === "1024"
+    && /^run .*animaldex-next.*256.* \| update .*1024.*animaldex-next.* \| run .*animaldex-app.*256.* \| update .*1024.*animaldex-app/.test(shares), shares);
 const container = docker("inspect", "animaldex-app", "--format", "{{json .Config.Env}} {{json .HostConfig.Binds}} {{.HostConfig.RestartPolicy.Name}}");
 check("a release: settings, folders and restart rule are carried over", container.includes("KEPT=yes") && container.includes("/state") && container.includes("unless-stopped"));
 

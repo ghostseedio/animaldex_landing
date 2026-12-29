@@ -12,13 +12,17 @@ site.** A robot can only be asked to wait, and a person never waits for one.
 | --- | --- | --- |
 | Picture store | Drawings, resized page pictures and `/_next/static` lie on the server's disk. Asked for again, they cost the app nothing, also right after a release or while the app is away | `scripts/install-nginx-visitors-first.sh` |
 | The line | A picture the store does not have waits in a line of its own. People stand at the front and are not counted. Whoever shows no sign of a person (no cookie, not on one of our pages) shares the back: 40 at once, then 25 a second (freshly resized: 4, then 2 a second), then `429` with `Retry-After` | the same |
-| Releases | Nobody waits for one: the new version warms up beside the old one, and visitors are only sent to a warm copy | `scripts/deploy-selfhost.sh`, tested by `deploy-selfhost-test.yml` |
+| Break-in robots | Whoever asks for `/.env`, `/wp-login.php`, `/credentials.json` and the like gets a 404 from the web server. The app's "Page not found" costs as much as five to ten real pages, and up to 109 of these came in a minute | the same |
 | Named robots | All together 20 pages at once, then 12 a second, 280 may wait. The busiest ten seconds of a normal day had 106 | the same |
+| Releases | Nobody waits for one: the new version warms up beside the old one, visitors are only sent to a warm copy, and the copy that serves them gets the processor first. The first release done this way (29 December, 12:22): no errors, the slowest page 3.9 s; the two before it made people wait 42 s and 70 s | `scripts/deploy-selfhost.sh`, tested by `deploy-selfhost-test.yml` |
 | Copies at Cloudflare | Pages for people who are not signed in, and one shared copy for all of Cloudflare's places | `scripts/edge-cache.sh on`; needs a key only the owner can make |
 | Statistics | Robots are not counted as visitors | `src/lib/analytics-bot-gate.ts`, section 1 |
 
 The numbers follow from what things cost the app (measured on the server): a page about 25 ms of processor, a drawing 4, a
 freshly resized picture 190 on average, and there are two processors.
+
+Installed on 29 December, 12:05 (Jakarta), and filled with every drawing right after. In the replayed wave 95 of
+100 pages for people came within 6.3 s without it, within 0.3 s with an empty store and within 0.1 s with a filled one.
 
 `X-Adx-Store: HIT` on a picture says that it came from the store. Undo: `sudo bash v.sh --undo` (see the script's head). The
 test replays the wave below on a throw-away machine: `.github/workflows/nginx-visitors-first.yml`.
@@ -136,9 +140,10 @@ Also:
 
 - Security → Bots → **Bot Fight Mode stays off** (and "Block AI bots" too): it
   challenges every robot it does not know, and the owner wants AI readers in.
-- Security → WAF → Rate limiting: `/account*` at 30 requests / 10 s per IP →
-  Managed Challenge for 1 hour (the same path is `no-store`, so every hit is an
-  origin render on the 2-vCPU VM).
+- Security → Security rules → rate limiting. The Free plan has one such rule: per address, ten seconds long. **The one that is on
+  turns real people away** (measured on 29 December 2026): after about 60 requests for pages or data within ten seconds, everything
+  but stored pictures answers `429`, "error code: 1015", for ten seconds. One scroll through `/animals` takes 44, and behind one
+  address there may be a school or a whole phone company. It should be 300. Of about 170 people in 29 hours it probably met a handful.
 - Never challenge `/api/cron/*` (the VM timers hit 127.0.0.1:3001 directly, but
   keep the exclusion), `/api/webhooks/*` (Zernio, Resend) or the OAuth
   callbacks under `/api/admin/social/callback/*`.

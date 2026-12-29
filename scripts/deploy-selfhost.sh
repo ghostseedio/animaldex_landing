@@ -11,10 +11,11 @@
 # it: `set -e` in an interactive login shell closes the SSH session on error.
 #
 # Nobody waits for a release. The new image boots and warms up on :3002 while the old one goes on serving; then nginx sends
-# everybody there, the prod container on :3001 is replaced and warmed up, and only then do visitors move back. (A fresh copy
-# answers slowly for up to a minute. On 29 December 2026 visitors still waited for that, 42 s and 70 s.) It needs nginx's second
-# server: scripts/install-nginx-zero-downtime.sh, run once. A new prod container that never comes up is rolled back to the old
-# image. The health-check watchdog is paused for the swap. Tested by scripts/deploy-selfhost-test.mjs, with real containers.
+# everybody there, the prod container on :3001 is replaced and warmed up, and only then do visitors move back. Whichever copy
+# serves visitors gets the processor first. (A fresh copy answers slowly for up to a minute. On 29 December 2026 visitors still
+# waited for that, 42 s and 70 s.) It needs nginx's second server: scripts/install-nginx-zero-downtime.sh, run once. A new prod
+# container that never comes up is rolled back to the old image. The health-check watchdog is paused for the swap. Tested by
+# scripts/deploy-selfhost-test.mjs, with real containers.
 set -euo pipefail
 
 SHA="${1:-}"
@@ -53,8 +54,9 @@ trap cleanup EXIT
 # only when the first does not answer, so a deploy that is cut off in the middle leaves the site up either way.
 UPSTREAM_FILE="$(grep -RlsE "^[[:space:]]*server[[:space:]]+127\.0\.0\.1:${SIDE_PORT}([[:space:]]|;)" /etc/nginx/conf.d /etc/nginx/sites-enabled 2>/dev/null | head -n 1 || true)"
 visitors_to() { # visitors_to side|prod
-    local first=3001 second="$SIDE_PORT" old new
-    if [ "$1" = side ]; then first="$SIDE_PORT"; second=3001; fi
+    local first=3001 second="$SIDE_PORT" copy="$CONTAINER" old new
+    if [ "$1" = side ]; then first="$SIDE_PORT"; second=3001; copy=animaldex-next; fi
+    docker update --cpu-shares 1024 "$copy" >/dev/null || echo "WARNING: ${copy} still has a small share of the processor: docker update --cpu-shares 1024 ${copy}" >&2
     old="$(mktemp)"; new="$(mktemp)"
     cat "$UPSTREAM_FILE" > "$old"
     sed -E \
@@ -74,6 +76,10 @@ visitors_to() { # visitors_to side|prod
     rm -f "$old" "$new"
     visitors_at="$1"
 }
+# A copy that only warms up gets a quarter of the processor time of the one that serves visitors, whenever both want it.
+# visitors_to gives it the full share again.
+BEHIND=()
+[ -z "$UPSTREAM_FILE" ] || BEHIND=(--cpu-shares 256)
 # Lets a copy finish what it is answering (a chat reply can take half a minute) before it is stopped.
 let_finish() { # let_finish <port>
     sleep 2
@@ -101,15 +107,18 @@ wait_healthy() {
 # visitors come. Best effort, two and a half minutes at most; never fails the deploy. One page at a time, and none in the minute
 # after a full ten minutes, when many timed jobs run: on 24 December 2026 the database hung twice when both came together.
 warm() { # warm <port>
-    local start paths path count=0 asked=" " spent=0 at
+    local start paths path count=0 asked=" " spent=0 at took
     start=$(date +%s)
-    paths="/ /id /es/tier-list /fr/tier-list /pt/tier-list /animals /blog
-        /tier-list /locations /animal-hybrids /comparisons /animal-powers
-        /qualities /animal-frequencies /animal-trials /pokemon-animals
-        /wildlife-guides /animals/lion /animals/bengal-tiger
+    # The big lists, in every language that is asked for: they are drawn on the first visit. (Animals, posts and single rankings
+    # come ready with the image.) /id/tier-list was missing on 29 December 2026, and its first visitor held up everybody for 10 s.
+    paths="/ /tier-list /id /id/tier-list /es/tier-list /fr/tier-list /pt/tier-list
+        /animals /id/animals /locations /id/locations /blog /id/blog
+        /animal-hybrids /id/animal-hybrids /comparisons /id/comparisons /animal-powers /id/animal-powers
+        /qualities /id/qualities /animal-map /id/animal-map /wildlife-guides /id/wildlife-guides
+        /animal-frequencies /animal-trials /id/animal-trials /pokemon-animals /animals/lion /animals/bengal-tiger
         /animals/red-fox /animals/bald-eagle /animals/great-white-shark
         /animals/cheetah /animal-survival /id/animal-survival
-        /animal-map /locations/bali /legendary-earth-beasts /llms.txt
+        /locations/bali /legendary-earth-beasts /llms.txt
         /animals.md /locations.md /data/animals.json /data/locations.json
         /data/animal-map.json /data/animal-map-lists.json"
     # The sitemap is a daily-ISR route itself, so this fetch warms it as well. Its <loc>s carry the public host.
@@ -127,7 +136,9 @@ warm() { # warm <port>
         fi
         at=$(date +%s)
         curl -s -o /dev/null --max-time 30 "${PROXY[@]}" "http://127.0.0.1:$1$path" || true
-        spent=$((spent + $(date +%s) - at))
+        took=$(( $(date +%s) - at ))
+        spent=$((spent + took))
+        [ "$took" -lt 3 ] || echo "  ${path} took ${took} s"
         asked="${asked}${path} "
         count=$((count + 1))
     done
@@ -228,7 +239,7 @@ if [ -n "$UPSTREAM_FILE" ] && ! grep -qE "127\.0\.0\.1:${SIDE_PORT}[[:space:]]+b
     keep_side=0
 fi
 docker rm -f animaldex-next >/dev/null 2>&1 || true
-docker run -d --name animaldex-next --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" "${LIMIT_ARGS[@]}" \
+docker run -d --name animaldex-next --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" "${LIMIT_ARGS[@]}" "${BEHIND[@]}" \
     -p "127.0.0.1:${SIDE_PORT}:3000" "$NEW_IMAGE" "${CMD_ARGS[@]}" >/dev/null
 wait_healthy "$SIDE_PORT" "$HEALTH_TRIES" || true
 echo "new image / -> $code"
@@ -264,7 +275,7 @@ done ) &
 probe_pid=$!
 
 run_prod() {
-    docker run -d --name "$CONTAINER" --restart "$RESTART" --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" "${LIMIT_ARGS[@]}" \
+    docker run -d --name "$CONTAINER" --restart "$RESTART" --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" "${LIMIT_ARGS[@]}" "${BEHIND[@]}" \
         -p "$PROD_BIND" "$1" "${CMD_ARGS[@]}" >/dev/null
 }
 if [ "$backup_ready" = 1 ]; then
