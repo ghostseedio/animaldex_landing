@@ -62,3 +62,10 @@ export function originalAnimalSlug(slug: string): string {
 export function originalLessonSlug(slug: string): string {
     return FORWARDED_LESSON_PAGES[slug] ?? SAME_ANIMAL_PAGES[slug] ?? slug;
 }
+
+/** Every name an animal has a page under, the given one first. */
+export function sameAnimalSlugs(slug: string): string[] {
+    const original = originalAnimalSlug(slug);
+    const others = Object.keys({...SAME_ANIMAL_PAGES, ...FORWARDED_ANIMAL_PAGES}).filter((other) => originalAnimalSlug(other) === original);
+    return Array.from(new Set([slug, original, ...others]));
+}
