@@ -9,8 +9,8 @@ export async function register() {
         // The Ark's precompressed scripts and uncached errors (src/lib/ark-static-server.ts).
         const {installArkStatic} = await import("@/lib/ark-static-server");
         installArkStatic();
-        // A page is never stored as "not changed", which would leave it empty for everybody (src/lib/not-modified-status.ts).
-        const {installPageStatus} = await import("@/lib/not-modified-status");
-        installPageStatus();
+        // A page is never stored as "not changed", which would leave it empty for everybody (src/lib/stored-page-status.ts).
+        const {installStoredPageStatus} = await import("@/lib/stored-page-status");
+        installStoredPageStatus();
     }
 }
