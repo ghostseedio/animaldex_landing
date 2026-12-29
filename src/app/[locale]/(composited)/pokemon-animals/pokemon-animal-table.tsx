@@ -2,6 +2,7 @@ import Link from "@/app/[locale]/_components/link";
 import {POKEMON_ANIMAL_CANONICAL_BASE_PATH, PokemonAnimalEntry, getPokemonIconSrc} from "@/data/pokemon-animal-counterparts";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {PAGE_TOPICS_WORDS_EN, fillTopics, type PageTopicsWords} from "@/lib/page-topics-words";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 
 type PokemonAnimalTableProps = {
     entries: PokemonAnimalEntry[];
@@ -68,7 +69,7 @@ export default function PokemonAnimalTable({entries, showGeneration, words = PAG
                                 </td>
                             ) : null}
                             <td className="px-4 py-3">
-                                <Link href={`/animals/${entry.speciesSlug}`} className="flex items-center gap-3 text-primary-100 hover:text-white">
+                                <Link href={`/animals/${originalAnimalSlug(entry.speciesSlug)}`} className="flex items-center gap-3 text-primary-100 hover:text-white">
                                     <TableIcon src={getSpeciesArtworkRoute(entry.speciesSlug, ICON_SIZE * 2)} className="rounded-full bg-surface-800" />
                                     {entry.animal}
                                 </Link>

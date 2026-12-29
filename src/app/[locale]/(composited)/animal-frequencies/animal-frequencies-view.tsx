@@ -14,6 +14,7 @@ import {getSpeciesArtworkRoute, getSpeciesArtworkThumbnailUrl} from "@/data/spec
 import {resolveSpeciesArtworkFiles} from "@/data/species-artwork-index";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
 import type {PageHubPaginationWords} from "@/lib/page-hub-pagination-words";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {withOgCard} from "@/lib/og/og-image";
@@ -371,7 +372,7 @@ function SignatureCard({entry, iconSrc, words}: {entry: BehaviourSignature; icon
 
     return (
         <Link
-            href={`/animals/${entry.slug}`}
+            href={`/animals/${originalAnimalSlug(entry.slug)}`}
             className="group flex flex-col gap-4 bg-canvas-950 p-6 transition-colors hover:bg-canvas-900"
         >
             <div className="flex items-center justify-between gap-3">

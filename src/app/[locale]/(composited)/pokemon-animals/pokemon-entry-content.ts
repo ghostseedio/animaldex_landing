@@ -4,6 +4,7 @@ import {
     getPokemonSharingSpecies,
     type PokemonAnimalEntry
 } from "@/data/pokemon-animal-counterparts";
+import {originalAnimalSlug, originalLessonSlug} from "@/lib/same-animal-pages";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 
 const publishedAnimalSlugs = new Set<string>(publishedSeoSlugs.animals);
@@ -89,8 +90,8 @@ function resolveRealSpecies(slug: string): PokemonRealSpecies | null {
         predators: cleanText(fieldGuide?.predatorsSummary),
         facts: species.premiumDetails.whyInteresting.map((item) => item.trim()).filter(Boolean).slice(0, 2),
         stats,
-        animalHref: `/animals/${slug}`,
-        lessonHref: publishedLessonSlugs.has(slug) ? `/animal-powers/${slug}` : null
+        animalHref: `/animals/${originalAnimalSlug(slug)}`,
+        lessonHref: publishedLessonSlugs.has(slug) ? `/animal-powers/${originalLessonSlug(slug)}` : null
     };
 }
 

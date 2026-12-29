@@ -3,12 +3,22 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {getRankingPage, rankingPages} from "@/data/rankings";
 import {tierListPagination} from "@/data/hub-pagination";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {STAT_LESSONS, statForRanking} from "@/lib/stat-lessons";
 
 test("the five stats are the app's five, in radar order, each with a low and a high example", () => {
     assert.deepEqual(STAT_LESSONS.map((lesson) => lesson.key), ["speed", "dominance", "size", "intelligence", "rarity"]);
     for (const lesson of STAT_LESSONS) {
         assert.ok(lesson.low.value < 50 && lesson.high.value > 50, `${lesson.key} examples sit at opposite ends`);
+    }
+});
+
+test("an example opens its animal's original page, which the browser's part cannot look up", () => {
+    for (const example of STAT_LESSONS.flatMap(({low, high}) => [low, high])) assert.equal(example.pageSlug ?? example.slug, originalAnimalSlug(example.slug));
+    for (const part of ["stat-lesson-explainer", "stat-lessons-section"]) {
+        const code = readFileSync(`src/app/[locale]/(composited)/rankings/_components/${part}.tsx`, "utf8");
+        const links = Array.from(code.matchAll(/`\/animals\/\$\{([^}]*)\}`/g), (match) => match[1]);
+        assert.deepEqual(Array.from(new Set(links)), ["example.pageSlug ?? example.slug"], part);
     }
 });
 

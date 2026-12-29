@@ -39,7 +39,7 @@ export type UniversalSearchResultsCopy = {
 type UniversalSearchResultsProps = {
     query: string;
     locale: string;
-    previewSpecies: Array<{slug: string; name: string; scientificName: string; category: string}>;
+    previewSpecies: Array<{slug: string; pageSlug: string; name: string; scientificName: string; category: string}>;
     copy: UniversalSearchResultsCopy;
 };
 
@@ -238,7 +238,7 @@ export default function UniversalSearchResults({
                             {previewSpecies.map((item) => (
                                 <Link
                                     key={item.slug}
-                                    href={`/animals/${item.slug}`}
+                                    href={`/animals/${item.pageSlug}`}
                                     className="flex items-center gap-3 border border-white/10 bg-white/[0.03] p-4 transition hover:border-primary-400/40"
                                 >
                                     <SpeciesHitThumbnail slug={item.slug} name={item.name} />

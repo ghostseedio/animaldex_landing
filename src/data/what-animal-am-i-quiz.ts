@@ -28,6 +28,8 @@ export type QuizAnimalId =
 export type QuizAnimal = {
     /** Species slug; doubles as the archetype id. */
     slug: QuizAnimalId;
+    /** Its page, where that is another animal's (the quiz runs in the browser, so the list of such pages stays out of it). */
+    pageSlug?: string;
     name: string;
     /** Short archetype label shown under the name. */
     archetype: string;
@@ -129,6 +131,7 @@ export const quizAnimals: QuizAnimal[] = [
     },
     {
         slug: "grizzly-bear",
+        pageSlug: "brown-bear",
         name: "Grizzly Bear",
         archetype: "The self-reliant protector",
         oneLiner: "Self-reliant, seasonal and protective — calm by default, formidable when it counts.",

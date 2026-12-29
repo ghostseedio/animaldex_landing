@@ -65,6 +65,13 @@ test("an animal folded into another one shares its page", () => {
     assert.equal(lookup({slug: "african-test-lion", speciesProfileId: "id-lion"}), "test-lion");
 });
 
+test("an animal with two pages is linked by its original one, and keeps its own slug for its picture", () => {
+    assert.equal(publishedAnimalPageSlug({slug: "cat"}), "domestic-cat");
+    assert.equal(publishedAnimalPageSlug({slug: "domestic-cat"}), "domestic-cat");
+    const {listed, pageSlugs} = animalsWithPages([{slug: "cat"}, {slug: "red-fox"}]);
+    assert.deepEqual([listed.map((animal) => animal.slug), Array.from(pageSlugs)], [["cat", "red-fox"], [["cat", "domestic-cat"]]]);
+});
+
 test("an animal numbered since the last refresh has no page", () => {
     assert.equal(lookup({slug: "brand-new-animal", speciesProfileId: "id-new"}), null);
     assert.equal(lookup({slug: "brand-new-animal"}), null);

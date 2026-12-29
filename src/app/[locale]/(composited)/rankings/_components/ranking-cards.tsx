@@ -19,6 +19,8 @@ export type RankingLessonCardRow = {
     rank: number;
     name: string;
     slug: string;
+    /** Its lesson, where that is not at the animal's own slug: the grizzly bear has one, but shares the brown bear's page. */
+    lessonSlug?: string;
     principle: string;
     lesson: string;
     bestFor?: string;
@@ -75,7 +77,7 @@ export function RankingEntryCardList({cards, readLabel, className = "grid grid-c
     return (
         <div className={`${className} ${ENTRY_CARD}`}>
             {cards.map((card, index) => (
-                <Fragment key={card.href}>
+                <Fragment key={`${card.rank}-${card.href}`}>
                     <article onClick={openPlainLink}>
                         <div>
                             <a href={card.href} aria-label={card.name}>
@@ -104,7 +106,7 @@ export function RankingLessonCardList({cards, principleLabel, bestForLabel}: {ca
     return (
         <div onClick={openPlainLink} className={LESSON_CARD}>
             {cards.map((card) => (
-                <article key={card.slug}>
+                <article key={`${card.rank}-${card.slug}`}>
                     <div>
                         <b>{`#${card.rank}`}</b>
                         <h3><a href={`/animals/${card.slug}`}>{card.name}</a></h3>
@@ -112,7 +114,7 @@ export function RankingLessonCardList({cards, principleLabel, bestForLabel}: {ca
                     <p><strong>{`${principleLabel}:`}</strong> <span>{card.principle}</span></p>
                     <p>{card.lesson}</p>
                     {card.bestFor ? <p><strong>{`${bestForLabel}:`}</strong>{` ${card.bestFor}`}</p> : null}
-                    {card.readLabel ? <a href={`/animal-powers/${card.slug}`}>{card.readLabel}</a> : null}
+                    {card.readLabel ? <a href={`/animal-powers/${card.lessonSlug ?? card.slug}`}>{card.readLabel}</a> : null}
                 </article>
             ))}
         </div>

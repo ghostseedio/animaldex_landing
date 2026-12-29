@@ -18,6 +18,7 @@ import {
 } from "@/lib/comparison-directory";
 import {pageTrialsWords} from "@/lib/page-trials-words";
 import {packPokemonIndex, unpackPokemonIndex} from "@/lib/pokemon-index";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {trialCardKey, trialCardRow} from "@/lib/trial-cards";
 
 const hubs = join(dirname(fileURLToPath(import.meta.url)), "../app/[locale]/(composited)");
@@ -66,11 +67,11 @@ test("an address and its view agree in both directions", () => {
 
 test("the Pokémon table comes out as it went in, one row a number", () => {
     for (const generation of pokemonAnimalGenerations) {
-        const entries = getPokemonAnimalEntriesByGeneration(generation.id);
+        const entries = getPokemonAnimalEntriesByGeneration(generation.id).map((entry) => ({...entry, pageSlug: originalAnimalSlug(entry.speciesSlug)}));
         assert.ok(entries.length > 0);
         assert.deepEqual(
             unpackPokemonIndex(packPokemonIndex(entries)),
-            entries.map((entry) => ({id: entry.id, slug: entry.slug, name: entry.name, speciesSlug: entry.speciesSlug, animal: entry.animal, basis: entry.confidence}))
+            entries.map((entry) => ({id: entry.id, slug: entry.slug, name: entry.name, speciesSlug: entry.speciesSlug, pageSlug: entry.pageSlug, animal: entry.animal, basis: entry.confidence}))
         );
     }
 });

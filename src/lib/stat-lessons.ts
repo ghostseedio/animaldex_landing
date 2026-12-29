@@ -18,6 +18,8 @@ export type StatLessonKey = keyof SpeciesStats;
 
 export type StatLessonExample = {
     slug: string;
+    /** Its page, where that is another animal's (a browser part reads this file, so the list of such pages stays out of it). */
+    pageSlug?: string;
     name: string;
     value: number;
 };
@@ -44,7 +46,7 @@ export const STAT_LESSONS: StatLesson[] = [
         key: "dominance",
         shortTitle: "DOM",
         tint: "rgba(239, 68, 68, 0.92)",
-        high: {slug: "grizzly-bear", name: "Grizzly Bear", value: 94},
+        high: {slug: "grizzly-bear", pageSlug: "brown-bear", name: "Grizzly Bear", value: 94},
         low: {slug: "western-honey-bee", name: "Western Honey Bee", value: 12}
     },
     {

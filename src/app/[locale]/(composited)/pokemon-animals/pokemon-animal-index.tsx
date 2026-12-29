@@ -68,7 +68,7 @@ function GenerationTable({generation, iconPattern, basePath, words}: {generation
                         <tr key={row.slug}>
                             <td>{`#${String(row.id).padStart(4, "0")}`}</td>
                             <td><a href={`${basePath}/${row.slug}`}>{icon(iconPattern.replace("*", row.slug))}{row.name}</a></td>
-                            <td><a href={`/animals/${row.speciesSlug}`}>{icon(getSpeciesArtworkRoute(row.speciesSlug, ICON_SIZE * 2))}{row.animal}</a></td>
+                            <td><a href={`/animals/${row.pageSlug}`}>{icon(getSpeciesArtworkRoute(row.speciesSlug, ICON_SIZE * 2))}{row.animal}</a></td>
                             <td>{words.basisLabels[row.basis]}</td>
                         </tr>
                     ))}

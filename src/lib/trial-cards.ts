@@ -1,5 +1,6 @@
 import {frequencyOf, type AnimalTrialEntry} from "@/data/animal-behaviours";
 import {fillTrials, type PageTrialsWords} from "@/lib/page-trials-words";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {decodeTrialMotionCaptionRow, trialMotionCaptionLanguage, translatedTrialMotionCaptions} from "@/lib/trial-motion/captions";
 import {parseTrialStoryboard, trialMotionCaptions} from "@/lib/trial-motion/storyboard";
 
@@ -11,7 +12,9 @@ import {parseTrialStoryboard, trialMotionCaptions} from "@/lib/trial-motion/stor
 export type TrialCardRow = {
     /** The Trial's key in that file. */
     key: string;
+    /** The animal's picture, and its page as well unless `pageSlug` names another. */
     slug: string;
+    pageSlug?: string;
     title: string;
     frequency: string;
     /** "Namaqua Sandgrouse · Feathered Water" */
@@ -38,10 +41,12 @@ export function trialCardRow(trial: AnimalTrialEntry, locale: string, words: Pag
             decodeTrialMotionCaptionRow({source_captions: trial.motionCaptionsId?.sourceCaptions, captions: trial.motionCaptionsId?.captions})
         )
         : null;
+    const pageSlug = originalAnimalSlug(trial.slug);
 
     return {
         key: trialCardKey(trial),
         slug: trial.slug,
+        ...(pageSlug === trial.slug ? {} : {pageSlug}),
         title: trial.title,
         frequency: frequencyOf(trial.frequency),
         animal: trial.principleName ? `${trial.species} · ${trial.principleName}` : trial.species,

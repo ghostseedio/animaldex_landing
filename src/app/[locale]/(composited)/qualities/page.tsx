@@ -12,6 +12,7 @@ import {getQualityHubIndex} from "@/data/species-behavior-lessons";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {fillHubIndex, hubIndexWords} from "@/lib/hub-index-words";
 import {ogContentImage} from "@/lib/og/og-image";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 
@@ -280,7 +281,7 @@ export default async function PrinciplesIndexPage({params}: PrinciplesIndexPageP
                             return (
                                 <div key={example.animal} className="grid gap-2 py-4 sm:grid-cols-[8rem_8rem_minmax(0,1fr)] sm:items-center sm:gap-5">
                                     {species ? (
-                                        <Link href={`/animals/${species.slug}`} className="font-semibold text-white hover:text-primary-100">{species.name}</Link>
+                                        <Link href={`/animals/${originalAnimalSlug(species.slug)}`} className="font-semibold text-white hover:text-primary-100">{species.name}</Link>
                                     ) : (
                                         <span className="font-semibold text-white">{example.animal}</span>
                                     )}

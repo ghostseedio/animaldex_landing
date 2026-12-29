@@ -24,6 +24,7 @@ import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {getSpeciesBySlug, type SpeciesEntry} from "@/data/species";
 import {getSystemsIntelligenceEntriesForSpeciesSlugs} from "@/data/species-systems-intelligence";
 import {resolveLocalSpeciesStats} from "@/data/species-stats";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
@@ -106,7 +107,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
     });
     const staticSystemsItems = getSystemsIntelligenceEntriesForSpeciesSlugs(challenge.systemsSpeciesSlugs || challenge.speciesSlugs).flatMap(({slug: speciesSlug, entry}) => {
         const species = getSpeciesBySlug(speciesSlug);
-        return species ? [{slug: speciesSlug, name: species.name, href: `/animals/${species.slug}`, entry}] : [];
+        return species ? [{slug: speciesSlug, name: species.name, href: `/animals/${originalAnimalSlug(species.slug)}`, entry}] : [];
     });
     const systemsItems = staticSystemsItems.length > 0
         ? staticSystemsItems
@@ -114,7 +115,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
             slug: speciesSlug,
             name: speciesSlug.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase()),
             // Some of these animals (a "mouse", a "moth") have no page of their own.
-            href: isPublishedAnimalSlug(speciesSlug) ? `/animals/${speciesSlug}` : undefined,
+            href: isPublishedAnimalSlug(speciesSlug) ? `/animals/${originalAnimalSlug(speciesSlug)}` : undefined,
             entry
         }));
 
@@ -170,10 +171,10 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
 
     const secondaryLinks = [
         animalA.hasCatalogPage
-            ? {href: `/animals/${animalA.slug}`, label: t("trackSpecies", {animal: animalA.name})}
+            ? {href: `/animals/${originalAnimalSlug(animalA.slug)}`, label: t("trackSpecies", {animal: animalA.name})}
             : null,
         animalB.hasCatalogPage
-            ? {href: `/animals/${animalB.slug}`, label: t("trackSpecies", {animal: animalB.name})}
+            ? {href: `/animals/${originalAnimalSlug(animalB.slug)}`, label: t("trackSpecies", {animal: animalB.name})}
             : null
     ].filter((link): link is {href: string; label: string} => Boolean(link));
 
@@ -312,7 +313,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
                                 <div><span className="block text-xs text-ink-300">{t("sizeStat")}</span><strong className="text-lg text-white">{stats?.size ?? "—"}</strong></div>
                             </div>}
                             {species.hasCatalogPage ? (
-                                <Link href={`/animals/${species.slug}`} className="inline-flex whitespace-nowrap font-bold text-primary-200 hover:text-primary-100" underline>{t("readSpecies")}</Link>
+                                <Link href={`/animals/${originalAnimalSlug(species.slug)}`} className="inline-flex whitespace-nowrap font-bold text-primary-200 hover:text-primary-100" underline>{t("readSpecies")}</Link>
                             ) : (
                                 <p className="text-sm text-ink-300">Species guide coming soon.</p>
                             )}

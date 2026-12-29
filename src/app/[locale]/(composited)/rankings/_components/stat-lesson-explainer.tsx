@@ -121,7 +121,7 @@ function ScaleMarker({
     const position = Math.min(94, Math.max(6, example.value));
     return (
         <Link
-            href={`/animals/${example.slug}`}
+            href={`/animals/${example.pageSlug ?? example.slug}`}
             className="group absolute bottom-[1.4rem] flex -translate-x-1/2 flex-col items-center"
             style={{
                 left: `${settled ? position : 50}%`,
@@ -144,7 +144,7 @@ function ReadsAs({label, example, text, tint}: {label: string; example: StatLess
     return (
         <div className="flex flex-col gap-2 bg-canvas-950 p-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{color: tint}}>
-                {label} · <Link href={`/animals/${example.slug}`} className="text-ink-200 underline-offset-4 hover:text-white hover:underline">{example.name}</Link>
+                {label} · <Link href={`/animals/${example.pageSlug ?? example.slug}`} className="text-ink-200 underline-offset-4 hover:text-white hover:underline">{example.name}</Link>
             </p>
             <p className="text-sm leading-6 text-ink-100 md:text-base md:leading-7">{text}</p>
         </div>

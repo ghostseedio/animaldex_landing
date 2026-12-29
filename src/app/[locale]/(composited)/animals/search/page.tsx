@@ -9,6 +9,7 @@ import {
 } from "@/data/comparison-animals";
 import {fetchMostTalkedTo, normalizeSearchQuery} from "@/data/universal-search";
 import {packNames} from "@/lib/compact-names";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getLocalePath} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 
@@ -96,6 +97,7 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
                         locale={locale}
                         previewSpecies={previewMatches.map((animal) => ({
                             slug: animal.slug,
+                            pageSlug: originalAnimalSlug(animal.slug),
                             name: animal.name,
                             scientificName: animal.scientificName,
                             category: animal.category

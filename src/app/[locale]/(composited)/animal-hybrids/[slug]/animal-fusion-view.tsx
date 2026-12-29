@@ -13,6 +13,7 @@ import {
 } from "@/data/animal-fusions";
 import {englishOnlyLanguageAlternates} from "@/lib/content-metadata";
 import {fillHybrids, hybridsStatLabel, splitHybridsLink, type PageHybridsWords} from "@/lib/page-hybrids-words";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
 import {templateSafeTitle} from "@/lib/brand-title";
@@ -89,7 +90,7 @@ export default function AnimalFusionView({fusion, locale, words}: {fusion: Resol
             inLanguage: locale,
             author: {"@type": "Organization", name: "AnimalDex"},
             publisher: {"@type": "Organization", name: "AnimalDex"},
-            about: [receiver, donor].map((species) => ({"@type": "Thing", name: species.name, url: getAbsoluteUrl(locale, `/animals/${species.slug}`)}))
+            about: [receiver, donor].map((species) => ({"@type": "Thing", name: species.name, url: getAbsoluteUrl(locale, `/animals/${originalAnimalSlug(species.slug)}`)}))
         },
         {
             "@context": "https://schema.org",
@@ -120,7 +121,7 @@ export default function AnimalFusionView({fusion, locale, words}: {fusion: Resol
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                     {[receiver, donor].map((species, index) => (
-                        <Link key={species.slug} href={`/animals/${species.slug}`} aria-label={species.name}>
+                        <Link key={species.slug} href={`/animals/${originalAnimalSlug(species.slug)}`} aria-label={species.name}>
                             <SpeciesPicture
                                 slug={species.slug}
                                 alt={fillHybrids(words.artworkAlt, {name: species.name})}
@@ -173,7 +174,7 @@ export default function AnimalFusionView({fusion, locale, words}: {fusion: Resol
                         <p className="text-sm uppercase tracking-[0.2em] text-ink-400">{role}</p>
                         <h2 className="font-display text-3xl font-bold text-white">{species.name}</h2>
                         <p className="text-ink-200 text-lg leading-8">{words.animalPower} <span className="text-white">{principle}</span></p>
-                        <Link href={`/animals/${species.slug}`} className="text-primary-200 hover:text-primary-100 w-fit" underline>
+                        <Link href={`/animals/${originalAnimalSlug(species.slug)}`} className="text-primary-200 hover:text-primary-100 w-fit" underline>
                             {words.viewGuide}
                         </Link>
                     </div>

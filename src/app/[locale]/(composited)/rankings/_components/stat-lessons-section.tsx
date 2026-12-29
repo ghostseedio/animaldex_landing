@@ -29,7 +29,7 @@ function ExampleLine({label, lesson, end}: {label: string; lesson: StatLesson; e
     return (
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{color: end === "high" ? lesson.tint : "rgb(var(--c-ink-400))"}}>
             {label} ·{" "}
-            <Link href={`/animals/${example.slug}`} className="text-ink-200 underline-offset-4 hover:text-white hover:underline">
+            <Link href={`/animals/${example.pageSlug ?? example.slug}`} className="text-ink-200 underline-offset-4 hover:text-white hover:underline">
                 {example.name}
             </Link>{" "}
             <span className="font-mono tabular-nums text-ink-400">{lesson.shortTitle} {example.value}</span>

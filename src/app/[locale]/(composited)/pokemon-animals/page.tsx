@@ -12,6 +12,7 @@ import {localeConfig} from "@/i18n";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
 import {packPokemonIndex} from "@/lib/pokemon-index";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
@@ -165,7 +166,7 @@ export default async function PokemonAnimalsIndexPage({params}: PokemonAnimalsIn
                         slug: generation.slug,
                         region: generation.region,
                         label: generation.label,
-                        ...packPokemonIndex(getPokemonAnimalEntriesByGeneration(generation.id))
+                        ...packPokemonIndex(getPokemonAnimalEntriesByGeneration(generation.id).map((entry) => ({...entry, pageSlug: originalAnimalSlug(entry.speciesSlug)})))
                     }))}
                     basePath={POKEMON_ANIMAL_CANONICAL_BASE_PATH}
                     iconPattern={getPokemonIconSrc("*")}

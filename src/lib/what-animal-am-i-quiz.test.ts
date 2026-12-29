@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import test from "node:test";
-import {quizQuestions, scoreQuiz, wildProfileRoleQuestions} from "@/data/what-animal-am-i-quiz";
+import {quizAnimals, quizQuestions, scoreQuiz, wildProfileRoleQuestions} from "@/data/what-animal-am-i-quiz";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 
 function allAnswers(pick: (index: number) => number) {
     return Object.fromEntries(quizQuestions.map((question) => [question.id, question.answers[pick(question.answers.length) % question.answers.length].id]));
@@ -11,6 +13,12 @@ test("role question ids all exist in the quiz", () => {
     for (const id of [...wildProfileRoleQuestions.apex, ...wildProfileRoleQuestions.active]) {
         assert.ok(ids.has(id), `unknown question id ${id}`);
     }
+});
+
+test("a result opens its animal's original page, which the browser cannot look up", () => {
+    for (const animal of quizAnimals) assert.equal(animal.pageSlug ?? animal.slug, originalAnimalSlug(animal.slug));
+    const quiz = readFileSync("src/app/[locale]/(composited)/(answers)/what-animal-am-i/what-animal-quiz.tsx", "utf8");
+    assert.deepEqual(Array.from(quiz.matchAll(/`\/animals\/\$\{([^}]*)\}`/g), (match) => match[1]), ["animal.pageSlug ?? animal.slug"]);
 });
 
 test("every answer combination path yields three different animals", () => {

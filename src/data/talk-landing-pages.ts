@@ -1,5 +1,6 @@
 import snapshot from "@/data/talk-landing-species.json";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {getCatalogSpeciesPower, type CatalogSpeciesPower} from "@/lib/species-power";
@@ -99,7 +100,7 @@ function buildPages(): Map<string, TalkLandingPage> {
             exchange,
             questions,
             faq: talkLandingFaq(questions),
-            speciesPath: `/animals/${slug}`,
+            speciesPath: `/animals/${originalAnimalSlug(slug)}`,
             updatedAt: speciesContentModifiedAt(entry),
             imageAlt: `${entry.name} artwork`
         });

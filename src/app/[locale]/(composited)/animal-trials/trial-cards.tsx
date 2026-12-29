@@ -89,7 +89,7 @@ export default function TrialCards({cards, words, drawingsPath, drawings: given}
                         <h3>{card.title}</h3>
                         <span>{card.frequency}</span>
                     </div>
-                    <a href={`/animals/${card.slug}`}>
+                    <a href={`/animals/${card.pageSlug ?? card.slug}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <span><img src={getSpeciesArtworkRoute(card.slug, 96)} alt="" loading="lazy" decoding="async" /></span>
                         <span>{card.animal}</span>

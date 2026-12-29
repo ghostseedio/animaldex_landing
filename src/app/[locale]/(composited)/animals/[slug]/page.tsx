@@ -45,7 +45,7 @@ import {buildSpeciesAskSuggestions, SPECIES_ASK_DAILY_LIMITS, type SpeciesAskGro
 import {buildSpeciesAtAGlance} from "@/lib/species-field-guide";
 import {habitatInSentence, habitatLead} from "@/lib/species-habitat-lead";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
-import {originalAnimalSlug} from "@/lib/same-animal-pages";
+import {originalAnimalSlug, originalLessonSlug} from "@/lib/same-animal-pages";
 import {INSTAGRAM_IMPORT_PATH} from "@/lib/instagram-import";
 import {comparisonPairHref} from "@/data/species-comparisons";
 import {speciesOwnershipWords, trialWords} from "@/lib/companion-bond";
@@ -721,7 +721,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                         biomimicry: meaningSections.biomimicry,
                         basisQuestion: meaningSections.basisQuestion
                     }}
-                    lessonHref={isPublishedLessonSlug(entry.slug) ? `/animal-powers/${entry.slug}` : null}
+                    lessonHref={isPublishedLessonSlug(entry.slug) ? `/animal-powers/${originalLessonSlug(entry.slug)}` : null}
                     ownership={(
                         <SpeciesPowerOwnership
                             speciesProfileId={entry.speciesProfileId}

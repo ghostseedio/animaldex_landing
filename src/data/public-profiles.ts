@@ -13,6 +13,7 @@ import {parseCaptureGridSort, type ProfileCaptureGridSort} from "@/lib/profile-e
 import {captureStars, captureStarScore} from "@/lib/capture-star-rating";
 import {storedCaptureGrade} from "@/lib/capture-grade-value";
 import {normalizePublicHandle} from "@/lib/public-handle";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 
 const PUBLIC_PROFILE_REVALIDATE_SECONDS = 60;
 /** iOS never reveals a distance built from fewer located observations than this. */
@@ -215,6 +216,7 @@ export type ProfilePowerSetCompletion = {
 export type PublicIdentityRole = {
     label: string;
     name: string;
+    /** The animal's page. */
     speciesSlug: string | null;
     hidden: boolean;
 };
@@ -457,7 +459,7 @@ function toPublicCapture(
         score: Number(row.score ?? 0),
         capturedAt: row.capture_created_at,
         contextLabel: getContextLabel(row),
-        href: speciesSlug ? `/animals/${speciesSlug}` : `/animals?q=${encodeURIComponent(row.animal_name?.trim() || "")}`,
+        href: speciesSlug ? `/animals/${originalAnimalSlug(speciesSlug)}` : `/animals?q=${encodeURIComponent(row.animal_name?.trim() || "")}`,
         imageSrc,
         dominance: readStat(stats, "dominance", row.dominance_boost ?? 0),
         speed: readStat(stats, "speed", row.speed_boost ?? 0),
@@ -628,7 +630,7 @@ function toIdentityRole(
     return {
         label,
         name: hidden ? "Private" : name?.trim() || "—",
-        speciesSlug: hidden ? null : slug,
+        speciesSlug: hidden || !slug ? null : originalAnimalSlug(slug),
         hidden
     };
 }

@@ -16,7 +16,7 @@ import {getAbsoluteUrl} from "@/lib/site";
 import {getPublishedEnglishLessonStaticParams} from "@/lib/published-seo-page-data";
 import {getNextPublishedLessonSlug, isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {qualityPageSlug} from "@/lib/quality-pages";
-import {originalLessonSlug} from "@/lib/same-animal-pages";
+import {originalAnimalSlug, originalLessonSlug} from "@/lib/same-animal-pages";
 import {getScopedTranslator} from "@/loaders/translation";
 import {ogContentImage} from "@/lib/og/og-image";
 import {stripBrandSuffix, templateSafeTitle, TITLE_MAX} from "@/lib/brand-title";
@@ -231,7 +231,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
 
                         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
                             {hasAnimalPage ? (
-                                <Link href={`/animals/${lesson.slug}`} className="flex min-h-[3.25rem] items-center justify-center rounded-2xl bg-primary-400 px-6 font-bold text-canvas-950 transition-colors hover:bg-primary-300">
+                                <Link href={`/animals/${originalAnimalSlug(lesson.slug)}`} className="flex min-h-[3.25rem] items-center justify-center rounded-2xl bg-primary-400 px-6 font-bold text-canvas-950 transition-colors hover:bg-primary-300">
                                     {t("viewProfile", {animal: lesson.displayName})}
                                 </Link>
                             ) : null}
@@ -365,7 +365,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 </h2>
                 <div className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     {hasAnimalPage ? (
-                        <Link href={`/animals/${lesson.slug}`} className="rounded-3xl bg-white/[0.055] p-5 transition-transform hover:-translate-y-1">
+                        <Link href={`/animals/${originalAnimalSlug(lesson.slug)}`} className="rounded-3xl bg-white/[0.055] p-5 transition-transform hover:-translate-y-1">
                             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-300">AnimalDex</p>
                             <p className="mt-2 text-lg font-semibold text-white">{t("animalProfileLink", {animal: lesson.displayName})}</p>
                         </Link>

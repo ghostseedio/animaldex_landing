@@ -5,6 +5,8 @@ import HabitatMapDrawing, {
 import type {LocationMap} from "@/data/location-maps";
 import {buildProjection, habitatLabelWidth, separateLabels, toBlobPath, toPath} from "@/lib/habitat-map-geometry";
 import {fillLocationsWords, type PageLocationsWords} from "@/lib/page-locations-words";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
+import {speciesImagePath} from "@/lib/species-image-path";
 
 export type HabitatMapSpecies = {
     slug: string;
@@ -39,12 +41,15 @@ export default function LocationHabitatMap({map, species, zoneLabel, speciesCoun
             const entry = species.get(pin.speciesSlug);
             if (!entry) return [];
             const {x, y} = project(pin.at);
+            const slug = originalAnimalSlug(pin.speciesSlug);
+            // The browser makes the picture's address from the slug, and the picture stays that of the name on the map.
+            const art = entry.art ?? (slug === pin.speciesSlug ? undefined : speciesImagePath(pin.speciesSlug));
             return [{
-                slug: pin.speciesSlug,
+                slug,
                 name: entry.name,
                 x: Math.round(x),
                 y: Math.round(y),
-                ...(entry.art ? {art: entry.art} : {}),
+                ...(art ? {art} : {}),
                 ...(entry.tier ? {tier: entry.tier} : {})
             }];
         });

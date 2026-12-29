@@ -51,6 +51,7 @@ import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
 import {hasTierListAskBox, tierListAskQuestion} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
 import {listLanguageAlternates, translatedListPath} from "@/lib/translated-lists";
+import {originalAnimalSlug, originalLessonSlug} from "@/lib/same-animal-pages";
 
 type RankingPageProps = {
     params: {
@@ -173,7 +174,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
     const tableItems = entries.map((entry) => ({
         rank: entry.rank,
         tier: entry.tier,
-        speciesSlug: entry.species.slug,
+        // The page the row leads to; the name and the picture stay those of the animal as the list has it.
+        speciesSlug: originalAnimalSlug(entry.species.slug),
         speciesName: entry.species.name,
         iconSrc: speciesPictureSrc(entry.species.slug),
         primaryMetric: entry.primaryMetric,
@@ -260,7 +262,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         return {
             title: card.title,
             body: card.body,
-            species: species ? {slug: species.slug, name: species.name} : undefined
+            species: species ? {slug: originalAnimalSlug(species.slug), name: species.name} : undefined
         };
     });
     const rankingSubject = getRankingSubject(title);
@@ -272,11 +274,14 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         }
 
         const bestFor = profile.bestFor.slice(0, 2).join(", ");
+        const slug = originalAnimalSlug(entry.species.slug);
+        const lessonSlug = originalLessonSlug(entry.species.slug);
 
         return [{
             rank: entry.rank,
             name: entry.species.name,
-            slug: entry.species.slug,
+            slug,
+            ...(lessonSlug === slug ? {} : {lessonSlug}),
             principle: profile.principle,
             lesson: profile.coreLesson,
             ...(bestFor ? {bestFor} : {}),

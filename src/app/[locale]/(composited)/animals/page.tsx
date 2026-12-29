@@ -23,6 +23,7 @@ import {getSpeciesArtworkDirectUrls} from "@/data/species-artwork-index";
 import {DIRECTORY_ARTWORK_THUMBNAIL_SIZE, getFirstSpeciesDirectoryList, toFirstSpeciesDirectoryList} from "@/data/species-directory-list";
 import {withOgCard} from "@/lib/og/og-image";
 import {packNames} from "@/lib/compact-names";
+import {animalsWithPages} from "@/lib/published-animal-page";
 import {fillHubIndex, hubIndexWords} from "@/lib/hub-index-words";
 import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 
@@ -281,8 +282,7 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
         directoryPage: localPage!,
         imageState: new Map(),
         artworkUrls,
-        // The site's own species have their pages at their own slugs.
-        pageSlugs: new Map()
+        pageSlugs: animalsWithPages(localPage!.entries).pageSlugs
     });
     // What a visitor has caught is not in the stored page: every lock starts closed.
     const capturedSpecies = Object.fromEntries(list.entries.map((entry) => [entry.slug, false]));
@@ -301,7 +301,7 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
             "@type": "Article",
             headline: list.headlines[entry.slug],
             about: entry.name,
-            url: getAbsoluteUrl(locale, `/animals/${entry.slug}`)
+            url: getAbsoluteUrl(locale, `/animals/${entry.pageSlug ?? entry.slug}`)
         }))
     };
 

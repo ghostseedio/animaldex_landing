@@ -22,6 +22,7 @@ import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {toEffectiveStats} from "@/lib/matchup-stats";
 import {captureBattleTier} from "@/lib/capture-battle-tier";
 import {decodeCardStatGains} from "@/lib/ark-stat-gains";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {resolveCanonicalSlugFromIdentity} from "@/lib/species-life-stage-policy";
 import {formatScenarioFamilyLabel, normalizeScenarioFamily} from "@/lib/matchup-result-copy";
 import {animalLevel} from "@/lib/animal-level";
@@ -224,14 +225,15 @@ function speciesSlug(identityKey: string | null) {
     return resolveCanonicalSlugFromIdentity(identityKey) ?? (identityKey?.trim().toLowerCase().replace(/_/g, "-") || null);
 }
 
+/** The animal's page, the original one where it has two. A photo's own page takes the animal that speaks there from it too. */
 function resolveHref(identityKey: string | null) {
     const slug = speciesSlug(identityKey);
     if (!slug) return "/animals";
     const species = getSpeciesBySlug(slug);
-    if (species) return `/animals/${species.slug}`;
+    if (species) return `/animals/${originalAnimalSlug(species.slug)}`;
     // Signed-out readers follow this from a card's title; a species the site
     // has no page for (horse, common carp…) would be a 404, so the catalogue.
-    return isPublishedAnimalSlug(slug) ? `/animals/${slug}` : "/animals";
+    return isPublishedAnimalSlug(slug) ? `/animals/${originalAnimalSlug(slug)}` : "/animals";
 }
 
 function endorsementCount(row: QueryRow) {

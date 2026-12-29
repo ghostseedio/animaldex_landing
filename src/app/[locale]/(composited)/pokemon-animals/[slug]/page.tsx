@@ -19,6 +19,7 @@ import {
     pokemonAnimalGenerations
 } from "@/data/pokemon-animal-counterparts";
 import {englishOnlyLanguageAlternates} from "@/lib/content-metadata";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
 import {templateSafeTitle} from "@/lib/brand-title";
@@ -256,7 +257,7 @@ function PokemonEntryPage({locale, slug}: {locale: string; slug: string}) {
                         <figcaption className="text-center text-ink-300">{entry.name}</figcaption>
                     </figure>
                     <figure className="flex flex-col gap-2">
-                        <Link href={`/animals/${entry.speciesSlug}`} aria-label={`${entry.animal} field guide`}>
+                        <Link href={`/animals/${originalAnimalSlug(entry.speciesSlug)}`} aria-label={`${entry.animal} field guide`}>
                             <SpeciesPicture
                                 slug={entry.speciesSlug}
                                 alt={`${entry.animal}, the real animal ${entry.name} most resembles`}
@@ -282,7 +283,7 @@ function PokemonEntryPage({locale, slug}: {locale: string; slug: string}) {
             <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="  border border-line-300 bg-surface-900/80 px-6 py-6">
                     <p className="text-sm uppercase tracking-[0.2em] text-ink-400">Closest animal</p>
-                    <Link href={`/animals/${entry.speciesSlug}`} className="block font-display text-4xl text-white hover:text-primary-100 mt-2">
+                    <Link href={`/animals/${originalAnimalSlug(entry.speciesSlug)}`} className="block font-display text-4xl text-white hover:text-primary-100 mt-2">
                         {entry.animal}
                     </Link>
                 </div>

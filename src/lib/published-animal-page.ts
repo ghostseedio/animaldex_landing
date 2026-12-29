@@ -2,6 +2,7 @@ import {speciesEntries} from "@/data/species";
 import {resolveCollectionIdentityToken} from "@/lib/collection-identity-aliases";
 import {getSnapshotSpeciesBySlug, listSnapshotSpecies} from "@/lib/published-seo-page-data";
 import {isPublishedAnimalSlug, normalizePublishedSeoSlug} from "@/lib/published-seo-slugs";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {resolveCanonicalSlugFromIdentity} from "@/lib/species-life-stage-policy";
 import {listStaticSpeciesProfiles} from "@/lib/static-species-profiles";
 
@@ -58,8 +59,7 @@ export function createAnimalPageLookup(pages: AnimalPages) {
 
 let handCodedSlugs: Set<string> | null = null;
 
-/** The slug of the /animals page this animal has today; null until a snapshot refresh gives it one. */
-export const publishedAnimalPageSlug = createAnimalPageLookup({
+const servedAnimalPageSlug = createAnimalPageLookup({
     serves(slug) {
         // The slug list alone is not enough: a refresh can list a slug it found no row for, and that page 404s too.
         if (!isPublishedAnimalSlug(slug)) return false;
@@ -76,6 +76,15 @@ export const publishedAnimalPageSlug = createAnimalPageLookup({
         return resolveCanonicalSlugFromIdentity(identity) ?? identity.replace(/_/g, "-");
     }
 });
+
+/**
+ * The slug of the /animals page this animal has today, the original one where it has two; null until a snapshot refresh
+ * gives it one.
+ */
+export function publishedAnimalPageSlug(animal: LiveAnimal): string | null {
+    const slug = servedAnimalPageSlug(animal);
+    return slug && originalAnimalSlug(slug);
+}
 
 /**
  * The animals that have a page, in the same order, and where that page is for

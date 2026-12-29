@@ -3,6 +3,7 @@ import "server-only";
 import {getCaptureCardCatalogEnrichment} from "@/data/database-species-pages";
 import {getCatalogLandingPageIndex} from "@/data/catalog-landing-pages";
 import {parseDiscoverPostId, type ParsedDiscoverPostId} from "@/lib/discover-post";
+import {originalAddress} from "@/lib/same-animal-pages";
 import {readSupabaseRows, retryRead, UNKNOWN_COLUMN} from "@/lib/supabase-http";
 import type {DiscoverAnimalTrialItem, DiscoverCaptureItem, DiscoverTimelineItem} from "@/data/discover-types";
 import {
@@ -120,7 +121,7 @@ export async function getSpeciesHref(): Promise<SpeciesHrefResolver> {
         const index = await getCatalogLandingPageIndex();
         return (speciesProfileId) => {
             const status = index.resolve({species_profile_id: speciesProfileId});
-            return status.hasPage && status.path ? status.path : "/animals";
+            return status.hasPage && status.path ? originalAddress(status.path) : "/animals";
         };
     } catch {
         return () => "/animals";

@@ -391,6 +391,18 @@ test("an animal that only the catalogue knows brings its number, its lesson and 
     assert.deepEqual((await discover.getDiscoverAnimalTrialCohort([uuid(7100)], 5)).map((attempt) => attempt.href), ["/animals/quokka-test"]);
 });
 
+test("an animal with two pages is opened by its original one from a photo and from a Trial, under the name it was given", async () => {
+    const cat = {species_profile_id: uuid(7200), normalized_identity_key: "cat", scientific_name: "Felis catus", animaldex_number: 4322, display_name: "Domestic Cat", animal_name: "Domestic Cat", landing_page_slug: "cat", catalog_status: "indexed", identity_kind: "species", created_at: iso(now), updated_at: iso(now)};
+    db.rows = {
+        species_catalog_v1: [cat], species_profiles: [{id: uuid(7200), animaldex_number: 4322, catalog_status: "indexed"}], discover_animal_trial_timeline_v1: [trial(2, 1, {species_profile_id: uuid(7200)})],
+        discover_feed_v1: [capture(1, 1, {species_profile_id: uuid(7200), normalized_identity_key: "cat", scientific_name: "Felis catus", animal_name: "House Cat"})]
+    };
+    const [shared, tried] = await Promise.all([`capture-${uuid(1)}`, `animal-trial-${uuid(2)}`].map((address) => discover.getDiscoverPostById(address)));
+    assert.ok(shared?.kind === "capture" && tried?.kind === "animal-trial");
+    assert.deepEqual([shared.href, tried.href], ["/animals/domestic-cat", "/animals/domestic-cat"]);
+    assert.match(shared.animalName, /Cat/);
+});
+
 // MARK: The feed
 
 const feedOf = async (limit: number, cursor: DiscoverTimelineCursor | null = null) => discover.getDiscoverTimelineBundle(limit, cursor);

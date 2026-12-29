@@ -49,7 +49,7 @@ function writeStoredAnswers(answers: Record<string, string> | null) {
 function AnimalLinks({animal, copy}: {animal: QuizAnimal; copy: QuizCopy}) {
     return (
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm md:text-base">
-            <Link href={`/animals/${animal.slug}`} underline className="text-primary-200 hover:text-primary-100">
+            <Link href={`/animals/${animal.pageSlug ?? animal.slug}`} underline className="text-primary-200 hover:text-primary-100">
                 {copy.speciesLinkLabel}: {animal.name}
             </Link>
             <Link href={`/animal-powers/${animal.slug}`} underline className="text-primary-200 hover:text-primary-100">

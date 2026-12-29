@@ -7,6 +7,7 @@ import {fileURLToPath} from "node:url";
 import {getTalkLandingPage, getTalkLandingPages, getTalkLandingSlugs, getTalkLandingStaticParams, resolveTalkLandingSlug, TALK_LANDING_SNAPSHOT} from "@/data/talk-landing-pages";
 import {getExpandedRankingEntries, getRankingPage} from "@/data/rankings";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {
@@ -108,7 +109,7 @@ test("every page's opening, exchange and questions are verbatim lines of the spe
             assert.match(item.prompt, /\?$|\.$/, "addressed to the animal");
             assert.ok(item.question.includes(page.name), `${page.slug}: the FAQ question names the animal`);
         }
-        assert.ok(page.speciesPath === `/animals/${page.slug}`);
+        assert.equal(page.speciesPath, `/animals/${originalAnimalSlug(page.slug)}`);
     }
 });
 

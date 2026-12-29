@@ -14,6 +14,7 @@ import {resolveTalkSlug, type TalkCatalogIndex, type TalkResolution} from "@/lib
 import {collectionIdentityMatchKeys} from "@/lib/collection-identity-aliases";
 import {resolveArkTalkSlug} from "@/data/ark-chat-species";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {resolveSpeciesArtworkFiles} from "@/data/species-artwork-index";
 import {getSpeciesArtworkUrl} from "@/data/species-artwork";
 
@@ -300,10 +301,10 @@ export async function talkSlugsForSpecies(ids: string[]): Promise<Map<string, st
     return new Map(Array.from(found, ([id, animal]) => [id, animal.slug]));
 }
 
-/** Where a chat's canonical goes: its species page when there is one, else the chat itself. */
+/** Where a chat's canonical goes: its species page when there is one (the original of two), else the chat itself. */
 export async function talkCanonicalPath(slug: string): Promise<string> {
     const entry = await getResolvedSpeciesBySlug(slug).catch(() => null);
-    return entry ? `/animals/${entry.slug}` : `/talk/${slug}`;
+    return entry ? `/animals/${originalAnimalSlug(entry.slug)}` : `/talk/${slug}`;
 }
 
 /**

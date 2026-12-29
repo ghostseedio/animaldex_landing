@@ -7,6 +7,7 @@
  */
 
 import {generatedLocationMaps} from "@/data/location-maps.generated";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 
 export type GeoPoint = {lat: number; lng: number};
 
@@ -263,8 +264,18 @@ const locationMaps: Record<string, LocationMap> = {
     bali: baliMap
 };
 
-export function getLocationMap(locationSlug: string) {
-    return locationMaps[locationSlug] ?? null;
+/** The place's map, with every animal once in a zone: a generated zone may have pinned one under both its names. */
+export function getLocationMap(locationSlug: string): LocationMap | null {
+    const map = locationMaps[locationSlug];
+    if (!map) return null;
+
+    return {
+        ...map,
+        zones: map.zones.map((zone) => {
+            const originals = zone.pins.map((pin) => originalAnimalSlug(pin.speciesSlug));
+            return {...zone, pins: zone.pins.filter((_, index) => originals.indexOf(originals[index]) === index)};
+        })
+    };
 }
 
 /** Every species slug the map references, in zone order, de-duplicated. */
