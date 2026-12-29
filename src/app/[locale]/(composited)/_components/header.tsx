@@ -2,7 +2,7 @@ import Link from "@/app/[locale]/_components/link";
 import LocaleToggle from "@/app/[locale]/(composited)/_components/locale-toggle";
 import ThemeToggle from "@/components/theme/theme-toggle";
 import type {ScopedTranslator} from "@/loaders/translation";
-import {HeaderNav} from "@/app/[locale]/(composited)/_components/header-link";
+import HeaderLink, {HeaderNav} from "@/app/[locale]/(composited)/_components/header-link";
 import HeaderMenu from "@/app/[locale]/(composited)/_components/header-menu";
 import HeaderAuthLink, {HeaderAccountButton} from "@/app/[locale]/(composited)/_components/header-auth-link";
 import HeaderMobileNav from "@/app/[locale]/(composited)/_components/header-mobile-nav";
@@ -11,6 +11,8 @@ import BrandLockup from "@/components/brand/brand-lockup";
 import {
     START_COLLECTION_HREF,
     WEB_APP_HREF,
+    drawerExploreLinks,
+    drawerExploreTitleKey,
     headerNavLinks,
     type PublicNavLink
 } from "@/data/public-navigation";
@@ -103,6 +105,14 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
                             moreTitle={t("moreNav")}
                             moreGroups={[]}
                         />
+                        <div role="group" aria-labelledby="drawer-explore" className="mt-5">
+                            <p id="drawer-explore" className="mb-1 px-1 text-[10px] font-bold uppercase tracking-[0.22em] text-ink-500">{t(drawerExploreTitleKey(locale))}</p>
+                            <div className="grid grid-cols-2 gap-x-3 [&>a]:pl-1">
+                                {translateLinks(t, drawerExploreLinks).map((link) => (
+                                    <HeaderLink key={link.href} href={link.href} child>{link.label}</HeaderLink>
+                                ))}
+                            </div>
+                        </div>
                         </>
                     )}
                     mobileAuth={<HeaderAuthLink signInLabel={t("signIn")} myAnimalsLabel={t("myAnimals")} mobile />}
