@@ -1753,15 +1753,23 @@ function clampScore(value: number) {
     return Math.max(1, Math.min(100, Math.round(value)));
 }
 
+/** What the word searches below read, once per animal: every list asks the same animals again. */
+const searchedText = new WeakMap<SpeciesEntry, string>();
+
 function textMatches(entry: SpeciesEntry, pattern: RegExp) {
-    return pattern.test([
-        entry.name,
-        entry.analysis.category,
-        entry.analysis.summary,
-        entry.analysis.habitat,
-        entry.analysis.nativeRange,
-        ...entry.analysis.identification
-    ].join(" ").toLowerCase());
+    let text = searchedText.get(entry);
+    if (text === undefined) {
+        text = [
+            entry.name,
+            entry.analysis.category,
+            entry.analysis.summary,
+            entry.analysis.habitat,
+            entry.analysis.nativeRange,
+            ...entry.analysis.identification
+        ].join(" ").toLowerCase();
+        searchedText.set(entry, text);
+    }
+    return pattern.test(text);
 }
 
 function keywordBoost(entry: SpeciesEntry, pattern: RegExp, amount: number) {
@@ -1850,7 +1858,19 @@ function getRankingTier(score: number): RankingTier {
     return "E";
 }
 
+/** An animal's stats are the same in every list. */
+const rankingStats = new WeakMap<SpeciesEntry, SpeciesStats>();
+
 function readRankingStats(entry: SpeciesEntry): SpeciesStats {
+    let stats = rankingStats.get(entry);
+    if (!stats) {
+        stats = workOutRankingStats(entry);
+        rankingStats.set(entry, stats);
+    }
+    return stats;
+}
+
+function workOutRankingStats(entry: SpeciesEntry): SpeciesStats {
     const databaseStats = entry.databaseSource?.canonicalGameStats;
     const keys: RankingStatKey[] = ["dominance", "speed", "size", "intelligence", "rarity"];
 
@@ -1932,61 +1952,62 @@ function renumberRankingEntries(entries: ResolvedRankingEntry[]): ResolvedRankin
 }
 
 function getCategoryScore(category: RankingCategory, stats: SpeciesStats, entry: SpeciesEntry) {
-    const predatorBoost = keywordBoost(entry, /apex|predator|hunter|ambush|venom|fang|claw|talon|stalk|kills|shark|crocodile|snake/, 10);
-    const socialBoost = keywordBoost(entry, /social|pack|pod|colony|herd|group|coordinat|communicat|signal|call/, 10);
-    const fastBoost = keywordBoost(entry, /fast|swift|speed|quick|sprint|dart|dive|leap|glide|soar|torpedo|agile/, 10);
-    const armorBoost = keywordBoost(entry, /armor|armored|shell|scale|shield|fortress|carapace|exoskeleton/, 12);
-    const camouflageBoost = keywordBoost(entry, /camouflage|blend|hidden|conceal|cryptic|mimic|disguise|pattern/, 14);
-    const reproductiveBoost = keywordBoost(entry, /breed|breeding|egg|eggs|spawn|litter|colony|reproduct|mating|offspring/, 12);
-    const culturalBoost = keywordBoost(entry, /sacred|symbol|myth|royal|cultural|temple|divine|legend|revered|feared/, 12);
+    // Each is searched for only by the lists that count it.
+    const predatorBoost = () => keywordBoost(entry, /apex|predator|hunter|ambush|venom|fang|claw|talon|stalk|kills|shark|crocodile|snake/, 10);
+    const socialBoost = () => keywordBoost(entry, /social|pack|pod|colony|herd|group|coordinat|communicat|signal|call/, 10);
+    const fastBoost = () => keywordBoost(entry, /fast|swift|speed|quick|sprint|dart|dive|leap|glide|soar|torpedo|agile/, 10);
+    const armorBoost = () => keywordBoost(entry, /armor|armored|shell|scale|shield|fortress|carapace|exoskeleton/, 12);
+    const camouflageBoost = () => keywordBoost(entry, /camouflage|blend|hidden|conceal|cryptic|mimic|disguise|pattern/, 14);
+    const reproductiveBoost = () => keywordBoost(entry, /breed|breeding|egg|eggs|spawn|litter|colony|reproduct|mating|offspring/, 12);
+    const culturalBoost = () => keywordBoost(entry, /sacred|symbol|myth|royal|cultural|temple|divine|legend|revered|feared/, 12);
 
     switch (category) {
         case "speed":
-            return clampScore(stats.speed * 0.82 + stats.dominance * 0.08 + stats.size * 0.04 + stats.intelligence * 0.06 + fastBoost);
+            return clampScore(stats.speed * 0.82 + stats.dominance * 0.08 + stats.size * 0.04 + stats.intelligence * 0.06 + fastBoost());
         case "strength":
-            return clampScore(stats.dominance * 0.36 + stats.size * 0.42 + stats.speed * 0.08 + stats.intelligence * 0.06 + predatorBoost);
+            return clampScore(stats.dominance * 0.36 + stats.size * 0.42 + stats.speed * 0.08 + stats.intelligence * 0.06 + predatorBoost());
         case "intelligence":
-            return clampScore(stats.intelligence * 0.78 + stats.dominance * 0.08 + stats.rarity * 0.06 + socialBoost);
+            return clampScore(stats.intelligence * 0.78 + stats.dominance * 0.08 + stats.rarity * 0.06 + socialBoost());
         case "danger":
             return getDangerCategoryScore(stats, entry);
         case "agility":
-            return clampScore(stats.speed * 0.52 + stats.intelligence * 0.18 + stats.dominance * 0.12 + fastBoost);
+            return clampScore(stats.speed * 0.52 + stats.intelligence * 0.18 + stats.dominance * 0.12 + fastBoost());
         case "bite_force":
             return clampScore(stats.dominance * 0.44 + stats.size * 0.34 + keywordBoost(entry, /crocodile|alligator|shark|hyena|hippo|jaguar|tiger|lion|wolf|bear|snake|fang|jaw|bite/, 18));
         case "endurance":
             return clampScore(stats.speed * 0.30 + stats.dominance * 0.24 + stats.rarity * 0.20 + stats.size * 0.10 + keywordBoost(entry, /migrat|endurance|distance|arctic|desert|ocean|tundra|marathon|persistent/, 14));
         case "hunting":
-            return clampScore(stats.dominance * 0.40 + stats.speed * 0.22 + stats.intelligence * 0.18 + predatorBoost);
+            return clampScore(stats.dominance * 0.40 + stats.speed * 0.22 + stats.intelligence * 0.18 + predatorBoost());
         case "eyesight":
             return clampScore(stats.speed * 0.22 + stats.intelligence * 0.25 + stats.dominance * 0.18 + keywordBoost(entry, /eagle|falcon|hawk|owl|raptor|eyesight|vision|visual|see|spot|gaze/, 24));
         case "resilience":
             return clampScore(stats.rarity * 0.30 + stats.dominance * 0.24 + stats.size * 0.15 + keywordBoost(entry, /resilien|surviv|tough|extreme|arctic|desert|deep|regenerat|stress|hardy/, 18));
         case "armor":
-            return clampScore(stats.dominance * 0.28 + stats.size * 0.22 + stats.rarity * 0.10 + armorBoost);
+            return clampScore(stats.dominance * 0.28 + stats.size * 0.22 + stats.rarity * 0.10 + armorBoost());
         case "stealth":
             return clampScore(stats.speed * 0.22 + stats.intelligence * 0.24 + stats.dominance * 0.18 + keywordBoost(entry, /stealth|ambush|stalk|silent|night|hidden|conceal|camouflage|shadow/, 20));
         case "teamwork":
-            return clampScore(stats.intelligence * 0.42 + stats.dominance * 0.18 + socialBoost + keywordBoost(entry, /pack|pod|colony|herd|hive|school|cooperat|team/, 16));
+            return clampScore(stats.intelligence * 0.42 + stats.dominance * 0.18 + socialBoost() + keywordBoost(entry, /pack|pod|colony|herd|hive|school|cooperat|team/, 16));
         case "adaptability":
             return clampScore(stats.intelligence * 0.34 + stats.rarity * 0.14 + stats.dominance * 0.18 + keywordBoost(entry, /adapt|urban|generalist|flexible|variable|range|opportun|change|wide/, 18));
         case "camouflage":
-            return clampScore(stats.intelligence * 0.22 + stats.speed * 0.10 + camouflageBoost + keywordBoost(entry, /octopus|cuttlefish|chameleon|gecko|moth|frog|lizard/, 14));
+            return clampScore(stats.intelligence * 0.22 + stats.speed * 0.10 + camouflageBoost() + keywordBoost(entry, /octopus|cuttlefish|chameleon|gecko|moth|frog|lizard/, 14));
         case "strike":
             return clampScore(stats.dominance * 0.34 + stats.speed * 0.30 + stats.size * 0.16 + keywordBoost(entry, /kick|strike|punch|mantis|cassowary|kangaroo|secretary|talon|sting|snap/, 18));
         case "invasive":
-            return clampScore(stats.intelligence * 0.22 + stats.dominance * 0.18 + reproductiveBoost + keywordBoost(entry, /invasive|introduced|feral|spread|establish|urban|opportun|pest/, 18));
+            return clampScore(stats.intelligence * 0.22 + stats.dominance * 0.18 + reproductiveBoost() + keywordBoost(entry, /invasive|introduced|feral|spread|establish|urban|opportun|pest/, 18));
         case "reproduction":
-            return clampScore(reproductiveBoost + stats.rarity * 0.10 + stats.dominance * 0.12 + keywordBoost(entry, /toad|frog|fish|insect|bee|ant|rabbit|rodent|rat|mouse/, 14));
+            return clampScore(reproductiveBoost() + stats.rarity * 0.10 + stats.dominance * 0.12 + keywordBoost(entry, /toad|frog|fish|insect|bee|ant|rabbit|rodent|rat|mouse/, 14));
         case "reputation":
-            return clampScore(stats.dominance * 0.24 + stats.rarity * 0.16 + predatorBoost + keywordBoost(entry, /feared|reviled|ugly|nuisance|pest|danger|venom|sting|bite|parasite/, 16));
+            return clampScore(stats.dominance * 0.24 + stats.rarity * 0.16 + predatorBoost() + keywordBoost(entry, /feared|reviled|ugly|nuisance|pest|danger|venom|sting|bite|parasite/, 16));
         case "rarity":
             return clampScore(stats.rarity * 0.86 + keywordBoost(entry, /rare|endangered|threatened|scarce|fragmented|vulnerable|decline/, 14));
         case "fatality":
-            return clampScore(stats.dominance * 0.42 + stats.size * 0.18 + stats.speed * 0.12 + predatorBoost + keywordBoost(entry, /fatal|deadly|venom|attack|aggressive|human|sting|bite/, 16));
+            return clampScore(stats.dominance * 0.42 + stats.size * 0.18 + stats.speed * 0.12 + predatorBoost() + keywordBoost(entry, /fatal|deadly|venom|attack|aggressive|human|sting|bite/, 16));
         case "culture":
-            return clampScore(stats.intelligence * 0.12 + stats.dominance * 0.18 + stats.rarity * 0.14 + culturalBoost);
+            return clampScore(stats.intelligence * 0.12 + stats.dominance * 0.18 + stats.rarity * 0.14 + culturalBoost());
         case "communication":
-            return clampScore(stats.intelligence * 0.44 + socialBoost + keywordBoost(entry, /vocal|call|song|whistle|click|signal|language|dance|alarm|display/, 18));
+            return clampScore(stats.intelligence * 0.44 + socialBoost() + keywordBoost(entry, /vocal|call|song|whistle|click|signal|language|dance|alarm|display/, 18));
         default:
             return clampScore(stats.dominance * 0.30 + stats.speed * 0.15 + stats.size * 0.15 + stats.intelligence * 0.15 + stats.rarity * 0.25);
     }
@@ -2072,7 +2093,26 @@ export function getSourcedRankingEntries(page: RankingPage, ranks: SourcedRank[]
     ]);
 }
 
+/**
+ * A list's rows, worked out once: the animals and their texts do not change while the server runs, and scoring all of
+ * them for all lists on every drawing of /tier-list kept the server from answering anybody for ten seconds.
+ */
+const expandedRankings = new WeakMap<RankingPage, ResolvedRankingEntry[]>();
+
 export function getExpandedRankingEntries(page: RankingPage, minEntries = MIN_RANKING_TABLE_ENTRIES, entries = speciesEntries): ResolvedRankingEntry[] {
+    if (entries !== speciesEntries || minEntries !== MIN_RANKING_TABLE_ENTRIES) {
+        return expandRanking(page, minEntries, entries);
+    }
+    let rows = expandedRankings.get(page);
+    if (!rows) {
+        rows = expandRanking(page, minEntries, entries);
+        expandedRankings.set(page, rows);
+    }
+    // A list of their own for everybody who asks, so that sorting or cutting it changes nobody else's.
+    return [...rows];
+}
+
+function expandRanking(page: RankingPage, minEntries: number, entries: SpeciesEntry[]): ResolvedRankingEntry[] {
     const rankableEntries = getRankableSpeciesEntries(entries);
     const sourced = getSourcedRanking(page.slug);
 
