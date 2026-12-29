@@ -10,6 +10,7 @@ import taken from "@/data/ark-chat-taken.json";
 import {isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import type {ArkFounder} from "@/lib/ark-founders";
 import {arkProfileHref} from "@/lib/ark-profile-link";
+import {isPublicHandle} from "@/lib/public-handle";
 
 /** The words it uses, each optional (the embed has none until its words read lands: English then). */
 export type ArkSelectionWords = {
@@ -24,8 +25,6 @@ export type ArkSelectionWords = {
     male?: string | null;
     female?: string | null;
 };
-
-const HANDLE = /^[a-z0-9](?:[a-z0-9._-]{0,28}[a-z0-9])?$/i;
 
 /** A site path with the site's locale prefix off English (`/id/talk/zebra`), as `arkProfileHref` does it. */
 export function arkLocalePath(path: string, locale?: string | null): string {
@@ -68,7 +67,7 @@ export function arkSelectionExtras(input: {
         byline = {kind: "text", text: words.bornAboard || "Born on the Ark"};
     } else {
         const handle = input.founder?.handle?.replace(/^@+/, "") ?? "";
-        if (HANDLE.test(handle)) {
+        if (isPublicHandle(handle)) {
             byline = {kind: "founder", template: words.broughtBy || "Brought by {name}", handle, href: arkProfileHref(handle, input.locale)};
         }
     }

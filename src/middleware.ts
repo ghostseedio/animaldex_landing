@@ -253,6 +253,8 @@ export async function middleware(request: NextRequest) {
     }
 }
 
+// The first rule leaves every address with a full stop in it alone, as it is a file's. A person's name may hold one too
+// ("/u/ana.maria"), and without the language this file puts in front of it their page was "not found": so profiles are named.
 export const config = {
-    matcher: ["/((?!api|admin|_next|.*\\..*|legal|auth|get(?:/|$)).*)", "/api/admin/:path*"]
+    matcher: ["/((?!api|admin|_next|.*\\..*|legal|auth|get(?:/|$)).*)", "/u/:path*", "/:locale(en|id)/u/:path*", "/api/admin/:path*"]
 };

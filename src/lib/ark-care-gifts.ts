@@ -9,6 +9,7 @@
  */
 
 import {fillArkWords} from "@/lib/ark-words";
+import {isPublicHandle} from "@/lib/public-handle";
 
 export type ArkCareKind = "meal" | "shelter" | "nest";
 
@@ -107,7 +108,6 @@ export function arkCareWords(words: Partial<ArkCareWords> | null | undefined): A
 const KINDS = new Set<ArkCareKind>(["meal", "shelter", "nest"]);
 const CARE_SLUG: Record<string, ArkCareKind> = {ark_meal: "meal", ark_shelter: "shelter", ark_nest: "nest"};
 const time = (v: unknown) => (typeof v === "string" ? Date.parse(v) : NaN);
-const USERNAME = /^[A-Za-z0-9._-]{1,40}$/;
 
 /** `/api/ark/care`'s body, read; null while the switch is off (nothing shows). */
 export function parseArkCare(json: unknown): ArkCare | null {
@@ -122,7 +122,7 @@ export function parseArkCare(json: unknown): ArkCare | null {
         if (!KINDS.has(care) || (state !== "queued" && state !== "applied") || !Number.isFinite(sentAt)) continue;
         const untilAt = time(row.until_at);
         const usedAt = time(row.used_at);
-        const username = typeof row.by_username === "string" && USERNAME.test(row.by_username) ? row.by_username : null;
+        const username = typeof row.by_username === "string" && isPublicHandle(row.by_username) ? row.by_username : null;
         items.push({care, state, sentAt, untilAt: Number.isFinite(untilAt) ? untilAt : null, usedAt: Number.isFinite(usedAt) ? usedAt : null, byYou: row.by_you === true, byUsername: username});
     }
     const catalog = raw.catalog as {enabled?: unknown; definitions?: unknown} | null | undefined;

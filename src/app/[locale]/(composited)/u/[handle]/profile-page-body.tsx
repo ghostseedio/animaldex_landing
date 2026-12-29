@@ -8,7 +8,8 @@ import ProfileContent from "@/app/[locale]/(composited)/u/[handle]/profile-conte
 import ShareProfileButton from "@/app/[locale]/(composited)/u/[handle]/share-profile-button";
 import {getCurrencyPreference} from "@/data/account-settings";
 import {getAppCaptures} from "@/data/authenticated-app";
-import {getInstagramDisplayText, getPublicArkSummary, getPublicProfileCard, normalizePublicHandle, type PublicProfileCapture} from "@/data/public-profiles";
+import {getInstagramDisplayText, getPublicArkSummary, getPublicProfileCard, type PublicProfileCapture} from "@/data/public-profiles";
+import {normalizePublicHandle} from "@/lib/public-handle";
 import {
     buildOwnerCompletedSets,
     getMemberListedPacks,

@@ -5,7 +5,7 @@ import {
     getSupabaseUrl,
     isSupabaseJwtKey
 } from "@/lib/supabase-http";
-import {normalizePublicHandle} from "@/data/public-profiles";
+import {normalizePublicHandle} from "@/lib/public-handle";
 
 export const dynamic = "force-dynamic";
 

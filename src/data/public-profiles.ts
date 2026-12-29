@@ -12,9 +12,9 @@ import {animalLevel} from "@/lib/animal-level";
 import {parseCaptureGridSort, type ProfileCaptureGridSort} from "@/lib/profile-editor";
 import {captureStars, captureStarScore} from "@/lib/capture-star-rating";
 import {storedCaptureGrade} from "@/lib/capture-grade-value";
+import {normalizePublicHandle} from "@/lib/public-handle";
 
 const PUBLIC_PROFILE_REVALIDATE_SECONDS = 60;
-const HANDLE_PATTERN = /^[a-z0-9](?:[a-z0-9._-]{0,28}[a-z0-9])?$/;
 /** iOS never reveals a distance built from fewer located observations than this. */
 const MIN_LOCATED_OBSERVATIONS_FOR_DISTANCE = 3;
 
@@ -299,11 +299,6 @@ export type PublicProfileCard = {
     /** Raw metric — callers must gate on `locationVisibility` before showing it. */
     discoveryDistanceMeters: number | null;
 };
-
-export function normalizePublicHandle(value: string) {
-    const handle = value.trim().replace(/^@+/, "").toLowerCase();
-    return HANDLE_PATTERN.test(handle) ? handle : null;
-}
 
 /** Matches iOS verified overall score: capture score + completed power-set reward points. */
 export function resolvePublicOverallScore(

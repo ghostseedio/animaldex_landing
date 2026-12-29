@@ -17,6 +17,7 @@
 
 import type {ArkZone} from "@/ark-scene/types";
 import {ARK_ZONES} from "@/ark-scene/types";
+import {isPublicHandle} from "@/lib/public-handle";
 
 /** A named founder: how the Ark shows them, and where their profile is. */
 export type ArkFounder = {display_name: string; handle: string; avatar_url: string | null};
@@ -45,7 +46,6 @@ export const ARK_STORY_STEP_MAX = 300;
 export const ARK_STORY_PROBLEM_MIN = 3;
 export const ARK_STORY_PROBLEM_MAX = 160;
 
-const HANDLE = /^[a-z0-9](?:[a-z0-9._-]{0,28}[a-z0-9])?$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ZONES = new Set<string>(ARK_ZONES);
 
@@ -80,8 +80,8 @@ function avatar(value: unknown): string | null {
 export function decodeArkFounder(raw: unknown): ArkFounder | null {
     const row = record(raw);
     if (!row) return null;
-    const handle = text(row.handle, 40)?.replace(/^@+/, "") ?? null;
-    if (!handle || !HANDLE.test(handle)) return null;
+    const handle = text(row.handle, 101)?.replace(/^@+/, "") ?? null;
+    if (!handle || !isPublicHandle(handle)) return null;
     return {display_name: text(row.display_name, 60) ?? handle, handle, avatar_url: avatar(row.avatar_url)};
 }
 

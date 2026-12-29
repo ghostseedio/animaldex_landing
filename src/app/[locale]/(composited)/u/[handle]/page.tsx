@@ -1,8 +1,9 @@
 import type {Metadata} from "next";
 import {ProfilePageBody} from "@/app/[locale]/(composited)/u/[handle]/profile-page-body";
 import ShareReferralCapture from "@/components/store/share-referral-capture";
-import {getPublicProfileCard, normalizePublicHandle} from "@/data/public-profiles";
+import {getPublicProfileCard} from "@/data/public-profiles";
 import {profileOgImagePath} from "@/lib/og/profile-og-card";
+import {normalizePublicHandle} from "@/lib/public-handle";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillProfileWords, pageProfileWords} from "@/lib/page-profile-words";
 import {getAbsoluteUrl, getLocalePath} from "@/lib/site";
