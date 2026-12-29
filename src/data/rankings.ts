@@ -402,7 +402,7 @@ const rankingPagesData: RankingPage[] = [
         quickAnswer: "There is no IQ for animals. We count how many of five abilities studies have shown in each one: tool use, problem solving, memory, self-recognition and communication. Dolphins, orangutans, chimpanzees, bonobos and elephants show all five.",
         introduction: [
             "Being clever is several things, and an animal can be strong in one and untested in another. So this list counts what studies have shown, and shows each study.",
-            "The table is an AnimalDex intelligence ranking: 100 species ordered by the intelligence profile used across the catalog. The write-up explains which kind of smart each top animal is actually demonstrating."
+            "Animals checked ability by ability come first, those with the most abilities on top. The others follow below them, ordered by nerve cells alone."
         ],
         methodology: [
             "Table order uses the AnimalDex intelligence profile score, not a published scientific IQ test and not a viral anecdote score.",

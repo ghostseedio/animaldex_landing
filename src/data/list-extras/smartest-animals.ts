@@ -40,7 +40,7 @@ function abilityRows(): SourcedRow[] {
 }
 
 /** Where an animal stands in the list, so that a sentence about it cannot fall behind the order. */
-function place(slug: string) {
+function placeInSmartestList(slug: string) {
     const list = getSourcedRanking("smartest-animals", true)!;
     return [...list.top ?? [], ...list.ranks].findIndex((rank) => rank.speciesSlug === slug) + 1;
 }
@@ -100,7 +100,7 @@ export const smartestAnimalsExtras: ListExtras = {
                 },
                 {
                     question: "Where did the orca, the crow and the octopus go?",
-                    answer: `They are still near the top: the New Caledonian crow is number ${place("new-caledonian-crow")}, the octopus ${place("octopus")} and the orca ${place("orca")}. The crow and the octopus show four abilities. The orca shows three: tools, problem solving and communication. Its memory has hardly been tested, and its mirror test was only a hint.`,
+                    answer: `They are still near the top: the New Caledonian crow is number ${placeInSmartestList("new-caledonian-crow")}, the octopus ${placeInSmartestList("octopus")} and the orca ${placeInSmartestList("orca")}. The crow and the octopus show four abilities. The orca shows three: tools, problem solving and communication. Its memory has hardly been tested, and its mirror test was only a hint.`,
                     sources: [study("Marine Mammal Science, 2012", "10.1111/j.1748-7692.2010.00453.x"), study("Behavioural Processes, 2001", "10.1016/s0376-6357(01)00134-6")]
                 },
                 {

@@ -5,14 +5,13 @@ import {
     SourceLinks,
     SourcedTableView
 } from "@/app/[locale]/(composited)/_components/sourced-blocks";
-import {markerLabel, mapMarkers, numberSpots, placeAnchor, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock, type MapPlace} from "@/lib/article-blocks";
+import {markerLabel, mapMarkers, PIN_HEIGHT, pinWidth, placeAnchor, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock, type MapPlace} from "@/lib/article-blocks";
 
 // The sourced parts under an article's section. All of it is plain HTML from the server; the map is a drawing that
 // loads when it comes near and needs no script.
 
 function WorldMap({label, places}: {label: string; places: MapPlace[]}) {
     const markers = mapMarkers(places);
-    const spots = numberSpots(markers);
 
     return (
         <figure className="min-w-0">
@@ -20,14 +19,14 @@ function WorldMap({label, places}: {label: string; places: MapPlace[]}) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/images/native-range/world_base.svg" alt="" width={WORLD_WIDTH} height={WORLD_HEIGHT} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full opacity-30 invert light:invert-0 light:opacity-20" />
                 <svg viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`} className="absolute inset-0 h-full w-full" role="group" aria-label={label}>
-                    {markers.map((marker, index) => {
-                        const text = markerLabel(marker);
+                    {markers.map((marker) => {
+                        const width = pinWidth(marker);
                         return (
-                            <a key={text} href={placeAnchor(marker.places[0])} aria-label={marker.places.map((place) => `${place.number}. ${place.name}`).join("; ")}>
+                            <a key={marker.places[0].id} href={placeAnchor(marker.places[0])} style={{textDecoration: "none"}} aria-label={marker.places.map((place) => `${place.number}. ${place.name}`).join("; ")}>
                                 <title>{marker.places.map((place) => `${place.number}. ${place.name}`).join("\n")}</title>
-                                <circle cx={marker.x} cy={marker.y} r={11} className="fill-[color:var(--lime)] stroke-[color:var(--paper-950)]" strokeWidth={2} />
+                                <rect x={marker.x - width / 2} y={marker.y - PIN_HEIGHT / 2} width={width} height={PIN_HEIGHT} rx={PIN_HEIGHT / 2} className="fill-[color:var(--lime)] stroke-[color:var(--paper-950)]" strokeWidth={2} />
                                 {/* Too small to read on a phone, where the numbered list under the map does the work. */}
-                                <text x={spots[index].x} y={spots[index].y} textAnchor="middle" fontSize={14} fontWeight={700} strokeWidth={4} paintOrder="stroke" className="hidden fill-[color:var(--text-100)] stroke-[color:var(--paper-950)] md:block">{text}</text>
+                                <text x={marker.x} y={marker.y + 4} textAnchor="middle" fontSize={11.5} fontWeight={700} className="hidden fill-[color:var(--paper-950)] md:block">{markerLabel(marker)}</text>
                             </a>
                         );
                     })}
