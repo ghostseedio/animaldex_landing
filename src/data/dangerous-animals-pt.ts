@@ -22,7 +22,7 @@ export const dangerousPtCopy = {
     category: "Ranking do AnimalDex",
     title: "Os 100 animais mais perigosos do mundo",
     answer: "Os mosquitos são os que mais matam: cerca de 760 mil pessoas por ano, pelas doenças que transmitem. No cara a cara, animais grandes como crocodilos, hipopótamos e elefantes estão entre os mais letais.",
-    topTen: "Os dez primeiros cara a cara",
+    topTen: "Os dez primeiros no cara a cara",
     onThisPage: "Nesta página",
     updated: "Atualizado em",
     hub: "Tier lists",
@@ -118,7 +118,7 @@ const NAMES: Record<string, string> = {
     "gila-monster": "Monstro-de-gila",
     "reef-stonefish": "Peixe-pedra",
     "giant-huntsman-spider": "Aranha-caçadora-gigante",
-    "striped-skunk": "Cangambá-listrado",
+    "striped-skunk": "Cangambá (Mephitis mephitis)",
     "golden-jackal": "Chacal-dourado",
     "amazonian-giant-centipede": "Centopeia-gigante-da-amazônia",
     "red-fox": "Raposa-vermelha",
@@ -258,7 +258,7 @@ const DEATHS_A_YEAR: Record<string, [string, string, string]> = {
     "Tapeworms": ["Tênias (solitárias)", "Cerca de 2.000", "Uma infecção chamada cisticercose."],
     "Tsetse flies": ["Moscas tsé-tsé", "Cerca de 1.500", "Transmitem a doença do sono."],
     "Elephants": ["Elefantes", "Cerca de 1.000; números mais antigos falam em 500", "Pisoteiam ou ferem com as presas."],
-    "Bees, wasps and hornets": ["Abelhas e vespas", "Mais de 500", "Picadas, quase sempre por choque alérgico."],
+    "Bees, wasps and hornets": ["Abelhas e vespas", "Mais de 500", "Picadas, quase sempre com choque alérgico."],
     "Lions, tigers, leopards and other big cats": ["Leões, tigres, leopardos e outros grandes felinos", "Cerca de 300", "Ataques."],
     "Crocodiles and their kin": ["Crocodilos e parentes", "Cerca de 150 a 240", "Ataques. O número maior é uma média anual: somamos os dados por país de um levantamento sobre África, Ásia e Oceania, de 2015 a 2024."],
     "Jellyfish": ["Águas-vivas", "Cerca de 100", "Queimaduras, quase sempre de cubomedusas."],
@@ -326,7 +326,7 @@ function deathsTable(): SourcedTable {
     return {
         id: "mortes-por-ano",
         title: "Quais animais mais matam pessoas por ano?",
-        intro: "Os mosquitos, com folga. A maioria dos que mais matam transmite uma doença e nunca mata pela força. Todos os números são estimativas arredondadas, e alguns são bem incertos. Um número sem ano vale para um ano típico, segundo estimativa de 2026.",
+        intro: "Os mosquitos, com folga. A maioria dos que mais matam transmite doenças; não mata pela força. Todos os números são estimativas arredondadas, e alguns são bem incertos. Um número sem ano vale para um ano típico, segundo estimativa de 2026.",
         columns: ["Animal", "Mortes por ano no mundo", "Como mata"],
         rows: humanDeathsTable.rows.map((row) => {
             const english = typeof row.cells[0] === "string" ? row.cells[0] : row.cells[0].text;
@@ -341,7 +341,7 @@ function brazilTable(): SourcedTable {
     return {
         id: "brasil",
         title: "Quais animais mais matam no Brasil?",
-        intro: "Aqui o primeiro lugar não é do mosquito, e sim do barbeiro. Os números são do Ministério da Saúde e contam cada morte em que a doença ou o acidente aparece no atestado de óbito, como causa principal ou associada.",
+        intro: "Aqui o primeiro lugar não é do mosquito, e sim do barbeiro, o inseto da doença de Chagas. Os números são do Ministério da Saúde e contam cada morte em que a doença ou o acidente aparece no atestado de óbito, como causa principal ou associada.",
         columns: ["Animal", "Mortes por ano, em média", "Como mata"],
         rows: BRAZIL_DEATHS.map((row) => ({
             cells: [row.animal, `Cerca de ${number(yearlyAverage(row))} (${number(row.deaths)} de ${row.from} a ${row.to})`, row.how],
@@ -401,9 +401,9 @@ export function dangerousAnimalsInPortuguese() {
 function rankingTable(): SourcedTable {
     return {
         id: "ranking",
-        title: "Ranking: os 100 animais mais perigosos cara a cara",
-        intro: "Os dez primeiros são uma escolha nossa. Do 11º em diante, a ordem é a parte dos ataques, picadas ou mordidas registrados que matou. O nome abre a ficha do animal, em inglês.",
-        columns: ["Animal", "Parte que matou", "O que foi contado", "Certeza"],
+        title: "Ranking: os 100 animais mais perigosos no cara a cara",
+        intro: "Os dez primeiros são uma escolha nossa. Do 11º em diante, a ordem é pela letalidade: a parte dos ataques, picadas ou mordidas registrados que matou. O nome abre a ficha do animal, em inglês.",
+        columns: ["Animal", "Letalidade", "O que foi contado", "Certeza"],
         ranked: true,
         rows: dangerousAnimalsInPortuguese().map((animal) => ({
             cells: [animal.name, animal.percent, animal.reason, animal.status],
@@ -417,12 +417,12 @@ function rankingTable(): SourcedTable {
 export const dangerousPtAnswers: ShortAnswer[] = [
     {
         question: "Qual é o animal mais perigoso do mundo?",
-        answer: "O mosquito. As doenças que ele transmite matam cerca de 760 mil pessoas por ano, mais do que qualquer outro animal. No cara a cara, crocodilos, elefantes e tigres estão entre os mais letais: mais da metade dos ataques registrados matou.",
+        answer: "O mosquito. As doenças que ele transmite matam cerca de 760 mil pessoas por ano; nenhum outro animal mata tanta gente. No cara a cara, crocodilos, elefantes e tigres estão entre os mais letais: mais da metade dos ataques registrados matou.",
         sources: inPortuguese(humanDeathsTable.rows[0].sources)
     },
     {
         question: "Qual é o animal mais perigoso do Brasil?",
-        answer: "Pelos registros do Ministério da Saúde, o barbeiro. A doença de Chagas, que ele transmite, aparece em 87.449 mortes de 2010 a 2023, cerca de 6.200 por ano. Em ano de epidemia, o mosquito da dengue chega ao mesmo nível: foram 6.321 mortes até novembro de 2024.",
+        answer: "Pelos registros do Ministério da Saúde, o barbeiro. A doença de Chagas, que ele transmite, aparece em 87.449 mortes de 2010 a 2023, cerca de 6.200 por ano. Em ano de epidemia, o mosquito da dengue chega ao mesmo nível: foram 6.321 mortes por dengue de janeiro a novembro de 2024.",
         sources: [NEGLECTED, DENGUE_2025]
     },
     {
