@@ -100,6 +100,7 @@ export function SourcedTableView({table, sourceLabel = "Source"}: {table: Source
                 </table>
             </div>
             {table.note ? <p className="max-w-3xl text-sm leading-6 text-ink-300">{table.note}</p> : null}
+            {table.noteSources?.length ? <SourceLinks sources={table.noteSources} /> : null}
         </div>
     );
 }

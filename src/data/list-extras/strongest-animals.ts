@@ -2,6 +2,7 @@ import type {ListExtras} from "@/data/list-extras/types";
 import type {SourceLink, SourcedRow} from "@/lib/sourced-content";
 
 const adw = (account: string): SourceLink => ({name: "Animal Diversity Web", url: `https://animaldiversity.org/accounts/${account}/`});
+const sdz = (sheet: string): SourceLink => ({name: "San Diego Zoo Wildlife Alliance Library", url: `https://ielc.libguides.com/sdzg/factsheets/${sheet}/behavior`});
 const erickson: SourceLink = {name: "PLOS ONE, 2012", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0031781"};
 const skulls: SourceLink = {name: "Wroe and others, 2005", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1564077/"};
 const midge: SourceLink = {name: "eLife, 2021", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8565926/"};
@@ -19,18 +20,18 @@ export const strongestAnimalsExtras: ListExtras = {
                 id: "strongest-on-land",
                 title: "Strongest animals on land",
                 intro: "Ordered by adult weight, because almost none of these animals has had its full strength tested. A gorilla, tiger or lion is far lighter; they are in the full ranking's first ten for how they use their strength.",
-                columns: ["Animal", "Adults weigh up to", "Strength on record"],
+                columns: ["Animal", "Adults weigh up to", "What its strength does"],
                 ranked: true,
                 rows: [
-                    row("african-bush-elephant", [adw("Loxodonta_africana")], "African bush elephant", "6,100 kg", "Largest land animal alive"),
-                    row("african-forest-elephant", [adw("Loxodonta_cyclotis")], "African forest elephant", "6,000 kg", "No test found"),
+                    row("african-bush-elephant", [adw("Loxodonta_africana"), sdz("african_elephant")], "African bush elephant", "6,100 kg", "Uproots whole trees"),
+                    row("african-forest-elephant", [adw("Loxodonta_cyclotis"), sdz("african_elephant")], "African forest elephant", "6,000 kg", "Opens up the forest by breaking and trampling small trees"),
                     row("asian-elephant", [adw("Elephas_maximus"), {name: "FAO", url: "https://www.fao.org/4/v9570e/v9570e02.htm"}], "Asian elephant", "6,000 kg", "Working elephants haul logs that can weigh 2 tonnes"),
-                    row("white-rhinoceros", [adw("Ceratotherium_simum")], "White rhinoceros", "3,600 kg", "No test found"),
-                    row("hippopotamus", [adw("Hippopotamus_amphibius")], "Hippopotamus", "3,200 kg", "No test found"),
+                    row("white-rhinoceros", [adw("Ceratotherium_simum"), sdz("whiterhino")], "White rhinoceros", "3,600 kg", "Bulls charge at up to 40 km/h (25 mph)"),
+                    row("hippopotamus", [adw("Hippopotamus_amphibius"), sdz("hippopotamus")], "Hippopotamus", "3,200 kg", "Kills crocodiles that come too close to its calves"),
                     row("indian-rhinoceros", [adw("Rhinoceros_unicornis")], "Indian rhinoceros", "2,400 kg", "Tamed animals are reported to have pulled ploughs"),
                     row("javan-rhinoceros", [adw("Rhinoceros_sondaicus")], "Javan rhinoceros", "2,000 kg", "No test found"),
-                    row("giraffe", [adw("Giraffa_camelopardalis")], "Giraffe", "1,930 kg", "No test found"),
-                    row("black-rhinoceros", [adw("Diceros_bicornis")], "Black rhinoceros", "1,400 kg", "No test found"),
+                    row("giraffe", [adw("Giraffa_camelopardalis")], "Giraffe", "1,930 kg", "Bulls fight with their necks, and one hard blow can knock a rival down"),
+                    row("black-rhinoceros", [adw("Diceros_bicornis")], "Black rhinoceros", "1,400 kg", "Breaks and knocks down plants with its horns to reach higher branches"),
                     row("domestic-cattle", [adw("Bos_taurus"), {name: "FAO draught manual", url: "https://www.fao.org/4/W0613T/w0613T0g.htm"}], "Domestic cattle", "1,363 kg", "Can keep up a pull of 10 to 12% of body weight")
                 ]
             }

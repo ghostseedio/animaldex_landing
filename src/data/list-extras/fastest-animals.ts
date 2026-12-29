@@ -6,9 +6,9 @@ const guinness = source("Guinness World Records", "https://guinnessworldrecords.
 const sdz = (account: string) => source("San Diego Zoo Wildlife Alliance Library", `https://ielc.libguides.com/sdzg/factsheets/${account}/behavior`);
 const adw = (account: string) => source("Animal Diversity Web", `https://animaldiversity.org/accounts/${account}/`);
 const florida = (path: string) => source("Florida Museum of Natural History", `https://www.floridamuseum.ufl.edu/${path}/`);
-const mammals = source("Nature Ecology & Evolution, 2017", "https://www.nature.com/articles/s41559-017-0241-4");
+const mammals = source("Journal of Zoology, 1983", "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf");
+const texas = source("Texas Parks & Wildlife", "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/");
 const whales = source("IFAW", "https://www.ifaw.org/international/journal/fastest-whales-dolphins-ocean");
-const ifaw = source("IFAW", "https://www.ifaw.org/au/journal/fastest-animals-on-earth");
 
 function row(speciesSlug: string, sources: SourceLink[], ...cells: string[]): SourcedRow {
     return {cells, sources, speciesSlug};
@@ -33,12 +33,14 @@ export const fastestAnimalsExtras: ListExtras = {
                     row("red-tailed-hawk", [source("Syracuse University", "https://artsandsciences.syracuse.edu/alumni/nest-cam/top-10-facts-about-red-tailed-and-other-hawks/")], "Red-tailed hawk", "Up to 193 km/h (120 mph)", "Dive, reported"),
                     row("white-throated-needletail", [source("New Zealand Birds Online", "https://www.nzbirdsonline.org.nz/species/white-throated-needletail")], "White-throated needletail", "170 km/h (106 mph)", "Flapping flight, reported"),
                     row("bald-eagle", [florida("science/bald-eagle-specimen")], "Bald eagle", "About 160 km/h (99 mph)", "Dive, reported"),
-                    row("wandering-albatross", [source("PLOS ONE, 2012", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0041449")], "Wandering albatross", "127 km/h (79 mph)", "Tracked, over the ground, with the wind"),
                     row("common-loon", [source("National Park Service", "https://www.nps.gov/acad/learn/nature/loons.htm")], "Common loon", "Up to 113 km/h (70 mph)", "Flight, reported"),
                     row("common-swift", [source("Journal of Avian Biology, 2010", "https://lup.lub.lu.se/record/1568547")], "Common swift", "112 km/h (70 mph)", "Level flight, measured"),
                     row("alpine-swift", [adw("Tachymarptis_melba")], "Alpine swift", "110 km/h (68 mph)", "Flight, reported"),
-                    row("wilsons-snipe", [adw("Gallinago_delicata")], "Wilson's snipe", "95 to 105 km/h (59 to 65 mph)", "Straight flight, estimated")
-                ]
+                    row("wilsons-snipe", [adw("Gallinago_delicata")], "Wilson's snipe", "95 to 105 km/h (59 to 65 mph)", "Straight flight, estimated"),
+                    row("mallard", [texas], "Mallard", "About 97 km/h (60 mph)", "When pressed, reported")
+                ],
+                note: "A strong wind from behind does not count. With one, race pigeons once averaged 177 km/h (110 mph), and a grey-headed albatross kept up 127 km/h (79 mph) for more than eight hours in an Antarctic storm.",
+                noteSources: [source("Guinness World Records", "https://www.guinnessworldrecords.com/world-records/63785-fastest-pigeon-race"), source("PLOS ONE, 2012", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0041449")]
             }
         },
         {
@@ -57,9 +59,9 @@ export const fastestAnimalsExtras: ListExtras = {
                     row("springbok", [mammals], "Springbok", "97 km/h (60 mph)", "Collected from published figures"),
                     row("blue-wildebeest", [mammals], "Blue wildebeest", "80 km/h (50 mph)", "Collected from published figures"),
                     row("hartebeest", [adw("Alcelaphus_buselaphus")], "Hartebeest", "70 to 80 km/h (43 to 50 mph)", "Reported"),
-                    row("lion", [ifaw], "Lion", "80 km/h (50 mph)", "Short burst, reported"),
                     row("reindeer", [adw("Rangifer_tarandus")], "Reindeer", "80 km/h (50 mph)", "Reported"),
-                    row("saiga-antelope", [mammals], "Saiga antelope", "80 km/h (50 mph)", "Collected from published figures")
+                    row("saiga-antelope", [mammals], "Saiga antelope", "80 km/h (50 mph)", "Collected from published figures"),
+                    row("black-tailed-jackrabbit", [texas], "Black-tailed jackrabbit", "Up to 72 km/h (45 mph)", "Over half a mile, reported")
                 ]
             }
         },

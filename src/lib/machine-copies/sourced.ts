@@ -30,7 +30,9 @@ export function sourcedRows(data: SourcedTable): string | null {
 }
 
 export function sourcedSection(data: SourcedTable): string | null {
-    return section(data.title, data.intro && sentence(data.intro), sourcedRows(data), data.note && sentence(data.note));
+    const sources = sourcesInText(data.noteSources);
+
+    return section(data.title, data.intro && sentence(data.intro), sourcedRows(data), data.note && `${sentence(data.note)}${sources ? ` Source: ${sources}.` : ""}`);
 }
 
 export function shortAnswers(title: string, items: readonly ShortAnswer[], intro?: string): string | null {

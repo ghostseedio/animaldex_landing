@@ -60,20 +60,14 @@ test("strongest-animals: ordered by weight alone, so an untested animal is never
     assert.deepEqual(weights, [...weights].sort((left, right) => right - left));
 });
 
-test("fastest-animals: ordered by speed alone, and a speed worked out from weight follows the study's formula", () => {
+test("fastest-animals: ordered by speed alone, and every animal has a speed on record", () => {
     const ranks = getSourcedRanking("fastest-animals", true)!.ranks.filter((rank): rank is SpeedRank => "speedKmh" in rank);
     const speeds = ranks.map((rank) => rank.speedKmh);
 
     assert.equal(ranks.length, 90);
     assert.deepEqual(speeds, [...speeds].sort((left, right) => right - left));
 
-    for (const rank of ranks.filter((entry) => entry.speedBasis === "weight")) {
-        const mass = rank.weightKg!;
-
-        assert.equal(rank.measured, false, rank.speciesSlug);
-        assert.ok(rank.weightSource, rank.speciesSlug);
-        assert.ok(Math.abs(25.5 * mass ** 0.26 * (1 - Math.exp(-22 * mass ** -0.6)) - rank.speedKmh) <= 0.51, rank.speciesSlug);
-    }
+    for (const rank of ranks) assert.doesNotMatch(sourcedRankCopy(rank, "en").reason, /no speed on record|wind behind it/i, rank.speciesSlug);
 });
 
 test("the page's line about how ranks are filled is the one the sourced sentence replaces", () => {

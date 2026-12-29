@@ -184,7 +184,7 @@ const rankingPagesData: RankingPage[] = [
         ],
         quickAnswer: "A hunting dive is the fastest movement of any animal here. On land the cheetah leads, at up to about 112 km/h (70 mph). In the water the answer is less certain: the highest figure here is an estimate of about 80 km/h (50 mph) for the swordfish.",
         introduction: [
-            "Every animal is ranked by the highest speed a real source gives for it, whether it dives, flies, runs or swims. A speed timed or tracked with instruments is marked Measured. One that was only reported or worked out is marked Estimate."
+            "Every animal is ranked by the highest speed a real source gives for it, whether it dives, flies, runs or swims. A speed timed or tracked with instruments is marked Measured. One that was only reported is marked Estimate."
         ],
         methodology: [
             "The table order uses the AnimalDex speed profile score from species stats, then rarity and name as stable tie-breakers.",
@@ -195,13 +195,13 @@ const rankingPagesData: RankingPage[] = [
             {rank: 1, speciesSlug: "peregrine-falcon", primaryMetric: "320 km/h dive", shortReason: "An estimate for a hunting dive. A trained bird dropped from a plane was reported at 389 km/h."},
             {rank: 2, speciesSlug: "golden-eagle", primaryMetric: "240 km/h dive", shortReason: "A zoo library gives 240 to 320 km/h for a dive with wings closed. The lower figure is used."},
             {rank: 3, speciesSlug: "red-tailed-hawk", primaryMetric: "193 km/h dive", shortReason: "Said to reach up to 120 mph when diving. Its level flight is far slower."},
-            {rank: 4, speciesSlug: "white-throated-needletail", primaryMetric: "170 km/h flight", shortReason: "Reported as the fastest bird in flapping flight, though the figure has not been checked with instruments here."},
+            {rank: 4, speciesSlug: "white-throated-needletail", primaryMetric: "170 km/h flight", shortReason: "Reported to be the fastest bird in flapping flight. We found no measurement behind the figure."},
             {rank: 5, speciesSlug: "bald-eagle", primaryMetric: "160 km/h dive", shortReason: "Reaches almost 100 mph when diving for fish."},
-            {rank: 6, speciesSlug: "wandering-albatross", primaryMetric: "127 km/h over the ground", shortReason: "A tracked ground speed, helped by the wind it rides."},
-            {rank: 7, speciesSlug: "common-loon", primaryMetric: "113 km/h flight", shortReason: "The National Park Service says loons can fly up to 70 mph."},
-            {rank: 8, speciesSlug: "common-swift", primaryMetric: "112 km/h flight", shortReason: "Timed in level flight with instruments."},
-            {rank: 9, speciesSlug: "cheetah", primaryMetric: "112 km/h run", shortReason: "The fastest runner on land. The best timed run was 102 km/h, and wild cheetahs have been recorded at 93 km/h."},
-            {rank: 10, speciesSlug: "alpine-swift", primaryMetric: "110 km/h flight", shortReason: "Described as the fastest of the swifts, at about 110 km/h."}
+            {rank: 6, speciesSlug: "common-loon", primaryMetric: "113 km/h flight", shortReason: "The National Park Service says loons can fly up to 70 mph."},
+            {rank: 7, speciesSlug: "common-swift", primaryMetric: "112 km/h flight", shortReason: "Filmed with high-speed cameras while flocks raced around, calling."},
+            {rank: 8, speciesSlug: "cheetah", primaryMetric: "112 km/h run", shortReason: "The fastest runner on land. The best timed run was 102 km/h, and wild cheetahs have been recorded at 93 km/h."},
+            {rank: 9, speciesSlug: "alpine-swift", primaryMetric: "110 km/h flight", shortReason: "Its source calls it the fastest swift, but two others in this list have higher figures elsewhere."},
+            {rank: 10, speciesSlug: "blackbuck", primaryMetric: "105 km/h run", shortReason: "An antelope of the open plains of India, and the fastest hoofed animal here."}
         ],
         breakdown: [
             "The answer has three parts. Fastest of all: the peregrine falcon in a dive. Fastest on land: the cheetah. Fastest in the water: not settled. The swordfish has the highest figure here, but it is an estimate.",

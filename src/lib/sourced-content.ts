@@ -30,6 +30,8 @@ export type SourcedTable = {
     ranked?: boolean;
     /** Said once under the table: what was counted, or what is missing. */
     note?: string;
+    /** Where the note's own facts come from. */
+    noteSources?: SourceLink[];
 };
 
 /** A question people ask in these words, answered in two or three sentences. */
@@ -90,6 +92,7 @@ export function tableProblems(table: SourcedTable): string[] {
         ...textProblems(`${table.id} title`, table.title),
         ...textProblems(`${table.id} intro`, table.intro),
         ...textProblems(`${table.id} note`, table.note),
+        ...(table.noteSources ? sourceProblems(`${table.id} note`, table.noteSources) : []),
         ...(table.rows.length === 0 ? [`${table.id}: no rows`] : []),
         ...table.rows.flatMap((row, index) => {
             const where = `${table.id} row ${index + 1}`;
