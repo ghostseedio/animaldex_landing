@@ -48,6 +48,17 @@ test("a page is counted in both languages and beside pages of its kind that nobo
     assert.equal(apart[0].change?.toFixed(2), "1.00");
 });
 
+test("a page with a slug of its own in another language is counted by itself", () => {
+    const portuguese: ChangedPage = {...page, path: "/pt/tier-list/lista", isNew: true};
+    const {rows} = report("2026-03-01", [clicks("/pt/tier-list/lista", 40), clicks("/tier-list/a", 90), clicks("/tier-list/b", 220)],
+        [{path: "/pt/tier-list/lista", visitor_hash: "one", created_at: "2026-02-10T10:00:00Z"}], undefined, portuguese);
+
+    assert.equal(rows[0].path, "/pt/tier-list/lista");
+    assert.equal(rows[0].after.clicks, 40);
+    assert.equal(rows[0].after.taps, 1);
+    assert.equal(rows[0].verdict, "new");
+});
+
 test("clicks are compared by the day, so a young change is not shown as a loss", () => {
     const {rows} = report("2026-02-08", [clicks("/tier-list/a", 25), clicks("/tier-list/b", 50)]);
 
@@ -86,12 +97,12 @@ test("a fall is only blamed on the change when similar pages held steady", () =>
 });
 
 test("the list of changed pages names real sections, whole weeks and no numbers of ours", () => {
-    const paths = CHANGED_PAGES.map((entry) => entry.path);
+    const paths = CHANGED_PAGES.map((entry) => pageOf(entry.path));
 
     assert.equal(new Set(paths).size, paths.length);
     assert.equal(daysBetween(BASELINE.from, BASELINE.to) + 1, WINDOW_DAYS);
     for (const entry of CHANGED_PAGES) {
-        assert.ok(entry.path.startsWith(GROUP_PREFIX[entry.group]), entry.path);
+        assert.ok(pageOf(entry.path).startsWith(GROUP_PREFIX[entry.group]), entry.path);
         assert.ok(entry.changedOn > BASELINE.to, `${entry.path} changed inside the four weeks it is compared with`);
         assert.doesNotMatch(entry.what, /click|impression|position/i, entry.path);
         assert.ok(!COUNTED_APART.includes(entry.path), entry.path);

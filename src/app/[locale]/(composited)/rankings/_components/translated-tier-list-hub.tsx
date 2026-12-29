@@ -1,5 +1,6 @@
 import {Metadata} from "next";
 import {redirect} from "next/navigation";
+import Link from "@/app/[locale]/_components/link";
 import TierListFilters from "@/app/[locale]/(composited)/rankings/_components/tier-list-filters";
 import {
     buildTierListHubFaqSchema,
@@ -28,6 +29,7 @@ import PageOffer from "@/components/store/page-offer";
 import {contentThumb} from "@/data/content-thumbnails";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteAssetUrl} from "@/lib/site";
+import {translatedListPath} from "@/lib/translated-lists";
 
 /**
  * /pt/tier-list, /es/tier-list and /fr/tier-list are translated copies of the
@@ -80,7 +82,7 @@ export default function TranslatedTierListHub({language}: {language: TranslatedT
     const answers = getTierListHubAnswers();
     const quickAnswerItems = answers.map((answer) => ({
         slug: answer.slug,
-        href: answer.href,
+        href: translatedListPath(answer.slug, language) ?? answer.href,
         label: copy.lists[answer.slug].label,
         leader: answer.names[0],
         followedBy: copy.followedBy(answer.names[1], answer.names[2])
@@ -154,6 +156,11 @@ export default function TranslatedTierListHub({language}: {language: TranslatedT
                 <h1 className="mt-4 max-w-full break-words font-display text-3xl font-bold leading-[1.08] text-white md:max-w-4xl md:text-5xl lg:text-6xl">
                     {copy.title}
                 </h1>
+                {Object.entries(copy.ownLists ?? {}).map(([slug, label]) => (
+                    <p key={slug} className="mt-5 text-base leading-7 md:text-lg">
+                        <Link href={translatedListPath(slug, language)!} className="text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">{label}</Link>
+                    </p>
+                ))}
                 <p className="mt-5 max-w-full text-base leading-8 text-ink-200 md:max-w-3xl md:text-lg">
                     {copy.englishNotice}
                 </p>

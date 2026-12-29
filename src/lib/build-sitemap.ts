@@ -20,6 +20,7 @@ import closedSeoNamespaceSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {rankingPages, RANKING_CANONICAL_BASE_PATH} from "@/data/rankings";
 import {ARK_RANKING_SLUGS, arkRankingPath} from "@/data/ark-ranking-pages";
 import {getTranslatedTierListHubPaths} from "@/data/tier-list-hub-translations";
+import {translatedListPaths} from "@/lib/translated-lists";
 import {locationPages} from "@/data/locations";
 import {isPlaceCollectionIndexable} from "@/data/location-places";
 import {placeAnimalsSource} from "@/data/place-animals";
@@ -223,6 +224,7 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             // Translated hub pages (pt/es/fr) — not site locales, so they sit in
             // the default-locale branch at their literal paths.
             ...getTranslatedTierListHubPaths().map((path) => ({url: getAbsoluteUrl(locale, path)})),
+            ...translatedListPaths().map((path) => ({url: getAbsoluteUrl(locale, path)})),
             {url: getAbsoluteUrl(locale, "/locations")},
             // Every location and its animals on one map: as new as the sighting records it is made from.
             {url: getAbsoluteUrl(locale, "/animal-map"), lastModified: new Date(placeAnimalsSource.generatedAt)},

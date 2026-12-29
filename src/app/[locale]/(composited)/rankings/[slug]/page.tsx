@@ -49,6 +49,7 @@ import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provide
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
 import {hasTierListAskBox, tierListAskQuestion} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
+import {listLanguageAlternates, translatedListPath} from "@/lib/translated-lists";
 
 type RankingPageProps = {
     params: {
@@ -106,7 +107,7 @@ export async function generateMetadata({params}: RankingPageProps): Promise<Meta
         ...ranking.entries.slice(0, 5).map((entry) => (getSpeciesBySlug(entry.speciesSlug) ?? getPublishedSpeciesForContent(entry.speciesSlug))?.name || entry.speciesSlug)
     ];
 
-    return buildContentMetadata({
+    const metadata = buildContentMetadata({
         locale,
         pathname: `${RANKING_CANONICAL_BASE_PATH}/${ranking.slug}`,
         title: getRankingSeoTitle(ranking),
@@ -117,6 +118,9 @@ export async function generateMetadata({params}: RankingPageProps): Promise<Meta
         updatedAt: ranking.updatedAt,
         tags: [ranking.category, ...ranking.entries.slice(0, 3).map((entry) => entry.speciesSlug)]
     });
+    // A list with a page in another language names it, and is named by it.
+    const languages = listLanguageAlternates(ranking.slug);
+    return languages ? {...metadata, alternates: {...metadata.alternates, languages}} : metadata;
 }
 
 export default async function RankingDetailPage({params}: RankingPageProps) {
@@ -149,6 +153,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
 
     const entries = resolvedEntries.filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
     const title = getRankingHeadline(ranking);
+    const portuguesePath = translatedListPath(ranking.slug, "pt");
     const domainLabels = {
         air: t("domainAir"),
         water: t("domainWater"),
@@ -349,6 +354,10 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 methodologyHref="#methodology"
                 methodologyLabel={t("methodologyLink")}
             />
+
+            {portuguesePath ? (
+                <a href={portuguesePath} hrefLang="pt" lang="pt-BR" className="w-fit text-base text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">Ler em português</a>
+            ) : null}
 
             {/* The #1 animal first, the app offer and the matchups right under it. */}
             <TierListSummary

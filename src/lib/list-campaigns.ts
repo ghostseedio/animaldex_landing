@@ -1,4 +1,5 @@
 import {splitLocalePath} from "@/lib/request-routing";
+import {translatedListAt} from "@/lib/translated-lists";
 
 /**
  * One App Store Connect campaign (`ct`) per list, so Apple's campaign report tells the lists apart (SEO plan, Dec 2026).
@@ -80,7 +81,8 @@ export function matchupCampaign(slug: string): string {
 /**
  * The App Store campaign of a list, matchup or video page, or null for any other page:
  *
- * - a list: its own name above (`list_strongest`); the overview: `list_hub` (`list_hub_es` for a translated copy)
+ * - a list: its own name above (`list_strongest`; `list_dangerous_pt` for a translated page); the overview: `list_hub`
+ *   (`list_hub_es` for a translated copy)
  * - a matchup: `vs_<animal>_<animal>`; the overview: `vs_hub`
  * - a video: `video_<type>_<page>`, an Ark clip `video_moment_<id>`; the overview: `video_hub`
  * - a video of someone's own card: `video_card` for all of them, so no person's card becomes a campaign
@@ -89,6 +91,8 @@ export function pageCampaign(pathname: string | null | undefined): string | null
     const list = listSlugForPage(pathname);
     if (list) return LIST_CAMPAIGNS[list];
     const path = splitLocalePath(pathname || "/").appPath;
+    const translated = translatedListAt(path);
+    if (translated) return `${LIST_CAMPAIGNS[translated.slug]}_${translated.language}`;
     const hub = /^(?:\/(es|fr|pt))?\/(?:tier-list|rankings)(?:\/page\/\d+)?$/.exec(path);
     if (hub) return hub[1] ? `list_hub_${hub[1]}` : "list_hub";
     if (/^\/comparisons(?:\/page\/\d+)?$/.test(path)) return "vs_hub";
