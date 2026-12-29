@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {getSpeciesArtworkUrl} from "@/data/species-artwork";
-import {getSpeciesPictureName} from "@/data/species-artwork-index";
+import {getSpeciesPictureFile} from "@/data/species-artwork-index";
 import {drawMapAnimal} from "@/lib/map-animal-picture";
 import {parseSpeciesImageFile} from "@/lib/species-image-path";
 
@@ -20,13 +20,13 @@ const KEPT = 800;
 
 export async function GET(_request: Request, {params}: {params: {file: string}}) {
     const slug = parseSpeciesImageFile(decodeURIComponent(params.file));
-    const name = slug ? getSpeciesPictureName(slug) : null;
-    if (!name) return new NextResponse(null, {status: 404, headers: {"Cache-Control": "public, max-age=3600"}});
+    const file = slug ? getSpeciesPictureFile(slug) : null;
+    if (!slug || !file) return new NextResponse(null, {status: 404, headers: {"Cache-Control": "public, max-age=3600"}});
 
-    const picture = finished.get(name) ?? await draw(name).catch(() => null);
+    const picture = finished.get(file) ?? await draw(slug, file).catch(() => null);
     // The storage did not answer. The map shows a dot there, and the next visitor asks again.
     if (!picture) return new NextResponse(null, {status: 503, headers: {"Cache-Control": "no-store"}});
-    if (finished.size < KEPT) finished.set(name, picture);
+    if (finished.size < KEPT) finished.set(file, picture);
 
     const cache = "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=2592000";
     return new NextResponse(new Uint8Array(picture), {
@@ -43,7 +43,7 @@ export async function GET(_request: Request, {params}: {params: {file: string}})
     });
 }
 
-async function draw(name: string): Promise<Buffer | null> {
-    const drawing = await fetch(getSpeciesArtworkUrl(name), {cache: "no-store", signal: AbortSignal.timeout(10_000)});
+async function draw(slug: string, file: string): Promise<Buffer | null> {
+    const drawing = await fetch(getSpeciesArtworkUrl(slug, file), {cache: "no-store", signal: AbortSignal.timeout(10_000)});
     return drawing.ok ? drawMapAnimal(Buffer.from(await drawing.arrayBuffer())) : null;
 }
