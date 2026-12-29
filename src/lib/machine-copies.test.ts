@@ -251,6 +251,7 @@ test("an address copied with the full stop of its sentence leads to its page, ne
         assert.equal(leadsTo(path), null, path);
     }
     for (const path of ["//example.com.", "/example.com.", "/\\example.com.", "/animals/red-fox..", "/_next/static."]) assert.equal(leadsTo(path), null, path);
+    for (const path of ["/u/somebody.", "/id/u/somebody."]) assert.equal(leadsTo(path), null, "a name may end with a full stop, and without it could be somebody else's");
 });
 
 const guide = (family: string, slug: string) => copyOfGuide(new Request(SITE), {params: {family, slug}});

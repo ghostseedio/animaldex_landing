@@ -91,8 +91,9 @@ module.exports = withNextIntl({
             // collapses external /en URLs with 308 instead.
 
             // An address copied together with the full stop of its sentence: "…/animals/red-fox." and "…/red-fox.md.".
+            // Never a profile: a name may end with a full stop, and without it could be somebody else's.
             {
-                source: "/:path([a-z][\\w-]*(?:/[\\w-]+)*(?:\\.md|\\.json|\\.xml|\\.txt)?)\\.",
+                source: "/:path((?!(?:[a-z-]+/)?u/)[a-z][\\w-]*(?:/[\\w-]+)*(?:\\.md|\\.json|\\.xml|\\.txt)?)\\.",
                 destination: "/:path",
                 permanent: true
             },
