@@ -1,7 +1,7 @@
 "use client";
 
 import {useMemo, useState} from "react";
-import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 import Link from "@/app/[locale]/_components/link";
 import ContentImageFigure from "@/app/[locale]/(composited)/_components/content-image-figure";
 import {
@@ -94,7 +94,7 @@ export default function LegendaryEarthBeastsHubGrid({beasts, words}: LegendaryEa
                                 <span className="rounded-full border border-primary-500/25 bg-primary-500/5 px-3 py-1 text-primary-200 text-xs">
                                     {beast.legendaryType}
                                 </span>
-                                {SHOWS_BATTLE_TIER_AND_POWER ? (
+                                {SHOWS_BATTLE_TIER ? (
                                     <span className="rounded-full border border-line-300 px-3 py-1 text-ink-300 text-xs">
                                         {fillTopics(words.legendaryGridTier, {tier: beast.tier})}
                                     </span>

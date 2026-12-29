@@ -1,3 +1,4 @@
+import {captureBattleTier} from "@/lib/capture-battle-tier";
 import {looksLikeGarbageDescriptiveIdentity} from "@/lib/garbage-identity";
 import "server-only";
 import {captureStarScore, captureStars} from "@/lib/capture-star-rating";
@@ -418,6 +419,8 @@ export type AppCaptureDetail = {
     signals: Record<string, any> | null;
     premiumDetails: Record<string, any> | null;
     imageSrc: string;
+    /** The server's `battle_tier`; the card chip's letter. */
+    battleTier?: string | null;
     captureGrade: number | null;
     /** The stored stars (capture_star_ratings, GRADING-4); null shows none. */
     captureStars: number | null;
@@ -1173,6 +1176,7 @@ export async function getPublicCaptureDetail(id: string): Promise<PublicCaptureD
             signals: null,
             premiumDetails: null,
             imageSrc: item.imageSrc,
+            battleTier: item.battleTier,
             captureGrade: item.captureGrade,
             gradeBreakdown: item.gradeBreakdown,
             totalProgressionXP: item.totalProgressionXP,
@@ -1206,7 +1210,7 @@ export async function getAppCaptureDetail(id: string): Promise<AppCaptureDetail 
     if (!supabase) return null;
     const {data: {user}} = await supabase.auth.getUser();
     if (!user) return null;
-    const [captureResult, comparisonResult, progressionResult, starResult, arkGainResult] = await Promise.all([
+    const [captureResult, comparisonResult, progressionResult, starResult, arkGainResult, tierResult] = await Promise.all([
         supabase.from("captures")
             .select("id,status,title,created_at,location_display_label,location_lat,location_lng,challenge_health,challenge_stake,is_challenge_ready,is_discoverable,dominance_boost,speed_boost,intelligence_boost,dominance_endorsements,speed_endorsements,size_endorsements,intelligence_endorsements,rarity_endorsements,analysis_results(animal_name,scientific_name,normalized_identity_key,breed_guess,breed_confidence,human_context,zoo_or_wild,conservation_tier,confidence,type_tags,game_stats,premium_details,signals,observed_market_modifiers,raw_json,capture_grade,error_message,completed_at)")
             .eq("id", id)
@@ -1226,7 +1230,12 @@ export async function getAppCaptureDetail(id: string): Promise<AppCaptureDetail 
             .eq("capture_id", id)
             .maybeSingle(),
         // STATS-GROW: what its Ark animal earned (all 0 while the switch is off; an error, a server without it, is none).
-        supabase.rpc("ark_stat_gain_totals", {p_capture_id: id})
+        supabase.rpc("ark_stat_gain_totals", {p_capture_id: id}),
+        // GRADING-3: the card's tier letter, the server's (`battle_tier`); an error only means the local rule.
+        supabase.from("owned_capture_manifest_v1")
+            .select("battle_tier")
+            .eq("capture_id", id)
+            .maybeSingle()
     ]);
     const data = captureResult.data;
     if (!data) return null;
@@ -1357,6 +1366,7 @@ export async function getAppCaptureDetail(id: string): Promise<AppCaptureDetail 
         signals,
         premiumDetails: analysis.premium_details ?? null,
         imageSrc: ownPhotoRoute(species?.slug, id),
+        battleTier: captureBattleTier({serverTier: (tierResult.data as QueryRow | null)?.battle_tier, baseStats: baseGameStats, effectiveStats: effectiveGameStats}),
         captureGrade,
         gradeBreakdown,
         captureStars: captureStars((starResult.data as QueryRow | null)?.stars),

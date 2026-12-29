@@ -44,6 +44,8 @@ import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {shownDiscoverSetting} from "@/lib/capture-setting-label";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import CardTierChip from "@/components/animal-detail/card-tier-chip";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
 import {keepingPosterIndexedCount} from "@/lib/poster-indexed-counts";
 
@@ -809,14 +811,22 @@ function CaptureChip({
   );
 }
 
+/** The post's tier chip, beside its Grade; nothing for a photo that is not of an animal. */
+function PostTierChip({item}: {item: DiscoverCaptureItem}) {
+  const words = useHomeWords();
+  if (!SHOWS_BATTLE_TIER || !item.isEligibleCapture) return null;
+  return <CardTierChip tier={item.battleTier} stats={item.gameStats} word={words.tier} unratedLabel={words.unrated} testId="post-tier-chip" />;
+}
+
 /**
- * iOS `capturePostChipRow`: the post's Grade chip (3.2: no battle tier). The level is its own chip beside it
+ * iOS `capturePostChipRow`: the post's tier and Grade chips. The level is its own chip beside it
  * (`LevelChip`, C34-LEVELS: "Lv 12" with its progress ring, a tap opens "How {name} levels up"), a button of its own, so
  * it sits outside the link this row is in.
  */
 function CapturePostChipRow({item}: {item: DiscoverCaptureItem}) {
   return (
     <div className="flex flex-nowrap items-center gap-2">
+      <PostTierChip item={item} />
       {item.captureGrade != null ? <CaptureGradeBadge grade={item.captureGrade} breakdown={item.gradeBreakdown} compact /> : null}
     </div>
   );
@@ -1011,7 +1021,7 @@ function FeedBottomOverlay({item, isOwn = false, titleHref}: {item: DiscoverCapt
           <span className="pointer-events-auto inline-flex">
             <LevelChip captureId={item.captureId} xp={item.totalProgressionXP} own={isOwn} name={item.animalName} />
           </span>
-          {item.captureGrade != null ? (
+          {item.captureGrade != null || (SHOWS_BATTLE_TIER && item.isEligibleCapture) ? (
             <Link href={titleHref} className="pointer-events-auto">
               <CapturePostChipRow item={item} />
             </Link>
@@ -1840,7 +1850,7 @@ function PostInformationSheet({item, locale, onClose, isOwn = false}: {
             <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-primary-400/10 px-2.5 py-1 text-[11px] font-black text-primary-400">{item.animalDexNumber ? `#${String(item.animalDexNumber).padStart(3, "0")}` : words.captureCaps}</span><span className="text-xs font-semibold text-white/35">{date}</span></div>
             <div className="flex items-center gap-3">{item.collector.avatarUrl ? <img src={item.collector.avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover"/> : <span className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-xs font-bold text-white/50">{item.collector.name.slice(0,1)}</span>}<div><p className="text-sm font-semibold text-white">{item.collector.name}</p>{item.collector.username ? <p className="text-xs text-white/40">@{item.collector.username}</p> : null}</div></div>
             <div className="overflow-hidden"><MediaCarousel assets={item.mediaAssets} animalName={item.animalName} isUncertain={item.isUncertain} /></div>
-            <div><div className="flex items-start justify-between gap-3"><h3 className="text-2xl font-black text-white">{item.animalName}</h3>{item.captureGrade != null ? <CaptureGradeBadge grade={item.captureGrade} breakdown={item.gradeBreakdown} /> : null}</div>{item.isUncertain ? <div className="mt-2"><UncertainBadge /></div> : null}{item.headlineSupportingName ? <p className="mt-1 text-sm text-white/55">{item.headlineSupportingName}</p> : null}{item.locationLabel ? <p className="mt-2 text-sm text-white/50">⌖ &nbsp;{item.locationLabel}</p> : null}</div>
+            <div><div className="flex items-start justify-between gap-3"><h3 className="text-2xl font-black text-white">{item.animalName}</h3><div className="flex shrink-0 items-center gap-2"><PostTierChip item={item} />{item.captureGrade != null ? <CaptureGradeBadge grade={item.captureGrade} breakdown={item.gradeBreakdown} /> : null}</div></div>{item.isUncertain ? <div className="mt-2"><UncertainBadge /></div> : null}{item.headlineSupportingName ? <p className="mt-1 text-sm text-white/55">{item.headlineSupportingName}</p> : null}{item.locationLabel ? <p className="mt-2 text-sm text-white/50">⌖ &nbsp;{item.locationLabel}</p> : null}</div>
             <div className="flex flex-wrap gap-2 text-[11px] font-bold">
               {shownDiscoverSetting(item) ? <FeedPill>{shownDiscoverSetting(item)}</FeedPill> : null}
               {item.identityKindLabel ? (

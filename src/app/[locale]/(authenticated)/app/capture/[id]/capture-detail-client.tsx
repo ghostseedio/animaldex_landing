@@ -1,6 +1,9 @@
 "use client";
 
 import {type ReactNode, type TouchEvent, useCallback, useEffect, useMemo, useRef, useState} from "react";
+import CardTierChip from "@/components/animal-detail/card-tier-chip";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
+import {ARK_SIMPLE_ENGLISH} from "@/lib/ark-words";
 import {AskSubjectBridge, useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import Image from "next/image";
@@ -111,6 +114,8 @@ type CaptureDetailClientProps = {
     binders?: SpeciesBinderLink[];
     /** The Ark band's words: whether this species is aboard the shared Ark. */
     arkWords?: ArkWords;
+    /** The catalog's `battleTier.unrated`, in the reader's language. */
+    unratedLabel?: string;
 };
 
 type CohortPage = {
@@ -201,7 +206,8 @@ export default function CaptureDetailClient({
     captureWords = CAPTURE_WORDS_EN,
     animalDexNumber = null,
     binders = [],
-    arkWords
+    arkWords,
+    unratedLabel = "Unrated"
 }: CaptureDetailClientProps) {
     const cardWords = captureWords.card;
     const router = useRouter();
@@ -770,6 +776,9 @@ export default function CaptureDetailClient({
                         {/* The card's level (C34-LEVELS: "Lv 12" and its ring, a tap opens "How {name} levels up"), directly beside the alive tag
                             (3.4 D3), on the owner's own card only (S1 answers nobody else's); the place, "Alive · Zoo → Wild" once released, rides in the tag. */}
                         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2" data-testid="card-chip-row">
+                            {SHOWS_BATTLE_TIER && capture.battleTier && capture.isEligibleCapture ? (
+                                <CardTierChip tier={capture.battleTier} stats={capture.baseGameStats} word={arkWords?.simple?.tier ?? ARK_SIMPLE_ENGLISH.tier} unratedLabel={unratedLabel} testId="card-tier-chip" />
+                            ) : null}
                             <LevelChip captureId={capture.id} xp={cardXp} own={viewer.isOwner} name={nickname ?? capture.animalName} kind={speciesName} actions={viewer.isOwner ? levelActions : undefined} autoOpen={levelsAsked} onAutoOpened={() => setLevelsAsked(false)} />
                             {viewer.isOwner && !survival.card ? <ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} withPlace autoOpen={arkTagAsked} onAutoOpened={() => setArkTagAsked(false)} /> : null}
                         </div>

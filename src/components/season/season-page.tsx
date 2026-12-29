@@ -10,12 +10,13 @@ import {useRouter} from "next/navigation";
 import {useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {
-    SeasonCountsBand, SeasonHallBand, SeasonHoldersBand, SeasonMineStrip, SeasonMomentsBand, SeasonNextRow, SeasonOnlyOne, SeasonPrizesBand, SeasonReadyButton,
+    SeasonCountsBand, SeasonHallRow, SeasonHoldersBand, SeasonMineStrip, SeasonMomentsBand, SeasonNextRow, SeasonOnlyOne, SeasonPrizesBand, SeasonReadyButton,
     SeasonReadyStrip, SeasonTaleStrip
 } from "@/components/season/season-bands";
 import SeasonCircle from "@/components/season/season-circle";
 import {SeasonChoiceHead, SeasonCrownHead, SeasonFinalHead, SeasonReplay} from "@/components/season/season-final";
 import SeasonFailed from "@/components/season/season-failed";
+import {SeasonHallSheet} from "@/components/season/season-hall";
 import SeasonHelp from "@/components/season/season-help";
 import {seasonKnown, useSeason} from "@/components/season/season-known";
 import SeasonNext from "@/components/season/season-next";
@@ -26,12 +27,12 @@ import {seasonLoad, seasonSeed, seasonTell, useSeasonNow} from "@/components/sea
 import SeasonStory from "@/components/season/season-story";
 import {useAppAddress, useSeasonTalk} from "@/components/season/use-season-talk";
 import {trackEvent} from "@/lib/analytics";
-import {furthestOut, hasNobody, isLast, onTheCircle, readSeason, seasonTime, seasonWeekday, toTeach, type Season} from "@/lib/season";
+import {furthestOut, hasNobody, isLast, onTheCircle, readSeason, seasonStands, seasonTime, seasonWeekday, toTeach, type Season} from "@/lib/season";
 import type {SeasonWords} from "@/lib/season-words";
 
-type Sheet = {what: "help" | "next" | "replay"} | {what: "story"; season: number; n: number};
+type Sheet = {what: "help" | "next" | "replay" | "hall"} | {what: "story"; season: number; n: number};
 /** Where the page can be opened from. */
-const DOORS = ["card", "profile", "menu", "discover", "bell"];
+const DOORS = ["card", "profile", "menu", "discover", "bell", "hall"];
 /** The side menu, the circle's column and a second one beside it. */
 const WIDE = "(min-width: 1280px)";
 /** The number and the week are as wide as the circle over them. */
@@ -56,10 +57,8 @@ function useLooking(raw: unknown, words: SeasonWords) {
     useEffect(() => {
         let off = false, timer = 0;
         const wait = () => {
-            // In the last hours something happens every few minutes.
-            const {page} = seasonKnown(), isClose = page?.state === "final" || page?.state === "starting";
             window.clearTimeout(timer);
-            if (!off) timer = window.setTimeout(() => (document.hidden ? wait() : void look()), isClose ? 45_000 : 240_000);
+            if (!off) timer = window.setTimeout(() => (document.hidden ? wait() : void look()), seasonStands(seasonKnown().page, true));
         };
         const look = async () => {
             window.clearTimeout(timer);
@@ -204,7 +203,7 @@ export default function SeasonPage({raw, words, language}: {raw: unknown; words:
     const isNamed = Boolean(theirs[0]) && (isOver || isWide);
     const [first, ...others] = theirs;
     const holders = season?.prizes.some((prize) => prize.holder) ? <SeasonHoldersBand key="holders" prizes={season.prizes} say={say} onOpen={open} /> : null;
-    const hall = season?.hall.filter((crown) => crown.season !== season.id || !isOver) ?? [];
+    const hall = season?.hall ?? [];
     const bands = season ? [
         isOver && !isWide ? holders : null,
         isNamed ? <section key="mine"><BandHeader>{words.yourAnimals}</BandHeader>{first}</section> : isBefore ? first : null,
@@ -214,7 +213,7 @@ export default function SeasonPage({raw, words, language}: {raw: unknown; words:
         !isBefore && !isOver && season.prizes.length > 0 ? <SeasonPrizesBand key="prizes" prizes={season.prizes} say={say} onOpen={open} isWide={isWide} /> : null,
         isOver ? null : <SeasonCountsBand key="counts" own={own} say={say} />,
         season.state !== "before" && season.next ? <SeasonNextRow key="next" next={season.next} say={say} onOpen={() => setSheet({what: "next"})} /> : null,
-        hall.length > 0 ? <SeasonHallBand key="hall" hall={hall} say={say} /> : null
+        hall.length > 0 ? <SeasonHallRow key="hall" hall={hall} say={say} onOpen={() => setSheet({what: "hall"})} /> : null
     ] : [];
     // On a phone theirs belong to the number over them: no line between.
     const top = <>{head}{isBefore || isOver || isNamed ? null : first ?? <div className="h-4" />}</>;
@@ -252,6 +251,7 @@ export default function SeasonPage({raw, words, language}: {raw: unknown; words:
             {sheet?.what === "help" ? <SeasonHelp own={own} say={say} onClose={close} /> : null}
             {sheet?.what === "next" && season?.next ? <SeasonNext next={season.next} say={say} onClose={close} /> : null}
             {sheet?.what === "replay" && season?.final ? <SeasonSheet label={words.watchTheFinal} closeWord={words.close} onClose={close} isTall="phone" testId="season-replay-sheet"><SeasonReplay final={season.final} say={say} /></SeasonSheet> : null}
+            {sheet?.what === "hall" ? <SeasonHallSheet say={say} onClose={close} /> : null}
             {sheet?.what === "story" ? <SeasonStory key={`${sheet.season}:${sheet.n}`} season={sheet.season} n={sheet.n} say={say} watchesOn={Boolean(season) && !isOver} onClose={close} /> : null}
         </div>
     );

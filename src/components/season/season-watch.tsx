@@ -5,7 +5,7 @@ import {useShellLocale} from "@/app/[locale]/(authenticated)/app/_components/app
 import {useSeason} from "@/components/season/season-known";
 import {SEASON_LOOK_MS, seasonFor, seasonGlance} from "@/components/season/season-store";
 
-/** Asks when the app opens, every few minutes after that, and when the reader comes back to it. */
+/** Asks when the app opens, every minute while a week runs, and when the reader comes back to it. */
 export default function SeasonWatch({person}: {person: string | null}) {
     const language = useShellLocale();
     const isThere = useSeason().glance !== null;

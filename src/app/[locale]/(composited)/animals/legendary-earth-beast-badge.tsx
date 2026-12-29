@@ -1,4 +1,4 @@
-import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 
 type LegendaryEarthBeastBadgeProps = {
     formName?: string | null;
@@ -12,8 +12,8 @@ export default function LegendaryEarthBeastBadge({
     className = ""
 }: LegendaryEarthBeastBadgeProps) {
     const label = formName
-        ? (SHOWS_BATTLE_TIER_AND_POWER ? `S · ${formName}` : formName)
-        : (SHOWS_BATTLE_TIER_AND_POWER ? "S-tier Legendary" : "Legendary");
+        ? (SHOWS_BATTLE_TIER ? `S · ${formName}` : formName)
+        : (SHOWS_BATTLE_TIER ? "S-tier Legendary" : "Legendary");
 
     return (
         <span

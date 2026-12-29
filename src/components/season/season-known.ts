@@ -6,7 +6,7 @@
  */
 
 import {useSyncExternalStore} from "react";
-import type {Season, SeasonCard} from "@/lib/season";
+import type {Season, SeasonCard, SeasonHall} from "@/lib/season";
 import type {SeasonWords} from "@/lib/season-words";
 
 export type SeasonKnown = {
@@ -18,12 +18,17 @@ export type SeasonKnown = {
     /** The page has no answer and could not get one. */
     failed: boolean;
     cards: Readonly<Record<string, SeasonCard | null>>;
+    /** The Hall of Fame, once it was asked for. */
+    hall: SeasonHall | null;
+    hallFailed: boolean;
+    /** The server knows no hall: the leaderboards are as they were. */
+    noHall: boolean;
     /** Their own switch for its notifications. */
     quiet: boolean;
     words: SeasonWords | null;
 };
 
-const NOTHING: SeasonKnown = {glance: null, page: null, gone: false, failed: false, cards: {}, quiet: false, words: null};
+const NOTHING: SeasonKnown = {glance: null, page: null, gone: false, failed: false, cards: {}, hall: null, hallFailed: false, noHall: false, quiet: false, words: null};
 
 let known = NOTHING;
 const listeners = new Set<() => void>();

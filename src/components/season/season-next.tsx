@@ -32,7 +32,7 @@ export default function SeasonNext({next, say, onClose}: {next: Next; say: Seaso
                 {next.mine.map((animal) => (
                     <li key={animal.captureId}>
                         <SeasonRow
-                            picture={<SeasonArt animal={animal} size={48} stands={false} />}
+                            picture={<SeasonArt animal={animal} size={44} />}
                             title={called(animal)}
                             detail={withNumber(words.level, animal.level, locale)}
                             end={<SeasonDots done={animal.lesson} words={words} />}

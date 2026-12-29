@@ -41,6 +41,8 @@ import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 const NEON = "#A7F432";
 /** iOS `AnimalDexTheme.violet`: messages from AnimalDex stand apart from the social rows. */
 const VIOLET = "#9454FA";
+/** iOS `AnimalDexTheme.starGold`: the season's crown is gold wherever it stands. */
+const GOLD = "#FFC83D";
 
 type Glyph = "ark" | "heart" | "thumbsUp" | "gift" | "swap" | "bolt" | "personPlus" | "people" | "camera" | "sparkles" | "debate" | "flag" | "play" | "star" | "binoculars" | "crown";
 
@@ -311,10 +313,11 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
 
     function row(item: AppNotification) {
         const unread = !item.readAt;
+        const isSeason = isSeasonNotice(item);
         const system = isSystemCategory(item);
-        const accent = system ? VIOLET : NEON;
+        const accent = isSeason ? GOLD : system ? VIOLET : NEON;
         const actor = actorFor(item);
-        const href = seasonOn || !isSeasonNotice(item) ? notificationHref(item) : null;
+        const href = seasonOn || !isSeason ? notificationHref(item) : null;
         const animalName = item.captureId ? animalNames[item.captureId] ?? null : null;
         const text = notificationText(item, words, animalName);
         const glyph = glyphFor(item);
@@ -344,9 +347,9 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
         const body = (
             <span className="flex min-w-0 flex-1 items-start gap-3.5">
                 <span className="min-w-0 flex-1 space-y-[5px]">
-                    {system ? <span className="block text-[11px] font-bold tracking-[0.08em]" style={{color: accent}}>{words.system}</span> : null}
+                    {system && !isSeason ? <span className="block text-[11px] font-bold tracking-[0.08em]" style={{color: accent}}>{words.system}</span> : null}
                     <span className="block text-[17px] font-semibold leading-snug text-white">{text.title}</span>
-                    {text.detail ? <span className="block text-[13px] leading-5 text-white/60">{text.detail}</span> : null}
+                    {text.detail ? <span className="block whitespace-pre-line text-[13px] leading-5 text-white/60">{text.detail}</span> : null}
                     <span suppressHydrationWarning className="block text-[11px] font-medium text-white/35">
                         {mounted ? notificationRelativeTime(item.createdAt, now, locale, words) : ""}
                     </span>

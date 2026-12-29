@@ -9,6 +9,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import SeasonArt from "@/components/season/season-art";
 import {SeasonTaleStrip} from "@/components/season/season-bands";
 import SeasonFailed from "@/components/season/season-failed";
+import {useSeason} from "@/components/season/season-known";
 import {
     BandHeader, Bands, Caption, MAIN_BUTTON, SeasonBackAt, SeasonHearts, SeasonInNext, SeasonOpener, SeasonRow, SeasonStanding, SeasonStrip, SECOND,
     TYPE, useFit, type SeasonSay
@@ -17,7 +18,7 @@ import SeasonShareButton, {storyResult} from "@/components/season/season-share";
 import SeasonSheet from "@/components/season/season-sheet";
 import SeasonSign, {GOLD, HEART} from "@/components/season/season-signs";
 import {seasonStory} from "@/components/season/season-store";
-import {called, isLast, isOut, nobodyDidIt, seasonPlace, seasonShortWeekday, titleWord, withNumber, type SeasonStory as Story} from "@/lib/season";
+import {called, isLast, isOut, nobodyDidIt, seasonPlace, seasonShortWeekday, seasonStands, titleWord, withNumber, type SeasonStory as Story} from "@/lib/season";
 
 type Open = (n: number) => void;
 
@@ -32,7 +33,7 @@ function Top({story: {animal, entered}, say}: {story: Story; say: SeasonSay}) {
     const {words, locale} = say;
     return (
         <div className="flex flex-col items-center gap-3 px-4 pb-6 pt-2 text-center">
-            <SeasonArt animal={animal} size={150} crown={isLast(animal) ? 44 : 0} />
+            <SeasonArt animal={animal} size={150} frame="free" crown={isLast(animal) ? 44 : 0} />
             {isLast(animal) ? (
                 <h2 className={TYPE.large}>{words.title}</h2>
             ) : animal.place !== null ? (
@@ -67,7 +68,7 @@ function Hurts({story: {hurts}, say: {words, locale}, onOpen}: {story: Story; sa
                 const nobody = nobodyDidIt(why);
                 return (
                     <SeasonOpener key={index} animal={by} onOpen={onOpen} name={[words.lostHeart, by?.kind].filter(Boolean).join(", ")} className="flex min-w-0 max-w-full flex-col items-center gap-2 text-center">
-                        <span className={`flex h-14 items-center ${SECOND}`}>{by ? <SeasonArt animal={by} size={64} /> : <SeasonSign name={nobody?.sign ?? "broken"} size={32} />}</span>
+                        <span className={`flex h-14 items-center ${SECOND}`}>{by ? <SeasonArt animal={by} size={56} /> : <SeasonSign name={nobody?.sign ?? "broken"} size={32} />}</span>
                         <SeasonSign name="broken" size={20} className={HEART} />
                         <span className="flex max-w-full flex-col items-center gap-0.5">
                             {nobody ? <Caption>{words[nobody.word]}</Caption> : null}
@@ -86,7 +87,7 @@ function Fed({story: {fed}, say, onOpen}: {story: Story; say: SeasonSay; onOpen:
         <section className="pb-2">
             <BandHeader>{say.words.itFed}</BandHeader>
             {fed.map((eater) => (
-                <SeasonRow key={eater.n} picture={<SeasonArt animal={eater} size={48} stands={false} />} title={eater.kind} end={<SeasonStanding animal={eater} say={say} />} onOpen={() => onOpen(eater.n)} />
+                <SeasonRow key={eater.n} picture={<SeasonArt animal={eater} size={44} />} title={eater.kind} end={<SeasonStanding animal={eater} say={say} />} onOpen={() => onOpen(eater.n)} />
             ))}
         </section>
     );
@@ -116,13 +117,21 @@ export default function SeasonStory({season, n, say, watchesOn, onClose}: {
         else onClose();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [season, n]);
+    // (While its week runs, again and again, as the page does.)
+    const {page, glance} = useSeason(), known = page ?? glance;
+    const runs = known?.id === season && (known.state === "running" || known.state === "final");
     useEffect(() => {
         closed.current = false;
         void load();
+        const timer = runs ? window.setInterval(() => {
+            if (document.visibilityState === "visible") void load();
+        }, seasonStands(known, true)) : undefined;
         return () => {
             closed.current = true;
+            window.clearInterval(timer);
         };
-    }, [load]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [load, runs]);
 
     const animal = story?.animal;
     const isTheirsAndOut = Boolean(animal?.mine && isOut(animal));

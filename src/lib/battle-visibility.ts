@@ -1,12 +1,12 @@
 /**
- * THE ONE SWITCH for battle tier (E to S) and battle power on screen.
+ * Battle tier (E to S) and battle power on screen, one switch each.
  *
- * Battles have been off since 2026-10-30, so nothing a person sees names a battle tier or a battle power:
- * not on cards, share cards, the profile, location pages, packs or the sign-in animation. The data is
- * kept (`getBattleTier`, `getBattlePower`, the server's stats and the admin catalog still compute it);
- * only the display is held back. Set this to `true` to bring all of it back in one change.
+ * Battles are on again (26 December 2026), so a card says its tier: "Tier B", or "Unrated" for an animal that
+ * could not be identified. Battle power, the number behind the letter, stays off: no "Power 62", no battle-power
+ * line or note. Set `SHOWS_BATTLE_POWER` to `true` to bring that back.
  *
- * Not behind this switch: rarity (Common to Mythic), the photo Grade, conservation status, and the
+ * Not behind these switches: rarity (Common to Mythic), the photo Grade, conservation status, and the
  * editorial tier lists at /tier-list and /rankings, whose S to E tiers come from a ranking's own order.
  */
-export const SHOWS_BATTLE_TIER_AND_POWER = false;
+export const SHOWS_BATTLE_TIER = true;
+export const SHOWS_BATTLE_POWER = false;
