@@ -88,6 +88,9 @@ function standIn() {
             }, zip ? zlib.gzipSync(script) : script);
         }
         await thread(kind === "page" ? 25 : 2);
+        if (p === "/data/animals.json") {
+            return answer(200, {"Content-Type": "application/json"}, JSON.stringify(["owl", "fox", "owl", "missing-two"].map((slug) => ({slug, image: `https://animaldex.app/img/species/${slug}.webp`}))));
+        }
         return answer(200, {"Content-Type": kind === "page" ? "text/html" : "application/json"}, kind === "page" ? "<html>page</html>" : "{}");
     });
     app.listen(3001, "127.0.0.1");
@@ -458,6 +461,11 @@ server {
     await control("start");
     check("and nothing broken was remembered", (await ask("/img/species/after.webp", {referer: PAGE})).status === 200);
 
+    await control("reset");
+    const fill = installer("--fill");
+    check("the store can be filled in one go", fill.code === 0 && /2 200 MISS/.test(fill.text) && /1 404 MISS/.test(fill.text)
+        && (await seen((r) => r.kind === "drawing")).length === 3 && (await ask("/img/species/owl.webp", {ua: CHROME, referer: HOME})).store === "HIT", fill.text.trim().replace(/\n/g, ", "));
+
     title("what must stay as it was");
     check("secrets stay hidden", (await ask("/.env.production")).status === 404 && (await ask("/.git/config")).status === 404);
     check("the live Ark's health", (await ask("/live/health")).status === 200);
@@ -524,6 +532,7 @@ server {
     check("undo leaves the settings exactly as they were", undo.code === 0 && tree() === before && !fs.existsSync("/var/cache/nginx/visitors-first"), undo.code ? undo.text : "");
     check("... and the site answers", (await ask("/animals")).status === 200 && (await ask("/img/species/lion.webp")).store === "");
     check("a second undo finds nothing", installer("--undo").text.includes("nothing to undo"));
+    check("and there is nothing to fill", installer("--fill").code === 1);
 
     title("when something goes wrong");
     put("conf.d/99-other.conf", "limit_req_zone $binary_remote_addr zone=vf_robots:1m rate=1r/s;\n");

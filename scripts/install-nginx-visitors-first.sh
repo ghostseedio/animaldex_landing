@@ -17,6 +17,8 @@
 #   curl -fsSLo v.sh $U/install-nginx-visitors-first.sh
 #   sudo bash v.sh --dry-run     print every change as a diff; touch nothing
 #   sudo bash v.sh               install (or update: re-running rewrites the two files, adds no second include)
+#   sudo bash v.sh --fill        fetch every drawing once, one after the other (about five minutes), so that the next wave finds
+#                                them all ready
 #   sudo bash v.sh --undo        take out exactly what this script put in, and empty the store
 #
 # Files: /etc/nginx/conf.d/30-visitors-first.conf (http level: the store, who is who, the line), /etc/nginx/snippets/
@@ -39,11 +41,31 @@ mode=install
 case "${1:-}" in
     "") ;;
     --dry-run) mode=dry ;;
+    --fill) mode=fill ;;
     --undo) mode=undo ;;
-    *) echo "usage: $0 [--dry-run | --undo]" >&2; exit 2 ;;
+    *) echo "usage: $0 [--dry-run | --fill | --undo]" >&2; exit 2 ;;
 esac
 [ "$(id -u)" = 0 ] || { echo "run it with sudo" >&2; exit 1; }
 command -v nginx >/dev/null || { echo "nginx is not installed" >&2; exit 1; }
+
+# Asked on the machine itself, past Cloudflare, as a browser on one of our pages.
+fetch() { # fetch <path> <curl options>...
+    curl -sk --max-time 20 --resolve animaldex.app:443:127.0.0.1 "${@:2}" \
+        -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' \
+        -e 'https://animaldex.app/animals' "https://animaldex.app$1"
+}
+ask() { # ask <path> -> "<status> <store>"
+    fetch "$1" -o /dev/null -D - | tr -d '\r' | awk 'NR == 1 {s = $2} tolower($1) == "x-adx-store:" {c = $2} END {print s, c}' || true
+}
+
+if [ "$mode" = fill ]; then
+    [ -e "$CONF" ] || { echo "not installed, so there is no store to fill" >&2; exit 1; }
+    fetch /data/animals.json | { grep -oE '/img/species/[a-z0-9-]+\.webp' || true; } | sort -u | while IFS= read -r path; do
+        ask "$path"
+        sleep 0.05
+    done | sort | uniq -c | sed 's/^ */drawings: /'
+    exit 0
+fi
 
 conf_body() {
     cat <<'EOF'
@@ -182,13 +204,13 @@ location @vf_later {
 }
 
 # A species' drawing. The route reads no parameters, so there is one copy whatever the address carries. Only a found drawing
-# is kept, never a 404: a release brings new names. After a day it is looked up again, behind the visitor's back.
+# is kept, never a 404: a release brings new names. After a week it is looked up again, behind the visitor's back.
 location ^~ /img/species/ {
     proxy_pass http://127.0.0.1:3010;
     proxy_set_header X-Line-Place $vf_place;
     proxy_cache_key "species $uri";
     proxy_ignore_headers Cache-Control Expires Vary;
-    proxy_cache_valid 200 1d;
+    proxy_cache_valid 200 7d;
 EOF
     headers_body; store_body
     cat <<'EOF'
@@ -199,7 +221,7 @@ location = /_next/image {
     proxy_set_header X-Line-Place $vf_place;
     proxy_cache_key "resized $request_uri";
     proxy_ignore_headers Cache-Control Expires;
-    proxy_cache_valid 200 1d;
+    proxy_cache_valid 200 7d;
     proxy_cache_bypass $vf_not_ours;
     proxy_no_cache $vf_not_ours;
 EOF
@@ -360,13 +382,6 @@ done
 nginx -t || back_out "nginx -t failed"
 systemctl reload nginx
 
-# Asked on the machine itself, past Cloudflare, as a browser on one of our pages.
-ask() { # ask <path> -> "<status> <store>"
-    curl -sk --max-time 20 --resolve animaldex.app:443:127.0.0.1 -o /dev/null -D - \
-        -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' \
-        -e 'https://animaldex.app/animals' "https://animaldex.app$1" \
-        | tr -d '\r' | awk 'NR == 1 {s = $2} tolower($1) == "x-adx-store:" {c = $2} END {print s, c}' || true
-}
 sleep 1
 for path in / /animals /llms.txt /api/season /img/species/lion.webp; do
     said="$(ask "$path")"
