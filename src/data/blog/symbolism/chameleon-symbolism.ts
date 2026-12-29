@@ -3,6 +3,7 @@ import {createSymbolismPost} from "./_helpers";
 export const chameleonSymbolism = createSymbolismPost({
         speciesSlug: "chameleon",
         displayName: "Chameleon",
+        updatedAt: "2026-12-29",
         principleCluster: "Observation",
         title: "Chameleon Symbolism: Directional Vision, Patient Surveillance & Color Truth",
         description: "Explore chameleon symbolism through independently mobile eyes, color change, ballistic precision, and the archetype of targeting what matters most.",
