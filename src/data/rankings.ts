@@ -370,10 +370,11 @@ const rankingPagesData: RankingPage[] = [
         immediateQuestion: "What are the smartest animals?",
         rankingFactors: [
             "AnimalDex intelligence profile score",
-            "Social learning and communication",
-            "Problem solving, memory, and tool-linked behavior"
+            "An ability counts only when a study showed it in that animal",
+            "An animal we have not checked is not called less able"
         ],
-        description: "The dolphin beats the chimpanzee as the smartest animal, with orca, octopus and raven close behind in 100 ranked by intelligence. Ask the #1 yourself.",
+        description: "The dolphin beats the chimpanzee: both show five abilities, and the dolphin has more brain cells. 100 animals ranked. Ask the #1 yourself.",
+        updatedAt: "2026-12-29",
         category: "intelligence",
         statRankingKey: "intelligence",
         statRankingLimit: MIN_RANKING_TABLE_ENTRIES,
@@ -386,40 +387,40 @@ const rankingPagesData: RankingPage[] = [
             "animal intelligence tier list",
             "most intelligent animals"
         ],
-        quickAnswer: "There is no single scientific intelligence score that covers every animal equally. Dolphins, chimpanzees, orcas, octopuses, ravens, and crows all belong in the top tier, depending on whether you mean social intelligence, tool use, communication, or solitary problem solving.",
+        quickAnswer: "There is no IQ for animals. We count how many of five abilities studies have shown in each one: tool use, problem solving, memory, self-recognition and communication. Dolphins, orangutans, chimpanzees and elephants show all five.",
         introduction: [
-            "Animal intelligence is multidimensional. Social learning, memory, communication, tool use, and solitary puzzle solving are different capabilities, so this ranking does not pretend they collapse into one IQ.",
+            "Being clever is several things, and an animal can be strong in one and untested in another. So this list counts what studies have shown, and shows each study.",
             "The table is an AnimalDex intelligence ranking: 100 species ordered by the intelligence profile used across the catalog. The write-up explains which kind of smart each top animal is actually demonstrating."
         ],
         methodology: [
             "Table order uses the AnimalDex intelligence profile score, not a published scientific IQ test and not a viral anecdote score.",
-            "The editorial notes weigh social intelligence, communication, problem solving, memory, tool-linked behavior, and adaptability so the ranking stays readable when those skills diverge.",
-            "That is why there is a top tier here rather than one fake absolute winner."
+            "Nerve cells show capacity, not skill. Counts for birds and mammals come from different studies and methods, so small gaps between them mean little.",
+            "A count of abilities also reflects how often an animal has been studied."
         ],
         entries: [
-            {rank: 1, speciesSlug: "dolphin", primaryMetric: "Elite social cognition", shortReason: "Dolphins combine communication, play, memory, and social learning at a very high level."},
-            {rank: 2, speciesSlug: "chimpanzee", primaryMetric: "Tool and social problem solving", shortReason: "Chimpanzees stay near the top because they pair hard-edged manipulation with sophisticated group behavior."},
-            {rank: 3, speciesSlug: "orca", primaryMetric: "Pod-scale strategic learning", shortReason: "Orcas convert shared memory and coordinated hunting into one of the ocean's strongest intelligence profiles."},
-            {rank: 4, speciesSlug: "octopus", primaryMetric: "Solitary puzzle intelligence", shortReason: "Octopus is one of the best solitary problem-solving animals in the world."},
-            {rank: 5, speciesSlug: "raven", primaryMetric: "High-level corvid problem solving", shortReason: "Ravens repeatedly appear in advanced puzzle and planning discussions for a reason."},
-            {rank: 6, speciesSlug: "crow", primaryMetric: "Urban and tool-linked intelligence", shortReason: "Crows are elite real-world adapters, especially in human-modified environments."},
-            {rank: 7, speciesSlug: "elephant", primaryMetric: "Memory and social awareness", shortReason: "Elephants keep a place near the top because memory, sociality, and environmental reading all run deep in the species."},
-            {rank: 8, speciesSlug: "gorilla", primaryMetric: "Calm strategic social intelligence", shortReason: "Gorilla intelligence is less flashy than some species above it, but still substantial and socially rich."},
-            {rank: 9, speciesSlug: "cuttlefish", primaryMetric: "Rapid adaptive signaling", shortReason: "Cuttlefish turns perception and body-display control into one of the most impressive adaptive systems in the sea."},
-            {rank: 10, speciesSlug: "wolf", primaryMetric: "Pack coordination intelligence", shortReason: "Wolf belongs because social hunting and pressure management still count as serious cognition."}
+            {rank: 1, speciesSlug: "dolphin", primaryMetric: "All five abilities", shortReason: "Bottlenose dolphins have been studied with sponges, mirrors, teamwork and old friends' whistles."},
+            {rank: 2, speciesSlug: "orangutan", primaryMetric: "All five abilities", shortReason: "Orangutans make and remember tools, and can mime what they want."},
+            {rank: 3, speciesSlug: "chimpanzee", primaryMetric: "All five abilities", shortReason: "Chimpanzees make tools, know themselves in mirrors and use gestures with set meanings."},
+            {rank: 4, speciesSlug: "elephant", primaryMetric: "All five abilities", shortReason: "The five findings come from both Asian and African elephants."},
+            {rank: 5, speciesSlug: "bonobo", primaryMetric: "Four abilities", shortReason: "Bonobos combine calls and know old groupmates after many years apart."},
+            {rank: 6, speciesSlug: "domestic-horse", primaryMetric: "Four abilities", shortReason: "Horses have a long memory; their tool use is rare and their mirror result is debated."},
+            {rank: 7, speciesSlug: "raven", primaryMetric: "Four abilities", shortReason: "Ravens keep tools for later and remember who treated them well."},
+            {rank: 8, speciesSlug: "domestic-dog", primaryMetric: "Four abilities", shortReason: "Dogs learn words and recall actions; their self-recognition test used smell, not a mirror."},
+            {rank: 9, speciesSlug: "brown-rat", primaryMetric: "Four abilities", shortReason: "Rats free trapped companions; their tool use was learned in training."},
+            {rank: 10, speciesSlug: "gorilla", primaryMetric: "Three abilities", shortReason: "Gorillas use sticks and gestures; mirror results are unclear."}
         ],
         breakdown: [
-            "If the question were only social intelligence, dolphin and orca would rise quickly. If it were solitary puzzle solving, octopus would be much harder to displace. If it were avian intelligence, raven and crow would dominate the conversation.",
-            "That is why the answer is a top tier rather than one fake absolute. The ranking still helps, as long as you know what it measures."
+            "The order can change with new studies. An animal gains a place when someone tests it and it shows an ability.",
+            "For one kind of cleverness, read the table column by column instead of the rank."
         ],
         faq: [
             {
                 question: "What is the smartest animal in the world?",
-                answer: "There is no single clean answer across all kinds of intelligence, but dolphins, chimpanzees, orcas, and octopuses all belong in the top tier."
+                answer: "No science crowns one. On our count the dolphin leads, level with orangutans, chimpanzees and elephants on abilities and ahead of them on nerve cells."
             },
             {
                 question: "What is the smartest bird?",
-                answer: "Ravens and crows are both among the smartest birds in the world."
+                answer: "On our count the raven, with four of the five abilities. New Caledonian crows, carrion crows and grey parrots show three."
             }
         ],
         relatedChallengeSlugs: [
@@ -428,7 +429,7 @@ const rankingPagesData: RankingPage[] = [
             "raven-vs-crow"
         ],
         relatedRankingSlugs: ["most-adaptable-animals", "animals-with-best-teamwork"],
-        systemsSpeciesSlugs: ["dolphin", "orca", "octopus", "raven"]
+        systemsSpeciesSlugs: ["dolphin", "orangutan", "chimpanzee", "elephant"]
     }),
     createRankingPage({
         slug: "most-dangerous-animals",

@@ -3,6 +3,8 @@ import test from "node:test";
 import {getExpandedRankingEntries, getRankingPage, getSourcedRankingEntries} from "@/data/rankings";
 import {dangerShare, getSourcedRanking, SOURCED_LISTS_PUBLISHED, sourcedRankCopy, type BrainRank, type DangerRank, type SpeedRank} from "@/data/sourced-rankings";
 import {getSpeciesBySlug} from "@/data/species";
+import {tableProblems} from "@/lib/sourced-content";
+import {getListExtras} from "@/data/list-extras";
 import publishedPages from "@/data/published-seo-animal-pages.json";
 
 const published = new Set((publishedPages as unknown as {entries: {slug: string}[]}).entries.map((entry) => entry.slug));
@@ -88,18 +90,47 @@ test("the page's line about how ranks are filled is the one the sourced sentence
     assert.match(fastest.methodology.at(-getSourcedRanking("fastest-animals", true)!.replacesFromEnd)!, /speed profile score/);
 });
 
-test("smartest-animals: ordered by nerve cells alone, and a figure from brain weight says so", () => {
-    const ranks = getSourcedRanking("smartest-animals", true)!.ranks.filter((rank): rank is BrainRank => "neuronsMillion" in rank);
-    const cells = ranks.map((rank) => rank.neuronsMillion);
+test("smartest-animals: ordered by abilities shown, then by front-brain nerve cells, and the unchecked say so", () => {
+    const list = getSourcedRanking("smartest-animals", true)!;
+    const ranks = [...list.top ?? [], ...list.ranks].filter((rank): rank is BrainRank => "neuronsMillion" in rank);
+    const shown = (rank: BrainRank) => Object.values(rank.findings ?? {}).filter((finding) => finding.result === "yes").length;
+    const cells = (rank: BrainRank) => (rank.neuronBasis === "body" ? 0 : rank.neuronsMillion);
 
-    assert.equal(ranks.length, 90);
-    assert.deepEqual(cells, [...cells].sort((left, right) => right - left));
+    assert.equal(ranks.length, 100);
+    assert.ok(ranks.filter((rank) => rank.findings).length >= 40);
+
+    ranks.slice(1).forEach((rank, index) => {
+        const above = ranks[index];
+
+        assert.ok(shown(above) > shown(rank) || (shown(above) === shown(rank) && cells(above) >= cells(rank)), rank.speciesSlug);
+        // Nobody who was checked stands under one who was not.
+        assert.ok(above.findings || !rank.findings, rank.speciesSlug);
+    });
 
     for (const rank of ranks) {
         assert.equal(rank.neuronBasis === "brain", Boolean(rank.brainGrams && rank.brainSource), rank.speciesSlug);
+
+        if (!rank.findings) assert.match(sourcedRankCopy(rank, "en").reason, /Not checked for the five abilities/);
+
+        for (const finding of Object.values(rank.findings ?? {})) {
+            const words = finding.en.split(/\s+/).length;
+
+            assert.ok(words >= 2 && words <= 6 && finding.id && finding.source.url.startsWith("https://"), `${rank.speciesSlug}: ${finding.en}`);
+        }
     }
 
     assert.match(getRankingPage("smartest-animals")!.methodology.at(-3)!, /intelligence profile score/);
+});
+
+test("smartest-animals: the table of thirty is the top of the ranking, every row with a source", () => {
+    const [block] = getListExtras("smartest-animals").before!;
+    assert.equal(block.kind, "table");
+    if (block.kind !== "table") return;
+
+    const entries = getExpandedRankingEntries(getRankingPage("smartest-animals")!);
+
+    assert.deepEqual(block.table.rows.map((row) => row.speciesSlug), entries.slice(0, 30).map((entry) => entry.speciesSlug));
+    assert.deepEqual(tableProblems(block.table), []);
 });
 
 test("most-dangerous-animals: ordered by the share that killed alone, and a borrowed or thin count says so", () => {
