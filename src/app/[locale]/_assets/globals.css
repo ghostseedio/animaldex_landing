@@ -248,8 +248,9 @@
 }
 
 html {
-    --scroll-behavior: smooth!important;
-    scroll-behavior: smooth!important;
+    /* Never !important: Next sets "auto" on <html> while it moves to another page. Where it could not, every link ended a
+       little below the top of the new page, with its heading behind the top bar. */
+    scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
 }
 
