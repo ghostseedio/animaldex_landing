@@ -3,7 +3,7 @@ import type {SourceLink, SourcedRow} from "@/lib/sourced-content";
 
 const adw = (account: string): SourceLink => ({name: "Animal Diversity Web", url: `https://animaldiversity.org/accounts/${account}/`});
 const sdz = (sheet: string): SourceLink => ({name: "San Diego Zoo Wildlife Alliance Library", url: `https://ielc.libguides.com/sdzg/factsheets/${sheet}/behavior`});
-const erickson: SourceLink = {name: "PLOS ONE, 2012", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0031781"};
+const erickson: SourceLink = {name: "PLOS ONE, 2012", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3303775/"};
 const skulls: SourceLink = {name: "Wroe and others, 2005", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1564077/"};
 const midge: SourceLink = {name: "eLife, 2021", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8565926/"};
 
@@ -29,7 +29,7 @@ export const strongestAnimalsExtras: ListExtras = {
                     row("white-rhinoceros", [adw("Ceratotherium_simum"), sdz("whiterhino")], "White rhinoceros", "3,600 kg", "Bulls charge at up to 40 km/h (25 mph)"),
                     row("hippopotamus", [adw("Hippopotamus_amphibius"), sdz("hippopotamus")], "Hippopotamus", "3,200 kg", "Kills crocodiles that come too close to its calves"),
                     row("indian-rhinoceros", [adw("Rhinoceros_unicornis")], "Indian rhinoceros", "2,400 kg", "Tamed animals are reported to have pulled ploughs"),
-                    row("javan-rhinoceros", [adw("Rhinoceros_sondaicus")], "Javan rhinoceros", "2,000 kg", "No test found"),
+                    row("javan-rhinoceros", [adw("Rhinoceros_sondaicus")], "Javan rhinoceros", "2,000 kg", "Bends tall plants down to reach the leaves"),
                     row("giraffe", [adw("Giraffa_camelopardalis")], "Giraffe", "1,930 kg", "Bulls fight with their necks, and one hard blow can knock a rival down"),
                     row("black-rhinoceros", [adw("Diceros_bicornis")], "Black rhinoceros", "1,400 kg", "Breaks and knocks down plants with its horns to reach higher branches"),
                     row("domestic-cattle", [adw("Bos_taurus"), {name: "FAO draught manual", url: "https://www.fao.org/4/W0613T/w0613T0g.htm"}], "Domestic cattle", "1,363 kg", "Can keep up a pull of 10 to 12% of body weight")
@@ -79,7 +79,7 @@ export const strongestAnimalsExtras: ListExtras = {
                     row("jaguar", [skulls], "Jaguar", "1,014 N", "Worked out from a skull, at the fangs"),
                     row("brown-bear", [skulls], "Brown bear", "751 N", "Worked out from a skull, at the fangs")
                 ],
-                note: "Bite force is in newtons (N). Skull figures are for the fang tips and are lower than many numbers quoted online. We found no published measurement for a hippopotamus that we could check."
+                note: "Bite force is in newtons (N). The false gharial and the Orinoco, New Guinea and Siamese crocodiles were also measured above the hyena. Skull figures are for the fang tips and are lower than many numbers quoted online. We found no published measurement for a hippopotamus that we could check."
             }
         }
     ]
