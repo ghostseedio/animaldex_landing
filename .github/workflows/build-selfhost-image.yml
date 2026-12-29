@@ -407,6 +407,10 @@ jobs:
             echo "::error::a page that is out of date is stored without its content or under a left-over code"
             exit 1
           fi
+          # A page that only leads to another address: whoever gets it from the store is told the address too (same file).
+          expect_status "/talk/red_fox" 308 "/talk/red-fox"
+          sleep 2
+          expect_status "/talk/red_fox" 308 "/talk/red-fox"
           # The middleware parses its page list for every page view: it must be the short one (scripts/shorten-middleware-page-list.mjs).
           list="$(docker exec "$NAME" node -e 'process.stdout.write(String(require("fs").statSync("/app/.next/prerender-manifest.js").size))')"
           echo "the middleware's page list: ${list} bytes"
