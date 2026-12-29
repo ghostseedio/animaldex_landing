@@ -17,6 +17,8 @@ export const CHANGED_PAGES: ChangedPage[] = [
     {path: "/comparisons/gorilla-vs-orangutan", group: "matchup", changedOn: RELEASED, what: MATCHUP},
     {path: "/comparisons/tiger-vs-cheetah-speed", group: "matchup", changedOn: RELEASED, what: MATCHUP},
     {path: "/blog/tiger-vs-cheetah", group: "article", changedOn: RELEASED, what: "The matchup guide above the article, and one set of figures"},
+    {path: "/blog/what-is-the-most-dangerous-animal", group: "article", changedOn: RELEASED, what: "The same yearly count of deaths as the list"},
+    {path: "/blog/what-is-the-smartest-animal", group: "article", changedOn: RELEASED, what: "The list's new order by tested abilities"},
     {path: "/blog/petrified-giants-animals-stone", group: "article", changedOn: RELEASED, what: "Real photos, a map and a table of 25 places, the legends, three videos"},
     {path: "/blog/was-all-rock-once-alive-red-soil-blood", group: "article", changedOn: RELEASED, what: "New article", isNew: true},
     {path: "/blog/real-petrified-animals-fossil-sites-to-visit", group: "article", changedOn: RELEASED, what: "New article", isNew: true},
