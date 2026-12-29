@@ -1,6 +1,7 @@
 import "server-only";
 import {createSign} from "node:crypto";
 import {type OpportunityQuery, SEARCH_CONSOLE_WINDOW_DAYS} from "@/lib/blog-generator/search-console-topics";
+import type {PageClicks} from "@/lib/changed-pages";
 
 // Google clicks per day from Search Console, read with a service account that
 // has been added as a user on the property. Days are Pacific time (Search
@@ -230,4 +231,35 @@ export async function loadSearchPages(startDate: string, endDate: string, limit 
         const reason = timedOut ? "Google took too long to answer; reload in a minute" : error instanceof Error ? error.message : "unavailable";
         return {pages: [], totals: {clicks: 0, impressions: 0}, note: `Search Console: ${reason}`};
     }
+}
+
+/** Asks Search Console for its final numbers only, so that a day never changes after it was counted. */
+async function finalRows(body: object) {
+    const account = credentials();
+    if (!account) throw new Error("Search Console isn't connected on this server (GOOGLE_SEARCH_CONSOLE_CREDENTIALS).");
+    const site = env("GOOGLE_SEARCH_CONSOLE_SITE") || "sc-domain:animaldex.app";
+    const response = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
+        method: "POST",
+        headers: {Authorization: `Bearer ${await accessToken(account)}`, "Content-Type": "application/json"},
+        body: JSON.stringify({...body, dataState: "final"}),
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000)
+    });
+    const answer = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(answer?.error?.message ?? `Search Console returned ${response.status}`);
+    return (answer.rows ?? []) as Array<{keys: string[]; clicks: number; impressions: number; position: number}>;
+}
+
+/** The last day Google has finished counting. */
+export async function loadLastFinalDay(): Promise<string | null> {
+    const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
+    const rows = await finalRows({startDate: day(12), endDate: day(0), dimensions: ["date"], rowLimit: 20});
+    return rows.map((row) => row.keys[0]).sort().pop() ?? null;
+}
+
+/** Clicks for every address below the given sections ("/tier-list/", "/blog/" …), in all languages, for a range of days. */
+export async function loadSectionClicks(startDate: string, endDate: string, sections: readonly string[]): Promise<PageClicks[]> {
+    const expression = `(${sections.join("|")})`;
+    const rows = await finalRows({startDate, endDate, dimensions: ["page"], rowLimit: 25_000, dimensionFilterGroups: [{filters: [{dimension: "page", operator: "includingRegex", expression}]}]});
+    return rows.map((row) => ({page: row.keys[0], clicks: row.clicks, impressions: row.impressions, position: row.position}));
 }

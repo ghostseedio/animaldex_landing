@@ -58,6 +58,7 @@ export const adminNavGroups: AdminNavGroup[] = [
         label: "Growth",
         items: [
             {href: "/admin/metrics", label: "Metrics", icon: Graph, hint: "Users, retention, channels, content and revenue"},
+            {href: "/admin/changed-pages", label: "Changed pages", icon: Compass, hint: "Google clicks before and after a change"},
             {href: "/admin/users", label: "Users & LTV", icon: UsersGroupRounded, hint: "Buyers and lifetime value"},
             {href: "/admin/segments", label: "Segments", icon: PieChart, hint: "Cohorts and notifications"},
             {href: "/admin/chat-uses", label: "Chat uses", icon: ChatRound, hint: "What people talk to the animals for"},
