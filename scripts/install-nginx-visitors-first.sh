@@ -10,6 +10,8 @@
 #   3. Robots that give their name (search engines, AI readers) are welcome. Only when they ask for very many pages at once
 #      do they wait a moment.
 # Nobody is shut out, and pages for people are never limited.
+# The numbers come from the server itself (29 December 2026, two processors): a page costs the app about 25 ms of processor, a
+# drawing 4, a freshly resized picture 40 to 450, on average 190. So robots can take up about a third of one processor each way.
 #
 #   U=https://raw.githubusercontent.com/ghostseedio/animaldex_landing/<sha>/scripts
 #   curl -fsSLo v.sh $U/install-nginx-visitors-first.sh
@@ -95,12 +97,12 @@ map "$vf_named_robot$uri" $vf_robot {
     "~^1/robots\.txt$" "";
     "~^1/(?!api/|auth/|live/|_next/)" robot;
 }
-limit_req_zone $vf_robot zone=vf_robots:1m rate=25r/s;
+limit_req_zone $vf_robot zone=vf_robots:1m rate=12r/s;
 
 # 3. The line: only what the store does not have comes here.
 limit_req_zone $http_x_line_place zone=vf_back:1m rate=25r/s;
 limit_conn_zone $http_x_line_place zone=vf_back_open:1m;
-limit_req_zone $http_x_line_place zone=vf_back_resize:1m rate=8r/s;
+limit_req_zone $http_x_line_place zone=vf_back_resize:1m rate=2r/s;
 limit_conn_zone $http_x_line_place zone=vf_back_resize_open:1m;
 limit_conn_zone $server_port zone=vf_line_open:1m;
 server {
@@ -122,10 +124,10 @@ server {
         limit_conn vf_line_open 400;
         proxy_pass http://animaldex_app;
     }
-    # Making a picture smaller is real work for the processor, so fewer of these from the back: 8 at once, then 8 a second.
+    # Making a picture smaller is real work for the processor, so few of these from the back: 4 at once, then 2 a second.
     location = /_next/image {
-        limit_req zone=vf_back_resize burst=200 delay=8;
-        limit_conn vf_back_resize_open 24;
+        limit_req zone=vf_back_resize burst=60 delay=4;
+        limit_conn vf_back_resize_open 12;
         limit_conn vf_line_open 400;
         proxy_pass http://animaldex_app;
     }
@@ -168,8 +170,8 @@ EOF
 snippet_body() {
     cat <<'EOF'
 # Real visitors first (scripts/install-nginx-visitors-first.sh; docs/ops/bot-traffic.md). Included in the site's server block.
-# Robots that give their name: 120 pages at once, then 25 a second, 880 may wait. People are not counted.
-limit_req zone=vf_robots burst=1000 delay=120;
+# Robots that give their name: 20 pages at once, then 12 a second, 280 may wait. People are not counted.
+limit_req zone=vf_robots burst=300 delay=20;
 limit_req_status 429;
 limit_req_log_level warn;
 error_page 429 = @vf_later;

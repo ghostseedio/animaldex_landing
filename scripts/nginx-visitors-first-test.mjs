@@ -19,13 +19,14 @@ if (process.argv[2] === "app") standIn();
 else await main();
 
 // ---------------------------------------------------------------------------------------------------------------- the stand-in
-// Like the real app: one thread that does everything, four helpers that make pictures smaller, and storage far away.
+// Like the real app: one thread that does everything, two processors that make pictures smaller, and storage far away. What
+// things cost was measured on the server: a page 25 ms, a drawing 4 ms, a freshly resized picture 190 ms.
 function standIn() {
     const seen = [];
     const open = {}, most = {};
     const added = new Set(), gone = new Set(), broken = new Set();
     let threadFree = 0;
-    const helpers = [0, 0, 0, 0];
+    const helpers = [0, 0];
     const until = (t) => sleep(Math.max(0, t - performance.now()));
     const thread = (ms) => until((threadFree = Math.max(performance.now(), threadFree) + ms));
     const helper = (ms) => {
@@ -52,9 +53,9 @@ function standIn() {
         };
         if (broken.has(p)) return answer(500, {"Content-Type": "text/html"}, "broken");
         if (kind === "drawing") {
-            await thread(4);
+            await thread(2);
             await sleep(200);
-            await thread(4);
+            await thread(2);
             const slug = p.slice("/img/species/".length, -".webp".length);
             if (slug.startsWith("missing-") && !added.has(slug)) return answer(404, {"Cache-Control": "public, max-age=3600"}, "");
             return answer(200, {
@@ -66,14 +67,14 @@ function standIn() {
         if (kind === "resized") {
             await thread(4);
             await sleep(50);
-            await helper(200);
+            await helper(190);
             return answer(200, {
                 "Content-Type": (req.headers.accept ?? "").includes("image/webp") ? "image/webp" : "image/jpeg",
                 "Cache-Control": "public, max-age=2592000, must-revalidate", Vary: "Accept"
             }, Buffer.alloc(15_000, "r"));
         }
         if (kind === "photo") {
-            await thread(6);
+            await thread(10);
             await sleep(150);
             return answer(307, {Location: "https://storage.example/signed", "Cache-Control": "private, max-age=300"}, "");
         }
@@ -86,7 +87,7 @@ function standIn() {
                 ...(zip ? {"Content-Encoding": "gzip"} : {})
             }, zip ? zlib.gzipSync(script) : script);
         }
-        await thread(kind === "page" ? 15 : 2);
+        await thread(kind === "page" ? 25 : 2);
         return answer(200, {"Content-Type": kind === "page" ? "text/html" : "application/json"}, kind === "page" ? "<html>page</html>" : "{}");
     });
     app.listen(3001, "127.0.0.1");
@@ -484,7 +485,7 @@ server {
     const [visitor, bell, rules] = await Promise.all([ask("/animals/lion", {cookie: COOKIE}), ask("/api/webhooks/x", {ua: "python-requests/2.32", method: "POST"}), ask("/robots.txt", {ua: GOOGLE})]);
     check("1,200 at once from robots: a person's page does not wait", visitor.status === 200 && visitor.ms < 1000, `${Math.round(visitor.ms)} ms`);
     check("... nor another service, nor robots.txt", bell.status === 200 && bell.ms < 1000 && rules.status === 200 && rules.ms < 1000);
-    check("... about a thousand are taken, the rest are told when to come back", refused.length >= 150 && refused.length <= 200
+    check("... three hundred are taken, the rest are told when to come back", refused.length >= 850 && refused.length <= 900
         && refused.every((r) => r.headers["retry-after"] === "30" && r.headers["cache-control"] === "no-store"), `${refused.length} told`);
     stop.abort();
     await Promise.all(many);

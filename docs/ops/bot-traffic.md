@@ -1,4 +1,38 @@
-# Bot traffic on animaldex.app (Nov 2026)
+# Robots on animaldex.app
+
+**What holds since 29 December 2026.** Two wishes of the owner decide everything here:
+
+- Real visitors come first.
+- Search engines and AI readers are welcome and get their pages fast (pages, `.md`, `/data/*.json`, `llms.txt`, sitemaps).
+
+So nothing here may shut out a robot that gives its name: **no Bot Fight Mode, no "Block AI bots", no challenge for the whole
+site.** A robot can only be asked to wait, and a person never waits for one.
+
+| Layer | What it does | Where |
+| --- | --- | --- |
+| Picture store | Drawings, resized page pictures and `/_next/static` lie on the server's disk. Asked for again, they cost the app nothing, also right after a release or while the app is away | `scripts/install-nginx-visitors-first.sh` |
+| The line | A picture the store does not have waits in a line of its own. People stand at the front and are not counted. Whoever shows no sign of a person (no cookie, not on one of our pages) shares the back: 40 at once, then 25 a second (freshly resized: 4, then 2 a second), then `429` with `Retry-After` | the same |
+| Named robots | All together 20 pages at once, then 12 a second, 280 may wait. The busiest ten seconds of a normal day had 106 | the same |
+| Copies at Cloudflare | Pages for people who are not signed in, and one shared copy for all of Cloudflare's places | `scripts/edge-cache.sh on`; needs a key only the owner can make |
+| Statistics | Robots are not counted as visitors | `src/lib/analytics-bot-gate.ts`, section 1 |
+
+The numbers follow from what things cost the app (measured on the server): a page about 25 ms of processor, a drawing 4, a
+freshly resized picture 190 on average, and there are two processors.
+
+`X-Adx-Store: HIT` on a picture says that it came from the store. Undo: `sudo bash v.sh --undo` (see the script's head). The
+test replays the wave below on a throw-away machine: `.github/workflows/nginx-visitors-first.yml`.
+
+**Why limits for each address do not help.** On 29 December, 11:03:58 to 11:05:06 (Jakarta), 1,591 senders from 949 networks asked
+for 2,388 things, 1,721 of them drawings (787 different ones). 1,433 of them sent a single request. They called themselves
+Windows and Chrome, and named the home page as the page the picture stands on, though it shows no such picture. nginx ran out of
+connections (768 for each worker, now 8,192) and the site was away for 40 seconds. The app itself still had time left.
+
+**People's photos** (`/api/capture-images`, `/api/species-images`) are never stored anywhere: who may see one is decided each
+time. They only stand in the line.
+
+The rest of this page is from November 2026: the sign-in page as a target.
+
+# Robots on the sign-in page (Nov 2026)
 
 GA4 (30 days to 16 Nov 2026): 8,695 Direct sessions with one second of
 engagement, 6,200 users from China and Singapore, `/account` (and `/id/account`)
@@ -57,8 +91,10 @@ Rule 1, "Challenge cold sign-in landings from datacenter countries" (action:
  and not http.cookie contains "-auth-token")
 ```
 
-Rule 2, "Challenge automation user agents everywhere" (action: **Managed
-Challenge**; Block if the challenge pass rate turns out to be ~0):
+Rule 2, "Challenge automation user agents", **only for the sign-in page** (put
+`http.request.uri.path in {"/account" "/id/account"} and` in front; for the whole
+site it would shut out AI readers and, with `okhttp`, our own Android app; action:
+**Managed Challenge**):
 
 ```
 (http.user_agent eq ""
@@ -97,10 +133,8 @@ Hetzner 24940:
 
 Also:
 
-- Security → Bots → turn on **Bot Fight Mode** (free; challenges known
-  headless signatures) if it is not already on. Super Bot Fight Mode's
-  "Definitely automated → Block, Likely automated → Managed Challenge" is the
-  Pro-plan version and would cover most of this without custom rules.
+- Security → Bots → **Bot Fight Mode stays off** (and "Block AI bots" too): it
+  challenges every robot it does not know, and the owner wants AI readers in.
 - Security → WAF → Rate limiting: `/account*` at 30 requests / 10 s per IP →
   Managed Challenge for 1 hour (the same path is `no-store`, so every hit is an
   origin render on the 2-vCPU VM).
@@ -111,73 +145,12 @@ Also:
   solve rate near 0 means the rule can become Block; a solve rate above ~20%
   means it is catching people and should be narrowed.
 
-## 3. nginx equivalent on the VM (if Cloudflare is bypassed or as a second line)
+## 3. nginx on the VM
 
-The site's server block lives on the VM only (`scripts/install-nginx-zero-downtime.sh`
-rewrites `proxy_pass` in it). Add to `/etc/nginx/conf.d/05-animaldex-bots.conf`
-(the `http` context) and a `location` to the server block. Real client IPs:
-Cloudflare's are restored from `CF-Connecting-IP`; without that, `$remote_addr`
-is Cloudflare's edge and the rate limit would be useless.
-
-```nginx
-# http context ---------------------------------------------------------------
-# Restore the visitor IP behind Cloudflare (list: https://www.cloudflare.com/ips/).
-set_real_ip_from 173.245.48.0/20;
-set_real_ip_from 103.21.244.0/22;
-set_real_ip_from 103.22.200.0/22;
-set_real_ip_from 103.31.4.0/22;
-set_real_ip_from 141.101.64.0/18;
-set_real_ip_from 108.162.192.0/18;
-set_real_ip_from 190.93.240.0/20;
-set_real_ip_from 188.114.96.0/20;
-set_real_ip_from 197.234.240.0/22;
-set_real_ip_from 198.41.128.0/17;
-set_real_ip_from 162.158.0.0/15;
-set_real_ip_from 104.16.0.0/13;
-set_real_ip_from 104.24.0.0/14;
-set_real_ip_from 172.64.0.0/13;
-set_real_ip_from 131.0.72.0/22;
-real_ip_header CF-Connecting-IP;
-
-# 1 = automation or empty UA
-map $http_user_agent $adx_automation_ua {
-    default 0;
-    "" 1;
-    "~*HeadlessChrome|PhantomJS|Puppeteer|Playwright|Selenium|WebDriver|python-requests|python-urllib|aiohttp|Scrapy|^curl/|^Wget/|Go-http-client|okhttp|Java/[0-9]|libwww-perl|Apache-HttpClient|node-fetch|undici|axios/" 1;
-}
-# 1 = Android WebView
-map $http_user_agent $adx_webview { default 0; "~;\s*wv\)" 1; }
-# 1 = no referer from our own site
-map $http_referer $adx_foreign_referer { default 1; "~animaldex\.app" 0; }
-# 1 = a Supabase session cookie is present
-map $http_cookie $adx_has_session { default 0; "~sb-[a-z0-9-]+-auth-token" 1; }
-# Cloudflare's country header (set only when the request came through Cloudflare)
-map $http_cf_ipcountry $adx_dc_country { default 0; CN 1; SG 1; HK 1; }
-
-# A cold sign-in landing: WebView or datacenter country, no referer, no session.
-map "$adx_webview$adx_dc_country$adx_foreign_referer$adx_has_session" $adx_cold_signin {
-    default 0;
-    "~^(1.|.1)10$" 1;
-}
-
-limit_req_zone $binary_remote_addr zone=adx_account:10m rate=3r/s;
-```
-
-```nginx
-# inside the animaldex server block --------------------------------------------
-location ~ ^/(?:id/|en/)?account/?$ {
-    if ($adx_automation_ua) { return 403; }
-    if ($adx_cold_signin)   { return 429; }   # or add a static interstitial; nginx has no challenge
-    limit_req zone=adx_account burst=10 nodelay;
-    proxy_pass http://animaldex_app;            # the upstream the zero-downtime installer wrote
-    include /etc/nginx/snippets/animaldex-proxy-headers.conf;  # whatever the block already uses
-}
-```
-
-Keep the existing `proxy_set_header` lines in that location (copy them from
-the main `location /`); `nginx -t && systemctl reload nginx` after editing.
-Log the hits before enforcing by swapping `return 403` for
-`access_log /var/log/nginx/adx-bots.log combined;` for a day.
+The draft that stood here (`05-animaldex-bots.conf`) was never installed. What is
+used: `scripts/install-nginx-visitors-first.sh`, see the top of this page.
+The visitor's own address behind Cloudflare is restored by
+`/etc/nginx/conf.d/cloudflare-realip.conf` on the server (since September 2026).
 
 ## 4. GA4 settings (Admin → Data streams → web → Configure tag settings)
 
