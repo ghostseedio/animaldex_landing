@@ -1432,6 +1432,8 @@
     "rankingsEmpty": "No ranked community captures for this species yet. Be the first in the app.",
     "rankingsRankLabel": "#{rank}",
     "rankingsScoreLabel": "Score {score}",
+    "rankingsTier": "Tier",
+    "rankingsUnrated": "Unrated",
     "rankingsByPhotographer": "Collector",
     "growthTitle": "Growth",
     "growthDescription": "Use this animal's principle in your own path, track your captures on the web, and unlock Apex Insight challenges in the app.",
@@ -8046,6 +8048,8 @@
   },
   "appHome": {
     "uncertain": "Uncertain",
+    "tier": "Tier",
+    "unrated": "Unrated",
     "alsoCapturedByOne": "Also captured by {name}",
     "alsoCapturedByMany": "Also captured by {count} other collectors",
     "videoBadge": "Video",

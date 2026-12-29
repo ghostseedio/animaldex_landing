@@ -40,7 +40,7 @@ import {getSpeciesBySlug} from "@/data/species";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {getSpeciesArtworkDirectUrls, getSpeciesPictureName, hasSpeciesArtworkInSnapshot} from "@/data/species-artwork-index";
 import {placeLabel} from "@/lib/animal-map";
-import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {nameFromSlug, packAnimals} from "@/lib/location-animal-list";
 import {locationGuideWords} from "@/lib/location-guide-words";
@@ -251,7 +251,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
     const habitatMapSpecies = new Map(habitatMapEntries.map(({speciesSlug, entry}): [string, HabitatMapSpecies] => [speciesSlug, {
         slug: entry.slug,
         name: entry.name,
-        tier: SHOWS_BATTLE_TIER_AND_POWER ? getSpeciesTier(entry) : undefined,
+        tier: SHOWS_BATTLE_TIER ? getSpeciesTier(entry) : undefined,
         art: pictureElsewhere(entry.slug)
     }]));
     const relatedChallenges = (location.challengeSlugs || [])
@@ -562,7 +562,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                     why: whyItFits,
                     note: rarityHint,
                     art: pictureElsewhere(species.slug),
-                    tier: SHOWS_BATTLE_TIER_AND_POWER ? getSpeciesTier(species) : undefined
+                    tier: SHOWS_BATTLE_TIER ? getSpeciesTier(species) : undefined
                 }))}
             />
 

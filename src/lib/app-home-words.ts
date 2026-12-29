@@ -10,6 +10,8 @@
 export const APP_HOME_WORDS_EN = {
     /* ---- Explore posts (discover-timeline-cards) ---- */
     uncertain: "Uncertain",
+    tier: "Tier",
+    unrated: "Unrated",
     alsoCapturedByOne: "Also captured by {name}",
     alsoCapturedByMany: "Also captured by {count} other collectors",
     videoBadge: "Video",

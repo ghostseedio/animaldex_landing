@@ -3,6 +3,8 @@
 import Link from "@/app/[locale]/_components/link";
 import type {SpeciesRankingItem} from "@/data/species-rankings";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
+import CardTierChip from "@/components/animal-detail/card-tier-chip";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 
 type SpeciesRankingCarouselProps = {
     speciesSlug: string;
@@ -15,6 +17,8 @@ type SpeciesRankingCarouselProps = {
         rankLabel: string;
         scoreLabel: string;
         byPhotographer: string;
+        tier: string;
+        unrated: string;
     };
     currentCaptureId?: string | null;
     currentCaptureGrade?: number | null;
@@ -65,6 +69,7 @@ function GradeBadge({grade}: {grade: number}) {
 export default function SpeciesRankingCarousel({
     speciesSlug,
     items,
+    labels,
     currentCaptureId = null,
     currentCaptureGrade = null,
     currentCaptureIsPrivate = false,
@@ -146,7 +151,10 @@ export default function SpeciesRankingCarousel({
                                             @{handle}
                                         </p>
                                     )}
-                                    {captureGrade != null ? <GradeBadge grade={captureGrade} /> : null}
+                                    <div className="flex flex-wrap items-center gap-1">
+                                        {SHOWS_BATTLE_TIER ? <CardTierChip tier={item.battleTier} stats={item.baseStats} word={labels.tier} unratedLabel={labels.unrated} /> : null}
+                                        {captureGrade != null ? <GradeBadge grade={captureGrade} /> : null}
+                                    </div>
                                 </div>
                             </article>
                         );

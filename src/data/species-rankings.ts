@@ -1,3 +1,4 @@
+import {parseCaptureBattleTier, type CaptureBattleStats} from "@/lib/capture-battle-tier";
 import type {SpeciesEntry} from "@/data/species";
 import {getDatabaseSpeciesBySlug} from "@/data/database-species-pages";
 import {
@@ -23,6 +24,8 @@ export type SpeciesRankingItem = {
     imageBucket: string | null;
     imagePath: string | null;
     battleTier: string | null;
+    /** The base stats, only to tell an unrated card from a real E. */
+    baseStats?: Partial<CaptureBattleStats> | null;
     endorsementCount: number;
     captureGrade: number | null;
     /**
@@ -33,7 +36,7 @@ export type SpeciesRankingItem = {
 };
 
 const RANKING_SELECT =
-    "capture_id,animal_name,breed_guess,normalized_identity_key,species_profile_id,profile_username,profile_display_name,location_display_label,human_context,zoo_or_wild,image_bucket,image_path,image_mime_type,image_media_kind,score,endorsement_count,total_progression_xp,stat_total,capture_grade,capture_created_at,confidence,breed_confidence,signals,premium_details,observed_market_modifiers,dominance_endorsements,speed_endorsements,size_endorsements,intelligence_endorsements,rarity_endorsements,raw_json";
+    "capture_id,animal_name,breed_guess,normalized_identity_key,species_profile_id,profile_username,profile_display_name,location_display_label,human_context,zoo_or_wild,image_bucket,image_path,image_mime_type,image_media_kind,score,endorsement_count,total_progression_xp,stat_total,capture_grade,battle_tier,game_stats,capture_created_at,confidence,breed_confidence,signals,premium_details,observed_market_modifiers,dominance_endorsements,speed_endorsements,size_endorsements,intelligence_endorsements,rarity_endorsements,raw_json";
 
 
 type DiscoverFeedRankingRow = CaptureGradeSource & {
@@ -56,17 +59,10 @@ type DiscoverFeedRankingRow = CaptureGradeSource & {
     /** Ranking keys (migration 20261011130000). */
     total_progression_xp?: number | null;
     stat_total?: number | null;
+    battle_tier?: string | null;
+    game_stats?: unknown;
     capture_created_at?: string | null;
 };
-
-function getBattleTier(rawJson: unknown) {
-    if (!rawJson || typeof rawJson !== "object" || Array.isArray(rawJson)) {
-        return null;
-    }
-
-    const value = (rawJson as Record<string, unknown>).battle_tier;
-    return typeof value === "string" ? value.trim() || null : null;
-}
 
 function getSupabaseConfig() {
     const supabaseUrl = getSupabaseUrl();
@@ -145,7 +141,8 @@ function toRankingItem(row: DiscoverFeedRankingRow, rank: number): SpeciesRankin
         locationDisplayLabel: row.location_display_label?.trim() ?? null,
         imageBucket: row.image_bucket ?? null,
         imagePath: row.image_path ?? null,
-        battleTier: getBattleTier(row.raw_json),
+        battleTier: parseCaptureBattleTier(row.battle_tier),
+        baseStats: (row.game_stats ?? null) as SpeciesRankingItem["baseStats"],
         endorsementCount: row.endorsement_count ?? 0,
         // The stored grade, the same value the rows were just ranked by.
         captureGrade: storedCaptureGrade(row.capture_grade)

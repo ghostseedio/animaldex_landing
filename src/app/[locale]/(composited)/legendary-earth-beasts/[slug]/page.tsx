@@ -1,5 +1,5 @@
 import {Metadata} from "next";
-import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ContentImageFigure from "@/app/[locale]/(composited)/_components/content-image-figure";
@@ -140,7 +140,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
             <section className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-8 items-start">
                 <div className="flex flex-col gap-5">
                     <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">
-                        {SHOWS_BATTLE_TIER_AND_POWER ? fillTopics(words.legendaryTypeTier, {type: entry.legendaryType, tier: entry.tier}) : entry.legendaryType}
+                        {SHOWS_BATTLE_TIER ? fillTopics(words.legendaryTypeTier, {type: entry.legendaryType, tier: entry.tier}) : entry.legendaryType}
                     </p>
                     <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white leading-[0.95]">
                         {entry.legendaryFormName}
@@ -154,7 +154,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
             </section>
 
             <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                <FactCard label={SHOWS_BATTLE_TIER_AND_POWER ? words.legendaryFactTier : words.legendaryFactType} value={SHOWS_BATTLE_TIER_AND_POWER ? `${entry.tier} · ${entry.legendaryType}` : entry.legendaryType} />
+                <FactCard label={SHOWS_BATTLE_TIER ? words.legendaryFactTier : words.legendaryFactType} value={SHOWS_BATTLE_TIER ? `${entry.tier} · ${entry.legendaryType}` : entry.legendaryType} />
                 <FactCard label={words.legendaryFactScientific} value={entry.scientificName} />
                 <FactCard label={words.legendaryFactLandmark} value={catalogSeed?.captureSite ?? entry.captureSite} />
                 <FactCard label={words.legendaryPower} value={entry.power} />
