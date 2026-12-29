@@ -1,7 +1,7 @@
 /** The public pages' process cache (`public-read-cache.ts`): one read per key per window, whatever the crawl's rate. */
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cachedPublicRead, clearPublicReads, PUBLIC_READ_FAIL_MS, publicReadTtlMs} from "@/lib/public-read-cache";
+import {cachedPublicRead, clearPublicReads, PUBLIC_READ_FAIL_MS, PUBLIC_READ_MAX_MS, publicReadTtlMs} from "@/lib/public-read-cache";
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -71,6 +71,44 @@ test("public reads: a failure never replaces a good answer, and is asked again a
     assert.equal(coldReads, 1);
     assert.equal(await cachedPublicRead("cold", 1000, cold, undefined, () => t + PUBLIC_READ_FAIL_MS), null);
     assert.equal(coldReads, 2);
+});
+
+test("public reads: one that never ends is a failed one, for everybody who waits on it, and is asked again", async (t) => {
+    clearPublicReads();
+    // The limit's timer runs out when the test says so.
+    const later = globalThis.setTimeout;
+    t.after(() => {
+        globalThis.setTimeout = later;
+    });
+    let timeIsUp = () => undefined as void;
+    globalThis.setTimeout = ((run: () => void, ms?: number) => {
+        assert.equal(ms, PUBLIC_READ_MAX_MS);
+        timeIsUp = run;
+        return later(() => undefined, 0);
+    }) as typeof setTimeout;
+    let at = 0;
+    let reads = 0;
+    const stuck = () => {
+        reads++;
+        return new Promise<string>(() => undefined);
+    };
+    const ask = (load: () => Promise<string>) => cachedPublicRead("stuck", 1000, load, undefined, () => at);
+    const waiting = Promise.allSettled([ask(stuck), ask(stuck), ask(stuck)]);
+    timeIsUp();
+    assert.deepEqual((await waiting).map((one) => one.status), ["rejected", "rejected", "rejected"]);
+    await assert.rejects(ask(stuck), "told so for the short wait, never handed an empty answer");
+    assert.equal(reads, 1);
+    at += PUBLIC_READ_FAIL_MS;
+    assert.equal(await ask(async () => "good"), "good");
+    // With a good answer kept, nobody notices.
+    at += 2000;
+    assert.equal(await ask(stuck), "good");
+    timeIsUp();
+    await settle();
+    at += PUBLIC_READ_FAIL_MS;
+    assert.equal(await ask(async () => "newer"), "good");
+    await settle();
+    assert.equal(await ask(stuck), "newer");
 });
 
 test("public reads: time to live from Next's revalidate, a minute to an hour", () => {
