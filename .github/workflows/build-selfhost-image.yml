@@ -393,6 +393,20 @@ jobs:
           expect_status "/ark" 200
           # The Ark's cache rules, its precompressed scripts and its uncached errors, on this image's own server.
           node scripts/ark-static-check.mjs "http://127.0.0.1:${HOST_PORT}" "$ark_v"
+          # A page that is out of date, asked for by a reader who has it already: the next reader must get the page, not an empty
+          # answer kept from the first one (src/lib/stored-page-status.ts; only the finished image shows whether that is in place).
+          mark="$(docker exec "$NAME" node -e '
+            const {readFileSync, utimesSync} = require("fs"), page = "/app/.next/server/app/en/branding.html";
+            utimesSync(page, 1e9, 1e9);
+            process.stdout.write(require("/app/node_modules/next/dist/server/lib/etag").generateETag(readFileSync(page, "utf8")));')"
+          has_it="$(curl -sS -o /dev/null -w '%{http_code}' "${PROXY[@]}" -H "If-None-Match: ${mark}" "http://127.0.0.1:${HOST_PORT}/branding")"
+          sleep 5
+          is_new="$(curl -sS -o /dev/null -w '%{http_code} %{size_download}' "${PROXY[@]}" "http://127.0.0.1:${HOST_PORT}/branding")"
+          echo "/branding, out of date: a reader who has it gets ${has_it}, the next one ${is_new} bytes"
+          if [ "$has_it" != 304 ] || [ "${is_new%% *}" != 200 ] || [ "${is_new##* }" -lt 10000 ]; then
+            echo "::error::a page that is out of date is stored without its content or under a left-over code"
+            exit 1
+          fi
           # Trial Loops: the hub names a file with its drawings and paints them in the browser. Next 13.5's minifier
           # once blanked them silently (the painter catches and returns null), so check the file, then count what a real
           # browser paints from this image's own scripts.

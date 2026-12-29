@@ -1,5 +1,3 @@
-import {createRequire} from "module";
-import path from "path";
 import type {IncrementalCache} from "next/dist/server/lib/incremental-cache";
 
 /**
@@ -17,11 +15,17 @@ import type {IncrementalCache} from "next/dist/server/lib/incremental-cache";
  * This sits where pages are stored, not at the answer: after a release the first readers are already waiting when the server starts, and
  * Next runs `instrumentation.ts` only when it handles the first of them. It stores nothing before that.
  */
-export function installStoredPageStatus(cache: {prototype: Pick<IncrementalCache, "set">} = serversCache()): void {
-    const set = cache.prototype.set;
-    cache.prototype.set = function (this: IncrementalCache, address, page, how) {
-        return set.call(this, address, withItsOwnStatus(page), how);
-    };
+export async function installStoredPageStatus(): Promise<void> {
+    try {
+        const pages = await serversOwnStore();
+        const set = pages.prototype.set;
+        pages.prototype.set = function (this: IncrementalCache, address, page, how) {
+            return set.call(this, address, withItsOwnStatus(page), how);
+        };
+    } catch (error) {
+        // (The site still runs, as it did before this file; an error here would stop every page.)
+        console.error("[pages] stored pages can keep the code of an earlier answer:", error);
+    }
 }
 
 type Stored = Parameters<IncrementalCache["set"]>[1];
@@ -32,7 +36,10 @@ export function withItsOwnStatus(page: Stored): Stored {
     return leftOver ? {...page, status: 200} : page;
 }
 
-/** The class the running server itself stores pages with (an import would be a second copy of it, inside the bundle). */
-function serversCache(): typeof IncrementalCache {
-    return createRequire(path.join(process.cwd(), "package.json"))("next/dist/server/lib/incremental-cache").IncrementalCache;
+/**
+ * The class the running server itself stores pages with. Webpack has to leave this line alone: an ordinary import would be a second copy
+ * inside the bundle, and it replaces `createRequire` with nothing.
+ */
+async function serversOwnStore(): Promise<typeof IncrementalCache> {
+    return (await import(/* webpackIgnore: true */ "next/dist/server/lib/incremental-cache/index.js")).IncrementalCache;
 }

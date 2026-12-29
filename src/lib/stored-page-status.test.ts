@@ -37,7 +37,7 @@ test("Next keeps a page under any code it is given (what this file is for)", asy
 });
 
 test("a page is stored under its own code, not under that of an earlier answer", async () => {
-    installStoredPageStatus();
+    await installStoredPageStatus();
     assert.equal(await statusAfterStoring("/animals", 200), 200);
     assert.equal(await statusAfterStoring("/animals", 304), 200);
     // There was nothing here, and now there is.
@@ -51,7 +51,8 @@ test("a page is stored under its own code, not under that of an earlier answer",
 
 test("the server puts it in place before it stores anything", () => {
     const start = readFileSync(join(process.cwd(), "src/instrumentation.ts"), "utf8");
-    assert.match(start, /await import\("@\/lib\/stored-page-status"\);\s+installStoredPageStatus\(\);/);
+    assert.match(start, /await import\("@\/lib\/stored-page-status"\);\s+await installStoredPageStatus\(\);/);
+    // (The image build tries it on the finished image: .github/workflows/build-selfhost-image.yml.)
     // Next still stores the code of the answer, and still runs instrumentation.ts before it handles a request.
     const server = dirname(require.resolve("next/dist/server/base-server"));
     assert.match(readFileSync(join(server, "base-server.js"), "utf8"), /status: isAppPath \? res\.statusCode : undefined/);

@@ -11,6 +11,6 @@ export async function register() {
         installArkStatic();
         // A page is never stored as "not changed", which would leave it empty for everybody (src/lib/stored-page-status.ts).
         const {installStoredPageStatus} = await import("@/lib/stored-page-status");
-        installStoredPageStatus();
+        await installStoredPageStatus();
     }
 }
