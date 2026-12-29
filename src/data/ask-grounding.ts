@@ -16,6 +16,7 @@ import "server-only";
 
 import {getAppCaptureDetail, getPublicCaptureDetail} from "@/data/authenticated-app";
 import {getEnhancedAnimalPowerProfile} from "@/data/species-animal-power";
+import {getArkChatSpecies} from "@/data/ark-chat-species";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import {getSpeciesDietContent} from "@/data/species-diet";
 import {getSpeciesSpottingContent} from "@/data/species-spotting";
@@ -23,6 +24,7 @@ import {getSpeciesSystemDynamics} from "@/data/species-system-dynamics";
 import {getLocationsFeaturingSpecies} from "@/data/species-ask-grounding";
 import {getRelatedSpecies, getSpeciesBySlug, speciesEntries, type SpeciesEntry} from "@/data/species";
 import {resolveSpeciesBehaviorProfile} from "@/data/species-behavior-lessons";
+import {writtenText} from "@/lib/species-page-text";
 import {getCatalogSpeciesPower} from "@/lib/species-power";
 import {
     behaviorDisplayTitle,
@@ -153,7 +155,8 @@ export async function buildAskSpeciesGrounding(
     slug: string,
     options: {withDynamics?: boolean} = {}
 ): Promise<AskSpeciesGrounding | null> {
-    const resolved = await getResolvedSpeciesBySlug(slug);
+    // An Ark animal without a page (a breed) answers from its catalogue entry.
+    const resolved = await getResolvedSpeciesBySlug(slug) ?? await getArkChatSpecies(slug);
     if (!resolved) return null;
 
     const [power, principle] = await Promise.all([
@@ -174,10 +177,11 @@ export async function buildAskSpeciesGrounding(
         name: resolved.name,
         scientificName: text(resolved.analysis.scientificName),
         category: text(resolved.analysis.category),
-        summary: text(resolved.analysis.summary),
-        identification: resolved.analysis.identification.slice(0, 8),
-        habitat: text(resolved.analysis.habitat),
-        nativeRange: text(resolved.analysis.nativeRange),
+        // An entry without a field guide has lines that only say so: they are no facts to answer from.
+        summary: writtenText(resolved.analysis.summary),
+        identification: resolved.analysis.identification.filter(writtenText).slice(0, 8),
+        habitat: writtenText(resolved.analysis.habitat),
+        nativeRange: writtenText(resolved.analysis.nativeRange),
         diet: text(guide?.dietSummary) ?? text(diet.summary),
         predators: text(guide?.predatorsSummary),
         sleepPattern: text(guide?.sleepPattern),
@@ -185,7 +189,7 @@ export async function buildAskSpeciesGrounding(
         reproduction: text(guide?.femaleOffspringNotes),
         sexDifference: text(guide?.sexDifferenceNotes),
         interestingFacts: resolved.premiumDetails.whyInteresting.slice(0, 8),
-        behaviorTraits: resolved.premiumDetails.behaviorTraits.slice(0, 8),
+        behaviorTraits: resolved.premiumDetails.behaviorTraits.filter(writtenText).slice(0, 8),
         spottingTips: spotting.tips.slice(0, 4),
         // One Power per animal (WEB-7): the catalog's Power, as the species page shows it, before any local cluster.
         power: askAnimalPower(power, withCatalogPower(resolved.slug, principle)),

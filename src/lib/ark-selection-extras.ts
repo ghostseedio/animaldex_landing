@@ -6,6 +6,7 @@
  */
 
 import type {ArkAnimal, ArkSelectionExtras} from "@/ark-scene/types";
+import taken from "@/data/ark-chat-taken.json";
 import {isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import type {ArkFounder} from "@/lib/ark-founders";
 import {arkProfileHref} from "@/lib/ark-profile-link";
@@ -31,9 +32,14 @@ export function arkLocalePath(path: string, locale?: string | null): string {
     return locale && locale !== "en" ? `/${locale}${path}` : path;
 }
 
-/** The existing Talk page for a species (the one "Talk to an animal" opens): `/talk/<model slug>`. */
+/**
+ * The existing Talk page for a species (the one "Talk to an animal" opens): `/talk/<model slug>`, which forwards to the
+ * animal's own name where that is another one. Three model names are another animal's page: those get the right name
+ * here. (All of them are in `arkChatName`; the Ark's first load has no room for that table.)
+ */
 export function arkTalkHref(slug: string, locale?: string | null): string {
-    return arkLocalePath(`/talk/${encodeURIComponent(slug)}`, locale);
+    const names: Record<string, string> = taken;
+    return arkLocalePath(`/talk/${encodeURIComponent(names[slug] ?? slug)}`, locale);
 }
 
 /** Whether the species has a Talk page: an Ark model of its own (not the placeholder figure). */

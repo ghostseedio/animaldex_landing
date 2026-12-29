@@ -28,8 +28,9 @@ export function compactKey(value: string) {
  * the catalog drops ("Pallas's cat" → pallass-cat), single-word file names and
  * common synonyms; renamed species whose file still has the old name (three,
  * 2026-12-24); and pages under a scientific or general name whose drawing has
- * the same animal's full English name (from agelenopsis-aperta on, 2026-12-29;
- * every drawing was looked at). Value is the file name without ".webp".
+ * the same animal's full English name, or none of the page's "-dog" (from
+ * agelenopsis-aperta on, 2026-12-29; every drawing was looked at). Value is the
+ * file name without ".webp".
  *
  * Left out on purpose: physella-acuta (its "bladder-snail" is drawn as a land
  * snail) and musk-deer (its "siberian-musk-deer" is drawn with horns).
@@ -51,6 +52,7 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "antlion": "pit-trapping-antlion",
     "arothron-stellatus": "starry-pufferfish",
     "assassin-bug": "milkweed-assassin-bug",
+    "boxer-dog": "boxer",
     "bradysia-impatiens": "dark-winged-fungus-gnat",
     "british-shorthair": "british-shorthair-cat",
     "brush-tailed-bettong": "eastern-bettong",
@@ -59,6 +61,7 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "cereopsis-novaehollandiae": "cape-barren-goose",
     "chaetura-pelagica": "chimney-swift",
     "chauliognathus-pensylvanicus": "pennsylvania-leatherwing",
+    "dalmatian-dog": "dalmatian",
     "deilephila-elpenor": "elephant-hawk-moth",
     "dik-dik": "kirks-dik-dik",
     "equus-africanus-somaliensis": "somali-wild-ass",
@@ -69,11 +72,13 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "giant-waxy-monkey-tree-frog": "giant-waxy-monkey-frog",
     "heterometrus-javanensis": "javanese-forest-scorpion",
     "larus-occidentalis": "western-gull",
+    "maltese-dog": "maltese",
     "mayfly": "giant-burrowing-mayfly",
     "midwife-toad": "common-midwife-toad",
     "myrmecia-pilosula": "jack-jumper-ant",
     "nisaetus-cirrhatus": "changeable-hawk-eagle",
     "notechis-scutatus": "tiger-snake",
+    "papillon-dog": "papillon",
     "phyllomedusa-sauvagii": "waxy-monkey-leaf-frog",
     "pigeon": "domestic-pigeon",
     "platycercus-elegans": "crimson-rosella",
