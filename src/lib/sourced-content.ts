@@ -83,7 +83,7 @@ export function sourceProblems(where: string, sources: readonly SourceLink[] | u
     });
 }
 
-const cellText = (cell: SourcedCell) => (typeof cell === "string" ? cell : cell.text);
+export const cellText = (cell: SourcedCell) => (typeof cell === "string" ? cell : cell.text);
 const cellSources = (cell: SourcedCell) => (typeof cell === "string" ? [] : cell.sources ?? []);
 
 /** What is wrong with a table; nothing when every row says something, in every column, and can prove it. */

@@ -1,6 +1,8 @@
 import type {BlogPost, BlogSectionTable} from "@/data/blog/types";
+import {humanDeathsTable} from "@/data/list-extras/human-deaths";
 import {getExpandedRankingEntries, getRankingPage, type RankingEntry} from "@/data/rankings";
 import {getSpeciesBySlug} from "@/data/species";
+import {cellText} from "@/lib/sourced-content";
 
 /*
  * "Most X animal" articles that sit next to the tier lists of the same name.
@@ -73,6 +75,8 @@ const smartestTable = (() => {
 })();
 const smartestCurated = curatedEntries("smartest-animals");
 const dangerous = tierListTopTen("most-dangerous-animals");
+const deathRows = ["Mosquitoes", "People, for comparison", "Snakes", "Dogs", "Kissing bugs", "Elephants", "Crocodiles and their kin", "Hippopotamuses", "Sharks"]
+    .flatMap((animal) => humanDeathsTable.rows.filter((row) => cellText(row.cells[0]) === animal));
 
 const agilePost: BlogPost = {
     slug: "what-is-the-most-agile-animal",
@@ -896,9 +900,9 @@ const dangerousPost: BlogPost = {
     slug: "what-is-the-most-dangerous-animal",
     canonicalUrl: "https://animaldex.app/blog/what-is-the-most-dangerous-animal",
     title: "What Is the Most Dangerous Animal? Deadliest Animals Ranked",
-    description: "The mosquito is the most dangerous animal, linked to over 600,000 malaria deaths a year. The deadliest animals by deaths and by encounter, explained.",
+    description: "The mosquito is the most dangerous animal: it kills about 760,000 people a year. The deadliest animals by deaths and by encounter, explained.",
     publishedAt: DATE,
-    updatedAt: DATE,
+    updatedAt: "2026-12-29",
     author: "AnimalDex",
     featuredImage: {
         src: "/images/blog/what-is-the-most-dangerous-animal/anopheles-albimanus.webp",
@@ -925,7 +929,7 @@ const dangerousPost: BlogPost = {
         {
             title: "Quick answer: the most dangerous animal",
             paragraphs: [
-                "The mosquito is the most dangerous animal in the world. By spreading malaria, dengue, yellow fever, Zika and other diseases, mosquitoes are linked to more human deaths than any other animal. Malaria alone, carried by Anopheles mosquitoes, caused an estimated 610,000 deaths in 2024 according to the World Health Organization, about 95 percent of them in Africa and most of them children under five.",
+                "The mosquito is the most dangerous animal in the world. By spreading malaria, dengue, yellow fever, Zika and other diseases, mosquitoes kill about 760,000 people a year, more than any other animal. Malaria alone, carried by Anopheles mosquitoes, caused an estimated 634,000 deaths in 2025 according to the World Health Organization, about 95 percent of them in its African Region, where three in four were children under five.",
                 `Measured by what happens if you meet one, the answer changes. The AnimalDex tier list ranks the danger of a wild encounter turning lethal, leaves disease carriers out, and puts the ${nameList(dangerous, 1)} first, followed by the ${nameList(dangerous.slice(1), 2)}. Both answers are right; they answer different questions.`,
                 "Dangerous is also not the same as venomous or aggressive. The inland taipan has the most toxic venom of any land snake in lab tests but has caused very few deaths; the saw-scaled viper is far less toxic and kills many more people, because it lives where people farm and walk barefoot."
             ],
@@ -939,21 +943,11 @@ const dangerousPost: BlogPost = {
         {
             title: "Deadliest animals by human deaths per year",
             paragraphs: [
-                "Counting deaths puts small animals that carry disease far above the predators people fear. These figures are estimates, and the ones for large wild animals are rough, because many deaths happen in rural areas where they are never formally recorded."
+                "Counting deaths puts small animals that carry disease far above the predators people fear. These figures are estimates, and some are very rough, because many deaths happen in rural areas where nobody records them. The tier list has the full table, with a source for every animal."
             ],
             table: {
-                columns: ["Animal", "Estimated deaths per year", "How it kills"],
-                rows: [
-                    {cells: ["Mosquitoes", "More than 600,000 from malaria alone (WHO, 2024), plus dengue and other diseases", "Transmits parasites and viruses while feeding"]},
-                    {cells: ["Humans", "About 458,000 homicides (UNODC, 2021)", "Violence"]},
-                    {cells: ["Snakes", "81,410 to 137,880 (WHO)", "Venomous bites, mostly in rural Asia and Africa"]},
-                    {cells: ["Dogs", "Tens of thousands (WHO)", "Rabies: dogs cause up to 99 percent of human cases"]},
-                    {cells: ["Kissing bugs", "More than 10,000 (WHO)", "Spread Chagas disease"]},
-                    {cells: ["Crocodiles", "Hundreds to about 1,000 (rough estimates)", "Ambush attacks, mainly Nile and saltwater crocodiles"]},
-                    {cells: ["Elephants", "About 500 in India alone (government figures)", "Trampling during crop raiding and chance encounters"]},
-                    {cells: ["Hippopotamuses", "Often quoted as about 500 (poorly documented)", "Attacks on boats and people near water"]},
-                    {cells: ["Sharks", "Usually under 10 unprovoked deaths (International Shark Attack File)", "Bites, mostly by great white, tiger and bull sharks"]}
-                ]
+                columns: ["Animal", "People killed a year", "How"],
+                rows: deathRows.map((row) => ({cells: row.cells.map(cellText)}))
             },
             media: {
                 type: "image",
@@ -965,12 +959,15 @@ const dangerousPost: BlogPost = {
                     caption: "A saw-scaled viper near Termez, Uzbekistan; Echis vipers cause more snakebite deaths than almost any other snakes. Photo: Alexander A. Fomichev, CC BY-SA 4.0, via Wikimedia Commons."
                 }
             },
-            inlineLinks: [{text: "Domestic dog", slug: "domestic-dog"}]
+            inlineLinks: [
+                tierLink("most-dangerous-animals", "Which animals kill the most people each year: the full table"),
+                {text: "Domestic dog", slug: "domestic-dog"}
+            ]
         },
         {
             title: "The 10 most dangerous animals to meet in the wild",
             paragraphs: [
-                `This is the editorial top ten from the AnimalDex most dangerous animals tier list, in the same order: ${nameList(dangerous, 10)}. It ranks the risk that a close encounter ends in death or serious injury, combining lethality, temperament, speed and how often the animal is met.`,
+                `This is the editorial top ten from the AnimalDex most dangerous animals tier list, in the same order: ${nameList(dangerous, 10)}. These are animals that can kill an adult, in our own order. The tier list shows how many recorded attacks or bites by each of them killed.`,
                 "The mosquito is not on it because the tier list deliberately leaves out disease carriers. That is a different question, covered by the deaths-per-year table above."
             ],
             table: rankingTable(dangerous, "Danger profile"),
@@ -996,19 +993,19 @@ const dangerousPost: BlogPost = {
                 {
                     title: "Crocodile: the ambush predator that does hunt people",
                     paragraphs: [
-                        "Nile and saltwater crocodiles are the large predators most likely to treat a person as prey. They wait submerged at places people use every day, such as water points, fords and washing spots, and an attack is usually a single lunge and a drag into deep water. Saltwater crocodiles can exceed 6 m, and both species account for most of the hundreds of fatal crocodile attacks each year."
+                        "Nile and saltwater crocodiles are the large predators most likely to treat a person as prey. They wait submerged at places people use every day, such as water points, fords and washing spots, and an attack is usually a single lunge and a drag into deep water. Saltwater crocodiles can exceed 6 m. One database lists 4,429 attacks by crocodiles and their kin in Africa, Asia and Oceania from 2015 to 2024, and 2,434 of them killed."
                     ]
                 },
                 {
                     title: "Hippopotamus: the herbivore with a short temper",
                     paragraphs: [
-                        "Hippos eat grass, but males defend stretches of river and females defend calves, and both will charge people and capsize boats. An adult can weigh 1,500 kg or more, run faster than a person over short distances, and bite with lower canines up to about 50 cm long. Many attacks happen at night when hippos leave the water to graze and someone walks between a hippo and the river."
+                        "Hippos eat grass, but males defend stretches of river and females defend calves, and both will charge people and capsize boats. An adult can weigh 1,500 kg or more, run faster than a person over short distances, and bite with lower canines up to about 50 cm long. Many attacks happen at night when hippos leave the water to graze and someone walks between a hippo and the river. In Mozambique's records from 2006 to 2008, 12 of the 22 people attacked by hippos died."
                     ]
                 },
                 {
                     title: "Elephant: danger from sheer size",
                     paragraphs: [
-                        "Elephants are usually calm, but conflict over crops, roads and water brings them into close contact with people, especially in India and parts of Africa. A charging elephant weighs several tonnes, and Indian government figures put deaths from elephant encounters at around 500 people a year."
+                        "Elephants are usually calm, but conflict over crops, roads and water brings them into close contact with people, especially in India and parts of Africa. A charging elephant weighs several tonnes, and Indian government figures put deaths from elephant encounters at around 500 people a year. The estimate for the whole world is about 1,000."
                     ]
                 },
                 {
@@ -1021,8 +1018,8 @@ const dangerousPost: BlogPost = {
             cards: [
                 {label: "Great white shark", body: "Responsible for the most recorded unprovoked shark bites of any species, though total shark fatalities are usually under ten a year worldwide."},
                 {label: "Lion and tiger", body: "Man-eating is rare and usually tied to injury, old age or prey loss, but the Tsavo lions of 1898 and the tigers of the Sundarbans mangroves show how lethal it can be."},
-                {label: "White rhinoceros", body: "Generally the calmer of the two African rhinos; the black rhino charges more readily. Either can kill with a charge."},
-                {label: "Honey badger", body: "Ranked for its escalation profile: it fights animals many times its size and does not back down, which makes it dangerous to underestimate."}
+                {label: "Indian rhinoceros", body: "In two national parks in Nepal, rhinos made about a third of the recorded attacks on people over ten years. About one rhino attack in five killed."},
+                {label: "Polar bear", body: "Attacks are rare, but in a worldwide study of the years 1950 to 2019, 13 of the 26 attacks on record killed."}
             ],
             inlineLinks: [
                 postLink("how-crocodiles-dominate-the-water-edge", "How crocodiles dominate the water's edge"),
@@ -1092,19 +1089,19 @@ const dangerousPost: BlogPost = {
     faq: [
         {
             question: "What is the most dangerous animal in the world?",
-            answer: "The mosquito is the most dangerous animal in the world. It spreads malaria, dengue, yellow fever and Zika, and malaria alone caused an estimated 610,000 deaths in 2024. Ranked by the danger of a wild encounter instead, the AnimalDex tier list puts the crocodile first, followed by the hippopotamus and elephant."
+            answer: "The mosquito is the most dangerous animal in the world. It kills about 760,000 people a year by spreading malaria, dengue, yellow fever and other diseases; malaria alone caused an estimated 634,000 deaths in 2025. Ranked by the danger of a wild encounter instead, the AnimalDex tier list puts the crocodile first, followed by the hippopotamus and elephant."
         },
         {
             question: "What animal kills the most humans each year?",
-            answer: "Mosquitoes kill the most humans each year, through the diseases they spread. After mosquitoes come humans themselves, with roughly 458,000 homicides a year, then snakes at about 81,000 to 138,000 deaths, and dogs, mostly through rabies. Large predators such as lions, tigers and sharks kill far fewer people."
+            answer: "Mosquitoes kill the most humans each year, through the diseases they spread. After mosquitoes come people themselves, at about 600,000 a year in violence and war, then snakes at about 100,000 and dogs at about 40,000, mostly through rabies. Large hunters such as lions, tigers and sharks kill far fewer people."
         },
         {
             question: "What is the deadliest animal to humans in the wild?",
-            answer: "Among wild animals that attack directly, crocodiles kill the most people, mainly Nile and saltwater crocodiles that ambush people at the water's edge. Hippos and elephants follow. The saw-scaled viper causes more snakebite deaths than almost any other snake because it is common near farms and villages."
+            answer: "The mosquito, through disease, at about 760,000 people a year. Among wild animals that kill with their own bite or body, snakes come first at about 100,000. Among large animals, elephants kill about 1,000 people a year, all big cats together about 300, and crocodiles about 150 to 240."
         },
         {
             question: "What is the most dangerous animal in Africa?",
-            answer: "The mosquito is the most dangerous animal in Africa, where about 95 percent of the world's malaria deaths happen. Among large animals, the hippopotamus and the Nile crocodile kill the most people, followed by elephants, Cape buffalo and venomous snakes such as puff adders and saw-scaled vipers."
+            answer: "The mosquito is the most dangerous animal in Africa, where about 95 percent of the world's malaria deaths happen. For large animals there is no count for the whole continent. In Mozambique's records from 2006 to 2008, crocodiles killed 134 people, elephants 31, lions 24 and hippos 12."
         },
         {
             question: "What is the most venomous animal in the world?",
@@ -1112,15 +1109,20 @@ const dangerousPost: BlogPost = {
         },
         {
             question: "Is the hippo the most dangerous animal?",
-            answer: "The hippo is one of the most dangerous large land animals, often said to kill around 500 people a year in Africa, though that figure is poorly documented. It is not the most dangerous animal overall: mosquitoes kill hundreds of times more people. On the AnimalDex tier list the hippopotamus ranks second, behind the crocodile."
+            answer: "The hippo is one of the most dangerous large animals to meet, but the often quoted 500 deaths a year has no clear source; a newer estimate is about 50. It is not the most dangerous animal overall: mosquitoes kill thousands of times more people. On the AnimalDex tier list the hippopotamus ranks second, behind the crocodile."
         }
     ],
     sources: [
+        {label: "Our World in Data: What are the world's deadliest animals? (2026)", href: "https://ourworldindata.org/deadliest-animals"},
+        {label: "Our World in Data: how each figure was chosen", href: "https://docs.owid.io/projects/etl/analyses/deadliest_animals/"},
         {label: "World Health Organization: Malaria fact sheet", href: "https://www.who.int/news-room/fact-sheets/detail/malaria"},
         {label: "World Health Organization: Snakebite envenoming fact sheet", href: "https://www.who.int/news-room/fact-sheets/detail/snakebite-envenoming"},
         {label: "World Health Organization: Rabies fact sheet", href: "https://www.who.int/news-room/fact-sheets/detail/rabies"},
-        {label: "World Health Organization: Chagas disease fact sheet", href: "https://www.who.int/news-room/fact-sheets/detail/chagas-disease-(american-trypanosomiasis)"},
-        {label: "Florida Museum of Natural History: International Shark Attack File", href: "https://www.floridamuseum.ufl.edu/shark-attacks/"}
+        {label: "Florida Museum of Natural History: International Shark Attack File", href: "https://www.floridamuseum.ufl.edu/shark-attacks/"},
+        {label: "CrocAttack: recorded attacks, 2015 to 2024", href: "https://crocattack.org/2015-2024attackstats/"},
+        {label: "Dunham et al., Human–wildlife conflict in Mozambique, Oryx (2010)", href: "https://doi.org/10.1017/S003060530999086X"},
+        {label: "Bombieri et al., large carnivore attacks on humans worldwide, PLOS Biology (2023)", href: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"},
+        {label: "Conflict between people and wildlife in two national parks of Nepal, Scientific Reports (2025)", href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12378417/"}
     ]
 };
 
