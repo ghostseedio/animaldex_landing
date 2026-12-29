@@ -53,7 +53,9 @@ export function tierListCopy(slug: string): string | null {
 }
 
 function blockCopy(block: ListBlock): string | null {
-    return block.kind === "table" ? sourcedSection(block.table) : shortAnswers(block.title, block.items, block.intro);
+    if (block.kind !== "table") return shortAnswers(block.title, block.items, block.intro);
+    const more = block.more && link(block.more.text, pageUrl(block.more.href));
+    return [sourcedSection(block.table), more].filter(Boolean).join("\n\n");
 }
 
 /** The rows with a reason of their own, and how many more the page shows. */

@@ -62,7 +62,9 @@ for (const [slug, many] of [["strongest-animals", 100], ["rarest-animals", 250]]
 
         items.forEach((item, index) => {
             const row = rows[index];
-            assert.deepEqual(cellsOf(row).map(plain), [`#${item.rank}`, item.speciesName, item.tier, item.primaryMetric, item.shortReason, "Read species guide"]);
+            assert.deepEqual(cellsOf(row).map(plain), [`#${item.rank}`, item.speciesName, item.tier, item.primaryMetric,
+                // A sourced row also says how sure it is and names its sources, after the reason.
+                [item.shortReason, item.status, ...(item.sources ?? []).map((source) => source.name)].filter(Boolean).join(""), "Read species guide"]);
             assert.equal(count(row, `href="/animals/${item.speciesSlug}"`), 2, "the name and the guide link");
             assert.equal(count(row, `<th scope="row">`), 1);
             assert.ok(row.includes(`<img src="${item.iconSrc}" alt="" loading="lazy"`), item.speciesSlug);
@@ -71,7 +73,7 @@ for (const [slug, many] of [["strongest-animals", 100], ["rarest-animals", 250]]
 
         // Outside the rows an animal stands only in the list for search engines, by name.
         const outside = html.replace(bodyOf(html), "").replace(/<script[\s\S]*?<\/script>/g, "");
-        for (const item of items) assert.ok(!outside.includes(item.speciesName) && !plain(outside).includes(item.shortReason), item.speciesName);
+        for (const item of items) assert.ok(!outside.includes(item.speciesName) && !(item.shortReason && plain(outside).includes(item.shortReason)), item.speciesName);
         const [list, ...others] = all(html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map((text) => JSON.parse(text));
         assert.deepEqual(others, []);
         assert.deepEqual(list.itemListElement, items.map((item) => ({"@type": "ListItem", position: item.rank, name: item.speciesName, url: `${getSiteUrl()}/animals/${item.speciesSlug}`})));

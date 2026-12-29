@@ -50,7 +50,8 @@ const FAMILIES: Record<CopyFamily, {slugs: readonly string[]; limit: number}> = 
     "comparisons": {slugs: closedSlugs.comparisons, limit: 12 * KB},
     "animal-hybrids": {slugs: closedSlugs.hybrids, limit: 6 * KB},
     "pokemon-animals": {slugs: closedSlugs.pokemon, limit: 20 * KB},
-    "tier-list": {slugs: rankingPages.map((page) => page.slug), limit: 12 * KB},
+    // (A list with a source in every row carries a hundred rows and their links.)
+    "tier-list": {slugs: rankingPages.map((page) => page.slug), limit: 48 * KB},
     "qualities": {slugs: closedSlugs.powers, limit: 20 * KB},
     "blog": {slugs: blogPosts.map((post) => post.slug).filter((slug) => markdownPathFor(`/blog/${slug}`)), limit: 40 * KB}
 };

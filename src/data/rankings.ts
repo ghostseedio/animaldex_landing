@@ -102,6 +102,8 @@ export type RankingPage = CanonicalContentMetadata & {
 };
 
 type RankingPageInput = Omit<RankingPage, "publishedAt" | "updatedAt" | "featuredImage"> & {
+    /** The day the page's content last changed; lists that say nothing keep their publishing day. */
+    updatedAt?: string;
     /** Explicit hero (e.g. a local tierListHeroImage); defaults to the AnimalDex CDN image named after the title. */
     featuredImage?: ContentImage;
 };
@@ -136,7 +138,7 @@ function createRankingPage(page: RankingPageInput): RankingPage {
     return {
         ...page,
         publishedAt: "2026-04-12",
-        updatedAt: "2026-04-12",
+        updatedAt: page.updatedAt ?? "2026-04-12",
         featuredImage: page.featuredImage ?? {
             src: `${RANKING_IMAGE_BASE_URL}/${getRankingImageSlug(page)}.webp`,
             alt: `${page.title} ranking page on AnimalDex`,
@@ -238,14 +240,15 @@ const rankingPagesData: RankingPage[] = [
             }
         ],
         headline: "100 Strongest Animals in the World",
-        seoTitle: "Strongest Animal? Not the Elephant: Blue Whale Leads 100",
+        seoTitle: "Top 100 Strongest Animals, Ranked With Sources",
+        updatedAt: "2026-12-29",
         immediateQuestion: "What is the strongest animal in the world?",
         rankingFactors: [
-            "Total body power and mass",
-            "Ability to impose force on the environment or another large animal",
-            "AnimalDex size, dominance, and speed profiles for the rest of the top 100"
+            "Force seen or measured: pushing, pulling and biting",
+            "Adult body weight",
+            "Adult weight for ranks 11 to 100"
         ],
-        description: "The blue whale, not the elephant, is the strongest animal on Earth. Rhino, hippo, orca and gorilla follow in our 100 ranked by force. Ask the #1 yourself.",
+        description: "The blue whale overall, the African bush elephant on land: 100 strongest animals, each with a number and a source. Ask the #1 yourself.",
         category: "strength",
         searchIntents: [
             "strongest animals",
@@ -255,40 +258,47 @@ const rankingPagesData: RankingPage[] = [
             "most powerful animals",
             "strongest land animals"
         ],
-        quickAnswer: "Blue whale is the strongest animal in the world by total body scale. Elephant is the clearest strongest land animal. White rhinoceros, hippopotamus, orca, and the largest big cats stay in the conversation for heavy-contact power.",
+        quickAnswer: "Strength grows with muscle, so the largest animals have the most of it. Almost no wild animal has had its full strength tested, so there is no single measured winner. For their size, tiny mites and a horned dung beetle lead.",
         introduction: [
-            "Strength is not one gym number. Body mass, pushing force, and combat power do not always pick the same winner, so this page ranks strongest animals in the world with that split in view.",
-            "The editorial top of the list is pinned to the animals with the strongest real-world power case. The rest of the top 100 is filled from AnimalDex size, dominance, and speed profiles so it is a full ranked list and not only a top ten."
+            "The first ten are not a weight list. They are picked for the force they are known to use: whales, an elephant, a rhino, a hippo, an ape, two big cats, a shark and a crocodile. Ranks 11 to 100 go by adult weight. That is why a gorilla stands ahead of a bowhead whale that weighs hundreds of times more."
         ],
         methodology: [
-            "The top entries are editorial: total body power, the ability to impose force, and how reliably that force shows up in real conditions.",
-            "Mass matters, but this is not only a size list. Contact efficiency and how the animal uses force still affect order.",
-            "The remaining top 100 uses AnimalDex size, dominance, and speed profiles, with predator-related species-guide signals as a boost. Land and water strength are named separately because they are not the same answer."
+            "Ranks 1 to 10 are an AnimalDex choice, one or two animals of each body type that are known for using great force. Their order is our judgement, not a measurement.",
+            "A bite, a pull and a push are different tests and cannot be added up. Each row shows the number that was found: adult weight, or strength itself where a study measured it.",
+            "Ranks 11 to 100 are ordered by adult weight."
         ],
         entries: [
-            {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Largest body on Earth", shortReason: "Blue whale sits at the top of any total-body power conversation simply because its scale is unmatched."},
-            {rank: 2, speciesSlug: "elephant", primaryMetric: "Top land-mass strength", shortReason: "Elephant is the clearest land-strength answer because it combines immense bulk, pushing power, and space control."},
-            {rank: 3, speciesSlug: "white-rhinoceros", primaryMetric: "Massive horn-forward power", shortReason: "White rhinoceros turns heavy body scale and charge geometry into one of the strongest land conflict profiles."},
-            {rank: 4, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range force", shortReason: "Hippo is one of the nastiest short-range power animals alive, especially near water."},
-            {rank: 5, speciesSlug: "orca", primaryMetric: "Pod-scaled marine force", shortReason: "Orca couples strength with coordination, making it one of the most complete large-animal power systems."},
-            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Elite primate power", shortReason: "Gorilla is the most impressive concentrated primate-strength answer on this list."},
-            {rank: 7, speciesSlug: "tiger", primaryMetric: "Heavy solo combat force", shortReason: "Tiger keeps its place because it carries massive grappling and finishing strength into a predator body."},
-            {rank: 8, speciesSlug: "lion", primaryMetric: "Heavy close-contact power", shortReason: "Lion stays near the top because it combines large-cat force with dominance-oriented body design."},
-            {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "Apex aquatic strike power", shortReason: "Great white expresses strength through high-mass aquatic impact and bite-led finishing."},
-            {rank: 10, speciesSlug: "crocodile", primaryMetric: "Extreme crushing contact", shortReason: "Crocodile belongs in the top tier because its bite and ambush-force delivery remain brutally effective."}
+            {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Largest body on Earth", shortReason: "The largest animal that has ever lived. No one has measured its strength, but no animal has more muscle to use."},
+            {rank: 2, speciesSlug: "elephant", primaryMetric: "Largest land animal", shortReason: "The African bush elephant is the largest land animal alive, which makes it the strongest choice on land."},
+            {rank: 3, speciesSlug: "white-rhinoceros", primaryMetric: "Massive horn-forward power", shortReason: "A very heavy body behind a horn: it can put its whole weight into a charge."},
+            {rank: 4, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range force", shortReason: "Huge jaws on a body that can pass 3,000 kg, used in fights in and beside the water."},
+            {rank: 5, speciesSlug: "orca", primaryMetric: "Team-backed marine force", shortReason: "Several tonnes of hunter that also works in groups on prey larger than itself."},
+            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Great ape power", shortReason: "The largest living primate, with very strong arms. It is far lighter than most animals on this list."},
+            {rank: 7, speciesSlug: "tiger", primaryMetric: "Solo hunting force", shortReason: "It can pull down prey heavier than itself and hold on with its forelimbs while it kills."},
+            {rank: 8, speciesSlug: "lion", primaryMetric: "Close-contact power", shortReason: "A big cat built to grapple, hunting and fighting at close range."},
+            {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "Large marine hunter", shortReason: "A heavy fish that hits its prey at speed and has a very strong bite."},
+            {rank: 10, speciesSlug: "crocodile", primaryMetric: "Strongest measured bite", shortReason: "The saltwater crocodile holds the record for the strongest bite measured in any animal."}
         ],
         breakdown: [
-            "If the question is simply 'strongest animal in the world,' readers usually mean the strongest land animal or the strongest animal body overall. Those are not identical answers.",
-            "That is why this page highlights blue whale for total scale and elephant for land-based strength. Below them, the list becomes more about how efficiently other animals convert mass, weaponry, and structure into real outcomes."
+            "Strongest has three answers. Overall it is the blue whale. On land it is the African bush elephant. For its size it is a very small animal, such as a soil mite or a horned dung beetle. The three short lists under the ranking keep them apart.",
+            "Small animals win for their size because muscle force grows with the thickness of a muscle, while weight grows with the whole volume of the body."
         ],
         faq: [
             {
                 question: "What is the strongest animal in the world overall?",
-                answer: "Blue whale is the strongest overall scale answer, while elephant is the clearest strongest land-animal answer."
+                answer: "The blue whale. It is the largest animal that has ever lived, at more than 150,000 kg for the biggest, although nobody has been able to measure its full strength."
             },
             {
                 question: "What is the strongest land animal?",
-                answer: "Elephant is the strongest land-animal answer in this ranking."
+                answer: "The African bush elephant, the largest land animal alive. Males weigh up to about 6,100 kg."
+            },
+            {
+                question: "What is the strongest animal for its size?",
+                answer: "In lab tests a soil mite held on with 1,180 times its own weight, and a male horned dung beetle pulled 1,141 times its own weight."
+            },
+            {
+                question: "Which animal has the strongest bite?",
+                answer: "The strongest bite ever measured is 16,414 newtons, from a saltwater crocodile. A computer model gives a large great white shark more than 17,600 newtons."
             }
         ],
         relatedChallengeSlugs: [

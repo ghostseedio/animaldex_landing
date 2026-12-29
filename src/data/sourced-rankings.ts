@@ -7,7 +7,7 @@ import type {SourceLink} from "@/lib/sourced-content";
  * Every list has a switch of its own. While it is false the page shows what it showed before.
  */
 export const SOURCED_LISTS_PUBLISHED: Readonly<Record<string, boolean>> = {
-    "strongest-animals": false,
+    "strongest-animals": true,
     "fastest-animals": false,
     "smartest-animals": false,
     "most-dangerous-animals": false
@@ -21,8 +21,11 @@ export type StrengthRank = {
     speciesSlug: string;
     /** The weight that orders the list. */
     weightKg: number;
-    /** adult: top of the adult range; record: the source gives only its heaviest animal; average: only a mean. */
-    weightBasis: "adult" | "record" | "average";
+    /**
+     * adult: top of the adult range; record: the source gives only its heaviest animal; average: only a mean; male: what a
+     * male typically weighs; over: the source says "over" this.
+     */
+    weightBasis: "adult" | "record" | "average" | "male" | "over";
     weightSource: SourceLink;
     /** Strength itself, measured on this animal. A row without it is an estimate. */
     test?: {text: Words; source: SourceLink};
@@ -93,6 +96,20 @@ export type SourcedRanking = {
     ranks: SourcedRank[];
 };
 
+// Ranks 1 to 10 in rankings.ts are picked by hand; these are their numbers.
+const strongestTop: StrengthRank[] = [
+    {speciesSlug: "blue-whale", weightKg: 150000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/blue-whale"}},
+    {speciesSlug: "elephant", weightKg: 6100, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Loxodonta_africana/"}},
+    {speciesSlug: "white-rhinoceros", weightKg: 3600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ceratotherium_simum/"}},
+    {speciesSlug: "hippopotamus", weightKg: 3200, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Hippopotamus_amphibius/"}},
+    {speciesSlug: "orca", weightKg: 9980, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/killer-whale"}},
+    {speciesSlug: "gorilla", weightKg: 180, weightBasis: "male", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Gorilla_gorilla/"}},
+    {speciesSlug: "tiger", weightKg: 300, weightBasis: "adult", weightSource: {name: "Smithsonian National Zoo", url: "https://nationalzoo.si.edu/animals/tiger"}, feat: {text: {en: "One was recorded dragging a gaur bull of 700 kg.", id: "Seekor harimau pernah tercatat menyeret gaur jantan seberat 700 kg."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Panthera_tigris/"}}},
+    {speciesSlug: "lion", weightKg: 189, weightBasis: "male", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Panthera_leo/"}},
+    {speciesSlug: "great-white-shark", weightKg: 2040, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/white-shark"}, feat: {text: {en: "A computer model puts a large one's bite at more than 17,600 newtons.", id: "Model komputer memperkirakan gigitan hiu yang besar lebih dari 17.600 newton."}, source: {name: "University of New England repository", url: "https://rune.une.edu.au/web/handle/1959.11/14841"}}},
+    {speciesSlug: "crocodile", weightKg: 1200, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Crocodylus_porosus/"}, test: {text: {en: "16,414 newtons of bite in a saltwater crocodile, the highest ever measured", id: "Gigitan 16.414 newton pada buaya muara, yang tertinggi yang pernah diukur"}, source: {name: "PLOS ONE, 2012", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0031781"}}}
+];
+
 // Heaviest first, equal weights by name. Left out because rank 10 "Crocodile" stands for them: the true crocodiles.
 // Left out as the same species as another row: western and mountain gorilla, domestic yak, zebu, watusi, forest buffalo
 // and domestic pig. Left out because it does not move: the giant clam. Left out for want of a citable adult weight: the
@@ -109,7 +126,7 @@ const strongest: StrengthRank[] = [
     {speciesSlug: "common-minke-whale", weightKg: 9000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Balaenoptera_acutorostrata/"}},
     {speciesSlug: "african-forest-elephant", weightKg: 6000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Loxodonta_cyclotis/"}},
     {speciesSlug: "asian-elephant", weightKg: 6000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Elephas_maximus/"}, feat: {text: {en: "Working elephants haul logs of up to 2 tonnes.", id: "Gajah pekerja menarik kayu gelondongan hingga 2 ton."}, source: {name: "FAO", url: "https://www.fao.org/4/v9570e/v9570e02.htm"}}},
-    {speciesSlug: "basking-shark", weightKg: 4536, weightBasis: "adult", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/basking-shark/"}},
+    {speciesSlug: "basking-shark", weightKg: 4536, weightBasis: "over", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/basking-shark/"}},
     {speciesSlug: "southern-elephant-seal", weightKg: 3700, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Mirounga_leonina/"}},
     {speciesSlug: "beluga-sturgeon", weightKg: 3200, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Huso-huso.html"}},
     {speciesSlug: "short-finned-pilot-whale", weightKg: 2994, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/short-finned-pilot-whale"}},
@@ -119,10 +136,10 @@ const strongest: StrengthRank[] = [
     {speciesSlug: "javan-rhinoceros", weightKg: 2000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rhinoceros_sondaicus/"}},
     {speciesSlug: "giraffe", weightKg: 1930, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Giraffa_camelopardalis/"}},
     {speciesSlug: "false-killer-whale", weightKg: 1842, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Pseudorca_crassidens/"}},
-    {speciesSlug: "walrus", weightKg: 1814, weightBasis: "adult", weightSource: {name: "Alaska Department of Fish and Game", url: "https://www.adfg.alaska.gov/index.cfm?adfg=walrus.main"}},
     {speciesSlug: "beluga-whale", weightKg: 1600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Delphinapterus_leucas/"}, feat: {text: {en: "Breaks ice 10 cm thick with its head to breathe.", id: "Memecahkan es setebal 10 cm dengan kepalanya untuk bernapas."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Delphinapterus_leucas/"}}},
     {speciesSlug: "narwhal", weightKg: 1600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Monodon_monoceros/"}},
     {speciesSlug: "manatee", weightKg: 1500, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Trichechus_manatus/"}},
+    {speciesSlug: "walrus", weightKg: 1500, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Odobenus_rosmarus/"}},
     {speciesSlug: "black-rhinoceros", weightKg: 1400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Diceros_bicornis/"}},
     {speciesSlug: "domestic-cattle", weightKg: 1363, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bos_taurus/"}, feat: {text: {en: "Can keep up a pull of 10 to 12 percent of its body weight.", id: "Mampu terus menarik dengan gaya 10 sampai 12 persen berat tubuhnya."}, source: {name: "FAO", url: "https://www.fao.org/4/W0613T/w0613T0g.htm"}}},
     {speciesSlug: "ocean-sunfish", weightKg: 1300, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Mola-mola.html"}},
@@ -132,7 +149,7 @@ const strongest: StrengthRank[] = [
     {speciesSlug: "giant-eland", weightKg: 1000, weightBasis: "record", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Taurotragus_derbianus/"}},
     {speciesSlug: "greenland-shark", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Somniosus_microcephalus/"}},
     {speciesSlug: "sumatran-rhinoceros", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Dicerorhinus_sumatrensis/"}},
-    {speciesSlug: "wild-yak", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Handbook of the Mammals of the World (Zenodo)", url: "https://zenodo.org/records/6584287"}},
+    {speciesSlug: "wild-yak", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bos_grunniens/"}},
     {speciesSlug: "american-bison", weightKg: 900, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bison_bison/"}},
     {speciesSlug: "domestic-horse", weightKg: 900, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Equus_caballus/"}, test: {text: {en: "2,300 lb (1,043 kg) of pull from a pair of draft horses", id: "Gaya tarik 2.300 lb (1.043 kg) dari sepasang kuda penarik"}, source: {name: "TIME, on the Iowa State Fair test", url: "https://content.time.com/time/magazine/article/0,9171,727416,00.html"}}},
     {speciesSlug: "leatherback-sea-turtle", weightKg: 900, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Dermochelys_coriacea/"}},
@@ -151,9 +168,9 @@ const strongest: StrengthRank[] = [
     {speciesSlug: "giant-freshwater-stingray", weightKg: 600, weightBasis: "record", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Himantura_chaophraya/"}},
     {speciesSlug: "largetooth-sawfish", weightKg: 600, weightBasis: "record", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/largetooth-sawfish/"}},
     {speciesSlug: "weddell-seal", weightKg: 600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Leptonychotes_weddellii/"}},
-    {speciesSlug: "elk", weightKg: 590, weightBasis: "adult", weightSource: {name: "Alaska Department of Fish and Game", url: "https://www.adfg.alaska.gov/index.cfm?adfg=elk.main"}},
     {speciesSlug: "malayan-tapir", weightKg: 540, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tapirus_indicus/"}, feat: {text: {en: "Pushes over saplings up to 6.5 cm thick to feed.", id: "Merobohkan pohon muda setebal 6,5 cm untuk makan."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tapirus_indicus/"}}},
     {speciesSlug: "swordfish", weightKg: 528, weightBasis: "record", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/north-atlantic-swordfish"}},
+    {speciesSlug: "elk", weightKg: 500, weightBasis: "adult", weightSource: {name: "National Park Service, Olympic", url: "https://www.nps.gov/olym/learn/nature/roosevelt-elk.htm"}},
     {speciesSlug: "leopard-seal", weightKg: 500, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Hydrurga_leptonyx/"}},
     {speciesSlug: "amazonian-manatee", weightKg: 480, weightBasis: "average", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Trichechus_inunguis/"}},
     {speciesSlug: "shortfin-mako", weightKg: 470, weightBasis: "record", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/shortfin-mako/"}},
@@ -164,7 +181,7 @@ const strongest: StrengthRank[] = [
     {speciesSlug: "dugong", weightKg: 400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Dugong_dugon/"}},
     {speciesSlug: "european-sturgeon", weightKg: 400, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Acipenser-sturio.html"}},
     {speciesSlug: "giant-grouper", weightKg: 400, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Epinephelus-lanceolatus.html"}},
-    {speciesSlug: "musk-ox", weightKg: 400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ovibos_moschatus/"}, feat: {text: {en: "Two bulls clash with the force of a car hitting a wall at 27 km/h.", id: "Dua jantan beradu dengan gaya setara mobil menabrak tembok pada 27 km/jam."}, source: {name: "Alaska Department of Fish and Game", url: "https://adfg.alaska.gov/static/education/wns/muskox.pdf"}}},
+    {speciesSlug: "musk-ox", weightKg: 400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ovibos_moschatus/"}},
     {speciesSlug: "takin", weightKg: 400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Budorcas_taxicolor/"}, feat: {text: {en: "Topples saplings up to 10 cm thick to reach the leaves.", id: "Merobohkan pohon muda setebal 10 cm untuk meraih daunnya."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Budorcas_taxicolor/"}}},
     {speciesSlug: "california-sea-lion", weightKg: 390, weightBasis: "record", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Zalophus_californianus/"}},
     {speciesSlug: "mountain-zebra", weightKg: 372, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Equus_zebra/"}},
@@ -173,7 +190,7 @@ const strongest: StrengthRank[] = [
     {speciesSlug: "okapi", weightKg: 350, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Okapia_johnstoni/"}},
     {speciesSlug: "smalltooth-sawfish", weightKg: 350, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Pristis-pectinata.html"}},
     {speciesSlug: "thresher-shark", weightKg: 340, weightBasis: "record", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/thresher-shark/"}},
-    {speciesSlug: "reindeer", weightKg: 318, weightBasis: "record", weightSource: {name: "Alaska Department of Fish and Game", url: "https://www.adfg.alaska.gov/index.cfm?adfg=caribou.main"}},
+    {speciesSlug: "reindeer", weightKg: 318, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rangifer_tarandus/"}},
     {speciesSlug: "bull-shark", weightKg: 317, weightBasis: "record", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bull-shark/"}},
     {speciesSlug: "greater-kudu", weightKg: 315, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_strepsiceros/"}},
     {speciesSlug: "australian-sea-lion", weightKg: 300, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Neophoca_cinerea/"}},
@@ -500,6 +517,7 @@ const sourcedRankings: Record<string, SourcedRanking> = {
             en: "Sourced adult weight for ranks 11 to 100",
             id: "Berat dewasa bersumber untuk peringkat 11 sampai 100"
         },
+        top: strongestTop,
         ranks: strongest
     },
     "fastest-animals": {
@@ -543,7 +561,9 @@ const sourcedRankings: Record<string, SourcedRanking> = {
 const WEIGHT_WORDS: Record<StrengthRank["weightBasis"], Words> = {
     adult: {en: "Adults weigh up to {kg}\u00a0kg", id: "Berat dewasa hingga {kg}\u00a0kg"},
     record: {en: "Heaviest on record: {kg}\u00a0kg", id: "Rekor terberat: {kg}\u00a0kg"},
-    average: {en: "Average weight: {kg}\u00a0kg", id: "Berat rata-rata: {kg}\u00a0kg"}
+    average: {en: "Average weight: {kg}\u00a0kg", id: "Berat rata-rata: {kg}\u00a0kg"},
+    male: {en: "Males typically weigh {kg}\u00a0kg", id: "Berat jantan umumnya {kg}\u00a0kg"},
+    over: {en: "Weighs over {kg}\u00a0kg", id: "Beratnya lebih dari {kg}\u00a0kg"}
 };
 
 const SPEED_WORDS: Record<SpeedRank["speedBasis"], Words> = {

@@ -1,7 +1,8 @@
 import type {ShortAnswer, SourcedTable} from "@/lib/sourced-content";
 
 export type ListBlock =
-    | {kind: "table"; table: SourcedTable}
+    /** `more`: one link to another of our pages, under the table. */
+    | {kind: "table"; table: SourcedTable; more?: {href: string; text: string}}
     | {kind: "answers"; id: string; title: string; intro?: string; items: ShortAnswer[]};
 
 /** What a list says besides its ranking: short tables, answers to the questions people ask in their own words. */

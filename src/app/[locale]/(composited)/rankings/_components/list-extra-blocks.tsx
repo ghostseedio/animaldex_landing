@@ -1,4 +1,5 @@
-import {SourcedSection, SourcedTableSection, SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
+import {SourcedSection, SourcedTableSection, SourcedTableView, SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
+import Link from "@/app/[locale]/_components/link";
 import type {ListBlock} from "@/data/list-extras/types";
 
 /** Where the list's own short tables and answers stand on the page: the full ranking between them is a hundred rows long. */
@@ -20,7 +21,12 @@ export function ListJumpLinks({blocks}: {blocks: readonly ListBlock[]}) {
 export default function ListExtraBlocks({blocks}: {blocks?: readonly ListBlock[]}) {
     return (
         <>
-            {blocks?.map((block) => block.kind === "table" ? <SourcedTableSection key={block.table.id} table={block.table} /> : (
+            {blocks?.map((block) => block.kind === "table" ? (block.more ? (
+                <SourcedSection key={block.table.id} id={block.table.id} title={block.table.title} intro={block.table.intro}>
+                    <SourcedTableView table={block.table} />
+                    <Link href={block.more.href} className="w-fit text-sm font-semibold text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">{block.more.text}</Link>
+                </SourcedSection>
+            ) : <SourcedTableSection key={block.table.id} table={block.table} />) : (
                 <SourcedSection key={block.id} id={block.id} title={block.title} intro={block.intro}>
                     <div className="flex max-w-3xl flex-col gap-6">
                         {block.items.map((item) => (
