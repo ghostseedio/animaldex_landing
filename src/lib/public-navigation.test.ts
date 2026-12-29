@@ -242,3 +242,13 @@ test("mobile drawer uses an accessible accordion and pins Talk, then Get the app
     assert.equal(id.nav.talkToAnAnimal, "Bicara dengan hewan");
     assert.equal(id.nav.getTheApp, "Unduh aplikasi");
 });
+
+test("a link opens the new page at its very top: smooth scrolling never outranks Next's own switch", () => {
+    // Next writes scroll-behavior: auto on <html> while it changes the page. An !important rule keeps the page gliding,
+    // and it comes to rest at the first block under the top bar, with the heading half hidden.
+    const css = readRepo("src", "app", "[locale]", "_assets", "globals.css");
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").match(/scroll-behavior:[^;}]*/g) ?? [];
+
+    assert.ok(rules.length > 0);
+    assert.deepEqual(rules.filter((rule) => rule.includes("smooth") && rule.includes("!important")), []);
+});

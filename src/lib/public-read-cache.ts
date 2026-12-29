@@ -9,8 +9,10 @@
  * `FAIL_MAX_MS` (a read that never fits the database's limit is not tried for every page), but never longer than a good
  * answer would be: a list that changes every half minute is right again as soon as the database is. It never replaces a
  * good answer: the pages keep the last good one while the database is down (stale-if-error), and a crawl costs at most a
- * read per key per time to live, whatever its rate.
+ * read per key per time to live, whatever its rate. A read that has not ended after `PUBLIC_READ_MAX_MS` is a failed one:
+ * nobody waits on it for ever, and it is asked again (what happened without: `fetch-ends-with-signal.ts`).
  */
+import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 
 /** `fails`: failed reads in a row up to now; 0 for a good answer. */
 type Entry = {value: unknown; at: number; fails: number; good: {value: unknown; at: number} | null};
@@ -30,6 +32,8 @@ export const PUBLIC_READ_FAIL_MS = 30_000;
 const PUBLIC_READ_FAIL_MAX_MS = 5 * 60_000;
 /** A good answer is served, refreshed behind, for at most this long past its time to live (ms). */
 export const PUBLIC_READ_STALE_MS = 24 * 3_600_000;
+/** Longer than any read takes, its pages and second tries included. (Not for a build: its reads are for thousands of pages at once, and no visitor waits.) */
+export const PUBLIC_READ_MAX_MS = 45_000;
 /** Keys kept at most (the oldest written let go first). */
 export const PUBLIC_READ_KEYS = 20_000;
 
@@ -48,10 +52,20 @@ function write(key: string, entry: Entry): void {
     }
 }
 
+/** `read`, or an error once it has taken too long. What comes after that is let go. */
+function inTime<T>(read: Promise<T>): Promise<T> {
+    if (isSeoSsgRemoteForbidden()) return read;
+    let timer: ReturnType<typeof setTimeout>;
+    const limit = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`no answer within ${PUBLIC_READ_MAX_MS / 1000} s`)), PUBLIC_READ_MAX_MS);
+    });
+    return Promise.race([read, limit]).finally(() => clearTimeout(timer));
+}
+
 function refresh<T>(key: string, load: () => Promise<T>, failed: (value: T) => boolean, now: () => number): Promise<T> {
     const inFlight = pending().get(key) as Promise<T> | undefined;
     if (inFlight) return inFlight;
-    const read = load()
+    const read = inTime(load())
         .then(
             (value) => ({value, ok: !failed(value)}),
             (error: unknown) => {
@@ -84,7 +98,11 @@ export async function cachedPublicRead<T>(key: string, ttlMs: number, load: () =
         const life = entry.fails
             ? Math.min(PUBLIC_READ_FAIL_MS * 2 ** (entry.fails - 1), PUBLIC_READ_FAIL_MAX_MS, Math.max(PUBLIC_READ_FAIL_MS, ttlMs))
             : ttlMs;
-        if (age < life) return entry.value as T;
+        if (age < life) {
+            // (A load that threw left nothing to give: the next caller is told so as well, and not handed an empty answer.)
+            if (entry.fails && !entry.good && entry.value === undefined) throw new Error("public read failed");
+            return entry.value as T;
+        }
         // Stale: the last good answer now, a refresh behind it (its failure is logged and kept, not thrown here).
         if (entry.good && now() - entry.good.at < ttlMs + PUBLIC_READ_STALE_MS) {
             void refresh(key, load, failed, now).catch(() => undefined);

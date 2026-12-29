@@ -41,10 +41,10 @@ const DAY = 24 * HOUR;
 let now = Date.UTC(2026, 11, 24, 8);
 Date.now = () => now;
 const iso = (ms: number) => new Date(ms).toISOString();
-/** What a reader did, in order: the names it asked for, and how long it waited in between (ms: noted, not waited out). */
+/** What a reader did, in order: the names it asked for, and how long it waited in between (ms: noted, not waited out). A limit on a whole read is no such wait. */
 const journal: Array<string | number> = [];
 const later = globalThis.setTimeout;
-globalThis.setTimeout = ((run: () => void, ms = 0) => later(ms < 100 ? run : () => (journal.push(ms), run()), ms < 100 ? ms : 0)) as typeof setTimeout;
+globalThis.setTimeout = ((run: () => void, ms = 0) => ms < 100 || ms >= 30_000 ? later(run, ms) : later(() => (journal.push(ms), run()), 0)) as typeof setTimeout;
 /** The time limit each question was given (ms). */
 const limits: number[] = [];
 const limit = AbortSignal.timeout.bind(AbortSignal);
