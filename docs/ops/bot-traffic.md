@@ -140,10 +140,10 @@ Also:
 
 - Security → Bots → **Bot Fight Mode stays off** (and "Block AI bots" too): it
   challenges every robot it does not know, and the owner wants AI readers in.
-- Security → Security rules → rate limiting. The Free plan has one such rule: per address, ten seconds long. **The one that is on
-  turns real people away** (measured on 29 December 2026): after about 60 requests for pages or data within ten seconds, everything
-  but stored pictures answers `429`, "error code: 1015", for ten seconds. One scroll through `/animals` takes 44, and behind one
-  address there may be a school or a whole phone company. It should be 300. Of about 170 people in 29 hours it probably met a handful.
+- Security → Security rules → rate limiting. The Free plan has one such rule: per address, ten seconds long. **It stands at 300
+  requests since 29 December 2026; do not lower it.** Whoever asks for more pages or data gets `429`, "error code: 1015", for ten
+  seconds. Until then it was 60, and that turned real people away: one scroll through `/animals` takes 44, and behind one address
+  there may be a school or a whole phone company. (Its name at Cloudflare may still say 60; the number in the rule counts.)
 - Never challenge `/api/cron/*` (the VM timers hit 127.0.0.1:3001 directly, but
   keep the exclusion), `/api/webhooks/*` (Zernio, Resend) or the OAuth
   callbacks under `/api/admin/social/callback/*`.
