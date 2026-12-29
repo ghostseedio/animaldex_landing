@@ -90,7 +90,8 @@ const en = {
     animalPlacesOne: "Lives in 1 place on the map",
     animalPlacesMany: "Lives in {count} places on the map",
     animalPlacesHint: "Places where it is most typical come first.",
-    animalFiltered: "{count} of them match your filters.",
+    animalFilteredOne: "1 of them matches your filters.",
+    animalFilteredMany: "{count} of them match your filters.",
     animalPage: "About {animal}"
 };
 
@@ -174,7 +175,8 @@ const id: AnimalMapWords = {
     animalPlacesOne: "Hidup di 1 tempat di peta",
     animalPlacesMany: "Hidup di {count} tempat di peta",
     animalPlacesHint: "Tempat yang paling khas baginya ada di urutan atas.",
-    animalFiltered: "{count} di antaranya cocok dengan filtermu.",
+    animalFilteredOne: "1 di antaranya cocok dengan filtermu.",
+    animalFilteredMany: "{count} di antaranya cocok dengan filtermu.",
     animalPage: "Tentang {animal}"
 };
 

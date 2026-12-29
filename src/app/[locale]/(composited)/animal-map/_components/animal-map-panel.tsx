@@ -274,7 +274,7 @@ export const AnimalPanel = forwardRef<HTMLHeadingElement, AnimalPanelProps>(func
                 </div>
                 <p className="mt-1 text-sm text-ink-300">{words.groups[group]}</p>
                 <p className="mt-3 font-semibold text-white">{total === 1 ? words.animalPlacesOne : fill(words.animalPlacesMany, {count: names.count(total)})}</p>
-                {places && places.length < total ? <p className="mt-1 text-sm text-ink-300">{fill(words.animalFiltered, {count: names.count(places.length)})}</p> : null}
+                {places && places.length < total ? <p className="mt-1 text-sm text-ink-300">{places.length === 1 ? words.animalFilteredOne : fill(words.animalFilteredMany, {count: names.count(places.length)})}</p> : null}
             </div>
             <Link href={`/animals/${slug}`} className="inline-flex min-h-11 w-fit items-center border border-primary-400/50 px-4 text-sm font-semibold text-primary-200 hover:bg-primary-400/10">
                 {fill(words.animalPage, {animal: name})}

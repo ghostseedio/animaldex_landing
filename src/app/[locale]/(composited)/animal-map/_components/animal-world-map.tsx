@@ -148,8 +148,15 @@ export default function AnimalWorldMap({locale, compact = false}: AnimalWorldMap
         if (!location && !chosen) return;
         if (how.fly) {
             if (location) pins.current?.showPlace(location);
-            else if (animalPlaces) pins.current?.showPlaces(animalPlaces);
-            else return; // The lists are still loading: come back when they are here.
+            else if (animalPlaces) {
+                // Its places that the filters leave. If it lives in none of those, the filters go: they would leave an empty map.
+                const left = animalPlaces.filter((slug) => shown.has(slug));
+                if (left.length === 0) {
+                    setRegion("");
+                    setKinds(new Set());
+                }
+                pins.current?.showPlaces(left.length > 0 ? left : animalPlaces);
+            } else return; // The lists are still loading: come back when they are here.
         }
         after.current = null;
         if (how.focus) heading.current?.focus({preventScroll: true});
@@ -160,7 +167,7 @@ export default function AnimalWorldMap({locale, compact = false}: AnimalWorldMap
             const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             window.scrollBy({top: top < 0 ? top - 96 : top - height * 0.45, behavior: calm ? "auto" : "smooth"});
         }
-    }, [animalPlaces, file, mapReady, selection]);
+    }, [animalPlaces, file, mapReady, selection, shown]);
 
     // A long list starts at its top again.
     useEffect(() => {
