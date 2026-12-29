@@ -285,8 +285,8 @@ test("purge sends the tag alone; without a key, or with a refused one, the scrip
 test("the release script purges after the new version answers, never fails on it, and no key or zone number is in the repository", () => {
     const deploy = read("scripts/deploy-selfhost.sh");
     const purge = deploy.lastIndexOf("scripts/edge-cache.sh | bash -s -- purge || echo");
-    assert.ok(purge > deploy.lastIndexOf("docker rm -f animaldex-next >/dev/null 2>&1 || true"), "after the last old container is gone");
-    assert.ok(purge < deploy.indexOf("== warming the ISR cache"));
+    assert.ok(purge > deploy.lastIndexOf('docker rm -f "$CONTAINER" >/dev/null\nrun_prod "$NEW_IMAGE"'), "after the old container is gone");
+    assert.ok(purge < deploy.indexOf("== warming ${CONTAINER} on :3001"), "before the last copy warms up, which takes a minute");
     for (const file of ["scripts/edge-cache.sh", "scripts/measure.sh", "src/data/edge-cache.json", "scripts/deploy-selfhost.sh"]) {
         assert.doesNotMatch(read(file), /\b[0-9a-f]{32}\b/, file);
     }

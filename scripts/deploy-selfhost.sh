@@ -10,11 +10,11 @@
 # swap, and prints the rollback command. Run it as a script, never `source`
 # it: `set -e` in an interactive login shell closes the SSH session on error.
 #
-# Zero downtime: once nginx has the :3002 backup (scripts/install-nginx-zero-downtime.sh,
-# run once), the health-checked new image keeps running on :3002 while the
-# prod container is swapped, and nginx serves visitors from it until :3001
-# answers again. A new prod container that never comes up is rolled back to
-# the old image. The health-check watchdog is paused for the swap.
+# Nobody waits for a release. The new image boots and warms up on :3002 while the old one goes on serving; then nginx sends
+# everybody there, the prod container on :3001 is replaced and warmed up, and only then do visitors move back. (A fresh copy
+# answers slowly for up to a minute. On 29 December 2026 visitors still waited for that, 42 s and 70 s.) It needs nginx's second
+# server: scripts/install-nginx-zero-downtime.sh, run once. A new prod container that never comes up is rolled back to the old
+# image. The health-check watchdog is paused for the swap. Tested by scripts/deploy-selfhost-test.mjs, with real containers.
 set -euo pipefail
 
 SHA="${1:-}"
@@ -33,14 +33,55 @@ PROBE_LOG="$(mktemp /tmp/animaldex-probe.XXXXXX)"
 probe_pid=""
 watchdog_paused=0
 keep_side=0
+visitors_at=prod
+HEALTH_TRIES="${HEALTH_TRIES:-45}"
 cleanup() {
     [ -n "$probe_pid" ] && kill "$probe_pid" 2>/dev/null
     [ "$watchdog_paused" = 1 ] && systemctl start "$WATCHDOG" 2>/dev/null
-    [ "$keep_side" = 1 ] || docker rm -f animaldex-next >/dev/null 2>&1
+    if [ "$keep_side" = 1 ]; then
+        echo "animaldex-next is left on :${SIDE_PORT}, where visitors are served. The next deploy removes it." >&2 || true
+    else
+        [ "$visitors_at" = side ] && { visitors_to prod || true; }
+        docker rm -f animaldex-next >/dev/null 2>&1
+    fi
     rm -f "$ENV_FILE" "$PROBE_LOG"
     return 0
 }
 trap cleanup EXIT
+
+# Where nginx sends visitors: :3001 first and :3002 behind it, or turned round while :3001 is replaced. The one behind is asked
+# only when the first does not answer, so a deploy that is cut off in the middle leaves the site up either way.
+UPSTREAM_FILE="$(grep -RlsE "^[[:space:]]*server[[:space:]]+127\.0\.0\.1:${SIDE_PORT}([[:space:]]|;)" /etc/nginx/conf.d /etc/nginx/sites-enabled 2>/dev/null | head -n 1 || true)"
+visitors_to() { # visitors_to side|prod
+    local first=3001 second="$SIDE_PORT" old new
+    if [ "$1" = side ]; then first="$SIDE_PORT"; second=3001; fi
+    old="$(mktemp)"; new="$(mktemp)"
+    cat "$UPSTREAM_FILE" > "$old"
+    sed -E \
+        -e "s#^([[:space:]]*)server[[:space:]]+(127\.0\.0\.1|localhost):${first}([[:space:]][^;]*)?;#\1server \2:${first} max_fails=0;#" \
+        -e "s#^([[:space:]]*)server[[:space:]]+(127\.0\.0\.1|localhost):${second}([[:space:]][^;]*)?;#\1server \2:${second} backup;#" \
+        "$old" > "$new"
+    if ! cmp -s "$old" "$new"; then
+        cat "$new" > "$UPSTREAM_FILE"
+        if ! { nginx -t >/dev/null 2>&1 && systemctl reload nginx; }; then
+            cat "$old" > "$UPSTREAM_FILE"
+            rm -f "$old" "$new"
+            echo "WARNING: nginx did not take :${first} first; it still goes to the other copy when one does not answer" >&2
+            return 1
+        fi
+        echo "visitors  : on :${first} now"
+    fi
+    rm -f "$old" "$new"
+    visitors_at="$1"
+}
+# Lets a copy finish what it is answering (a chat reply can take half a minute) before it is stopped.
+let_finish() { # let_finish <port>
+    sleep 2
+    for _ in $(seq 1 30); do
+        [ -n "$(ss -Htn state established "dport = :$1" 2>/dev/null)" ] || return 0
+        sleep 1
+    done
+}
 
 PROXY=(-H 'Host: animaldex.app' -H 'X-Forwarded-Host: animaldex.app' -H 'X-Forwarded-Proto: https')
 
@@ -53,6 +94,36 @@ wait_healthy() {
         sleep 2
     done
     return 1
+}
+
+# A fresh copy starts with cold code and an empty ISR cache (the home page pre-renders no locale, the hubs revalidate daily): the
+# first visitor to each hub pays 3-10 s, and everybody else waits behind them. So its main pages are asked for once before
+# visitors come. Best effort, two and a half minutes at most; never fails the deploy.
+warm() { # warm <port>
+    local start paths path count=0 asked=" "
+    start=$(date +%s)
+    paths="/ /id /es/tier-list /fr/tier-list /pt/tier-list /animals /blog
+        /tier-list /locations /animal-hybrids /comparisons /animal-powers
+        /qualities /animal-frequencies /animal-trials /pokemon-animals
+        /wildlife-guides /animals/lion /animals/bengal-tiger
+        /animals/red-fox /animals/bald-eagle /animals/great-white-shark
+        /animals/cheetah /animal-survival /id/animal-survival
+        /animal-map /locations/bali /legendary-earth-beasts /llms.txt
+        /animals.md /locations.md /data/animals.json /data/locations.json
+        /data/animal-map.json /data/animal-map-lists.json"
+    # The sitemap is a daily-ISR route itself, so this fetch warms it as well. Its <loc>s carry the public host.
+    paths="$paths $(curl -s --max-time 30 "${PROXY[@]}" "http://127.0.0.1:$1/sitemap.xml" \
+        | grep -oE '<loc>[^<]+</loc>' \
+        | sed -E 's#^<loc>https?://[^/]+##; s#</loc>$##' \
+        | grep -E '^/' | head -40 || true)"
+    for path in $paths; do
+        case "$asked" in *" $path "*) continue ;; esac
+        [ $(( $(date +%s) - start )) -lt 150 ] || break
+        curl -s -o /dev/null --max-time 30 "${PROXY[@]}" "http://127.0.0.1:$1$path" || true
+        asked="${asked}${path} "
+        count=$((count + 1))
+    done
+    echo "warmed ${count} URL(s) on :$1 in $(( $(date +%s) - start )) s"
 }
 
 # A pull needs several GB. If the disk is tight, drop stale image tags first
@@ -136,10 +207,22 @@ if [ -r "$EXTRA_ENV" ]; then
 fi
 
 echo "== booting new image on 127.0.0.1:${SIDE_PORT} for a health check"
+if [ -n "$UPSTREAM_FILE" ] && ! grep -qE "127\.0\.0\.1:${SIDE_PORT}[[:space:]]+backup" "$UPSTREAM_FILE"; then
+    keep_side=1
+    echo "== visitors are still on :${SIDE_PORT} from a deploy that was cut off; first back to :3001"
+    if ! wait_healthy 3001 5; then
+        echo "${CONTAINER} on :3001 does not answer, so they stay. Look at: docker logs --tail 50 ${CONTAINER}" >&2
+        echo "To deploy all the same (the site is away until the new image boots): docker rm -f animaldex-next, then again." >&2
+        exit 1
+    fi
+    warm 3001
+    visitors_to prod && let_finish "$SIDE_PORT"
+    keep_side=0
+fi
 docker rm -f animaldex-next >/dev/null 2>&1 || true
 docker run -d --name animaldex-next --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" "${LIMIT_ARGS[@]}" \
     -p "127.0.0.1:${SIDE_PORT}:3000" "$NEW_IMAGE" "${CMD_ARGS[@]}" >/dev/null
-wait_healthy "$SIDE_PORT" 45 || true
+wait_healthy "$SIDE_PORT" "$HEALTH_TRIES" || true
 echo "new image / -> $code"
 if [ "$code" != "200" ]; then
     echo "NEW IMAGE UNHEALTHY, aborting before touching prod" >&2
@@ -150,12 +233,13 @@ curl -sS -o /dev/null -w 'new image /comparisons/cheetah-vs-leopard -> %{http_co
     --max-redirs 0 "${PROXY[@]}" "http://127.0.0.1:${SIDE_PORT}/comparisons/cheetah-vs-leopard"
 
 backup_ready=0
-grep -RqsE "^[[:space:]]*server[[:space:]]+127\.0\.0\.1:${SIDE_PORT}[[:space:]]+backup" /etc/nginx/ && backup_ready=1
+[ -n "$UPSTREAM_FILE" ] && backup_ready=1
 if [ "$backup_ready" = 1 ]; then
-    echo "== swapping ${CONTAINER}; nginx serves the new image from :${SIDE_PORT} meanwhile"
+    echo "== warming the new image; visitors are still on the old one"
+    warm "$SIDE_PORT"
 else
     docker rm -f animaldex-next >/dev/null
-    echo "== swapping ${CONTAINER} (down until it boots: nginx has no :${SIDE_PORT} backup; run scripts/install-nginx-zero-downtime.sh once)"
+    echo "== swapping ${CONTAINER} (down until it boots: nginx has no :${SIDE_PORT} behind it; run scripts/install-nginx-zero-downtime.sh once)"
 fi
 if systemctl is-active --quiet "$WATCHDOG" 2>/dev/null; then
     systemctl stop "$WATCHDOG"
@@ -164,8 +248,10 @@ fi
 # What visitors get through Cloudflare during the swap, once a second (the
 # query string misses any edge cache).
 ( while :; do
-    curl -s -o /dev/null --max-time 5 -w '%{http_code}\n' "https://animaldex.app/?deploy-probe=$(date +%s%N)" >> "$PROBE_LOG" 2>/dev/null || true
-    sleep 1
+    for page in / /animals /animals/lion /blog /tier-list; do
+        curl -s -o /dev/null --max-time 15 -w '%{http_code} %{time_total}\n' "https://animaldex.app${page}?deploy-probe=$(date +%s%N)" >> "$PROBE_LOG" 2>/dev/null || true
+        sleep 1
+    done
 done ) &
 probe_pid=$!
 
@@ -173,23 +259,41 @@ run_prod() {
     docker run -d --name "$CONTAINER" --restart "$RESTART" --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" "${LIMIT_ARGS[@]}" \
         -p "$PROD_BIND" "$1" "${CMD_ARGS[@]}" >/dev/null
 }
+if [ "$backup_ready" = 1 ]; then
+    echo "== swapping ${CONTAINER}; visitors are on the new image at :${SIDE_PORT} meanwhile"
+    visitors_to side && let_finish 3001
+    # Until :3001 answers again, the copy on :3002 is the only one: whatever happens here, it stays.
+    keep_side=1
+fi
 docker stop -t 10 "$CONTAINER" >/dev/null 2>&1 || true
 docker rm -f "$CONTAINER" >/dev/null
 run_prod "$NEW_IMAGE"
-if ! wait_healthy 3001 45; then
+if ! wait_healthy 3001 "$HEALTH_TRIES"; then
     echo "NEW PROD CONTAINER UNHEALTHY (/ -> $code); rolling back to $OLD_IMAGE" >&2
     docker logs --tail 50 "$CONTAINER" >&2 || true
     docker rm -f "$CONTAINER" >/dev/null
     run_prod "$OLD_IMAGE"
-    if wait_healthy 3001 45; then
+    if wait_healthy 3001 "$HEALTH_TRIES"; then
+        if [ "$backup_ready" = 1 ]; then
+            warm 3001
+            visitors_to prod && let_finish "$SIDE_PORT"
+            keep_side=0
+        fi
         echo "rolled back: prod is on $OLD_IMAGE again" >&2
         # Visitors were served by the new image meanwhile, so its pages may be stored.
         curl -fsSL https://raw.githubusercontent.com/ghostseedio/animaldex_landing/main/scripts/edge-cache.sh | bash -s -- purge || echo "WARNING: pages stored at Cloudflare were NOT thrown away; if the edge cache is on, run scripts/edge-cache.sh purge" >&2
     elif [ "$backup_ready" = 1 ]; then
-        keep_side=1
         echo "ROLLBACK UNHEALTHY TOO: left animaldex-next ($NEW_IMAGE) on :${SIDE_PORT}, which nginx serves from. Fix :3001 before removing it." >&2
     fi
     exit 1
+fi
+# A page stored at Cloudflare points at the files of the build that made it. Never fails the deploy.
+curl -fsSL https://raw.githubusercontent.com/ghostseedio/animaldex_landing/main/scripts/edge-cache.sh | bash -s -- purge || echo "WARNING: pages stored at Cloudflare were NOT thrown away; if the edge cache is on, run scripts/edge-cache.sh purge" >&2
+if [ "$backup_ready" = 1 ]; then
+    echo "== warming ${CONTAINER} on :3001; visitors stay on :${SIDE_PORT} until that is done"
+    warm 3001
+    visitors_to prod && let_finish "$SIDE_PORT"
+    keep_side=0
 fi
 kill "$probe_pid" 2>/dev/null || true
 wait "$probe_pid" 2>/dev/null || true
@@ -200,10 +304,8 @@ if [ "$watchdog_paused" = 1 ]; then
     watchdog_paused=0
 fi
 docker ps --filter "name=${CONTAINER}" --format 'running   : {{.Image}} ({{.Status}})'
-echo "visitors  : $(sort "$PROBE_LOG" | uniq -c | awk '{printf "%s HTTP %s, ", $1, $2}' | sed 's/, $//') during the swap"
+echo "visitors  : $(awk '{n[$1]++; if ($2 > worst) worst = $2} END {for (c in n) printf "%s HTTP %s, ", n[c], c; printf "the slowest after %.1f s", worst}' "$PROBE_LOG") during the swap"
 curl -sS -o /dev/null -w 'prod / -> HTTP %{http_code}\n' "${PROXY[@]}" "http://127.0.0.1:3001/"
-# A page stored at Cloudflare points at the files of the build that made it. Never fails the deploy.
-curl -fsSL https://raw.githubusercontent.com/ghostseedio/animaldex_landing/main/scripts/edge-cache.sh | bash -s -- purge || echo "WARNING: pages stored at Cloudflare were NOT thrown away; if the edge cache is on, run scripts/edge-cache.sh purge" >&2
 curl -sS -o /dev/null -w 'prod /blog/capture-animals-app -> HTTP %{http_code}\n' "${PROXY[@]}" "http://127.0.0.1:3001/blog/capture-animals-app"
 
 echo
@@ -223,40 +325,5 @@ done < <(docker image ls ghcr.io/ghostseedio/animaldex_landing --format '{{.Repo
 docker image prune -f >/dev/null 2>&1 || true
 echo "removed ${removed} old tag(s); disk now $(df --output=pcent / | tail -1 | tr -d ' ') used"
 
-# A fresh container starts with an empty ISR cache (the home page pre-renders
-# no locale, the hubs revalidate daily), so the first visitor to each hub pays
-# a 3-10 s cold render. Warm the new container before they do. This has to run
-# against the swapped-in container: the side container's filesystem, cache
-# included, went with `docker rm -f animaldex-next`. Best effort throughout; a
-# warm-up error never fails the deploy.
-echo "== warming the ISR cache on 127.0.0.1:3001"
-warm_start=$(date +%s)
-warm_count=0
-warm_done=" "
-warm_url() {
-    case "$warm_done" in *" $1 "*) return 0 ;; esac
-    curl -s -o /dev/null --max-time "$2" "${PROXY[@]}" "http://127.0.0.1:3001$1" || true
-    warm_done="${warm_done}$1 "
-    warm_count=$((warm_count + 1))
-}
-for path in / /id /es/tier-list /fr/tier-list /pt/tier-list /animals /blog \
-    /tier-list /locations /animal-hybrids /comparisons /animal-powers \
-    /qualities /animal-frequencies /animal-trials /pokemon-animals \
-    /wildlife-guides /animals/lion /animals/bengal-tiger \
-    /animals/red-fox /animals/bald-eagle /animals/great-white-shark \
-    /animals/cheetah /animal-survival /id/animal-survival \
-    /animal-map /locations/bali /legendary-earth-beasts /llms.txt \
-    /animals.md /locations.md /data/animals.json /data/locations.json \
-    /data/animal-map.json /data/animal-map-lists.json; do
-    warm_url "$path" 30
-done
-# The sitemap is a daily-ISR route itself, so this fetch warms it as well.
-# Its <loc>s carry the public host; keep the path and hit it on the prod port.
-sitemap_paths="$(curl -s --max-time 30 "${PROXY[@]}" "http://127.0.0.1:3001/sitemap.xml" \
-    | grep -oE '<loc>[^<]+</loc>' \
-    | sed -E 's#^<loc>https?://[^/]+##; s#</loc>$##' \
-    | grep -E '^/' | head -40 || true)"
-while IFS= read -r path; do
-    [ -n "$path" ] && warm_url "$path" 20
-done <<< "$sitemap_paths"
-echo "warmed ${warm_count} URL(s) in $(( $(date +%s) - warm_start )) s"
+# Without nginx's second server visitors are on the fresh copy already; warm it as fast as it goes.
+[ "$backup_ready" = 1 ] || warm 3001

@@ -1,0 +1,27 @@
+# The release script (scripts/deploy-selfhost.sh) on a throw-away machine, with real containers and nginx, while visitors keep
+# asking for pages. Runs when one of these files changes, or by hand.
+name: release script
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/deploy-selfhost.sh"
+      - "scripts/deploy-selfhost-test.mjs"
+      - ".github/workflows/deploy-selfhost-test.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+      - name: nginx
+        run: sudo apt-get update -q && sudo apt-get install -y -q nginx && docker pull -q node:22-alpine
+      - name: The script as it was on 29 December 2026, to compare with
+        run: curl -fsSLo "$RUNNER_TEMP/before.sh" https://raw.githubusercontent.com/ghostseedio/animaldex_landing/b13c2cdd6/scripts/deploy-selfhost.sh
+      - name: Try it
+        run: sudo "$(which node)" scripts/deploy-selfhost-test.mjs "$RUNNER_TEMP/before.sh"
