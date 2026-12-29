@@ -12,6 +12,7 @@ import {
 } from "@/lib/ask-animaldex/talk";
 import {resolveTalkSlug, type TalkCatalogIndex, type TalkResolution} from "@/lib/ask-animaldex/talk-resolve";
 import {collectionIdentityMatchKeys} from "@/lib/collection-identity-aliases";
+import {resolveArkTalkSlug} from "@/data/ark-chat-species";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import {resolveSpeciesArtworkFiles} from "@/data/species-artwork-index";
 import {getSpeciesArtworkUrl} from "@/data/species-artwork";
@@ -248,8 +249,9 @@ export async function getTalkPickerRows(): Promise<TalkPickerRows> {
 /**
  * Which chat /talk/<slug> is (WEB-1, `resolveTalkSlug`): the catalog's
  * animal; the catalog animal a species page is, as a redirect; the species
- * page's own animal; or nothing. With the catalog unreadable, the slug is
- * taken as it comes, as before.
+ * page's own animal; an animal of the Ark by its model's name or without a
+ * page (`resolveArkTalkSlug`); or nothing. With the catalog unreadable, the
+ * slug is taken as it comes, as before.
  */
 export async function resolveTalkPage(slug: string): Promise<TalkResolution & {animal?: TalkAnimal}> {
     const direct = await getTalkAnimal(slug);
@@ -258,12 +260,13 @@ export async function resolveTalkPage(slug: string): Promise<TalkResolution & {a
         getTalkCatalogState(),
         getResolvedSpeciesBySlug(slug).catch(() => null)
     ]);
-    const resolution = resolveTalkSlug({
+    const found = resolveTalkSlug({
         slug,
         index: catalog.index,
         entry: entry ? {slug: entry.slug, name: entry.name, speciesProfileId: entry.speciesProfileId ?? null, normalizedIdentityKey: entry.normalizedIdentityKey ?? null} : null,
         identityKeys: collectionIdentityMatchKeys
     });
+    const resolution = found.kind === "none" ? resolveArkTalkSlug(slug) : found;
     if (resolution.kind === "species") return {...resolution, animal: {slug: resolution.slug, name: resolution.name, power: null}};
     return resolution;
 }

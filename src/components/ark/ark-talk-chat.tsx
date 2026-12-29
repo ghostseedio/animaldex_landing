@@ -26,6 +26,7 @@ import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {trackEvent} from "@/lib/analytics";
 import {arkTalkCard, ARK_TALK_VOICES_FLAG, type ArkTalkReason} from "@/lib/ark-talk";
 import {decodeArkCaptureLives, type ArkCaptureLife} from "@/lib/ark-capture-lives";
+import {arkChatName} from "@/lib/ark-chat-name";
 import {arkOwnCandidates, arkOwnCard, arkOwnNeedsLives} from "@/lib/ark-own-chat";
 import {askDeclaredSubject} from "@/lib/ask-animaldex/subject";
 import {talkWords, type TalkWords} from "@/lib/ask-animaldex/talk";
@@ -89,7 +90,7 @@ function ArkTalkWaiting({onClose}: {onClose: () => void}) {
  */
 function ArkKindChat({target, onClose}: {target: ArkTalkTarget; onClose: () => void}) {
     const labels = useAskDrawerLabels();
-    const slug = target.modelSlug ?? slugOf(target.name);
+    const slug = arkChatName(target.modelSlug ?? slugOf(target.name));
     const name = target.name;
     const page = useMemo<AskConversationPage | null>(() => (labels ? {
         onMenu: onClose,
@@ -144,7 +145,7 @@ function ArkOwnChat({target, onClose}: {target: ArkTalkTarget; onClose: () => vo
         () => (settled ? arkOwnCard(candidates, target.animalId, needsLives ? lives?.lives ?? null : null) : null),
         [settled, candidates, target.animalId, needsLives, lives]
     );
-    const slug = card?.slug ?? target.modelSlug ?? slugOf(target.name);
+    const slug = card?.slug ?? arkChatName(target.modelSlug ?? slugOf(target.name));
     const name = target.name;
     const captureId = card?.captureId ?? null;
     // GUIDE-MERGE: this chat is that Ark animal's own card: a message sent while it is guided carries `guided` (`lib/ark-guide.ts`).
@@ -185,15 +186,16 @@ function ArkAnimalChat({target, locale, onClose, onKind, onOwn}: {target: ArkTal
     const open = answer?.open ?? null;
     const words = answer?.words ?? null;
     const name = open?.name || target.name;
-    const slug = open?.modelSlug ?? target.modelSlug ?? slugOf(name);
+    const model = open?.modelSlug ?? target.modelSlug ?? slugOf(name);
+    const slug = arkChatName(model);
     const reason = refused ?? open?.reason ?? null;
     const talking = Boolean(open) && !reason;
 
     useEffect(() => {
         if (!open) return;
-        if (reason) trackEvent("ark_talk_blocked_reason", {reason, species_slug: slug});
-        else trackEvent("ark_talk_open", {species_slug: slug});
-    }, [open, reason, slug]);
+        if (reason) trackEvent("ark_talk_blocked_reason", {reason, species_slug: model});
+        else trackEvent("ark_talk_open", {species_slug: model});
+    }, [open, reason, model]);
 
     // Your own animal (the server says so even where the snapshot did not): your own card's chat with it, in place on the
     // Ark, else on its Talk page.
