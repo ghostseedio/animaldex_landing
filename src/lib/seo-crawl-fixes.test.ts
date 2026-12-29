@@ -31,12 +31,13 @@ test("UI labels never reach GA4 as traffic-source parameters", () => {
     assert.deepEqual(analyticsEventParameters({source: "drawer", species: "cheetah", medium: "x"}), {ui_source: "drawer", species: "cheetah", ui_medium: "x"});
 });
 
+const walk = (dir: string): string[] => readdirSync(dir, {withFileTypes: true}).flatMap((entry) =>
+    entry.isDirectory() ? walk(join(dir, entry.name)) : /\.tsx?$/.test(entry.name) && !entry.name.endsWith(".test.ts") ? [join(dir, entry.name)] : []);
+
 // getAbsoluteUrl(locale, path): a path passed as the only argument is read as
 // the locale and comes out as "https://animals/lion", or throws on "/" (every
 // /videos watch page 500'd on Oct 28 2026). The path is optional, so tsc allows it.
 test("getAbsoluteUrl always gets a locale first", () => {
-    const walk = (dir: string): string[] => readdirSync(dir, {withFileTypes: true}).flatMap((entry) =>
-        entry.isDirectory() ? walk(join(dir, entry.name)) : /\.tsx?$/.test(entry.name) && !entry.name.endsWith(".test.ts") ? [join(dir, entry.name)] : []);
     const misuse = walk(join(__dirname, "..")).flatMap((file) =>
         Array.from(readFileSync(file, "utf8").matchAll(/getAbsoluteUrl\((?:["'`]\/|path\)|articlePath\)|sourcePath\()/g), () => file));
     assert.deepEqual(misuse, []);
@@ -77,9 +78,7 @@ test("video pages are English: the Indonesian address leads there, and no link o
 });
 
 test("a picture's address in the page data carries no language (Dec 2026)", () => {
-    const app = join(__dirname, "../app");
-    for (const file of readdirSync(app, {recursive: true}) as string[]) {
-        if (!file.endsWith(".tsx")) continue;
-        assert.doesNotMatch(readFileSync(join(app, file), "utf8"), /\b(image|logo|contentUrl|thumbnailUrl): ?\[?getAbsoluteUrl\(/, file);
+    for (const file of walk(join(__dirname, "../app"))) {
+        assert.doesNotMatch(readFileSync(file, "utf8"), /\b(image|logo|contentUrl|thumbnailUrl): ?\[?getAbsoluteUrl\(/, file);
     }
 });

@@ -3,7 +3,7 @@
  * repository or the admin's database. Pictures, videos and hand-made HTML are on the page only, and the copy says so
  * where a section has nothing else.
  */
-import {getArticleMatchupGuide} from "@/data/matchup-guides";
+import {articleUnderGuide, getArticleMatchupGuide} from "@/data/matchup-guides";
 import {matchupGuideInText} from "@/lib/machine-copies/comparisons";
 import type {BlogLink, BlogPost, BlogSection, BlogSectionCard} from "@/data/blog/types";
 import {getArticleBreakdown} from "@/data/lesson-breakdowns";
@@ -11,7 +11,8 @@ import {articleBeliefsInText} from "@/lib/machine-copies/breakdowns";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
 
-export function articleCopy(post: BlogPost): string {
+export function articleCopy(saved: BlogPost): string {
+    const post = articleUnderGuide(saved);
     const url = pageUrl(`/blog/${post.slug}`);
     const guide = getArticleMatchupGuide(post.slug);
     const breakdown = getArticleBreakdown(post.slug);

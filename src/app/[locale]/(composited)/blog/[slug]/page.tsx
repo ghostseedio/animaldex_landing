@@ -6,7 +6,7 @@ import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {EarnContentLink} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
 import MatchupGuideSections from "@/app/[locale]/(composited)/comparisons/_components/matchup-guide";
-import {getArticleMatchupGuide} from "@/data/matchup-guides";
+import {articleUnderGuide, getArticleMatchupGuide} from "@/data/matchup-guides";
 import ArticleHero from "@/app/[locale]/(composited)/blog/_components/article-hero";
 import ArticleFigure, {ArticleFigurePair} from "@/app/[locale]/(composited)/blog/_components/article-figure";
 import {ArticleTocInline, ArticleTocRail} from "@/app/[locale]/(composited)/blog/_components/article-toc";
@@ -453,7 +453,8 @@ function renderTextWithLinks(text: string, links: BlogLink[]) {
 
 export async function generateMetadata({params}: BlogPostPageProps): Promise<Metadata> {
     const {locale, slug} = params;
-    const post = await getManagedBlogPost(slug);
+    const saved = await getManagedBlogPost(slug);
+    const post = locale === "en" ? articleUnderGuide(saved) : saved;
 
     if (!post) {
         return {};
@@ -476,7 +477,8 @@ export async function generateMetadata({params}: BlogPostPageProps): Promise<Met
 export default async function BlogPostPage({params}: BlogPostPageProps) {
     const {locale, slug} = params;
     const t = await getScopedTranslator(locale, "blog");
-    const post = await getManagedBlogPost(slug);
+    const saved = await getManagedBlogPost(slug);
+    const post = locale === "en" ? articleUnderGuide(saved) : saved;
 
     if (!post) {
         notFound();

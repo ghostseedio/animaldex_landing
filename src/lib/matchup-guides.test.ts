@@ -4,7 +4,7 @@ import {join} from "node:path";
 import test from "node:test";
 import type {BlogPost} from "@/data/blog/types";
 import {getChallenge} from "@/data/challenges";
-import {getArticleMatchupGuide, MATCHUP_GUIDES} from "@/data/matchup-guides";
+import {articleUnderGuide, getArticleMatchupGuide, MATCHUP_GUIDES} from "@/data/matchup-guides";
 import {articleCopy} from "@/lib/machine-copies/articles";
 import {comparisonCopy} from "@/lib/machine-copies/comparisons";
 import {answerProblems, photoProblems, tableProblems} from "@/lib/sourced-content";
@@ -54,4 +54,14 @@ test("the tiger and cheetah article shows the matchup's guide, on the page and i
     const copy = articleCopy(post);
     assert.ok(copy.includes(guide.photosTitle));
     assert.ok(copy.includes(guide.answer[0]));
+
+    // What the article says differently from the guide's measured figures stays off the page; the rest is untouched.
+    const part = (title: string) => ({title, paragraphs: [`About ${title}`]});
+    const saved = {...post, description: "The cheetah is nearly twice as fast.", faq: [{question: "Is a tiger faster than a cheetah?", answer: "Tigers are usually estimated at 50–65 km/h."}], sections: ["Quick Answer: Tiger or Cheetah?", "Tiger vs Cheetah Compared", "Built for Power vs Built for Speed", "Who Would Win in a Fight?", "Explore More Big-Cat Matchups"].map(part)} as unknown as BlogPost;
+    const shown = articleUnderGuide(saved);
+    assert.deepEqual(shown.sections.map((section) => section.title), ["Built for Power vs Built for Speed", "Explore More Big-Cat Matchups"]);
+    assert.doesNotMatch(articleCopy(saved), /nearly twice|50–65|112 km/);
+    assert.ok(shown.description.length <= 155 && shown.faq?.length === 3);
+    const other = {...saved, slug: "wolf-symbolism"};
+    assert.equal(articleUnderGuide(other), other);
 });

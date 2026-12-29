@@ -1,3 +1,4 @@
+import type {BlogPost} from "@/data/blog/types";
 import type {CreditedPhoto, ShortAnswer, SourcedTable, SourceLink} from "@/lib/sourced-content";
 
 /**
@@ -636,6 +637,31 @@ export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVs
 
 /** Articles with readers that show a matchup's guide above their own text, in English: article slug to matchup slug. */
 const ARTICLE_GUIDES: Readonly<Record<string, string>> = {"tiger-vs-cheetah": "tiger-vs-cheetah-speed"};
+
+/**
+ * What such an article said before it had a guide, and the guide now says with measured figures. The page leaves these
+ * parts out and answers its own questions as the guide does, so that it says one thing; the rest of the article stays.
+ */
+const TOLD_BY_THE_GUIDE: Readonly<Record<string, {description: string; updatedAt: string; sections: readonly string[]; faq: NonNullable<BlogPost["faq"]>}>> = {
+    "tiger-vs-cheetah": {
+        description: "A tiger is several times heavier and would usually win. The cheetah is far faster: 93 km/h (58 mph) measured. Compare size, speed, bite and range.",
+        updatedAt: "2026-12-29",
+        sections: ["Quick Answer: Tiger or Cheetah?", "Tiger vs Cheetah Compared", "Who Would Win in a Fight?"],
+        faq: [
+            {question: "Who would win, a tiger or a cheetah?", answer: "Usually the tiger. It is several times heavier and bites far harder, while a cheetah tends to run rather than fight."},
+            {question: "Is a tiger faster than a cheetah?", answer: "No. The fastest of 367 measured runs by five wild cheetahs was 93 km/h (58 mph). We found no measured top speed for a tiger."},
+            {question: "Do tigers and cheetahs live in the same place?", answer: "Hardly ever. Tigers live in Asia and most cheetahs in Africa. African cheetahs have been brought to Kuno National Park in India, and in November 2023 park officials reported that a wild tiger had walked into the park."}
+        ]
+    }
+};
+
+/** The article as it stands under its guide; any other article comes back as it is. */
+export function articleUnderGuide<Post extends BlogPost | undefined>(post: Post): Post {
+    const told = post && getArticleMatchupGuide(post.slug) ? TOLD_BY_THE_GUIDE[post.slug] : undefined;
+    if (!post || !told) return post;
+    const {description, updatedAt, faq} = told;
+    return {...post, description, updatedAt, faq, sections: post.sections.filter((part) => !told.sections.includes(part.title))};
+}
 
 export function getArticleMatchupGuide(articleSlug: string): MatchupGuide | undefined {
     const matchup = ARTICLE_GUIDES[articleSlug];
