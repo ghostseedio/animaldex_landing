@@ -5,12 +5,13 @@ import {test} from "node:test";
 import {petrifiedGiantsPost} from "@/data/blog/petrified-giants";
 import {petrifiedGiantPlaces} from "@/data/blog/petrified-giants-places";
 import type {BlogPost} from "@/data/blog/types";
+import {fossilSitesPost} from "@/data/blog/fossil-sites-to-visit";
 import {rockAndBloodPost} from "@/data/blog/was-all-rock-once-alive";
 import {mapMarkers, toAnchorId, worldPoint, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock, type MapPlace} from "@/lib/article-blocks";
 import {answerProblems, photoProblems, tableProblems, videoProblems} from "@/lib/sourced-content";
 
 const isThere = (src: string) => existsSync(path.join(process.cwd(), "public", src));
-const posts: BlogPost[] = [petrifiedGiantsPost, rockAndBloodPost];
+const posts: BlogPost[] = [petrifiedGiantsPost, rockAndBloodPost, fossilSitesPost];
 const blocksOf = (post: BlogPost): ArticleBlock[] => post.sections.flatMap((section) => section.blocks ?? []);
 
 test("every table, short answer, photo and film in the articles can be shown and proven", () => {
@@ -60,4 +61,17 @@ test("the share picture is a real photo of a place in the article", () => {
     assert.ok(petrifiedGiantsPost.featuredImage.src.endsWith(".webp"));
     assert.ok(isThere(petrifiedGiantsPost.featuredImage.src));
     assert.ok(!JSON.stringify(petrifiedGiantsPost).includes("world-atlas"));
+});
+
+test("the three articles point to each other, and each fossil site has its picture", () => {
+    for (const post of posts) {
+        for (const other of posts.filter((item) => item !== post)) {
+            assert.ok(post.relatedSlugs?.includes(other.slug), `${post.slug} → ${other.slug}`);
+        }
+    }
+    const blocks = blocksOf(fossilSitesPost);
+    const map = blocks.find((block) => block.kind === "map");
+    const photos = blocks.flatMap((block) => (block.kind === "photos" ? block.photos : []));
+    assert.ok(map?.kind === "map");
+    assert.deepEqual(map.places.map((place) => place.id).sort(), photos.map((item) => item.id).sort());
 });

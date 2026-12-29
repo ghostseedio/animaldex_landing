@@ -14,6 +14,7 @@ import {animalSystemsPosts2} from "@/data/blog/animal-systems-2";
 import {animalSystemsPosts3} from "@/data/blog/animal-systems-3";
 import {earnEconomyBlogPosts} from "@/data/blog/earn";
 import {petrifiedGiantsPost} from "@/data/blog/petrified-giants";
+import {fossilSitesPost} from "@/data/blog/fossil-sites-to-visit";
 import {rockAndBloodPost} from "@/data/blog/was-all-rock-once-alive";
 import {mosquitoesMalariaGermVsTerrainPost} from "@/data/blog/mosquitoes-malaria-germ-vs-terrain";
 import {superlativeBlogPosts} from "@/data/blog/superlatives";
@@ -4498,6 +4499,7 @@ export const blogPosts: BlogPost[] = [
     howAnimalDexIndexesAnimalsPost,
     petrifiedGiantsPost,
     rockAndBloodPost,
+    fossilSitesPost,
     mosquitoesMalariaGermVsTerrainPost,
     captureAnimalsAppPost,
     biomimicryInAnimalsPost,
