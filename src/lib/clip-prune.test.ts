@@ -29,3 +29,12 @@ test("a video page or sitemap entry needs its file", async () => {
     assert.equal(await publicFileIsThere("https://x/a.mp4", answer(503)), true);
     assert.equal(await publicFileIsThere("https://x/a.mp4", async () => { throw new Error("slow"); }), true);
 });
+
+test("the check for the film does not turn the stored video page into an error", async () => {
+    let asked: RequestInit | undefined;
+    await publicFileIsThere("https://x/a.mp4", async (_url, init) => { asked = init; return new Response(null); });
+    assert.equal(asked?.method, "HEAD");
+    assert.equal(asked?.cache, undefined, "a no-store request while a stored page is drawn makes Next answer 500");
+    const page = readFileSync(join(process.cwd(), "src/app/[locale]/(composited)/videos/ark-moment/[id]/page.tsx"), "utf8");
+    assert.equal(asked?.next?.revalidate, Number(page.match(/export const revalidate = (\d+);/)?.[1]));
+});
