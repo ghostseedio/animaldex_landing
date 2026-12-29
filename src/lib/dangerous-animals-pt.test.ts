@@ -19,7 +19,7 @@ import {matchCollapsedIdDetailPath} from "@/lib/english-detail-routes";
 import {CAMPAIGN_MAX, LIST_CAMPAIGNS, pageCampaign} from "@/lib/list-campaigns";
 import {matchDefaultLocalePrefixedPath, splitLocalePath} from "@/lib/request-routing";
 import {answerProblems, cellText, tableProblems, type SourcedTable} from "@/lib/sourced-content";
-import {listLanguageAlternates, translatedListPath, translatedListPaths, TRANSLATED_LISTS} from "@/lib/translated-lists";
+import {listLanguageAlternates, translatedListPages, translatedListPath, TRANSLATED_LISTS} from "@/lib/translated-lists";
 
 const PATH = "/pt/tier-list/animais-mais-perigosos-do-mundo";
 const english = getExpandedRankingEntries(getRankingPage(DANGEROUS_PT_LIST)!);
@@ -70,7 +70,7 @@ test("every table row proves itself and nothing is left in English", () => {
 
 test("the page has one address, and both languages name each other", () => {
     assert.equal(TRANSLATED_LISTS["most-dangerous-animals"].pt, PATH);
-    assert.deepEqual(translatedListPaths(), [PATH]);
+    assert.deepEqual(translatedListPages().map((page) => page.path), [PATH]);
     assert.equal(translatedListPath("most-dangerous-animals", "pt"), PATH);
     assert.equal(translatedListPath("fastest-animals", "pt"), null);
     assert.deepEqual(listLanguageAlternates("most-dangerous-animals"), {en: "/tier-list/most-dangerous-animals", pt: PATH, "x-default": "/tier-list/most-dangerous-animals"});
@@ -86,7 +86,7 @@ test("the page has one address, and both languages name each other", () => {
     assert.match(source, /canonical: PATH, languages: listLanguageAlternates\(DANGEROUS_PT_LIST\)/);
     assert.match(source, /<article lang=\{copy\.htmlLang\}/);
     assert.match(readFileSync("src/app/[locale]/(composited)/rankings/[slug]/page.tsx", "utf8"), /listLanguageAlternates\(ranking\.slug\)/);
-    assert.match(readFileSync("src/lib/build-sitemap.ts", "utf8"), /translatedListPaths\(\)\.map/);
+    assert.match(readFileSync("src/lib/build-sitemap.ts", "utf8"), /translatedListPages\(\)\.map/);
 });
 
 test("the search result shows the whole title and description", () => {

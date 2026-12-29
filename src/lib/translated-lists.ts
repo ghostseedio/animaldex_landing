@@ -12,8 +12,9 @@ type TranslatedListSlug = keyof typeof TRANSLATED_LISTS;
 const EVERY_PAGE = (Object.keys(TRANSLATED_LISTS) as TranslatedListSlug[]).flatMap((slug) =>
     Object.entries(TRANSLATED_LISTS[slug]).map(([language, path]) => ({slug, language, path})));
 
-export function translatedListPaths(): string[] {
-    return EVERY_PAGE.map((page) => page.path);
+/** Every such page, with the list it belongs to. */
+export function translatedListPages() {
+    return EVERY_PAGE;
 }
 
 /** The page of a list in this language, or null where there is only the English one. */

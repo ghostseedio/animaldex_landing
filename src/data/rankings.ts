@@ -1451,7 +1451,7 @@ const rankingPagesData: RankingPage[] = [
             "top 10 ugliest animals",
             "animals people think are ugly"
         ],
-        quickAnswer: "The blobfish is the best-known answer: it won a public vote in 2013. In its own deep water it looks much like a big tadpole. Nobody can measure ugliness, so this order is our own choice.",
+        quickAnswer: "In our order the blobfish comes first, then the naked mole-rat and the goblin shark. Nobody can measure ugliness, so the order is our own choice.",
         introduction: [
             "Ugly is something people feel, not something an animal is. Many odd looks do a job, such as finding food, keeping clean or staying hidden.",
             "Here are 100 animals that people often call ugly or odd, each with a source."
@@ -1506,7 +1506,7 @@ const rankingPagesData: RankingPage[] = [
             "animals closest to extinction",
             "how many are left of rare animals"
         ],
-        quickAnswer: "Ranked by how many are left, the Hawaiian crow comes first with 5 birds in the wild in 2026, then the vaquita porpoise, with 7 to 10 seen in 2025, and the red wolf, with 22 to 23 in the wild in 2026.",
+        quickAnswer: "Ranked by how many are left, the Hawaiian crow comes first with 5 birds in the wild in 2026, then the vaquita porpoise, with 7 to 10 seen in 2025, and the Lord Howe Island stick insect, with 17 seen in 2017.",
         introduction: [
             "The animals here are ordered by one thing: how many are left, fewest first. Most counts are of wild animals only, and a row says so when it also holds animals in care. Each row gives the number, the year, what was counted and who counted it."
         ],

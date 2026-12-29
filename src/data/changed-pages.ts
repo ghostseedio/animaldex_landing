@@ -11,6 +11,8 @@ export const CHANGED_PAGES: ChangedPage[] = [
     {path: "/pt/tier-list/animais-mais-perigosos-do-mundo", group: "list", changedOn: RELEASED, what: "The dangerous list in Portuguese, with a table for Brazil", isNew: true},
     {path: "/tier-list/deadliest-animals-to-humans-in-the-wild", group: "list", changedOn: RELEASED, what: "The same yearly table and the same first answer"},
     {path: "/tier-list/smartest-animals", group: "list", changedOn: RELEASED, what: "Ranked by tested abilities, a study for each, four short answers"},
+    {path: "/tier-list/ugliest-animals", group: "list", changedOn: RELEASED, what: "25 real photos first, then 100 animals with what people notice and a source in every row"},
+    {path: "/tier-list/rarest-animals", group: "list", changedOn: RELEASED, what: "64 animals by how many are left, with the year, who counted and the IUCN page"},
     {path: "/tier-list/most-sacred-animals-in-history", group: "list", changedOn: RELEASED, what: "Holy, religious and divine animals, with people, place and period"},
     {path: "/comparisons/leopard-vs-jaguar", group: "matchup", changedOn: RELEASED, what: MATCHUP},
     {path: "/comparisons/tiger-vs-jaguar", group: "matchup", changedOn: RELEASED, what: MATCHUP},

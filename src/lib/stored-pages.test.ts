@@ -62,7 +62,9 @@ test("a page drawn when first asked for has no loading screen above it, so an ad
     const root = "src/app/[locale]/(composited)";
     // The middleware refuses their made-up addresses before anything is drawn (the tests above).
     const refusedEarlier = ["comparisons/page/[page]", "animal-hybrids/page/[page]", "wildlife-guides/[location]", "wildlife-guides/[location]/[category]"];
-    const drawnOnRequest = (readdirSync(root, {recursive: true}) as string[])
+    const filesUnder = (folder: string): string[] => readdirSync(join(root, folder), {withFileTypes: true})
+        .flatMap((entry) => entry.isDirectory() ? filesUnder(join(folder, entry.name)) : [join(folder, entry.name)]);
+    const drawnOnRequest = filesUnder("")
         .filter((file) => /\[.+\].*\/page\.tsx$/.test(file) && !/dynamicParams = false/.test(readFileSync(join(root, file), "utf8")))
         .map((file) => dirname(file));
 

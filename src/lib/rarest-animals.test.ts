@@ -41,13 +41,21 @@ test("rarest animals: every row has a year, a count nobody took from IUCN or Bir
     }
 });
 
+test("rarest animals: the short answer names the first three of the list", () => {
+    const {quickAnswer, entries} = getRankingPage("rarest-animals")!;
+    const places = entries.slice(0, 3).map((entry) => quickAnswer.toLowerCase().indexOf(entry.speciesSlug.replace(/-/g, " ")));
+
+    assert.ok(places.every((place) => place >= 0), places.join());
+    assert.deepEqual(places, [...places].sort((first, second) => first - second));
+});
+
 test("rarest animals: the tables above and below are sound, and the first sentence carries numbers and years", () => {
     const extras = getListExtras("rarest-animals");
 
     assert.match(extras.answer!, /\b2\b.*2026.*Hawaiian crow.*5 birds.*2026/);
 
     for (const block of [...extras.before ?? [], ...extras.after ?? []]) {
-        assert.deepEqual(block.kind === "table" ? tableProblems(block.table) : block.items.flatMap(answerProblems), []);
+        assert.deepEqual(block.kind === "table" ? tableProblems(block.table) : block.kind === "answers" ? block.items.flatMap(answerProblems) : [], []);
     }
 
     const [table] = extras.before!;

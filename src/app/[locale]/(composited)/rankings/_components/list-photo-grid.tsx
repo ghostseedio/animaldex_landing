@@ -17,7 +17,10 @@ export default function ListPhotoGrid({block}: {block: Extract<ListBlock, {kind:
                         </h3>
                         <p className="text-base leading-7 text-ink-200">{item.text}</p>
                         <CreditedFigure photo={item.photo} sizes="(min-width: 1376px) 660px, (min-width: 768px) 50vw, 100vw" priority={index === 0} eager={index === 1} />
-                        <SourceLinks sources={item.sources} />
+                        <div className="flex gap-x-2 text-sm leading-6">
+                            <span className="shrink-0 text-ink-300">Source:</span>
+                            <SourceLinks sources={item.sources} />
+                        </div>
                     </li>
                 ))}
             </ol>
