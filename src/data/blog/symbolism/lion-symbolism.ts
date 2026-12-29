@@ -3,6 +3,7 @@ import {createSymbolismPost} from "./_helpers";
 export const lionSymbolism = createSymbolismPost({
         speciesSlug: "lion",
         displayName: "Lion",
+        updatedAt: "2026-12-29",
         principleCluster: "Teamwork",
         title: "Lion Symbolism: Pride Power, Coordinated Strength & Sovereign Leadership",
         description: "Explore lion symbolism through pride coordination, grassland sovereignty, shared hunting, and the archetype of leadership that compounds through roles.",
