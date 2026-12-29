@@ -43,6 +43,8 @@ const DYNAMIC_ALLOWLIST = [
     // Species artwork relayed from the public bucket for Google Images (SEO pass 2): an image,
     // not a page; Cloudflare holds each file for 30 days (s-maxage), so the app is rarely asked.
     "app/img/species/[file]/route.ts",
+    // The same drawings, small and cut to the animal, for the world animal map: drawn once, then kept by Cloudflare and here.
+    "app/img/species/map/[file]/route.ts",
     // The guides as plain text for AI assistants (/animals/red-fox.md, or the page asked for as text/markdown):
     // written in a few milliseconds from data files the server already holds (an article: from the page's own cached
     // reader). Kept as files, they would be one for every made-up address on the disk of a small server.

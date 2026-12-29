@@ -4,7 +4,11 @@ import {ANIMAL_MAP_DATA_PATH, ANIMAL_MAP_LISTS_PATH} from "@/lib/animal-map-path
 /**
  * The map's two data files, each fetched once per visit however often the map is opened. A failed fetch is forgotten, so
  * "Try again" really tries again.
+ *
+ * The address says what the map needs of the file. A browser may show its old copy of an address once more before it asks
+ * for a new one, and in a copy from before 30 December 2026 no place has its animal.
  */
+const PLACES = `${ANIMAL_MAP_DATA_PATH}?with=animals`;
 let places: Promise<AnimalMapFile> | null = null;
 let withLists: Promise<AnimalMapWithLists> | null = null;
 
@@ -18,7 +22,7 @@ async function getJson<T>(address: string, cache?: RequestCache): Promise<T> {
 
 export function loadAnimalMap(): Promise<AnimalMapFile> {
     if (!places) {
-        places = getJson<AnimalMapFile>(ANIMAL_MAP_DATA_PATH);
+        places = getJson<AnimalMapFile>(PLACES);
         places.catch(() => { places = null; });
     }
     return places;
@@ -34,7 +38,7 @@ export function loadAnimalMapLists(): Promise<AnimalMapWithLists> {
             let file = await loadAnimalMap();
             const {version, lists} = await getJson<AnimalMapListsFile>(`${ANIMAL_MAP_LISTS_PATH}?v=${file.version}`);
             if (version !== file.version) {
-                file = await getJson<AnimalMapFile>(`${ANIMAL_MAP_DATA_PATH}?v=${version}`, "reload");
+                file = await getJson<AnimalMapFile>(`${PLACES}&v=${version}`, "reload");
                 if (version !== file.version) throw new Error("The two animal map files are of different builds");
                 places = Promise.resolve(file);
             }

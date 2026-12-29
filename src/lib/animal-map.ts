@@ -30,6 +30,8 @@ export type AnimalMapPlace = {
     lat: number;
     lng: number;
     picture?: string;
+    /** The animal that stands for it on the map, one of its list (chosen by hand: data/animal-map-animals.ts). */
+    animal?: string;
     /** How many animals are on its list. 0: there is no list (a zoo). */
     animals: number;
     /** How many different animals AnimalDex players have photographed there. Left out when none. */
@@ -44,6 +46,7 @@ export type AnimalMapAnimal = [slug: string, name: string, group: AnimalGroup, p
 export type AnimalMapFile = {
     /** The same in both files when they belong together: the lists point into `animals` by position. */
     version: string;
+    /** The best known first: in this order their animals get room on the map. */
     places: AnimalMapPlace[];
     animals: AnimalMapAnimal[];
 };
@@ -194,6 +197,16 @@ export function nearestPin(points: readonly MapPoint[], x: number, y: number, re
 /** How many pins have their centre within `reach` pixels of a spot: more than a few, and a finger cannot tell them apart. */
 export function pinsAround(points: readonly MapPoint[], x: number, y: number, reach: number): number {
     return points.filter((point) => Math.hypot(point.x - x, point.y - y) <= reach).length;
+}
+
+/**
+ * The corners of a box around most of these spots (latitude, longitude): without the outermost fiftieth on each side. Europe
+ * has Svalbard, Siberia and the Canary Islands, and a map that shows all of them is mostly sea.
+ */
+export function boxAroundMost(spots: readonly [number, number][]): [number, number][] {
+    const cut = Math.floor(spots.length / 50);
+    const [lats, lngs] = [0, 1].map((axis) => spots.map((spot) => spot[axis]).sort((a, b) => a - b).slice(cut, spots.length - cut));
+    return spots.length > 0 ? [[lats[0], lngs[0]], [lats[lats.length - 1], lngs[lngs.length - 1]]] : [];
 }
 
 /** Straight-line distance over the globe, in kilometres. */

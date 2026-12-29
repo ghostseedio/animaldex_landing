@@ -12,7 +12,7 @@ import {ANIMAL_GROUP_LABELS, ANIMAL_GROUPS, countPlaceAnimals, getPlaceAnimals} 
 import captureSnapshot from "@/data/published-location-captures.json";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {
-    ANIMAL_MAP_GROUPS, ANIMAL_MAP_KINDS, ANIMAL_MAP_REGIONS, animalMapAddress, animalMapKind, fill, foldForSearch, groupPlaceAnimals,
+    ANIMAL_MAP_GROUPS, ANIMAL_MAP_KINDS, ANIMAL_MAP_REGIONS, animalMapAddress, animalMapKind, boxAroundMost, fill, foldForSearch, groupPlaceAnimals,
     localPlaceName, nearestPin, nearestPlaces, pinRadius, pinsAround, placeLabel, placesWithAnimal, readAnimalMapSelection, searchBest, searchForms,
     type AnimalMapPlace, type MainWord
 } from "@/lib/animal-map";
@@ -67,7 +67,7 @@ test("the data files carry counts of players' photos and nothing else about anyb
     assert.deepEqual(Object.keys(mapFile).sort(), ["about", "animalPages", "animals", "lists", "page", "placePages", "places", "recordsRead", "source", "version"]);
     assert.deepEqual(Object.keys(listsFile).sort(), ["about", "addedByHand", "animalsFile", "lists", "version"]);
 
-    const allowed = ["slug", "name", "type", "region", "country", "lat", "lng", "picture", "animals", "photographed", "englishOnly"];
+    const allowed = ["slug", "name", "type", "region", "country", "lat", "lng", "picture", "animal", "animals", "photographed", "englishOnly"];
     for (const place of mapFile.places) {
         assert.deepEqual(Object.keys(place).filter((key) => !allowed.includes(key)), [], String(place.slug));
         assert.equal(place.picture, getLocationPage(String(place.slug))?.featuredImage?.src, "a guide's own picture, never a player's photo");
@@ -164,6 +164,8 @@ test("animals added by hand are marked in the data, and no word on the map calls
     }
     // They live there, but nobody's open record shows it.
     for (const locale of ["en", "id"]) assert.doesNotMatch(JSON.stringify(animalMapWords(locale)), /\b(?:recorded|sighted|tercatat)\b/i, locale);
+    // And there are no pins on it: a place is an animal or a dot.
+    for (const locale of ["en", "id"]) assert.doesNotMatch(JSON.stringify([animalMapWords(locale), animalMapPageWords(locale)]), /\bpins?\b/i, locale);
 });
 
 test("only places with a list are promised one, and every photo on the map has its credit in the guide", () => {
@@ -270,6 +272,17 @@ test("pins grow with the number of animals, and a click takes the nearest one wi
     assert.equal(pinsAround(points, 40, 10, 14), 0);
 });
 
+test("a part of the world is shown without its few far-off places", () => {
+    const europe = file.places.filter((place) => place.region === "europe").map((place): [number, number] => [place.lat, place.lng]);
+    const [[south, west], [north, east]] = boxAroundMost(europe);
+    const inside = europe.filter(([lat, lng]) => lat >= south && lat <= north && lng >= west && lng <= east);
+    assert.ok(inside.length > europe.length * 0.9, `${inside.length} of ${europe.length}`);
+    assert.ok(north < 74 && east < 60, "Svalbard and the middle of Russia stay outside");
+    // A handful of places is shown whole.
+    assert.deepEqual(boxAroundMost([[1, 9], [5, 2], [3, 4]]), [[1, 2], [5, 9]]);
+    assert.deepEqual(boxAroundMost([]), []);
+});
+
 test("the nearest places are really near, also across the date line", () => {
     const near = nearestPlaces(file.places, placeOf("bali"), 5).map((place) => place.country);
     assert.deepEqual(near, near.map(() => "id"));
@@ -291,8 +304,8 @@ test("the server page stays static, and the map loads its data in the browser on
     const read = (path: string) => readFileSync(join(repoRoot, folder, path), "utf8");
     assert.doesNotMatch(read("page.tsx"), /searchParams|"use client"/);
     // The lists of 640 places belong in the data files, not in the script of the page.
-    for (const name of ["animal-world-map-loader", "animal-world-map", "animal-map-pins", "animal-map-panel", "animal-map-search", "animal-map-store"]) {
-        assert.doesNotMatch(read(`_components/${name}.tsx`.replace("animal-map-store.tsx", "animal-map-store.ts")), /from "@\/(?:data\/(?!location-types)|lib\/animal-map-data)/, name);
+    for (const name of ["animal-world-map-loader.tsx", "animal-world-map.tsx", "animal-map-pins.tsx", "animal-map-panel.tsx", "animal-map-search.tsx", "animal-map-animals.ts", "animal-map-store.ts"]) {
+        assert.doesNotMatch(read(`_components/${name}`), /from "@\/(?:data\/(?!location-types)|lib\/animal-map-data)/, name);
     }
     assert.doesNotMatch(read("_components/animal-world-map-loader.tsx"), /^import .*animal-world-map"/m);
 });

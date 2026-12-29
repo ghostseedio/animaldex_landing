@@ -82,6 +82,7 @@ export default function AnimalWorldMap({locale, compact = false}: AnimalWorldMap
 
     const bySlug = useMemo(() => new Map((file?.places ?? []).map((place) => [place.slug, place])), [file]);
     const animalAt = useMemo(() => new Map((file?.animals ?? []).map((animal, index) => [animal[0], index])), [file]);
+    const nameOf = useCallback((slug: string | null | undefined) => slug ? file?.animals[animalAt.get(slug) ?? -1]?.[1] ?? null : null, [animalAt, file]);
 
     // An address may ask for a place or an animal: /animal-map?location=bali, /animal-map?animal=lion.
     const asked = useRef(false);
@@ -103,6 +104,21 @@ export default function AnimalWorldMap({locale, compact = false}: AnimalWorldMap
     const place = selection.location ? bySlug.get(selection.location) ?? null : null;
     const animalPlaces = useMemo(() => lists && animalIndex !== undefined ? placesWithAnimal(lists, animalIndex) : null, [animalIndex, lists]);
     const lit = useMemo(() => animalPlaces ? new Set(animalPlaces) : null, [animalPlaces]);
+
+    // Which animal may stand for which place. A chosen animal stands for every place where it lives, the most typical first.
+    // The photo switch compares numbers, and those are the sizes of the dots.
+    const mapAnimals = useMemo(() => {
+        const chosen = selection.animal;
+        if (photos) return [];
+        if (chosen && animalPlaces) return animalPlaces.filter((slug) => shown.has(slug)).map((slug) => ({place: slug, animal: chosen}));
+        return (file?.places ?? []).flatMap((entry) => entry.animal && shown.has(entry.slug) ? {place: entry.slug, animal: entry.animal} : []);
+    }, [animalPlaces, file, photos, selection.animal, shown]);
+
+    const standing = useMemo(() => {
+        const slug = place ? mapAnimals.find((entry) => entry.place === place.slug)?.animal : undefined;
+        const name = nameOf(slug);
+        return slug && name ? {slug, name} : null;
+    }, [mapAnimals, nameOf, place]);
 
     const listed = useMemo(() => {
         const size = photos ? photographedOf : animalsOf;
@@ -170,7 +186,7 @@ export default function AnimalWorldMap({locale, compact = false}: AnimalWorldMap
 
     const pickRegion = (next: string) => {
         setRegion(next);
-        pins.current?.showPlaces(next ? (file?.places ?? []).filter((entry) => entry.region === next).map((entry) => entry.slug) : []);
+        pins.current?.showPlaces(next ? (file?.places ?? []).filter((entry) => entry.region === next).map((entry) => entry.slug) : [], true);
     };
     const toggleKind = (kind: AnimalMapKind) => setKinds((now) => {
         const next = new Set(now);
@@ -263,7 +279,8 @@ export default function AnimalWorldMap({locale, compact = false}: AnimalWorldMap
                         lit={lit}
                         selected={place?.slug ?? null}
                         sizeOf={sizeOf}
-                        describe={(entry) => ({name: placeName(entry), detail: value(entry) || placeDetail(entry)})}
+                        animals={mapAnimals}
+                        describe={(entry, standing) => ({name: placeName(entry), detail: [nameOf(standing), value(entry) || placeDetail(entry)].filter(Boolean).join(", ")})}
                         onPick={pickFromMap}
                         onView={onView}
                         label={words.mapLabel}
@@ -284,6 +301,7 @@ export default function AnimalWorldMap({locale, compact = false}: AnimalWorldMap
                             animals={file.animals}
                             failed={listsFailed}
                             onRetry={loadLists}
+                            standing={standing}
                             cameFrom={animal && (!lit || lit.has(place.slug)) ? animal[1] : null}
                             nearby={nearestPlaces(file.places, place, NEARBY)}
                             words={words}

@@ -39,7 +39,7 @@ export const HOW_IT_WORKS_HREF = "/how-it-works";
 export const ADVICE_FATIGUE_HREF = "/advice-fatigue";
 export const BLOG_HREF = "/blog";
 export const LOCATIONS_HREF = "/locations";
-/** Every location guide as a pin on one world map, with all the animals of each place (Dec 2026). */
+/** Every location guide on one world map, as an animal or a dot, with all the animals of each place (Dec 2026). */
 export const ANIMAL_MAP_HREF = "/animal-map";
 export const INSTAGRAM_WILDLIFE_ARCHIVE_HREF = "/use-cases/import-instagram-wildlife-photos";
 export const EARN_ON_ANIMALDEX_HREF = "/earn-on-animaldex";
