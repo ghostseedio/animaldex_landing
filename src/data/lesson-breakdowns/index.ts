@@ -1,3 +1,4 @@
+import {belugaWhale} from "@/data/lesson-breakdowns/beluga-whale";
 import {honeyBadger} from "@/data/lesson-breakdowns/honey-badger";
 import {snake} from "@/data/lesson-breakdowns/snake";
 import {tiger} from "@/data/lesson-breakdowns/tiger";
@@ -11,7 +12,7 @@ export type {LessonBelief, LessonBreakdown, LessonFeature} from "@/data/lesson-b
 
 // Server only: a client component must not import this.
 
-export const lessonBreakdowns: LessonBreakdown[] = [honeyBadger, snake, treePangolin, tiger, wolf];
+export const lessonBreakdowns: LessonBreakdown[] = [honeyBadger, snake, treePangolin, tiger, wolf, belugaWhale];
 
 /** The sentence every breakdown carries, word for word. */
 export const OWN_READING_SENTENCE = "This lesson is our own reading. It isn't an ancient teaching or a scientific finding.";
