@@ -703,7 +703,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "ring-tailed-coati", whyItFits: "Coatis mob the walkways at Iguazú falls and raid any unattended snack on the Circuito Superior.", rarityHint: "Guaranteed at Iguazú; keep food sealed."},
             {speciesSlug: "toco-toucan", whyItFits: "Toucans fly over the Iguazú gorge and feed in the forest along the Macuco trail.", rarityHint: "Regular at Iguazú, especially early."},
             {speciesSlug: "andean-condor", whyItFits: "Condors nest in the Quebrada del Condorito near Córdoba and soar over the Calchaquí valleys and the Patagonian Andes.", rarityHint: "Reliable at Quebrada del Condorito National Park."},
-            {speciesSlug: "burrowing-parrot", whyItFits: "The world's largest parrot colony cuts into the sea cliffs at El Cóndor near Viedma, tens of thousands of nests.", rarityHint: "Guaranteed at El Cóndor from September to January."}
+            {speciesSlug: "burrowing-parakeet", whyItFits: "The world's largest parrot colony cuts into the sea cliffs at El Cóndor near Viedma, tens of thousands of nests.", rarityHint: "Guaranteed at El Cóndor from September to January."}
         ],
         bestFor: [
             "Whale watching and elephant seals at Península Valdés",

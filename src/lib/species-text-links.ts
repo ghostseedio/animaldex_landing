@@ -1,12 +1,15 @@
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
+
 /**
- * Links from an animal page's running text to the other animals it names.
+ * Links from an animal page's running text to the other animals it names. The name of an animal with two pages leads to
+ * its original one; on that page itself it is the animal's own name and stays plain.
  *
  * The text travels as one string with marks in it, "hunts like a [[gray-wolf|wolf]]", and the page's parts turn the marks
  * into links when they draw it. (Before, every piece of text between two links was an element of its own, written into
  * the page twice.)
  */
 export type SpeciesTextLink = {text: string; slug: string};
-export type SpeciesLinkMatcher = {matcher: RegExp; linkMap: Map<string, SpeciesTextLink>} | null;
+export type SpeciesLinkMatcher = {matcher: RegExp; linkMap: Map<string, SpeciesTextLink>; currentSlug: string} | null;
 export type SpeciesTextPart = string | {slug: string; text: string};
 
 const IRREGULAR_PLURALS: Record<string, string> = {
@@ -48,7 +51,8 @@ export function createSpeciesLinkMatcher(allLinks: readonly SpeciesTextLink[], c
     const pattern = links.map((link) => link.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
     return {
         matcher: new RegExp(`\\b(${pattern})\\b`, "gi"),
-        linkMap: new Map(links.map((link) => [link.text, link]))
+        linkMap: new Map(links.map((link) => [link.text, link])),
+        currentSlug
     };
 }
 
@@ -58,9 +62,10 @@ export function markSpeciesLinks(text: string, state: SpeciesLinkMatcher): strin
     const linked = new Set<string>();
     return text.replace(state.matcher, (mention) => {
         const link = state.linkMap.get(mention.toLowerCase());
-        if (!link || linked.has(link.slug)) return mention;
-        linked.add(link.slug);
-        return `[[${link.slug}|${mention}]]`;
+        const target = link && originalAnimalSlug(link.slug);
+        if (!target || target === state.currentSlug || linked.has(target)) return mention;
+        linked.add(target);
+        return `[[${target}|${mention}]]`;
     });
 }
 
@@ -73,7 +78,8 @@ export function markSpeciesListItem(text: string, currentSlug: string, allLinks:
         || normalized.startsWith(`${link.text}(`)
         || normalized.startsWith(`${link.text},`)
     ));
-    return named ? `[[${named.slug}|${text}]]` : markSpeciesLinks(text, state);
+    const target = named && originalAnimalSlug(named.slug);
+    return target && target !== currentSlug ? `[[${target}|${text}]]` : markSpeciesLinks(text, state);
 }
 
 /** A marked text as plain pieces and links, in order. */

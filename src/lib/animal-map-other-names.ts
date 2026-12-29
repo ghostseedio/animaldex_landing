@@ -23,20 +23,24 @@ export const OTHER_PLACE_NAMES: Record<string, string[]> = {
 
 /** The same for animals. */
 export const OTHER_ANIMAL_NAMES: Record<string, string[]> = {
+    "black-and-white-colobus": ["Mantled Guereza"],
     "blue-wildebeest": ["Gnu"],
     "brown-bear": ["Grizzly Bear"],
     "budgerigar": ["Budgie"],
+    "burrowing-parakeet": ["Burrowing Parrot"],
     "cougar": ["Puma", "Mountain Lion", "Panther"],
     "elk": ["Wapiti"],
     "european-herring-gull": ["Seagull"],
     "groundhog": ["Woodchuck"],
     "indian-peafowl": ["Peacock"],
     "orca": ["Killer Whale"],
+    "ornate-horned-frog": ["Argentine Horned Frog"],
     "reindeer": ["Caribou"],
     "scalloped-hammerhead": ["Hammerhead Shark"],
     "secretarybird": ["Secretary Bird"],
     "seven-spotted-ladybird": ["Ladybug"],
-    "stoat": ["Ermine"]
+    "stoat": ["Ermine"],
+    "zorilla": ["Striped Polecat"]
 };
 
 /** Every name a place or an animal can be looked for by. */

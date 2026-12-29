@@ -1,7 +1,7 @@
 import speciesPowers from "@/data/published-species-powers.json";
 import lessonSnapshot from "@/data/published-seo-lesson-pages.json";
 import {resolveCollectionIdentityToken} from "@/lib/collection-identity-aliases";
-import {SAME_ANIMAL_PAGES} from "@/lib/same-animal-pages";
+import {originalLessonSlug, SAME_ANIMAL_PAGES} from "@/lib/same-animal-pages";
 import {resolveCanonicalSlugFromIdentity} from "@/lib/species-life-stage-policy";
 
 export type CatalogSpeciesPower = {
@@ -17,11 +17,12 @@ const powers = speciesPowers.powers as Record<string, CatalogSpeciesPower>;
  * The catalog's authored Power for a hand-coded species page: the same row
  * Talk and the chat answer from (WEB-7). Null when the page has no catalog
  * profile (group pages such as /animals/fox), where the page and the chat
- * both fall back to the local profile. Build-time data, no network.
+ * both fall back to the local profile. The second page of an animal has the
+ * Power of the first. Build-time data, no network.
  */
 export function getCatalogSpeciesPower(slug: string): CatalogSpeciesPower | null {
     const normalized = slug.trim().toLowerCase();
-    return powers[normalized] ?? aliasPowers().get(normalized) ?? null;
+    return powers[normalized] ?? powers[originalLessonSlug(normalized)] ?? aliasPowers().get(normalized) ?? null;
 }
 
 type LessonRow = {slug: string; principleName?: string | null; principleExpression?: string | null; coreLesson?: string | null; shortMotto?: string | null};

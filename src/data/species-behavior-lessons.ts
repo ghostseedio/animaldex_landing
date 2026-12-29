@@ -701,8 +701,10 @@ function buildLocalPrincipleHub(normalized: string): PrincipleHub | null {
         if (!matchedQuality && toPrincipleSlug(lesson.principleName) !== normalized) {
             continue;
         }
-        if (named.length < ENOUGH_NAMED_LESSONS && originalLessonSlug(lesson.slug) === lesson.slug && !named.some((other) => other.slug === lesson.slug)) {
-            matching.push(getOwnLesson(lesson.slug) ?? lesson);
+        // An animal with two pages stands here once, under its original.
+        const original = originalLessonSlug(lesson.slug);
+        if (named.length < ENOUGH_NAMED_LESSONS && !matching.some((other) => other.slug === original)) {
+            matching.push(getOwnLesson(original) ?? lesson);
         }
         if (!principleName) {
             principleName = matchedQuality || lesson.principleName;

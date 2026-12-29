@@ -36,6 +36,23 @@ test("a list item that starts with a name links as a whole", () => {
     assert.equal(markSpeciesListItem("Lion cubs", "lion", links, onLionPage), "Lion cubs");
 });
 
+test("the name of an animal with two pages leads to its original one, and is that page's own name", () => {
+    const twoPages = buildSpeciesTextLinks([
+        {text: "Zebra Mongoose", slug: "zebra-mongoose"},
+        {text: "Banded Mongoose", slug: "banded-mongoose"},
+        {text: "Zebra", slug: "zebra"},
+        {text: "Lion", slug: "lion"}
+    ]);
+    const marked = (slug: string, text: string) => markSpeciesLinks(text, createSpeciesLinkMatcher(twoPages, slug));
+    const listed = (slug: string, text: string) => markSpeciesListItem(text, slug, twoPages, createSpeciesLinkMatcher(twoPages, slug));
+    assert.equal(marked("lion", "Zebra mongooses, or banded mongooses, avoid it."), "[[banded-mongoose|Zebra mongooses]], or banded mongooses, avoid it.");
+    assert.equal(listed("lion", "Zebra mongoose (much smaller)"), "[[banded-mongoose|Zebra mongoose (much smaller)]]");
+    // As a whole: it is no "zebra" either.
+    assert.equal(marked("banded-mongoose", "The zebra mongoose fears lions."), "The zebra mongoose fears [[lion|lions]].");
+    assert.equal(listed("banded-mongoose", "Zebra mongoose (the same)"), "Zebra mongoose (the same)");
+    assert.equal(marked("zebra-mongoose", "It is the banded mongoose."), "It is the [[banded-mongoose|banded mongoose]].");
+});
+
 test("a marked text comes apart into words and links, and nothing is lost", () => {
     const marked = markSpeciesLinks("It fears the wolf, not the leopard.", onLionPage);
     const parts = splitSpeciesLinks(marked);
