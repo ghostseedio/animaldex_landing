@@ -10,6 +10,7 @@ import ArticleFigure, {ArticleFigurePair} from "@/app/[locale]/(composited)/blog
 import {ArticleTocInline, ArticleTocRail} from "@/app/[locale]/(composited)/blog/_components/article-toc";
 import {MINIMUM_TOC_SECTIONS} from "@/app/[locale]/(composited)/blog/_components/article-toc-config";
 import ArticleAppCta from "@/app/[locale]/(composited)/blog/_components/article-app-cta";
+import ArticleBeliefs from "@/app/[locale]/(composited)/blog/_components/article-beliefs";
 import {buildNarrationText, isReadFromPage, SAY, SAY_CELLS, SAY_FAQ, sayInstead} from "@/app/[locale]/(composited)/blog/_components/article-narration";
 import EditorialCard, {EditorialRows, EditorialSectionHeading} from "@/app/[locale]/(composited)/blog/_components/editorial-card";
 import SystemsIntelligenceSection from "@/app/[locale]/(composited)/_components/systems-intelligence-section";
@@ -657,6 +658,8 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                             <ArticleTocInline items={tocItems} label={t("contentsLabel")} />
                         </div>
                     </div>
+
+                    <ArticleBeliefs slug={post.slug} locale={locale} />
 
                     <div className="editorial-grid editorial-prose mt-10 md:mt-14">
                         {post.sections.map((section, sectionIndex) => {
