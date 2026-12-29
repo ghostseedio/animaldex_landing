@@ -5,7 +5,7 @@ import test from "node:test";
 import {getListExtras, LIST_EXTRAS, listBlocks} from "@/data/list-extras";
 import {getRankingPage} from "@/data/rankings";
 import {tierListCopy} from "@/lib/machine-copies/tier-lists";
-import {answerProblems, photoProblems, tableProblems, videoProblems, type CreditedPhoto, type SourcedTable} from "@/lib/sourced-content";
+import {answerProblems, photoProblems, sourceProblems, tableProblems, videoProblems, type CreditedPhoto, type SourcedTable} from "@/lib/sourced-content";
 
 const isThere = (src: string) => existsSync(join(process.cwd(), "public", src));
 
@@ -39,7 +39,7 @@ for (const [slug, extras] of Object.entries(LIST_EXTRAS)) {
         assert.equal(new Set(ids).size, ids.length, "two sections with one id");
 
         for (const block of blocks) {
-            const problems = block.kind === "table" ? tableProblems(block.table) : block.items.flatMap(answerProblems);
+            const problems = block.kind === "table" ? tableProblems(block.table) : block.kind === "answers" ? block.items.flatMap(answerProblems) : block.items.flatMap((item) => [...photoProblems(item.photo, isThere), ...sourceProblems(item.heading, item.sources)]);
             const title = block.kind === "table" ? block.table.title : block.title;
 
             assert.deepEqual(problems, []);

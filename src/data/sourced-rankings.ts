@@ -1,5 +1,6 @@
 import {ABILITIES, ABILITY_NAMES, ANIMAL_ABILITIES, type Findings} from "@/data/animal-abilities";
 import {rarestRanks, rarestTop} from "@/data/rarest-animal-counts";
+import {ugliestRanks, ugliestTop} from "@/data/ugliest-ranking";
 import type {SourceLink} from "@/lib/sourced-content";
 
 /**
@@ -13,7 +14,8 @@ export const SOURCED_LISTS_PUBLISHED: Readonly<Record<string, boolean>> = {
     "fastest-animals": true,
     "smartest-animals": true,
     "most-dangerous-animals": true,
-    "rarest-animals": true
+    "rarest-animals": true,
+    "ugliest-animals": true
 };
 
 /** The languages the tier lists are published in; every text below has both, so the pages stay in step. */
@@ -112,7 +114,15 @@ export type CountRank = {
     iucnUrl: string;
 };
 
-export type SourcedRank = StrengthRank | SpeedRank | BrainRank | DangerRank | CountRank;
+/** A list with nothing to measure: each row says what people notice and one fact about it, with its source. */
+export type UglyRank = {
+    speciesSlug: string;
+    feature: string;
+    fact: string;
+    source: SourceLink;
+};
+
+export type SourcedRank = StrengthRank | SpeedRank | BrainRank | DangerRank | CountRank | UglyRank;
 
 export type SourcedRanking = {
     /** The line of the page's methodology and factors that `method` and `factor` replace, counted from the end. */
@@ -587,6 +597,19 @@ const mostDangerous: DangerRank[] = [
 ];
 
 const sourcedRankings: Record<string, SourcedRanking> = {
+    "ugliest-animals": {
+        replacesFromEnd: 1,
+        method: {
+            en: "Nobody can measure ugliness, so this order is our own choice. It is helped by a public vote and by studies of which animals people rate as less attractive, shown further down, but no score or formula sets it.",
+            id: "Keburukan rupa tidak bisa diukur, jadi urutan ini adalah pilihan kami sendiri, dibantu oleh pemungutan suara dan penelitian. Tidak ada skor atau rumus."
+        },
+        factor: {
+            en: "What people notice about the animal, one fact about it with a source, and our own judgement of how often people call it ugly or odd.",
+            id: "Ciri yang diperhatikan orang, satu fakta bersumber, dan penilaian kami sendiri."
+        },
+        top: ugliestTop,
+        ranks: ugliestRanks
+    },
     "strongest-animals": {
         replacesFromEnd: 1,
         method: {
@@ -714,6 +737,8 @@ export function sourcedRankCopy(rank: SourcedRank, language: SourcedLanguage) {
     if ("speedKmh" in rank) return speedCopy(rank, language);
     if ("neuronsMillion" in rank) return brainCopy(rank, language);
     if ("deaths" in rank) return dangerCopy(rank, language);
+    // English only: the Indonesian address of this list forwards to the English page.
+    if ("feature" in rank) return {metric: rank.feature, reason: rank.fact, status: "Source", sources: [rank.source]};
 
     return strengthCopy(rank, language);
 }

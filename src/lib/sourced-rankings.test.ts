@@ -9,8 +9,8 @@ import publishedPages from "@/data/published-seo-animal-pages.json";
 
 const published = new Set((publishedPages as unknown as {entries: {slug: string}[]}).entries.map((entry) => entry.slug));
 const LISTS = ["strongest-animals", "fastest-animals", "smartest-animals", "most-dangerous-animals"];
-// The rarest list holds only animals somebody has counted, so it is not a list of 100; see rarest-animals.test.ts.
-const ALL_LISTS = [...LISTS, "rarest-animals"];
+// These two have tests of their own (rarest-animals.test.ts, ugliest-animals.test.ts): only animals somebody has counted, and nothing to measure.
+const ALL_LISTS = [...LISTS, "rarest-animals", "ugliest-animals"];
 
 test("every list is switched on by itself: a list that is on has a source in every row, one that is off in none", () => {
     assert.deepEqual(Object.keys(SOURCED_LISTS_PUBLISHED), ALL_LISTS);

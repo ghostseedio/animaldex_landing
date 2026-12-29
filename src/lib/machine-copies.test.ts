@@ -103,8 +103,9 @@ for (const family of COPY_FAMILIES) {
             assert.match(text, new RegExp(`You may quote this guide, with a link to ${SITE}${pageOf(path)}\\.`), path);
             // A lesson with the story behind it (features, beliefs, their sources) is longer, and may be. So is the smartest list:
             // it links the study behind every ability.
+            // And the ugliest list: a source in all hundred rows, and 25 credited photos.
             const most = family === "animal-powers" && lessonBreakdowns.some((data) => data.slug === slug) ? 12 * KB
-                : family === "tier-list" && slug === "smartest-animals" ? 64 * KB : limit;
+                : family === "tier-list" && ["smartest-animals", "ugliest-animals"].includes(slug) ? 64 * KB : limit;
             assert.ok(Buffer.byteLength(text) <= most, `${path}: ${Buffer.byteLength(text)} bytes, at most ${most}`);
         }
         assert.equal(await renderCopy({family, slug: "no-such-guide-here"}), null, "an unknown guide has no copy");

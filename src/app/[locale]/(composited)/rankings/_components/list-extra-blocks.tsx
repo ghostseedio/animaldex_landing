@@ -1,4 +1,5 @@
 import {SourcedSection, SourcedTableSection, SourcedTableView, SourceLinks, type SourcedTableLabels} from "@/app/[locale]/(composited)/_components/sourced-blocks";
+import ListPhotoGrid from "@/app/[locale]/(composited)/rankings/_components/list-photo-grid";
 import Link from "@/app/[locale]/_components/link";
 import type {ListBlock} from "@/data/list-extras/types";
 
@@ -21,7 +22,7 @@ export function ListJumpLinks({blocks, label = "On this page"}: {blocks: readonl
 export default function ListExtraBlocks({blocks, ...labels}: {blocks?: readonly ListBlock[]} & SourcedTableLabels) {
     return (
         <>
-            {blocks?.map((block) => block.kind === "table" ? (block.more ? (
+            {blocks?.map((block) => block.kind === "photos" ? <ListPhotoGrid key={block.id} block={block} /> : block.kind === "table" ? (block.more ? (
                 <SourcedSection key={block.table.id} id={block.table.id} title={block.table.title} intro={block.table.intro}>
                     <SourcedTableView table={block.table} {...labels} />
                     <Link href={block.more.href} className="w-fit text-sm font-semibold text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">{block.more.text}</Link>
