@@ -415,6 +415,7 @@ export default function AdminContentStudio() {
         setIsPublished(Boolean(body.entry?.is_published));
         lastSavedPost.current = JSON.stringify(body.content);
         setAutosaveStatus("saved");
+        if (body.olderCopy) setMessage(`The site's own text of this article is newer than the copy saved here on ${body.olderCopy}, so it is the one opened.`);
         syncEditorUrl(type, slug);
     }, [loadList]);
 

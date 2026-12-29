@@ -4,6 +4,7 @@ import type {BlogPost} from "@/data/blog/types";
 import {blogPosts, getIndexedBlogPosts} from "@/data/blog";
 import {normalizeBlogPost} from "@/data/blog/normalize";
 import {answerPages} from "@/data/answer-pages";
+import {articleUnderGuide, changedUnderGuide} from "@/data/matchup-guides";
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl, READ_TIMEOUT_MS} from "@/lib/supabase-http";
 
 export const ADMIN_CONTENT_CACHE_TAG = "admin-content";
@@ -146,16 +147,31 @@ function isBlogPost(value: unknown): value is BlogPost {
         && Boolean(post.featuredImage?.src);
 }
 
+/** A post of the admin's as the site shows it. */
+const toShow = (post: BlogPost) => articleUnderGuide(normalizeBlogPost(post));
+
+/** When a post was last changed, as it says itself. */
+type Dated = {updatedAt?: string | null; publishedAt?: string | null};
+
 /**
- * The article at an address: the admin's, or the site's own. Throws when the admin's cannot be read and the site has none
- * of its own: with an error Next leaves the page up that it has, while "not found" would take its place, and search
- * engines would be told to forget the article.
+ * Whether the site's own text of a post was changed after the admin's copy of it was saved. That copy is then left aside:
+ * one from July hid the petrified giants as they were written anew in December. A save carries its day, so whatever the
+ * admin saves next is shown again. On the same day, and where a day cannot be read, the admin's copy stays.
+ */
+export function isOlderCopy(saved: Dated, compiled: Dated | undefined): boolean {
+    return Date.parse(saved.updatedAt || saved.publishedAt || "") < Date.parse(compiled?.updatedAt || compiled?.publishedAt || "");
+}
+
+/**
+ * The article at an address: the admin's or the site's own, whichever was changed last. Throws when the admin's cannot be
+ * read and the site has none of its own: with an error Next leaves the page up that it has, while "not found" would take
+ * its place, and search engines would be told to forget the article.
  */
 export async function getManagedBlogPost(slug: string) {
     const compiled = blogPosts.find((post) => post.slug === slug);
     try {
         const entry = await getContentEntry("blog", slug, "public");
-        if (entry?.is_published && isBlogPost(entry.payload)) return normalizeBlogPost(entry.payload);
+        if (entry?.is_published && isBlogPost(entry.payload) && !isOlderCopy(entry.payload, compiled)) return toShow(entry.payload);
     } catch (error) {
         // (A server without the key, such as a local copy or the check of a new image, has nothing of the admin's to miss.)
         if (!compiled && config()) throw error;
@@ -167,13 +183,15 @@ export async function getManagedBlogPost(slug: string) {
     return compiled;
 }
 
-/** The compiled posts, with the admin's over or beside them. */
-function withSaved<T extends {slug: string}>(compiled: T[], saved: T[]): T[] {
-    return Array.from(new Map([...compiled, ...saved].map((post) => [post.slug, post])).values());
+/** The compiled posts, with the admin's over them (but no older copy, see `isOlderCopy`) or beside them. */
+function withSaved<T extends {slug: string} & Dated>(compiled: T[], saved: T[]): T[] {
+    const posts = new Map(compiled.map((post) => [post.slug, post]));
+    for (const post of saved) if (!isOlderCopy(post, posts.get(post.slug))) posts.set(post.slug, post);
+    return Array.from(posts.values());
 }
 
 /** The blog, newest first. While the admin's posts cannot be read: `fallback`. */
-async function blogWith<T extends {slug: string; publishedAt: string}>(compiled: T[], readSaved: () => Promise<T[]>, fallback: (error: unknown) => T[] = () => compiled): Promise<T[]> {
+async function blogWith<T extends {slug: string; publishedAt: string; updatedAt?: string}>(compiled: T[], readSaved: () => Promise<T[]>, fallback: (error: unknown) => T[] = () => compiled): Promise<T[]> {
     try {
         return withSaved(compiled, await readSaved()).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     } catch (error) {
@@ -187,7 +205,7 @@ async function blogWith<T extends {slug: string; publishedAt: string}>(compiled:
 export async function getManagedBlogPosts(): Promise<BlogPost[]> {
     return blogWith(getIndexedBlogPosts(), async () => (await listContentEntries("blog", "public"))
         .filter((entry) => entry.is_published && isBlogPost(entry.payload))
-        .map((entry) => normalizeBlogPost(entry.payload as BlogPost)));
+        .map((entry) => toShow(entry.payload as BlogPost)));
 }
 
 const CARD_FIELDS = ["title", "description", "author", "publishedAt", "updatedAt", "readingMinutes", "tags", "searchIntents", "featuredImage"] as const;
@@ -217,7 +235,7 @@ async function readSavedCards(): Promise<BlogCard[]> {
     const rows = await readPublished<BlogCard>("blog", CARD_FIELDS.map((field) => `${field}:payload->${field}`), "public");
     // (One without a day has no place in a list by day, and the page could not write it.)
     return rows.filter((row) => Number.isFinite(Date.parse(row.publishedAt)))
-        .map((row) => normalizeBlogPost({...row, updatedAt: row.updatedAt ?? undefined, speciesSlugs: [], sections: []}));
+        .map((row) => toShow({...row, updatedAt: row.updatedAt ?? undefined, speciesSlugs: [], sections: []}));
 }
 
 export async function getManagedPage(slug: string) {
@@ -281,8 +299,10 @@ export async function readPublishedAddresses(type: "blog" | "page", cacheMode: R
 
 /** The same for the whole blog: the compiled posts, with the admin's over or beside them (see `getManagedBlogPosts`). */
 export async function readBlogAddresses(): Promise<PublishedAddress[]> {
-    const compiled = getIndexedBlogPosts().map((post) => ({slug: post.slug, changed: post.updatedAt || post.publishedAt}));
-    return withSaved<PublishedAddress>(compiled, await readPublishedAddresses("blog", "no-store"));
+    const dated = ({slug, changed}: PublishedAddress) => ({slug, updatedAt: changed});
+    const compiled = getIndexedBlogPosts().map((post) => dated({slug: post.slug, changed: post.updatedAt || post.publishedAt}));
+    return withSaved(compiled, (await readPublishedAddresses("blog", "no-store")).map(dated))
+        .map(({slug, updatedAt}) => ({slug, changed: changedUnderGuide(slug, updatedAt)}));
 }
 
 export function getCompiledBlogSummaries() {

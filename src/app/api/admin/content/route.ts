@@ -1,6 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {blogPosts} from "@/data/blog";
-import {getCompiledBlogSummaries, getCompiledPage, getCompiledPageSummaries, getContentEntry, listContentEntries, saveContentEntry} from "@/lib/admin-content";
+import {getCompiledBlogSummaries, getCompiledPage, getCompiledPageSummaries, getContentEntry, isOlderCopy, listContentEntries, saveContentEntry} from "@/lib/admin-content";
 import {getContentViewCounts} from "@/lib/content-page-views";
 import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
 import {normalizePostToDocumentSections} from "@/lib/cms-section-document";
@@ -97,7 +97,9 @@ export async function GET(request: NextRequest) {
         if (slug) {
             const entry = await getContentEntry(type, slug);
             const compiled = type === "blog" ? blogPosts.find((post) => post.slug === slug) ?? null : getCompiledPage(slug);
-            let content: unknown = entry?.payload ?? compiled;
+            // The text that the site shows is the one to go on writing: a saved copy older than the site's own is not opened.
+            const olderCopy = type === "blog" && entry && compiled && isOlderCopy(entry.payload as BlogPost, compiled) ? entry.updated_at.slice(0, 10) : null;
+            let content: unknown = olderCopy ? compiled : entry?.payload ?? compiled;
             if (type === "page" && slug === "best-animal-identification-app" && entry?.payload && compiled) {
                 const saved = entry.payload as typeof compiled;
                 const compiledCustomSections = compiled.sections.filter((section) => section.html !== undefined);
@@ -118,6 +120,7 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({
                 ok: true,
                 entry: entry ? {...entry, payload: entry.payload} : null,
+                olderCopy,
                 content
             });
         }
@@ -130,6 +133,10 @@ export async function GET(request: NextRequest) {
             if (!message.includes("admin_content_entries") && !message.includes("PGRST205") && !message.includes("404")) {
                 throw error;
             }
+        }
+        if (type === "blog") {
+            const own = new Map(blogPosts.map((post) => [post.slug, post]));
+            entries = entries.filter((entry) => !isOlderCopy(entry.payload as BlogPost, own.get(entry.slug)));
         }
         // Totals for the list. Absent counts simply read as zero, so this keeps
         // working before the `content_page_views` migration is applied.
