@@ -419,7 +419,7 @@ export const animalSystemsPosts3: BlogPost[] = [
                     {label: "Shoot the soldiers", body: "Soldiers are the most distinctive caste: big orange heads in Macrotermes, pointed snouts in Nasutitermes. A macro shot of one at a tunnel mouth makes a clear in-app capture."}
                 ],
                 inlineLinks: [
-                    {text: "AI animal scanner", slug: "ai-animal-scanner-identification-app", href: "/use-cases/ai-animal-scanner-identification-app"}
+                    {text: "AI animal scanner", slug: "ai-animal-scanner-identification-app", href: "/animal-identifier-app"}
                 ]
             },
             {

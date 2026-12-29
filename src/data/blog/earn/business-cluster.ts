@@ -923,7 +923,7 @@ export const businessEarnBlogPosts: BlogPost[] = [
                     "A capture is a live photo taken in the AnimalDex app and identified against the catalog. That identification can be a species or, where the catalog indexes a group, a group-level identity. A gallery upload is not a capture; it never has been. An Instagram import can become a capture after the collector reviews species and historical location, but a Challenge with imports blocked ignores it for the objective.",
                     "Unique means different indexed animals, so three photos of the same mallard count once toward a unique-animals objective. Qualifying means the capture meets every rule on the campaign: inside the venue or radius, inside the window, live if live-only is set, at or above the Grade floor if one is set, and carrying the required tag if one is set."
                 ],
-                inlineLinks: [post("/blog/how-animaldex-indexes-animals", "How AnimalDex indexes animals"), {text: "AI animal scanner identification app", slug: "ai-animal-scanner-identification-app", href: "/use-cases/ai-animal-scanner-identification-app"}],
+                inlineLinks: [post("/blog/how-animaldex-indexes-animals", "How AnimalDex indexes animals"), {text: "AI animal scanner identification app", slug: "ai-animal-scanner-identification-app", href: "/animal-identifier-app"}],
                 speciesSlugs: ["mallard", "european-robin"]
             },
             {

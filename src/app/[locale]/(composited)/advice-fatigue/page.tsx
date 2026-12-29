@@ -22,6 +22,7 @@ import {TALK_HREF} from "@/data/public-navigation";
 import {HOW_IT_WORKS_PATH} from "@/data/how-it-works";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteAssetUrl, getAbsoluteUrl, getLocalePath, getMetadataLocale, getSiteUrl} from "@/lib/site";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {ogImagePath, withOgCard} from "@/lib/og/og-image";
 import {plainInlineText} from "@/lib/inline-markup";
 import {drawFlow, drawGrid} from "@/lib/text-diagram";
@@ -55,7 +56,9 @@ export async function generateMetadata({params}: PageProps): Promise<Metadata> {
             languages: localeConfig.locales.reduce((languages, item) => {
                 languages[item] = getLocalePath(item, ADVICE_FATIGUE_PATH);
                 return languages;
-            }, {"x-default": getLocalePath(localeConfig.defaultLocale, ADVICE_FATIGUE_PATH)} as Record<string, string>)
+            }, {"x-default": getLocalePath(localeConfig.defaultLocale, ADVICE_FATIGUE_PATH)} as Record<string, string>),
+            // The plain-text copy is English, so only the English page points at it.
+            types: locale === localeConfig.defaultLocale ? markdownAlternateTypes(ADVICE_FATIGUE_PATH) : undefined
         },
         openGraph: {
             type: "article",
@@ -77,7 +80,19 @@ export async function generateMetadata({params}: PageProps): Promise<Metadata> {
     }, content.metaTitle, "page", "advice-fatigue");
 }
 
-const LINK = "underline decoration-[color:var(--rule-strong)] underline-offset-4 hover:decoration-[color:var(--lime)]";
+/** The questions and the references, each look said once on its list. */
+const FAQ_LOOK = [
+    "flex flex-col [&>div]:border-b [&>div]:border-[color:var(--rule)] [&>div]:py-5 [&>div:last-child]:border-b-0",
+    "[&_dt]:font-display [&_dt]:text-[1.0625rem] [&_dt]:font-bold [&_dt]:text-[color:var(--text-100)] md:[&_dt]:text-lg",
+    "[&_dd]:mt-2 [&_dd]:text-[15px] [&_dd]:leading-relaxed [&_dd]:text-[color:var(--text-300)]"
+].join(" ");
+const REFERENCES_LOOK = [
+    "flex flex-col text-[14px] leading-relaxed text-[color:var(--text-200)]",
+    "[&>li]:flex [&>li]:list-none [&>li]:scroll-mt-28 [&>li]:gap-4 [&>li]:border-b [&>li]:border-[color:var(--rule)] [&>li]:py-4 [&>li:last-child]:border-b-0 [&>li:target]:bg-[color:var(--paper-850)]",
+    "[&_b]:w-5 [&_b]:shrink-0 [&_b]:font-mono [&_b]:text-[12px] [&_b]:font-normal [&_b]:tabular-nums [&_b]:text-[color:var(--text-400)] [&_div]:min-w-0",
+    "[&_p]:mt-1.5 [&_p]:flex [&_p]:flex-wrap [&_p]:gap-x-4 [&_p]:gap-y-1",
+    "[&_a]:break-all [&_a]:text-[color:var(--text-100)] [&_a]:underline [&_a]:decoration-[color:var(--rule-strong)] [&_a]:underline-offset-4 [&_a:hover]:decoration-[color:var(--lime)]"
+].join(" ");
 
 function Stats({block}: {block: Extract<ArticleBlock, {kind: "stats"}>}) {
     return (
@@ -117,8 +132,8 @@ function ParadoxPanel({content}: {content: AdviceFatigueContent}) {
                         </tr>
                     </thead>
                     <tbody>
-                        {paradox.rows.map((row) => (
-                            <tr key={row[0]}>
+                        {paradox.rows.map((row, index) => (
+                            <tr key={index}>
                                 <th scope="row">{row[0]}</th>
                                 <td>{row[1]}</td>
                                 <td>{row[2]}</td>
@@ -152,8 +167,8 @@ function FlowPanel({locale, content}: {locale: string; content: AdviceFatigueCon
             className="!my-10"
         >
             <ol>
-                {flow.steps.map((step) => (
-                    <li key={step.title}><strong>{withoutNumber(step.title)}.</strong> {step.body}</li>
+                {flow.steps.map((step, index) => (
+                    <li key={index}><strong>{withoutNumber(step.title)}.</strong> {step.body}</li>
                 ))}
             </ol>
             <p className="mt-4"><strong>{flow.branch.title}:</strong> {flow.branch.body}</p>
@@ -195,9 +210,9 @@ function Block({block, locale, content}: {block: ArticleBlock; locale: string; c
         case "h3":
             return <h3 id={block.id} className="scroll-mt-28">{block.text}</h3>;
         case "ul":
-            return <ul>{block.items.map((item) => <li key={item}><InlineCopy text={item} /></li>)}</ul>;
+            return <ul>{block.items.map((item, index) => <li key={index}><InlineCopy text={item} /></li>)}</ul>;
         case "ol":
-            return <ol>{block.items.map((item) => <li key={item}><InlineCopy text={item} /></li>)}</ol>;
+            return <ol>{block.items.map((item, index) => <li key={index}><InlineCopy text={item} /></li>)}</ol>;
         case "stats":
             return <Stats block={block} />;
         case "panel":
@@ -297,7 +312,7 @@ export default async function AdviceFatiguePage({params}: PageProps) {
 
                     <div className="editorial-grid editorial-prose mt-10 md:mt-14">
                         {content.lead.map((paragraph, index) => (
-                            <p key={paragraph} className={index === 0 ? "text-[color:var(--text-100)] md:text-[1.3rem] md:leading-[1.7]" : undefined}>
+                            <p key={index} className={index === 0 ? "text-[color:var(--text-100)] md:text-[1.3rem] md:leading-[1.7]" : undefined}>
                                 <InlineCopy text={paragraph} />
                             </p>
                         ))}
@@ -315,13 +330,8 @@ export default async function AdviceFatiguePage({params}: PageProps) {
                     <section id="faq" className="editorial-grid mt-16 scroll-mt-28 md:mt-24">
                         <div className="flex flex-col gap-6">
                             <EditorialSectionHeading title={content.faqTitle} />
-                            <dl className="flex flex-col">
-                                {content.faq.map((item) => (
-                                    <div key={item.question} className="border-b border-[color:var(--rule)] py-5 last:border-b-0">
-                                        <dt className="font-display text-[1.0625rem] font-bold text-[color:var(--text-100)] md:text-lg">{item.question}</dt>
-                                        <dd className="mt-2 text-[15px] leading-relaxed text-[color:var(--text-300)]">{item.answer}</dd>
-                                    </div>
-                                ))}
+                            <dl className={FAQ_LOOK}>
+                                {content.faq.map((item, index) => <div key={index}><dt>{item.question}</dt><dd>{item.answer}</dd></div>)}
                             </dl>
                         </div>
                     </section>
@@ -329,33 +339,14 @@ export default async function AdviceFatiguePage({params}: PageProps) {
                     <section id="references" className="editorial-grid mt-16 scroll-mt-28 md:mt-20">
                         <div className="flex flex-col gap-5">
                             <EditorialSectionHeading title={content.referencesTitle} />
-                            <ol className="flex flex-col">
+                            <ol className={REFERENCES_LOOK}>
                                 {content.references.map((reference, index) => (
-                                    <li
-                                        key={reference.id}
-                                        id={reference.id}
-                                        className="flex list-none scroll-mt-28 gap-4 border-b border-[color:var(--rule)] py-4 text-[14px] leading-relaxed text-[color:var(--text-200)] last:border-b-0 target:bg-[color:var(--paper-850)]"
-                                    >
-                                        <span aria-hidden="true" className="w-5 shrink-0 font-mono text-[12px] tabular-nums text-[color:var(--text-400)]">
-                                            {String(index + 1).padStart(2, "0")}
-                                        </span>
-                                        <span className="min-w-0">
-                                            {reference.citation}
-                                            {reference.note ? <> {reference.note}</> : null}
-                                            <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-                                                {reference.links.map((link) => (
-                                                    <a
-                                                        key={link.href}
-                                                        href={link.href}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className={`break-all text-[color:var(--text-100)] ${LINK}`}
-                                                    >
-                                                        {link.label} <span aria-hidden="true">↗</span>
-                                                    </a>
-                                                ))}
-                                            </span>
-                                        </span>
+                                    <li key={reference.id} id={reference.id}>
+                                        <b aria-hidden="true">{String(index + 1).padStart(2, "0")}</b>
+                                        <div>
+                                            {reference.note ? `${reference.citation} ${reference.note}` : reference.citation}
+                                            <p>{reference.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</p>
+                                        </div>
                                     </li>
                                 ))}
                             </ol>

@@ -147,7 +147,7 @@ function AnimalPicker({
         : copy.searchAllLabel.replace("{count}", animalCount.toLocaleString());
 
     return (
-        <div ref={containerRef} className="relative flex-1">
+        <div ref={containerRef} className="relative min-w-0 flex-1">
             <span className="mb-2 block text-[0.68rem] font-bold uppercase tracking-[0.18em] text-ink-400">{label}</span>
 
             <button

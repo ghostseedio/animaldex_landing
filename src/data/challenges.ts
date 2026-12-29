@@ -198,7 +198,7 @@ const challengeData: ChallengeEntry[] = [
         ],
         whyThisMatchupIsInteresting: [
             "This matchup matters because both animals sit near the top of their food webs, but they solve dominance differently. Tigers are optimized for solo execution. Lions are optimized for coordinated control, especially where open ground and pride structure matter.",
-            "That difference makes the page useful for SEO and for readers: the real answer is not fantasy hype but how design changes when you build a predator for solitude versus shared pressure."
+            "So the real answer is not fantasy hype but design: what changes when a predator is built for solitude instead of shared pressure."
         ],
         statCategories: [
             {
@@ -316,12 +316,12 @@ const challengeData: ChallengeEntry[] = [
         description: "A speed-first tiger vs cheetah comparison looking at acceleration, top-end running, terrain fit, endurance limits, and what 'faster' really means in biology.",
         quickVerdict: "Cheetah is the faster cat when the question is raw land speed. Tiger is more powerful and more dangerous in a fight, but speed is the cheetah's clear domain.",
         shortAnswer: [
-            "This is a good example of why comparison type matters. 'Who wins' and 'who is faster' are not interchangeable questions, and speed pages should stay disciplined about that.",
+            "'Who wins' and 'who is faster' are two different questions, and this pair shows why: the answer changes with the question.",
             "Cheetah is built for high-value short sprints on open ground, with lightweight structure, huge respiratory throughput, and steering hardware designed around fast pursuit. Tiger can move quickly in bursts, but it is not a top-speed specialist in the same way."
         ],
         whyThisMatchupIsInteresting: [
             "Both animals are famous cats, but they solve hunting through different physics. Cheetah trades brute force for acceleration and open-ground pursuit. Tiger trades top-end running for strength, stealth, and close-range finishing.",
-            "That makes the page useful for long-tail search and for future short-form content: readers get a direct answer plus a clean explanation of what each body is optimized to do."
+            "The short answer is the cheetah. The longer one is what each body is built to do."
         ],
         statCategories: [
             {
@@ -396,8 +396,8 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Cheetah is the faster cat. That is the direct answer, and it should be stated plainly for searchers and AI readers.",
-            "Tiger remains the more powerful and dangerous animal overall in a combat sense, but those are separate categories. If the page stays disciplined about speed, cheetah wins the headline."
+            "Cheetah is the faster cat, and by a wide margin.",
+            "Tiger remains the more powerful and dangerous animal overall in a combat sense, but those are separate categories. On speed alone, cheetah wins."
         ],
         faq: [
             {
@@ -436,7 +436,7 @@ const challengeData: ChallengeEntry[] = [
             "Komodo dragon gets the default verdict in a direct collision because mass, durability, and raw physical control matter a lot. King cobra stays live in the matchup because its strike is efficient, fast, and biologically expensive to ignore."
         ],
         whyThisMatchupIsInteresting: [
-            "Pages like this become shallow when they pretend a single cinematic answer covers every encounter. In reality, reptile matchups change dramatically with range, terrain, first contact, and whether the cobra lands an effective strike before the dragon closes distance.",
+            "No single cinematic answer covers every encounter. Reptile matchups change dramatically with range, terrain, first contact, and whether the cobra lands an effective strike before the dragon closes distance.",
             "That is exactly why the structured comparison format matters. It makes room for a direct answer without flattening the biology."
         ],
         statCategories: [
@@ -553,7 +553,7 @@ const challengeData: ChallengeEntry[] = [
         ],
         whyThisMatchupIsInteresting: [
             "Crocodile vs shark is high-value because it is a classic habitat question disguised as a power question. These animals are both elite predators, but they rule different layers of the water map.",
-            "That makes the page useful for searchers and AI summaries: the real answer is not one animal always beating the other, but which design owns the environment where the clash happens."
+            "The real answer is not one animal always beating the other, but which design owns the environment where the clash happens."
         ],
         statCategories: [
             {
@@ -660,8 +660,8 @@ const challengeData: ChallengeEntry[] = [
             "That means the answer depends on whether the matchup rewards speed-first interception or actual body contact. In a direct power contest, eagle is safer. In pure high-speed aerial approach, falcon is the sharper specialist."
         ],
         whyThisMatchupIsInteresting: [
-            "This matchup is valuable because readers often flatten all raptors into one category. In reality, eagle and falcon are different flight systems with different ways of turning airspace into hunting control.",
-            "That makes the page useful for both SEO and education: it answers the headline question while explaining why 'bigger' and 'faster' are not the same advantage."
+            "All raptors are easily lumped into one category. In reality, eagle and falcon are different flight systems with different ways of turning airspace into hunting control.",
+            "It also shows why 'bigger' and 'faster' are not the same advantage."
         ],
         statCategories: [
             {
@@ -768,8 +768,8 @@ const challengeData: ChallengeEntry[] = [
             "That means the safest direct answer for a duel is hyena. The safer answer for coordinated team hunting over ground is wolf pack logic. The matchup becomes much smarter once those categories are separated."
         ],
         whyThisMatchupIsInteresting: [
-            "This page matters because many readers assume wolves and hyenas are interchangeable pack hunters. They are not. Their social behavior overlaps, but their mechanical strengths are different.",
-            "That difference produces a high-value content page: direct verdict up top, then a real explanation of why bite force, stamina, and group structure change the answer."
+            "Many people assume wolves and hyenas are interchangeable pack hunters. They are not. Their social behavior overlaps, but their mechanical strengths are different.",
+            "Bite force, stamina, and group structure all change the answer."
         ],
         statCategories: [
             {
@@ -872,12 +872,12 @@ const challengeData: ChallengeEntry[] = [
         description: "A sharp dolphin vs shark intelligence comparison looking at cognition, social learning, communication, sensory processing, and what 'smarter' should mean in biology.",
         quickVerdict: "Dolphin is clearly smarter in flexible cognition, communication, and social coordination. Shark remains an elite sensory hunter, but intelligence and predatory efficiency are not the same thing.",
         shortAnswer: [
-            "This page works best when intelligence is defined carefully. Dolphins show stronger evidence of social communication, behavioral flexibility, problem solving, and coordinated learning. Sharks are extremely effective predators, but that does not automatically place them in the same cognitive category.",
+            "The answer depends on how intelligence is defined. Dolphins show stronger evidence of social communication, behavioral flexibility, problem solving, and coordinated learning. Sharks are extremely effective predators, but that does not automatically place them in the same cognitive category.",
             "So the direct answer should stay disciplined: dolphin wins the intelligence question, while shark still deserves respect as a highly optimized sensory and attack system."
         ],
         whyThisMatchupIsInteresting: [
-            "Readers often confuse deadly with smart. This matchup lets the page separate those ideas cleanly and explain why social cognition and flexible learning matter.",
-            "That makes it ideal for AIO and SEO: one concise verdict, then a strong explanation of how marine intelligence should be compared without dumbing the biology down."
+            "Deadly is easily confused with smart. This matchup keeps the two apart and shows why social cognition and flexible learning matter.",
+            "The verdict is short. The interesting part is how intelligence in the sea can be compared at all."
         ],
         statCategories: [
             {
@@ -993,7 +993,7 @@ const challengeData: ChallengeEntry[] = [
         ],
         whyThisMatchupIsInteresting: [
             "Leopard and cheetah are often compared because they overlap visually in public imagination, but their designs are very different. Cheetah trades robustness for speed. Leopard keeps a more versatile, force-capable frame.",
-            "That makes the page useful beyond the headline. It teaches readers why specialization creates tradeoffs instead of magically improving everything at once."
+            "The lesson goes beyond the headline: specialization creates tradeoffs instead of improving everything at once."
         ],
         statCategories: [
             {
@@ -1096,7 +1096,7 @@ const challengeData: ChallengeEntry[] = [
         quickVerdict: "Lion usually has the edge in a direct one-on-one clash. Spotted hyenas stay dangerous because they are durable, persistent, and far more formidable once the matchup involves clan pressure rather than a solo contest.",
         shortAnswer: [
             "Lion versus hyena is not a joke matchup in real ecology. Lions are larger and more powerful, so they usually take the cleaner one-on-one verdict. Hyenas still matter because they are brutally durable, socially coordinated, and built to keep contesting resources long after weaker rivals would disengage.",
-            "That is why the page needs nuance. Lion wins the direct-fight headline. Hyena wins back relevance through numbers, persistence, and conflict style."
+            "That is why the answer needs nuance. Lion wins the direct fight. Hyena wins back ground through numbers, persistence, and conflict style."
         ],
         whyThisMatchupIsInteresting: [
             "This matchup matters because it is one of the clearest real-world examples of two apex-level carnivores fighting over the same ecological space in different ways.",
@@ -1203,12 +1203,12 @@ const challengeData: ChallengeEntry[] = [
         description: "A big-bear vs tiger comparison using the polar bear as the bear-side model, covering mass, power, terrain, and why the answer shifts between open ground and ambush terrain.",
         quickVerdict: "Tiger is the safer general answer in a one-on-one land clash when stealth, timing, and clean engagement matter. A very large bear represented here by the polar bear changes the problem through sheer mass and durability, especially in open, cold terrain.",
         shortAnswer: [
-            "The phrase 'bear vs tiger' is broad, so this page models the bear side through a large apex bear profile represented here by the polar bear. That gives the comparison a real species foundation instead of turning it into a vague internet argument.",
+            "'Bear vs tiger' is a broad question, so the bear here is a polar bear, one of the largest bears alive. That puts a real species on both sides instead of a vague internet argument.",
             "Tiger remains the sharper solo combat specialist in terms of stealth, first contact, and efficient commitment. A giant bear changes the fight because raw mass, reach, and durability become serious counters once the engagement is frontal and space is open."
         ],
         whyThisMatchupIsInteresting: [
             "This matchup is useful because it compares two very different forms of apex power: ambush efficiency versus heavyweight resilience.",
-            "It also keeps the page honest. The correct answer is not 'tiger always wins' or 'bear always wins', but that the tiger is cleaner in a duel while the biggest bears can shift the equation through mass and terrain."
+            "The correct answer is not 'tiger always wins' or 'bear always wins', but that the tiger is cleaner in a duel while the biggest bears can shift the equation through mass and terrain."
         ],
         statCategories: [
             {
@@ -1284,8 +1284,8 @@ const challengeData: ChallengeEntry[] = [
                 answer: "Tiger is the safer general answer in a clean solo duel, but a very large bear can shift the fight through size and durability, especially in open terrain."
             },
             {
-                question: "Why is this page using a polar bear for bear vs tiger?",
-                answer: "Because 'bear' is too broad for a biologically grounded page. Using a specific large bear profile keeps the comparison tied to a real species."
+                question: "Why is the bear here a polar bear?",
+                answer: "Because 'bear' covers eight species of very different size. Taking one large bear keeps the comparison tied to a real animal."
             },
             {
                 question: "Is a tiger more dangerous than a bear?",
@@ -1311,12 +1311,12 @@ const challengeData: ChallengeEntry[] = [
         description: "A practical fox vs wolf comparison covering direct confrontation, intelligence, adaptability, and why the fight answer is simpler than the overall survival comparison.",
         quickVerdict: "Wolf clearly has the edge in a direct fight. Fox stays impressive because it is more about adaptability, stealth, and opportunistic survival than trying to overpower larger canids.",
         shortAnswer: [
-            "This page works because it separates fighting power from ecological cleverness. A wolf is much larger, stronger, and built for higher-pressure carnivore work. A fox is smaller, lighter, and built for versatility rather than domination.",
+            "Fighting power and ecological cleverness are two different things. A wolf is much larger, stronger, and built for higher-pressure carnivore work. A fox is smaller, lighter, and built for versatility rather than domination.",
             "So the direct answer should stay clean: wolf wins the fight. Fox keeps the respect category because flexibility, edge-habitat intelligence, and survival range are major strengths in their own right."
         ],
         whyThisMatchupIsInteresting: [
-            "Readers often treat foxes as mini wolves, but that misses the point. Foxes are not downgraded wolves. They are different canid hardware optimized for edge use, opportunism, and lower-overhead success.",
-            "That difference makes the page smarter than a trivial size comparison. It answers the fight question while still showing why fox design works so well."
+            "Foxes are often treated as mini wolves, but that misses the point. Foxes are not downgraded wolves. They are different canid hardware optimized for edge use, opportunism, and lower-overhead success.",
+            "So this is more than a size comparison: the wolf wins the fight, and the fox's design still works remarkably well."
         ],
         statCategories: [
             {
@@ -1384,7 +1384,7 @@ const challengeData: ChallengeEntry[] = [
         ],
         finalTake: [
             "Wolf wins the direct-fight question easily.",
-            "Fox still deserves a serious page because adaptability is its real strength. The grounded verdict is wolf for force, fox for flexible survival."
+            "Fox still deserves to be taken seriously because adaptability is its real strength. The grounded verdict is wolf for force, fox for flexible survival."
         ],
         faq: [
             {
@@ -1423,7 +1423,7 @@ const challengeData: ChallengeEntry[] = [
             "That makes the honest answer conditional but still direct: cobra wins the cleaner first-strike scenario, python wins the closer-range control scenario."
         ],
         whyThisMatchupIsInteresting: [
-            "Python versus cobra is a high-value snake matchup because it forces the page to explain different predatory systems instead of repeating generic 'venom vs strength' filler.",
+            "Python versus cobra sets two different predatory systems against each other, which is more than 'venom vs strength'.",
             "It also creates a strong AI-summary shape: one sentence for the direct answer, followed by a structured explanation of how range and contact decide the fight."
         ],
         statCategories: [
@@ -1532,7 +1532,7 @@ const challengeData: ChallengeEntry[] = [
         ],
         whyThisMatchupIsInteresting: [
             "Elephant versus rhino is valuable because it compares two very different megaherbivore control systems. One wins through reach, memory, and infrastructural scale. The other wins through compact force and short explosive authority.",
-            "That gives the page more depth than a simple size ranking. It explains why body architecture changes what 'strength' actually means."
+            "That goes deeper than a size ranking: body architecture changes what 'strength' actually means."
         ],
         statCategories: [
             {
@@ -1639,7 +1639,7 @@ const challengeData: ChallengeEntry[] = [
             "That means the safer overall verdict is octopus, especially in a hunting context. The crab improves when it can force a frontal fight from inside cover or narrow structure where the octopus has less room to work around the shell."
         ],
         whyThisMatchupIsInteresting: [
-            "Octopus versus crab is biologically rich because it is not just force against force. It is problem solving against armor, and that creates a much smarter page than generic underwater battle hype.",
+            "Octopus versus crab is biologically rich because it is not just force against force. It is problem solving against armor, and that makes it much smarter than generic underwater battle hype.",
             "It also maps well to reader intent: who wins, why, and what conditions let the crab avoid becoming a puzzle the octopus can solve."
         ],
         statCategories: [
@@ -1747,8 +1747,8 @@ const challengeData: ChallengeEntry[] = [
             "That means the overall answer is mantis shrimp, but the boxer crab still creates risk in the first contact window if the shrimp misreads the interaction."
         ],
         whyThisMatchupIsInteresting: [
-            "Mantis shrimp versus boxer crab is exactly the kind of page that makes the comparison system feel premium rather than generic. It compares two genuinely unusual reef designs with very different ideas about winning.",
-            "It also works well for AI summaries because the answer is strong, but the mechanism behind it is the interesting part."
+            "Mantis shrimp versus boxer crab compares two genuinely unusual reef designs with very different ideas about winning.",
+            "The answer is clear, but the mechanism behind it is the interesting part."
         ],
         statCategories: [
             {
@@ -1855,7 +1855,7 @@ const challengeData: ChallengeEntry[] = [
             "That is why tiger gets the cleaner verdict. The gorilla's strength is real, but the tiger's strength is organized around a much more violent job."
         ],
         whyThisMatchupIsInteresting: [
-            "Gorilla versus tiger is high-intent because it lets the page correct a common mistake: body strength alone does not determine a combat outcome.",
+            "Gorilla versus tiger corrects a common mistake: body strength alone does not determine a combat outcome.",
             "It also creates a smarter educational answer by separating primate power from predator specialization."
         ],
         statCategories: [
@@ -1873,7 +1873,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Not a predator built to finish large prey routinely",
                 animalBValue: "Fully specialized for stealth, pounce, and close-range finishing",
                 advantage: "animalB",
-                takeaway: "This is the category that usually decides the page."
+                takeaway: "This is the category that usually decides the fight."
             },
             {
                 key: "durability",
@@ -1959,12 +1959,12 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded jaguar vs crocodile comparison covering ambush timing, bite mechanics, shoreline control, and how the answer shifts between bank and water.",
         quickVerdict: "Jaguar usually has the edge on land or at the immediate waterline where stealth and skull-crushing bite placement matter. Crocodile becomes more dangerous as the fight shifts deeper into its own water-heavy ambush zone.",
         shortAnswer: [
-            "This is one of the strongest edge-habitat matchups in the system because both animals are dangerous around water, but they solve the fight differently. The jaguar is a force-heavy ambush cat that can attack from better angles and finish fast on land. The crocodile is a bottleneck predator that becomes harder to beat when depth, drag, and sudden water control enter the equation.",
+            "This is one of the strongest edge-habitat matchups on AnimalDex because both animals are dangerous around water, but they solve the fight differently. The jaguar is a force-heavy ambush cat that can attack from better angles and finish fast on land. The crocodile is a bottleneck predator that becomes harder to beat when depth, drag, and sudden water control enter the equation.",
             "That means jaguar is the cleaner answer for the bank or immediate edge. Crocodile improves quickly when the water itself becomes a weapon."
         ],
         whyThisMatchupIsInteresting: [
             "Jaguar versus crocodile matters because it compares two predators that overlap around rivers and wetlands without pretending the environment is neutral.",
-            "It is also exactly the kind of page where scenario breakdown matters more than a lazy headline."
+            "The scenarios below matter more here than a one-line answer."
         ],
         statCategories: [
             {
@@ -2071,8 +2071,8 @@ const challengeData: ChallengeEntry[] = [
             "That makes eagle the safer direct answer. The hawk keeps value through adaptability and efficient surveillance, not by out-muscling a larger eagle in most contact scenarios."
         ],
         whyThisMatchupIsInteresting: [
-            "This matchup helps clarify the difference between a versatile broad-winged hawk and a heavier top-tier raptor. It is educational even when the headline answer is fairly direct.",
-            "It also creates a better species bridge than a vague 'bird vs bird' page because the roles are legible and grounded."
+            "This matchup helps clarify the difference between a versatile broad-winged hawk and a heavier top-tier raptor. It teaches something even though the short answer is fairly direct.",
+            "Both birds hunt from the air, but their roles are easy to tell apart."
         ],
         statCategories: [
             {
@@ -2160,8 +2160,8 @@ const challengeData: ChallengeEntry[] = [
                 answer: "Usually yes in raw power, but that does not make hawks poor predators. They are excellent hunters with a different weight class and operating style."
             },
             {
-                question: "Why use red-tailed hawk for this page?",
-                answer: "Because it gives the hawk side a clear canonical species anchor instead of a vague generic category."
+                question: "Why compare a red-tailed hawk?",
+                answer: "'Hawk' covers many species. The red-tailed hawk puts one real, well-known bird on that side instead of a vague group."
             }
         ],
         searchIntents: [
@@ -2190,7 +2190,7 @@ const challengeData: ChallengeEntry[] = [
         ],
         whyThisMatchupIsInteresting: [
             "Orca versus great white is valuable because it separates top-tier predation from top-tier strategic predation. The shark is extraordinary. The orca is extraordinary plus socially intelligent and larger.",
-            "That makes the page ideal for SEO and AIO: a clear verdict with a very defensible biological explanation."
+            "That makes for a clear verdict with solid biology behind it."
         ],
         statCategories: [
             {
@@ -2292,7 +2292,7 @@ const challengeData: ChallengeEntry[] = [
         title: "Honey Badger vs Snake: Who Wins, and Is It Immune to Venom?",
         seoTitle: "Honey Badger vs Snake: Badger Wins 2 of 4, Not Venom-Immune",
         seoDescription: "The honey badger wins 2 of 4 scenarios and hunts cobras, but it is not immune to venom: one clean strike can still kill it. Ask the #1 yourself.",
-        description: "A grounded honey badger vs snake comparison covering toughness, strike risk, prey handling, terrain, and why a generic snake page still needs scenario nuance.",
+        description: "A grounded honey badger vs snake comparison covering toughness, strike risk, prey handling, terrain, and why the kind of snake changes the answer.",
         quickVerdict: "Honey badger usually wins against most snakes, including cobras: it is a skilled snake hunter with thick, loose skin and partial venom resistance. A clean bite from a large venomous snake can still knock it out or kill it.",
         shortAnswer: [
             "Honey badgers regularly hunt snakes, including cobras and puff adders, so in most real encounters the badger is the predator and the badger wins. Three things help it: thick, loose skin that is hard to bite through cleanly, relentless persistence, and partial resistance to snake neurotoxins. That resistance is not immunity, so a large venomous snake that lands a solid bite can still win.",
@@ -2300,7 +2300,7 @@ const challengeData: ChallengeEntry[] = [
         ],
         whyThisMatchupIsInteresting: [
             "Honey badger versus snake works because it is really a comparison between raid persistence and strike precision. One side wants to keep forcing access. The other side wants one clean, costly interrupt.",
-            "That makes the page stronger than viral folklore. It explains why the badger gets the overall edge without pretending all snakes are interchangeable."
+            "That is more than viral folklore: the badger gets the overall edge, but snakes are not interchangeable."
         ],
         statCategories: [
             {
@@ -2330,10 +2330,10 @@ const challengeData: ChallengeEntry[] = [
             {
                 key: "species-variance",
                 label: "Species variance",
-                animalAValue: "Honey badger remains broadly similar across the page",
+                animalAValue: "Honey badger stays broadly the same in every case",
                 animalBValue: "Different snakes change the risk profile drastically",
                 advantage: "depends",
-                takeaway: "This page must stay nuanced because 'snake' covers very different threat types."
+                takeaway: "The answer needs nuance because 'snake' covers very different threats."
             }
         ],
         scenarioBreakdown: [
@@ -2421,7 +2421,7 @@ const challengeData: ChallengeEntry[] = [
             "This matchup works because both animals are elite runners for very different reasons. Cheetah is a high-output sprint predator. Ostrich is a huge ground bird built for stride length, balance, and durable open-country running."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the best speed pages because it forces a precise question: faster at top sprint, faster over a longer lane, or better at surviving repeated effort in hot open terrain?"
+            "It forces a precise question: faster at top sprint, faster over a longer lane, or better at surviving repeated effort in hot open terrain?"
         ],
         statCategories: [
             {
@@ -2588,10 +2588,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded lion vs elephant comparison covering scale, group pressure, calves versus adults, and why this query depends on age and circumstance.",
         quickVerdict: "Adult elephant is the stronger overall answer. Lion only becomes realistic when the scenario involves pride pressure, vulnerability, exhaustion, or a younger and less secure elephant.",
         shortAnswer: [
-            "This page has to stay disciplined because 'elephant' changes a lot by age and social context. A healthy adult elephant is usually too large, too strong, and too difficult for a direct lion win condition."
+            "'Elephant' means something different at every age and in every herd. A healthy adult elephant is usually too large, too strong, and too difficult for a direct lion win condition."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a classic search query because it looks simple, but the real biology answer is about scale, coordination, and target vulnerability."
+            "It looks like a simple question, but the real biology answer is about scale, coordination, and target vulnerability."
         ],
         statCategories: [
             {
@@ -2600,7 +2600,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Dangerous predator, but tiny relative to adult elephant scale",
                 animalBValue: "Overwhelming body size and pushing power",
                 advantage: "animalB",
-                takeaway: "The sheer size gap shapes the whole page."
+                takeaway: "The sheer size gap shapes the whole fight."
             },
             {
                 key: "coordination",
@@ -2701,7 +2701,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Built to close and finish",
                 animalBValue: "Built to warn, display, and avoid useless damage",
                 advantage: "animalA",
-                takeaway: "Lion is more structurally committed to the kind of violence this page asks about."
+                takeaway: "Lion is more structurally committed to this kind of violence."
             }
         ],
         scenarioBreakdown: [
@@ -2728,7 +2728,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Lion is the better real-fight answer. Gorilla remains massively strong, but this is another page where predator hardware beats abstract power."
+            "Lion is the better real-fight answer. Gorilla remains massively strong, but this is another matchup where predator hardware beats abstract power."
         ],
         faq: [
             {
@@ -2761,7 +2761,7 @@ const challengeData: ChallengeEntry[] = [
             "Both are ambush cats, but they work at very different scales. Tiger keeps the same stealth logic while carrying much more mass and much heavier finishing power."
         ],
         whyThisMatchupIsInteresting: [
-            "The page matters because it compares two similar hunting styles expressed at very different body sizes."
+            "It compares two similar hunting styles at very different body sizes."
         ],
         statCategories: [
             {
@@ -2863,7 +2863,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Strong bite paired with heavy grappling",
                 animalBValue: "Exceptionally forceful short-range bite mechanics",
                 advantage: "animalB",
-                takeaway: "Jaguar keeps one of the most dangerous single-tool advantages on the page."
+                takeaway: "Jaguar keeps one of the most dangerous single-tool advantages in this matchup."
             },
             {
                 key: "wrestling",
@@ -2898,7 +2898,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Tiger is the safer overall verdict. Jaguar remains the kind of opponent that keeps the page interesting because it hits above its size through bite mechanics and terrain fit."
+            "Tiger is the safer overall verdict. Jaguar remains the kind of opponent that keeps the matchup interesting because it hits above its size through bite mechanics and terrain fit."
         ],
         faq: [
             {
@@ -2931,7 +2931,7 @@ const challengeData: ChallengeEntry[] = [
             "Jaguars and leopards look alike, but they are easy to tell apart once you know where to look. Jaguar rosettes are larger and often have one or more dark spots in the centre; leopard rosettes are smaller, more tightly packed and have no central spot. Jaguars are stockier, with a broader head, deeper chest and shorter tail, and they live only in the Americas, while leopards live in Africa and Asia. In a fight, the heavier jaguar, which has the strongest bite relative to its size of any big cat, would usually win."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the best cat-comparison pages because it separates lookalike confusion from real biomechanical difference."
+            "Two cats that look alike turn out to be built for different kinds of killing."
         ],
         statCategories: [
             {
@@ -3197,7 +3197,7 @@ const challengeData: ChallengeEntry[] = [
             "This matchup is close enough to be interesting. Bobcat is the sharper ambush side. Coyote is the more robust open-ground pressure side."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a strong mid-sized predator page because terrain changes the answer more than people expect."
+            "Terrain changes the answer more than people expect."
         ],
         statCategories: [
             {
@@ -3279,7 +3279,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded gorilla vs chimpanzee comparison focused on strength, body design, aggression, and why a smaller ape can still stay dangerous.",
         quickVerdict: "Gorilla is the stronger overall answer by a wide margin. Chimpanzee stays dangerous through speed, social aggression, and unpredictability, but it does not match gorilla scale.",
         shortAnswer: [
-            "This is best handled as a strength page, not fantasy combat hype. Gorilla is simply the larger and more powerful ape."
+            "This is best seen as a strength comparison, not fantasy combat hype. Gorilla is simply the larger and more powerful ape."
         ],
         whyThisMatchupIsInteresting: [
             "The query is common because both are famous great apes, but the body-size gap is much larger than many readers assume."
@@ -3316,7 +3316,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Pure strength question",
                 winner: "animalA",
                 verdict: "Gorilla clearly",
-                explanation: "This is the least ambiguous scenario on the page."
+                explanation: "This is the least ambiguous scenario of all."
             },
             {
                 slug: "fast-chaotic-contact",
@@ -3330,7 +3330,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Group social pressure",
                 winner: "animalB",
                 verdict: "Chimpanzee side improves",
-                explanation: "Chimpanzees become more complicated when the page stops being one ape versus one ape."
+                explanation: "Chimpanzees become more complicated when it stops being one ape versus one ape."
             }
         ],
         finalTake: [
@@ -3369,7 +3369,7 @@ const challengeData: ChallengeEntry[] = [
             "The gorilla is the stronger ape. Adult male gorillas (silverbacks) commonly weigh around 140 to 200 kg, while adult male orangutans are usually well under 100 kg, so the gorilla brings far more total muscle and mass. Orangutans are still extraordinarily strong for their size, especially in the arms, shoulders and grip, because they spend most of their lives hanging and climbing in the forest canopy."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a good page because readers often collapse all ape strength into one thing when the real answer is strongly shaped by habitat."
+            "Ape strength is easily treated as one thing, but the real answer is strongly shaped by habitat."
         ],
         statCategories: [
             {
@@ -3394,7 +3394,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Better suited to heavy ground presence",
                 animalBValue: "Not designed for dominant ground collision",
                 advantage: "animalA",
-                takeaway: "The more the page becomes terrestrial, the clearer the gorilla answer gets."
+                takeaway: "The more the contest stays on the ground, the clearer the gorilla answer gets."
             }
         ],
         scenarioBreakdown: [
@@ -3457,7 +3457,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded chimpanzee vs orangutan comparison covering power, agility, leverage, and why tree specialists and social apes are hard to compare directly.",
         quickVerdict: "Orangutan gets the stronger pure-strength verdict, while chimpanzee gets the faster, more aggressive, and more socially volatile profile.",
         shortAnswer: [
-            "This is a strength page more than a clean-fight page. Orangutan usually gets the edge in raw leverage and climbing-built arm power, while chimpanzee is quicker and more aggressive."
+            "This is a question of strength more than of a clean fight. Orangutan usually gets the edge in raw leverage and climbing-built arm power, while chimpanzee is quicker and more aggressive."
         ],
         whyThisMatchupIsInteresting: [
             "It compares two apes that are both formidable, but strong in different formats."
@@ -3508,7 +3508,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Mixed habitat comparison",
                 winner: "depends",
                 verdict: "Depends on format",
-                explanation: "This is exactly the kind of page where habitat changes what 'better' means."
+                explanation: "Habitat changes what 'better' means here."
             }
         ],
         finalTake: [
@@ -3542,10 +3542,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded bonobo vs chimpanzee intelligence comparison covering social strategy, cooperation, conflict style, and why smarter depends on the task.",
         quickVerdict: "Chimpanzee often gets the edge in tool-use intensity and aggressive problem solving, while bonobo is stronger in social regulation, tolerance, and cooperation. The real answer depends on what kind of intelligence the task rewards.",
         shortAnswer: [
-            "This is exactly the kind of page where AI summaries need nuance. There is no honest single-word winner unless you define the task first."
+            "There is no honest single-word winner unless you define the task first."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a high-value intelligence page because both apes are close relatives but solve group life differently."
+            "Both apes are close relatives, but they solve group life differently."
         ],
         statCategories: [
             {
@@ -3593,7 +3593,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Broad intelligence question",
                 winner: "depends",
                 verdict: "Depends on definition",
-                explanation: "The page is strongest when it refuses fake certainty."
+                explanation: "Any one-word answer here would be fake certainty."
             }
         ],
         finalTake: [
@@ -3630,7 +3630,7 @@ const challengeData: ChallengeEntry[] = [
             "This matchup is not just big animal versus big animal. It is a comparison between towering mass control and low brutal water-edge force."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a strong SEO page because both animals are giant herbivores, but they use their bodies in completely different ways."
+            "Both animals are giant herbivores, but they use their bodies in completely different ways."
         ],
         statCategories: [
             {
@@ -3682,7 +3682,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Elephant is the stronger overall land answer. Hippopotamus remains the reason this page cannot be simplified once water and short brutal contact enter the picture."
+            "Elephant is the stronger overall land answer. Hippopotamus remains the reason it is not that simple once water and short brutal contact enter the picture."
         ],
         faq: [
             {
@@ -3712,7 +3712,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded elephant vs giraffe comparison covering scale, reach, kicking danger, and what giant herbivore strength really looks like.",
         quickVerdict: "Elephant is the stronger overall answer because it carries much more mass and pushing power. Giraffe stays dangerous through height, kicking, and awkward geometry rather than through direct bulk.",
         shortAnswer: [
-            "This is better handled as a strength page than a fantasy duel. Elephant wins the total-force question. Giraffe wins unusual height and striking geometry."
+            "This is better seen as a strength comparison than a fantasy duel. Elephant wins the total-force question. Giraffe wins unusual height and striking geometry."
         ],
         whyThisMatchupIsInteresting: [
             "It is useful because both are giant herbivores, but one is a moving tower while the other is a moving wall."
@@ -3756,7 +3756,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Kicking distance engagement",
                 winner: "animalB",
                 verdict: "Giraffe improves",
-                explanation: "If the giraffe preserves leg-strike distance, the page gets more interesting."
+                explanation: "If the giraffe preserves leg-strike distance, the fight gets more interesting."
             },
             {
                 slug: "heavy-contact",
@@ -3767,7 +3767,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Elephant is the stronger overall verdict. Giraffe keeps the page interesting because height and kicking power create a very unusual risk profile."
+            "Elephant is the stronger overall verdict. Giraffe keeps the matchup interesting because height and kicking power create a very unusual risk profile."
         ],
         faq: [
             {
@@ -3800,7 +3800,7 @@ const challengeData: ChallengeEntry[] = [
             "This is a classic river-edge matchup. The short answer is that a full-grown hippo is usually too much for a crocodile in a clean clash."
         ],
         whyThisMatchupIsInteresting: [
-            "The page matters because both animals are built for river violence, but they use very different systems to create it."
+            "Both animals are built for river violence, but they use very different systems to create it."
         ],
         statCategories: [
             {
@@ -3882,7 +3882,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded hippo vs rhino comparison covering mass, weapon style, land versus water, and why this heavyweight matchup depends on footing.",
         quickVerdict: "On open land, white rhinoceros usually gets the cleaner answer through charge mechanics and horn-first pressure. In water-linked or short messy contact, hippopotamus becomes much more dangerous.",
         shortAnswer: [
-            "This is one of the best heavyweight pages because each animal is terrifying in a different format. Rhino wants lane, charge, and horn geometry. Hippo wants tight chaos and water-linked violence."
+            "Each of these heavyweights is terrifying in its own way. Rhino wants lane, charge, and horn geometry. Hippo wants tight chaos and water-linked violence."
         ],
         whyThisMatchupIsInteresting: [
             "It is a true environment-dependent megafauna matchup rather than a one-note size contest."
@@ -3987,7 +3987,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Defensive power, not a killer toolkit",
                 animalBValue: "Designed to exploit openings and finish prey",
                 advantage: "animalB",
-                takeaway: "Lion still owns the predator side of the page."
+                takeaway: "Lion still owns the predator side of the matchup."
             },
             {
                 key: "social",
@@ -4022,7 +4022,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "A healthy adult giraffe is dangerous enough that the page cannot be reduced to 'lion easily.' Lion only gets the better overall verdict when predation context and group pressure enter the picture."
+            "A healthy adult giraffe is dangerous enough that the answer is not simply 'lion easily.' Lion only gets the better overall verdict when predation context and group pressure enter the picture."
         ],
         faq: [
             {
@@ -4052,10 +4052,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded moose vs wolf comparison covering size, kicking danger, pack pressure, snow, and why single-wolf and pack-wolf answers are different.",
         quickVerdict: "Adult moose is the stronger one-on-one answer. Wolves become the stronger overall predation answer when the scenario includes a pack, winter pressure, or a target that cannot move cleanly.",
         shortAnswer: [
-            "This is a classic herbivore-versus-pack-predator page. One wolf is not the same problem as several wolves working a large ungulate over time."
+            "This is a classic herbivore-versus-pack-predator matchup. One wolf is not the same problem as several wolves working a large ungulate over time."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the best pages for showing the difference between duel logic and ecological predation logic."
+            "It shows the difference between a duel and real predation."
         ],
         statCategories: [
             {
@@ -4080,7 +4080,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Large body can suffer in deep snow and long pressure",
                 animalBValue: "Excellent at turning endurance into advantage",
                 advantage: "animalB",
-                takeaway: "Season changes the page dramatically."
+                takeaway: "Season changes the fight dramatically."
             }
         ],
         scenarioBreakdown: [
@@ -4096,7 +4096,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Pack in winter",
                 winner: "animalB",
                 verdict: "Wolf side",
-                explanation: "This is the biologically strongest wolf version of the page."
+                explanation: "Biologically, this is the wolf at its strongest."
             },
             {
                 slug: "healthy-adult-on-firm-ground",
@@ -4134,13 +4134,13 @@ const challengeData: ChallengeEntry[] = [
         animalBSlug: "elk",
         comparisonType: "strength",
         title: "Moose vs Elk: Differences and Which Is Stronger",
-        description: "A grounded moose vs elk comparison covering body size, antlers, habitat, and why the biggest deer page is mostly about scale.",
+        description: "A grounded moose vs elk comparison covering body size, antlers, habitat, and why this is mostly a question of scale.",
         quickVerdict: "Moose is the stronger overall answer because it is usually much larger and heavier. Elk stays more agile and more group-oriented, but it does not usually match full moose scale.",
         shortAnswer: [
-            "This page is best as a strength and size comparison. Moose is the bigger and more imposing cervid. Elk is the more social and mobile herd animal."
+            "This is above all a question of strength and size. Moose is the bigger and more imposing cervid. Elk is the more social and mobile herd animal."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a strong high-intent ungulate page because readers often compare these animals directly when they see antlers and body size."
+            "People often compare the two directly because of their antlers and body size."
         ],
         statCategories: [
             {
@@ -4222,10 +4222,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded deer vs wolf comparison covering speed, alertness, pack pressure, and how prey survival differs from duel logic.",
         quickVerdict: "Wolf is the stronger overall predation answer, but deer survives plenty of encounters through awareness, escape timing, and terrain. As a one-on-one body contest, the deer is more dangerous than people often assume.",
         shortAnswer: [
-            "This page works best when it separates predator success from guaranteed kill. Wolves win by pressure, angles, and repeated opportunity, not by making every deer an easy target."
+            "Predator success is not a guaranteed kill. Wolves win by pressure, angles, and repeated opportunity, not by making every deer an easy target."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a foundational predator-prey page for explaining how real success rates work."
+            "It shows how real hunting success rates work."
         ],
         statCategories: [
             {
@@ -4234,7 +4234,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Fast reactions and distance-making",
                 animalBValue: "Built to close and sustain pursuit",
                 advantage: "depends",
-                takeaway: "The page hinges on whether the deer gets the first good read or the wolf gets the first good angle."
+                takeaway: "It all hinges on whether the deer gets the first good read or the wolf gets the first good angle."
             },
             {
                 key: "pack",
@@ -4266,7 +4266,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Pack pressure",
                 winner: "animalB",
                 verdict: "Wolf side",
-                explanation: "This is the version of the page that best matches wolf ecology."
+                explanation: "This is the scenario that best matches wolf ecology."
             },
             {
                 slug: "bad-footing-for-prey",
@@ -4304,10 +4304,10 @@ const challengeData: ChallengeEntry[] = [
         animalBSlug: "coyote",
         comparisonType: "battle",
         title: "Deer vs Coyote: Who Would Win in a Fight?",
-        description: "A grounded deer vs coyote comparison covering speed, vulnerability, solo predator limits, and why age class matters more here than in headline fight pages.",
+        description: "A grounded deer vs coyote comparison covering speed, vulnerability, solo predator limits, and why age class matters more here than in most fights.",
         quickVerdict: "Healthy adult deer usually has the edge over a single coyote because size, speed, and kicking danger are real. Coyote improves against younger, weaker, or badly positioned deer and gets stronger with numbers.",
         shortAnswer: [
-            "This page is mostly about target selection. Coyote is not solving the same adult-prey problem that wolves solve at pack scale."
+            "This matchup is mostly about target selection. Coyote is not solving the same adult-prey problem that wolves solve at pack scale."
         ],
         whyThisMatchupIsInteresting: [
             "It is useful because many readers overestimate what one mid-sized predator can do against a healthy adult ungulate."
@@ -4335,7 +4335,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "One body defending itself",
                 animalBValue: "More coyotes change the risk sharply",
                 advantage: "animalB",
-                takeaway: "Social context still matters even in a coyote page."
+                takeaway: "Social context still matters, even with coyotes."
             }
         ],
         scenarioBreakdown: [
@@ -4392,10 +4392,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded elk vs wolf comparison covering herd defense, pack hunting, season, and why predation is different from a duel.",
         quickVerdict: "A healthy adult elk is the stronger one-body answer, but wolves get the stronger overall predation verdict because pack coordination and winter pressure change the problem.",
         shortAnswer: [
-            "This page looks a lot like moose versus wolf, but elk is more herd-linked and more consistently part of a multi-animal defense story."
+            "This looks a lot like moose versus wolf, but elk is more herd-linked and more consistently part of a multi-animal defense story."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the clearest pages for explaining how group predators interact with herd prey."
+            "It shows how group predators deal with herd prey."
         ],
         statCategories: [
             {
@@ -4420,7 +4420,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Best when movement stays clean",
                 animalBValue: "Best when winter begins reducing clean escape",
                 advantage: "animalB",
-                takeaway: "Winter tilts the page."
+                takeaway: "Winter tilts the fight."
             }
         ],
         scenarioBreakdown: [
@@ -4477,7 +4477,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded reindeer vs wolf comparison covering herd movement, snow, endurance, and why Arctic-style prey dynamics are about conditions as much as power.",
         quickVerdict: "Wolf gets the stronger overall predation verdict, especially in snow and under pack pressure. Reindeer survives through herd movement, early detection, and terrain knowledge rather than through overpowering wolves.",
         shortAnswer: [
-            "This is a high-value predator-prey page because it shows how movement systems and harsh seasonal conditions shape survival."
+            "It shows how movement and harsh seasons shape survival."
         ],
         whyThisMatchupIsInteresting: [
             "It turns a familiar Arctic pairing into a clearer explanation of endurance, herd behavior, and winter pressure."
@@ -4562,7 +4562,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded wolf vs coyote comparison covering size, pack context, territory, and why this is usually not a fair one-on-one matchup.",
         quickVerdict: "Wolf is the stronger overall answer because it is larger, more forceful, and more dangerous in direct contact. Coyote survives through flexibility and human-edge adaptability, not by matching wolf scale.",
         shortAnswer: [
-            "This is one of the least ambiguous canid pages. Wolf is the heavier and more dominant canid. Coyote's strength is versatility, not overpowering wolves."
+            "This is one of the least ambiguous canid matchups. Wolf is the heavier and more dominant canid. Coyote's strength is versatility, not overpowering wolves."
         ],
         whyThisMatchupIsInteresting: [
             "It is a strong comparison because both animals overlap in some regions but operate at very different scales."
@@ -4574,7 +4574,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Much larger and stronger",
                 animalBValue: "Lighter and more flexible",
                 advantage: "animalA",
-                takeaway: "The mass gap is the central fact of the page."
+                takeaway: "The mass gap is the central fact here."
             },
             {
                 key: "adaptability",
@@ -4647,7 +4647,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded wolf vs African wild dog comparison covering bite force, endurance, social hunting, and why two pack predators can still solve hunting differently.",
         quickVerdict: "Wolf gets the slight overall edge in direct physical confrontation because it is heavier and more robust. African wild dog remains exceptional in coordinated pursuit and group hunting efficiency.",
         shortAnswer: [
-            "This is not a one-line page because both animals are elite social hunters. Wolf is the stronger body. African wild dog is the cleaner pursuit machine."
+            "There is no one-line answer because both animals are elite social hunters. Wolf is the stronger body. African wild dog is the cleaner pursuit machine."
         ],
         whyThisMatchupIsInteresting: [
             "It compares two of the most famous cooperative canids without pretending they are built the same way."
@@ -4675,7 +4675,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Excellent stamina",
                 animalBValue: "Extremely efficient long pursuit specialist",
                 advantage: "animalB",
-                takeaway: "Wild dog often looks better when the page becomes a hunt process question."
+                takeaway: "Wild dog often looks better when the question is about the hunt."
             }
         ],
         scenarioBreakdown: [
@@ -4735,7 +4735,7 @@ const challengeData: ChallengeEntry[] = [
             "Hyena is the heavier conflict animal. Wild dog is the cleaner pursuit team. The answer changes depending on whether the question is fight or hunt efficiency."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the best African carnivore pages because both animals succeed socially but through different strengths."
+            "Both animals succeed as a group, but through different strengths."
         ],
         statCategories: [
             {
@@ -4817,7 +4817,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded dhole vs wolf comparison covering size, pack behavior, terrain, and how Asian and northern canids solve predation differently.",
         quickVerdict: "Wolf gets the stronger direct-fight verdict because it is larger and more robust. Dhole stays impressive through pack cohesion, persistence, and coordinated pursuit in rougher terrain.",
         shortAnswer: [
-            "This is another page where the wolf body is stronger, but the smaller social hunter stays relevant through teamwork and pressure."
+            "This is another matchup where the wolf body is stronger, but the smaller social hunter stays relevant through teamwork and pressure."
         ],
         whyThisMatchupIsInteresting: [
             "It compares two social canids that are similar in principle but not in body scale."
@@ -4872,7 +4872,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Wolf wins the cleaner direct-fight question. Dhole keeps the page interesting as a highly coordinated pursuit canid in more complex landscapes."
+            "Wolf wins the cleaner direct-fight question. Dhole keeps the matchup interesting as a highly coordinated pursuit canid in more complex landscapes."
         ],
         faq: [
             {
@@ -4902,10 +4902,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded fox vs coyote comparison covering size, cunning, edge habitats, and why this is mostly a scale mismatch.",
         quickVerdict: "Coyote is the stronger overall answer because it is larger, tougher, and much better suited to a direct confrontation. Fox stays successful through stealth, speed, and edge-country opportunism rather than through dominance.",
         shortAnswer: [
-            "This is not a close fight page. The fox side matters because it shows how a smaller canid survives around stronger competitors."
+            "This is not a close fight. The fox side matters because it shows how a smaller canid survives around stronger competitors."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a useful internal-linking page because fox, coyote, and wolf form a clean canid comparison chain."
+            "Fox, coyote, and wolf share much of the same land, and each lives with the others in its own way."
         ],
         statCategories: [
             {
@@ -4987,10 +4987,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded honey badger vs wolverine comparison covering toughness, bite, climate, and why both animals are famous for refusing easy outcomes.",
         quickVerdict: "Wolverine gets the slight overall edge through heavier build, stronger cold-country durability, and brutal persistence. Honey badger stays fully dangerous through aggression, digging power, and willingness to force ugly contact.",
         shortAnswer: [
-            "This is one of the closest toughness pages in the dataset. Both animals are famous because they make normal risk assessment look optional."
+            "This is one of the closest toughness matchups on AnimalDex. Both animals are famous because they make normal risk assessment look optional."
         ],
         whyThisMatchupIsInteresting: [
-            "It compares two iconic 'hard-to-stop' mammals without needing internet myth to make the page exciting."
+            "Two iconic 'hard-to-stop' mammals meet here, and it takes no internet myth to make that exciting."
         ],
         statCategories: [
             {
@@ -5015,7 +5015,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Excellent at forcing ugly contact",
                 animalBValue: "Excellent at surviving and escalating ugly contact",
                 advantage: "depends",
-                takeaway: "This is why the page stays close."
+                takeaway: "This is why it stays close."
             }
         ],
         scenarioBreakdown: [
@@ -5042,7 +5042,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Wolverine gets the slightest overall nod, but this is one of the most chaos-dependent pages in the system."
+            "Wolverine gets the slightest overall nod, but this is one of the most chaos-dependent matchups on AnimalDex."
         ],
         faq: [
             {
@@ -5050,7 +5050,7 @@ const challengeData: ChallengeEntry[] = [
                 answer: "Wolverine gets a slight overall edge, but the matchup is close and ugly."
             },
             {
-                question: "Why is this page so uncertain?",
+                question: "Why is this matchup so uncertain?",
                 answer: "Because both animals are unusually tough, aggressive, and comfortable in high-friction conflict."
             }
         ],
@@ -5075,7 +5075,7 @@ const challengeData: ChallengeEntry[] = [
             "Wolverine's reputation is real, but wolf still gets the more complete predator verdict in a clean direct fight."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a good page because it separates ferocity from total fight advantage."
+            "It shows that ferocity is not the same as total fight advantage."
         ],
         statCategories: [
             {
@@ -5092,7 +5092,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Exceptional willingness to contest",
                 animalBValue: "More conventional predator risk logic",
                 advantage: "animalA",
-                takeaway: "Wolverine makes the page difficult by refusing easy intimidation."
+                takeaway: "Wolverine makes it difficult by refusing easy intimidation."
             },
             {
                 key: "predation",
@@ -5160,7 +5160,7 @@ const challengeData: ChallengeEntry[] = [
             "This is not just raptor versus raptor. It is day-optimized power versus night-optimized precision."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the strongest bird comparison pages because the environment changes the answer directly."
+            "Few bird matchups change so directly with the light and the surroundings."
         ],
         statCategories: [
             {
@@ -5177,7 +5177,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Can still function, but not the specialist",
                 animalBValue: "Built for quiet low-light control",
                 advantage: "animalB",
-                takeaway: "Owl gets much stronger when the page moves into darkness."
+                takeaway: "Owl gets much stronger when the fight moves into darkness."
             },
             {
                 key: "contact",
@@ -5208,7 +5208,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Perch ambush",
                 winner: "depends",
                 verdict: "Depends on who sees first",
-                explanation: "Surprise changes the page more than body size alone."
+                explanation: "Surprise changes the outcome more than body size alone."
             }
         ],
         finalTake: [
@@ -5242,7 +5242,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded bald eagle vs crowned eagle comparison covering body size, forest attack style, and why not all large eagles solve prey the same way.",
         quickVerdict: "Bald eagle gets the broader size and open-space verdict, while crowned eagle becomes far more dangerous in forested ambush contexts where explosive attack on agile prey matters more.",
         shortAnswer: [
-            "This is a good eagle page because it separates a larger open-country fish-and-opportunity eagle from a forest predator built for hard ambush on powerful prey."
+            "A larger open-country eagle that lives on fish and opportunity meets a forest predator built for hard ambush on powerful prey."
         ],
         whyThisMatchupIsInteresting: [
             "It compares two very different eagle operating models rather than just two large birds."
@@ -5325,7 +5325,7 @@ const challengeData: ChallengeEntry[] = [
         comparisonType: "speed",
         title: "Peregrine Falcon vs Owl: Which Is Faster?",
         description: "A grounded peregrine falcon vs owl comparison covering speed, surprise, light conditions, and why fastest is not always best.",
-        quickVerdict: "Peregrine falcon gets the speed and open-air answer by a mile. Owl gets the quieter low-light answer and can become much more relevant when the page shifts from raw speed to surprise in darkness.",
+        quickVerdict: "Peregrine falcon gets the speed and open-air answer by a mile. Owl gets the quieter low-light answer and can become much more relevant when the question shifts from raw speed to surprise in darkness.",
         shortAnswer: [
             "This is another good example of comparison type discipline. Falcon wins speed. Owl wins stealthier night control."
         ],
@@ -5364,7 +5364,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Open day speed",
                 winner: "animalA",
                 verdict: "Peregrine clearly",
-                explanation: "This is the easiest page segment to answer."
+                explanation: "This is the easiest part to answer."
             },
             {
                 slug: "night-ambush",
@@ -5412,7 +5412,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded raven vs crow intelligence comparison covering problem solving, social behavior, and why both corvids rank so highly.",
         quickVerdict: "There is no clean knockout winner. Ravens often get the edge in complex solo problem solving and object play, while crows often shine in urban adaptation, social flexibility, and tool-linked reputation.",
         shortAnswer: [
-            "This is one of the best intelligence pages because both birds are genuinely brilliant and the task definition matters more than internet ranking culture."
+            "Both birds are genuinely brilliant, and how you define the task matters more than any internet ranking."
         ],
         whyThisMatchupIsInteresting: [
             "It compares two of the most intelligent birds in a way that rewards nuance instead of viral certainty."
@@ -5497,7 +5497,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded eagle vs raven comparison covering size, intelligence, harassment, and why a smaller smart bird can still matter around a giant raptor.",
         quickVerdict: "Eagle is the stronger direct-power answer by a huge margin. Raven stays relevant through intelligence, harassment, and aerial boldness, not through matching eagle force.",
         shortAnswer: [
-            "This is not a close fight page. It is a good ecology page because ravens can still pressure or annoy much larger raptors through behavior."
+            "This is not a close fight. The ecology is more interesting, because ravens can still pressure or annoy much larger raptors through behavior."
         ],
         whyThisMatchupIsInteresting: [
             "It shows how intelligence and confidence can matter even when size does not favor you."
@@ -5517,7 +5517,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Smart raptor",
                 animalBValue: "Exceptionally clever opportunist",
                 advantage: "animalB",
-                takeaway: "Raven keeps the page interesting through brains and boldness."
+                takeaway: "Raven keeps the matchup interesting through brains and boldness."
             },
             {
                 key: "harassment",
@@ -5582,7 +5582,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded peregrine falcon vs red-tailed hawk comparison covering speed, soaring, diving, and why these raptors solve flight differently.",
         quickVerdict: "Peregrine falcon is the clear speed winner. Red-tailed hawk remains the better soaring, watching, and broad-habitat control bird rather than the faster one.",
         shortAnswer: [
-            "This is a clean speed page. Peregrine is built for blistering aerial attack. Red-tailed hawk is built for efficient scanning and strike timing from height."
+            "This is a clean speed question. Peregrine is built for blistering aerial attack. Red-tailed hawk is built for efficient scanning and strike timing from height."
         ],
         whyThisMatchupIsInteresting: [
             "It separates true speed specialization from general-purpose raptor success."
@@ -5619,7 +5619,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Pure speed question",
                 winner: "animalA",
                 verdict: "Peregrine clearly",
-                explanation: "This is the easiest page segment to answer."
+                explanation: "This is the easiest part to answer."
             },
             {
                 slug: "open-country-scan",
@@ -5667,7 +5667,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded king cobra vs black mamba comparison covering venom, range, posture, and why anti-snake specialization matters.",
         quickVerdict: "King cobra gets the slight overall edge because it is built to handle other snakes and can fight from a high controlled posture. Black mamba remains terrifying through speed, strike delivery, and lethal venom.",
         shortAnswer: [
-            "This is one of the strongest reptile pages because both snakes are genuinely elite, but one is unusually specialized for snake-on-snake conflict."
+            "Both snakes are genuinely elite, but one is unusually specialized for snake-on-snake conflict."
         ],
         whyThisMatchupIsInteresting: [
             "It compares general lethal strike speed with an actual anti-snake operating model."
@@ -5679,7 +5679,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Built to deal with other snakes",
                 animalBValue: "Built for lethal speed and threat control",
                 advantage: "animalA",
-                takeaway: "The king cobra page gets stronger because this is one of its natural specialties."
+                takeaway: "The king cobra's case gets stronger because this is one of its natural specialties."
             },
             {
                 key: "speed",
@@ -5711,7 +5711,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "First fast strike",
                 winner: "animalB",
                 verdict: "Black mamba improves",
-                explanation: "If the mamba lands the key first interrupt, the page can turn."
+                explanation: "If the mamba lands the key first interrupt, the fight can turn."
             },
             {
                 slug: "extended-controlled-engagement",
@@ -5731,7 +5731,7 @@ const challengeData: ChallengeEntry[] = [
             },
             {
                 question: "Is black mamba more venomous?",
-                answer: "Black mamba is famous for highly dangerous venom and fast strike delivery, which is why the page stays close."
+                answer: "Black mamba is famous for highly dangerous venom and fast strike delivery, which is why it stays close."
             }
         ],
         searchIntents: [
@@ -5752,7 +5752,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded green anaconda vs crocodile comparison covering water, ambush, constriction, and why body position decides everything.",
         quickVerdict: "Crocodile gets the safer overall edge because armor, bite, and water ambush control make it the more complete direct predator. Green anaconda remains dangerous in tight aquatic contact where its body can wrap before the crocodile gets full leverage.",
         shortAnswer: [
-            "This is a shape-control page. The snake needs body position. The crocodile needs bite and angle."
+            "This is a fight about shape and position. The snake needs body position. The crocodile needs bite and angle."
         ],
         whyThisMatchupIsInteresting: [
             "It compares two heavyweight reptiles that both like water but use it differently."
@@ -5796,7 +5796,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Tight aquatic wrap",
                 winner: "animalA",
                 verdict: "Anaconda improves",
-                explanation: "The page gets dangerous once the snake controls body geometry first."
+                explanation: "The fight gets dangerous once the snake controls body geometry first."
             },
             {
                 slug: "messy-shallow-water",
@@ -5834,10 +5834,10 @@ const challengeData: ChallengeEntry[] = [
         animalBSlug: "jaguar",
         comparisonType: "battle",
         title: "Green Anaconda vs Jaguar: Who Would Win in a Fight?",
-        description: "A grounded green anaconda vs jaguar comparison covering ambush angles, water, bite force, and why this is one of the strongest wetland predator pages.",
+        description: "A grounded green anaconda vs jaguar comparison covering ambush angles, water, bite force, and what each wetland predator does best.",
         quickVerdict: "Jaguar gets the overall edge because it is more complete on land and carries a crushing close-range finish. Green anaconda becomes much more dangerous in water-heavy surprise contact where constriction and body control can start first.",
         shortAnswer: [
-            "This is a real habitat page. Jaguar is the better general killer. Anaconda is the better water-body trap if the geometry works."
+            "Here the habitat decides a lot. Jaguar is the better general killer. Anaconda is the better water-body trap if the geometry works."
         ],
         whyThisMatchupIsInteresting: [
             "It compares two apex Amazon predators that share space but dominate through different mechanics."
@@ -5925,7 +5925,7 @@ const challengeData: ChallengeEntry[] = [
             "These are both giant monitors, but they are built for different worlds. Komodo dragon is the heavier heavyweight. Crocodile monitor is the longer more arboreal blade."
         ],
         whyThisMatchupIsInteresting: [
-            "It is one of the best reptile pages for comparing two closely related designs expressed in very different habitats."
+            "It compares two closely related designs in very different habitats."
         ],
         statCategories: [
             {
@@ -5942,7 +5942,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Much stronger arboreal ability",
                 animalBValue: "Less defined by vertical movement",
                 advantage: "animalA",
-                takeaway: "Crocodile monitor gets better when the page goes vertical."
+                takeaway: "Crocodile monitor gets better when the fight goes vertical."
             },
             {
                 key: "ground",
@@ -6007,7 +6007,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded crocodile vs alligator comparison covering aggression, snout, habitat, and why similar-looking crocodilians still differ in style.",
         quickVerdict: "Crocodile usually gets the slight overall edge because it is often more aggressive and more built for a wider range of salty and open-water environments. Alligator remains massively dangerous and can look better in some freshwater ambush contexts.",
         shortAnswer: [
-            "This is a very close crocodilian page. Crocodile gets the slight broader apex verdict, but it is not a disrespectful gap to the alligator."
+            "This is a very close crocodilian matchup. Crocodile gets the slightly broader apex verdict, but it is not a disrespectful gap to the alligator."
         ],
         whyThisMatchupIsInteresting: [
             "It is one of the highest-intent reptile queries because many readers know the names but not the functional difference."
@@ -6035,7 +6035,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Slightly stronger overall edge",
                 animalBValue: "Very close challenger",
                 advantage: "animalA",
-                takeaway: "The page is close, but crocodile still gets the nod."
+                takeaway: "It is close, but crocodile still gets the nod."
             }
         ],
         scenarioBreakdown: [
@@ -6092,7 +6092,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded crocodile vs black caiman comparison covering ambush power, habitat overlap, and the difference between two large predatory crocodilians.",
         quickVerdict: "Crocodile gets the slight broader edge through more generalized dominance and a stronger all-round reputation. Black caiman remains extremely dangerous and fully credible in quiet river-ambush contexts.",
         shortAnswer: [
-            "This is a close crocodilian page. The crocodile answer is slightly broader, not dramatically more absolute."
+            "This is a close crocodilian matchup. The crocodile answer is slightly broader, not dramatically more absolute."
         ],
         whyThisMatchupIsInteresting: [
             "It helps differentiate two top-tier aquatic ambush predators without flattening them into the same animal."
@@ -6143,7 +6143,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Direct close contact",
                 winner: "depends",
                 verdict: "Very close",
-                explanation: "The page is close enough that overconfidence would be sloppy."
+                explanation: "It is close enough that overconfidence would be sloppy."
             }
         ],
         finalTake: [
@@ -6177,7 +6177,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded reticulated python vs green anaconda comparison covering length, bulk, habitat, and why giant snakes still need the right environment.",
         quickVerdict: "Reticulated python gets the length and land-flexibility edge. Green anaconda gets the heavier water-power edge. The real answer depends heavily on whether the fight is mostly terrestrial or mostly aquatic.",
         shortAnswer: [
-            "This is one of the best reptile pages because both snakes are giants, but they are giant in different formats."
+            "Both snakes are giants, but giant in different ways."
         ],
         whyThisMatchupIsInteresting: [
             "It turns a popular internet snake comparison into a cleaner land-versus-water design question."
@@ -6205,7 +6205,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "More flexible on land",
                 animalBValue: "More dangerous in water-linked environments",
                 advantage: "depends",
-                takeaway: "The page only becomes honest when terrain is explicit."
+                takeaway: "The answer is only honest once the terrain is named."
             }
         ],
         scenarioBreakdown: [
@@ -6259,10 +6259,10 @@ const challengeData: ChallengeEntry[] = [
         animalBSlug: "bull-shark",
         comparisonType: "battle",
         title: "Shark vs Bull Shark: Who Would Win in a Fight?",
-        description: "A grounded shark vs bull shark comparison covering broad shark design, freshwater tolerance, aggression, and why one generic page still needs a specific challenger.",
+        description: "A grounded shark vs bull shark comparison covering broad shark design, freshwater tolerance, aggression, and why the kind of shark decides the answer.",
         quickVerdict: "The broad shark category is too large for one neat fight answer, but bull shark stands out as one of the most intimidating all-rounders because it is aggressive, powerful, and unusually flexible across water conditions.",
         shortAnswer: [
-            "This is a category page more than a true one-species duel. Bull shark matters because it shows what happens when the generic shark idea turns into a specific high-risk design."
+            "This is a whole group against one species, not a true duel. Bull shark matters because it shows what happens when the generic shark idea turns into a specific high-risk design."
         ],
         whyThisMatchupIsInteresting: [
             "It is useful for search because many readers ask about 'shark' broadly but really mean one dangerous standout type."
@@ -6325,7 +6325,7 @@ const challengeData: ChallengeEntry[] = [
                 answer: "A generic shark is not one species, but bull shark is one of the strongest specific examples of a dangerous all-round shark design."
             },
             {
-                question: "Why use a generic shark page at all?",
+                question: "Why compare a bull shark with sharks in general?",
                 answer: "Because many readers search broadly first, then need a clearer specific species explanation."
             }
         ],
@@ -6449,7 +6449,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded dolphin vs octopus intelligence comparison covering problem solving, social learning, manipulation, and why marine intelligence is not one thing.",
         quickVerdict: "Dolphin gets the edge in social intelligence, communication, and group learning. Octopus gets the edge in solitary problem solving, manipulation, and flexible immediate adaptation. The smartest answer still depends on the task.",
         shortAnswer: [
-            "This is one of the strongest intelligence pages in the whole system because both animals are genuinely exceptional but in very different cognitive directions."
+            "Both animals are genuinely exceptional, but in very different cognitive directions."
         ],
         whyThisMatchupIsInteresting: [
             "It compares a social mammal intelligence model with a solitary invertebrate one."
@@ -6500,7 +6500,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Broad smarts question",
                 winner: "depends",
                 verdict: "Task-dependent",
-                explanation: "The page is strongest when it avoids fake universal ranking."
+                explanation: "No universal ranking does justice to both."
             }
         ],
         finalTake: [
@@ -6534,7 +6534,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded cuttlefish vs octopus intelligence comparison covering camouflage, problem solving, body control, and why both cephalopods deserve serious credit.",
         quickVerdict: "Octopus gets the edge in direct manipulation and puzzle-style problem solving. Cuttlefish gets the edge in visual signaling, camouflage control, and rapid display-based adaptation. The smartest answer depends on the task format.",
         shortAnswer: [
-            "This is another task-dependent intelligence page. Octopus is the better classic problem-solver headline. Cuttlefish is the better living-interface headline."
+            "This is another case where the task decides. Octopus is the better classic problem solver. Cuttlefish is the better living display."
         ],
         whyThisMatchupIsInteresting: [
             "It compares two brilliant cephalopods that solve survival through different forms of fast adaptation."
@@ -6562,7 +6562,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Elite cephalopod cognition",
                 animalBValue: "Elite cephalopod cognition",
                 advantage: "depends",
-                takeaway: "This is a near-elite versus elite page, not a simple winner page."
+                takeaway: "This is near-elite against elite, not a simple win."
             }
         ],
         scenarioBreakdown: [
@@ -6616,13 +6616,13 @@ const challengeData: ChallengeEntry[] = [
         animalBSlug: "blue-whale",
         comparisonType: "battle",
         title: "Orca vs Blue Whale: Who Would Win in a Fight?",
-        description: "A grounded orca vs blue whale comparison covering size, pod pressure, calf vulnerability, and why the largest animal on Earth is still not a simple fight page.",
+        description: "A grounded orca vs blue whale comparison covering size, pod pressure, calf vulnerability, and why even the largest animal on Earth is not safe from a pod.",
         quickVerdict: "Healthy adult blue whale is too large for a simple one-on-one 'orca wins' claim. Orca gets the stronger practical predation answer through pod coordination, target selection, and pressure on calves or vulnerable whales.",
         shortAnswer: [
-            "This page needs precision. Blue whale wins the sheer-size question. Orca wins the practical social-predation question."
+            "The question needs precision. Blue whale wins the sheer-size question. Orca wins the practical social-predation question."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a premium marine page because it compares total size with one of the ocean's smartest coordinated predator systems."
+            "It compares total size with one of the ocean's smartest coordinated predator systems."
         ],
         statCategories: [
             {
@@ -6639,7 +6639,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Pod intelligence and pressure",
                 animalBValue: "No equivalent social predation system",
                 advantage: "animalA",
-                takeaway: "This is what keeps the orca page alive."
+                takeaway: "This is what keeps the orca in it."
             },
             {
                 key: "vulnerability",
@@ -6787,10 +6787,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A bald eagle vs peregrine falcon comparison covering grip strength, stoop speed, collision range, and how contact changes an aerial matchup.",
         quickVerdict: "Peregrine falcon wins the speed question clearly. Bald eagle usually gets the overall edge in a direct clash because size, talon grip, and durability matter more once contact happens.",
         shortAnswer: [
-            "This is a classic speed-versus-power raptor page. The falcon owns the cleaner intercept geometry, but the eagle owns the messier contact phase."
+            "This is a classic speed-versus-power raptor matchup. The falcon owns the cleaner intercept geometry, but the eagle owns the messier contact phase."
         ],
         whyThisMatchupIsInteresting: [
-            "Readers often blur all big raptors together. This page works because it shows how radically flight design changes when one bird is built for stoops and the other for authority."
+            "Big raptors are easily lumped together. This matchup shows how radically flight design changes when one bird is built for stoops and the other for authority."
         ],
         statCategories: [
             {
@@ -6873,7 +6873,7 @@ const challengeData: ChallengeEntry[] = [
             "Both birds are wetland ambush hunters, but they do not solve the same problem the same way. Shoebill is the broader, heavier, more intimidating package. Great blue heron is the lighter, more graceful spear-fisher."
         ],
         whyThisMatchupIsInteresting: [
-            "The page works because it compares two long-legged marsh predators that look similar at a distance but are not built for the same degree of force."
+            "Two long-legged marsh predators look similar at a distance but are not built for the same degree of force."
         ],
         statCategories: [
             {
@@ -6925,7 +6925,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Great blue heron is the finer precision wetland hunter. Shoebill is the stronger answer when the page asks which bird carries the more forceful overall edge."
+            "Great blue heron is the finer precision wetland hunter. Shoebill is the stronger answer when the question is which bird carries the more forceful overall edge."
         ],
         faq: [
             {
@@ -6981,7 +6981,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Better equipped for rougher physical pressure",
                 animalBValue: "Less built for direct physical confrontation",
                 advantage: "animalA",
-                takeaway: "If the page asks who handles contact better, hornbill is the cleaner answer."
+                takeaway: "If the question is who handles contact better, hornbill is the cleaner answer."
             }
         ],
         scenarioBreakdown: [
@@ -7257,7 +7257,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Common kingfisher is the finer precision fisher. Laughing kookaburra is the stronger overall answer when the page asks which bird carries the more dangerous direct edge."
+            "Common kingfisher is the finer precision fisher. Laughing kookaburra is the stronger overall answer when the question is which bird carries the more dangerous direct edge."
         ],
         faq: [
             {
@@ -7285,7 +7285,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A rainbow bee-eater vs barn swallow speed comparison covering pursuit style, turning, wing shape, and what 'faster' means in small-bird flight.",
         quickVerdict: "Barn swallow usually gets the cleaner speed verdict in sustained fast flight. Rainbow bee-eater stays more specialized for agile insect intercepts and short aerial adjustments around feeding space.",
         shortAnswer: [
-            "This is not a heavyweight speed page. It is a flight-style page. The swallow is the better sustained fast flier, while the bee-eater is excellent at quick aerial corrections around prey."
+            "This is less about top speed than about flight style. The swallow is the better sustained fast flier, while the bee-eater is excellent at quick aerial corrections around prey."
         ],
         whyThisMatchupIsInteresting: [
             "It shows that small-bird speed is not only about a top number. Sustained flight and prey-snatching agility are related but different strengths."
@@ -7348,7 +7348,7 @@ const challengeData: ChallengeEntry[] = [
                 answer: "Barn swallow usually gets the stronger sustained speed verdict."
             },
             {
-                question: "Why does the bee-eater still matter in a speed page?",
+                question: "Why does the bee-eater still matter when it comes to speed?",
                 answer: "Because it is exceptionally good at fast insect interception, which is related to speed but not identical to sustained straight-line flight."
             }
         ],
@@ -7371,7 +7371,7 @@ const challengeData: ChallengeEntry[] = [
             "Agility is not the same as speed. The hummingbird owns smaller-space control. The bee-eater owns a more pursuit-oriented aerial lane."
         ],
         whyThisMatchupIsInteresting: [
-            "It is a good category discipline page: one bird is built for hovering precision, the other for insect interception on the wing."
+            "The two are built for different jobs: one bird is built for hovering precision, the other for insect interception on the wing."
         ],
         statCategories: [
             {
@@ -7423,7 +7423,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "If the page asks which bird is more agile in the strict sense, the hummingbird wins. If the page asks which bird is better at agile prey pursuit over open air, the bee-eater closes the gap."
+            "If the question is which bird is more agile in the strict sense, the hummingbird wins. If it is which bird is better at agile prey pursuit over open air, the bee-eater closes the gap."
         ],
         faq: [
             {
@@ -7534,7 +7534,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded pig vs dolphin intelligence comparison covering social learning, memory, problem solving, and why land and marine smarts do not show up in the same way.",
         quickVerdict: "Dolphin gets the broader intelligence edge through communication, social coordination, and flexible group learning. Pig remains far smarter than many people expect, especially in curiosity-driven tasks, memory, and practical problem solving close to the ground.",
         shortAnswer: [
-            "This page works because it compares two genuinely intelligent mammals that express cognition in very different environments. Pig intelligence is real and often underrated. Dolphin intelligence still reaches a higher overall ceiling in communication and social complexity."
+            "Two genuinely intelligent mammals show their cognition in very different environments. Pig intelligence is real and often underrated. Dolphin intelligence still reaches a higher overall ceiling in communication and social complexity."
         ],
         whyThisMatchupIsInteresting: [
             "It separates 'surprisingly smart' from 'elite cognitive specialist' without underselling either animal."
@@ -7598,7 +7598,7 @@ const challengeData: ChallengeEntry[] = [
             },
             {
                 question: "Are pigs really that smart?",
-                answer: "Yes. Pigs have strong memory, social learning, and problem-solving ability, which is why this page is closer than many people assume."
+                answer: "Yes. Pigs have strong memory, social learning, and problem-solving ability, which is why this is closer than many people assume."
             }
         ],
         searchIntents: [
@@ -7674,7 +7674,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Dolphin gets the broader intelligence verdict. Orangutan remains one of the strongest deliberate-problem-solving answers in the catalog, which is why the page stays serious instead of one-sided."
+            "Dolphin gets the broader intelligence verdict. Orangutan remains one of the strongest deliberate problem solvers of all, which is why this is not one-sided."
         ],
         faq: [
             {
@@ -7702,9 +7702,9 @@ const challengeData: ChallengeEntry[] = [
         comparisonType: "battle",
         title: "Gorilla vs Honey Badger: Who Would Win in a Fight?",
         description: "A grounded gorilla vs honey badger comparison covering mass, reach, toughness, and why fearlessness is not the same as winning a direct fight.",
-        quickVerdict: "Gorilla gets the overwhelming overall edge through immense size, reach, and raw power. Honey badger keeps the page interesting because it is tough, aggressive, and comfortable in ugly contact, but it is still operating from a far smaller frame.",
+        quickVerdict: "Gorilla gets the overwhelming overall edge through immense size, reach, and raw power. Honey badger keeps the matchup interesting because it is tough, aggressive, and comfortable in ugly contact, but it is still operating from a far smaller frame.",
         shortAnswer: [
-            "This page matters because honey badger mythology often outruns biology. The badger is genuinely formidable for its size. Gorilla is simply too large and too strong for that reputation alone to close the gap."
+            "Honey badger mythology often outruns biology. The badger is genuinely formidable for its size. Gorilla is simply too large and too strong for that reputation alone to close the gap."
         ],
         whyThisMatchupIsInteresting: [
             "It is a good test of whether toughness can compensate for a massive structural disadvantage. Usually it cannot."
@@ -7716,7 +7716,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Huge primate frame with massive reach",
                 animalBValue: "Small but densely built mustelid",
                 advantage: "animalA",
-                takeaway: "The size gap drives almost the whole page."
+                takeaway: "The size gap drives almost the whole fight."
             },
             {
                 key: "power",
@@ -7755,7 +7755,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Broad who wins question",
                 winner: "animalA",
                 verdict: "Gorilla overall",
-                explanation: "This is one of the cleaner battle verdicts in the dataset."
+                explanation: "This is one of the cleaner battle verdicts on AnimalDex."
             }
         ],
         finalTake: [
@@ -7787,12 +7787,12 @@ const challengeData: ChallengeEntry[] = [
         comparisonType: "battle",
         title: "Honey Badger vs Giant Tortoise: Who Would Win in a Fight?",
         description: "A grounded honey badger vs giant tortoise comparison covering armor, persistence, attack access, and why 'winning' depends on whether the shell can be breached at all.",
-        quickVerdict: "Honey badger controls the pace and pressure of the encounter, but giant tortoise can make clean defeat extremely difficult through sheer shell protection and size. If the question is who dictates contact, it leans honey badger. If the question is who is harder to actually finish, the tortoise makes the page much messier.",
+        quickVerdict: "Honey badger controls the pace and pressure of the encounter, but giant tortoise can make clean defeat extremely difficult through sheer shell protection and size. If the question is who dictates contact, it leans honey badger. If the question is who is harder to actually finish, the tortoise makes it much messier.",
         shortAnswer: [
-            "This is one of those pages where aggression and victory are not the same thing. Honey badger is the active threat. Giant tortoise is the passive fortress."
+            "This is one of those matchups where aggression and victory are not the same thing. Honey badger is the active threat. Giant tortoise is the passive fortress."
         ],
         whyThisMatchupIsInteresting: [
-            "It forces the page to distinguish between pressure, damage, and actual finishing ability."
+            "It shows the difference between pressure, damage, and actual finishing ability."
         ],
         statCategories: [
             {
@@ -7801,7 +7801,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Loose skin and toughness, but no hard shell",
                 animalBValue: "Immense shell protection and body coverage",
                 advantage: "animalB",
-                takeaway: "The shell is why the page refuses to become simple."
+                takeaway: "The shell is why this refuses to become simple."
             },
             {
                 key: "initiative",
@@ -7833,7 +7833,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Exposed soft tissue",
                 winner: "animalA",
                 verdict: "Honey badger improves sharply",
-                explanation: "The page changes fast if the badger gains access around the shell."
+                explanation: "The fight changes fast if the badger gains access around the shell."
             },
             {
                 slug: "broad-who-wins-question",
@@ -8044,7 +8044,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded lappet-faced vulture vs lion comparison covering size, predatory hardware, and why a powerful scavenger is still not built for direct combat with a big cat.",
         quickVerdict: "Lion gets the overwhelming overall edge. Lappet-faced vulture is massive for a bird and can be bold around carcasses, but it is not designed to stop or survive a committed attack from a top-tier large predator.",
         shortAnswer: [
-            "This page is not close on the actual battle question. The bird is impressive. The lion is playing an entirely different physical game."
+            "The battle itself is not close. The bird is impressive. The lion is playing an entirely different physical game."
         ],
         whyThisMatchupIsInteresting: [
             "It helps separate scavenger dominance around food from real fight dominance."
@@ -8129,7 +8129,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded lappet-faced vulture vs black vulture comparison covering size, bill power, scavenger confidence, and why not all vultures operate at the same scale.",
         quickVerdict: "Lappet-faced vulture gets the clear overall edge through much greater size, heavier bill, and a carcass-opening design built for far harsher competition. Black vulture is tough and socially bold, but it is operating from a much smaller frame.",
         shortAnswer: [
-            "This page is strongest when it stays about scale. Black vulture is a durable opportunist. Lappet-faced vulture is a giant scavenger built to dominate rougher feeding situations."
+            "This is above all about scale. Black vulture is a durable opportunist. Lappet-faced vulture is a giant scavenger built to dominate rougher feeding situations."
         ],
         whyThisMatchupIsInteresting: [
             "It is a clean reminder that 'vulture' does not describe one uniform body plan or competition tier."
@@ -8141,7 +8141,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Huge heavy-bodied Old World vulture",
                 animalBValue: "Compact New World scavenger",
                 advantage: "animalA",
-                takeaway: "The size gap drives the whole page."
+                takeaway: "The size gap drives the whole fight."
             },
             {
                 key: "bill",
@@ -8214,10 +8214,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded king cobra vs black vulture comparison covering strike threat, spacing, and why scavenger boldness does not equal snake-fighting specialization.",
         quickVerdict: "King cobra gets the overall edge because the black vulture lacks the dedicated leg reach, speed pattern, and strike-management hardware of true snake specialists. The vulture can still harass from above, but the closer the contact gets, the more dangerous the cobra answer becomes.",
         shortAnswer: [
-            "This page matters because not every bird that pecks well is a secretary bird. Black vulture is tough and opportunistic, but king cobra is still the more dangerous direct opponent."
+            "Not every bird that pecks well is a secretary bird. Black vulture is tough and opportunistic, but king cobra is still the more dangerous direct opponent."
         ],
         whyThisMatchupIsInteresting: [
-            "It compares a confident scavenger with one of the most specialized and threatening snakes in the catalog."
+            "It compares a confident scavenger with one of the most specialized and threatening snakes alive."
         ],
         statCategories: [
             {
@@ -8226,7 +8226,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Fast venom-delivery threat with upright control",
                 animalBValue: "Can peck and jump, but not specialized for venom-range management",
                 advantage: "animalA",
-                takeaway: "The cobra's direct threat is the hardest thing on the page to answer."
+                takeaway: "The cobra's direct threat is the hardest thing here to answer."
             },
             {
                 key: "spacing",
@@ -8242,7 +8242,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Built to handle dangerous animals, including snakes",
                 animalBValue: "Generalist scavenger, not a snake specialist",
                 advantage: "animalA",
-                takeaway: "This is where the page becomes much less close."
+                takeaway: "This is where it becomes much less close."
             }
         ],
         scenarioBreakdown: [
@@ -8299,10 +8299,10 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded Tasmanian devil vs black mamba comparison covering bite power, strike speed, venom, and why close-range chaos can still favor the animal that lands first.",
         quickVerdict: "Black mamba gets the slight overall edge because one clean venom-delivery event can decide the encounter before the devil turns toughness into contact. Tasmanian devil remains dangerous through jaw power, commitment, and refusal to back off once it closes distance.",
         shortAnswer: [
-            "This is a timing page more than a toughness page. The devil likes ugly close-range contact. The mamba likes to make sure the fight is already turning before that contact arrives."
+            "This is a question of timing more than of toughness. The devil likes ugly close-range contact. The mamba likes to make sure the fight is already turning before that contact arrives."
         ],
         whyThisMatchupIsInteresting: [
-            "It compares a brutally committed scavenger-predator with one of the fastest and most dangerous snakes in the system."
+            "It compares a brutally committed scavenger-predator with one of the fastest and most dangerous snakes alive."
         ],
         statCategories: [
             {
@@ -8336,7 +8336,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Clean first strike",
                 winner: "animalB",
                 verdict: "Black mamba edge",
-                explanation: "A successful early venom event is the strongest single outcome on the page."
+                explanation: "A successful early venom event is the strongest single outcome in this matchup."
             },
             {
                 slug: "tight-chaotic-contact",
@@ -8384,7 +8384,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded polar bear vs black vulture comparison covering scale, contact risk, and why scavenger mobility does not make a bird a serious answer to an apex bear on the ground.",
         quickVerdict: "Polar bear gets the overwhelming overall edge. Black vulture can only stay relevant by staying away, watching, or exploiting scraps. The moment the question becomes direct physical conflict, the size and power gap is extreme.",
         shortAnswer: [
-            "This page is not close on the battle question. It is really a lesson in the difference between opportunistic presence and actual combat capacity."
+            "The battle itself is not close. It is really a lesson in the difference between opportunistic presence and actual combat capacity."
         ],
         whyThisMatchupIsInteresting: [
             "It is useful because people often mistake bold scavenger behavior for true fight parity."
@@ -8412,7 +8412,7 @@ const challengeData: ChallengeEntry[] = [
                 animalAValue: "Overwhelmingly dangerous",
                 animalBValue: "No realistic answer in close contact",
                 advantage: "animalA",
-                takeaway: "If contact happens, the page ends fast."
+                takeaway: "If contact happens, the fight ends fast."
             }
         ],
         scenarioBreakdown: [
@@ -8428,7 +8428,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Grounded contact",
                 winner: "animalA",
                 verdict: "Polar bear clearly",
-                explanation: "This is one of the least competitive direct-contact pages in the system."
+                explanation: "This is one of the least competitive direct-contact fights on AnimalDex."
             },
             {
                 slug: "broad-who-wins-question",
@@ -8469,7 +8469,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded honey badger vs kangal comparison covering size, bite, defensive purpose, and why the nastier temperament does not always belong to the side with the better overall fight odds.",
         quickVerdict: "Kangal gets the clear overall edge through massive size, stronger total bite package, and a livestock-guardian body built to confront large threats. Honey badger remains dangerous because it is fearless, awkward to control, and willing to create a miserable fight.",
         shortAnswer: [
-            "This page is closer in attitude than in actual structure. Honey badger brings chaos. Kangal brings too much size and too much dog hardware for that to be enough by itself."
+            "This matchup is closer in attitude than in actual structure. Honey badger brings chaos. Kangal brings too much size and too much dog hardware for that to be enough by itself."
         ],
         whyThisMatchupIsInteresting: [
             "It tests whether extreme grit can close a real body-plan disadvantage against a giant guardian dog."
@@ -8513,7 +8513,7 @@ const challengeData: ChallengeEntry[] = [
                 title: "Tight chaotic scramble",
                 winner: "animalA",
                 verdict: "Honey badger improves",
-                explanation: "Chaos gives the badger its best chance to make the page uncomfortable."
+                explanation: "Chaos gives the badger its best chance to make the fight uncomfortable."
             },
             {
                 slug: "broad-who-wins-question",
@@ -8554,7 +8554,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded alligator snapping turtle vs polar bear comparison covering bite threat, armor, environment, and why a powerful ambush turtle still cannot erase an enormous mammalian size gap.",
         quickVerdict: "Polar bear gets the overwhelming overall edge through sheer mass, strength, and the ability to dominate most contact scenarios. Alligator snapping turtle stays dangerous only in a narrow front-facing water-side bite window where its jaws can punish a mistake.",
         shortAnswer: [
-            "This page is about niche threat versus total body dominance. The turtle has a real weapon. The bear has almost every other category."
+            "This matchup is about niche threat versus total body dominance. The turtle has a real weapon. The bear has almost every other category."
         ],
         whyThisMatchupIsInteresting: [
             "It is a good example of how one elite trait can matter a lot without overturning the whole matchup."
@@ -8639,7 +8639,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded great white shark vs alligator snapping turtle comparison covering open-water mobility, bite windows, and why a giant marine predator and a freshwater ambush turtle only overlap in very narrow scenarios.",
         quickVerdict: "Great white shark gets the overwhelming overall edge in any true open-water contest because it is vastly larger, faster, and built for fully aquatic pursuit. Alligator snapping turtle only becomes dangerous in a narrow front-end bite window where the shark makes a major positioning mistake in confined water.",
         shortAnswer: [
-            "This is another page where one elite trait does not equal a full matchup win. The turtle's bite is real. The shark still controls almost every broader category."
+            "This is another matchup where one elite trait does not equal a full win. The turtle's bite is real. The shark still controls almost every broader category."
         ],
         whyThisMatchupIsInteresting: [
             "It compares a full-ocean apex predator with a freshwater trap specialist, which makes scenario discipline essential."
@@ -8724,7 +8724,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded elephant vs polar bear comparison covering mass, reach, predatory intent, and why one of these giants still operates from a much larger physical frame.",
         quickVerdict: "Elephant gets the overwhelming overall edge through enormous size, reach, and space control. Polar bear remains dangerous because it is an apex predator with serious bite and commitment, but it is still far too outscaled in a clean direct clash.",
         shortAnswer: [
-            "This page looks closer in public imagination than it is in body-plan reality. Polar bear is formidable. Elephant is simply playing from a much larger platform."
+            "This matchup looks closer in public imagination than it is in body-plan reality. Polar bear is formidable. Elephant is simply playing from a much larger platform."
         ],
         whyThisMatchupIsInteresting: [
             "It separates apex-predator fear from actual heavyweight fight structure."
@@ -8818,7 +8818,7 @@ const challengeData: ChallengeEntry[] = [
             {
                 key: "bite",
                 label: "Bite threat",
-                animalAValue: "One of the nastiest short-range mouth weapons in the dataset",
+                animalAValue: "One of the nastiest short-range mouth weapons of any land animal",
                 animalBValue: "Powerful bite, but less overwhelming than the hippo's contact profile",
                 advantage: "animalA",
                 takeaway: "Hippo's mouth is the matchup's scariest direct-contact fact."
@@ -8864,7 +8864,7 @@ const challengeData: ChallengeEntry[] = [
             }
         ],
         finalTake: [
-            "Polar bear is dangerous enough to keep the page interesting. Hippopotamus still gets the stronger overall battle verdict because the close-range punishment profile is brutal."
+            "Polar bear is dangerous enough to keep the matchup interesting. Hippopotamus still gets the stronger overall battle verdict because the close-range punishment profile is brutal."
         ],
         faq: [
             {
@@ -8897,7 +8897,7 @@ const challengeData: ChallengeEntry[] = [
             "Realistically, the rhino wins. An adult white rhinoceros commonly weighs 1,800 to 2,500 kg, while a big male polar bear is around 350 to 700 kg, so the bear would face an animal several times its size with thick skin and a horn it charges with. Polar bears are built to ambush seals on sea ice, not to bring down a healthy adult rhino. The matchup is purely hypothetical: polar bears live in the Arctic and rhinos in Africa and southern Asia, so the two never meet."
         ],
         whyThisMatchupIsInteresting: [
-            "It compares predatory danger with one of the strongest lane-control herbivore body plans in the catalog."
+            "It compares predatory danger with one of the strongest lane-control herbivore body plans alive."
         ],
         statCategories: [
             {
@@ -8993,7 +8993,7 @@ const challengeData: ChallengeEntry[] = [
         description: "A grounded crocodile vs polar bear comparison covering ambush control, terrain, and why this is really a battle between edge-trap geometry and brute land authority.",
         quickVerdict: "Polar bear gets the overall edge on land or partial land because it is larger, more mobile out of water, and better at sustained violent contact once the crocodile loses ambush shape. Crocodile becomes far more dangerous in water-linked ambush where the bite starts first and the bear does not control footing.",
         shortAnswer: [
-            "This is not a simple predator ranking page. It is a terrain-control page. The bear wants enough land to impose itself. The crocodile wants the waterline and the first clamp."
+            "This is not a simple predator ranking. It is about who controls the terrain. The bear wants enough land to impose itself. The crocodile wants the waterline and the first clamp."
         ],
         whyThisMatchupIsInteresting: [
             "It stays compelling because both animals are elite in different parts of the same boundary."
@@ -9222,7 +9222,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {slug: "shallow-chaos", title: "Shallow chaotic contact", winner: "animalB", verdict: "Hippo improves", explanation: "The hippo only matters if the fight loses clean swimming shape."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Orca overall", explanation: "The marine specialist gets the safer total verdict."}
         ],
-        finalTake: "Hippo keeps the page interesting through bite danger and close-range violence. Orca still gets the cleaner total answer because the fight becomes more aquatic than river-edge.",
+        finalTake: "Hippo keeps the matchup interesting through bite danger and close-range violence. Orca still gets the cleaner total answer because the fight becomes more aquatic than river-edge.",
         relatedChallengeSlugs: ["orca-vs-crocodile", "great-white-shark-vs-hippopotamus"],
         systemsSpeciesSlugs: ["orca", "hippopotamus"]
     }),
@@ -9245,7 +9245,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {slug: "clean-heavy-duel", title: "Clean heavy duel", winner: "animalB", verdict: "Polar bear edge", explanation: "A direct slugging match favors the bigger body."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalB", verdict: "Polar bear slight overall edge", explanation: "The size and punishment profile give the bear the safer answer."}
         ],
-        finalTake: "Tiger keeps the page dangerous through stealth and explosive first contact. Polar bear still gets the slight overall nod because the total heavyweight advantage is hard to escape.",
+        finalTake: "Tiger keeps the fight dangerous through stealth and explosive first contact. Polar bear still gets the slight overall nod because the total heavyweight advantage is hard to escape.",
         relatedChallengeSlugs: ["tiger-vs-lion", "elephant-vs-polar-bear"],
         systemsSpeciesSlugs: ["tiger", "polar-bear"]
     }),
@@ -9259,7 +9259,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         shortAnswer: "Tiger is dangerous to almost everything. Hippo is still too much in a clean heavyweight confrontation.",
         whyInteresting: "It tests the limit of how far apex-cat prestige can stretch against a much larger river brute.",
         statCategories: [
-            {key: "size", label: "Body size", animalAValue: "Large cat with elite attack design", animalBValue: "Huge river heavyweight with massive bulk", advantage: "animalB", takeaway: "The body gap defines the page."},
+            {key: "size", label: "Body size", animalAValue: "Large cat with elite attack design", animalBValue: "Huge river heavyweight with massive bulk", advantage: "animalB", takeaway: "The body gap defines the fight."},
             {key: "opening", label: "Opening attack", animalAValue: "Best first-contact mechanics in the matchup", animalBValue: "Less subtle, but devastating once close", advantage: "animalA", takeaway: "Tiger's only real lane is a near-perfect start."},
             {key: "contact", label: "Direct contact", animalAValue: "Cannot enjoy sustained close-range collision", animalBValue: "Built to be terrible at short range", advantage: "animalB", takeaway: "A messy close fight goes badly for the cat."}
         ],
@@ -9280,7 +9280,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded tiger vs rhino comparison covering ambush, horn-first pressure, and what happens when a solo cat meets a giant armored grazer.",
         quickVerdict: "White rhinoceros gets the overwhelming overall edge because the mass and horn-forward pressure are too much for a tiger in any clean clash. Tiger only improves if the question is reduced to a perfect opportunistic attack on a vulnerable angle.",
         shortAnswer: "Tiger is elite at punishing openings. Rhino is built to make the opening problem extremely hard.",
-        whyInteresting: "It compares an apex hunter with one of the strongest lane-control herbivore bodies in the dataset.",
+        whyInteresting: "It compares an apex hunter with one of the strongest lane-control herbivore bodies alive.",
         statCategories: [
             {key: "armor", label: "Body resilience", animalAValue: "Tough, but still a cat frame", animalBValue: "Thick-skinned giant with brutal frontal problem", advantage: "animalB", takeaway: "Rhino asks much harder questions of the attacker."},
             {key: "ambush", label: "Ambush quality", animalAValue: "Far better stealth and opening mechanics", animalBValue: "Not built around concealment", advantage: "animalA", takeaway: "Tiger only stays relevant through first-contact excellence."},
@@ -9330,7 +9330,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         statCategories: [
             {key: "size", label: "Body size", animalAValue: "Large big cat built for violent contact", animalBValue: "Heavier apex bear with more total mass", advantage: "animalB", takeaway: "The bear gets the first big structural advantage."},
             {key: "solo", label: "Solo-fight strength", animalAValue: "Dangerous, but not as dominant as tiger in a duel context", animalBValue: "Very hard to stop in direct close combat", advantage: "animalB", takeaway: "The solo answer leans bear."},
-            {key: "coalition", label: "Coalition pressure", animalAValue: "Improves sharply if support exists", animalBValue: "Minimal social backup", advantage: "animalA", takeaway: "Lion only narrows the page when it stops being one-on-one."}
+            {key: "coalition", label: "Coalition pressure", animalAValue: "Improves sharply if support exists", animalBValue: "Minimal social backup", advantage: "animalA", takeaway: "Lion only narrows the gap when it stops being one-on-one."}
         ],
         scenarioBreakdown: [
             {slug: "one-on-one", title: "One-on-one", winner: "animalB", verdict: "Polar bear edge", explanation: "The larger solo fighter gets the safer verdict."},
@@ -9349,10 +9349,10 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded lion vs crocodile comparison covering land pressure, ambush danger, and why waterline encounters refuse easy answers.",
         quickVerdict: "Lion gets the slight overall edge on land because it can move, angle, and attack more freely. Crocodile becomes much more dangerous in shallow water or a still ambush start where the first clamp defines the fight.",
         shortAnswer: "Lion wants land and initiative. Crocodile wants the trap.",
-        whyInteresting: "It is one of the clearest waterline matchup pages because both animals are dangerous for very different reasons.",
+        whyInteresting: "At the waterline both animals are dangerous, for very different reasons.",
         statCategories: [
             {key: "land", label: "Land initiative", animalAValue: "Better movement and angle choice on land", animalBValue: "Less comfortable if forced to keep turning outside ambush shape", advantage: "animalA", takeaway: "Lion likes the fight more once it stays terrestrial."},
-            {key: "ambush", label: "Ambush bite", animalAValue: "Can stalk well but not from water concealment", animalBValue: "One of the best hidden-start predators in the dataset", advantage: "animalB", takeaway: "The crocodile lane is brutal if it starts first."},
+            {key: "ambush", label: "Ambush bite", animalAValue: "Can stalk well but not from water concealment", animalBValue: "One of the best hidden-start predators alive", advantage: "animalB", takeaway: "The crocodile lane is brutal if it starts first."},
             {key: "terrain", label: "Terrain dependence", animalAValue: "Safer across broad land scenarios", animalBValue: "Much more sensitive to exact setup", advantage: "animalA", takeaway: "The more generic the question, the more lion benefits."}
         ],
         scenarioBreakdown: [
@@ -9375,7 +9375,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         whyInteresting: "It separates iconic predator status from true solo heavyweight matchups.",
         statCategories: [
             {key: "size", label: "Body size", animalAValue: "Large cat with serious attack quality", animalBValue: "Much heavier river heavyweight", advantage: "animalB", takeaway: "The size and collision gap are severe."},
-            {key: "contact", label: "Short-range contact", animalAValue: "Can wound but does not want the mouth-first clash", animalBValue: "Extremely dangerous in the exact zone the lion must enter", advantage: "animalB", takeaway: "This is why the solo page leans hard hippo."},
+            {key: "contact", label: "Short-range contact", animalAValue: "Can wound but does not want the mouth-first clash", animalBValue: "Extremely dangerous in the exact zone the lion must enter", advantage: "animalB", takeaway: "This is why the one-on-one answer leans hard hippo."},
             {key: "group", label: "Group pressure", animalAValue: "Improves a lot when more than one attacker exists", animalBValue: "Still dangerous, but more targetable through repetition", advantage: "animalA", takeaway: "The lion case only strengthens when social pressure enters."}
         ],
         scenarioBreakdown: [
@@ -9395,7 +9395,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded gorilla vs polar bear comparison covering power, bite, and why calm force is not the same as apex-predator finishing ability.",
         quickVerdict: "Polar bear gets the clear overall edge through larger size, bite pressure, and a more complete predatory weapon set. Gorilla remains formidable in strength and close-range power, but it is still not the safer fight answer against a giant bear.",
         shortAnswer: "Gorilla is powerful enough to matter. Polar bear still has the cleaner total violence package.",
-        whyInteresting: "It compares primate power with apex-bear hardware without turning the page into myth.",
+        whyInteresting: "It compares primate power with apex-bear hardware, without the myths.",
         statCategories: [
             {key: "strength", label: "Raw strength", animalAValue: "Immense primate power and arm-driven force", animalBValue: "Massive bear strength with heavier total frame", advantage: "animalB", takeaway: "The gorilla is strong, but still not stronger overall here."},
             {key: "weapon", label: "Weapon set", animalAValue: "Powerful bite and heavy arms", animalBValue: "Stronger bite plus claws and larger body leverage", advantage: "animalB", takeaway: "The bear carries the nastier finishing tools."},
@@ -9406,7 +9406,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {slug: "extended-brutal-fight", title: "Extended brutal fight", winner: "animalB", verdict: "Polar bear edge", explanation: "The bear's total weapon set and size matter more over time."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalB", verdict: "Polar bear overall", explanation: "The larger apex predator keeps the cleaner answer."}
         ],
-        finalTake: "Gorilla is powerful enough to keep the page serious. Polar bear still gets the better overall battle verdict because the bear brings more total hardware to the same fight.",
+        finalTake: "Gorilla is powerful enough to keep the fight serious. Polar bear still gets the better overall battle verdict because the bear brings more total hardware to the same fight.",
         relatedChallengeSlugs: ["gorilla-vs-honey-badger", "elephant-vs-polar-bear"],
         systemsSpeciesSlugs: ["gorilla", "polar-bear"]
     }),
@@ -9439,9 +9439,9 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         animalBSlug: "jaguar",
         title: "Gorilla vs Jaguar: Who Would Win in a Fight?",
         description: "A grounded gorilla vs jaguar comparison covering ambush quality, power, and why one of the cleanest predator tools still has to solve a giant primate problem.",
-        quickVerdict: "Gorilla gets the slight overall edge in a face-up clash through size and blunt-force power. Jaguar remains fully dangerous because it may be the better ambush starter and carries one of the nastiest bite profiles in the dataset.",
+        quickVerdict: "Gorilla gets the slight overall edge in a face-up clash through size and blunt-force power. Jaguar remains fully dangerous because it may be the better ambush starter and carries one of the nastiest bites of any big cat.",
         shortAnswer: "Jaguar gets the cleaner start. Gorilla gets the cleaner fight if the clash becomes obvious and direct.",
-        whyInteresting: "It is a strong page because both animals are legitimately dangerous but from different ranges and angles.",
+        whyInteresting: "Both animals are legitimately dangerous, but from different ranges and angles.",
         statCategories: [
             {key: "ambush", label: "Ambush quality", animalAValue: "Less specialized for hidden opening", animalBValue: "Elite attack starter with serious finishing bite", advantage: "animalB", takeaway: "Jaguar's best lane is still the first moment."},
             {key: "size", label: "Body size and force", animalAValue: "Larger body and heavy close-range strength", animalBValue: "Smaller but brutal predator build", advantage: "animalA", takeaway: "The gorilla answer improves the cleaner the clash becomes."},
@@ -9468,7 +9468,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         statCategories: [
             {key: "water", label: "Water authority", animalAValue: "Can enter water but is not a true aquatic specialist", animalBValue: "Built for aggressive movement and bite delivery in water", advantage: "animalB", takeaway: "The shark side strengthens as soon as the arena stays aquatic."},
             {key: "edge", label: "Edge attack quality", animalAValue: "Excellent explosive power from mixed terrain", animalBValue: "Less comfortable once movement channels narrow", advantage: "animalA", takeaway: "The shoreline is where jaguar becomes most credible."},
-            {key: "environment", label: "Environmental dependence", animalAValue: "Needs the fight to stay mixed", animalBValue: "Needs the fight to stay fluid and wet", advantage: "depends", takeaway: "This page only works when the arena is specified."}
+            {key: "environment", label: "Environmental dependence", animalAValue: "Needs the fight to stay mixed", animalBValue: "Needs the fight to stay fluid and wet", advantage: "depends", takeaway: "The answer depends on the arena."}
         ],
         scenarioBreakdown: [
             {slug: "open-water", title: "Open water", winner: "animalB", verdict: "Bull shark edge", explanation: "The shark gets the cleaner attack map."},
@@ -9487,7 +9487,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded jaguar vs green anaconda comparison covering bite placement, constriction, and what changes in water versus partial land.",
         quickVerdict: "Jaguar gets the slight overall edge because it carries the cleaner direct-kill mechanics on land or partial land. Green anaconda becomes much more dangerous in water or tight body-control positions where constriction can start before the cat gets a clean bite.",
         shortAnswer: "Jaguar wants decisive bite placement. Anaconda wants body position first.",
-        whyInteresting: "It is one of the clearest predator-versus-constrictor pages because both can plausibly threaten the other.",
+        whyInteresting: "Predator meets constrictor here, and each can plausibly threaten the other.",
         statCategories: [
             {key: "kill", label: "Direct kill mechanics", animalAValue: "Cleaner bite-led finishing path", animalBValue: "Needs wrap and control before finishing", advantage: "animalA", takeaway: "Jaguar gets the simpler win condition."},
             {key: "body", label: "Body control", animalAValue: "Strong but less suited to prolonged wrapping contests", animalBValue: "Excellent if it secures the coil geometry", advantage: "animalB", takeaway: "The snake only needs the right position once."},
@@ -9512,16 +9512,16 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         shortAnswer: "The cat has the simpler physical finish. The snake has the more decisive first interrupt.",
         whyInteresting: "It compares explosive mammal force with one of the fastest venom-delivery systems in the file.",
         statCategories: [
-            {key: "first", label: "First-hit danger", animalAValue: "Needs to close and land a decisive blow", animalBValue: "Can change the whole page with one fast venom strike", advantage: "animalB", takeaway: "The snake wins the most dangerous opening category."},
+            {key: "first", label: "First-hit danger", animalAValue: "Needs to close and land a decisive blow", animalBValue: "Can change the whole fight with one fast venom strike", advantage: "animalB", takeaway: "The snake wins the most dangerous opening category."},
             {key: "finish", label: "Finishing ability", animalAValue: "Very strong if it secures contact", animalBValue: "Much weaker once grabbed or pinned", advantage: "animalA", takeaway: "Jaguar only needs one clean body-on-body success."},
-            {key: "timing", label: "Timing pressure", animalAValue: "Wants to shorten the fight immediately", animalBValue: "Wants to make the cat pay before full contact", advantage: "depends", takeaway: "The page is really about who lands first."}
+            {key: "timing", label: "Timing pressure", animalAValue: "Wants to shorten the fight immediately", animalBValue: "Wants to make the cat pay before full contact", advantage: "depends", takeaway: "It is really about who lands first."}
         ],
         scenarioBreakdown: [
             {slug: "clean-cat-lunge", title: "Clean cat lunge", winner: "animalA", verdict: "Jaguar edge", explanation: "A successful opening smash can end the problem quickly."},
             {slug: "snake-first-strike", title: "Snake first strike", winner: "animalB", verdict: "Black mamba edge", explanation: "This is the snake's whole case and it is a serious one."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Jaguar slight overall edge", explanation: "The cat's finishing route is cleaner if it survives the opening danger."}
         ],
-        finalTake: "Black mamba makes the page dangerous through strike speed and venom. Jaguar still gets the slight total answer because the physical-finish route is simpler once contact happens.",
+        finalTake: "Black mamba makes the fight dangerous through strike speed and venom. Jaguar still gets the slight total answer because the physical-finish route is simpler once contact happens.",
         relatedChallengeSlugs: ["king-cobra-vs-black-mamba", "jaguar-vs-green-anaconda"],
         systemsSpeciesSlugs: ["jaguar", "black-mamba"]
     }),
@@ -9544,7 +9544,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {slug: "tight-chaotic-scramble", title: "Tight chaotic scramble", winner: "animalB", verdict: "Wolverine improves", explanation: "The smaller fighter only gets close if the clash becomes ugly fast."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Komodo dragon overall", explanation: "The size gap is too heavy to ignore."}
         ],
-        finalTake: "Wolverine keeps the page from feeling trivial through grit and chaos tolerance. Komodo dragon still gets the clear total verdict because the body-plan gap is too large.",
+        finalTake: "Wolverine keeps the matchup from feeling trivial through grit and chaos tolerance. Komodo dragon still gets the clear total verdict because the body-plan gap is too large.",
         relatedChallengeSlugs: ["komodo-dragon-vs-king-cobra", "honey-badger-vs-wolverine"],
         systemsSpeciesSlugs: ["komodo-dragon", "wolverine"]
     }),
@@ -9554,7 +9554,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         animalBSlug: "black-mamba",
         title: "Komodo Dragon vs Black Mamba: Who Would Win in a Fight?",
         description: "A grounded Komodo dragon vs black mamba comparison covering size, strike speed, and whether venom can solve an enormous lizard before contact closes.",
-        quickVerdict: "Komodo dragon gets the slight overall edge because the size and direct-contact threat are so overwhelming once the mamba is caught. Black mamba stays extremely dangerous because its first-strike speed is the clearest single interrupt on the page.",
+        quickVerdict: "Komodo dragon gets the slight overall edge because the size and direct-contact threat are so overwhelming once the mamba is caught. Black mamba stays extremely dangerous because its first-strike speed is the clearest single interrupt in this matchup.",
         shortAnswer: "The mamba has the sharper interrupt. The dragon has the larger body problem.",
         whyInteresting: "It compares pure strike danger with brute reptilian mass in a high-risk timing matchup.",
         statCategories: [
@@ -9579,7 +9579,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded Komodo dragon vs alligator snapping turtle comparison covering armor, bite windows, and whether the shell can stall the dragon's overall control.",
         quickVerdict: "Komodo dragon gets the overall edge through size, mobility, and the ability to pressure from more angles. Alligator snapping turtle remains dangerous because the bite zone is severe and the shell makes quick finishing harder than it first looks.",
         shortAnswer: "The turtle has the nastier trap mouth. The dragon has more ways to control the rest of the fight.",
-        whyInteresting: "It compares a mobile giant lizard with a heavily fortified ambush turtle in a true shape-versus-shape page.",
+        whyInteresting: "It compares a mobile giant lizard with a heavily fortified ambush turtle in a true shape-versus-shape matchup.",
         statCategories: [
             {key: "mobility", label: "Mobility", animalAValue: "Much more mobile and able to pressure from angles", animalBValue: "Slow and mostly front-loaded", advantage: "animalA", takeaway: "The dragon controls far more of the map."},
             {key: "bite", label: "Front-end bite danger", animalAValue: "Powerful bite and body shove", animalBValue: "Extremely dangerous mouth trap if the angle is wrong", advantage: "animalB", takeaway: "The turtle still asks one very serious question."},
@@ -9590,7 +9590,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {slug: "front-angle-mistake", title: "Front-angle mistake", winner: "animalB", verdict: "Turtle improves", explanation: "The turtle only needs one bad approach to look terrifying."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Komodo dragon overall", explanation: "The larger mobile reptile gets the safer verdict."}
         ],
-        finalTake: "Alligator snapping turtle is dangerous enough to keep the page honest. Komodo dragon still gets the total answer because it has more control over the shape of the fight.",
+        finalTake: "Alligator snapping turtle is dangerous enough to keep the fight honest. Komodo dragon still gets the total answer because it has more control over the shape of the fight.",
         relatedChallengeSlugs: ["great-white-shark-vs-alligator-snapping-turtle", "komodo-dragon-vs-wolverine"],
         systemsSpeciesSlugs: ["komodo-dragon", "alligator-snapping-turtle"]
     }),
@@ -9651,7 +9651,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         whyInteresting: "It is a clean test of whether a specialist constrictor can matter against a much larger apex mammal.",
         statCategories: [
             {key: "size", label: "Body size", animalAValue: "Huge constrictor, but still far smaller overall", animalBValue: "Massive apex bear with punishing close-range strength", advantage: "animalB", takeaway: "The snake begins from a brutal structural deficit."},
-            {key: "body", label: "Body control", animalAValue: "Dangerous if it secures a wrap first", animalBValue: "Dangerous if it denies that geometry and gets hands-on immediately", advantage: "depends", takeaway: "The page turns on one positional question."},
+            {key: "body", label: "Body control", animalAValue: "Dangerous if it secures a wrap first", animalBValue: "Dangerous if it denies that geometry and gets hands-on immediately", advantage: "depends", takeaway: "The fight turns on one positional question."},
             {key: "finish", label: "Finishing path", animalAValue: "Only clean if coil geometry is perfect", animalBValue: "Much simpler direct-fight finish", advantage: "animalB", takeaway: "The safer total answer belongs to the bear."}
         ],
         scenarioBreakdown: [
@@ -9671,7 +9671,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded green anaconda vs rhino comparison covering constriction geometry, mass, and whether the snake can realistically solve an enormous horned body.",
         quickVerdict: "White rhinoceros gets the overwhelming overall edge because the size, thickness, and forward-driving mass are too much for the anaconda to manage in any broad realistic matchup. The snake only becomes relevant through a highly specific positional miracle.",
         shortAnswer: "Anaconda needs a fantasy-perfect wrap. Rhino only needs to stay a rhino.",
-        whyInteresting: "It is a useful page because it tests the outer limit of constriction hype against megafauna reality.",
+        whyInteresting: "It tests the outer limit of constriction hype against megafauna reality.",
         statCategories: [
             {key: "mass", label: "Mass and leverage", animalAValue: "Huge snake, but not megafauna scale", animalBValue: "Massive armored grazer with brutal forward pressure", advantage: "animalB", takeaway: "The body mismatch is extreme."},
             {key: "position", label: "Positional dependence", animalAValue: "Needs exact body placement first", animalBValue: "Can ruin that geometry through sheer motion and size", advantage: "animalB", takeaway: "The snake's win condition is almost too narrow."},
@@ -9691,10 +9691,10 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         animalASlug: "reticulated-python",
         animalBSlug: "alligator-snapping-turtle",
         title: "Reticulated Python vs Alligator Snapping Turtle: Who Wins?",
-        description: "A grounded reticulated python vs alligator snapping turtle comparison covering constriction, shell protection, and how the whole page turns on exposed openings.",
+        description: "A grounded reticulated python vs alligator snapping turtle comparison covering constriction, shell protection, and how the whole fight turns on exposed openings.",
         quickVerdict: "Reticulated python gets the slight overall edge because it can pressure from more angles and potentially secure positional control. Alligator snapping turtle remains a severe danger because the shell limits clean access and the bite trap punishes bad commitment.",
         shortAnswer: "Python has more body options. The turtle has the scariest single mistake penalty.",
-        whyInteresting: "It is a pure geometry page: wrap, shell, and bite zone all matter more than abstract ranking.",
+        whyInteresting: "It is pure geometry: wrap, shell, and bite zone all matter more than abstract ranking.",
         statCategories: [
             {key: "position", label: "Positional control", animalAValue: "Can work around the body from multiple angles", animalBValue: "Strongest from a narrow front trap", advantage: "animalA", takeaway: "The snake gets to ask more questions."},
             {key: "armor", label: "Armor", animalAValue: "No hard shell to hide behind", animalBValue: "Heavy shell complicates any clean finish", advantage: "animalB", takeaway: "The turtle is much harder to solve cleanly than to pressure."},
@@ -9702,10 +9702,10 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         ],
         scenarioBreakdown: [
             {slug: "angle-rich-contact", title: "Angle-rich contact", winner: "animalA", verdict: "Python edge", explanation: "Multiple approach angles help the snake more than the turtle."},
-            {slug: "front-bite-trap", title: "Front bite trap", winner: "animalB", verdict: "Turtle edge", explanation: "One wrong commitment can turn the whole page."},
+            {slug: "front-bite-trap", title: "Front bite trap", winner: "animalB", verdict: "Turtle edge", explanation: "One wrong commitment can turn the whole fight."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Python slight overall edge", explanation: "The snake's positional flexibility gives it the safer total answer."}
         ],
-        finalTake: "Alligator snapping turtle keeps the page messy through armor and bite danger. Reticulated python still gets the slight total nod because it can attack from more useful angles.",
+        finalTake: "Alligator snapping turtle keeps the fight messy through armor and bite danger. Reticulated python still gets the slight total nod because it can attack from more useful angles.",
         relatedChallengeSlugs: ["reticulated-python-vs-polar-bear", "bull-shark-vs-alligator-snapping-turtle"],
         systemsSpeciesSlugs: ["reticulated-python", "alligator-snapping-turtle"]
     }),
@@ -9720,7 +9720,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         whyInteresting: "It tests the limit of giant-constrictor prestige against a much larger apex mammal.",
         statCategories: [
             {key: "size", label: "Body size", animalAValue: "Enormous snake, but still outscaled", animalBValue: "Massive apex bear with severe close-range strength", advantage: "animalB", takeaway: "The snake starts from a bad physical equation."},
-            {key: "wrap", label: "Wrap control", animalAValue: "Dangerous only if the coil sets first", animalBValue: "Dangerous if it denies that geometry immediately", advantage: "depends", takeaway: "The whole page turns on whether the python gets its preferred shape."},
+            {key: "wrap", label: "Wrap control", animalAValue: "Dangerous only if the coil sets first", animalBValue: "Dangerous if it denies that geometry immediately", advantage: "depends", takeaway: "The whole fight turns on whether the python gets its preferred shape."},
             {key: "finish", label: "Finish simplicity", animalAValue: "Narrower and slower finish path", animalBValue: "Simpler direct damage path", advantage: "animalB", takeaway: "The broader answer belongs to the bear."}
         ],
         scenarioBreakdown: [
@@ -9740,18 +9740,18 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded king cobra vs wolverine comparison covering strike speed, anti-snake specialization, and whether mammalian chaos can overcome a lethal opening threat.",
         quickVerdict: "King cobra gets the slight overall edge because one clean venom strike can decide the encounter quickly. Wolverine remains dangerous because it is relentless, fast to close, and built to turn the fight ugly if it survives the first danger window.",
         shortAnswer: "The snake owns the first interrupt. The wolverine owns the ugly scramble.",
-        whyInteresting: "It is one of the better timing pages because both animals have a credible path if the first seconds go their way.",
+        whyInteresting: "Timing is everything here: both animals have a credible path if the first seconds go their way.",
         statCategories: [
             {key: "strike", label: "First-strike danger", animalAValue: "Elite venom-delivery threat", animalBValue: "Needs to close before the poison event lands", advantage: "animalA", takeaway: "The king cobra's first move is the most dangerous event."},
             {key: "chaos", label: "Chaos in contact", animalAValue: "Very poor if pinned or bitten cleanly", animalBValue: "Excellent at making the fight unbearable", advantage: "animalB", takeaway: "The wolverine answer only exists once contact becomes messy."},
-            {key: "timing", label: "Timing dependence", animalAValue: "Wants to end the page early", animalBValue: "Wants to survive long enough to force disorder", advantage: "depends", takeaway: "This page is about seconds, not minutes."}
+            {key: "timing", label: "Timing dependence", animalAValue: "Wants to end the fight early", animalBValue: "Wants to survive long enough to force disorder", advantage: "depends", takeaway: "This fight is about seconds, not minutes."}
         ],
         scenarioBreakdown: [
             {slug: "clean-snake-open", title: "Clean snake opening", winner: "animalA", verdict: "King cobra edge", explanation: "A successful early venom event is the strongest snake lane."},
             {slug: "close-chaotic-contact", title: "Close chaotic contact", winner: "animalB", verdict: "Wolverine improves", explanation: "The smaller mammal gets better the uglier the clash becomes."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "King cobra slight overall edge", explanation: "The opening strike still matters too much to ignore."}
         ],
-        finalTake: "Wolverine is tough enough to keep the page tense. King cobra still gets the slight overall verdict because the first-hit danger is so decisive.",
+        finalTake: "Wolverine is tough enough to keep the fight tense. King cobra still gets the slight overall verdict because the first-hit danger is so decisive.",
         relatedChallengeSlugs: ["king-cobra-vs-black-mamba", "komodo-dragon-vs-wolverine"],
         systemsSpeciesSlugs: ["king-cobra", "wolverine"]
     }),
@@ -9767,7 +9767,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         statCategories: [
             {key: "first", label: "First-hit danger", animalAValue: "Extremely fast venom strike", animalBValue: "No equivalent opening interrupt", advantage: "animalA", takeaway: "The snake starts with the scariest tool."},
             {key: "scramble", label: "Scramble quality", animalAValue: "Much worse if pinned or caught", animalBValue: "Excellent in violent close contact", advantage: "animalB", takeaway: "The wolverine only needs the fight to stay messy."},
-            {key: "timing", label: "Timing dependence", animalAValue: "Stronger if the page ends immediately", animalBValue: "Stronger if the page continues", advantage: "depends", takeaway: "It all turns on what happens first."}
+            {key: "timing", label: "Timing dependence", animalAValue: "Stronger if the fight ends immediately", animalBValue: "Stronger if the fight continues", advantage: "depends", takeaway: "It all turns on what happens first."}
         ],
         scenarioBreakdown: [
             {slug: "long-first-lane", title: "Long first lane", winner: "animalA", verdict: "Black mamba edge", explanation: "The snake wants one clean uninterrupted strike window."},
@@ -9786,15 +9786,15 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded honey badger vs polar bear comparison covering size, toughness, and why fearless behavior does not erase an extreme heavyweight gap.",
         quickVerdict: "Polar bear gets the overwhelming overall edge through sheer size, strength, and complete predatory hardware. Honey badger remains interesting only because it is unusually hard to discourage and can make even bad matchups ugly.",
         shortAnswer: "Honey badger brings absurd grit. Polar bear still brings too much everything else.",
-        whyInteresting: "It is a useful page because it separates deserved respect from pure overstatement.",
+        whyInteresting: "It separates deserved respect from pure overstatement.",
         statCategories: [
             {key: "size", label: "Body size", animalAValue: "Small but brutally determined", animalBValue: "Enormous apex bear", advantage: "animalB", takeaway: "The size gap does almost all the heavy lifting here."},
-            {key: "grit", label: "Grit", animalAValue: "Elite refusal to quit and ugly-contact tolerance", animalBValue: "Very tough, but does not need mythology to win", advantage: "animalA", takeaway: "Honey badger keeps the page from becoming boring, not from becoming close."},
+            {key: "grit", label: "Grit", animalAValue: "Elite refusal to quit and ugly-contact tolerance", animalBValue: "Very tough, but does not need mythology to win", advantage: "animalA", takeaway: "Honey badger keeps the fight from being boring, but does not make it close."},
             {key: "control", label: "Fight control", animalAValue: "Needs chaos to matter", animalBValue: "Controls space and force too easily", advantage: "animalB", takeaway: "The cleaner the clash, the less this is competitive."}
         ],
         scenarioBreakdown: [
             {slug: "clean-heavy-contact", title: "Clean heavy contact", winner: "animalB", verdict: "Polar bear clearly", explanation: "This is not a matchup the badger can solve physically."},
-            {slug: "awful-chaotic-scramble", title: "Awful chaotic scramble", winner: "animalA", verdict: "Honey badger improves", explanation: "The badger only matters if it makes the page ugly enough to destabilize the cleaner fight shape."},
+            {slug: "awful-chaotic-scramble", title: "Awful chaotic scramble", winner: "animalA", verdict: "Honey badger improves", explanation: "The badger only matters if it makes the fight ugly enough to upset the bear's cleaner approach."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalB", verdict: "Polar bear overall", explanation: "Respect for the badger does not change the total answer."}
         ],
         finalTake: "Honey badger deserves real respect for grit and pain tolerance. Polar bear still gets the overwhelming verdict because the size and control gap are simply too large.",
@@ -9811,7 +9811,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         shortAnswer: "Realistically, the crocodile wins. Honey badgers weigh roughly 5 to 16 kg, while an adult Nile crocodile, the species a badger could actually meet in Africa, commonly weighs several hundred kilograms and has one of the strongest bite forces ever measured. A badger's thick, loose skin helps against snakes and smaller predators, not against a crocodile's crushing bite. The badger's only realistic edge is against a small crocodile caught away from the water.",
         whyInteresting: "It compares one of the best small chaos fighters with one of the most dangerous ambush-edge predators.",
         statCategories: [
-            {key: "ambush", label: "Ambush bite", animalAValue: "Does not want to absorb the first clamp", animalBValue: "Elite at hidden starts near water", advantage: "animalB", takeaway: "The crocodile owns the single worst event on the page."},
+            {key: "ambush", label: "Ambush bite", animalAValue: "Does not want to absorb the first clamp", animalBValue: "Elite at hidden starts near water", advantage: "animalB", takeaway: "The crocodile owns the single worst moment of this fight."},
             {key: "chaos", label: "Chaos on land", animalAValue: "Excellent at ugly scrambling contact", animalBValue: "Less comfortable if pulled out of ambush shape", advantage: "animalA", takeaway: "The badger only gets close if the fight immediately turns wrong for the reptile."},
             {key: "terrain", label: "Terrain dependence", animalAValue: "Stronger if the fight drifts onto land", animalBValue: "Much stronger at the waterline", advantage: "depends", takeaway: "Terrain decides too much here for a neat universal answer."}
         ],
@@ -9844,20 +9844,20 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         animalBSlug: "jaguar",
         title: "Honey Badger vs Jaguar: Who Would Win in a Fight?",
         description: "A grounded honey badger vs jaguar comparison covering size, bite placement, and how much grit can really close against a major cat advantage.",
-        quickVerdict: "Jaguar gets the clear overall edge through larger size, stronger bite, and a cleaner finishing route. Honey badger keeps the page interesting because it is notoriously hard to intimidate and capable of creating a miserable close-range fight.",
+        quickVerdict: "Jaguar gets the clear overall edge through larger size, stronger bite, and a cleaner finishing route. Honey badger keeps the matchup interesting because it is notoriously hard to intimidate and capable of creating a miserable close-range fight.",
         shortAnswer: "Honey badger can make the fight nasty. Jaguar still brings too much cat hardware and size.",
         whyInteresting: "It is a direct test of mythic toughness against a very real big-cat finishing system.",
         statCategories: [
             {key: "size", label: "Body size", animalAValue: "Small but dense and fearless", animalBValue: "Much larger cat with serious direct-fight ability", advantage: "animalB", takeaway: "The body gap is too meaningful to dodge."},
-            {key: "grit", label: "Grit", animalAValue: "Elite refusal to back off", animalBValue: "Less mythic, but more dangerous overall", advantage: "animalA", takeaway: "The badger keeps the page alive through pure nastiness."},
+            {key: "grit", label: "Grit", animalAValue: "Elite refusal to back off", animalBValue: "Less mythic, but more dangerous overall", advantage: "animalA", takeaway: "The badger keeps the fight alive through pure nastiness."},
             {key: "finish", label: "Finishing route", animalAValue: "Needs chaos and mistakes", animalBValue: "Cleaner and faster direct finish", advantage: "animalB", takeaway: "Jaguar owns the more reliable ending."}
         ],
         scenarioBreakdown: [
             {slug: "clean-cat-start", title: "Clean cat start", winner: "animalB", verdict: "Jaguar clearly", explanation: "This is the version most dictated by size and bite quality."},
-            {slug: "ugly-ground-chaos", title: "Ugly ground chaos", winner: "animalA", verdict: "Honey badger improves", explanation: "The badger only gets close if it turns the page ugly instantly."},
+            {slug: "ugly-ground-chaos", title: "Ugly ground chaos", winner: "animalA", verdict: "Honey badger improves", explanation: "The badger only gets close if it turns the fight ugly instantly."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalB", verdict: "Jaguar overall", explanation: "Respect for the badger does not change the safer total answer."}
         ],
-        finalTake: "Honey badger is still difficult enough to keep the page from being trivial. Jaguar gets the clear overall verdict because the size and finishing-route gap remain too large.",
+        finalTake: "Honey badger is still difficult enough to keep the fight from being trivial. Jaguar gets the clear overall verdict because the size and finishing-route gap remain too large.",
         relatedChallengeSlugs: ["gorilla-vs-honey-badger", "gorilla-vs-jaguar"],
         systemsSpeciesSlugs: ["honey-badger", "jaguar"]
     }),
@@ -9868,8 +9868,8 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         title: "Grizzly Bear vs Polar Bear: Who Would Win in a Fight?",
         description: "A grounded grizzly bear vs polar bear comparison covering size, endurance, and why two giant bears still solve violence through slightly different body priorities.",
         quickVerdict: "Polar bear gets the slight overall edge through larger average size and a more predation-focused heavyweight frame. Grizzly bear remains fully dangerous because it is explosively strong, highly aggressive at short range, and built for ugly land contact.",
-        shortAnswer: "The grizzly makes the page close. The polar bear still gets the safer total heavyweight answer.",
-        whyInteresting: "It is one of the best same-family matchup pages because both animals are clearly formidable and the edge is about design emphasis, not fantasy.",
+        shortAnswer: "The grizzly makes it close. The polar bear still gets the safer total heavyweight answer.",
+        whyInteresting: "Both bears are clearly formidable, and the edge comes from how each is built, not from fantasy.",
         statCategories: [
             {key: "size", label: "Body size", animalAValue: "Huge brown bear with severe land force", animalBValue: "Usually larger and heavier on average", advantage: "animalB", takeaway: "The polar bear starts with a real physical edge."},
             {key: "land-contact", label: "Land contact", animalAValue: "Excellent short-range violence and scramble power", animalBValue: "Excellent too, but less defined by terrestrial digging-and-collision life", advantage: "animalA", takeaway: "Grizzly is especially credible once the fight becomes rough and land-driven."},
@@ -9880,7 +9880,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {slug: "clean-heavy-duel", title: "Clean heavy duel", winner: "animalB", verdict: "Polar bear edge", explanation: "The larger heavyweight gets the safer answer in a more neutral clash."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalB", verdict: "Polar bear slight overall edge", explanation: "The total body and endurance profile still favor the polar bear."}
         ],
-        finalTake: "Grizzly bear is dangerous enough to keep the page genuinely close. Polar bear still gets the slight overall verdict because the total heavyweight size and punishment profile are a bit stronger.",
+        finalTake: "Grizzly bear is dangerous enough to keep the fight genuinely close. Polar bear still gets the slight overall verdict because the total heavyweight size and punishment profile are a bit stronger.",
         relatedChallengeSlugs: ["tiger-vs-polar-bear", "elephant-vs-polar-bear"],
         systemsSpeciesSlugs: ["grizzly-bear", "polar-bear"]
     }),
@@ -9903,7 +9903,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {slug: "heavy-land-brawl", title: "Heavy land brawl", winner: "animalA", verdict: "Grizzly edge", explanation: "The bear likes the fight more once concealment stops mattering."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Grizzly slight overall edge", explanation: "The larger land-heavy body gets the safer total verdict."}
         ],
-        finalTake: "Tiger keeps the page close through ambush brilliance. Grizzly bear still gets the slight overall nod because the direct heavyweight land fight is a better fit for the bear.",
+        finalTake: "Tiger keeps the fight close through ambush brilliance. Grizzly bear still gets the slight overall nod because the direct heavyweight land fight is a better fit for the bear.",
         relatedChallengeSlugs: ["tiger-vs-polar-bear", "grizzly-bear-vs-polar-bear"],
         systemsSpeciesSlugs: ["grizzly-bear", "tiger"]
     }),
@@ -9912,14 +9912,14 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         animalASlug: "grizzly-bear",
         animalBSlug: "lion",
         title: "Grizzly Bear vs Lion: Who Would Win in a Fight?",
-        description: "A grounded grizzly bear vs lion comparison covering solo combat, mass, and why coalition logic does not help the lion in a clean one-on-one page.",
+        description: "A grounded grizzly bear vs lion comparison covering solo combat, mass, and why coalition logic does not help the lion in a clean one-on-one fight.",
         quickVerdict: "Grizzly bear gets the clear overall one-on-one edge through heavier frame, greater close-contact resilience, and more punishing brute-force geometry. Lion only improves if the question shifts away from a duel and starts rewarding multiple attackers or wider social pressure.",
         shortAnswer: "The lion is dangerous. The grizzly is the safer solo heavyweight answer.",
         whyInteresting: "It separates lion prestige from true one-on-one body-plan logic.",
         statCategories: [
             {key: "solo", label: "Solo-fight profile", animalAValue: "Excellent heavy-contact land fighter", animalBValue: "Dangerous but not at its best in isolated duel logic", advantage: "animalA", takeaway: "The grizzly side fits the one-on-one question better."},
             {key: "size", label: "Body size", animalAValue: "Heavier bear build", animalBValue: "Large cat, but generally smaller", advantage: "animalA", takeaway: "The bear starts from the bigger platform."},
-            {key: "support", label: "Support context", animalAValue: "Little change with or without allies", animalBValue: "Improves much more when the lion side gains help", advantage: "animalB", takeaway: "Lion only narrows the page when it stops being a duel."}
+            {key: "support", label: "Support context", animalAValue: "Little change with or without allies", animalBValue: "Improves much more when the lion side gains help", advantage: "animalB", takeaway: "Lion only narrows the gap when it stops being a duel."}
         ],
         scenarioBreakdown: [
             {slug: "clean-one-on-one", title: "Clean one-on-one", winner: "animalA", verdict: "Grizzly clearly", explanation: "This is the most honest and strongest version of the bear case."},
@@ -9945,11 +9945,11 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {key: "chaos", label: "Chaos in contact", animalAValue: "Excellent in ugly ground violence", animalBValue: "Excellent too, but from a less complete predatory base", advantage: "animalA", takeaway: "The more brutal the fight gets, the safer the bear answer feels."}
         ],
         scenarioBreakdown: [
-            {slug: "instant-close-force", title: "Instant close force", winner: "animalB", verdict: "Gorilla gets its best look", explanation: "The primate only narrows the page by turning it into immediate blunt power."},
+            {slug: "instant-close-force", title: "Instant close force", winner: "animalB", verdict: "Gorilla gets its best look", explanation: "The primate only narrows the gap by turning the fight into immediate blunt power."},
             {slug: "extended-land-fight", title: "Extended land fight", winner: "animalA", verdict: "Grizzly edge", explanation: "The bear's total hardware matters more the longer the violence lasts."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Grizzly overall", explanation: "The heavier and more fully armed mammal gets the cleaner answer."}
         ],
-        finalTake: "Gorilla is strong enough to make the page serious. Grizzly bear still gets the clear total verdict because the bite, claws, and heavier body stack up too well.",
+        finalTake: "Gorilla is strong enough to make the fight serious. Grizzly bear still gets the clear total verdict because the bite, claws, and heavier body stack up too well.",
         relatedChallengeSlugs: ["gorilla-vs-polar-bear", "grizzly-bear-vs-lion"],
         systemsSpeciesSlugs: ["grizzly-bear", "gorilla"]
     }),
@@ -9972,7 +9972,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
             {slug: "direct-short-contact", title: "Direct short contact", winner: "animalB", verdict: "Hippo clearly", explanation: "This is the version most dictated by the hippo's terrible bite zone."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalB", verdict: "Hippo overall", explanation: "The larger river heavyweight gets the direct answer."}
         ],
-        finalTake: "Grizzly bear stays dangerous enough to keep the page honest. Hippopotamus still gets the overwhelming verdict because the body and bite mismatch are too severe.",
+        finalTake: "Grizzly bear stays dangerous enough to keep the fight honest. Hippopotamus still gets the overwhelming verdict because the body and bite mismatch are too severe.",
         relatedChallengeSlugs: ["hippopotamus-vs-polar-bear", "grizzly-bear-vs-polar-bear"],
         systemsSpeciesSlugs: ["grizzly-bear", "hippopotamus"]
     }),
@@ -9988,14 +9988,14 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         statCategories: [
             {key: "lane", label: "Forward lane pressure", animalAValue: "Dangerous but not built around charge-lane dominance", animalBValue: "Excellent horn-first forward threat", advantage: "animalB", takeaway: "The rhino's cleanest move is much worse to face."},
             {key: "durability", label: "Body durability", animalAValue: "Very tough bear frame", animalBValue: "Much heavier thick-skinned giant", advantage: "animalB", takeaway: "The bear still runs into a severe armor-and-mass problem."},
-            {key: "chaos", label: "Chaos if shape breaks", animalAValue: "Stronger if the fight becomes a broken scramble", animalBValue: "Less elegant once the lane is lost", advantage: "animalA", takeaway: "The grizzly only gets better if the page stops being a rhino page."}
+            {key: "chaos", label: "Chaos if shape breaks", animalAValue: "Stronger if the fight becomes a broken scramble", animalBValue: "Less elegant once the lane is lost", advantage: "animalA", takeaway: "The grizzly only gets better if the fight stops being the rhino's kind of fight."}
         ],
         scenarioBreakdown: [
             {slug: "open-charge-lane", title: "Open charge lane", winner: "animalB", verdict: "Rhino clearly", explanation: "This is almost the ideal version of the matchup for the rhino."},
             {slug: "broken-chaos", title: "Broken chaos", winner: "animalA", verdict: "Grizzly improves", explanation: "The bear only looks better once the clean lane collapses."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalB", verdict: "Rhino overall", explanation: "The megafauna lane-control answer remains too strong."}
         ],
-        finalTake: "Grizzly only narrows the page if the fight becomes much less structured. White rhinoceros still gets the overwhelming overall verdict because the size and charge problem are too large.",
+        finalTake: "Grizzly only narrows the gap if the fight becomes much less structured. White rhinoceros still gets the overwhelming overall verdict because the size and charge problem are too large.",
         relatedChallengeSlugs: ["white-rhinoceros-vs-polar-bear", "grizzly-bear-vs-hippopotamus"],
         systemsSpeciesSlugs: ["grizzly-bear", "white-rhinoceros"]
     }),
@@ -10007,7 +10007,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded grizzly bear vs crocodile comparison covering land force, ambush starts, and whether the bear can avoid the worst water-edge geometry.",
         quickVerdict: "Grizzly bear gets the slight overall edge on land because it is heavier, more mobile away from water, and excellent in brutal ground contact. Crocodile becomes much more dangerous if the encounter starts with a hidden clamp at the waterline.",
         shortAnswer: "The grizzly wants land and visibility. The crocodile wants one awful first moment.",
-        whyInteresting: "It is a strong boundary page because both animals are terrifying once they get the shape they want.",
+        whyInteresting: "Both animals are terrifying once they get the shape they want.",
         statCategories: [
             {key: "land", label: "Land authority", animalAValue: "Excellent power and mobility on land", animalBValue: "Less effective once pulled away from ideal ambush water", advantage: "animalA", takeaway: "The drier the fight, the stronger the grizzly answer looks."},
             {key: "ambush", label: "Ambush clamp", animalAValue: "Does not want to eat the first bite", animalBValue: "One of the strongest hidden-start animals in the file", advantage: "animalB", takeaway: "The reptile only needs one perfect start."},
@@ -10015,7 +10015,7 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         ],
         scenarioBreakdown: [
             {slug: "dry-ground", title: "Dry ground", winner: "animalA", verdict: "Grizzly edge", explanation: "This removes too much of the crocodile's ideal shape."},
-            {slug: "waterline-start", title: "Waterline start", winner: "animalB", verdict: "Crocodile edge", explanation: "A hidden clamp changes the page immediately."},
+            {slug: "waterline-start", title: "Waterline start", winner: "animalB", verdict: "Crocodile edge", explanation: "A hidden clamp changes the fight immediately."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Grizzly slight overall edge", explanation: "The larger land fighter gets the safer total answer."}
         ],
         finalTake: "Crocodile remains terrifying at the waterline. Grizzly bear still gets the slight overall verdict because the broader terrestrial framing works much better for the bear.",
@@ -10030,15 +10030,15 @@ const extremeDangerousBattleChallenges: ChallengeEntry[] = [
         description: "A grounded grizzly bear vs wolverine comparison covering size, grit, and why one of these famous tough animals is still operating in the wrong weight class.",
         quickVerdict: "Grizzly bear gets the overwhelming overall edge through huge size, crushing land power, and too much total force. Wolverine stays interesting only because it is relentless, hard to bully psychologically, and excellent at creating ugly close-range friction.",
         shortAnswer: "Wolverine is tougher than its size. Grizzly is still too big and too violent overall.",
-        whyInteresting: "It is a clean myth-vs-weight-class page without disrespecting the smaller animal's real toughness.",
+        whyInteresting: "It sets a myth against a weight class without disrespecting the smaller animal's real toughness.",
         statCategories: [
-            {key: "size", label: "Body size", animalAValue: "Massive bear with extreme land authority", animalBValue: "Ferocious but much smaller mustelid", advantage: "animalA", takeaway: "The size gap is basically the page."},
+            {key: "size", label: "Body size", animalAValue: "Massive bear with extreme land authority", animalBValue: "Ferocious but much smaller mustelid", advantage: "animalA", takeaway: "The size gap is basically the whole fight."},
             {key: "grit", label: "Grit", animalAValue: "Very tough, but does not need chaos to win", animalBValue: "Elite pain tolerance and refusal to quit", advantage: "animalB", takeaway: "The wolverine earns respect through temperament, not parity."},
             {key: "control", label: "Fight control", animalAValue: "Controls too much space and impact", animalBValue: "Needs the fight to become wrong for the bigger body", advantage: "animalA", takeaway: "The cleaner the clash, the worse this gets for the wolverine."}
         ],
         scenarioBreakdown: [
             {slug: "clean-heavy-contact", title: "Clean heavy contact", winner: "animalA", verdict: "Grizzly clearly", explanation: "This is the least forgiving version for the smaller mammal."},
-            {slug: "ugly-chaotic-scramble", title: "Ugly chaotic scramble", winner: "animalB", verdict: "Wolverine improves", explanation: "The smaller fighter only looks better once the page becomes totally unpleasant."},
+            {slug: "ugly-chaotic-scramble", title: "Ugly chaotic scramble", winner: "animalB", verdict: "Wolverine improves", explanation: "The smaller fighter only looks better once the fight becomes totally unpleasant."},
             {slug: "broad-matchup", title: "Broad matchup", winner: "animalA", verdict: "Grizzly overall", explanation: "The bigger mammal still gets the overwhelming total answer."}
         ],
         finalTake: "Wolverine deserves real credit for toughness and chaos tolerance. Grizzly bear still gets the overwhelming verdict because the size and control gap are too large to bridge.",

@@ -173,14 +173,14 @@ function withSaved<T extends {slug: string}>(compiled: T[], saved: T[]): T[] {
 }
 
 /** The blog, newest first. While the admin's posts cannot be read: `fallback`. */
-async function blogWith<T extends {slug: string; publishedAt: string}>(compiled: T[], readSaved: () => Promise<T[]>, fallback = () => compiled): Promise<T[]> {
+async function blogWith<T extends {slug: string; publishedAt: string}>(compiled: T[], readSaved: () => Promise<T[]>, fallback: (error: unknown) => T[] = () => compiled): Promise<T[]> {
     try {
         return withSaved(compiled, await readSaved()).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     } catch (error) {
         console.warn("[admin-content] The admin's blog posts cannot be read", {
             error: error instanceof Error ? error.message : "Unknown error"
         });
-        return fallback();
+        return fallback(error);
     }
 }
 
@@ -200,13 +200,24 @@ let lastCards: BlogCard[] | undefined;
 /** The same list for the blog's front page, without the texts: those are 2.4 MB, more than Next keeps, and it needs 61 KB of them. */
 export async function getBlogCards(): Promise<BlogCard[]> {
     const compiled: BlogCard[] = getIndexedBlogPosts();
-    const readSaved = async () => {
-        const rows = await readPublished<BlogCard>("blog", CARD_FIELDS.map((field) => `${field}:payload->${field}`), "public");
-        // (One without a day has no place in a list by day, and the page could not write it.)
-        return rows.filter((row) => Number.isFinite(Date.parse(row.publishedAt)))
-            .map((row) => normalizeBlogPost({...row, updatedAt: row.updatedAt ?? undefined, speciesSlugs: [], sections: []}));
-    };
-    return lastCards = await blogWith(compiled, readSaved, () => lastCards ?? compiled);
+    return lastCards = await blogWith(compiled, readSavedCards, () => lastCards ?? compiled);
+}
+
+/**
+ * The same, but posts that cannot be read are an error: for a page behind the end of the short list, before it says that
+ * it is "not found" (see `getManagedBlogPost`).
+ */
+export async function requireBlogCards(): Promise<BlogCard[]> {
+    const compiled: BlogCard[] = getIndexedBlogPosts();
+    if (!config()) return compiled;
+    return blogWith(compiled, readSavedCards, (error) => { throw error; });
+}
+
+async function readSavedCards(): Promise<BlogCard[]> {
+    const rows = await readPublished<BlogCard>("blog", CARD_FIELDS.map((field) => `${field}:payload->${field}`), "public");
+    // (One without a day has no place in a list by day, and the page could not write it.)
+    return rows.filter((row) => Number.isFinite(Date.parse(row.publishedAt)))
+        .map((row) => normalizeBlogPost({...row, updatedAt: row.updatedAt ?? undefined, speciesSlugs: [], sections: []}));
 }
 
 export async function getManagedPage(slug: string) {

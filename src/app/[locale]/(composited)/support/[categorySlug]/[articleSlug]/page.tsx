@@ -4,18 +4,17 @@ import Link from "@/app/[locale]/_components/link";
 import {EarnContentLink} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
 import SupportArticleFeedback from "@/app/[locale]/(composited)/support/_components/support-article-feedback";
 import {getSupportContent} from "@/data/support-content";
-import {readSurvivalPublicFlow} from "@/lib/survival-public-config";
+import {readSurvivalPublicFlow, requireSurvivalPublicFlow, type SurvivalPublicFlow} from "@/lib/survival-public-config";
 import {
     getRelatedSupportArticles,
     getSupportArticleBySlugs,
-    getSupportArticlePath,
-    slugifySupportText
+    getSupportArticlePath
 } from "@/lib/support-articles";
 import {PUBLIC_SUPPORT_CHAT_HREF} from "@/lib/support-chat";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
-import {templateSafeTitle} from "@/lib/brand-title";
+import {templateSafeTitle, TITLE_MAX} from "@/lib/brand-title";
 import {articleAuthorship, ogCardImageUrl} from "@/lib/seo/structured-data";
 
 /**
@@ -31,9 +30,34 @@ type ArticlePageProps = {
     params: {locale: string; categorySlug: string; articleSlug: string};
 };
 
+/**
+ * Each article is stored when it is first asked for, and made again behind a visit once it is an hour old: its words are
+ * in the code, and one switch in the database (`readSurvivalPublicFlow`) changes a few of them. Both lines are needed:
+ * without `generateStaticParams` Next draws a page under [locale] for every visitor. Nothing is drawn in a build.
+ */
+export const revalidate = 3600;
+
+export function generateStaticParams() {
+    return [];
+}
+
+/**
+ * The article, and the switch it was written with. One that says something else (or only exists) while the switch is on is
+ * not drawn from a switch that could not be read: the page that is stored already stays up instead.
+ */
+async function readArticle({locale, categorySlug, articleSlug}: ArticlePageProps["params"]) {
+    const find = (survives: SurvivalPublicFlow) => getSupportArticleBySlugs(categorySlug, articleSlug, locale, survives);
+    const words = new Set(([false, true, "half-hearts"] as const).map((survives) => {
+        const article = find(survives);
+        return article && [article.title, article.summary, article.body].join("\n");
+    }));
+    const survives = words.size > 1 ? await requireSurvivalPublicFlow() : await readSurvivalPublicFlow();
+    return {survives, article: find(survives)};
+}
+
 export async function generateMetadata({params}: ArticlePageProps): Promise<Metadata> {
     const locale = params.locale;
-    const article = getSupportArticleBySlugs(params.categorySlug, params.articleSlug, locale, await readSurvivalPublicFlow());
+    const {article} = await readArticle(params);
     if (!article) return {};
 
     const path = getSupportArticlePath(article);
@@ -41,7 +65,8 @@ export async function generateMetadata({params}: ArticlePageProps): Promise<Meta
 
     return withOgCard({
         // "… — AnimalDex Help Center | AnimalDex" named the brand twice; this names it once.
-        title: templateSafeTitle(`${article.title} — AnimalDex Help`),
+        // A long question goes without it: a result would cut the end of the question itself.
+        title: templateSafeTitle(article.title.length > TITLE_MAX - 17 ? article.title : `${article.title} — AnimalDex Help`),
         description,
         alternates: {
             canonical: getLocalePath(locale, path),
@@ -62,11 +87,9 @@ export async function generateMetadata({params}: ArticlePageProps): Promise<Meta
 
 export default async function SupportArticlePage({params}: ArticlePageProps) {
     const locale = params.locale;
-    const survives = await readSurvivalPublicFlow();
-    const content = getSupportContent(locale, survives);
-    const article = getSupportArticleBySlugs(params.categorySlug, params.articleSlug, locale, survives);
-
+    const {article, survives} = await readArticle(params);
     if (!article) notFound();
+    const content = getSupportContent(locale, survives);
 
     const related = getRelatedSupportArticles(article, 3, locale, survives);
     const talkToSupportHref = PUBLIC_SUPPORT_CHAT_HREF;
@@ -117,13 +140,11 @@ export default async function SupportArticlePage({params}: ArticlePageProps) {
                         {article.title}
                     </h1>
                     <p className="text-lg leading-relaxed text-ink-200">{article.summary}</p>
-                    <p className="text-xs uppercase tracking-[0.18em] text-ink-500">{content.articleUpdatedLabel} {updated}</p>
+                    <p className="text-xs uppercase tracking-[0.18em] text-ink-500">{content.articleUpdatedLabel} <time dateTime={article.updatedAt.slice(0, 10)}>{updated}</time></p>
                 </header>
 
                 <div className="prose-support space-y-4 text-base leading-relaxed text-ink-100 md:text-lg">
-                    {article.body.split(/\n\n+/).map((paragraph) => (
-                        <p key={slugifySupportText(paragraph).slice(0, 48)}>{paragraph}</p>
-                    ))}
+                    {article.body.split(/\n\n+/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                     {article.linkHref && article.linkLabel ? (
                         <p>
                             <EarnContentLink href={article.linkHref} source="support" className="font-semibold text-primary-200 underline underline-offset-4 hover:text-white">

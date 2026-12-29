@@ -10,8 +10,13 @@ import {
 } from "@/data/species-behavioral-principles";
 import {getSystemsIntelligenceBySpeciesSlug, speciesSystemsIntelligence} from "@/data/species-systems-intelligence";
 import {buildUsefulApplicationSentence} from "@/data/species-useful-application";
+import publishedSeoSlugs from "@/data/published-seo-slugs.json";
+import authoredLessonDetails from "@/data/published-species-lesson-details.json";
+import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotLessonBySlug} from "@/lib/published-seo-page-data";
+import {qualityPageSlug, toQualitySlug as toPrincipleSlug} from "@/lib/quality-pages";
+import {originalLessonSlug} from "@/lib/same-animal-pages";
 import {getCatalogSpeciesPower} from "@/lib/species-power";
 import {assertNoRemoteDuringSeoSsg} from "@/lib/seo-ssg-remote-guard";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl, READ_TIMEOUT_MS} from "@/lib/supabase-http";
@@ -51,10 +56,6 @@ export type ResolvedSpeciesBehaviorProfile = BehavioralPrincipleProfile & {
     clusterPrinciple: string | null;
     clusterPrincipleSlug: string | null;
 };
-
-function toPrincipleSlug(principle: string) {
-    return principle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
 
 function getClusterProfile(localProfile: BehavioralPrincipleProfile | null) {
     if (!localProfile) {
@@ -183,9 +184,16 @@ function buildLocalBehaviorLessonsForWebsite(): SpeciesBehaviorLesson[] {
         .filter((lesson): lesson is SpeciesBehaviorLesson => Boolean(lesson));
 }
 
+let localBehaviorLessons: SpeciesBehaviorLesson[] | null = null;
+
+function getLocalBehaviorLessonsForWebsite() {
+    localBehaviorLessons ??= buildLocalBehaviorLessonsForWebsite();
+    return localBehaviorLessons;
+}
+
 function mergeCatalogAndLocalLessons(catalogLessons: SpeciesBehaviorLesson[]): SpeciesBehaviorLesson[] {
     const catalogSlugs = new Set(catalogLessons.map((lesson) => lesson.slug));
-    const localLessons = buildLocalBehaviorLessonsForWebsite().filter((lesson) => !catalogSlugs.has(lesson.slug));
+    const localLessons = getLocalBehaviorLessonsForWebsite().filter((lesson) => !catalogSlugs.has(lesson.slug));
 
     return [...catalogLessons, ...localLessons].sort((left, right) => left.displayName.localeCompare(right.displayName));
 }
@@ -443,27 +451,39 @@ export function readBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
     return behaviorLessonIndexPromise;
 }
 
-/** The same for a page: the site's own lessons alone while the catalog cannot be read. */
-export async function getBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
-    return readBehaviorLessonIndex().catch(() => mergeCatalogAndLocalLessons([]));
+/** The rest of the catalog's lesson for a hand-coded animal, as the app has it: [the behaviour behind it, an example, what it is useful for]. */
+const lessonDetails = authoredLessonDetails.lessons as unknown as Record<string, [string, string, string[]] | undefined>;
+
+/** The same for an animal's second page: what its original has. */
+function getLessonDetails(slug: string): [string, string, string[]] | undefined {
+    const original = originalLessonSlug(slug);
+    if (lessonDetails[slug] || original === slug) return lessonDetails[slug];
+    const lesson = getSnapshotLessonBySlug(original);
+    return lessonDetails[original] ?? (lesson ? [lesson.biologicalBasis, lesson.applicationExample, lesson.bestUseCases] : undefined);
 }
 
+/** A hand-coded animal's own lesson, with the Power its animal page and the chat show (WEB-7): two pages, one answer. */
 function buildLocalLessonForSlug(slug: string): SpeciesBehaviorLesson | null {
     const entry = getSpeciesBySlug(slug);
-    if (!entry) {
+    const profile = entry ? resolveSpeciesBehaviorProfileForPage(slug) : null;
+    if (!entry || !profile) {
         return null;
     }
 
-    const systemsEntry = getSystemsIntelligenceBySpeciesSlug(slug);
-    const profile = getBehavioralPrincipleProfile(slug, systemsEntry, speciesSystemsIntelligence);
-    return profile ? buildLocalBehaviorLesson(entry, profile) : null;
+    const lesson = buildLocalBehaviorLesson(entry, profile);
+    const details = getCatalogSpeciesPower(slug) ? getLessonDetails(slug) : undefined;
+    return details ? {...lesson, biologicalBasis: details[0], applicationExample: details[1], bestUseCases: details[2]} : lesson;
+}
+
+/** A published animal's own lesson from the files in the repository. */
+function getOwnLesson(slug: string): SpeciesBehaviorLesson | null {
+    return buildLocalLessonForSlug(slug) ?? getSnapshotLessonBySlug(slug);
 }
 
 async function resolveBehaviorLessonBySlugOnce(slug: string): Promise<SpeciesBehaviorLesson | null> {
-    const legendarySeed = getLegendaryCatalogSeedByBeastSlug(slug) ?? getLegendaryCatalogSeedByBiologyLandingSlug(slug);
-    const legendaryLesson = buildLegendarySeedBehaviorLesson(legendarySeed);
-    if (legendaryLesson) {
-        return legendaryLesson;
+    const formationLesson = buildLegendarySeedBehaviorLesson(getLegendaryCatalogSeedByBeastSlug(slug));
+    if (formationLesson) {
+        return formationLesson;
     }
 
     const localLesson = buildLocalLessonForSlug(slug);
@@ -471,11 +491,13 @@ async function resolveBehaviorLessonBySlugOnce(slug: string): Promise<SpeciesBeh
         return localLesson;
     }
 
-    if (!isPublishedLessonSlug(slug)) {
-        return null;
+    const snapshotLesson = isPublishedLessonSlug(slug) ? getSnapshotLessonBySlug(slug) : null;
+    if (snapshotLesson) {
+        return snapshotLesson;
     }
 
-    return getSnapshotLessonBySlug(slug);
+    // The animal a rock formation is named after comes last: asked earlier, the king cobra's page showed the rock "Naga Snake" and named its page as the original.
+    return buildLegendarySeedBehaviorLesson(getLegendaryCatalogSeedByBiologyLandingSlug(slug));
 }
 
 export async function getBehaviorLessonBySlug(slug: string): Promise<SpeciesBehaviorLesson | null> {
@@ -555,15 +577,48 @@ export async function getRelatedBehaviorLessons(
     return getLocalRelatedBehaviorLessons(slug, limit, current);
 }
 
+let publishedLessonsByQuality: Map<string, string[]> | null = null;
+
+/** The addresses of the published lessons that name a quality ("Patience") among their own, in alphabetical order. An animal with two pages counts once. */
+function getPublishedLessonsByQuality() {
+    if (!publishedLessonsByQuality) {
+        publishedLessonsByQuality = new Map();
+        for (const slug of publishedSeoSlugs.lessons) {
+            if (originalLessonSlug(slug) !== slug) continue;
+            for (const quality of getOwnLesson(slug)?.bestUseCases ?? []) {
+                const key = toPrincipleSlug(quality);
+                const company = publishedLessonsByQuality.get(key);
+                if (company) company.push(slug);
+                else publishedLessonsByQuality.set(key, [slug]);
+            }
+        }
+    }
+    return publishedLessonsByQuality;
+}
+
+/** The first of a lesson's qualities that at least three other lessons name too: what its related lessons have in common with it. */
+export function getSharedQuality(lesson: SpeciesBehaviorLesson): string | null {
+    const others = (quality: string) => (getPublishedLessonsByQuality().get(toPrincipleSlug(quality)) ?? []).filter((slug) => slug !== lesson.slug).length;
+    return lesson.bestUseCases.find((quality) => others(quality) >= 3) ?? lesson.bestUseCases.find((quality) => others(quality) > 0) ?? null;
+}
+
+/**
+ * Other animals whose lesson helps with the same quality. A lesson's name is its animal's own ("Claw Boundary"),
+ * so names find no company. The ones that follow in the alphabet, so that every lesson is linked from a few others.
+ */
 export function getLocalRelatedBehaviorLessons(
     slug: string,
     limit = 3,
     currentLesson?: SpeciesBehaviorLesson | null
 ): SpeciesBehaviorLesson[] {
-    const principleName = currentLesson?.principleName;
-    return buildLocalBehaviorLessonsForWebsite()
-        .filter((lesson) => lesson.slug !== slug && (!principleName || lesson.principleName === principleName))
-        .slice(0, limit);
+    const quality = currentLesson ? getSharedQuality(currentLesson) : null;
+    const company = quality ? getPublishedLessonsByQuality().get(toPrincipleSlug(quality)) ?? [] : [];
+    const at = company.findIndex((other) => other >= slug);
+    return [...company.slice(Math.max(0, at)), ...company.slice(0, Math.max(0, at))]
+        .filter((other) => other !== slug)
+        .slice(0, limit)
+        .map(getOwnLesson)
+        .filter((lesson): lesson is SpeciesBehaviorLesson => Boolean(lesson));
 }
 
 function pickHubMotto(lessons: SpeciesBehaviorLesson[]) {
@@ -589,55 +644,6 @@ function getLessonHubQualities(lesson: SpeciesBehaviorLesson) {
     return [localProfile?.browseCluster || lesson.principleName];
 }
 
-export async function getPrincipleHubIndex(): Promise<PrincipleHub[]> {
-    const lessons = await getBehaviorLessonIndex();
-    const grouped = new Map<string, PrincipleHub>();
-
-    for (const lesson of lessons) {
-        for (const principle of getLessonHubQualities(lesson)) {
-            const principleSlug = toPrincipleSlug(principle);
-            if (!principleSlug) {
-                continue;
-            }
-
-            const current = grouped.get(principleSlug) ?? {
-                principle,
-                principleSlug,
-                speciesCount: 0,
-                speciesSlugs: [],
-                sampleMotto: "",
-                lessons: [],
-                catalogLessonCount: 0
-            };
-
-            if (!current.speciesSlugs.includes(lesson.slug)) {
-                current.speciesCount += 1;
-                current.speciesSlugs.push(lesson.slug);
-                current.lessons.push(lesson);
-                if (lesson.source === "catalog") {
-                    current.catalogLessonCount += 1;
-                }
-            }
-
-            grouped.set(principleSlug, current);
-        }
-    }
-
-    return Array.from(grouped.values())
-        .map((hub) => ({
-            ...hub,
-            lessons: hub.lessons.sort((left, right) => left.displayName.localeCompare(right.displayName)),
-            speciesSlugs: Array.from(new Set(hub.speciesSlugs)),
-            sampleMotto: pickHubMotto(hub.lessons)
-        }))
-        .sort((left, right) => right.speciesCount - left.speciesCount || left.principle.localeCompare(right.principle));
-}
-
-export async function getPrincipleHubBySlug(slug: string): Promise<PrincipleHub | null> {
-    const hubs = await getPrincipleHubIndex();
-    return hubs.find((hub) => hub.principleSlug === slug) ?? null;
-}
-
 function titleCaseFromSlug(slug: string) {
     return slug
         .split("-")
@@ -646,22 +652,58 @@ function titleCaseFromSlug(slug: string) {
         .join(" ");
 }
 
+/** The lessons that name the quality of a page, by its own word or by the app's for the same thing (src/lib/quality-pages.ts), in alphabetical order. */
+function getLessonSlugsOfQualityPage(page: string): string[] {
+    const slugs = new Set<string>();
+    getPublishedLessonsByQuality().forEach((lessons, quality) => {
+        if (qualityPageSlug(quality) === page) lessons.forEach((slug) => slugs.add(slug));
+    });
+    return Array.from(slugs).sort();
+}
+
+/** The other animals of a quality's page, beginning with those that follow in the alphabet: every animal is linked from a few others. */
+export function getQualityPageNeighbours(page: string, slug: string): string[] {
+    const company = getLessonSlugsOfQualityPage(page).filter((other) => other !== slug);
+    const at = company.findIndex((other) => other > slug);
+    return at > 0 ? [...company.slice(at), ...company.slice(0, at)] : company;
+}
+
+/** A row of cards or two: from here on a quality page shows only the animals whose own lesson names the quality. */
+const ENOUGH_NAMED_LESSONS = 12;
+
+const localPrincipleHubs = new Map<string, PrincipleHub | null>();
+
 export function getLocalPrincipleHubBySlug(slug: string): PrincipleHub | null {
     const normalized = slug.trim().toLowerCase();
     if (!normalized) {
         return null;
     }
+    const known = localPrincipleHubs.get(normalized);
+    if (known !== undefined) {
+        return known;
+    }
+    const hub = buildLocalPrincipleHub(normalized);
+    // Only the pages there are: a made-up address leaves nothing behind.
+    if (hub) localPrincipleHubs.set(normalized, hub);
+    return hub;
+}
 
-    const matching: SpeciesBehaviorLesson[] = [];
+function buildLocalPrincipleHub(normalized: string): PrincipleHub | null {
+    // The animals whose own lesson names the quality. A quality none or few of them name is filled up with the
+    // animals of the shared group word, each shown with its own lesson.
+    const named = getLessonSlugsOfQualityPage(normalized).map(getOwnLesson).filter((lesson): lesson is SpeciesBehaviorLesson => Boolean(lesson));
+    const matching: SpeciesBehaviorLesson[] = [...named];
     let principleName = "";
 
-    for (const lesson of buildLocalBehaviorLessonsForWebsite()) {
+    for (const lesson of getLocalBehaviorLessonsForWebsite()) {
         const qualities = getLessonHubQualities(lesson);
         const matchedQuality = qualities.find((quality) => toPrincipleSlug(quality) === normalized);
         if (!matchedQuality && toPrincipleSlug(lesson.principleName) !== normalized) {
             continue;
         }
-        matching.push(lesson);
+        if (named.length < ENOUGH_NAMED_LESSONS && originalLessonSlug(lesson.slug) === lesson.slug && !named.some((other) => other.slug === lesson.slug)) {
+            matching.push(getOwnLesson(lesson.slug) ?? lesson);
+        }
         if (!principleName) {
             principleName = matchedQuality || lesson.principleName;
         }
@@ -677,14 +719,27 @@ export function getLocalPrincipleHubBySlug(slug: string): PrincipleHub | null {
         speciesCount: matching.length,
         speciesSlugs: matching.map((lesson) => lesson.slug),
         sampleMotto: pickHubMotto(matching),
-        lessons: matching.sort((left, right) => left.displayName.localeCompare(right.displayName)),
+        lessons: matching.sort((left, right) => left.displayName.localeCompare(right.displayName, "en")),
         catalogLessonCount: 0
     };
 }
 
+/**
+ * The qualities for their hub and the sitemap, the largest first: the same animals and numbers as on the pages.
+ * Without the pages named after one animal's Power ("Armored Direction"), which that animal's own lesson is about.
+ */
+export function getQualityHubIndex(): PrincipleHub[] {
+    return getLocalPrincipleSlugs()
+        .filter((slug) => getLessonSlugsOfQualityPage(slug).length > 0)
+        .map(getLocalPrincipleHubBySlug)
+        .filter((hub): hub is PrincipleHub => Boolean(hub))
+        .sort((left, right) => right.speciesCount - left.speciesCount || left.principle.localeCompare(right.principle, "en"));
+}
+
 export function getLocalPrincipleSlugs() {
     const slugs = new Set<string>();
-    for (const lesson of buildLocalBehaviorLessonsForWebsite()) {
+    const names = new Map<string, number>();
+    for (const lesson of getLocalBehaviorLessonsForWebsite()) {
         for (const quality of getLessonHubQualities(lesson)) {
             const slug = toPrincipleSlug(quality);
             if (slug) {
@@ -692,10 +747,14 @@ export function getLocalPrincipleSlugs() {
             }
         }
         const principleSlug = toPrincipleSlug(lesson.principleName);
-        if (principleSlug) {
-            slugs.add(principleSlug);
-        }
+        names.set(principleSlug, (names.get(principleSlug) ?? 0) + 1);
     }
+    // A name only one animal's lesson has ("Any Hollow") is no quality: that lesson's own page is about it.
+    names.forEach((animals, slug) => {
+        if (slug && (animals > 1 || isPublishedClosedSeoSlug("qualities", slug))) {
+            slugs.add(slug);
+        }
+    });
     return Array.from(slugs).sort((left, right) => left.localeCompare(right));
 }
 
@@ -758,6 +817,12 @@ export function resolveLocalSpeciesBehaviorProfile(slug: string): ResolvedSpecie
     };
 }
 
+/** A rock formation's Power, the one its lesson page shows ("Crowned Warning" for the Naga Snake). */
+function getFormationPower(slug: string) {
+    const lesson = buildLegendarySeedBehaviorLesson(getLegendaryCatalogSeedByBeastSlug(slug));
+    return lesson && {name: lesson.principleName, expression: lesson.principleExpression, lesson: lesson.coreLesson, motto: lesson.shortMotto};
+}
+
 /**
  * Build-time principle profile for a species page: the local profile (with the
  * catalog's Power over its cluster name), else the catalog lesson from the
@@ -770,13 +835,15 @@ export function resolveSpeciesBehaviorProfileForPage(slug: string): ResolvedSpec
         // One Power per animal (WEB-7): the catalog's authored Power, the one
         // Talk and the chat answer from, over the local browse cluster
         // ("Adaptability"), which stays only for grouping (`browseCluster`).
-        const catalog = getCatalogSpeciesPower(slug);
+        const catalog = getCatalogSpeciesPower(slug) ?? getFormationPower(slug);
         return catalog ? {
             ...local,
             principle: catalog.name,
             principleExpression: catalog.expression ?? local.principleExpression,
             coreLesson: catalog.lesson ?? local.coreLesson,
-            motto: catalog.motto ?? local.motto
+            motto: catalog.motto ?? local.motto,
+            // The qualities that go with that Power in the app, not the ones of the group word.
+            bestFor: getLessonDetails(slug)?.[2] ?? local.bestFor
         } : local;
     }
 

@@ -1,21 +1,29 @@
-import FooterLink from "@/app/[locale]/(composited)/_components/footer-link";
 import FooterBackToTop from "@/app/[locale]/(composited)/_components/footer-back-to-top";
 import Link from "@/app/[locale]/_components/link";
-import {FacebookIcon, InstagramIcon, RedditIcon, SubstackIcon, TikTokIcon, XIcon, YouTubeIcon} from "@/app/[locale]/_components/icons";
 import type {ScopedTranslator} from "@/loaders/translation";
 import {socialProfileUrls} from "@/lib/social-links";
 import {footerColumns, footerLegalLinks, type PublicNavLink} from "@/data/public-navigation";
 import BrandLockup from "@/components/brand/brand-lockup";
 
+/** `mark`: the drawing's id in public/images/brand/marks.svg. */
 const socialLinks = [
-    {href: socialProfileUrls.facebook, label: "Facebook", icon: FacebookIcon},
-    {href: socialProfileUrls.instagram, label: "Instagram", icon: InstagramIcon},
-    {href: socialProfileUrls.x, label: "X", icon: XIcon},
-    {href: socialProfileUrls.tiktok, label: "TikTok", icon: TikTokIcon},
-    {href: socialProfileUrls.youtube, label: "YouTube", icon: YouTubeIcon},
-    {href: socialProfileUrls.substack, label: "Substack", icon: SubstackIcon},
-    {href: socialProfileUrls.reddit, label: "Reddit", icon: RedditIcon}
+    {href: socialProfileUrls.facebook, label: "Facebook", mark: "facebook"},
+    {href: socialProfileUrls.instagram, label: "Instagram", mark: "instagram"},
+    {href: socialProfileUrls.x, label: "X", mark: "x"},
+    {href: socialProfileUrls.tiktok, label: "TikTok", mark: "tiktok"},
+    {href: socialProfileUrls.youtube, label: "YouTube", mark: "youtube"},
+    {href: socialProfileUrls.substack, label: "Substack", mark: "substack"},
+    {href: socialProfileUrls.reddit, label: "Reddit", mark: "reddit"}
 ];
+
+/**
+ * The look of the footer's links, on the list that holds them. The footer is on every page and each page carries it
+ * twice (as HTML, and as the data React reads), so what each link repeated came to a third of the footer.
+ *
+ * Deliberately plain: colour is the only thing that changes on hover. A heavier weight on hover moved the whole column
+ * under the cursor.
+ */
+const linkLook = "[&_a]:w-fit [&_a]:py-1 [&_a]:text-[13px] [&_a]:leading-6 [&_a]:text-ink-200 [&_a]:transition-colors [&_a:hover]:text-primary-200 [&_a:focus-visible]:text-primary-200 md:[&_a]:py-0 md:[&_a]:text-sm";
 
 /**
  * Site footer: the closing page of the field guide.
@@ -32,9 +40,9 @@ const socialLinks = [
 export default function Footer({t}: {t: ScopedTranslator}) {
     function renderLinks(links: PublicNavLink[]) {
         return links.map((link) => (
-            <FooterLink key={`${link.href}-${link.labelKey}`} href={link.href}>
+            <Link key={link.href} href={link.href}>
                 {t(link.labelKey)}
-            </FooterLink>
+            </Link>
         ));
     }
 
@@ -66,19 +74,13 @@ export default function Footer({t}: {t: ScopedTranslator}) {
                             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-400">
                                 {t("footerGroups.follow")}
                             </p>
-                            <ul className="-ml-2.5 flex flex-wrap">
+                            <ul className="-ml-2.5 flex flex-wrap [&_a]:flex [&_a]:h-11 [&_a]:w-11 [&_a]:items-center [&_a]:justify-center [&_a]:text-ink-300 [&_a]:transition-colors [&_a:hover]:bg-white/[0.04] [&_a:hover]:text-primary-200 [&_a:focus-visible]:bg-white/[0.04] [&_a:focus-visible]:text-primary-200">
                                 {socialLinks.map((link) => (
-                                    <li key={link.label}>
-                                        <Link
-                                            href={link.href}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            aria-label={link.label}
-                                            title={link.label}
-                                            className="flex h-11 w-11 items-center justify-center text-ink-300 transition-colors hover:bg-white/[0.04] hover:text-primary-200 focus-visible:bg-white/[0.04] focus-visible:text-primary-200"
-                                        >
-                                            <link.icon size={18} />
-                                        </Link>
+                                    <li key={link.mark}>
+                                        <a href={link.href} target="_blank" rel="noreferrer" aria-label={link.label} title={link.label}>
+                                            {/* (One small file for all seven, kept by the browser: drawn into every page, they were 6 KB of it.) */}
+                                            <svg aria-hidden="true" width="18" height="18"><use href={`/images/brand/marks.svg#${link.mark}`} /></svg>
+                                        </a>
                                     </li>
                                 ))}
                             </ul>
@@ -86,12 +88,15 @@ export default function Footer({t}: {t: ScopedTranslator}) {
                     </div>
 
                     {/* Navigation. Numbered like the index of a field guide — the one motif. */}
-                    <nav aria-label={t("title")} className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-4 lg:gap-x-8">
+                    {/* Each column's rule: a fixed height, so every rule lands on the same line whether or not the label
+                        wraps to two. (Said here once for the four columns, as the links' look is.) */}
+                    <nav
+                        aria-label={t("title")}
+                        className={`grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-4 lg:gap-x-8 [&>div]:flex [&>div]:min-w-0 [&>div]:flex-col [&>div]:gap-3 [&_p]:flex [&_p]:min-h-[3.25rem] [&_p]:items-end [&_p]:border-b [&_p]:border-line-400 [&_p]:pb-2 [&_p]:text-[11px] [&_p]:font-semibold [&_p]:uppercase [&_p]:tracking-[0.16em] [&_p]:text-ink-400 ${linkLook}`}
+                    >
                         {footerColumns.map((section, index) => (
-                            <div key={section.titleKey} className="flex min-w-0 flex-col gap-3">
-                                {/* Fixed height so every rule lands on the same line,
-                                    whether or not the label wraps to two. */}
-                                <p className="flex min-h-[3.25rem] items-end border-b border-line-400 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-400">
+                            <div key={section.titleKey}>
+                                <p>
                                     <span className="flex items-baseline gap-2">
                                         <span aria-hidden="true" className="font-mono text-[10px] tabular-nums text-primary-400/60">
                                             {String(index + 1).padStart(2, "0")}
@@ -115,7 +120,7 @@ export default function Footer({t}: {t: ScopedTranslator}) {
 
                 {/* Bottom bar: legal, company, and the return control, on one rule. */}
                 <div className="flex flex-col gap-4 border-t border-line-400 py-6 md:flex-row md:items-center md:justify-between md:gap-8">
-                    <nav aria-label={t("legalNavigation")} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <nav aria-label={t("legalNavigation")} className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${linkLook}`}>
                         {renderLinks(footerLegalLinks)}
                     </nav>
 

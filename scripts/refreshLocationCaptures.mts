@@ -7,7 +7,11 @@
  * its collector shares it on Discover, keeps location visibility at everyone,
  * the animal has a published species page, and it is not a pet. Coordinates are
  * rounded to two decimals (about a kilometre) and the place label is cut back
- * to region and country.
+ * to region and country. Captures by anybody who could be under 18 are left
+ * out, the same rule as the photo wall on the home page.
+ *
+ * The database is small: it is read a hundred rows at a time with a pause in
+ * between, and only the columns this needs.
  *
  *   npx tsx scripts/refreshLocationCaptures.mts [--report]
  */
@@ -51,16 +55,34 @@ if (!url || !key) {
     process.exit(1);
 }
 
-async function fetchAll<T>(table: string, select: string, filter = ""): Promise<T[]> {
+const PAGE_ROWS = 100;
+const PAUSE_MS = 250;
+
+async function fetchRows<T>(table: string, select: string, filter: string, from = 0): Promise<T[]> {
+    const response = await fetch(`${url}/rest/v1/${table}?select=${encodeURIComponent(select)}${filter}`, {
+        headers: {apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json", Range: `${from}-${from + PAGE_ROWS - 1}`, "Range-Unit": "items"}
+    });
+    if (!response.ok) throw new Error(`${table} ${response.status} ${await response.text()}`);
+    const rows = (await response.json()) as T[];
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    return rows;
+}
+
+async function fetchAll<T>(table: string, select: string, filter: string, order: string): Promise<T[]> {
     const out: T[] = [];
-    for (let from = 0; ; from += 1000) {
-        const response = await fetch(`${url}/rest/v1/${table}?select=${select}${filter}`, {
-            headers: {apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json", Range: `${from}-${from + 999}`, "Range-Unit": "items"}
-        });
-        if (!response.ok) throw new Error(`${table} ${response.status} ${await response.text()}`);
-        const rows = (await response.json()) as T[];
+    for (let from = 0; ; from += PAGE_ROWS) {
+        const rows = await fetchRows<T>(table, select, `${filter}&order=${order}`, from);
         out.push(...rows);
-        if (rows.length < 1000) break;
+        if (rows.length < PAGE_ROWS) return out;
+    }
+}
+
+/** Only the rows with these ids, a hundred at a time. */
+async function fetchByIds<T>(table: string, select: string, idColumn: string, ids: Iterable<string | null>): Promise<T[]> {
+    const wanted = Array.from(new Set(ids)).filter((id): id is string => Boolean(id));
+    const out: T[] = [];
+    for (let from = 0; from < wanted.length; from += PAGE_ROWS) {
+        out.push(...await fetchRows<T>(table, select, `&${idColumn}=in.(${wanted.slice(from, from + PAGE_ROWS).join(",")})`));
     }
     return out;
 }
@@ -70,22 +92,34 @@ type FeedRow = {
     species_profile_id: string | null; identity_kind: string | null; zoo_or_wild: string | null;
     location_lat: number; location_lng: number; location_display_label: string | null;
     capture_grade: number | null; confidence: number | null; profile_display_name: string | null;
-    profile_username: string | null; image_media_kind: string | null; raw_json: {model?: {capture_validity?: string; authenticity_status?: string}} | null;
+    profile_username: string | null; image_media_kind: string | null; validity: string | null; authenticity: string | null;
 };
 type CaptureRow = {id: string; location_country_code: string | null};
-type ProfileRow = {id: string; location_visibility: string | null};
+type ProfileRow = {id: string; location_visibility: string | null; birth_year: number | null};
 type CatalogRow = {species_profile_id: string; landing_page_slug: string | null; canonical_species_profile_id: string | null; display_name: string | null; animal_name: string | null};
 
-const [feed, captures, profiles, catalog] = await Promise.all([
-    fetchAll<FeedRow>("discover_feed_v1", "capture_id,user_id,capture_created_at,animal_name,species_profile_id,identity_kind,zoo_or_wild,location_lat,location_lng,location_display_label,capture_grade,confidence,profile_display_name,profile_username,image_media_kind,raw_json", "&location_lat=not.is.null&location_lng=not.is.null"),
-    fetchAll<CaptureRow>("captures", "id,location_country_code", "&is_discoverable=is.true"),
-    fetchAll<ProfileRow>("profiles", "id,location_visibility"),
-    fetchAll<CatalogRow>("species_catalog_v1", "species_profile_id,landing_page_slug,canonical_species_profile_id,display_name,animal_name")
-]);
+// One question after the other, and only for the rows the feed names.
+const feed = await fetchAll<FeedRow>(
+    "discover_feed_v1",
+    "capture_id,user_id,capture_created_at,animal_name,species_profile_id,identity_kind,zoo_or_wild,location_lat,location_lng,location_display_label,capture_grade,"
+        + "confidence,profile_display_name,profile_username,image_media_kind,validity:raw_json->model->>capture_validity,authenticity:raw_json->model->>authenticity_status",
+    "&location_lat=not.is.null&location_lng=not.is.null",
+    "capture_created_at.desc,capture_id.asc"
+);
+const captures = await fetchByIds<CaptureRow>("captures", "id,location_country_code", "id", feed.map((row) => row.capture_id));
+const profiles = await fetchByIds<ProfileRow>("profiles", "id,location_visibility,birth_year", "id", feed.map((row) => row.user_id));
+const CATALOG_COLUMNS = "species_profile_id,landing_page_slug,canonical_species_profile_id,display_name,animal_name";
+const catalog = await fetchByIds<CatalogRow>("species_catalog_v1", CATALOG_COLUMNS, "species_profile_id", feed.map((row) => row.species_profile_id));
+const inCatalog = new Set(catalog.map((row) => row.species_profile_id));
+catalog.push(...await fetchByIds<CatalogRow>(
+    "species_catalog_v1", CATALOG_COLUMNS, "species_profile_id",
+    catalog.map((row) => row.canonical_species_profile_id).filter((id) => !id || !inCatalog.has(id))
+));
 
 const {locationPages} = await import("../src/data/locations");
 const {legacyLocationCaptureAreas} = await import("../src/data/location-capture-areas");
 const {speciesEntries} = await import("../src/data/species");
+const {isPossibleMinor} = await import("../src/lib/home-photo-wall");
 const publishedSlugs = (await import("../src/data/published-seo-slugs.json", {with: {type: "json"}})).default as {animals: string[]};
 const dbPages = (await import("../src/data/published-seo-animal-pages.json", {with: {type: "json"}})).default as {entries: Array<{slug: string; name: string}>};
 
@@ -104,6 +138,8 @@ const published = new Set([...publishedSlugs.animals, ...speciesName.keys()]);
 const countryOf = new Map(captures.map((row) => [row.id, row.location_country_code?.toUpperCase() ?? null]));
 const visibilityOf = new Map(profiles.map((row) => [row.id, (row.location_visibility ?? "everyone").trim().toLowerCase()]));
 const catalogById = new Map(catalog.map((row) => [row.species_profile_id, row]));
+const thisYear = new Date().getUTCFullYear();
+const possibleMinors = new Set(profiles.filter((row) => isPossibleMinor(row.birth_year, thisYear)).map((row) => row.id));
 const regionNames = new Intl.DisplayNames(["en"], {type: "region"});
 
 const EXCLUDED_SLUGS = new Set(["human"]);
@@ -118,7 +154,7 @@ const LOCAL_COUNTRY_NAMES: Record<string, string> = {
     "대한민국": "KR", "中国": "CN", "sri lanka": "LK", "cejlon": "LK", "uruguay": "UY", "argentina": "AR", "chile": "CL", "colombia": "CO", "ecuador": "EC"
 };
 const countryByName = new Map<string, string>(Object.entries(LOCAL_COUNTRY_NAMES));
-for (const code of ["ID", "US", "FR", "MY", "PH", "BR", "CA", "VN", "GB", "IT", "TH", "DE", "ES", "PT", "AU", "NL", "PL", "LK", "MX", "BE", "DZ", "EC", "HU", "RE", "GR", "PE", "EE", "CL", "TR", "RO", "TT", "LA", "TZ", "AT", "IE", "CO", "AR", "CH", "SK", "NZ", "GF", "IL", "JP", "KR", "HR", "NO", "DK", "SV", "BG", "UY", "UZ", "CZ", "GY", "MA", "LT", "IN", "ZA", "RU", "BY", "SG", "KE", "EG", "JO", "SA", "OM", "AE", "HK", "KH", "NP", "MU", "ET", "NA", "BW", "UG", "RW", "SE", "FI", "UA", "CR", "JM", "AF", "PK", "MG", "IS", "CN"]) {
+for (const code of ["ID", "US", "FR", "MY", "PH", "BR", "CA", "VN", "GB", "IT", "TH", "DE", "ES", "PT", "AU", "NL", "PL", "LK", "MX", "BE", "DZ", "EC", "HU", "RE", "GR", "PE", "EE", "CL", "TR", "RO", "TT", "LA", "TZ", "AT", "IE", "CO", "AR", "CH", "SK", "NZ", "GF", "IL", "JP", "KR", "HR", "NO", "DK", "SV", "BG", "UY", "UZ", "CZ", "GY", "MA", "LT", "IN", "ZA", "RU", "BY", "SG", "KE", "EG", "JO", "SA", "OM", "AE", "HK", "KH", "NP", "MU", "ET", "NA", "BW", "UG", "RW", "SE", "FI", "UA", "CR", "JM", "AF", "PK", "MG", "IS", "CN", ...locationPages.flatMap((page) => page.captureArea?.countryCodes ?? [])]) {
     const name = regionNames.of(code);
     if (name) countryByName.set(name.toLowerCase(), code);
 }
@@ -185,10 +221,10 @@ function areaLabel(label: string | null, countryCode: string | null) {
 const clean: Clean[] = [];
 for (const row of feed) {
     if ((row.image_media_kind ?? "photo") !== "photo") continue;
-    if (visibilityOf.get(row.user_id) !== "everyone") continue;
-    const validity = row.raw_json?.model?.capture_validity ?? "unknown";
+    if (visibilityOf.get(row.user_id) !== "everyone" || possibleMinors.has(row.user_id)) continue;
+    const validity = row.validity ?? "unknown";
     if (validity === "likely_non_live_source" || validity === "no_animal_detected") continue;
-    if (row.raw_json?.model?.authenticity_status === "likely_non_live_source") continue;
+    if (row.authenticity === "likely_non_live_source") continue;
     const setting = settingOf(row.zoo_or_wild);
     if ((row.zoo_or_wild ?? "").toLowerCase() === "domestic") continue;
     const kind = row.identity_kind ?? "";
@@ -258,7 +294,7 @@ type Snapshot = {
 const snapshot: Snapshot = {
     generatedAt: new Date().toISOString(),
     source: "discover_feed_v1 + captures.location_country_code + profiles.location_visibility + species_catalog_v1",
-    note: "Public, non-pet captures with a published species page, grouped into each location page's captureArea. Refresh with `npx tsx scripts/refreshLocationCaptures.mts`.",
+    note: "Public, non-pet captures by adults with a published species page, grouped into each location page's captureArea. Refresh with `npx tsx scripts/refreshLocationCaptures.mts`.",
     locations: {}
 };
 

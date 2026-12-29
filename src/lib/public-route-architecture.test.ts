@@ -43,6 +43,11 @@ const DYNAMIC_ALLOWLIST = [
     // Species artwork relayed from the public bucket for Google Images (SEO pass 2): an image,
     // not a page; Cloudflare holds each file for 30 days (s-maxage), so the app is rarely asked.
     "app/img/species/[file]/route.ts",
+    // The guides as plain text for AI assistants (/animals/red-fox.md, or the page asked for as text/markdown):
+    // written in a few milliseconds from data files the server already holds (an article: from the page's own cached
+    // reader). Kept as files, they would be one for every made-up address on the disk of a small server.
+    "app/md/[family]/[slug]/route.ts",
+    "app/md/negotiated/[...path]/route.ts",
     // A public card's lesson/upload video (3.4 P3c): noindex, its file is a signed link that expires, so it is
     // signed per request (a published Ark moment canonicalises to the cached /videos/ark-moment page).
     "app/[locale]/(composited)/videos/card-video/[id]/page.tsx"

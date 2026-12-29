@@ -20,7 +20,9 @@ test("the Hybrid Lab pages its grid instead of shipping every card", () => {
 test("paged hub URLs pass the closed SEO namespace; anything else nested still 404s", () => {
     assert.equal(resolveClosedSeoNamespacePath("/animal-hybrids/page/2")?.action, "allow");
     assert.equal(resolveClosedSeoNamespacePath("/id/animal-hybrids/page/3")?.action, "allow");
-    for (const path of ["/animal-hybrids/page/02", "/animal-hybrids/page/0", "/animal-hybrids/page/2/x", "/animal-hybrids/page/abc", "/animals/page/2", "/comparisons/page/2"]) {
+    // /comparisons pages the same way since Dec 2026.
+    assert.equal(resolveClosedSeoNamespacePath("/comparisons/page/2")?.action, "allow");
+    for (const path of ["/animal-hybrids/page/02", "/animal-hybrids/page/0", "/animal-hybrids/page/2/x", "/animal-hybrids/page/abc", "/animals/page/2", "/comparisons/page/02"]) {
         assert.equal(resolveClosedSeoNamespacePath(path)?.action, "block", path);
     }
 });

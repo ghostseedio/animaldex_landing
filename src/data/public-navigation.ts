@@ -39,6 +39,8 @@ export const HOW_IT_WORKS_HREF = "/how-it-works";
 export const ADVICE_FATIGUE_HREF = "/advice-fatigue";
 export const BLOG_HREF = "/blog";
 export const LOCATIONS_HREF = "/locations";
+/** Every location guide as a pin on one world map, with all the animals of each place (Dec 2026). */
+export const ANIMAL_MAP_HREF = "/animal-map";
 export const INSTAGRAM_WILDLIFE_ARCHIVE_HREF = "/use-cases/import-instagram-wildlife-photos";
 export const EARN_ON_ANIMALDEX_HREF = "/earn-on-animaldex";
 export const ANIMAL_FREQUENCIES_HREF = "/animal-frequencies";
@@ -81,6 +83,7 @@ export const exploreAnimalLinks: PublicNavLink[] = [
     {href: "/tier-list", labelKey: "animalTierLists", preview: "tiers"},
     {href: "/animal-hybrids", labelKey: "animalHybrids", preview: "hybrid"},
     {href: LOCATIONS_HREF, labelKey: "locations", preview: "locations"},
+    {href: ANIMAL_MAP_HREF, labelKey: "animalMap", preview: "locations"},
     // Oct 2026: back in navigation now that guides are virtual and the list page is public.
     {href: WILDLIFE_GUIDES_HREF, labelKey: "wildlifeGuides", preview: "experiences"}
 ];
@@ -163,6 +166,8 @@ export const footerArkLinks: PublicNavLink[] = [
 
 export const footerExploreLinks: PublicNavLink[] = [
     {href: "/animals", labelKey: "browseAnimals"},
+    // The way into all 640 location guides from every page: "Locations" itself is not in the footer.
+    {href: ANIMAL_MAP_HREF, labelKey: "animalMap"},
     // The lessons index (owner 12-14: "I can't find the lessons / powers index in the footer anymore").
     {href: "/animal-powers", labelKey: "animalPowers"},
     {href: "/comparisons", labelKey: "compareAnimals"},

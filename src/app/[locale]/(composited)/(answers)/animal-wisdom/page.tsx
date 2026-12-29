@@ -2,6 +2,7 @@ import {Metadata} from "next";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import SpeciesImage from "@/app/[locale]/(composited)/animals/species-image";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import {blogPosts} from "@/data/blog";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
@@ -15,6 +16,13 @@ type AnimalWisdomPageProps = {
         locale: string;
     };
 };
+
+/** Nothing here belongs to one visitor: the page is made once per language, not once per visit. */
+export const revalidate = 86400;
+
+export function generateStaticParams() {
+    return [{locale: "en"}, {locale: "id"}];
+}
 
 const updatedAt = "2026-10-10";
 /** The hero's animals (names stay as the species are named): the principle each stands for is a word. */
@@ -107,6 +115,18 @@ function wisdomPathsFrom(words: AnswersWords): WisdomPath[] {
         }
     ];
 }
+
+/** What each of the six paths looks like, said once on the list. */
+const pathsLook = [
+    "grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10",
+    "[&>article]:flex [&>article]:flex-col [&>article]:gap-5 [&>article]:border-t-2 [&>article]:border-primary-500/60 [&>article]:pt-6",
+    "[&_header]:flex [&_header]:items-center [&_header]:justify-between [&_header]:gap-4",
+    "[&_header>p]:text-sm [&_header>p]:font-semibold [&_header>p]:uppercase [&_header>p]:tracking-[0.18em] [&_header>p]:text-primary-200 [&_header>span]:font-display [&_header>span]:text-3xl [&_header>span]:text-ink-400",
+    "[&_h3]:font-display [&_h3]:text-3xl [&_h3]:font-bold [&_h3]:text-white [&_h3+p]:text-lg [&_h3+p]:leading-8 [&_h3+p]:text-ink-200",
+    "[&_p+div]:flex [&_p+div]:flex-wrap [&_p+div]:gap-2 [&_p+div>a]:rounded-full [&_p+div>a]:bg-surface-800/70 [&_p+div>a]:px-3 [&_p+div>a]:py-1.5 [&_p+div>a]:text-sm [&_p+div>a]:text-ink-200 [&_a]:transition-colors [&_a:hover]:text-primary-100",
+    "[&>article>a]:mt-auto [&>article>a]:pt-3 [&>article>a]:font-bold [&>article>a]:text-primary-200"
+].join(" ");
+
 const latestWisdomPosts = blogPosts
     .filter((post) => post.tags.some((tag) => /symbolism|animal behavior|animal intelligence/i.test(tag)))
     .slice(0, 3);
@@ -243,6 +263,7 @@ export default async function AnimalWisdomPage({params}: AnimalWisdomPageProps) 
                         >
                             <SpeciesImage
                                 slug={animal.slug}
+                                src={speciesPictureSrc(animal.slug)}
                                 alt={fillAnswers(words.wisdomHeroAlt, {name: animal.name, principle: animal.principle(words)})}
                                 priority={index === 0}
                                 sizes="(min-width: 1024px) 34vw, 30vw"
@@ -314,27 +335,14 @@ export default async function AnimalWisdomPage({params}: AnimalWisdomPageProps) 
                     <h2 className="font-display font-bold text-4xl md:text-5xl text-white">{words.wisdomPathsTitle}</h2>
                     <p className="text-ink-200 text-lg md:text-xl">{words.wisdomPathsLead}</p>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
+                <div className={pathsLook}>
                     {wisdomPaths.map((path) => (
-                        <article key={path.href} className="flex flex-col gap-5 border-t-2 border-primary-500/60 pt-6">
-                            <div className="flex items-center justify-between gap-4">
-                                <p className="text-primary-200 text-sm font-semibold uppercase tracking-[0.18em]">{path.label}</p>
-                                <span className="font-display text-3xl text-ink-400">{path.number}</span>
-                            </div>
-                            <h3 className="font-display text-3xl font-bold text-white">{path.title}</h3>
-                            <p className="text-ink-200 text-lg leading-8">{path.description}</p>
-                            {path.examples ? (
-                            <div className="flex flex-wrap gap-2">
-                                {path.examples.map((example) => (
-                                    <Link key={example.href} href={example.href} className="rounded-full bg-surface-800/70 px-3 py-1.5 text-sm text-ink-200 hover:text-primary-100 transition-colors">
-                                        {example.label}
-                                    </Link>
-                                ))}
-                            </div>
-                            ) : null}
-                            <Link href={path.href} className="mt-auto pt-3 text-primary-200 font-bold hover:text-primary-100 transition-colors">
-                                {path.cta} →
-                            </Link>
+                        <article key={path.number}>
+                            <header><p>{path.label}</p><span>{path.number}</span></header>
+                            <h3>{path.title}</h3>
+                            <p>{path.description}</p>
+                            {path.examples ? <div>{path.examples.map((example) => <Link key={example.href} href={example.href}>{example.label}</Link>)}</div> : null}
+                            <Link href={path.href}>{`${path.cta} →`}</Link>
                         </article>
                     ))}
                 </div>
@@ -351,6 +359,7 @@ export default async function AnimalWisdomPage({params}: AnimalWisdomPageProps) 
                         <Link key={animal.slug} href={`/animals/${animal.slug}`} className="group flex flex-col overflow-hidden rounded-3xl bg-surface-800/50">
                             <SpeciesImage
                                 slug={animal.slug}
+                                src={speciesPictureSrc(animal.slug)}
                                 alt={`${animal.name}: ${animal.power(words)}`}
                                 sizes="(min-width: 768px) 28vw, 45vw"
                                 className="aspect-[4/3] transition-transform duration-500 group-hover:scale-[1.03]"
@@ -367,6 +376,7 @@ export default async function AnimalWisdomPage({params}: AnimalWisdomPageProps) 
             <section className="grid grid-cols-1 lg:grid-cols-2 overflow-hidden  bg-[#e5f3df] text-[#122016]">
                 <SpeciesImage
                     slug="harbor-seal"
+                    src={speciesPictureSrc("harbor-seal")}
                     alt={words.wisdomPowerAlt}
                     sizes="(min-width: 1024px) 44vw, 100vw"
                     className="min-h-[22rem] lg:min-h-[34rem]"
@@ -435,8 +445,8 @@ export default async function AnimalWisdomPage({params}: AnimalWisdomPageProps) 
                     <h2 className="font-display font-bold text-4xl md:text-5xl text-white">{words.wisdomFaqTitle}</h2>
                 </div>
                 <div className="divide-y divide-line-300">
-                    {faq.map((item) => (
-                        <details key={item.question} className="group py-6">
+                    {faq.map((item, index) => (
+                        <details key={index} className="group py-6">
                             <summary className="cursor-pointer list-none flex items-center justify-between gap-6 text-xl md:text-2xl font-semibold text-white">
                                 {item.question}
                                 <span className="text-primary-200 text-3xl font-light transition-transform group-open:rotate-45">+</span>

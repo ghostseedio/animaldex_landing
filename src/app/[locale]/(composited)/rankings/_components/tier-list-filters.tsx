@@ -71,7 +71,7 @@ export default function TierListFilters({
     }, [filteredItems, isFiltering, items, pageSlugs]);
 
     return (
-        <section id={id} className="flex w-[calc(100vw-2rem)] min-w-0 max-w-full scroll-mt-24 flex-col gap-5 md:w-auto" aria-labelledby="tier-list-browse-heading">
+        <section id={id} className="flex w-[calc(100vw-2rem)] min-w-0 max-w-full scroll-mt-24 flex-col gap-5 md:w-auto" aria-label={searchLabel}>
             <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-line-300 bg-surface-900/75 p-4 lg:flex-row lg:items-center">
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <label htmlFor="tier-list-search" className="text-sm font-semibold text-white">

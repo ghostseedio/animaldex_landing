@@ -10,7 +10,9 @@ export type LocationRegionType =
     | "region"
     | "safari";
 
-export type LocationHubRegion = "africa" | "asia" | "europe" | "north-america" | "south-america" | "oceania";
+/** The continents of the /locations hub, in the order it lists them. Poles, seas and whole oceans belong to none of them. */
+export const LOCATION_HUB_REGIONS = ["africa", "asia", "europe", "north-america", "south-america", "oceania", "polar-and-oceans"] as const;
+export type LocationHubRegion = (typeof LOCATION_HUB_REGIONS)[number];
 
 export type LocationAnimalSpot = {
     speciesSlug: string;
@@ -70,9 +72,18 @@ export type LocationPage = CanonicalContentMetadata & {
     /** Real map centre and a Leaflet zoom that frames the place. */
     coordinate?: {lat: number; lng: number; zoom: number};
     captureArea?: LocationCaptureArea;
+    /**
+     * The guide's text exists in English only, so it has no /id page: lists on Indonesian pages link the English
+     * address. The same slugs stand in `english-only-location-slugs.json`, which the middleware reads.
+     */
+    englishOnly?: boolean;
+    /** The place after its preposition, as a title says it: "in Zambia", "on Kangaroo Island", "in the Alps". */
+    placePhrase?: string;
 };
 
-export type LocationPageInput = Omit<LocationPage, "publishedAt" | "updatedAt" | "featuredImage"> & {
+export type LocationPageInput = Omit<LocationPage, "title" | "publishedAt" | "updatedAt" | "featuredImage"> & {
+    /** Left out by nearly every guide: `locationTitle` writes it from `placePhrase` and the live animal count. */
+    title?: string;
     featuredImage?: LocationPage["featuredImage"];
     publishedAt?: string;
     updatedAt?: string;

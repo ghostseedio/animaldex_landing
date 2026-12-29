@@ -90,6 +90,40 @@ test("closed SEO namespaces treat unknown detail slugs as blocked", () => {
     assert.equal(resolveClosedSeoNamespacePath("/animals/tiger/extra")?.action, "block");
 });
 
+test("the species and lesson indexes and the paged comparison hub pass, their neighbours stay blocked", () => {
+    assert.deepEqual(resolveClosedSeoNamespacePath("/animals/a-z"), {
+        action: "allow",
+        reason: "reserved",
+        family: "animals",
+        slug: "a-z"
+    });
+    assert.deepEqual(resolveClosedSeoNamespacePath("/animal-powers/a-z"), {
+        action: "allow",
+        reason: "reserved",
+        family: "animal-powers",
+        slug: "a-z"
+    });
+    // Reserved for the animals and their lessons alone, and only that exact word.
+    assert.equal(resolveClosedSeoNamespacePath("/animals/a-z/mammals")?.action, "block");
+    assert.equal(resolveClosedSeoNamespacePath("/animal-powers/a-z/wolf")?.action, "block");
+    assert.equal(resolveClosedSeoNamespacePath("/animal-powers/search")?.action, "block");
+    assert.equal(resolveClosedSeoNamespacePath("/animals/a-z-mammals")?.action, "block");
+    assert.equal(resolveClosedSeoNamespacePath("/animals/a")?.action, "block");
+    assert.equal(resolveClosedSeoNamespacePath("/comparisons/a-z")?.action, "block");
+
+    for (const pathname of ["/comparisons/page/2", "/id/comparisons/page/2", "/comparisons/page/84"]) {
+        assert.deepEqual(resolveClosedSeoNamespacePath(pathname), {
+            action: "allow",
+            reason: "paged-hub",
+            family: "comparisons"
+        }, pathname);
+    }
+    // Only canonical page numbers, and only the families that page.
+    for (const pathname of ["/comparisons/page", "/comparisons/page/0", "/comparisons/page/02", "/comparisons/page/two", "/comparisons/page/2/extra", "/comparisons/page/85", "/comparisons/page/99999999999999999999", "/animals/page/2", "/pokemon-animals/page/2"]) {
+        assert.equal(resolveClosedSeoNamespacePath(pathname)?.action, "block", pathname);
+    }
+});
+
 test("closed SEO slug index covers local Pokemon and hybrid catalogs", () => {
     assert.ok(closedSeoNamespaceSlugs.pokemon.length >= 1000);
     assert.ok(closedSeoNamespaceSlugs.hybrids.length >= 500);

@@ -1,3 +1,5 @@
+import {withArticle} from "@/lib/with-article";
+
 type SpeciesSeedFifteen = {
     slug: string;
     name: string;
@@ -57,7 +59,7 @@ function buildSubtitleStory(seed: SpeciesSeedFifteen) {
         case "bactrian-camel":
             return "The Bactrian Camel is a two-humped cold-desert carrier built for reserves, distance, and harsh dry wind. Its silhouette is one of the clearest animal shapes erosion can echo in stone.";
         default:
-            return `The ${seed.name} is a ${seed.category.toLowerCase()} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
+            return `The ${seed.name} is ${withArticle(seed.category.toLowerCase())} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
     }
 }
 
@@ -98,7 +100,7 @@ export const additionalSpeciesEntriesInputFifteen = speciesSeedsFifteen.map((see
     slug: seed.slug,
     name: seed.name,
     analysis: {
-        summary: `${seed.name} is a ${seed.category.toLowerCase()} known for ${joinTraits(seed.traits)}.`,
+        summary: `${seed.name} is ${withArticle(seed.category.toLowerCase())} known for ${joinTraits(seed.traits)}.`,
         scientificName: seed.scientificName,
         category: seed.category,
         identification: [

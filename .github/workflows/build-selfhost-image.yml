@@ -393,11 +393,29 @@ jobs:
           expect_status "/ark" 200
           # The Ark's cache rules, its precompressed scripts and its uncached errors, on this image's own server.
           node scripts/ark-static-check.mjs "http://127.0.0.1:${HOST_PORT}" "$ark_v"
-          # Trial Loops: the hub must ship server-rendered posters. Next 13.5's minifier once
-          # blanked them silently (the renderer catches and returns null), so check the markup.
-          if ! curl -sS "${PROXY[@]}" "http://127.0.0.1:${HOST_PORT}/animal-trials" | grep -q 'viewBox="0 0 360 202"'; then
-            echo "::error::/animal-trials has no Trial Loop posters"
-            exit 1
+          # Trial Loops: the hub names a file with its drawings and paints them in the browser. Next 13.5's minifier
+          # once blanked them silently (the painter catches and returns null), so check the file, then count what a real
+          # browser paints from this image's own scripts.
+          TRIALS="$(mktemp -d)"
+          curl -sS "${PROXY[@]}" -o "$TRIALS/page.html" "http://127.0.0.1:${HOST_PORT}/animal-trials"
+          curl -sS "${PROXY[@]}" -o "$TRIALS/drawings.json" "http://127.0.0.1:${HOST_PORT}/api/animal-trials/motion/1"
+          grep -q '/api/animal-trials/motion/1' "$TRIALS/page.html" || { echo "::error::/animal-trials names no drawings"; exit 1; }
+          drawings="$(jq '[.[] | select(.beats | length > 0)] | length' "$TRIALS/drawings.json")"
+          [ "$drawings" -gt 0 ] || { echo "::error::/api/animal-trials/motion/1 has no Trial Loop drawings"; exit 1; }
+          CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
+          if [ -z "$CHROME" ]; then
+            echo "::warning::no Chrome on this runner: ${drawings} Trial Loop drawings are there, nobody painted them"
+          else
+            posters=0
+            for _ in 1 2 3; do
+              timeout 60 "$CHROME" --headless=new --no-sandbox --disable-gpu --no-first-run --user-data-dir="$TRIALS/chrome" \
+                --window-size=1280,6000 --virtual-time-budget=20000 --dump-dom "http://127.0.0.1:${HOST_PORT}/animal-trials" \
+                > "$TRIALS/dom.html" 2> /dev/null || true
+              posters="$(grep -o 'viewBox="0 0 360 202"' "$TRIALS/dom.html" | wc -l || true)"
+              [ "$posters" -ge "$drawings" ] && break
+            done
+            echo "/animal-trials: ${drawings} Trial Loop drawings, ${posters} painted"
+            [ "$posters" -ge "$drawings" ] || { echo "::error::/animal-trials paints ${posters} of ${drawings} Trial Loop posters"; exit 1; }
           fi
 
           echo "Smoke tests passed"

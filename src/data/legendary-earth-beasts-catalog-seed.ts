@@ -164,7 +164,7 @@ export const legendaryEarthBeastCatalogSeeds: LegendaryEarthBeastCatalogSeed[] =
         interestingFacts: [
             "It is known from Korea and parts of China.",
             "It can use rocky, scrubby, and waterside habitats.",
-            "Its long body makes it a strong real-species anchor for Korean dragon forms."
+            "Its long body is close to the dragons of Korean art, which look more like snakes than lizards."
         ],
         dietSummary: "Feeds on small mammals, birds, eggs, and other small vertebrates using constriction.",
         predatorsSummary: "Threats include birds of prey, carnivorous mammals, larger snakes, and human persecution.",
@@ -283,7 +283,7 @@ export const legendaryEarthBeastCatalogSeeds: LegendaryEarthBeastCatalogSeed[] =
         bestUseCases: ["Protective Strength", "Boundaries", "Presence"],
         subtitleDescriptor: "The Sky-Claw Guardian",
         subtitleStory: "The Brown Bear carries strength, memory, and territory in every step. It shows that protection is not noise; it is presence with weight behind it.",
-        speciesSpotlight: "Great Bear Claw Guardian teaches Claw Boundary through power, range awareness, maternal defense, and seasonal patience. Its form should be handled respectfully because Devils Tower / Bear Lodge carries living Indigenous significance.",
+        speciesSpotlight: "Great Bear Claw Guardian teaches Claw Boundary through power, range awareness, maternal defense, and seasonal patience. Devils Tower / Bear Lodge is sacred to many Native nations, so it asks for respect.",
         signatureTraits: [
             "Biological Superpower: territorial strength",
             "Massive shoulders and digging claws",
@@ -304,7 +304,7 @@ export const legendaryEarthBeastCatalogSeeds: LegendaryEarthBeastCatalogSeed[] =
         fieldGuideVersion: "v1_editorial_legendary_2026",
         legendaryTier: "S",
         legendarySource: "sacred_mythic_legendary",
-        respectNote: "Use educational framing and do not encourage entering restricted or sacred areas.",
+        respectNote: "Stay on public paths and viewpoints. The tower is sacred to many Native nations: do not climb it or enter restricted areas.",
         legendaryNotes: "Use for Bear Lodge / Devils Tower only with respectful copy and non-intrusive capture logic."
     }),
     seed({
@@ -542,7 +542,7 @@ export const legendaryEarthBeastCatalogSeeds: LegendaryEarthBeastCatalogSeed[] =
         bestUseCases: ["Protective Strength", "Balance", "Leadership"],
         subtitleDescriptor: "The Quiet Forest Colossus",
         subtitleStory: "The Asian Elephant is powerful without needing constant display. It shows that gentleness and strength can belong to the same body.",
-        speciesSpotlight: "Fairy-Tomb Elephant teaches Gentle Weight through family bonds, quiet strength, trunk skill, and long memory. Its form suits Sardinia's elephant-shaped rock and nearby ancient tomb atmosphere without claiming an elephant myth where none is confirmed.",
+        speciesSpotlight: "Fairy-Tomb Elephant teaches Gentle Weight through family bonds, quiet strength, trunk skill, and long memory. Its form suits Sardinia's elephant-shaped rock, with ancient tombs cut into the stone.",
         signatureTraits: [
             "Biological Superpower: careful strength",
             "Sensitive trunk control",
@@ -628,7 +628,7 @@ export const legendaryEarthBeastCatalogSeeds: LegendaryEarthBeastCatalogSeed[] =
         bestUseCases: ["Sharp Observation", "Strategic Camouflage", "Focus"],
         subtitleDescriptor: "The Eucalypt Shadow Monitor",
         subtitleStory: "The Lace Monitor reads trees, scent, carrion, and danger with reptile patience. It shows that awareness grows when you follow quiet evidence.",
-        speciesSpotlight: "Nargun Stone Beast teaches Scent Trail through climbing, scavenging, forked-tongue investigation, and forest-edge alertness. Its form should be respectful, using a real Australian reptile as the biological anchor for a powerful stone-being site.",
+        speciesSpotlight: "Nargun Stone Beast teaches Scent Trail through climbing, scavenging, forked-tongue investigation, and forest-edge alertness. Its form brings a real Australian reptile to a place with a powerful story of a being made of stone.",
         signatureTraits: [
             "Biological Superpower: scent-led tracking",
             "Large climbing monitor body",
@@ -649,7 +649,7 @@ export const legendaryEarthBeastCatalogSeeds: LegendaryEarthBeastCatalogSeed[] =
         fieldGuideVersion: "v1_editorial_legendary_2026",
         legendaryTier: "S",
         legendarySource: "sacred_mythic_legendary",
-        respectNote: "Do not encourage entering the cave; scan logic should validate respectful distance.",
+        respectNote: "Do not enter the cave. Take your photo from a safe, respectful distance.",
         legendaryNotes: "Use carefully for Den of Nargun; generated form can be stone-scaled monitor, not a caricature of sacred tradition."
     }),
     seed({
@@ -672,7 +672,7 @@ export const legendaryEarthBeastCatalogSeeds: LegendaryEarthBeastCatalogSeed[] =
         bestUseCases: ["Boundaries", "Defense", "Presence"],
         subtitleDescriptor: "The Ridge-Hood Serpent",
         subtitleStory: "The Chinese Cobra turns warning into space. It shows that a boundary can be both visible and controlled.",
-        speciesSpotlight: "Dragon's Back Ridge Serpent teaches Visible Boundary through hood display, fast warning, venom defense, and ridge-like body movement. Its form links Chinese dragon symbolism with a real regional cobra anchor.",
+        speciesSpotlight: "Dragon's Back Ridge Serpent teaches Visible Boundary through hood display, fast warning, venom defense, and ridge-like body movement. Its form links Chinese dragon symbolism with a real cobra of the region.",
         signatureTraits: [
             "Biological Superpower: warning display",
             "Expandable hood",
@@ -887,7 +887,7 @@ export const legendaryEarthBeastCatalogSeeds: LegendaryEarthBeastCatalogSeed[] =
         bestUseCases: ["Right Timing", "Stillness", "Adaptability"],
         subtitleDescriptor: "The Rain-Call Stillheart",
         subtitleStory: "The Australian Green Tree Frog waits through dryness and wakes with rain. It shows that timing is sometimes about knowing when not to move.",
-        speciesSpotlight: "Rain Frog Stone teaches Rain Timing through moisture awareness, still waiting, nocturnal calling, and sudden climbing movement. Its form fits frog-shaped rock formations without needing a false ancient myth.",
+        speciesSpotlight: "Rain Frog Stone teaches Rain Timing through moisture awareness, still waiting, nocturnal calling, and sudden climbing movement. Its form fits frog-shaped rocks, which need no ancient myth to look alive.",
         signatureTraits: [
             "Biological Superpower: moisture-timed activity",
             "Sticky toe pads for climbing",

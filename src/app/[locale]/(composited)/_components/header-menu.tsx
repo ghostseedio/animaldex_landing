@@ -18,6 +18,8 @@ import {
 import {socialProfileUrls} from "@/lib/social-links";
 import BrandLockup from "@/components/brand/brand-lockup";
 
+const roundButton = "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line-200 bg-white/[0.02] transition-colors duration-150 hover:border-primary-400 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none";
+
 export const MenuContext = createContext({
     open: false,
     setOpen: (_: boolean) => {}
@@ -26,9 +28,14 @@ export const MenuContext = createContext({
 type HeaderMenuProps = {
     logoHref?: string;
     logoLabel: string;
+    /** The links of the wide screen's bar. */
     children: ReactNode;
+    /** The language and the theme: one set, in the bar at every width. */
+    switches: ReactNode;
+    /** From xl up only: sign in, get the app, the web app. */
     actions: ReactNode;
-    mobileLocale: ReactNode;
+    /** Below xl only: the signed-in avatar beside the menu button. */
+    mobileAccount: ReactNode;
     mobileLinks: ReactNode;
     mobileAuth: ReactNode;
     ctaHref: string;
@@ -40,8 +47,7 @@ type HeaderMenuProps = {
     followLabel: string;
     openMenuLabel: string;
     closeMenuLabel: string;
-    /** The desktop and drawer navs' accessible names. */
-    primaryNavigationLabel?: string;
+    /** The drawer nav's accessible name. */
     mobileNavigationLabel?: string;
 };
 
@@ -49,8 +55,9 @@ export default function HeaderMenu({
     logoHref = "/",
     logoLabel,
     children,
+    switches,
     actions,
-    mobileLocale,
+    mobileAccount,
     mobileLinks,
     mobileAuth,
     ctaHref,
@@ -61,7 +68,6 @@ export default function HeaderMenu({
     followLabel,
     openMenuLabel,
     closeMenuLabel,
-    primaryNavigationLabel = "Primary navigation",
     mobileNavigationLabel = "Mobile navigation"
 }: HeaderMenuProps) {
     const [open, setOpen] = useState(false);
@@ -133,32 +139,27 @@ export default function HeaderMenu({
 
     return (
         <MenuContext.Provider value={{open, setOpen}}>
-            <div className="flex shrink-0 items-center gap-2 xl:hidden">
-                {mobileLocale}
-                <button
-                    ref={openButtonRef}
-                    type="button"
-                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line-200 bg-white/[0.02] transition-colors duration-150 hover:border-primary-400 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
-                    onClick={() => setOpen(true)}
-                    aria-label={openMenuLabel}
-                    aria-expanded={open}
-                    aria-controls="mobile-navigation-drawer"
-                >
-                    <Image src={OpenIcon} alt="" width={24} height={24} className="light:invert" />
-                </button>
-            </div>
+            {children}
 
-            {/* Desktop nav: stretched to the full header height so each item's active
-                marker lands on the header's bottom rule. */}
-            <nav
-                aria-label={primaryNavigationLabel}
-                className="hidden min-w-0 flex-1 items-stretch justify-start xl:flex"
-            >
-                {children}
-            </nav>
-
-            <div className="hidden shrink-0 items-center gap-2 xl:flex">
-                {actions}
+            {/* One row for both widths. A bar for phones beside a second one for wide screens put the language and theme
+                controls into every page twice. */}
+            <div className="flex shrink-0 items-center gap-2">
+                {switches}
+                <div className="hidden xl:contents">{actions}</div>
+                <div className="contents xl:hidden">
+                    {mobileAccount}
+                    <button
+                        ref={openButtonRef}
+                        type="button"
+                        className={roundButton}
+                        onClick={() => setOpen(true)}
+                        aria-label={openMenuLabel}
+                        aria-expanded={open}
+                        aria-controls="mobile-navigation-drawer"
+                    >
+                        <Image src={OpenIcon} alt="" width={24} height={24} unoptimized className="light:invert" />
+                    </button>
+                </div>
             </div>
 
             {/* Mobile drawer */}
@@ -194,11 +195,11 @@ export default function HeaderMenu({
                         <button
                             ref={closeButtonRef}
                             type="button"
-                            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line-200 bg-white/[0.02] transition-colors duration-150 hover:border-primary-400 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
+                            className={roundButton}
                             onClick={closeMenu}
                             aria-label={closeMenuLabel}
                         >
-                            <Image src={CloseIcon} alt="" width={26} height={26} className="light:invert" />
+                            <Image src={CloseIcon} alt="" width={26} height={26} unoptimized className="light:invert" />
                         </button>
                     </div>
 

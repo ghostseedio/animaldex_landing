@@ -2,6 +2,10 @@ import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import type {ContentImage} from "@/data/content-schema";
 import {figureAspect, hasImage, imageFit, isProductRender} from "@/app/[locale]/(composited)/blog/_components/article-media";
+import {SAY} from "@/app/[locale]/(composited)/blog/_components/article-narration";
+
+/** "Published" and its day, in words and as the calendar's own. */
+type ArticleDate = {label: string; date: string; day: string};
 
 type ArticleHeroProps = {
     title: string;
@@ -9,8 +13,8 @@ type ArticleHeroProps = {
     image: ContentImage;
     tags: string[];
     author?: string;
-    publishedLabel: string;
-    updatedLabel?: string;
+    published: ArticleDate;
+    updated?: ArticleDate;
     readingLabel: string;
     backLabel: string;
     originalPublication?: {href: string; label: string} | null;
@@ -38,8 +42,8 @@ export default function ArticleHero({
     image,
     tags,
     author,
-    publishedLabel,
-    updatedLabel,
+    published,
+    updated,
     readingLabel,
     backLabel,
     originalPublication
@@ -57,13 +61,13 @@ export default function ArticleHero({
                     <span aria-hidden="true" className="text-[color:var(--rule-strong)]">·</span>
                 </>
             ) : null}
-            <span>{publishedLabel}</span>
+            <span>{published.label} <time dateTime={published.day}>{published.date}</time></span>
             <span aria-hidden="true" className="text-[color:var(--rule-strong)]">·</span>
             <span>{readingLabel}</span>
-            {updatedLabel ? (
+            {updated ? (
                 <>
                     <span aria-hidden="true" className="text-[color:var(--rule-strong)]">·</span>
-                    <span>{updatedLabel}</span>
+                    <span>{updated.label} <time dateTime={updated.day}>{updated.date}</time></span>
                 </>
             ) : null}
         </div>
@@ -94,12 +98,12 @@ export default function ArticleHero({
                 {/* The single largest thing on the page, and deliberately tight:
                     display type at this scale needs negative tracking and a
                     line-height near 1 to read as a title rather than a banner. */}
-                <h1 className="max-w-[18ch] font-display text-[2.5rem] font-bold leading-[1.02] tracking-[-0.025em] text-[color:var(--text-100)] [text-wrap:balance] sm:text-[3.25rem] md:text-[4rem] lg:text-[4.5rem]">
+                <h1 {...SAY} className="max-w-[18ch] font-display text-[2.5rem] font-bold leading-[1.02] tracking-[-0.025em] text-[color:var(--text-100)] [text-wrap:balance] sm:text-[3.25rem] md:text-[4rem] lg:text-[4.5rem]">
                     {title}
                 </h1>
 
                 {description ? (
-                    <p className="max-w-[44ch] text-lg leading-[1.55] text-[color:var(--text-200)] [text-wrap:pretty] md:text-xl">
+                    <p {...SAY} className="max-w-[44ch] text-lg leading-[1.55] text-[color:var(--text-200)] [text-wrap:pretty] md:text-xl">
                         {description}
                     </p>
                 ) : null}

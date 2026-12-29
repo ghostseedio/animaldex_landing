@@ -2,7 +2,7 @@ import Link from "@/app/[locale]/_components/link";
 import LocaleToggle from "@/app/[locale]/(composited)/_components/locale-toggle";
 import ThemeToggle from "@/components/theme/theme-toggle";
 import type {ScopedTranslator} from "@/loaders/translation";
-import HeaderLink from "@/app/[locale]/(composited)/_components/header-link";
+import {HeaderNav} from "@/app/[locale]/(composited)/_components/header-link";
 import HeaderMenu from "@/app/[locale]/(composited)/_components/header-menu";
 import HeaderAuthLink, {HeaderAccountButton} from "@/app/[locale]/(composited)/_components/header-auth-link";
 import HeaderMobileNav from "@/app/[locale]/(composited)/_components/header-mobile-nav";
@@ -10,7 +10,6 @@ import {HeaderArkButton, HeaderArkSection} from "@/app/[locale]/(composited)/_co
 import BrandLockup from "@/components/brand/brand-lockup";
 import {
     START_COLLECTION_HREF,
-
     WEB_APP_HREF,
     headerNavLinks,
     type PublicNavLink
@@ -24,7 +23,7 @@ function translateLinks(t: (key: string) => string, links: PublicNavLink[]) {
 }
 
 /** Controls are pills (WEB-25): one shape, sentence case, a visible focus ring. */
-const pill = "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full px-4 font-sans text-[0.8125rem] font-semibold leading-none transition-colors duration-200 [transition-timing-function:cubic-bezier(.2,.8,.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none";
+const pill = "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full px-4 font-sans text-[0.8125rem] font-semibold leading-none transition-colors duration-200 ease-spring focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none";
 
 export default function Header({locale, t}: {locale: string; t: ScopedTranslator}) {
     // The primary action on every page is talking (docs/rich-chat/SPEC.md §4.5),
@@ -66,14 +65,17 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
                     followLabel={t("footerGroups.follow")}
                     openMenuLabel={t("openMenu")}
                     closeMenuLabel={t("closeMenu")}
-                    primaryNavigationLabel={t("primaryNavigation")}
                     mobileNavigationLabel={t("mobileNavigation")}
-                    actions={(
+                    switches={(
                         <>
                             {/* On /ark only: its band (figures, How it works) behind one button (the owner, 12-05). */}
                             <HeaderArkButton />
                             <LocaleToggle currentLocale={locale} label={t("language")} />
                             <ThemeToggle toLightLabel={t("themeToLight")} toDarkLabel={t("themeToDark")} />
+                        </>
+                    )}
+                    actions={(
+                        <>
                             <HeaderAuthLink signInLabel={t("signIn")} myAnimalsLabel={t("myAnimals")} />
                             <Link
                                 href={START_COLLECTION_HREF}
@@ -90,13 +92,7 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
                             <HeaderAccountButton myAnimalsLabel={t("myAnimals")} />
                         </>
                     )}
-                    mobileLocale={(
-                        <div className="flex items-center gap-2">
-                            <LocaleToggle currentLocale={locale} label={t("language")} />
-                            <ThemeToggle toLightLabel={t("themeToLight")} toDarkLabel={t("themeToDark")} />
-                            <HeaderAccountButton myAnimalsLabel={t("myAnimals")} compact />
-                        </div>
-                    )}
+                    mobileAccount={<HeaderAccountButton myAnimalsLabel={t("myAnimals")} compact />}
                     mobileLinks={(
                         <>
                         {/* On /ark only: its band, the drawer's first section (the owner, 12-05). */}
@@ -111,11 +107,7 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
                     )}
                     mobileAuth={<HeaderAuthLink signInLabel={t("signIn")} myAnimalsLabel={t("myAnimals")} mobile />}
                 >
-                    {navLinks.map((link) => (
-                        <HeaderLink key={link.href} href={link.href}>
-                            {link.label}
-                        </HeaderLink>
-                    ))}
+                    <HeaderNav label={t("primaryNavigation")} links={navLinks} />
                 </HeaderMenu>
             </div>
         </header>

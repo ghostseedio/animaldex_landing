@@ -2,6 +2,7 @@ const path = require("path");
 const withNextIntl = require('next-intl/plugin')();
 const closedSeoNamespaceSlugs = require("./src/data/closed-seo-namespace-slugs.json");
 const renamedSpeciesSlugs = require("./src/data/renamed-species-slugs.json");
+const movedGuides = require("./src/data/moved-guides.json");
 const edgeCache = require("./src/data/edge-cache.json");
 
 // Mirrors src/lib/comparison-slug.ts, which next.config.js cannot import.
@@ -115,12 +116,21 @@ module.exports = withNextIntl({
                 destination: `${prefix}/animal-hybrids/page/:page`,
                 permanent: true
             })),
+            // So did the blog, whose old pager links showed page 1 whatever the number.
+            ...["", "/id"].map((prefix) => ({
+                source: `${prefix}/blog`,
+                has: [{type: "query", key: "page", value: "(?<page>[2-9]|[1-9]\\d+)"}],
+                destination: `${prefix}/blog/page/:page`,
+                permanent: true
+            })),
             // Page 1 of a paged hub (src/data/hub-pagination.ts) is the hub itself.
             ...[
                 ["/animal-trials", "/animal-trials"],
                 ["/animal-frequencies", "/animal-frequencies"],
                 ["/tier-list", "/tier-list"],
                 ["/animal-hybrids", "/animal-hybrids"],
+                ["/comparisons", "/comparisons"],
+                ["/blog", "/blog"],
                 ["/challenge-yourself", "/animal-trials"],
                 ["/animal-behaviours", "/animal-frequencies"]
             ].flatMap(([from, to]) => ["", "/id"].map((prefix) => ({
@@ -153,25 +163,17 @@ module.exports = withNextIntl({
                 permanent: true
             })),
             ...reversedComparisonRedirects(),
-            // "tiger vs cheetah" has no battle page yet; the speed matchup is the
-            // closest published answer (Search Console, Oct 2026).
-            ...["", "/id"].map((prefix) => ({
-                source: `${prefix}/comparisons/tiger-vs-cheetah`,
-                destination: "/comparisons/tiger-vs-cheetah-speed",
-                permanent: true
-            })),
-            // Indexed catalog species the collection alias table folds into a
-            // parent species: they share its page instead of 404ing. Plus
-            // species whose published slug was renamed or merged in a snapshot
-            // refresh (lutra-lutra → european-otter), kept by
-            // scripts/refreshRenamedSpeciesSlugs.mts.
+            // Guides that share another guide's page (src/data/moved-guides.json
+            // says why each does). Plus species whose published slug was renamed
+            // or merged in a snapshot refresh (lutra-lutra → european-otter),
+            // kept by scripts/refreshRenamedSpeciesSlugs.mts.
             ...[
-                ["african-lion", "lion"],
-                ["egyptian-spiny-tailed-lizard", "spiny-tailed-lizard"],
-                ...Object.entries(renamedSpeciesSlugs.redirects ?? {})
-            ].flatMap(([from, to]) => ["", "/id"].map((prefix) => ({
-                source: `${prefix}/animals/${from}`,
-                destination: `/animals/${to}`,
+                ...["comparisons", "animals", "tier-list"].flatMap((family) =>
+                    Object.entries(movedGuides[family]).map(([from, to]) => [family, from, to])),
+                ...Object.entries(renamedSpeciesSlugs.redirects ?? {}).map(([from, to]) => ["animals", from, to])
+            ].flatMap(([family, from, to]) => ["", "/id"].map((prefix) => ({
+                source: `${prefix}/${family}/${from}`,
+                destination: `/${family}/${to}`,
                 permanent: true
             }))),
             // Entries taken out of the dex because they are no animals (Venus
@@ -181,17 +183,6 @@ module.exports = withNextIntl({
                 destination: `${prefix}/${section}`,
                 permanent: true
             })))),
-            // Indexed misspellings of the mating-drive tier list (Search Console, Oct 2026).
-            ...[
-                "animals-highest-mating-drive",
-                "animals-with-highest-le-mating-drive",
-                "animals-highest-mating-drive-top-100-ranked",
-                "animals-with-highest-mouse-mating-drive"
-            ].flatMap((slug) => ["", "/id"].map((prefix) => ({
-                source: `${prefix}/tier-list/${slug}`,
-                destination: "/tier-list/animals-with-highest-mating-drive",
-                permanent: true
-            }))),
             // The Ark's two live rankings read in any of its 45 languages at /tier-list/<slug>/lang/<language>, so each
             // page stays static and cached like the tier lists; `?lang=<language>` (as /ark takes it) lands there.
             ...["ark-survival", "ark-fastest-breeders"].map((slug) => ({
@@ -408,14 +399,17 @@ module.exports = withNextIntl({
                 source: "/api/:path*",
                 headers: [{key: "X-Robots-Tag", value: "noindex, nofollow"}]
             },
-            // Pages that show other people's capture photos ask AI-training crawlers to leave
-            // them (owner 12-11). `noai, noimageai` are not indexing rules: Google and Bing
-            // ignore them, so search indexing of these pages is untouched. robots.txt turns the
-            // known AI crawlers away from the whole site; this covers one that fetches anyway.
-            // The capture photo responses carry the same tags themselves (capture-photo-credit.ts).
+            // Pages made of other people's captures ask AI robots to leave the words and the pictures (owner 12-11). The
+            // guides are open to them since 12-28 (robots.ts), so species and location pages, which also show a few
+            // capture photos, ask only for the pictures. `noai, noimageai` are not indexing rules: Google and Bing ignore
+            // them. The capture photo responses carry both tags themselves (capture-photo-credit.ts).
             {
-                source: "/:prefix(id)?/:section(u|p|animals|locations|app|ark)/:rest*",
+                source: "/:prefix(id)?/:section(u|p|app|ark|shop|guides)/:rest*",
                 headers: [{key: "X-Robots-Tag", value: "noai, noimageai"}]
+            },
+            {
+                source: "/:prefix(id)?/:section(animals|locations)/:rest*",
+                headers: [{key: "X-Robots-Tag", value: "noimageai"}]
             },
             // The name Cloudflare throws stored pages away by (scripts/edge-cache.sh purge; Cloudflare removes the header
             // before a visitor sees it). On every public page and on nothing the cache rules leave alone: both read
@@ -537,6 +531,17 @@ module.exports = withNextIntl({
             {
                 source: "/.well-known/assetlinks.json",
                 destination: "/api/assetlinks"
+            },
+            // Plain-text copies of the guides for AI assistants and scripts: "/animals/red-fox.md" (src/lib/machine-copies).
+            // The route itself knows which guides there are, and says so in a line of text for any other address.
+            {
+                source: "/:family/:slug.md",
+                destination: "/md/:family/:slug"
+            },
+            // The pages that have one: COPY_PAGES in src/lib/machine-copies/paths.ts (machine-copies.test.ts compares them).
+            {
+                source: "/:page(animals|locations|how-it-works|advice-fatigue).md",
+                destination: "/md/:page"
             }
         ];
     },

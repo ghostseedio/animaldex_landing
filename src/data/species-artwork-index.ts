@@ -6,11 +6,13 @@ import {
     EMPTY_ARTWORK_INDEX,
     buildArtworkIndex,
     resolveArtworkFileInIndex,
-    resolveOwnArtworkFileInIndex
+    resolveOwnArtworkFileInIndex,
+    resolvePictureFileInIndex
 } from "@/data/species-artwork-resolution";
 import artworkSnapshot from "@/data/species-artwork-snapshot.json";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {speciesImagePath} from "@/lib/species-image-path";
 import {SPECIES_NO_IMAGE_SRC} from "@/lib/species-image-public";
 
 const SPECIES_ARTWORK_BUCKET = "animals";
@@ -251,6 +253,30 @@ export async function getOwnSpeciesArtworkResolver(): Promise<(slug: string) => 
     const index = live ?? getSnapshotIndex();
 
     return (slug) => resolveOwnArtworkFileInIndex(index, slug);
+}
+
+/** Whether the committed snapshot holds any artwork for the slug, its own or a relative's; without it: "no image". */
+export function hasSpeciesArtworkInSnapshot(slug: string): boolean {
+    return resolveArtworkFileInIndex(getSnapshotIndex(), slug.trim().toLowerCase()) !== null;
+}
+
+/**
+ * The name under which `/img/species/<name>.webp` has the picture of an animal, by the committed snapshot: its own
+ * drawing, mostly under its slug (else `ARTWORK_ALIASES`), or for a group that of the member that stands for it
+ * (`GROUP_ARTWORK`). Null when there is neither: never some relative's.
+ */
+export function getSpeciesPictureName(slug: string): string | null {
+    return resolvePictureFileInIndex(getSnapshotIndex(), slug)?.slice(0, -".webp".length) ?? null;
+}
+
+/**
+ * An animal's picture in a page the server writes: the drawing at its address on this site, which search engines and
+ * assistants may read, which Cloudflare keeps and which no redirect stands before. An animal without one keeps the
+ * artwork route (closed in robots.txt), which finds a relative's or one uploaded since.
+ */
+export function speciesPictureSrc(slug: string): string {
+    const name = getSpeciesPictureName(slug);
+    return name ? speciesImagePath(name) : getSpeciesArtworkRoute(slug);
 }
 
 /** Whether the committed snapshot holds the slug's own artwork: for pages built without remote reads. */

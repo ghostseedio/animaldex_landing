@@ -1,3 +1,5 @@
+import {withArticle} from "@/lib/with-article";
+
 type SpeciesSeedTwelve = {
     slug: string;
     name: string;
@@ -75,7 +77,7 @@ function buildSubtitleStory(seed: SpeciesSeedTwelve) {
         case "coyote":
             return "The Coyote is a lean canid with keen hearing, adaptable diet, and the ability to live across wild, rural, and urban edges. It remains effective by adjusting behavior quickly instead of relying on one narrow habitat rule.";
         default:
-            return `The ${seed.name} is a ${seed.category.toLowerCase()} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
+            return `The ${seed.name} is ${withArticle(seed.category.toLowerCase())} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
     }
 }
 
@@ -121,7 +123,7 @@ export const additionalSpeciesEntriesInputTwelve = speciesSeedsTwelve.map((seed)
     slug: seed.slug,
     name: seed.name,
     analysis: {
-        summary: `${seed.name} is a ${seed.category.toLowerCase()} known for ${joinTraits(seed.traits)}.`,
+        summary: `${seed.name} is ${withArticle(seed.category.toLowerCase())} known for ${joinTraits(seed.traits)}.`,
         scientificName: seed.scientificName,
         category: seed.category,
         identification: [

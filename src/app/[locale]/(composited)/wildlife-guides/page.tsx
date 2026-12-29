@@ -7,11 +7,17 @@ import {getAllPublicWildlifeGuides} from "@/data/virtual-wildlife-guides";
 import {locationsWithGuides} from "@/data/wildlife-guide-locations";
 import {withOgCard} from "@/lib/og/og-image";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
-import {MIN_INDEXABLE_GUIDE_LIST, guidePath} from "@/lib/virtual-wildlife-guides";
+import {MIN_INDEXABLE_GUIDE_LIST} from "@/lib/virtual-wildlife-guides";
 
-export const revalidate = 86400;
+/** Seconds a stored copy is served before the next visitor has it made again. The page's own number: when the server still has the guides in memory, no read says it for the page. */
+export const revalidate = 300;
 
 type Props = {params: {locale: string}};
+
+/** Says "store this page": without it Next draws a page under [locale] for every visitor, whatever `revalidate` says. Nothing is drawn in a build. */
+export function generateStaticParams() {
+    return [];
+}
 
 const TITLE = "Virtual Wildlife Guides";
 const DESCRIPTION = "Virtual wildlife guides to real places, built from explorers' own wild sightings: which animals they found, how rare they are and when, with notes, a chat with the author and local introductions.";
@@ -52,6 +58,8 @@ export default async function WildlifeGuidesPage({params}: Props) {
             description: DESCRIPTION,
             url: pageUrl,
             inLanguage: params.locale,
+            // The list itself is written beside its rows (guide-list-rows.tsx).
+            ...(guides.length > 0 ? {mainEntity: {"@id": `${pageUrl}#guides`}} : {}),
             isPartOf: {"@type": "WebSite", name: "AnimalDex", url: getAbsoluteUrl(params.locale, "/")}
         },
         {
@@ -61,17 +69,7 @@ export default async function WildlifeGuidesPage({params}: Props) {
                 {"@type": "ListItem", position: 1, name: "Home", item: getAbsoluteUrl(params.locale, "/")},
                 {"@type": "ListItem", position: 2, name: "Wildlife Guides", item: pageUrl}
             ]
-        },
-        ...(guides.length > 0 ? [{
-            "@context": "https://schema.org",
-            "@type": "ItemList",
-            itemListElement: guides.slice(0, 100).map((guide, index) => ({
-                "@type": "ListItem",
-                position: index + 1,
-                name: guide.title,
-                url: getAbsoluteUrl(params.locale, guidePath(guide))
-            }))
-        }] : [])
+        }
     ];
 
     return (
@@ -80,6 +78,7 @@ export default async function WildlifeGuidesPage({params}: Props) {
             <GuidePageView event="wildlife_guide_web_list_view" dimensions={{page_type: "guide_index", location: "all"}} />
             <GuideListPage
                 locale={params.locale}
+                path="/wildlife-guides"
                 eyebrow="Virtual guides"
                 title="Wildlife Guides"
                 purpose={APP_GUIDES_WORDS_EN.purposeLine}

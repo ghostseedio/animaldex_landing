@@ -39,8 +39,8 @@ export function appPromptFor(pathname: string | null | undefined, ownInstallSlug
             // The index and its pages (/animals/page/2); a species page has its own app block.
             return parts.length === 1 || second === "page" ? {section, strip: true, band: false} : null;
         case "blog":
-            // The article ends with its own call to action.
-            return parts.length > 1 ? {section, strip: true, band: false} : null;
+            // An article, which ends with its own call to action; not the front page and the pages behind it (/blog/page/2).
+            return parts.length > 1 && second !== "page" ? {section, strip: true, band: false} : null;
         case "animal-hybrids":
             return {section, strip: true, band: true};
         case "ark":

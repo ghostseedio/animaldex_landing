@@ -30,7 +30,8 @@ export {SPECIES_ASK_EVENT, askAboutAnimal};
  * An inline "Why?" beside a claim elsewhere on the page.
  *
  * Still an anchor to `#ask`, so it works before hydration and reads as a link to
- * a section rather than a button that might do nothing.
+ * a section rather than a button that might do nothing. The field guide closes
+ * every section with one, so it takes its look from the guide, once for all.
  */
 export function AskWhyButton({
     question,
@@ -52,7 +53,6 @@ export function AskWhyButton({
                 });
                 askAboutAnimal(question);
             }}
-            className="inline-flex items-center gap-1.5 border-b border-primary-500/40 pb-0.5 text-sm font-semibold text-primary-200 transition-colors hover:border-primary-400 hover:text-white"
         >
             {label}
         </a>

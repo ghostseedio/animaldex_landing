@@ -1,4 +1,5 @@
 import type {SpeciesEntry} from "@/data/species";
+import {substantiveFieldText} from "@/lib/talk-landing";
 
 export type SpeciesDietContent = {
     summary: string;
@@ -94,6 +95,14 @@ function hasKeyword(value: string, pattern: RegExp) {
     return pattern.test(value.toLowerCase());
 }
 
+/** Where it lives, inside a sentence: "woodland edges and farmland", or "its habitat" while nobody has written it down. */
+function habitatInSentence(habitat: string): string {
+    const text = substantiveFieldText(habitat, 3)?.replace(/[.\s]+$/, "");
+    if (!text) return "its habitat";
+    const place = /^(?:Africa|Amazon|America|Ande|Antarctic|Arctic|Asia|Atlantic|Australia|Borne|Europe|Hawai|Himalaya|India|Madagasca|Mediterranean|New |North|Pacific|Patagoni|Sahel|Sahara|South|Sri )/.test(text);
+    return place ? text : `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+}
+
 function buildCategoryFallback(entry: SpeciesEntry): SpeciesDietContent {
     const name = entry.name;
     const category = entry.analysis.category.toLowerCase();
@@ -108,7 +117,7 @@ function buildCategoryFallback(entry: SpeciesEntry): SpeciesDietContent {
                 "Soft tissue and scraps left at kills",
                 "Animal remains found across open country"
             ],
-            note: `Food access rises and falls with carcass availability and how easy it is to search ${entry.analysis.habitat.toLowerCase()}.`
+            note: `Food access rises and falls with carcass availability and how easy it is to search ${habitatInSentence(entry.analysis.habitat)}.`
         };
     }
 
@@ -240,7 +249,7 @@ function buildCategoryFallback(entry: SpeciesEntry): SpeciesDietContent {
                 "Seasonally abundant foods in the local habitat",
                 "Higher-value foods that match energy demands"
             ],
-            note: `The food available in ${entry.analysis.habitat.toLowerCase()} often matters as much as the species' ideal diet.`
+            note: `The food available in ${habitatInSentence(entry.analysis.habitat)} often matters as much as the species' ideal diet.`
         };
     }
 
@@ -251,7 +260,7 @@ function buildCategoryFallback(entry: SpeciesEntry): SpeciesDietContent {
             "Energy-rich foods that match its size and behavior",
             "Seasonal resources available in the local environment"
         ],
-        note: `A practical answer for ${name} always depends on what food is actually available in ${habitat}.`
+        note: `A practical answer for ${name} always depends on what food is actually available in ${habitatInSentence(entry.analysis.habitat)}.`
     };
 }
 

@@ -10,7 +10,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "brazil",
         coordinate: {lat: -22.9068, lng: -43.1729, zoom: 9},
         captureArea: {bbox: {north: -22.40, south: -23.45, east: -42.60, west: -44.75}},
-        title: "Animals in Rio de Janeiro: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Rio de Janeiro",
         description: "Wildlife in Rio de Janeiro: marmosets and sloths in Tijuca Forest, capybaras on the Barra lagoons, frigatebirds over Sugarloaf and whales off Ilha Grande.",
         searchIntents: [
             "animals in Rio de Janeiro",
@@ -76,7 +76,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "brazil",
         coordinate: {lat: -30.0346, lng: -51.2177, zoom: 6},
         captureArea: {bbox: {north: -27.05, south: -33.80, east: -49.60, west: -57.70}},
-        title: "Animals in Rio Grande do Sul: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Rio Grande do Sul",
         description: "Wildlife in Rio Grande do Sul: capybaras and marsh deer at Taim, flamingos and black-necked swans at Lagoa do Peixe, rheas on the Pampas, right whales at Torres.",
         searchIntents: [
             "animals in Rio Grande do Sul",
@@ -87,7 +87,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             "Lagoa do Peixe birds",
             "Taim wildlife"
         ],
-        quickAnswer: "Brazil's southernmost state is grassland and lagoon country rather than rainforest. Capybaras, marsh deer and caimans crowd the Taim reserve, Chilean flamingos and black-necked swans gather at Lagoa do Peixe, greater rheas stride the Pampas ranches, and southern right whales calve off Torres and the northern beaches from July to November.",
+        quickAnswer: "Brazil's southernmost state is grassland and lagoon country rather than rainforest. Capybaras and caimans crowd the Taim reserve, Chilean flamingos and black-necked swans gather at Lagoa do Peixe, greater rheas stride the Pampas ranches, and southern right whales calve off Torres and the northern beaches from July to November.",
         introduction: [
             "Rio Grande do Sul feels more like Uruguay than Amazonia: rolling Pampas, eucalyptus windbreaks, rice paddies and the enormous Lagoa dos Patos, the largest lagoon in South America. The wildlife follows that geography, with open-country birds, grazing mammals and huge wetland flocks instead of canopy species.",
             "The coastal strip between Lagoa dos Patos and the Atlantic is the heart of it. Lagoa do Peixe National Park is a stopover for migratory shorebirds and flamingos, and the Taim Ecological Station further south has one of the densest capybara populations anywhere, visible from the BR-471 highway."
@@ -98,7 +98,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         ],
         animalsToSpot: [
             {speciesSlug: "capybara", whyItFits: "Taim's capybaras graze the roadside verges in herds and are the reason the BR-471 has wildlife fences and speed limits.", rarityHint: "Guaranteed at Taim at dawn and dusk; frequent around Porto Alegre's Guaíba shore too."},
-            {speciesSlug: "marsh-deer", whyItFits: "Brazil's largest deer wades the Taim marshes with its long black legs, often standing belly-deep in the reeds.", rarityHint: "Uncommon; scan the wet grassland edges from the Taim viewpoints early."},
+            {speciesSlug: "marsh-deer", whyItFits: "The largest deer in South America is critically endangered in this state. The last known group, a few dozen animals at most, survives in protected wetlands in the Porto Alegre region.", rarityHint: "Very rare; tracks and camera traps are the usual proof."},
             {speciesSlug: "greater-rhea", whyItFits: "Rheas stride across the Pampas ranches of the campanha around Bagé and Santana do Livramento, often in loose family groups.", rarityHint: "Common on open ranchland in the southwest of the state."},
             {speciesSlug: "black-necked-swan", whyItFits: "Hundreds gather on Lagoa do Peixe and the shallow lagoons south of Mostardas, the most elegant waterbird of the southern coast.", rarityHint: "Reliable at Lagoa do Peixe, especially in winter."},
             {speciesSlug: "coscoroba-swan", whyItFits: "The smaller white swan with a coral-pink bill shares the coastal lagoons with its black-necked cousin.", rarityHint: "Regular at Lagoa do Peixe and Taim."},
@@ -141,7 +141,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "brazil",
         coordinate: {lat: -23.5505, lng: -46.6333, zoom: 7},
         captureArea: {bbox: {north: -22.80, south: -24.70, east: -44.80, west: -48.20}},
-        title: "Animals in São Paulo: What You Can Spot, Learn, and Collect",
+        placePhrase: "in São Paulo",
         description: "Wildlife in São Paulo: capybaras on the Pinheiros river, howler monkeys and toucans in Cantareira, whales and turtles at Ilhabela, plus the São Paulo Zoo.",
         searchIntents: [
             "animals in São Paulo",
@@ -207,7 +207,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "brazil",
         coordinate: {lat: -19.9167, lng: -44.5000, zoom: 6},
         captureArea: {bbox: {north: -14.20, south: -22.95, east: -39.80, west: -51.10}},
-        title: "Animals in Minas Gerais: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Minas Gerais",
         description: "Wildlife in Minas Gerais: giant anteaters and rheas on the Serra da Canastra plateau, maned wolves at the Caraça sanctuary, giant armadillos and seriemas.",
         searchIntents: [
             "animals in Minas Gerais",
@@ -273,7 +273,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "brazil",
         coordinate: {lat: -3.4653, lng: -62.2159, zoom: 4},
         captureArea: {bbox: {north: 5.30, south: -13.50, east: -48.00, west: -79.50}, bboxCountryCodes: ["BR", "PE", "EC", "CO", "BO", "VE", "GY", "SR", "GF"]},
-        title: "Animals in the Amazon Rainforest: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Amazon Rainforest",
         description: "What animals live in the Amazon rainforest: pink river dolphins, sloths, macaws, hoatzins, caimans and giant otters, and how realistic a jaguar sighting is.",
         searchIntents: [
             "animals in the Amazon rainforest",
@@ -340,7 +340,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "brazil",
         coordinate: {lat: -17.70, lng: -57.00, zoom: 6},
         captureArea: {bbox: {north: -15.50, south: -21.50, east: -54.50, west: -59.50}},
-        title: "Animals in the Pantanal: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Pantanal",
         description: "Pantanal wildlife guide: the best place on earth to see wild jaguars, plus giant otters, hyacinth macaws, caimans, capybaras and jabirus on the Transpantaneira.",
         searchIntents: [
             "animals in the Pantanal",
@@ -407,7 +407,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "peru",
         coordinate: {lat: -12.0464, lng: -77.0428, zoom: 10},
         captureArea: {bbox: {north: -11.55, south: -12.55, east: -76.60, west: -77.45}},
-        title: "Animals in Lima: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Lima",
         description: "Wildlife in Lima: sea lions and Humboldt penguins on the Palomino islands, Inca terns off Miraflores, Pantanos de Villa wetlands and the Parque de las Leyendas zoo.",
         searchIntents: [
             "animals in Lima",
@@ -430,7 +430,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         animalsToSpot: [
             {speciesSlug: "humboldt-penguin", whyItFits: "Small groups of Humboldt penguins nest on the guano-white rocks of the Palomino and Cavinzas islands off Callao.", rarityHint: "Likely on a Palomino boat trip, best September to March."},
             {speciesSlug: "inca-tern", whyItFits: "The grey tern with the white moustache nests in the Palomino cliffs and hunts the surf below the Miraflores clifftops.", rarityHint: "Daily along the Costa Verde and on the islands."},
-            {speciesSlug: "brown-pelican", whyItFits: "Pelicans sit on the breakwaters at Chorrillos fishing pier and glide past the Larcomar cliffs in long lines.", rarityHint: "Common along the entire city coast."},
+            {speciesSlug: "burrowing-owl", whyItFits: "Burrowing owls live on the dry open ground of the desert coast around Lima. They nest in holes in the soil, hunt insects and mice, and often stand beside the burrow by day.", rarityHint: "Regular on open sandy ground; look early or late."},
             {speciesSlug: "neotropic-cormorant", whyItFits: "Cormorants crowd the rocks at La Herradura and the Palomino islands and fish the surf zone off Barranco.", rarityHint: "Abundant along the coast."},
             {speciesSlug: "blue-footed-booby", whyItFits: "Boobies dive into the sea around the Palomino islands and perch on the guano-covered rocks beside the sea lions.", rarityHint: "Regular on the island boat trips."},
             {speciesSlug: "black-skimmer", whyItFits: "Skimmers rest in flocks on the sandbars of Pantanos de Villa and cut the lagoon surface with their lower bills at dusk.", rarityHint: "Regular at Pantanos de Villa."},
@@ -472,7 +472,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "ecuador",
         coordinate: {lat: -1.3964, lng: -78.4247, zoom: 10},
         captureArea: {bbox: {north: -1.05, south: -1.75, east: -77.90, west: -78.75}},
-        title: "Animals in Baños, Ecuador: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Baños, Ecuador",
         description: "Wildlife in Baños, Ecuador: hummingbirds and cock-of-the-rock on the waterfall road, spectacled bears and tapirs in Llanganates, and the San Martín rescue zoo.",
         searchIntents: [
             "animals in Baños Ecuador",
@@ -498,9 +498,9 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "spectacled-bear", whyItFits: "Bears forage the bromeliad-rich cloud forest of Llanganates National Park north of town, occasionally descending to the maize fields above Baños.", rarityHint: "Rare; fresh claw marks and torn bromeliads are the realistic sighting."},
             {speciesSlug: "mountain-tapir", whyItFits: "The woolly Andean tapir survives in the páramo and cloud forest of Llanganates, one of its last Ecuadorian strongholds.", rarityHint: "Very rare; tracks at high lakes on multi-day treks."},
             {speciesSlug: "andean-condor", whyItFits: "Condors soar along the Tungurahua flanks and the Llanganates ridges on clear mornings.", rarityHint: "Uncommon; scan ridgelines from the Casa del Árbol viewpoint early."},
-            {speciesSlug: "emerald-toucanet", whyItFits: "Small green toucanets hop through the fruiting trees along the Ruta de las Cascadas and around Río Verde.", rarityHint: "Regular on the lower waterfall road."},
+            {speciesSlug: "crested-oropendola", whyItFits: "Crested oropendolas gather in noisy groups in fruiting trees on the lower, warmer part of the Pastaza valley. They weave long hanging nests, many of them in a single tall tree.", rarityHint: "Regular on the lower road towards Puyo."},
             {speciesSlug: "paradise-tanager", whyItFits: "As the road drops towards Puyo the forest edge fills with mixed tanager flocks, with this seven-coloured species the showpiece.", rarityHint: "Common below Río Negro, especially mid-morning."},
-            {speciesSlug: "olinguito", whyItFits: "The cloud-forest carnivore described only in 2013 lives in the wet Andean forest around Baños and comes to fruit feeders after dark at a few lodges.", rarityHint: "Rare; night watches at lodges above 2,000 m."},
+            {speciesSlug: "cougar", whyItFits: "Pumas live in the forest corridor between Llanganates and Sangay national parks, on both sides of the Pastaza valley. They hunt deer and other mammals from the foothills up to the high grassland.", rarityHint: "Very rarely seen; camera traps and tracks."},
             {speciesSlug: "glass-frog", whyItFits: "Translucent frogs call from leaves over the fast streams that feed the Pastaza, visible by torch after dusk.", rarityHint: "Likely on a guided night walk near Río Verde."},
             {speciesSlug: "blue-morpho", whyItFits: "Morphos float along the Pastaza gorge and the lower waterfall road once the sun warms the valley.", rarityHint: "Common from Río Verde down to Puyo."},
             {speciesSlug: "variable-hawk", whyItFits: "Variable hawks hang over the Pastaza canyon and the pastures above town; one of the raptors kept at the San Martín zoo too.", rarityHint: "Regular overhead on clear days."},
@@ -537,7 +537,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "ecuador",
         coordinate: {lat: -0.75, lng: -90.60, zoom: 7},
         captureArea: {bbox: {north: 1.90, south: -1.60, east: -88.90, west: -92.20}},
-        title: "Animals in the Galápagos Islands: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Galápagos Islands",
         description: "Galápagos wildlife guide: marine iguanas, giant tortoises, blue-footed boobies, sea lions, Darwin's finches, penguins and hammerheads, island by island.",
         searchIntents: [
             "animals in the Galápagos Islands",
@@ -571,7 +571,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "espanola-lava-lizard", whyItFits: "Española's lava lizards, with the red-throated females, show how each island has evolved its own species.", rarityHint: "Common on the Española trail at Punta Suárez."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Turtles graze algae in the shallow bays of Tortuga Bay, Las Tintoreras and Los Túneles and nest on Santa Cruz beaches from December to May.", rarityHint: "Near-certain on any snorkel."},
             {speciesSlug: "scalloped-hammerhead", whyItFits: "Hammerhead schools gather at Kicker Rock off San Cristóbal and in huge numbers at the remote Darwin and Wolf islands.", rarityHint: "Likely at Kicker Rock on a dive or deep snorkel."},
-            {speciesSlug: "red-lipped-batfish", whyItFits: "An endemic oddity with scarlet lips that walks on the sand at 20 m and deeper around the islands.", rarityHint: "Rare; only on deeper dives with a sharp-eyed guide."}
+            {speciesSlug: "red-lipped-batfish", whyItFits: "A flat fish with bright red lips that walks over sand on its fins. It lives around the Galápagos, with a few records off Peru and mainland Ecuador, usually deeper than 10 metres.", rarityHint: "Rare; mostly on deeper dives over sand."}
         ],
         bestFor: [
             "Point-blank wildlife photography without a telephoto lens",
@@ -603,7 +603,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         countryCode: "CL",
         coordinate: {lat: -35.6751, lng: -71.5430, zoom: 3},
         captureArea: {countryCodes: ["CL"]},
-        title: "Animals in Chile: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Chile",
         description: "Wildlife in Chile: pumas and guanacos in Torres del Paine, Andean condors, Humboldt penguins at Punta de Choros, Darwin's foxes on Chiloé and blue whales offshore.",
         searchIntents: [
             "animals in Chile",
@@ -669,7 +669,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         countryCode: "AR",
         coordinate: {lat: -38.4161, lng: -63.6167, zoom: 3},
         captureArea: {countryCodes: ["AR"]},
-        title: "Animals in Argentina: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Argentina",
         description: "Wildlife in Argentina: right whales and elephant seals at Península Valdés, capybaras and caimans in Iberá, coatis at Iguazú, condors and reintroduced jaguars.",
         searchIntents: [
             "animals in Argentina",
@@ -736,7 +736,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "argentina",
         coordinate: {lat: -47.00, lng: -70.00, zoom: 4},
         captureArea: {bbox: {north: -39.00, south: -56.00, east: -62.00, west: -76.50}, bboxCountryCodes: ["AR", "CL"]},
-        title: "Animals in Patagonia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Patagonia",
         description: "Patagonia wildlife on both sides of the Andes: pumas and guanacos in Torres del Paine, Magellanic and king penguins, condors, whales, elephant seals and maras.",
         searchIntents: [
             "animals in Patagonia",
@@ -802,7 +802,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         countryCode: "UY",
         coordinate: {lat: -32.5228, lng: -55.7658, zoom: 6},
         captureArea: {countryCodes: ["UY"]},
-        title: "Animals in Uruguay: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Uruguay",
         description: "Wildlife in Uruguay: sea lions at Cabo Polonio, capybaras and rheas on the Pampas, black-necked swans on the Rocha lagoons, right whales offshore in spring.",
         searchIntents: [
             "animals in Uruguay",
@@ -813,7 +813,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             "Cabo Polonio sea lions",
             "Uruguay wildlife travel"
         ],
-        quickAnswer: "Uruguay is quiet grassland and a long Atlantic coast, and its wildlife is easy rather than exotic. Capybaras, rheas, armadillos and vizcachas live on the ranches, the tero lapwing screams from every field, the Rocha lagoons hold black-necked swans, flamingos and spoonbills, Cabo Polonio has one of the largest sea lion colonies in South America, and southern right whales pass the coast from July to November.",
+        quickAnswer: "Uruguay is quiet grassland and a long Atlantic coast, and its wildlife is easy rather than exotic. Capybaras, rheas, armadillos and foxes live on the ranches, the tero lapwing screams from every field, the Rocha lagoons hold black-necked swans, flamingos and spoonbills, Cabo Polonio has one of the largest sea lion colonies in South America, and southern right whales pass the coast from July to November.",
         introduction: [
             "The country is almost entirely Pampas, broken by palm groves, eucalyptus and the string of brackish lagoons behind the Rocha coast. That means open-country birds and grazing mammals that show themselves readily: a drive from Montevideo to Punta del Diablo passes rheas, lapwings, horneros and burrowing owls without trying.",
             "The coast is the highlight. Cabo Polonio, reachable only by 4x4 truck across the dunes, has sea lions and fur seals piled on the rocks under the lighthouse; the Laguna de Rocha and Laguna Garzón are Ramsar wetlands full of swans and shorebirds; and the beaches of Rocha pick up whales, penguins and sea turtles in season."
@@ -830,7 +830,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "southern-right-whale", whyItFits: "Right whales swim close to the Rocha and Maldonado beaches on their migration and are watched from the Punta del Este headland and La Paloma.", rarityHint: "Seasonal, July to November, best September and October."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Juvenile green turtles feed in the rocky shallows of the Cerro Verde marine area near La Coronilla, where Karumbé runs a turtle centre.", rarityHint: "Likely at the Karumbé centre; occasional while snorkelling at Cerro Verde."},
             {speciesSlug: "magellanic-penguin", whyItFits: "Young penguins arrive on the Rocha beaches each winter after the long swim north from Patagonia.", rarityHint: "Winter beaches; most are exhausted, so report rather than approach."},
-            {speciesSlug: "plains-vizcacha", whyItFits: "Vizcachas emerge at dusk from colonial burrows on the ranches of the interior, sitting up like oversized rabbits.", rarityHint: "Regular at dusk in the north and west."},
+            {speciesSlug: "coypu", whyItFits: "The coypu is a large native rodent of the rivers, lagoons and marshes of Uruguay. It has orange front teeth, swims with its head above water and feeds on water plants, mostly at dusk.", rarityHint: "Fairly common in wetlands; best at dusk."},
             {speciesSlug: "nine-banded-armadillo", whyItFits: "The mulita trots along ranch tracks at dusk and is a frequent road sighting across the country.", rarityHint: "Common at dusk on country roads."},
             {speciesSlug: "crab-eating-fox", whyItFits: "Zorros de monte hunt the ranch edges and palm groves of Rocha and the Santa Teresa park after dark.", rarityHint: "Regular on night drives."},
             {speciesSlug: "argentine-black-and-white-tegu", whyItFits: "Big tegus bask on the dunes and tracks of the Rocha coast and the Santa Teresa park in summer.", rarityHint: "Common in summer, absent in winter."},
@@ -848,11 +848,11 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             "Take the first truck into Cabo Polonio and walk to the lighthouse rocks; the sea lions are noisiest and closest in the morning.",
             "Hire a kayak or local boat on Laguna de Rocha for swans, spoonbills and flamingos; the eastern shore is best in late afternoon.",
             "Visit the Karumbé turtle centre at La Coronilla in summer for green turtles and the chance to join a beach survey.",
-            "Drive Ruta 9 and Ruta 10 at dusk for armadillos, foxes and vizcachas, and watch for whales from any headland between Punta del Este and La Paloma in September."
+            "Drive Ruta 9 and Ruta 10 at dusk for armadillos and foxes, and watch for whales from any headland between Punta del Este and La Paloma in September."
         ],
         relatedLocationSlugs: ["argentina", "rio-grande-do-sul", "brazil"],
         faq: [
-            {question: "What wildlife is there in Uruguay?", answer: "Capybaras, rheas, armadillos, vizcachas, foxes and tegus on the Pampas; black-necked and coscoroba swans, flamingos and spoonbills on the Rocha lagoons; sea lions and fur seals at Cabo Polonio and Isla de Lobos; and southern right whales, penguins and green turtles along the coast in season."},
+            {question: "What wildlife is there in Uruguay?", answer: "Capybaras, rheas, armadillos, foxes and tegus on the Pampas; black-necked and coscoroba swans, flamingos and spoonbills on the Rocha lagoons; sea lions and fur seals at Cabo Polonio and Isla de Lobos; and southern right whales, penguins and green turtles along the coast in season."},
             {question: "What animals can be found in Uruguay?", answer: "Southern lapwings and horneros are on every field, rheas and capybaras on most ranches, swans on the eastern lagoons and sea lions at Cabo Polonio year round. Whales are a winter and spring visitor, penguins turn up on winter beaches and green turtles feed at Cerro Verde in summer."},
             {question: "Where can you see sea lions in Uruguay?", answer: "Cabo Polonio in Rocha has a large year-round colony of South American sea lions and fur seals on the rocks below the lighthouse. Isla de Lobos off Punta del Este holds an even bigger colony, visited by boat tours."},
             {question: "When is the best time to see whales in Uruguay?", answer: "Southern right whales pass the Uruguayan coast from July to November, closest to shore in September and October. Punta del Este, La Paloma and Punta del Diablo all have headlands with regular sightings."}
@@ -867,7 +867,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "colombia",
         coordinate: {lat: 10.6, lng: -74.8, zoom: 7},
         captureArea: {bbox: {north: 12.60, south: 9.20, east: -71.00, west: -76.60}},
-        title: "Animals in Cartagena and the Caribbean Coast: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Cartagena and the Caribbean Coast",
         description: "Wildlife on Colombia's Caribbean coast: Rosario islands reefs and turtles, sloths and capuchins in Tayrona, mangrove caimans, scarlet ibis and flamingos at La Guajira.",
         searchIntents: [
             "animals in Cartagena",
@@ -897,7 +897,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "american-crocodile", whyItFits: "Big American crocodiles live in the coastal lagoons and mangroves from the Canal del Dique to the Ciénaga Grande.", rarityHint: "Uncommon; most seen from boats in the Ciénaga Grande de Santa Marta."},
             {speciesSlug: "scarlet-ibis", whyItFits: "Scarlet ibis feed on the mudflats of the Ciénaga Grande and the La Guajira lagoons alongside the flamingos.", rarityHint: "Regular in the Ciénaga Grande and at Los Flamencos sanctuary."},
             {speciesSlug: "keel-billed-toucan", whyItFits: "Toucans call from the forest canopy around Minca and the upper Tayrona trails.", rarityHint: "Regular around Minca and the Tayrona hills."},
-            {speciesSlug: "hawksbill-sea-turtle", whyItFits: "Hawksbills forage the Rosario and San Bernardo reefs and nest on the quieter island beaches.", rarityHint: "Likely on a reef snorkel at Isla Grande or Barú."},
+            {speciesSlug: "hawksbill-sea-turtle", whyItFits: "Hawksbills feed on sponges on the coral reefs of the Rosario and San Bernardo islands, and a few females still nest on quiet beaches there. The species is critically endangered.", rarityHint: "Uncommon; a lucky find on a snorkel or dive."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Green turtles graze the seagrass beds around the Rosario islands and off Playa Blanca.", rarityHint: "Likely for snorkellers at the Rosarios."},
             {speciesSlug: "blue-parrotfish", whyItFits: "Big blue parrotfish crunch coral on the Rosario reefs and are the most obvious fish on any snorkel.", rarityHint: "Common on the island reefs."},
             {speciesSlug: "lionfish", whyItFits: "The invasive lionfish has colonised every Caribbean Colombian reef and is now hunted by local divers to protect them.", rarityHint: "Common on the Rosario reefs; look under overhangs."},
@@ -932,7 +932,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         countryCode: "TT",
         coordinate: {lat: 10.69, lng: -61.22, zoom: 8},
         captureArea: {countryCodes: ["TT"], bbox: {north: 11.40, south: 9.95, east: -60.40, west: -62.00}},
-        title: "Animals in Trinidad and Tobago: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Trinidad and Tobago",
         description: "Wildlife in Trinidad and Tobago: scarlet ibis at Caroni swamp, leatherback turtles at Grande Riviere, oilbirds and hummingbirds at Asa Wright, Tobago's reefs.",
         searchIntents: [
             "animals in Trinidad and Tobago",
@@ -996,7 +996,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         countryCode: "GF",
         coordinate: {lat: 3.9339, lng: -53.1258, zoom: 6},
         captureArea: {countryCodes: ["GF"]},
-        title: "Animals in French Guiana: What You Can Spot, Learn, and Collect",
+        placePhrase: "in French Guiana",
         description: "Wildlife in French Guiana: leatherback turtles at Awala-Yalimapo, black caimans and hoatzins at Kaw, cock-of-the-rock, sloths, jaguars and the Cayenne zoo.",
         searchIntents: [
             "animals in French Guiana",
@@ -1025,7 +1025,8 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "scarlet-ibis", whyItFits: "Scarlet ibis roost in the mangroves of the Kaw and Mahury estuaries and feed on the mudflats at low tide.", rarityHint: "Regular on the Kaw and Cayenne estuaries."},
             {speciesSlug: "guianan-cock-of-the-rock", whyItFits: "Orange males display at leks on the forested inselbergs of the Nouragues reserve and along the Kaw mountain road.", rarityHint: "Likely with a guide to a known lek; occasional on the Kaw road at dawn."},
             {speciesSlug: "capuchinbird", whyItFits: "The bizarre bald-headed cotinga moos from leks in the tall forest of the Guiana Shield interior.", rarityHint: "Uncommon; forest carbets on the Approuague give the best chance."},
-            {speciesSlug: "three-toed-sloth", whyItFits: "Sloths hang in the roadside trees around Cayenne and Kourou and are regularly rescued from the city's power lines.", rarityHint: "Common on the coast; scan cecropia trees."},
+            {speciesSlug: "three-toed-sloth", whyItFits: "The three-toed sloth of French Guiana is the pale-throated sloth. It hangs in roadside trees around Cayenne and Kourou, and rescuers regularly bring sloths down from the power lines.", rarityHint: "Common on the coast; scan the crowns of cecropia trees."},
+            {speciesSlug: "red-handed-tamarin", whyItFits: "Small groups of red-handed tamarins move through forest edges and tangles of lianas in search of fruit and insects. They are black with orange hands and feet and call like chirping birds.", rarityHint: "Fairly common in coastal and inland forest."},
             {speciesSlug: "white-faced-saki", whyItFits: "Pale-faced male sakis leap through the mid-canopy of the forest around Saül and the Trésor reserve.", rarityHint: "Uncommon; forest treks in the interior."},
             {speciesSlug: "jaguar", whyItFits: "Jaguars are still widespread in the interior forest and are seen occasionally on river beaches of the Approuague and Maroni.", rarityHint: "Rare; tracks on river sandbanks are the realistic sighting."},
             {speciesSlug: "giant-otter", whyItFits: "Giant otters fish the upper Approuague and Maroni rivers in family groups.", rarityHint: "Uncommon; multi-day river trips to the interior."},
@@ -1062,7 +1063,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         countryCode: "GY",
         coordinate: {lat: 4.8604, lng: -58.9302, zoom: 6},
         captureArea: {countryCodes: ["GY"]},
-        title: "Animals in Guyana: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Guyana",
         description: "Wildlife in Guyana: harpy eagles and giant otters in the Rupununi, giant anteaters, arapaima, black caimans, cock-of-the-rock at Kaieteur and the hoatzin.",
         searchIntents: [
             "animals in Guyana",
@@ -1128,7 +1129,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
         countryCode: "SV",
         coordinate: {lat: 13.7942, lng: -88.8965, zoom: 7},
         captureArea: {countryCodes: ["SV"]},
-        title: "Animals in El Salvador: What You Can Spot, Learn, and Collect",
+        placePhrase: "in El Salvador",
         description: "Wildlife in El Salvador: the torogoz motmot, hawksbill and olive ridley turtles at Jiquilisco Bay, pumas and king vultures in El Imposible, Montecristo quetzals.",
         searchIntents: [
             "animals in El Salvador",
@@ -1139,7 +1140,7 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             "El Imposible national park animals",
             "Jiquilisco bay turtles"
         ],
-        quickAnswer: "El Salvador is small and heavily farmed, but its reserves still hold real Central American wildlife. The turquoise-browed motmot, the national bird, lives in gardens and dry forest nationwide; Jiquilisco Bay is the most important hawksbill turtle nesting site in the eastern Pacific and also has olive ridleys and crocodiles; El Imposible National Park has pumas, ocelots, king vultures and great curassows; and Montecristo's cloud forest holds quetzals and emerald toucanets.",
+        quickAnswer: "El Salvador is small and heavily farmed, but its reserves still hold real Central American wildlife. The turquoise-browed motmot, the national bird, lives in gardens and dry forest nationwide; Jiquilisco Bay is the most important hawksbill turtle nesting site in the eastern Pacific and also has olive ridleys and crocodiles; El Imposible National Park has king vultures and great curassows; and Montecristo's cloud forest holds quetzals, emerald toucanets and a few pumas.",
         introduction: [
             "The most densely populated country on the mainland lost most of its forest long ago, so its wildlife survives in a handful of protected pockets. The good news is that they are small, close together and reachable in a day from San Salvador, and the birds in particular are easy.",
             "El Imposible in the west is the biggest and wildest, a dry-to-humid forest on the Guatemalan border. The Cerro Verde and Santa Ana volcanoes have motmots and hummingbirds on the trails, Jiquilisco Bay in the east is a mangrove labyrinth of turtles and crocodiles, and Montecristo in the north is the only cloud forest with resplendent quetzals."
@@ -1153,8 +1154,8 @@ export const latinAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "hawksbill-sea-turtle", whyItFits: "Jiquilisco Bay and Punta Amapala are the main hawksbill nesting sites in the entire eastern Pacific, with hatcheries at Isla de Méndez and Barra de Santiago.", rarityHint: "Likely at hatcheries June to September; nesting females need a night guide."},
             {speciesSlug: "olive-ridley-sea-turtle", whyItFits: "Olive ridleys nest on the Pacific beaches from El Cuco to Barra de Santiago, with hatchling releases most evenings in season.", rarityHint: "Reliable at beach hatcheries from August to December."},
             {speciesSlug: "american-crocodile", whyItFits: "Crocodiles live in the mangrove channels of Jiquilisco Bay and the Barra de Santiago estuary and bask on the mud at low tide.", rarityHint: "Regular on mangrove boat tours."},
-            {speciesSlug: "cougar", whyItFits: "Pumas survive in El Imposible National Park and are recorded on camera traps along the main trails.", rarityHint: "Rarely seen; tracks on the river trails are the realistic find."},
-            {speciesSlug: "ocelot", whyItFits: "Ocelots hunt the forest of El Imposible and the Montecristo slopes after dark.", rarityHint: "Rare; night walks with park guards."},
+            {speciesSlug: "cougar", whyItFits: "After more than 70 years without photographic proof, camera traps recorded pumas in 2019. They now show the cats in Montecristo National Park and in the forests of Morazán, where they also breed.", rarityHint: "Very rarely seen; known mostly from camera traps."},
+            {speciesSlug: "ocelot", whyItFits: "Ocelots are among the rarest cats in El Salvador. Camera traps in a protected forest in Morazán took the first confirmed pictures in 2022, and droppings were found earlier in El Imposible National Park.", rarityHint: "Very rare; camera traps are the realistic record."},
             {speciesSlug: "king-vulture", whyItFits: "The white king vulture soars over the El Imposible ridges and is the park's signature bird.", rarityHint: "Regular overhead at El Imposible on clear mornings."},
             {speciesSlug: "great-curassow", whyItFits: "Curassows walk the El Imposible forest floor in pairs and flush noisily into the trees.", rarityHint: "Uncommon; dawn on the quieter trails."},
             {speciesSlug: "resplendent-quetzal", whyItFits: "Quetzals breed in the Montecristo cloud forest on the Honduran border, the only place in the country to see them.", rarityHint: "Likely at Montecristo from February to May with a guide."},

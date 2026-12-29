@@ -55,16 +55,7 @@ export default function StoreLinks({
           className="w-full max-w-[280px] sm:w-auto"
         >
           <span
-            className={`
-              flex h-14 min-w-[220px] items-center justify-center rounded-2xl
-              bg-primary-400/95 px-7 text-lg font-bold text-black
-              shadow-[0_0_24px_rgba(34,197,94,0.25)]
-              ring-1 ring-white/10
-              transition-all duration-200
-              hover:-translate-y-0.5 hover:bg-primary-300 hover:shadow-[0_0_32px_rgba(34,197,94,0.35)]
-              active:translate-y-0
-              ${buttonClassName}
-            `}
+            className={`flex h-14 min-w-[220px] items-center justify-center rounded-2xl bg-primary-400/95 px-7 text-lg font-bold text-black shadow-[0_0_24px_rgba(34,197,94,0.25)] ring-1 ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-300 hover:shadow-[0_0_32px_rgba(34,197,94,0.35)] active:translate-y-0 ${buttonClassName}`}
           >
             {store.name}
           </span>

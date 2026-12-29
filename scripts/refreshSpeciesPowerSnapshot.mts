@@ -10,6 +10,13 @@
  * reads this snapshot first, so both say the same Power. DB-only pages already
  * read the catalog through the lesson snapshot.
  *
+ * The rest of each lesson (the behaviour behind it, an example, what it is
+ * useful for) goes to src/data/published-species-lesson-details.json, for the
+ * lesson pages: without it they fall back to sentences made from a template.
+ * What a lesson is useful for ("Focus", "Timing") are the app's own qualities:
+ * they come from `species_catalog_v1`, as in the app, and the /qualities pages
+ * are made of them (src/lib/quality-pages.ts).
+ *
  * Also records how many animals the catalog holds (the Talk picker's filter)
  * in src/data/catalog-animal-count.json: the one count the site quotes
  * ("2,600 animals", WEB-29).
@@ -24,6 +31,7 @@ import {join} from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const OUTPUT = join(root, "src/data/published-species-powers.json");
+const DETAILS_OUTPUT = join(root, "src/data/published-species-lesson-details.json");
 // Tiny on purpose: client code may import the count, never the 200 KB of Powers.
 const COUNT_OUTPUT = join(root, "src/data/catalog-animal-count.json");
 
@@ -52,6 +60,8 @@ type PrincipleRow = {
     principle_expression: string | null;
     core_lesson: string | null;
     short_motto: string | null;
+    biological_basis: string | null;
+    application_example: string | null;
 };
 
 function clean(value: string | null | undefined): string | null {
@@ -69,16 +79,24 @@ for (const [slug, entry] of Object.entries(staticProfiles.entries)) {
 const profileIds = [...new Set(profileBySlug.values())];
 
 const principles = new Map<string, PrincipleRow>();
+const useCases = new Map<string, string[]>();
 for (let index = 0; index < profileIds.length; index += 80) {
     const ids = profileIds.slice(index, index + 80);
     const params = new URLSearchParams({
-        select: "species_profile_id,principle_name,principle_expression,core_lesson,short_motto",
+        select: "species_profile_id,principle_name,principle_expression,core_lesson,short_motto,biological_basis,application_example",
         species_profile_id: `in.(${ids.join(",")})`
     });
     const response = await fetch(`${url}/rest/v1/species_behavior_principles?${params}`, {headers});
     if (!response.ok) throw new Error(`species_behavior_principles ${response.status}: ${await response.text()}`);
     for (const row of await response.json() as PrincipleRow[]) {
         if (clean(row.principle_name)) principles.set(row.species_profile_id, row);
+    }
+
+    const usesParams = new URLSearchParams({select: "species_profile_id,best_use_cases", species_profile_id: `in.(${ids.join(",")})`});
+    const usesResponse = await fetch(`${url}/rest/v1/species_catalog_v1?${usesParams}`, {headers});
+    if (!usesResponse.ok) throw new Error(`species_catalog_v1 ${usesResponse.status}: ${await usesResponse.text()}`);
+    for (const row of await usesResponse.json() as {species_profile_id: string; best_use_cases: string[] | null}[]) {
+        useCases.set(row.species_profile_id, row.best_use_cases ?? []);
     }
 }
 
@@ -103,6 +121,16 @@ for (const [slug, profileId] of [...profileBySlug.entries()].sort(([a], [b]) => 
 }
 if (Object.keys(powers).length < 500) throw new Error(`only ${Object.keys(powers).length} Powers resolved; refusing to write`);
 
+/** [the behaviour behind the lesson, an example, what it is useful for], one line per animal. */
+const details = Object.keys(powers).flatMap((slug) => {
+    const row = principles.get(profileBySlug.get(slug)!)!;
+    const uses = (useCases.get(row.species_profile_id) ?? []).map(clean).filter(Boolean);
+    return row.biological_basis && row.application_example && uses.length
+        ? [`${JSON.stringify(slug)}: ${JSON.stringify([clean(row.biological_basis), clean(row.application_example), uses])}`]
+        : [];
+});
+
+writeFileSync(DETAILS_OUTPUT, `{"generatedAt": ${JSON.stringify(new Date().toISOString())}, "note": "Refresh with \`npx tsx scripts/refreshSpeciesPowerSnapshot.mts\`. Read at build time by src/data/species-behavior-lessons.ts.", "lessons": {\n${details.join(",\n")}\n}}\n`);
 writeFileSync(OUTPUT, `${JSON.stringify({
     generatedAt: new Date().toISOString(),
     source: "species_behavior_principles by the static pages' species_profile_id",

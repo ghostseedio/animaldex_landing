@@ -129,7 +129,7 @@ export function HeaderArkButton() {
     }, []);
     if (!state) return null;
     return (
-        <div ref={box} className="relative">
+        <div ref={box} className="relative hidden xl:block">
             <button
                 type="button"
                 onClick={() => setOpen((now) => !now)}

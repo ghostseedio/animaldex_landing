@@ -16,6 +16,7 @@ import {isNonCanonicalLifeStageCatalogIdentity, resolveCanonicalSlugFromIdentity
 import {logDevPerfEvent} from "@/lib/dev-request-timing";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotSpeciesBySlug} from "@/lib/published-seo-page-data";
+import {readableTraits} from "@/lib/species-field-guide";
 import {assertNoRemoteDuringSeoSsg} from "@/lib/seo-ssg-remote-guard";
 import {withReadableRangeText} from "@/data/native-range";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
@@ -428,7 +429,7 @@ function mapDatabaseSpecies(row: CatalogRow, guide: FieldGuideRow | null): Speci
     const name = clean(row.display_name) ?? clean(row.refined_identity) ?? clean(row.animal_name) ?? slug.replace(/-/g, " ");
     const gameStats = readCatalogGameStats(row.canonical_game_stats);
     const rarityScore = Math.max(0, Math.min(100, Number(gameStats?.rarity ?? 0)));
-    const signatureTraits = (guide?.signature_traits ?? []).filter(Boolean);
+    const signatureTraits = readableTraits((guide?.signature_traits ?? []).filter(Boolean));
     const interestingFacts = (guide?.interesting_facts ?? []).filter(Boolean);
     const subtitle = clean(guide?.species_subtitle_story) ?? clean(row.species_subtitle_story) ?? clean(row.species_subtitle);
     const summary = clean(guide?.species_spotlight) ?? subtitle ?? `${name} is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.`;

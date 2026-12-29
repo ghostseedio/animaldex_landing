@@ -1,7 +1,10 @@
 import overlaySnapshot from "@/data/published-seo-static-species-overlay.json";
 import {speciesAuthoredDetails} from "@/data/species-authored-details";
 import {speciesEntries, type SpeciesEntry} from "@/data/species";
+import {repairedFacts, repairedFieldGuide} from "@/lib/catalogue-animal-facts";
+import {withExactRange} from "@/lib/exact-animal-ranges";
 import {getSnapshotSpeciesBySlug} from "@/lib/published-seo-page-data";
+import {readableTraits} from "@/lib/species-field-guide";
 import {getStaticSpeciesProfileId} from "@/lib/static-species-profiles";
 
 export type StaticSpeciesOverlay = {
@@ -64,7 +67,7 @@ export function getPublishedSpeciesForContent(slug: string): SpeciesEntry | null
  * emptied rather than shown.
  */
 export function applyStaticSpeciesOverlay(entry: SpeciesEntry): SpeciesEntry {
-    return withStaticSpeciesProfileId(applyOverlayContent(entry));
+    return withStaticSpeciesProfileId(applyOverlayContent(withExactRange(entry)));
 }
 
 /**
@@ -88,7 +91,7 @@ function applyOverlayContent(entry: SpeciesEntry): SpeciesEntry {
         canonicalGameStats: overlay.canonicalGameStats,
         seoIndexable: true,
         fieldGuideVersion: overlay.fieldGuideVersion,
-        fieldGuide: overlay.fieldGuide
+        fieldGuide: repairedFieldGuide(overlay.fieldGuide)
     } : undefined);
 
     if (!isTemplate) {
@@ -110,8 +113,8 @@ function applyOverlayContent(entry: SpeciesEntry): SpeciesEntry {
         };
     }
 
-    const traits = overlay?.signatureTraits ?? [];
-    const facts = overlay?.interestingFacts ?? [];
+    const traits = readableTraits(overlay?.signatureTraits ?? []);
+    const facts = repairedFacts(overlay?.interestingFacts ?? []);
 
     return {
         ...entry,

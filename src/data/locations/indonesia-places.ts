@@ -10,8 +10,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "java",
         coordinate: {lat: -7.8, lng: 112.7, zoom: 8},
         captureArea: {bbox: {north: -5.5, south: -8.85, east: 114.5, west: 110.9}},
-        title: "Animals in East Java: What You Can Spot, Learn, and Collect",
-        description: "East Java wildlife guide: banteng and green peafowl on Baluran's savanna, nesting turtles at Sukamade, rusa deer under Bromo, kites and civets around Malang.",
+        placePhrase: "in East Java",
+        description: "East Java wildlife guide: banteng and green peafowl on Baluran's savanna, nesting turtles at Sukamade, langurs in the Bromo forests, kites and civets around Malang.",
         searchIntents: [
             "animals in East Java",
             "wildlife in East Java",
@@ -21,7 +21,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Baluran National Park animals",
             "East Java wildlife travel"
         ],
-        quickAnswer: "East Java holds Java's best open-country wildlife. Baluran National Park puts banteng, rusa deer, green peafowl and wild boar on a savanna you can scan from a tower, Alas Purwo adds dholes and nesting turtles, Meru Betiri's Sukamade beach has green and olive ridley turtles most nights, and the Bromo highlands turn up lutung, leopard cat and rusa deer. Around Malang, Surabaya and Batu the common captures are macaques, kites, civets, porcupines and house geckos.",
+        quickAnswer: "East Java holds Java's best open-country wildlife. Baluran National Park puts banteng, rusa deer, green peafowl and wild boar on a savanna you can scan from a tower, Alas Purwo adds dholes and nesting turtles, Meru Betiri's Sukamade beach has green and olive ridley turtles most nights, and the Bromo highlands turn up Javan langurs, muntjac and leopard cats. Around Malang, Surabaya and Batu the common captures are macaques, kites, civets, porcupines and house geckos.",
         introduction: [
             "The province that most Java visitors cross on the way to Bromo is also the one with the most wildlife left in the open. Baluran, in the far north-east corner, is the only place on Java where you can stand on a viewing tower at dawn and count large mammals on grassland. Alas Purwo and Meru Betiri on the south coast protect long stretches of forest and turtle beach, and the Bromo Tengger Semeru highlands sit in the middle of it all.",
             "AnimalDex users have logged more wild and zoo captures in East Java than anywhere else in Indonesia. The roster below mixes the park flagships with the kites, civets, porcupines and garden birds that actually fill people's collections around Malang, Batu and Surabaya."
@@ -32,19 +32,19 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         ],
         animalsToSpot: [
             {speciesSlug: "banteng", whyItFits: "Java's wild cattle graze the Bekol savanna in Baluran National Park, often with cattle egrets on their backs.", rarityHint: "Reliable from the Bekol tower at first light, especially in the dry season."},
-            {speciesSlug: "javan-rusa-deer", whyItFits: "Herds of rusa cross Baluran's grassland every morning and smaller groups browse the Bromo highlands below Ranu Pani.", rarityHint: "Very likely in Baluran; regular at dusk around Bromo's grasslands."},
+            {speciesSlug: "javan-rusa-deer", whyItFits: "Herds of rusa cross Baluran's grassland in the early morning and also graze the clearings of Alas Purwo.", rarityHint: "Very likely in Baluran, early or late in the day."},
             {speciesSlug: "green-peafowl", whyItFits: "Baluran is the best place in Java to see wild green peafowl, which strut along the road to Bekol and call from the acacia edge.", rarityHint: "Common in Baluran and Alas Purwo; a frequent user capture in the province."},
             {speciesSlug: "dhole", whyItFits: "Packs of Asian wild dog hunt rusa in Baluran and Alas Purwo and are sometimes met on the park roads at dawn.", rarityHint: "Rare and lucky; look for them where deer are bolting."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Sukamade beach in Meru Betiri National Park is the province's main green turtle nesting site, patrolled nightly by rangers.", rarityHint: "Near-nightly between April and September; expect a long, dark wait."},
-            {speciesSlug: "olive-ridley-sea-turtle", whyItFits: "The smaller turtle that also nests at Sukamade and on Alas Purwo's Ngagelan beach.", rarityHint: "Less frequent than green turtles; hatchling releases are common at dawn."},
+            {speciesSlug: "olive-ridley-sea-turtle", whyItFits: "Olive ridleys are the most frequent nesting turtles on the beaches of Alas Purwo National Park, where rangers move eggs to a hatchery. Smaller numbers come ashore at Sukamade.", rarityHint: "Nests mostly in the dry season; hatchling releases follow."},
             {speciesSlug: "bawean-deer", whyItFits: "A deer found nowhere on earth except Bawean, the island 120 km north of Gresik that belongs to this province.", rarityHint: "Very hard to see in the wild; a captive herd is kept on the island."},
-            {speciesSlug: "silvery-lutung", whyItFits: "Black leaf monkeys with orange infants move through the forest at Alas Purwo and on the slopes above Bromo's sea of sand.", rarityHint: "Regular in Alas Purwo and the Semeru foothills if you listen for branches."},
+            {speciesSlug: "wild-boar", whyItFits: "Wild pigs root through the savanna and forest of Baluran and Alas Purwo, dig for roots and worms, and come to waterholes in the dry season. Dholes hunt them there.", rarityHint: "Fairly common in both parks, best at dusk."},
             {speciesSlug: "brahminy-kite", whyItFits: "The chestnut-and-white kite patrols the Madura Strait, fish ponds and rice fields from Surabaya to Banyuwangi.", rarityHint: "One of the most-logged wild birds in the province."},
             {speciesSlug: "crested-serpent-eagle", whyItFits: "Calls over every forested slope from Coban Rondo to Baluran's hills and sits on roadside snags after rain.", rarityHint: "Common where forest meets open ground."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops haunt the waterfall car parks at Coban Rondo and Madakaripura and the forest edges of every park.", rarityHint: "Guaranteed at tourist waterfalls; keep bags closed."},
             {speciesSlug: "asian-palm-civet", whyItFits: "The civet behind Dampit and Bondowoso kopi luwak, crossing plantation roads at night.", rarityHint: "Nocturnal; realistic on evening drives through coffee country."},
-            {speciesSlug: "malayan-porcupine", whyItFits: "Java's porcupine is the Sunda porcupine, filed here under its Malayan cousin; quills on the trail are the usual evidence in the Malang and Bromo highlands and the animal itself appears on night walks.", rarityHint: "Nocturnal and shy; a genuine user capture here."},
-            {speciesSlug: "chital", whyItFits: "Not native, but Taman Safari Prigen's drive-through herd is where most East Java visitors photograph their first spotted deer.", rarityHint: "Captive only; guaranteed at Prigen."}
+            {speciesSlug: "sunda-porcupine", whyItFits: "The Sunda porcupine lives only in Indonesia and is the porcupine of Java. It sleeps in burrows by day, eats roots, bark and fallen fruit at night, and leaves quills on trails.", rarityHint: "Nocturnal and shy; dropped quills are the usual sign."},
+            {speciesSlug: "chital", whyItFits: "Chital are deer from India and Sri Lanka and do not live wild in East Java. The Taman Safari park at Prigen keeps a herd that visitors see from the car.", rarityHint: "Captive only, at Taman Safari Prigen."}
         ],
         bestFor: [
             "A Java 'safari' at Baluran's Bekol savanna",
@@ -61,7 +61,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         relatedLocationSlugs: ["bromo-tengger-semeru", "malang-and-batu", "surabaya", "java"],
         rankingSlugs: ["rarest-animals"],
         faq: [
-            {question: "What wildlife is there in East Java?", answer: "Banteng, rusa deer, green peafowl, wild boar and dholes on Baluran's savanna; nesting green and olive ridley turtles at Sukamade and Alas Purwo; lutung, leopard cat and rusa deer in the Bromo Tengger Semeru highlands; and brahminy kites, serpent eagles, civets and porcupines across farmland and forest edges."},
+            {question: "What wildlife is there in East Java?", answer: "Banteng, rusa deer, green peafowl, wild boar and dholes on Baluran's savanna; nesting green and olive ridley turtles at Sukamade and Alas Purwo; Javan langurs, leopard cats and muntjac in the Bromo Tengger Semeru highlands; and brahminy kites, serpent eagles, civets and porcupines across farmland and forest edges."},
             {question: "What animals can be found in East Java?", answer: "The most-photographed wild animals in the province are brahminy kites, long-tailed macaques, green peafowl, rusa deer, civets, porcupines and house geckos. The flagships are banteng at Baluran, turtles at Sukamade and the Bawean deer on Bawean island."},
             {question: "When is the best time to visit Baluran for animals?", answer: "June to October. The grass is short, the waterholes shrink and banteng, rusa and peafowl are easy to see from the Bekol tower in the first hour of light."},
             {question: "Can I see turtles in East Java?", answer: "Yes. Sukamade in Meru Betiri National Park has ranger-led nesting walks most nights from April to September, with hatchling releases at dawn. Alas Purwo's Ngagelan beach runs a smaller hatchery."}
@@ -76,8 +76,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "java",
         coordinate: {lat: -7.2, lng: 110.2, zoom: 8},
         captureArea: {bbox: {north: -5.6, south: -8.3, east: 111.8, west: 108.7}, excludeBboxes: [{north: -7.5, south: -8.25, east: 110.85, west: 110.0}]},
-        title: "Animals in Central Java: What You Can Spot, Learn, and Collect",
-        description: "Central Java wildlife: Karimunjawa's turtles and reef sharks, surili and macaques on Merbabu, Semarang's mangrove monitors, barn owls over the paddies.",
+        placePhrase: "in Central Java",
+        description: "Central Java wildlife: Karimunjawa's turtles and reef sharks, surili and macaques on Merbabu, Semarang's water monitors, barn owls over the paddies.",
         searchIntents: [
             "animals in Central Java",
             "wildlife in Central Java",
@@ -98,7 +98,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         ],
         animalsToSpot: [
             {speciesSlug: "green-sea-turtle", whyItFits: "Grazes the seagrass between Karimunjawa's islands and surfaces beside snorkel boats off Menjangan Kecil.", rarityHint: "Likely on any calm-day snorkel trip in the national park."},
-            {speciesSlug: "blacktip-reef-shark", whyItFits: "Patrols the reef flats of Karimunjawa and is kept in a shallow pen at Menjangan Besar where you can wade among them.", rarityHint: "Guaranteed in the pen; common but fast on the open reef."},
+            {speciesSlug: "blacktip-reef-shark", whyItFits: "Blacktip reef sharks swim over the shallow reef flats of Karimunjawa National Park, and underwater cameras filmed them there in 2022. They are shy and turn away from swimmers.", rarityHint: "Occasional on the reef; quick to swim off."},
             {speciesSlug: "clownfish", whyItFits: "Anemones on Karimunjawa's inner reefs hold the orange-and-white fish every snorkeller is looking for.", rarityHint: "Very common in two to five metres of water."},
             {speciesSlug: "javan-surili", whyItFits: "The grey leaf monkey endemic to western and central Java survives on the forested slopes of Merbabu and Merapi.", rarityHint: "Uncommon; best on the Selo side of Merbabu at dawn."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops meet hikers on the Merbabu trail and hang around the Dieng plateau viewpoints.", rarityHint: "Common wherever trekkers eat."},
@@ -106,7 +106,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "sooty-headed-bulbul", whyItFits: "A chattering bulbul of hedges and village gardens across the Borobudur plain and the hill towns.", rarityHint: "Abundant and already logged by users here."},
             {speciesSlug: "javan-pond-heron", whyItFits: "Stands in every flooded paddy around Borobudur and Prambanan, flashing white when it lifts.", rarityHint: "Very common in the rice landscape."},
             {speciesSlug: "cattle-egret", whyItFits: "Follows buffalo and tractors through the Kedu plain's rice fields in loose flocks.", rarityHint: "Abundant on farmland."},
-            {speciesSlug: "barn-owl", whyItFits: "Demak and Pati farmers put up nest boxes for the Javan barn owl to control rats; the birds hunt over the paddies at dusk.", rarityHint: "Realistic at dusk near villages with owl boxes."},
+            {speciesSlug: "barn-owl", whyItFits: "Farmers in Demak put up nest boxes on poles so that barn owls settle beside the rice fields. The owls hunt rats over the paddies after dark, which saves part of the harvest.", rarityHint: "Realistic after dusk near villages with owl boxes."},
             {speciesSlug: "edible-nest-swiftlet", whyItFits: "The swiftlets whose nests are farmed in the concrete 'walet' houses you see all along the north coast road.", rarityHint: "Constant overhead in coastal towns."},
             {speciesSlug: "water-monitor", whyItFits: "Hunts the mangrove channels of Semarang's Mangunharjo and Tapak and the fish ponds of the north coast.", rarityHint: "Regular in mangroves; often seen swimming."},
             {speciesSlug: "mudskipper", whyItFits: "Skips across the mud at low tide in the Semarang and Pekalongan mangroves.", rarityHint: "Easy at low tide on any mangrove boardwalk."},
@@ -141,7 +141,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "java",
         coordinate: {lat: -7.8, lng: 110.37, zoom: 10},
         captureArea: {bbox: {north: -7.5, south: -8.25, east: 110.85, west: 110.0}},
-        title: "Animals in Yogyakarta: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Yogyakarta",
         description: "Yogyakarta wildlife guide: cave bats and swiftlets in Gunung Kidul's karst, macaques on Merapi, hermit crabs and turtles on the south coast, Gembira Loka Zoo.",
         searchIntents: [
             "animals in Yogyakarta",
@@ -168,7 +168,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "olive-ridley-sea-turtle", whyItFits: "Nests in small numbers on the beaches west of Parangtritis, where community hatcheries at Pelangi and Samas release hatchlings.", rarityHint: "Seasonal (roughly May to September); hatchling releases are easier than nesting."},
             {speciesSlug: "hermit-crab", whyItFits: "Covers the strandline of Indrayanti, Krakal and Drini beaches after dark, dragging borrowed shells across the sand.", rarityHint: "Very common on quiet beaches at night."},
             {speciesSlug: "javan-pond-heron", whyItFits: "Works the irrigated paddies of Sleman and Bantul that still surround the city's edges.", rarityHint: "Common in any wet field."},
-            {speciesSlug: "cattle-egret", whyItFits: "Follows ploughing buffalo and tractors through the rice fields north of the airport road.", rarityHint: "Abundant on farmland."},
+            {speciesSlug: "cattle-egret", whyItFits: "Feeds in the rice fields of Sleman, Bantul and Kulon Progo, snapping up insects behind buffalo and tractors. A well-known colony has nested in the trees of Ketingan village in Sleman since 1997.", rarityHint: "Common on farmland; the colony nests in the rainy season."},
             {speciesSlug: "oriental-garden-lizard", whyItFits: "Sits on garden walls and campus hedges, the males flushing red-headed in the breeding season.", rarityHint: "Common in gardens and along lanes."},
             {speciesSlug: "tokay-gecko", whyItFits: "The big spotted gecko that barks from guesthouse rafters around Prawirotaman after dark.", rarityHint: "Heard nightly; seen with a torch on walls."},
             {speciesSlug: "common-house-gecko", whyItFits: "Patrols every lit wall in the city and is the first capture most visitors make.", rarityHint: "Guaranteed indoors at night."},
@@ -207,7 +207,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "java",
         coordinate: {lat: -6.4, lng: 106.1, zoom: 8},
         captureArea: {bbox: {north: -5.9, south: -7.1, east: 106.72, west: 105.0}},
-        title: "Animals in Banten: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Banten",
         description: "Banten wildlife guide: Javan rhino and banteng country at Ujung Kulon, sea eagles on the Anyer coast, whistling ducks in Tangerang and bird-park hornbills.",
         searchIntents: [
             "animals in Banten",
@@ -218,10 +218,10 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Tangerang animals",
             "Banten wildlife travel"
         ],
-        quickAnswer: "Banten runs from Jakarta's western suburbs to the last Javan rhinos. Ujung Kulon National Park on the province's south-west tip protects rhinos, banteng, silvery gibbons, green peafowl and macaques. The Anyer and Carita coast has white-bellied sea eagles and brahminy kites, Tangerang's remaining wetlands hold whistling ducks and herons, and the bird parks and aquariums of South Tangerang account for most of the captures users log here, from wreathed hornbills to walking-leaf insects.",
+        quickAnswer: "Banten runs from Jakarta's western suburbs to the last Javan rhinos. Ujung Kulon National Park on the province's south-west tip protects rhinos, banteng, silvery gibbons, green peafowl and macaques. The Anyer and Carita coast has white-bellied sea eagles and brahminy kites, Tangerang's remaining wetlands hold whistling ducks and herons, and gardens and ponds near Jakarta give users tree sparrows, zebra doves, sooty-headed bulbuls and dragonflies.",
         introduction: [
             "Banten is two provinces in one. The eastern third is Greater Jakarta: Tangerang's towers, toll roads and shrinking fish ponds. The western two thirds are quiet coast and hill country ending in Ujung Kulon, the peninsula that holds the only wild Javan rhinoceros left on earth.",
-            "AnimalDex captures tell the same story. Around South Tangerang they are overwhelmingly captive: hornbills, parakeets, firebacks and insect-house leaf mimics. On the coast and in the parks they are wild: sea eagles, garden lizards, macaques and peafowl. This page covers both honestly."
+            "AnimalDex captures tell the same story. Around South Tangerang many of them show animals in bird parks: hornbills, parakeets and firebacks. On the coast and in the parks they are wild: sea eagles, garden lizards, macaques and peafowl. This page covers both honestly."
         ],
         whyItMatters: [
             "Ujung Kulon is a UNESCO World Heritage site and the single most important place for the Javan rhinoceros. You will almost certainly not see one, but the forest, beaches and reefs around Peucang and Handeuleum are superb and the banteng and peafowl are real.",
@@ -239,9 +239,9 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "oriental-garden-lizard", whyItFits: "The default lizard on hedges and fences from Serpong to Serang; a real wild capture in the province.", rarityHint: "Very common in gardens."},
             {speciesSlug: "wreathed-hornbill", whyItFits: "The most-logged animal in Banten, thanks to the bird parks of South Tangerang where visitors photograph them at arm's length; wild pairs still cross the Ujung Kulon canopy.", rarityHint: "Guaranteed captive; wild birds are a real but uncommon sight over Ujung Kulon."},
             {speciesSlug: "rhinoceros-hornbill", whyItFits: "Another bird-park staple here; the rare Javan subspecies survives in Ujung Kulon's tall forest but is seldom seen.", rarityHint: "Realistic only in captivity; wild Javan birds are very rare."},
-            {speciesSlug: "straw-headed-bulbul", whyItFits: "Kept and bred at South Tangerang bird parks; the wild species has been trapped almost to extinction for its song.", rarityHint: "Captive only; a critically endangered songbird."},
-            {speciesSlug: "walking-leaf", whyItFits: "Insect houses at the province's bird and butterfly parks show these leaf mimics up close; a logged user capture.", rarityHint: "Captive; look for them on the branch, not the floor."},
-            {speciesSlug: "leopard-lacewing", whyItFits: "A common butterfly of Banten's gardens and forest edge that is also flown in the butterfly houses near Serpong.", rarityHint: "Common wild on sunny days; guaranteed captive."}
+            {speciesSlug: "oriental-pied-hornbill", whyItFits: "Lives in the coastal forest of Ujung Kulon and on Peucang island, where pairs and small groups fly between fruiting trees. Look for the pale bill with a casque on top and the white belly.", rarityHint: "Regular in Ujung Kulon; listen for loud, cackling calls."},
+            {speciesSlug: "slender-skimmer", whyItFits: "A grey-green dragonfly with black markings that perches on low stems beside ponds, ditches and rice fields around Tangerang and Serang. It hunts other insects, including smaller dragonflies.", rarityHint: "Common near still water on sunny days."},
+            {speciesSlug: "great-eggfly", whyItFits: "Males are black with white spots ringed in shining blue, and they guard sunny perches in gardens and along forest edges. Females vary a lot and can resemble unpalatable crow butterflies.", rarityHint: "Common in gardens and forest edge on sunny days."}
         ],
         bestFor: [
             "Rhino country trekking at Ujung Kulon",
@@ -260,7 +260,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         challengeSlugs: ["rhinoceros-hornbill-vs-toco-toucan"],
         faq: [
             {question: "What wildlife is there in Banten?", answer: "Javan rhinoceros, banteng, silvery gibbon, green peafowl and macaques in Ujung Kulon National Park; white-bellied sea eagles and brahminy kites on the west coast; whistling ducks and herons on Tangerang's wetlands; and a wide captive collection of hornbills and songbirds in South Tangerang's bird parks."},
-            {question: "What animals can be found in Banten?", answer: "Wild captures users log here include white-bellied sea eagles, brahminy kites, lesser whistling ducks, garden lizards and green peafowl. Captive captures dominate around Tangerang: wreathed, rhinoceros and knobbed hornbills, firebacks, parakeets and leaf insects."},
+            {question: "What animals can be found in Banten?", answer: "Wild captures users log here include white-bellied sea eagles, brahminy kites, lesser whistling ducks, garden lizards and green peafowl. Around Tangerang many captures come from bird parks: wreathed, rhinoceros and knobbed hornbills, firebacks and parakeets."},
             {question: "Can you see a Javan rhino in Ujung Kulon?", answer: "Realistically no. Fewer than a hundred survive and they avoid people. Guided treks find footprints, wallows and dung along the Cigenter river, and the banteng, peafowl and gibbons are the sightings you can plan on."},
             {question: "Is Banten good for wildlife with children?", answer: "Yes, if you use the South Tangerang bird parks and aquariums for guaranteed close views, then add a coastal day at Anyer for sea eagles and rock pools."}
         ]
@@ -274,8 +274,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "west-java",
         coordinate: {lat: -6.9, lng: 107.6, zoom: 10},
         captureArea: {bbox: {north: -6.6, south: -7.2, east: 107.95, west: 107.3}},
-        title: "Animals in Bandung: What You Can Spot, Learn, and Collect",
-        description: "Bandung wildlife guide: macaques in the Juanda forest park, surili, slow loris and scops owls in the Lembang hills, Tangkuban Perahu birds and Bandung Zoo.",
+        placePhrase: "in Bandung",
+        description: "Bandung wildlife guide: macaques in the Juanda forest park, surili and scops owls in the hills, birds at Tangkuban Perahu, and the news about the closed Bandung Zoo.",
         searchIntents: [
             "animals in Bandung",
             "wildlife in Bandung",
@@ -285,19 +285,19 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Lembang wildlife",
             "Bandung wildlife travel"
         ],
-        quickAnswer: "Bandung sits in a highland basin with forest on three sides. Taman Hutan Raya Djuanda, ten minutes above Dago, has long-tailed macaques, bulbuls and sunbirds; the Lembang and Parongpong hills hold Javan surili, slow loris and Sunda scops owls; and Tangkuban Perahu's crater forest adds highland birds. Bandung Zoo keeps Sumatran elephants and sun bears. The city itself is good for tree sparrows, garden lizards, stick insects and house geckos.",
+        quickAnswer: "Bandung sits in a highland basin with forest on three sides. Taman Hutan Raya Djuanda, ten minutes above Dago, has long-tailed macaques, bulbuls and sunbirds; the hills north of the city hold Javan surili and Sunda scops owls; and Tangkuban Perahu's crater forest adds highland birds. Crested serpent eagles circle over the slopes. Bandung Zoo was closed at the end of 2026. The city itself is good for tree sparrows, garden lizards, stick insects and house geckos.",
         introduction: [
             "Bandung is cooler, wetter and greener than Jakarta, and its forests begin where the last housing estate ends. The Djuanda forest park above Dago is the obvious start, but the real interest is in the tea and pine country of Lembang, Cihideung and Parongpong, where users have logged a surprising mix of garden and forest animals.",
             "A wildlife day here is a short drive followed by a slow walk. Nothing is far, and the altitude means mornings are cool enough for birds and monkeys to stay active until mid-morning."
         ],
         whyItMatters: [
-            "West Java's forests hold two endangered primates that are easy to miss unless you know they are there: the Javan surili and the Javan slow loris. The Lembang hills are among the most accessible places to look for both.",
+            "West Java's forests hold two endangered primates that are easy to miss unless you know they are there: the Javan surili and the Javan slow loris. Slow lorises are still trapped for the pet trade, so this page does not say where they live.",
             "Bandung is also a city where ordinary urban captures matter. Tree sparrows, stick insects and black ants photographed in Parongpong gardens make up a real part of the Indonesian record on AnimalDex."
         ],
         animalsToSpot: [
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops patrol the paths and Dutch tunnels of Taman Hutan Raya Djuanda and the Maribaya waterfall trail; a logged wild capture in the province.", rarityHint: "Near-guaranteed at Djuanda, especially around picnic spots."},
             {speciesSlug: "javan-surili", whyItFits: "Grey leaf monkeys persist in the forest remnants of Burangrang and Tangkuban Perahu north of Lembang.", rarityHint: "Uncommon; early morning on the Burangrang trail is the best chance."},
-            {speciesSlug: "javan-slow-loris", whyItFits: "The Lembang and Ciwidey plantations are known loris habitat, and the animals cross bamboo and fruit trees at night.", rarityHint: "Nocturnal and rare; a red torch on a still night is the only method."},
+            {speciesSlug: "javan-slow-loris", whyItFits: "This critically endangered primate still lives in forest edge, bamboo and mixed gardens in the West Java highlands. It climbs slowly at night and feeds on tree gum, nectar and insects.", rarityHint: "Nocturnal and rarely seen; never buy or handle one."},
             {speciesSlug: "sunda-scops-owl", whyItFits: "Calls from pines and garden trees in Parongpong and Cihideung after dark; a confirmed user capture in West Java.", rarityHint: "Heard most nights in the hills; seen with patience."},
             {speciesSlug: "sooty-headed-bulbul", whyItFits: "The noisy bulbul of Lembang's hedges, strawberry farms and the Djuanda forest edge.", rarityHint: "Abundant."},
             {speciesSlug: "olive-backed-sunbird", whyItFits: "Hangs upside-down in hibiscus and banana flowers in every Bandung garden.", rarityHint: "Common wherever there are flowers."},
@@ -307,27 +307,27 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "stick-insect", whyItFits: "Found on hedges and shrubs in the Cihideung flower nurseries; one of the province's more surprising logged captures.", rarityHint: "Easy to overlook; check shrubs at night with a torch."},
             {speciesSlug: "asian-weaver-ant", whyItFits: "Weaves leaf nests in the mango and guava trees of hillside kampungs.", rarityHint: "Abundant in fruit trees."},
             {speciesSlug: "black-ant", whyItFits: "The ant most people photograph in Bandung gardens, trailing across patios and up tree trunks.", rarityHint: "Everywhere."},
-            {speciesSlug: "asian-elephant", whyItFits: "Bandung Zoo on Jalan Tamansari keeps Sumatran elephants in a central paddock.", rarityHint: "Captive only; guaranteed."},
-            {speciesSlug: "sun-bear", whyItFits: "A sun bear at Bandung Zoo is the only way to see this species on Java, where it does not occur wild.", rarityHint: "Captive only."}
+            {speciesSlug: "asian-elephant", whyItFits: "Bandung Zoo on Jalan Tamansari still had a Sumatran elephant in December 2026, but the zoo lost its licence that February and remained closed to visitors. No wild elephants live on Java.", rarityHint: "Captive only; check whether the zoo has reopened."},
+            {speciesSlug: "crested-serpent-eagle", whyItFits: "Circles over forested hills and tea plantations around the city, giving clear whistles. In flight it shows a broad white band along the dark wings; it hunts snakes and lizards from a perch.", rarityHint: "Often seen on sunny mornings; listen for whistles."}
         ],
         bestFor: [
             "An easy forest-park walk with macaques above Dago",
-            "Night walks for owls and loris in the Lembang hills",
+            "Night walks for owls in the Lembang hills",
             "Crater-edge birding at Tangkuban Perahu",
             "A compact city zoo visit"
         ],
         spottingTips: [
             "Enter Taman Hutan Raya Djuanda at opening time and walk toward Maribaya; the macaques are on the path before the weekend crowds.",
-            "For scops owls and loris, stand still in a Parongpong or Cihideung garden after 20:00 and listen first; use a red light, never white.",
+            "For scops owls, stand still in a Parongpong or Cihideung garden after 20:00 and listen first; use a red light, never white.",
             "Tangkuban Perahu's crater rim is close to 2,000 m; bring a jacket and bird the forest edge on the walk down rather than the crater itself.",
             "Bandung's wet season afternoons are reliably rainy; do all your wildlife before noon."
         ],
         relatedLocationSlugs: ["west-java", "bogor", "jakarta", "java"],
         faq: [
-            {question: "What wildlife is there in Bandung?", answer: "Long-tailed macaques in the Djuanda forest park, Javan surili and slow loris in the Lembang and Burangrang forests, Sunda scops owls in hillside gardens, bulbuls and sunbirds everywhere, and garden lizards, geckos, stick insects and ants in the city."},
-            {question: "What animals can be found in Bandung?", answer: "The most-logged wild animals around Bandung are tree sparrows, black ants, house geckos, garden lizards, stick insects and macaques. Bandung Zoo adds elephants, sun bears and other large mammals."},
+            {question: "What wildlife is there in Bandung?", answer: "Long-tailed macaques in the Djuanda forest park, Javan surili in the forests north of the city, Sunda scops owls in hillside gardens, bulbuls and sunbirds everywhere, and garden lizards, geckos, stick insects and ants in the city."},
+            {question: "What animals can be found in Bandung?", answer: "The most-logged wild animals around Bandung are tree sparrows, black ants, house geckos, garden lizards, stick insects and macaques. Bandung Zoo lost its licence in February 2026 and was still closed in December of that year."},
             {question: "Where can I see monkeys in Bandung?", answer: "Taman Hutan Raya Ir. H. Djuanda above Dago has a resident long-tailed macaque troop along the main path to the Dutch and Japanese tunnels. Javan surili are harder and need an early walk on Burangrang."},
-            {question: "Is Bandung Zoo worth visiting?", answer: "It is a small, old city zoo with elephants, sun bears, deer and a bird collection. It is convenient for families but the forest park above Dago is the better wildlife experience."}
+            {question: "Is Bandung Zoo worth visiting?", answer: "Bandung Zoo lost its licence in February 2026 and was still closed in December 2026, so check the news before you go. The forest park above Dago is the better wildlife experience in any case."}
         ]
     },
     {
@@ -339,7 +339,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "east-java",
         coordinate: {lat: -7.26, lng: 112.75, zoom: 11},
         captureArea: {bbox: {north: -7.1, south: -7.45, east: 112.95, west: 112.55}},
-        title: "Animals in Surabaya: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Surabaya",
         description: "Surabaya wildlife guide: macaques, monitors and mudskippers in the Wonorejo mangroves, brahminy kites over the Madura Strait, Komodo dragons at the zoo.",
         searchIntents: [
             "animals in Surabaya",
@@ -350,7 +350,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Wonorejo mangrove animals",
             "Surabaya wildlife travel"
         ],
-        quickAnswer: "Surabaya is a port city with a working mangrove belt. The Wonorejo and Gunung Anyar mangroves on the east coast have long-tailed macaques, water monitors, mudskippers, fiddler crabs and roosting herons, and brahminy kites patrol the Madura Strait beside the Suramadu bridge. In the streets, Javan mynas, tree sparrows, house and tokay geckos are the daily captures. Surabaya Zoo, one of the oldest in the country, is known for its Komodo dragon breeding group.",
+        quickAnswer: "Surabaya is a port city with a working mangrove belt. The Wonorejo and Gunung Anyar mangroves on the east coast have long-tailed macaques, water monitors, mudskippers, fiddler crabs and roosting herons. In the streets, Javan mynas, tree sparrows, house and tokay geckos are the daily captures. Surabaya Zoo, one of the oldest in the country, is known for its Komodo dragon breeding group.",
         introduction: [
             "Indonesia's second city is not a wildlife destination, but it has one habitat most big cities have lost: several kilometres of intact mangrove along its eastern shore. A boardwalk and boat trip at Wonorejo puts you among monkeys, monitors and herons within sight of apartment towers.",
             "The rest of Surabaya's wildlife is the honest urban kind, mynas on wires, geckos on walls, spiders in corners, and the city logs those in numbers. This page shows how to turn an afternoon in the mangroves and a zoo visit into a real list."
@@ -367,13 +367,13 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "little-egret", whyItFits: "Feeds in the shallow fish ponds between Wonorejo and the sea and roosts in the mangroves at dusk.", rarityHint: "Common."},
             {speciesSlug: "javan-pond-heron", whyItFits: "Hunts the pond edges and the last paddies along the eastern ring road.", rarityHint: "Common in wet ground."},
             {speciesSlug: "black-crowned-night-heron", whyItFits: "Roosts in the Wonorejo mangroves by day and flies out over the fish ponds at dusk with a hoarse croak.", rarityHint: "Regular at dusk."},
-            {speciesSlug: "brahminy-kite", whyItFits: "Quarters the Madura Strait around the Suramadu bridge and the Kenjeran shoreline for dead fish.", rarityHint: "Common along the coast; a frequent user capture in the province."},
+            {speciesSlug: "brahminy-kite", whyItFits: "A chestnut and white kite that glides low over the shore and mudflats of the Madura Strait, picking up fish, crabs and scraps. It has become scarce on Java's crowded north coast.", rarityHint: "Uncommon; scan the shoreline and mangroves from a boat."},
             {speciesSlug: "javan-myna", whyItFits: "Struts through the city's parks and car parks in pairs; a logged capture here.", rarityHint: "Abundant."},
             {speciesSlug: "eurasian-tree-sparrow", whyItFits: "The sparrow of Surabaya's warungs, malls and station roofs.", rarityHint: "Everywhere."},
             {speciesSlug: "common-house-gecko", whyItFits: "Patrols every lit wall in the city after dark; the most-logged reptile in East Java.", rarityHint: "Guaranteed indoors."},
             {speciesSlug: "tokay-gecko", whyItFits: "Barks from older houses in Ampel and Peneleh and from hotel roof voids at night.", rarityHint: "Heard more than seen."},
             {speciesSlug: "komodo-dragon", whyItFits: "Surabaya Zoo has bred Komodo dragons for decades and keeps one of the largest captive groups in the world.", rarityHint: "Captive only; guaranteed at the zoo."},
-            {speciesSlug: "asian-small-clawed-otter", whyItFits: "Surabaya Zoo's otter enclosure is where this species has been logged in the province.", rarityHint: "Captive only."}
+            {speciesSlug: "asian-small-clawed-otter", whyItFits: "Camera traps recorded wild small-clawed otters in coastal wetlands around Surabaya in 2018, including a family group. They feel for crabs and snails with their front paws.", rarityHint: "Rarely seen; active mostly after dark."}
         ],
         bestFor: [
             "A mangrove boardwalk and boat trip at Wonorejo",
@@ -405,8 +405,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "east-java",
         coordinate: {lat: -7.93, lng: 112.6, zoom: 10},
         captureArea: {bbox: {north: -7.65, south: -8.45, east: 112.85, west: 112.3}},
-        title: "Animals in Malang and Batu: What You Can Spot, Learn, and Collect",
-        description: "Malang and Batu wildlife guide: cassowaries and lories at Batu Secret Zoo, Coban Rondo's macaques, rusa deer and serpent eagles on the Bromo roads, civets.",
+        placePhrase: "in Malang and Batu",
+        description: "Malang and Batu wildlife guide: lories and siamangs at Batu Secret Zoo, Coban Rondo's macaques, serpent eagles over the Pujon forests, muntjac and civets.",
         searchIntents: [
             "animals in Malang",
             "wildlife in Malang and Batu",
@@ -416,27 +416,27 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Batu Secret Zoo animals",
             "Malang wildlife travel"
         ],
-        quickAnswer: "Malang and the hill town of Batu are the single biggest cluster of AnimalDex captures in Indonesia, split between zoos and highland forest. Batu Secret Zoo at Jatim Park 2 is where most people log cassowaries, red lories, crested firebacks, wood owls and marabou storks. Outside, Coban Rondo's waterfall has long-tailed macaques, the Pujon forests have serpent eagles and yellow-vented bulbuls, the Bromo road has rusa deer and porcupines, and the coffee country toward Dampit has palm civets.",
+        quickAnswer: "Malang and the hill town of Batu are the single biggest cluster of AnimalDex captures in Indonesia, split between zoos and highland forest. Batu Secret Zoo at Jatim Park 2 is where most people log cassowaries, red lories, crested firebacks, wood owls and marabou storks. Outside, Coban Rondo's waterfall has long-tailed macaques, the Pujon forests have serpent eagles and yellow-vented bulbuls, the forests toward Bromo hold muntjac and Sunda porcupines, and the coffee country toward Dampit has palm civets.",
         introduction: [
             "Malang is a university city at 450 m and Batu is its cool hill resort at 900 m, and between them they act as the base for Bromo, Semeru and the waterfall country of Pujon. They are also home to the most thorough zoo in East Java, which is why so many Indonesian captures on AnimalDex carry a Batu location.",
-            "Treat the two as one destination. Spend a morning in the highland forest for wild birds and monkeys, an afternoon at the zoo for the species you will never see wild on Java, and keep a torch handy for porcupines and civets on the drive back."
+            "Treat the two as one destination. Spend a morning in the highland forest for wild birds and monkeys, an afternoon at the zoo for the species you will never see wild on Java, and keep a torch handy for civets on the drive back."
         ],
         whyItMatters: [
             "Batu Secret Zoo is a modern zoo with a strong Indonesian bird collection, so it is an unusually good place to learn the difference between a Maluku lory, a Sumatran fireback and a Javan peafowl before you look for them in the wild.",
-            "The forests above Batu and along the Bromo road are the last foothills before the national park, and they still hold rusa deer, porcupines, civets and raptors within an hour of a city of a million people."
+            "The forests above Batu and along the Bromo road are the last foothills before the national park, and they still hold muntjac, porcupines, civets and raptors within an hour of a city of a million people."
         ],
         animalsToSpot: [
-            {speciesSlug: "southern-cassowary", whyItFits: "Batu Secret Zoo's walk-through aviary section puts visitors a fence away from this New Guinea bird; it is the zoo's most-logged animal.", rarityHint: "Captive only; guaranteed at Jatim Park 2."},
+            {speciesSlug: "siamang", whyItFits: "Batu Secret Zoo keeps siamangs on its Monkey Island. These large black gibbons inflate a throat sac as pairs sing loud duets; their wild home is Sumatra and the Malay Peninsula, not Java.", rarityHint: "Captive only; the zoo lists them on Monkey Island."},
             {speciesSlug: "red-lory", whyItFits: "The bright Maluku parrot that feeds from visitors' hands in Batu Secret Zoo's lory aviary.", rarityHint: "Captive only; a frequent user capture here."},
-            {speciesSlug: "crested-fireback", whyItFits: "A Sumatran and Bornean forest pheasant shown in the zoo's pheasant walk, where its blue facial skin is easy to photograph.", rarityHint: "Captive only."},
+            {speciesSlug: "crested-fireback", whyItFits: "A pheasant of lowland forest on Sumatra, Borneo and the Malay Peninsula, logged by a user in the zoos at Batu. The male has blue facial skin and an upright dark crest.", rarityHint: "Captive only; it does not live wild on Java."},
             {speciesSlug: "brown-wood-owl", whyItFits: "Logged at the Batu zoos' nocturnal house; the wild species lives in tall highland forest on Java but is rarely seen.", rarityHint: "Captive is realistic; wild sightings on Semeru's slopes are exceptional."},
-            {speciesSlug: "marabou-stork", whyItFits: "Stalks the African savanna section of Batu Secret Zoo and was logged there by users.", rarityHint: "Captive only."},
+            {speciesSlug: "marabou-stork", whyItFits: "Users have logged this bald-headed African stork in the zoos at Batu. In Africa it feeds on carcasses beside vultures and picks through rubbish dumps; none live wild in Indonesia.", rarityHint: "Captive only; an African species."},
             {speciesSlug: "chital", whyItFits: "Taman Safari Prigen's drive-through, north of Malang, has a large herd of spotted deer that walk up to car windows.", rarityHint: "Captive only; guaranteed at Prigen."},
-            {speciesSlug: "javan-rusa-deer", whyItFits: "Wild rusa graze the grassland around Ranu Pani and the Tumpang road into Bromo Tengger Semeru at dawn; a logged wild capture in the province.", rarityHint: "Regular at dawn and dusk above Tumpang."},
+            {speciesSlug: "javan-rusa-deer", whyItFits: "A few Javan rusa still live in the forest and grassland of Bromo Tengger Semeru, east of Malang. They feed mostly at dusk and at night and retreat into cover when people come near.", rarityHint: "Rarely seen; tracks and droppings are more likely."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "The Coban Rondo waterfall troop sits on the car park wall and picnic tables waiting for food.", rarityHint: "Guaranteed at Coban Rondo."},
             {speciesSlug: "yellow-vented-bulbul", whyItFits: "The bulbul of Batu's apple orchards and guesthouse gardens; a confirmed wild capture here.", rarityHint: "Abundant."},
             {speciesSlug: "crested-serpent-eagle", whyItFits: "Calls over the Pujon and Coban Rondo pine forest and perches on roadside snags after rain.", rarityHint: "Common on sunny mornings."},
-            {speciesSlug: "malayan-porcupine", whyItFits: "The Sunda porcupine, filed here under its Malayan cousin, crosses the Tumpang and Pujon roads at night and leaves quills on forest trails; a logged user capture in East Java.", rarityHint: "Nocturnal; realistic on a late drive."},
+            {speciesSlug: "sunda-porcupine", whyItFits: "The porcupine of East Java, found only in Indonesia. It leaves its burrow at night to dig for roots and eat fallen fruit and crops, and rattles its quills when alarmed.", rarityHint: "Nocturnal; dropped quills are easier to find."},
             {speciesSlug: "asian-palm-civet", whyItFits: "The civet behind Dampit's kopi luwak, active at night in the coffee plantations south-east of Malang.", rarityHint: "Nocturnal; common but shy. Avoid caged 'coffee' civets."},
             {speciesSlug: "javan-pond-heron", whyItFits: "Works the terraced paddies between Malang and Tumpang all year.", rarityHint: "Common in wet fields."},
             {speciesSlug: "common-house-gecko", whyItFits: "The gecko on every homestay wall in Batu once the evening cools.", rarityHint: "Guaranteed indoors."}
@@ -444,21 +444,21 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         bestFor: [
             "The best zoo day in East Java at Batu Secret Zoo",
             "Waterfall macaques at Coban Rondo",
-            "Dawn deer and raptors on the Bromo approach roads",
-            "Night drives for porcupines and civets"
+            "Dawn birds and raptors on the Bromo approach roads",
+            "Night drives for civets"
         ],
         spottingTips: [
             "Arrive at Batu Secret Zoo when it opens; the lory aviary and the cassowary paddock are quiet and the birds are active before the heat.",
-            "The Tumpang to Ranu Pani road is best at first light for rusa deer; stop at the grassland pull-offs rather than driving through.",
+            "The Tumpang to Ranu Pani road is best at first light for birds and muntjac; stop at the pull-offs rather than driving through.",
             "At Coban Rondo, photograph the macaques from the car park and keep food packed; the troop is bold.",
             "If you want kopi luwak, choose a plantation that shows you free-ranging civet droppings rather than caged animals."
         ],
         relatedLocationSlugs: ["bromo-tengger-semeru", "east-java", "surabaya"],
         faq: [
-            {question: "What wildlife is there in Malang and Batu?", answer: "Wild: long-tailed macaques at Coban Rondo, rusa deer and porcupines on the Bromo approach roads, serpent eagles and bulbuls in the Pujon forests, and palm civets in the coffee plantations. Captive: Batu Secret Zoo's cassowaries, lories, firebacks, owls and storks, and the drive-through herds at Taman Safari Prigen."},
-            {question: "What animals can be found in Malang?", answer: "Users log more animals here than anywhere else in Indonesia, led by Batu Secret Zoo captures (cassowary, red lory, crested fireback, marabou stork) and wild highland species (rusa deer, porcupine, macaque, serpent eagle, yellow-vented bulbul)."},
+            {question: "What wildlife is there in Malang and Batu?", answer: "Wild: long-tailed macaques at Coban Rondo, muntjac in the forests toward Bromo, serpent eagles and bulbuls in the Pujon forests, and palm civets in the coffee plantations. Captive: Batu Secret Zoo's cassowaries, lories, firebacks, owls and storks, and the drive-through herds at Taman Safari Prigen."},
+            {question: "What animals can be found in Malang?", answer: "Users log more animals here than anywhere else in Indonesia, led by Batu Secret Zoo captures (cassowary, red lory, crested fireback, marabou stork) and wild highland species (macaque, serpent eagle, yellow-vented bulbul)."},
             {question: "Is Batu Secret Zoo good for Indonesian wildlife?", answer: "Yes. Its bird collection is strong on Indonesian species from Maluku, Sulawesi, Sumatra and Papua, and the layout lets you see them closely, which makes later wild identification much easier."},
-            {question: "Can I see wild animals near Malang without going to Bromo?", answer: "Yes. Coban Rondo has wild macaques, the Pujon pine forests have serpent eagles and bulbuls, and the Tumpang paddies have herons and egrets. A torch on the drive back often finds a porcupine."}
+            {question: "Can I see wild animals near Malang without going to Bromo?", answer: "Yes. Coban Rondo has wild macaques, the Pujon pine forests have serpent eagles and bulbuls, and the Tumpang paddies have herons and egrets. After dark, palm civets come out in the coffee gardens."}
         ]
     },
     {
@@ -470,8 +470,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "west-java",
         coordinate: {lat: -6.6, lng: 106.8, zoom: 10},
         captureArea: {bbox: {north: -6.35, south: -6.95, east: 107.1, west: 106.55}},
-        title: "Animals in Bogor: What You Can Spot, Learn, and Collect",
-        description: "Bogor wildlife guide: the Botanical Gardens' flying fox roost, silvery gibbons in Gede Pangrango, Cisarua's slow loris, and Taman Safari's tigers and elephants.",
+        placePhrase: "in Bogor",
+        description: "Bogor wildlife guide: the Botanical Gardens' flying fox roost, silvery gibbons and Javan surili in Gede Pangrango, and Taman Safari's tigers and elephants.",
         searchIntents: [
             "animals in Bogor",
             "wildlife in Bogor",
@@ -481,7 +481,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Taman Safari Bogor animals",
             "Bogor wildlife travel"
         ],
-        quickAnswer: "Bogor is the wettest city on Java and its wildlife reflects that. The Botanical Gardens in the centre hold a famous large flying fox roost plus orioles, flamebacks and magpie-robins; Gede Pangrango National Park above Cibodas has silvery gibbons, Javan surili and macaques; the Cisarua tea country is slow loris habitat; and Taman Safari Indonesia at Cisarua is where most visitors photograph Sumatran tigers, elephants, sun bears and baboons.",
+        quickAnswer: "Bogor is the wettest city on Java and its wildlife reflects that. The Botanical Gardens in the centre hold a famous large flying fox roost plus orioles, flamebacks and gliding lizards; Gede Pangrango National Park above Cibodas has silvery gibbons, Javan surili and macaques; and Taman Safari Indonesia at Cisarua is where most visitors photograph Sumatran tigers, elephants and sun bears.",
         introduction: [
             "An hour south of Jakarta, Bogor has been the capital's green escape since the Dutch built a palace and a botanical garden there. The garden is still the best urban wildlife site in Greater Jakarta: 87 hectares of old trees with a colony of flying foxes hanging over the ponds in daylight.",
             "Beyond the city the road climbs through Cisarua's tea estates to Puncak and the Gede Pangrango forest. Taman Safari Indonesia sits halfway up and dominates the local capture record, but the forest above it is where Java's endangered gibbon still sings."
@@ -494,17 +494,17 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "large-flying-fox", whyItFits: "Hundreds roost in the tall trees of Bogor Botanical Gardens in daylight and stream out over the palace at dusk.", rarityHint: "Guaranteed in the gardens; best from the pond side in the late afternoon."},
             {speciesSlug: "silvery-gibbon", whyItFits: "Gede Pangrango's Cibodas trail enters gibbon forest within an hour; the dawn chorus carries across the valley.", rarityHint: "Heard most mornings; seen on perhaps one walk in three."},
             {speciesSlug: "javan-surili", whyItFits: "Small grey leaf monkeys forage along the Cibodas trail toward Cibeureum waterfall and above the Telaga Warna tea estates.", rarityHint: "Uncommon; quiet and easy to miss in the canopy."},
-            {speciesSlug: "javan-slow-loris", whyItFits: "The Cisarua and Cipanas plantations are core loris habitat and the species is still trafficked from here, which is why a rescue centre works nearby.", rarityHint: "Nocturnal and rare; a red torch on a plantation edge is the only chance."},
+            {speciesSlug: "javan-slow-loris", whyItFits: "This critically endangered primate survives in forest edge and mixed gardens in the hills around Bogor. A rehabilitation centre in the area treats lorises taken from the illegal pet trade.", rarityHint: "Nocturnal and rarely seen; never buy or handle one."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops meet walkers at the Cibodas gate and raid the Telaga Warna car park on the Puncak pass.", rarityHint: "Guaranteed at Cibodas and Telaga Warna."},
             {speciesSlug: "crested-serpent-eagle", whyItFits: "Circles the Gede Pangrango forest edge above Cibodas calling through the morning.", rarityHint: "Regular on sunny mornings."},
             {speciesSlug: "black-naped-oriole", whyItFits: "A yellow flash and a fluting whistle in the tall figs of the Botanical Gardens.", rarityHint: "Common in the gardens."},
             {speciesSlug: "common-flameback", whyItFits: "The common flameback woodpecker works the old trunks of the Botanical Gardens and is heard long before it is seen.", rarityHint: "Regular in the gardens."},
-            {speciesSlug: "oriental-magpie-robin", whyItFits: "Sings from the garden lawns at dawn and hops around the café tables for crumbs.", rarityHint: "Common in the gardens and city parks."},
+            {speciesSlug: "oriental-magpie-robin", whyItFits: "Once a familiar garden singer on Java, it has been trapped so heavily for the cage-bird trade that a wild one in Bogor is now unusual. Most songs you hear come from cages.", rarityHint: "Rare in the wild; common only as a cage bird."},
             {speciesSlug: "water-monitor", whyItFits: "Hunts the Ciliwung river bank where it borders the Botanical Gardens and basks on the pond edges.", rarityHint: "Regular around the garden ponds."},
             {speciesSlug: "sumatran-tiger", whyItFits: "Taman Safari Indonesia at Cisarua breeds Sumatran tigers and shows them in the drive-through and the tiger house.", rarityHint: "Captive only; guaranteed."},
             {speciesSlug: "asian-elephant", whyItFits: "Taman Safari's Sumatran elephant herd is one of the largest captive groups in Indonesia.", rarityHint: "Captive only; guaranteed."},
-            {speciesSlug: "sun-bear", whyItFits: "Logged by users in Taman Safari's bear section; the species survives wild on Sumatra and Borneo but not Java.", rarityHint: "Captive only."},
-            {speciesSlug: "hamadryas-baboon", whyItFits: "The baboon troop in Taman Safari's drive-through climbs on cars and is the most-photographed primate on the route.", rarityHint: "Captive only; keep windows closed."}
+            {speciesSlug: "sun-bear", whyItFits: "Taman Safari keeps sun bears along its Safari Journey drive in Cisarua. In the wild the species lives on Sumatra, Borneo and the Southeast Asian mainland, but not on Java.", rarityHint: "Captive only; seen from the car or park bus."},
+            {speciesSlug: "flying-dragon", whyItFits: "Small gliding lizards live on the tree trunks of the Botanical Gardens. Males flick out a yellow throat flap, and both sexes spread skin stretched over long ribs to glide between trees.", rarityHint: "Regular on sunny mornings; watch trunks at eye level."}
         ],
         bestFor: [
             "A flying fox roost in the middle of a city",
@@ -516,14 +516,14 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Enter the Botanical Gardens at 08:00 and head for the ponds; the flying foxes are visible all day but the birds are busiest early.",
             "For gibbons, be at the Cibodas gate when it opens and walk quietly uphill for the first hour; the chorus is loudest between 06:00 and 08:00.",
             "Bogor rains most afternoons year-round; plan every outdoor stop for the morning.",
-            "At Taman Safari, drive the loop first thing and the baboon section with windows up; the animal shows later in the day are optional."
+            "At Taman Safari, drive the loop first thing and keep the windows up; the animal shows later in the day are optional."
         ],
         relatedLocationSlugs: ["west-java", "jakarta", "bandung", "java"],
         rankingSlugs: ["rarest-animals"],
         challengeSlugs: ["tiger-vs-leopard"],
         faq: [
-            {question: "What wildlife is there in Bogor?", answer: "Large flying foxes, orioles, flamebacks, magpie-robins and water monitors in the Botanical Gardens; silvery gibbons, Javan surili, macaques and serpent eagles in Gede Pangrango National Park; slow loris in the Cisarua plantations; and tigers, elephants, sun bears and baboons at Taman Safari Indonesia."},
-            {question: "What animals can be found in Bogor?", answer: "The city's signature animal is the flying fox colony in Kebun Raya Bogor. Users also log macaques, monitors and garden birds wild, and tigers, elephants, sun bears and baboons at Taman Safari in Cisarua."},
+            {question: "What wildlife is there in Bogor?", answer: "Large flying foxes, orioles, flamebacks, gliding lizards and water monitors in the Botanical Gardens; silvery gibbons, Javan surili, macaques and serpent eagles in Gede Pangrango National Park; and tigers, elephants and sun bears at Taman Safari Indonesia."},
+            {question: "What animals can be found in Bogor?", answer: "The city's signature animal is the flying fox colony in Kebun Raya Bogor. Users also log macaques, monitors and garden birds wild, and tigers and elephants at Taman Safari in Cisarua."},
             {question: "Can I see gibbons near Bogor?", answer: "Yes. Gede Pangrango National Park, entered at Cibodas about 90 minutes from Bogor, has silvery gibbons along the trail to Cibeureum waterfall. Start at dawn and listen for the chorus."},
             {question: "Is Taman Safari Bogor ethical?", answer: "It is a large, accredited safari park with breeding programmes for Sumatran tigers and elephants, and its animals have far more space than a city zoo. Skip the animal shows if that matters to you and focus on the drive-through."}
         ]
@@ -537,7 +537,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "sumatra",
         coordinate: {lat: 2.5, lng: 98.9, zoom: 7},
         captureArea: {bbox: {north: 4.3, south: 0.9, east: 100.4, west: 97.0}},
-        title: "Animals in North Sumatra: What You Can Spot, Learn, and Collect",
+        placePhrase: "in North Sumatra",
         description: "North Sumatra wildlife guide: Bukit Lawang's wild orangutans, Tapanuli orangutans in Batang Toru, Tangkahan elephants, siamang and hornbills, Lake Toba.",
         searchIntents: [
             "animals in North Sumatra",
@@ -563,14 +563,14 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "siamang", whyItFits: "The largest gibbon's booming duet rolls across the Bukit Lawang and Ketambe forests every morning.", rarityHint: "Heard daily; seen with patience in tall trees."},
             {speciesSlug: "asian-elephant", whyItFits: "Tangkahan's Conservation Response Unit keeps a patrol herd of Sumatran elephants that visitors bathe in the river; wild herds roam the park behind.", rarityHint: "Guaranteed with the CRU herd at Tangkahan; wild herds rarely seen."},
             {speciesSlug: "sumatran-tiger", whyItFits: "Gunung Leuser's lowland and hill forest is core tiger habitat, and camera traps around Bukit Lawang record them regularly.", rarityHint: "Almost never seen by visitors; tracks on river sand are the realistic find."},
-            {speciesSlug: "sun-bear", whyItFits: "Claw marks on trees along the Bukit Lawang trails are common; a confirmed user capture in the province.", rarityHint: "Rarely seen in the wild; sign is easy, the bear is not."},
+            {speciesSlug: "sun-bear", whyItFits: "Sun bears live in the forests of Gunung Leuser and Batang Toru. They rip open logs for insects and climb for honey and fruit, and hikers at Bukit Lawang sometimes notice claw marks on trunks.", rarityHint: "Rarely seen; claw marks are the usual sign."},
             {speciesSlug: "rhinoceros-hornbill", whyItFits: "Pairs cross the Bohorok valley with loud wingbeats and nest in big fig trees above the river.", rarityHint: "Regular around Bukit Lawang on clear mornings."},
             {speciesSlug: "oriental-pied-hornbill", whyItFits: "The small hornbill of forest edge and village fruit trees around Bukit Lawang and Tangkahan; a logged wild capture here.", rarityHint: "Common on forest edges."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops wait at the Bukit Lawang bridges and tubing exits for dropped food.", rarityHint: "Guaranteed at Bukit Lawang."},
             {speciesSlug: "water-monitor", whyItFits: "Swims the Bohorok river below the guesthouses and basks on boulders at midday.", rarityHint: "Regular along the river."},
             {speciesSlug: "asian-weaver-ant", whyItFits: "Leaf nests in roadside fruit trees from Medan to the park boundary; a logged user capture in the province.", rarityHint: "Abundant."},
             {speciesSlug: "carpenter-ant", whyItFits: "Big black ants trail along logs and guesthouse beams at Bukit Lawang at night; a confirmed capture here.", rarityHint: "Common after dark in the forest."},
-            {speciesSlug: "field-cricket", whyItFits: "The loudest night sound around Lake Toba's guesthouses and farmland; logged by users in the province.", rarityHint: "Heard every night; found under lights."},
+            {speciesSlug: "field-cricket", whyItFits: "A dark, stocky cricket of fields, gardens and house yards. Males call at night by rubbing their wings together, and lamps often draw them out; a user has logged one in the province.", rarityHint: "Heard on most warm nights; found under lights."},
             {speciesSlug: "black-ant", whyItFits: "The everyday ant of Medan gardens and Toba homestays that fills casual captures.", rarityHint: "Everywhere."}
         ],
         bestFor: [
@@ -604,7 +604,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "sumatra",
         coordinate: {lat: -3.3, lng: 104.2, zoom: 7},
         captureArea: {bbox: {north: -1.6, south: -4.95, east: 106.3, west: 102.0}, excludeBboxes: [{north: -1.4, south: -3.15, east: 106.3, west: 105.1}]},
-        title: "Animals in South Sumatra: What You Can Spot, Learn, and Collect",
+        placePhrase: "in South Sumatra",
         description: "South Sumatra wildlife guide: Sembilang's shorebirds and storks, crocodiles and false gharials in the peat rivers, otters on Palembang's Musi, garden insects.",
         searchIntents: [
             "animals in South Sumatra",
@@ -615,7 +615,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Palembang wildlife",
             "South Sumatra wildlife travel"
         ],
-        quickAnswer: "South Sumatra's wildlife is wetland wildlife. Sembilang National Park on the east coast is one of the most important shorebird sites in Asia, with tens of thousands of godwits and sandpipers, lesser adjutant storks and saltwater crocodiles in the mangroves. The Berbak-Sembilang peat swamps hold false gharials and a tiger population, the Musi river through Palembang has smooth-coated otters and monitors, and the city's gardens produce the butterflies, orb-weaver spiders and grasshoppers that fill users' logs.",
+        quickAnswer: "South Sumatra's wildlife is wetland wildlife. Sembilang National Park on the east coast is one of the most important shorebird sites in Asia, with tens of thousands of godwits and sandpipers, lesser adjutant storks and saltwater crocodiles in the mangroves. The Berbak-Sembilang peat swamps hold false gharials and a tiger population, the Musi lowlands have smooth-coated otters and monitors, and Palembang's gardens produce the butterflies, orb-weaver spiders and grasshoppers that fill users' logs.",
         introduction: [
             "Palembang is one of the oldest cities in Indonesia and sits on one of its widest rivers. The Musi is still the province's main road, and following it downstream takes you past fish ponds and mangroves to Sembilang, a national park most Indonesians have never heard of that is a world-class site for migratory shorebirds.",
             "Inland, South Sumatra is plantation and peat swamp. The peat rivers are difficult country for people and good country for crocodiles, false gharials and the tigers that still hold on in Berbak-Sembilang. Users in Palembang itself log the small stuff: butterflies, spiders, grasshoppers and tree sparrows."
@@ -631,7 +631,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "saltwater-crocodile", whyItFits: "Patrols the Sembilang mangrove creeks and the lower Musi estuary; a genuine danger to fishermen here.", rarityHint: "Regular in the mangroves; never swim in brackish water."},
             {speciesSlug: "false-gharial", whyItFits: "The peat rivers of Berbak-Sembilang are one of the last breeding strongholds of this slender-snouted crocodilian.", rarityHint: "Very rare to see; night boat trips with a spotlight are the only realistic method."},
             {speciesSlug: "sumatran-tiger", whyItFits: "Berbak-Sembilang's swamp forest supports a small tiger population recorded on camera traps.", rarityHint: "Almost never seen."},
-            {speciesSlug: "smooth-coated-otter", whyItFits: "Family groups fish the Musi and its tributaries at dawn, sometimes within sight of the Ampera bridge.", rarityHint: "Uncommon; best from a boat at first light."},
+            {speciesSlug: "smooth-coated-otter", whyItFits: "Family groups hunt fish in the rivers, swamps and coastal mangroves of the Musi lowlands. They swim in a loose line, call to each other with sharp whistles and rest on sandy or grassy banks.", rarityHint: "Uncommon; best chance from a boat at first light."},
             {speciesSlug: "water-monitor", whyItFits: "Hauls out on the Musi's floating houses and fish-pond banks all along the river.", rarityHint: "Common along the river."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops live in the riverside trees of Kemaro island and the Musi's mangrove fringe.", rarityHint: "Common on river trips."},
             {speciesSlug: "eurasian-tree-sparrow", whyItFits: "The sparrow of Palembang's markets and warungs; the province's most-logged bird.", rarityHint: "Everywhere."},
@@ -671,7 +671,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "sumatra",
         coordinate: {lat: -5.0, lng: 105.0, zoom: 8},
         captureArea: {bbox: {north: -3.7, south: -5.95, east: 106.1, west: 103.8}},
-        title: "Animals in Lampung: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Lampung",
         description: "Lampung wildlife guide: Sumatran elephants and the rhino sanctuary at Way Kambas, tigers and tapirs in Bukit Barisan Selatan, spinner dolphins off Kiluan.",
         searchIntents: [
             "animals in Lampung",
@@ -682,10 +682,10 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Way Kambas animals",
             "Lampung wildlife travel"
         ],
-        quickAnswer: "Lampung, at Sumatra's southern tip, has two of the island's great national parks. Way Kambas on the east coast is the place to see Sumatran elephants and the only place to see a Sumatran rhinoceros, at its sanctuary. Bukit Barisan Selatan in the west holds tigers, tapirs, siamang, sun bears and great argus pheasants. Kiluan bay on the south coast has dawn spinner dolphin trips, and the coast toward Krui has nesting green turtles.",
+        quickAnswer: "Lampung, at Sumatra's southern tip, has two of the island's great national parks. Way Kambas on the east coast is the place to see Sumatran elephants, and its closed sanctuary breeds the Sumatran rhinoceros. Bukit Barisan Selatan in the west holds tigers, tapirs, siamang, sun bears and great argus pheasants. Kiluan bay on the south coast has dawn spinner dolphin trips, and sea turtles nest on the west coast.",
         introduction: [
             "Lampung is a short ferry from Java and feels like a different island. Transmigrant farmland covers the lowlands, but the two national parks that bracket the province still hold the full Sumatran large-mammal set: elephant, rhino, tiger, tapir and sun bear.",
-            "Way Kambas is the easy park, flat and close to Bandar Lampung, with elephants you will see and a rhino sanctuary you can visit by arrangement. Bukit Barisan Selatan is the hard park, steep and wet, where the reward is pheasants, gibbons and tiger tracks rather than guaranteed sightings."
+            "Way Kambas is the easy park, flat and close to Bandar Lampung, with elephants you will see and a rhino breeding sanctuary that is closed to the public. Bukit Barisan Selatan is the hard park, steep and wet, where the reward is pheasants, gibbons and tiger tracks rather than guaranteed sightings."
         ],
         whyItMatters: [
             "The Sumatran Rhino Sanctuary in Way Kambas is the only captive breeding facility for the species and has produced calves; the handful of animals there are the most important rhinos in Asia.",
@@ -693,7 +693,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         ],
         animalsToSpot: [
             {speciesSlug: "asian-elephant", whyItFits: "Way Kambas has both wild herds in the swamp forest and a trained patrol herd at the Elephant Response Unit camps.", rarityHint: "Guaranteed at the camps; wild herds likely on evening drives in the dry season."},
-            {speciesSlug: "sumatran-rhinoceros", whyItFits: "The Sumatran Rhino Sanctuary inside Way Kambas is the only place anywhere a visitor can see this species.", rarityHint: "Captive only, by prior arrangement with the sanctuary."},
+            {speciesSlug: "sumatran-rhinoceros", whyItFits: "The Sumatran Rhino Sanctuary inside Way Kambas breeds this species in large forest enclosures. It is a breeding centre and closed to the public.", rarityHint: "Not a sight for visitors; the sanctuary is closed to the public."},
             {speciesSlug: "sumatran-tiger", whyItFits: "Bukit Barisan Selatan and Way Kambas both hold tigers, with fresh pugmarks on the Way Kanan river sand a common find.", rarityHint: "Almost never seen; tracks are realistic."},
             {speciesSlug: "malayan-tapir", whyItFits: "Bukit Barisan Selatan's lowland forest around Sukaraja is one of the last strongholds of Sumatra's tapirs.", rarityHint: "Rare; night walks near salt licks are the method."},
             {speciesSlug: "siamang", whyItFits: "Booming duets fill the Bukit Barisan Selatan forest at dawn and can be heard from the Kubu Perahu trail.", rarityHint: "Heard daily in the western park; seen with patience."},
@@ -703,8 +703,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "lesser-adjutant-stork", whyItFits: "Stalks the open swamp grassland of Way Kambas, especially along the Way Kanan.", rarityHint: "Regular on boat trips at Way Kanan."},
             {speciesSlug: "crested-serpent-eagle", whyItFits: "Calls over Way Kambas's forest edge and sits on roadside snags after rain.", rarityHint: "Common."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops hang around the Way Kanan boat landing and the elephant camps.", rarityHint: "Guaranteed."},
-            {speciesSlug: "spinner-dolphin", whyItFits: "Kiluan bay's fishermen run dawn boats to pods that often number in the hundreds.", rarityHint: "Very likely on a calm dawn between April and October."},
-            {speciesSlug: "green-sea-turtle", whyItFits: "Nests on the beaches of the Krui coast and the Lampung bay islands, where small hatcheries operate.", rarityHint: "Seasonal; hatchling releases are easier than nesting."},
+            {speciesSlug: "spinner-dolphin", whyItFits: "Boats leave Kiluan at dawn to look for dolphins offshore. Spinner dolphins made up most sightings in a 2010 survey there, with bottlenose dolphins the other species; spinners leap and twist in the air.", rarityHint: "Good chance on a calm dawn, never certain."},
+            {speciesSlug: "green-sea-turtle", whyItFits: "Green turtles swim along Lampung's south and west coasts, and turtles come ashore to nest on beaches of the Pesisir Barat coast, where a village conservation area protects them.", rarityHint: "Turtles nest at night; keep lights and distance."},
             {speciesSlug: "water-monitor", whyItFits: "Swims the Way Kanan and basks on the banks below the boat landing.", rarityHint: "Regular along the river."}
         ],
         bestFor: [
@@ -715,7 +715,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         ],
         spottingTips: [
             "Way Kambas is driest and best from June to October; book the Way Kanan boat and an evening drive through the grassland for wild elephants.",
-            "Rhino sanctuary visits must be arranged in advance through the park and are limited; do not expect to turn up.",
+            "The rhino sanctuary is a breeding centre and closed to the public, so plan your day around the elephants and the river.",
             "In Bukit Barisan Selatan, base at Sukaraja or Kubu Perahu with a ranger guide and plan on sign and sound rather than sightings.",
             "Kiluan boats leave at 06:00 from the village; the sea is calmest from April to October."
         ],
@@ -725,7 +725,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         faq: [
             {question: "What wildlife is there in Lampung?", answer: "Sumatran elephants, rhinos (at the sanctuary), tigers, tapirs, siamang, sun bears, great argus pheasants and hornbills in the Way Kambas and Bukit Barisan Selatan national parks; spinner dolphins off Kiluan bay; and nesting green turtles on the west coast."},
             {question: "What animals can be found in Lampung?", answer: "Realistic sightings are elephants, macaques, monitors, storks, serpent eagles and hornbills at Way Kambas, and dolphins at Kiluan. Tigers, tapirs and sun bears are present but usually known only from tracks and sign."},
-            {question: "Can you see a Sumatran rhino in Lampung?", answer: "Only at the Sumatran Rhino Sanctuary inside Way Kambas, which holds a small breeding group in large forest enclosures. Visits are by prior arrangement and not guaranteed."},
+            {question: "Can you see a Sumatran rhino in Lampung?", answer: "No. The Sumatran Rhino Sanctuary inside Way Kambas keeps a small breeding group in large forest enclosures and is closed to the public. Wild rhinos are practically never seen."},
             {question: "How do I get to Way Kambas?", answer: "It is about two hours by road from Bandar Lampung, which is a ferry and bus journey or a short flight from Jakarta. Simple homestays at Labuhan Ratu village sit right outside the park gate."}
         ]
     },
@@ -738,7 +738,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "sulawesi",
         coordinate: {lat: 1.3, lng: 124.9, zoom: 8},
         captureArea: {bbox: {north: 4.9, south: 0.2, east: 127.2, west: 123.5}},
-        title: "Animals in North Sulawesi: What You Can Spot, Learn, and Collect",
+        placePhrase: "in North Sulawesi",
         description: "North Sulawesi wildlife guide: Tangkoko's tarsiers and crested macaques, Bunaken's turtles and walls, Lembeh's mimic octopus, Sulawesi's endemic hornbills.",
         searchIntents: [
             "animals in North Sulawesi",
@@ -759,7 +759,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Bunaken and Lembeh are an hour and a half apart by road yet show opposite marine worlds. Learning to look for a two-centimetre seahorse one day and a dugong the next changes how you see any reef afterwards."
         ],
         animalsToSpot: [
-            {speciesSlug: "spectral-tarsier", whyItFits: "Family groups emerge from strangler-fig roosts in Tangkoko at dusk, calling in high duets before they hunt.", rarityHint: "Near-guaranteed at known roost trees with a ranger at dusk."},
+            {speciesSlug: "spectral-tarsier", whyItFits: "Family groups leave their roosts in strangler figs at dusk and sing high duets before hunting insects. Since 2017 the tarsier of this area has been classed as its own species, Gursky's spectral tarsier.", rarityHint: "Near-guaranteed at Tangkoko with a ranger at dusk."},
             {speciesSlug: "celebes-crested-macaque", whyItFits: "Tangkoko's black, crested, punk-haired macaques forage along the beach forest in troops of fifty or more.", rarityHint: "Very likely on a morning walk in Tangkoko."},
             {speciesSlug: "knobbed-hornbill", whyItFits: "Sulawesi's big red-knobbed hornbill crashes into fruiting figs at Tangkoko and over the Tomohon highlands.", rarityHint: "Regular in Tangkoko; heard before seen."},
             {speciesSlug: "babirusa", whyItFits: "The curly-tusked 'deer-pig' of Sulawesi survives in Bogani Nani Wartabone National Park and the Nantu forest to the west.", rarityHint: "Rare; salt-lick hides at Nantu are the realistic chance."},
@@ -805,7 +805,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "north-sulawesi",
         coordinate: {lat: 1.62, lng: 124.76, zoom: 11},
         captureArea: {bbox: {north: 1.85, south: 1.42, east: 124.95, west: 124.55}},
-        title: "Animals in Bunaken National Park: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Bunaken National Park",
         description: "Bunaken marine park guide: green and hawksbill turtles on the walls, pygmy seahorses on the fans, reef sharks, Napoleon wrasse, bumphead parrotfish, dugong.",
         searchIntents: [
             "animals in Bunaken",
@@ -872,7 +872,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "north-sulawesi",
         coordinate: {lat: 1.55, lng: 125.18, zoom: 12},
         captureArea: {bbox: {north: 1.70, south: 1.45, east: 125.30, west: 125.08}},
-        title: "Animals in Tangkoko Nature Reserve: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Tangkoko Nature Reserve",
         description: "Tangkoko guide: spectral tarsiers at dusk, Celebes crested macaques in the beach forest, knobbed hornbills in the figs, flying dragons and pythons.",
         searchIntents: [
             "animals in Tangkoko",
@@ -893,13 +893,13 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Alfred Russel Wallace collected here in 1859, and the reserve still shows the faunal break he described: the macaques and hornbills are Asian in origin, the cuscus is a marsupial from the Australian side, and none of them live on Java."
         ],
         animalsToSpot: [
-            {speciesSlug: "spectral-tarsier", whyItFits: "Family groups roost in the hollows of strangler figs near the main trail and emerge at dusk with high-pitched duets.", rarityHint: "Near-guaranteed with a ranger at a known roost; be in place by 17:30."},
+            {speciesSlug: "spectral-tarsier", whyItFits: "Family groups sleep in hollow strangler figs and come out at dusk with high-pitched duets. Scientists named this population as a separate species in 2017: Gursky's spectral tarsier.", rarityHint: "Near-guaranteed with a ranger; be in place by 17:30."},
             {speciesSlug: "celebes-crested-macaque", whyItFits: "Troops of up to a hundred forage along the beach forest and the Batu Putih trail every morning, grooming and fighting at close range.", rarityHint: "Very likely on a dawn walk."},
             {speciesSlug: "knobbed-hornbill", whyItFits: "Feeds in the big fruiting figs along the main trail and nests in tree cavities the rangers monitor.", rarityHint: "Regular; heard crashing into the canopy."},
-            {speciesSlug: "flying-dragon", whyItFits: "Draco lizards glide between trunks along the sunlit trail edges, flashing orange dewlaps.", rarityHint: "Common on sunny mornings if you watch tree trunks at eye level."},
+            {speciesSlug: "finch-billed-myna", whyItFits: "A noisy, dark grey starling found only on Sulawesi and nearby islands. Colonies nest in holes that they dig into dead trees, and flocks feed on fruit in the forest canopy.", rarityHint: "Common in flocks; look for dead trees with holes."},
             {speciesSlug: "reticulated-python", whyItFits: "Big pythons hunt the forest floor and the stream edges and are met occasionally on night walks.", rarityHint: "Uncommon; a real possibility after dark."},
             {speciesSlug: "water-monitor", whyItFits: "Patrols the stream that runs to the beach and basks on the black sand at midday.", rarityHint: "Regular around the stream mouth."},
-            {speciesSlug: "green-sea-turtle", whyItFits: "Surfaces off the reserve's beach and occasionally nests on the black sand.", rarityHint: "Occasional from the shore; nesting is rare."},
+            {speciesSlug: "green-sea-turtle", whyItFits: "Green turtles feed on reefs and seagrass along this coast and surface for air offshore. They nest on beaches elsewhere in the Minahasa area, where local groups protect eggs from people, dogs and monitors.", rarityHint: "Occasional from the shore or a boat."},
             {speciesSlug: "white-bellied-sea-eagle", whyItFits: "Patrols the shoreline below the volcano and perches on dead trees at the forest edge.", rarityHint: "Regular along the coast."},
             {speciesSlug: "brahminy-kite", whyItFits: "Hunts the beach and the Batu Putih fishing boats for scraps.", rarityHint: "Common."},
             {speciesSlug: "giant-golden-orb-weaver", whyItFits: "Strings huge golden webs across trail gaps; walk with a stick in front of your face.", rarityHint: "Abundant, especially in the wet season."},
@@ -938,7 +938,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "kalimantan",
         coordinate: {lat: -2.75, lng: 111.9, zoom: 10},
         captureArea: {bbox: {north: -2.5, south: -3.3, east: 112.3, west: 111.55}},
-        title: "Animals in Tanjung Puting National Park: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Tanjung Puting National Park",
         description: "Tanjung Puting guide: Camp Leakey's orangutans, proboscis monkeys on the Sekonyer at dusk, hornbills from the klotok deck, crocodiles and fireflies.",
         searchIntents: [
             "animals in Tanjung Puting",
@@ -971,8 +971,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "brahminy-kite", whyItFits: "Patrols the Kumai estuary and the lower river beside the klotok.", rarityHint: "Common."},
             {speciesSlug: "firefly", whyItFits: "Riverside trees along the Sekonyer light up with synchronised fireflies after dark, best seen with the boat engine off.", rarityHint: "Near-nightly in the dry season."},
             {speciesSlug: "large-flying-fox", whyItFits: "Streams over the river at dusk toward fruiting trees in the swamp forest.", rarityHint: "Regular at dusk."},
-            {speciesSlug: "sun-bear", whyItFits: "Claw marks on trees around the camps are common and the bears occasionally raid the platforms.", rarityHint: "Rare to see; sign is easy."},
-            {speciesSlug: "sunda-clouded-leopard", whyItFits: "Present in the park's forest and photographed by camera traps near Camp Leakey.", rarityHint: "Almost never seen."}
+            {speciesSlug: "sun-bear", whyItFits: "Sun bears live in the park's forest and tear open trunks to reach the nests of stingless bees. Visitors on the walking trails sometimes pass a freshly opened tree or claw marks.", rarityHint: "Rarely seen; torn trunks are the usual sign."},
+            {speciesSlug: "sunda-clouded-leopard", whyItFits: "Camera traps set by the Orangutan Foundation filmed a mother with two cubs in the park, footage released in 2024. This cat hunts mostly at night and is a very good climber.", rarityHint: "Almost never seen; known mainly from camera traps."}
         ],
         bestFor: [
             "Big male orangutans at Camp Leakey",
@@ -1005,7 +1005,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "lampung",
         coordinate: {lat: -4.93, lng: 105.75, zoom: 10},
         captureArea: {bbox: {north: -4.6, south: -5.25, east: 106.0, west: 105.5}},
-        title: "Animals in Way Kambas National Park: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Way Kambas National Park",
         description: "Way Kambas guide: wild and patrol-herd Sumatran elephants, the world's only Sumatran rhino sanctuary, tiger tracks, storks and hornbills on the Way Kanan.",
         searchIntents: [
             "animals in Way Kambas",
@@ -1016,18 +1016,18 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Sumatran rhino sanctuary Way Kambas",
             "Way Kambas wildlife travel"
         ],
-        quickAnswer: "Way Kambas is Sumatra's flat, accessible big-mammal park. Sumatran elephants are the certainty, both the trained patrol herd at the Elephant Response Unit camps and wild herds in the swamp grassland. The Sumatran Rhino Sanctuary inside the park is the only place a visitor can see the species. Tigers and tapirs are present but known from tracks, while the Way Kanan river gives storks, hornbills, macaques, monitors and sambar deer from a boat.",
+        quickAnswer: "Way Kambas is Sumatra's flat, accessible big-mammal park. Trained Sumatran elephants can be met at the Elephant Training Centre, and about 180 wild ones roam the forest and swamp grassland. The Sumatran Rhino Sanctuary inside the park breeds this rare species but is not open to the public. Tigers and tapirs are present but known from tracks, while the Way Kanan river gives storks, hornbills, macaques, monitors and sambar deer from a boat.",
         introduction: [
             "The park occupies 1,300 km2 of lowland swamp forest and grassland on Lampung's east coast, two hours from Bandar Lampung. Logging and fire flattened much of it before protection, and the result is unusually open country for Sumatra, which is why elephants and deer are easier to see here than in the hill parks.",
             "Way Kambas is also a place to see conservation at work. The Elephant Response Units keep wild herds out of crops, the rhino sanctuary is breeding the rarest large mammal in Asia, and the Way Kanan research station monitors tigers that nobody will ever meet on foot."
         ],
         whyItMatters: [
-            "The Sumatran Rhino Sanctuary has produced the only captive-born Sumatran rhinos in Asia and holds most of the species' managed population; a visit, where permitted, is a look at a species with fewer than 50 animals left.",
+            "The Sumatran Rhino Sanctuary has produced the only captive-born Sumatran rhinos in Asia and holds most of the species' managed population. Fewer than 50 of these animals are left.",
             "Human-elephant conflict is the defining problem on this coast, and the patrol herds here are the model that other Sumatran parks have copied."
         ],
         animalsToSpot: [
-            {speciesSlug: "asian-elephant", whyItFits: "Wild herds graze the Way Kambas swamp grassland at dusk and the Elephant Response Unit camps keep trained Sumatran elephants that visitors walk with.", rarityHint: "Guaranteed at the camps; wild herds likely on dry-season evening drives."},
-            {speciesSlug: "sumatran-rhinoceros", whyItFits: "The Sumatran Rhino Sanctuary's forest enclosures hold a small breeding group, the only viewable Sumatran rhinos anywhere.", rarityHint: "Captive, by prior arrangement only."},
+            {speciesSlug: "asian-elephant", whyItFits: "About 180 wild Sumatran elephants live in the park's forest and swamp grassland. At the Elephant Training Centre visitors can watch, feed and help bathe trained elephants; rides are no longer offered.", rarityHint: "Captive ones at the centre; wild herds need luck."},
+            {speciesSlug: "sumatran-rhinoceros", whyItFits: "The Sumatran Rhino Sanctuary's forest enclosures hold a small breeding group. The young born here are among the very few ever born in human care.", rarityHint: "Not a sight for visitors; the sanctuary is closed to the public."},
             {speciesSlug: "sumatran-tiger", whyItFits: "Way Kambas holds a monitored tiger population and fresh pugmarks on the Way Kanan sandbanks are a common find.", rarityHint: "Almost never seen; tracks are realistic."},
             {speciesSlug: "malayan-tapir", whyItFits: "Tapirs use the swamp forest trails around Way Kanan and leave distinctive three-toed prints.", rarityHint: "Rare; night walks near wallows give a slim chance."},
             {speciesSlug: "siamang", whyItFits: "Duets from the taller forest behind Way Kanan carry across the river at dawn.", rarityHint: "Heard most mornings; seen occasionally."},
@@ -1039,7 +1039,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "sambar-deer", whyItFits: "Steps out onto the swamp grassland and the park road at dusk.", rarityHint: "Likely on evening drives."},
             {speciesSlug: "wild-boar", whyItFits: "Rootles along the park road and the grassland edge, often in family groups.", rarityHint: "Common at dusk."},
             {speciesSlug: "water-monitor", whyItFits: "Swims the Way Kanan and basks on the banks below the research station.", rarityHint: "Regular."},
-            {speciesSlug: "large-flying-fox", whyItFits: "Streams out over the swamp forest at dusk from roosts along the river.", rarityHint: "Regular at dusk."}
+            {speciesSlug: "large-flying-fox", whyItFits: "One of the largest bats in the world, with wings up to about 1.5 metres across. It leaves its daytime roost at dusk and flies far to feed on fruit and blossom.", rarityHint: "Possible at dusk; numbers change with fruiting trees."}
         ],
         bestFor: [
             "Sumatran elephants, wild and at the response units",
@@ -1050,7 +1050,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         spottingTips: [
             "Come between June and October; the grassland dries, the wild elephants gather at remaining water and the roads are passable.",
             "Book the Way Kanan boat for early morning and an open-vehicle drive for the last two hours of light.",
-            "Arrange any rhino sanctuary visit weeks ahead through the park; access is limited and never guaranteed.",
+            "Do not plan on seeing rhinos: the sanctuary is a breeding centre and closed to the public.",
             "Stay at a Labuhan Ratu homestay by the gate so you can be inside the park before dawn."
         ],
         relatedLocationSlugs: ["lampung", "sumatra", "indonesia"],
@@ -1059,8 +1059,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         faq: [
             {question: "What wildlife is there in Way Kambas National Park?", answer: "Sumatran elephants, Sumatran rhinos at the sanctuary, Sumatran tigers and Malayan tapirs (mostly tracks), siamang, sambar deer, wild boar, lesser adjutant storks, crested firebacks, rhinoceros and pied hornbills, macaques, monitors and flying foxes."},
             {question: "What animals can be found in Way Kambas?", answer: "Elephants, macaques, deer, boar, storks, hornbills and monitors are realistic on a two-day visit. Tigers and tapirs are present but seen only on camera traps, and the rhinos are in the sanctuary's forest enclosures."},
-            {question: "Can I see wild elephants at Way Kambas?", answer: "Often, yes, in the dry season on an evening drive through the grassland or from the Way Kanan boat. The Elephant Response Unit herds are a guaranteed close encounter if the wild ones stay in the forest."},
-            {question: "Is the rhino sanctuary open to visitors?", answer: "Only by prior arrangement and in small numbers, because the animals are part of a breeding programme. Ask the park office well in advance and be prepared for a no."}
+            {question: "Can I see wild elephants at Way Kambas?", answer: "Often, yes, in the dry season on an evening drive through the grassland or from the Way Kanan boat. The trained elephants at the Elephant Training Centre are the sure way to see one if the wild herds stay in the forest."},
+            {question: "Is the rhino sanctuary open to visitors?", answer: "No. The animals are part of a breeding programme, and the sanctuary is closed to the public. The Elephant Training Centre and boat trips on the Way Kanan river are the parts of the park made for visitors."}
         ]
     },
     {
@@ -1072,8 +1072,8 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "east-java",
         coordinate: {lat: -7.94, lng: 112.95, zoom: 11},
         captureArea: {bbox: {north: -7.75, south: -8.2, east: 113.15, west: 112.8}},
-        title: "Animals in Bromo Tengger Semeru National Park: What You Can Spot, Learn, and Collect",
-        description: "Bromo Tengger Semeru wildlife: rusa deer on the Ranu Pani grassland, lutung in the Semeru forest, leopard cat and muntjac, raptors on the caldera rim.",
+        placePhrase: "in Bromo Tengger Semeru National Park",
+        description: "Bromo Tengger Semeru wildlife: Javan langurs and muntjac in the Semeru forest, leopards on camera traps, leopard cats at night, raptors on the caldera rim.",
         searchIntents: [
             "animals in Bromo",
             "wildlife in Bromo Tengger Semeru National Park",
@@ -1083,24 +1083,24 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Mount Semeru wildlife",
             "Bromo wildlife travel"
         ],
-        quickAnswer: "Bromo's sea of sand is almost lifeless, but the forested caldera rim and the Semeru highlands behind it are not. Rusa deer graze the Ranu Pani grassland at dusk, lutung and muntjac move through the Semeru forest, leopard cats hunt the scrub at night, and the rim holds serpent eagles, honey buzzards, white-eyes and bulbuls. Ranu Pani and Ranu Regulo lakes are full of dragonflies, and the villages add tree sparrows and the usual macaques.",
+        quickAnswer: "Bromo's sea of sand is almost lifeless, but the forested caldera rim and the Semeru highlands behind it are not. Javan langurs and muntjac move through the Semeru forest, camera traps record leopards, leopard cats hunt the scrub at night, and the rim holds serpent eagles, honey buzzards and bulbuls. Ranu Pani and Ranu Regulo lakes are full of dragonflies, and the villages add tree sparrows and the usual macaques.",
         introduction: [
             "Most visitors see Bromo in the dark, photograph a sunrise and leave by nine. The wildlife starts where the jeeps stop: in the casuarina and montane forest on the caldera rim, on the grassland around Ranu Pani, and in the tall forest on the flanks of Semeru, Java's highest volcano.",
             "This is a highland page. The animals are cold-adapted Javan species, the mornings are near freezing, and the best sightings come to people who stay a night at Ranu Pani or walk the rim trails after the sunrise crowd has gone."
         ],
         whyItMatters: [
-            "The park protects the largest block of montane forest in East Java and is one of the few places on the island where a visitor can combine open grassland mammals with highland forest birds in a single day.",
-            "Ranu Pani is the trailhead for Semeru and a real highland village, and treating the walk-in as a wildlife day rather than a transit day turns up deer, lutung and raptors that climbers in a hurry never notice."
+            "The park protects the largest block of montane forest in East Java and is one of the few places on the island where a visitor can combine open grassland with highland forest birds in a single day.",
+            "Ranu Pani is the trailhead for Semeru and a real highland village, and treating the walk-in as a wildlife day rather than a transit day turns up langurs, muntjac and raptors that climbers in a hurry never notice."
         ],
         animalsToSpot: [
-            {speciesSlug: "javan-rusa-deer", whyItFits: "Herds graze the savanna around Ranu Pani and the grassland below Ranu Kumbolo at dawn and dusk.", rarityHint: "Likely at dusk around Ranu Pani; common on the Ranu Kumbolo trail."},
-            {speciesSlug: "silvery-lutung", whyItFits: "Black leaf monkeys with orange infants move through the Semeru forest between Ranu Pani and Ranu Kumbolo.", rarityHint: "Regular on the lower trail if you walk quietly."},
+            {speciesSlug: "javan-rusa-deer", whyItFits: "Javan rusa are on the park's list of protected animals, but few people see them. They hide in forest by day and come out to feed on grass at dusk and during the night.", rarityHint: "Rarely seen; tracks and droppings are more likely."},
+            {speciesSlug: "leopard", whyItFits: "Javan leopards still hunt in the park's forests, and camera traps have photographed both spotted and black animals. A survey reported in 2026 identified eight different leopards there.", rarityHint: "Almost never seen; known mainly from camera traps."},
             {speciesSlug: "indian-muntjac", whyItFits: "The barking deer's alarm call echoes from the forest edge at Ranu Pani in the evening.", rarityHint: "Heard often; seen occasionally crossing the trail."},
-            {speciesSlug: "leopard-cat", whyItFits: "Leopard cats hunt rats and birds in the scrub and casuarina on the caldera rim after dark.", rarityHint: "Rare; a torch along the rim road late at night is the only chance."},
+            {speciesSlug: "leopard-cat", whyItFits: "Java's leopard cats have often been treated since 2017 as a separate species, the Sunda leopard cat. They hunt rodents, lizards and birds at night in forest, scrub and farmland.", rarityHint: "Nocturnal and rarely seen."},
             {speciesSlug: "wild-boar", whyItFits: "Churned ground along the Ranu Pani fields and forest edge gives them away.", rarityHint: "Common but shy; sign is easier than the animal."},
             {speciesSlug: "crested-serpent-eagle", whyItFits: "Soars over the caldera rim forest at Cemoro Lawang and Penanjakan once the morning thermals start.", rarityHint: "Regular mid-morning."},
             {speciesSlug: "peregrine-falcon", whyItFits: "Hunts swifts and pigeons along the caldera cliffs and the Penanjakan escarpment.", rarityHint: "Uncommon; check the cliff faces."},
-            {speciesSlug: "oriental-white-eye", whyItFits: "Flocks of white-eyes work the casuarina and scrub on the rim and around Ranu Pani.", rarityHint: "Common in highland scrub."},
+            {speciesSlug: "oriental-honey-buzzard", whyItFits: "Soars over the forested slopes on broad wings with a small, pigeon-like head. It digs out wasp and bee nests to eat the larvae, and migrants from northern Asia join Java's resident birds.", rarityHint: "Regular; most numerous in the northern winter months."},
             {speciesSlug: "sooty-headed-bulbul", whyItFits: "The bulbul of the Cemoro Lawang and Ranu Pani village gardens and hedges.", rarityHint: "Abundant."},
             {speciesSlug: "eurasian-tree-sparrow", whyItFits: "The sparrow of every homestay roof in Cemoro Lawang and Ngadisari.", rarityHint: "Everywhere in the villages."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops live in the forest on the lower slopes toward Tumpang and at the Coban Pelangi waterfall approach.", rarityHint: "Common on the lower, western approaches."},
@@ -1114,17 +1114,17 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             "Lake-edge insects at Ranu Kumbolo"
         ],
         spottingTips: [
-            "Stay at Ranu Pani rather than Cemoro Lawang if wildlife is the goal; the deer and muntjac are on the grassland at dusk and dawn.",
-            "Walk the first two hours of the Semeru trail toward Ranu Kumbolo slowly and in silence for lutung; most hikers pass straight through.",
+            "Stay at Ranu Pani rather than Cemoro Lawang if wildlife is the goal; muntjac come to the forest edge at dusk and dawn.",
+            "Walk the first two hours of the Semeru trail toward Ranu Kumbolo slowly and in silence for Javan langurs; most hikers pass straight through.",
             "After the sunrise crowd leaves Penanjakan, bird the rim forest between 08:00 and 10:00 when the thermals bring up the raptors.",
             "Nights fall below 5 degrees; bring real warm layers for any dusk or night session."
         ],
         relatedLocationSlugs: ["east-java", "malang-and-batu", "java"],
         faq: [
-            {question: "What wildlife is there in Bromo Tengger Semeru National Park?", answer: "Rusa deer, lutung, muntjac, wild boar and leopard cat in the Semeru highlands and on the caldera rim; serpent eagles, peregrines, white-eyes and bulbuls in the rim forest; and dragonflies at the Ranu Pani and Ranu Kumbolo lakes."},
-            {question: "What animals can be found in Bromo?", answer: "Around the sea of sand, very little beyond the ponies and village birds. The animals are on the forested rim and at Ranu Pani: deer, monkeys, raptors and small highland birds."},
-            {question: "Are there animals on the Semeru trek?", answer: "Yes. Rusa deer are common at Ranu Kumbolo, lutung move through the forest on the first section, muntjac bark at dusk, and the lakes are full of dragonflies. Above Kalimati the volcano is bare."},
-            {question: "When is the best time for wildlife in Bromo?", answer: "The dry season from May to October gives clear mornings and firm trails. Deer and muntjac are seen year-round at dusk; the Semeru trail is often closed during the wettest months."}
+            {question: "What wildlife is there in Bromo Tengger Semeru National Park?", answer: "Javan langurs, muntjac, wild boar, leopards, leopard cats and a few rusa deer in the Semeru highlands and on the caldera rim; serpent eagles, honey buzzards, peregrines and bulbuls in the rim forest; and dragonflies at the Ranu Pani and Ranu Kumbolo lakes."},
+            {question: "What animals can be found in Bromo?", answer: "Around the sea of sand, very little beyond the ponies and village birds. The animals are on the forested rim and around Ranu Pani: monkeys, muntjac, raptors and small highland birds."},
+            {question: "Are there animals on the Semeru trek?", answer: "Yes. Javan langurs move through the forest on the first section, muntjac bark at dusk, and the lakes are full of dragonflies. Above Kalimati the volcano is bare."},
+            {question: "When is the best time for wildlife in Bromo?", answer: "The dry season from May to October gives clear mornings and firm trails. Muntjac are seen year-round at dusk; the Semeru trail is often closed during the wettest months."}
         ]
     },
     {
@@ -1136,7 +1136,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
         parentSlug: "north-sumatra",
         coordinate: {lat: 3.5, lng: 97.6, zoom: 9},
         captureArea: {bbox: {north: 4.4, south: 2.8, east: 98.4, west: 96.8}},
-        title: "Animals in Gunung Leuser National Park: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Gunung Leuser National Park",
         description: "Gunung Leuser guide: wild Sumatran orangutans at Bukit Lawang and Ketambe, siamang, rhinoceros and helmeted hornbills, great argus, and unseen tigers and rhinos.",
         searchIntents: [
             "animals in Gunung Leuser",
@@ -1164,7 +1164,7 @@ export const indonesiaPlaceLocationPages: LocationPageInput[] = [
             {speciesSlug: "rhinoceros-hornbill", whyItFits: "Pairs commute over the Bohorok valley and feed in figs above the Bukit Lawang guesthouses.", rarityHint: "Regular on clear mornings."},
             {speciesSlug: "helmeted-hornbill", whyItFits: "The maniacal laughing call of this critically endangered hornbill still rings over Leuser's tall forest, especially at Ketambe.", rarityHint: "Heard occasionally; seen rarely. Poached heavily for its solid casque."},
             {speciesSlug: "great-argus", whyItFits: "Calls from the hill forest and keeps cleared dancing grounds that guides can show you.", rarityHint: "Heard often; glimpsed occasionally."},
-            {speciesSlug: "flying-dragon", whyItFits: "Draco lizards glide between trunks on sunlit trail edges, flashing coloured throat fans.", rarityHint: "Common on sunny mornings if you watch tree trunks."},
+            {speciesSlug: "lar-gibbon", whyItFits: "White-handed gibbons sing in the canopy in the first hours after sunrise and swing between branches by their long arms. In Leuser they share the forest with the larger, black siamang.", rarityHint: "Heard on many mornings; seen with patience."},
             {speciesSlug: "sunda-colugo", whyItFits: "Flying lemurs cling to trunks by day near the forest camps and glide between trees at dusk.", rarityHint: "Uncommon; guides know favoured trees."},
             {speciesSlug: "lesser-mouse-deer", whyItFits: "The smallest hoofed mammal tiptoes through the understorey near the river camps at dusk.", rarityHint: "Uncommon; best on quiet evenings at camp."},
             {speciesSlug: "water-monitor", whyItFits: "Swims the Bohorok and Alas rivers and basks on boulders by the guesthouses.", rarityHint: "Regular along the rivers."},

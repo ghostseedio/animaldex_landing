@@ -87,11 +87,11 @@ export const elephantSymbolism = createSymbolismPost({
         ],
         faq: [
             {
-                question: "What does a elephant symbolize?",
+                question: "What does an elephant symbolize?",
                 answer: "It symbolizes memory, biological intelligence, and the survival strategy of reading environments with precision."
             },
             {
-                question: "What is the spiritual meaning of a elephant?",
+                question: "What is the spiritual meaning of an elephant?",
                 answer: "Spiritually, it represents memory, trusting biological wisdom, and learning from natural behavior patterns."
             },
             {

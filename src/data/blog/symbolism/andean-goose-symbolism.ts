@@ -87,11 +87,11 @@ export const andeanGooseSymbolism = createSymbolismPost({
         ],
         faq: [
             {
-                question: "What does a andean goose symbolize?",
+                question: "What does an Andean goose symbolize?",
                 answer: "It symbolizes memory, biological intelligence, and the survival strategy of reading environments with precision."
             },
             {
-                question: "What is the spiritual meaning of a andean goose?",
+                question: "What is the spiritual meaning of an Andean goose?",
                 answer: "Spiritually, it represents memory, trusting biological wisdom, and learning from natural behavior patterns."
             },
             {

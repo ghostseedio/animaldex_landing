@@ -1,4 +1,5 @@
 import {SystemsIntelligenceEntry} from "@/data/content-schema";
+import {withArticle} from "@/lib/with-article";
 
 type SpeciesSeedTwo = {
     slug: string;
@@ -146,7 +147,7 @@ export const additionalSpeciesEntriesInputTwo = speciesSeedsTwo.map((seed) => ({
     slug: seed.slug,
     name: seed.name,
     analysis: {
-        summary: `${seed.name} is a ${seed.category.toLowerCase()} known for ${joinTraits(seed.traits)}.`,
+        summary: `${seed.name} is ${withArticle(seed.category.toLowerCase())} known for ${joinTraits(seed.traits)}.`,
         scientificName: seed.scientificName,
         category: seed.category,
         identification: [

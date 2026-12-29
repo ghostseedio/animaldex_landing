@@ -5,11 +5,16 @@ import {GuidePageView} from "@/components/wildlife-guides/guide-page-view";
 import {getPublicWildlifeGuidesForLocation as guidesForQuery} from "@/data/virtual-wildlife-guides";
 import {getGuideLocation} from "@/data/wildlife-guide-locations";
 import {getAbsoluteUrl} from "@/lib/site";
-import {GUIDE_CATEGORIES, MIN_INDEXABLE_GUIDE_LIST, guideCategoryLabel, guidePath} from "@/lib/virtual-wildlife-guides";
+import {GUIDE_CATEGORIES, MIN_INDEXABLE_GUIDE_LIST, guideCategoryLabel} from "@/lib/virtual-wildlife-guides";
 
-export const revalidate = 86400;
+/** Stored and made again behind a visit, like the page of all guides (../page.tsx says why both lines are needed). */
+export const revalidate = 300;
 
 type Props = {params: {locale: string; location: string}};
+
+export function generateStaticParams() {
+    return [];
+}
 
 async function resolve(slug: string) {
     const location = getGuideLocation(slug);
@@ -47,17 +52,8 @@ export default async function GuideLocationPage({params}: Props) {
             name: `Wildlife Guides in ${page.name}`,
             url: pageUrl,
             inLanguage: params.locale,
-            ...(guides.length > 0 ? {
-                mainEntity: {
-                    "@type": "ItemList",
-                    itemListElement: guides.map((guide, index) => ({
-                        "@type": "ListItem",
-                        position: index + 1,
-                        name: guide.title,
-                        url: getAbsoluteUrl(params.locale, guidePath(guide))
-                    }))
-                }
-            } : {})
+            // The list itself is written beside its rows (guide-list-rows.tsx).
+            ...(guides.length > 0 ? {mainEntity: {"@id": `${pageUrl}#guides`}} : {})
         },
         {
             "@context": "https://schema.org",
@@ -75,6 +71,7 @@ export default async function GuideLocationPage({params}: Props) {
             <GuidePageView event="wildlife_guide_web_list_view" dimensions={{page_type: "location", location: page.slug}} />
             <GuideListPage
                 locale={params.locale}
+                path={`/wildlife-guides/${page.slug}`}
                 eyebrow="Virtual guides"
                 title={`Wildlife Guides in ${page.name}`}
                 intro={`Virtual guides to ${page.name}, each written from an explorer's own wild sightings there. Every guide lists the animals the author found, how rare they are and when they saw them.`}

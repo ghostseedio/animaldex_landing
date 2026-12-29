@@ -40,7 +40,6 @@ type SectionShellProps = {
     title: string;
     description?: string;
     children: ReactNode;
-    className?: string;
 };
 
 const visualProfiles = {
@@ -91,31 +90,67 @@ function getAnswerVisual(slug: string): AnswerVisual {
     return visualProfiles.discovery;
 }
 
+/** The small line drawings, kept in one file: written out per card they were a tenth of the page. */
 function MiniIcon({name, className = "h-5 w-5"}: {name: "scan" | "collect" | "learn" | "compare" | "link" | "check"; className?: string}) {
-    const paths = {
-        scan: <><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/><path d="M12 8v8"/></>,
-        collect: <><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></>,
-        learn: <><path d="M5 5h9a4 4 0 0 1 4 4v10H9a4 4 0 0 0-4-4Z"/><path d="M5 5v10"/><path d="M9 9h5"/></>,
-        compare: <><path d="M7 6h11l-3-3"/><path d="M18 6l-3 3"/><path d="M17 18H6l3 3"/><path d="M6 18l3-3"/></>,
-        link: <><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/></>,
-        check: <path d="m5 12 4 4L19 6"/>
-    };
-
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-            {paths[name]}
-        </svg>
-    );
+    return <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><use href={`/images/brand/marks.svg#${name}`} /></svg>;
 }
 
-function SectionShell({id, eyebrow, title, description, children, className = ""}: SectionShellProps) {
+/** What the guide's sections share, said once on the column that holds them. */
+const sectionsLook = [
+    "flex min-w-0 flex-col gap-10",
+    "[&>section]:scroll-mt-28 [&>section]:border-t [&>section]:border-line-300 [&>section]:pt-8",
+    "[&_header]:mb-5 [&_header>p:first-child]:text-xs [&_header>p:first-child]:font-semibold [&_header>p:first-child]:uppercase [&_header>p:first-child]:tracking-[0.2em] [&_header>p:first-child]:text-primary-200",
+    "[&_header>h2]:mt-2 [&_header>h2]:font-display [&_header>h2]:text-3xl [&_header>h2]:font-bold [&_header>h2]:leading-tight [&_header>h2]:text-white md:[&_header>h2]:text-4xl",
+    "[&_header>h2+p]:mt-3 [&_header>h2+p]:max-w-3xl [&_header>h2+p]:text-base [&_header>h2+p]:leading-7 [&_header>h2+p]:text-ink-300 md:[&_header>h2+p]:text-lg",
+    "[&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-white"
+].join(" ");
+
+const directAnswerLook = [
+    "grid gap-4",
+    "[&>div]:grid [&>div]:gap-4 [&>div]:rounded-lg [&>div]:border [&>div]:border-line-300 [&>div]:bg-surface-900/75 [&>div]:p-5 md:[&>div]:grid-cols-[3.5rem_minmax(0,1fr)] md:[&>div]:p-6",
+    "[&_span]:flex [&_span]:h-11 [&_span]:w-11 [&_span]:items-center [&_span]:justify-center [&_span]:rounded-md [&_span]:bg-primary-400 [&_span]:text-lg [&_span]:font-bold [&_span]:text-canvas-950",
+    "[&_p]:text-lg [&_p]:leading-8 [&_p]:text-ink-200 md:[&_p]:text-xl"
+].join(" ");
+
+const comparisonLook = [
+    "overflow-hidden rounded-lg border border-line-300",
+    "[&>div]:grid [&>div]:border-line-300 [&>div]:bg-surface-800/45 [&>div]:text-base [&>div]:leading-7 md:[&>div]:grid-cols-2 [&>div+div]:border-t",
+    "[&>div>div]:p-5 [&>div>div:first-child]:border-b [&>div>div:first-child]:border-line-400 [&>div>div:first-child]:text-ink-300 md:[&>div>div:first-child]:border-b-0 md:[&>div>div:first-child]:border-r",
+    "[&>div>div:last-child]:flex [&>div>div:last-child]:gap-3 [&>div>div:last-child]:text-ink-100",
+    "[&_svg]:mt-1 [&_svg]:shrink-0 [&_svg]:text-primary-200"
+].join(" ");
+
+const whoForLook = "mt-4 grid gap-3 [&>li]:flex [&>li]:gap-3 [&>li]:text-base [&>li]:leading-7 [&>li]:text-ink-200 [&_svg]:mt-1 [&_svg]:shrink-0 [&_svg]:text-primary-200";
+
+const featuresLook = [
+    "grid gap-4 md:grid-cols-2",
+    "[&>article]:rounded-lg [&>article]:border [&>article]:border-line-300 [&>article]:bg-surface-900/70 [&>article]:p-5",
+    "[&_span]:mb-4 [&_span]:grid [&_span]:h-10 [&_span]:w-10 [&_span]:place-items-center [&_span]:rounded-md [&_span]:border [&_span]:border-line-300 [&_span]:bg-surface-800 [&_span]:text-primary-200",
+    "[&_p]:mt-2 [&_p]:text-base [&_p]:leading-7 [&_p]:text-ink-300"
+].join(" ");
+
+const questionsLook = [
+    "grid gap-3",
+    "[&_details]:rounded-lg [&_details]:border [&_details]:border-line-300 [&_details]:bg-surface-900/70 [&_details]:p-5 [&_details[open]]:border-primary-500/35",
+    "[&_summary]:flex [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:items-center [&_summary]:justify-between [&_summary]:gap-4 [&_summary]:text-lg [&_summary]:font-semibold [&_summary]:text-white",
+    "[&_summary::after]:grid [&_summary::after]:h-8 [&_summary::after]:w-8 [&_summary::after]:shrink-0 [&_summary::after]:place-items-center [&_summary::after]:rounded-md [&_summary::after]:border [&_summary::after]:border-line-300 [&_summary::after]:text-primary-200 [&_summary::after]:transition-transform [&_summary::after]:content-['+'] [&_details[open]_summary::after]:rotate-45",
+    "[&_details>p]:mt-4 [&_details>p]:text-base [&_details>p]:leading-7 [&_details>p]:text-ink-300 md:[&_details>p]:text-lg"
+].join(" ");
+
+const pageLinksLook = "mt-4 flex flex-wrap gap-2 text-sm [&_a]:rounded-md [&_a]:border [&_a]:border-line-300 [&_a]:bg-surface-800/55 [&_a]:px-3 [&_a]:py-2 [&_a]:text-ink-200 [&_a]:transition-colors [&_a:hover]:border-primary-400/60 [&_a:hover]:text-primary-100";
+
+const sectionLinksLook = "rounded-lg border border-line-300 bg-surface-900/75 p-3 text-sm [&>a]:block [&>a]:rounded-md [&>a]:px-3 [&>a]:py-2.5 [&>a]:text-ink-300 [&>a]:transition-colors [&>a:hover]:bg-primary-500/10 [&>a:hover]:text-primary-100";
+
+const countsLook = "grid gap-3 text-sm text-ink-300 sm:grid-cols-3 [&>div]:rounded-md [&>div]:border [&>div]:border-white/10 [&>div]:bg-canvas-950/35 [&>div]:p-3 [&_b]:block [&_b]:text-2xl [&_b]:font-bold [&_b]:text-white";
+
+function SectionShell({id, eyebrow, title, description, children}: SectionShellProps) {
     return (
-        <section id={id} className={`scroll-mt-28 border-t border-line-300 pt-8 ${className}`}>
-            <div className="mb-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{eyebrow}</p>
-                <h2 className="mt-2 font-display text-3xl font-bold leading-tight text-white md:text-4xl">{title}</h2>
-                {description ? <p className="mt-3 max-w-3xl text-base leading-7 text-ink-300 md:text-lg">{description}</p> : null}
-            </div>
+        <section id={id}>
+            <header>
+                <p>{eyebrow}</p>
+                <h2>{title}</h2>
+                {description ? <p>{description}</p> : null}
+            </header>
             {children}
         </section>
     );
@@ -339,19 +374,10 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
                         </div>
                         <div className="mt-8 flex flex-col gap-5">
                             {/* Search phrases stay in the metadata; readers never see them as chips (WEB-11). */}
-                            <div className="grid gap-3 text-sm text-ink-300 sm:grid-cols-3">
-                                <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                                    <span className="block text-2xl font-bold text-white">{entry.features.length}</span>
-                                    <span>Feature areas</span>
-                                </div>
-                                <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                                    <span className="block text-2xl font-bold text-white">{entry.faq.length}</span>
-                                    <span>FAQ answers</span>
-                                </div>
-                                <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                                    <span className="block text-2xl font-bold text-white">{relatedPages.length}</span>
-                                    <span>Related guides</span>
-                                </div>
+                            <div className={countsLook}>
+                                <div><b>{entry.features.length}</b> Feature areas</div>
+                                <div><b>{entry.faq.length}</b> FAQ answers</div>
+                                <div><b>{relatedPages.length}</b> Related guides</div>
                             </div>
                         </div>
                     </div>
@@ -374,7 +400,7 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
                             <div className="flex items-center gap-3">
                                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-white/10 bg-surface-800">
                                     {/* A tighter second crop of the guide's own photo. */}
-                                    <Image src={heroImage.src} alt="" fill className="scale-150 object-cover" sizes="4rem" />
+                                    <Image src={heroImage.src} alt="" width={64} height={64} className="h-full w-full scale-150 object-cover" />
                                 </div>
                                 <div className="min-w-0">
                                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">Guide preview</p>
@@ -388,42 +414,31 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
 
             <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
                 <aside className="hidden lg:block lg:sticky lg:top-24">
-                    <nav className="rounded-lg border border-line-300 bg-surface-900/75 p-3" aria-label="Page sections">
-                        {sectionNav.map((item) => (
-                            <a key={item.href} href={item.href} className="block rounded-md px-3 py-2.5 text-sm text-ink-300 transition-colors hover:bg-primary-500/10 hover:text-primary-100">
-                                {item.label}
-                            </a>
-                        ))}
+                    <nav className={sectionLinksLook} aria-label="Page sections">
+                        {sectionNav.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
                     </nav>
                     <div className="mt-4 rounded-lg border border-line-300 bg-surface-900/55 p-4 text-sm leading-6 text-ink-300">
                         <p className="font-semibold text-white">Updated</p>
-                        <p>{entry.updatedAt}</p>
+                        <p><time dateTime={entry.updatedAt}>{entry.updatedAt}</time></p>
                     </div>
                 </aside>
 
-                <div className="flex min-w-0 flex-col gap-10">
+                <div className={sectionsLook}>
                     <SectionShell id="answer" eyebrow="Summary" title={t("directAnswerTitle")}>
-                        <div className="grid gap-4">
-                            {entry.directAnswer.map((paragraph, index) => (
-                                <div key={paragraph} className="grid gap-4 rounded-lg border border-line-300 bg-surface-900/75 p-5 md:grid-cols-[3.5rem_minmax(0,1fr)] md:p-6">
-                                    <span className="flex h-11 w-11 items-center justify-center rounded-md bg-primary-400 text-lg font-bold text-canvas-950">
-                                        {index + 1}
-                                    </span>
-                                    <p className="text-lg leading-8 text-ink-200 md:text-xl">{paragraph}</p>
-                                </div>
-                            ))}
+                        <div className={directAnswerLook}>
+                            {entry.directAnswer.map((paragraph, index) => <div key={index}><span>{index + 1}</span><p>{paragraph}</p></div>)}
                         </div>
                     </SectionShell>
 
                     <SectionShell id="workflow" eyebrow="Workflow" title={t("howItWorksTitle")}>
                         <div className="grid gap-4 md:grid-cols-2">
                             {entry.howItWorks.map((paragraph, index) => (
-                                <article key={paragraph} className="rounded-lg border border-line-300 bg-surface-900/65 p-5">
+                                <article key={index} className="rounded-lg border border-line-300 bg-surface-900/65 p-5">
                                     <div className="mb-5 flex items-center justify-between gap-4">
                                         <span className={`grid h-11 w-11 place-items-center rounded-md border ${visual.accentClass}`}>
                                             <MiniIcon name={index === 0 ? "scan" : "collect"} />
                                         </span>
-                                        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Step {index + 1}</span>
+                                        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">{`Step ${index + 1}`}</span>
                                     </div>
                                     <p className="text-base leading-7 text-ink-200 md:text-lg">{paragraph}</p>
                                 </article>
@@ -457,24 +472,18 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
                         </SectionShell>
                     ) : null}
 
-                    <SectionShell id="difference" eyebrow="Positioning" title={t("differentTitle")}>
+                    <SectionShell id="difference" eyebrow="The difference" title={t("differentTitle")}>
                         <p className="mb-5 text-base leading-7 text-ink-200">{t("ourView")}</p>
-                        <div className="overflow-hidden rounded-lg border border-line-300">
-                            <div className="grid bg-surface-900/80 md:grid-cols-2">
-                                <div className="border-b border-line-300 p-5 md:border-b-0 md:border-r">
-                                    <h3 className="text-xl font-semibold text-white">{t("typicalAppsTitle")}</h3>
-                                </div>
-                                <div className="p-5">
-                                    <h3 className="text-xl font-semibold text-white">{t("animalDexDifferentTitle")}</h3>
-                                </div>
+                        <div className={comparisonLook}>
+                            <div className="!bg-surface-900/80">
+                                <div className="!border-line-300"><h3>{t("typicalAppsTitle")}</h3></div>
+                                <div><h3>{t("animalDexDifferentTitle")}</h3></div>
                             </div>
                             {entry.comparisonTypical.map((item, index) => (
-                                <div key={item} className="grid border-t border-line-300 bg-surface-800/45 md:grid-cols-2">
-                                    <div className="border-b border-line-400 p-5 text-base leading-7 text-ink-300 md:border-b-0 md:border-r">
-                                        {item}
-                                    </div>
-                                    <div className="flex gap-3 p-5 text-base leading-7 text-ink-100">
-                                        <MiniIcon name="check" className="mt-1 h-5 w-5 shrink-0 text-primary-200" />
+                                <div key={index}>
+                                    <div>{item}</div>
+                                    <div>
+                                        <MiniIcon name="check" />
                                         <span>{entry.comparisonAnimalDex[index] ?? entry.comparisonAnimalDex[0]}</span>
                                     </div>
                                 </div>
@@ -485,35 +494,24 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
                     <SectionShell id="features" eyebrow="Fit and tools" title={t("featureTitle")}>
                         <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
                             <div className="rounded-lg border border-line-300 bg-surface-900/70 p-5">
-                                <h3 className="text-xl font-semibold text-white">{t("whoForTitle")}</h3>
-                                <ul className="mt-4 grid gap-3">
-                                    {entry.whoItsFor.map((item) => (
-                                        <li key={item} className="flex gap-3 text-base leading-7 text-ink-200">
-                                            <MiniIcon name="check" className="mt-1 h-5 w-5 shrink-0 text-primary-200" />
-                                            <span>{item}</span>
-                                        </li>
-                                    ))}
+                                <h3>{t("whoForTitle")}</h3>
+                                <ul className={whoForLook}>
+                                    {entry.whoItsFor.map((item, index) => <li key={index}><MiniIcon name="check" /><span>{item}</span></li>)}
                                 </ul>
                             </div>
-                            <div className="grid gap-4 md:grid-cols-2">
+                            <div className={featuresLook}>
                                 {primaryFeatures.map((feature, index) => (
-                                    <article key={feature.title} className="rounded-lg border border-line-300 bg-surface-900/70 p-5">
-                                        <span className="mb-4 grid h-10 w-10 place-items-center rounded-md border border-line-300 bg-surface-800 text-primary-200">
-                                            <MiniIcon name={index === 0 ? "scan" : index === 1 ? "collect" : index === 2 ? "learn" : "compare"} />
-                                        </span>
-                                        <h3 className="text-xl font-semibold text-white">{feature.title}</h3>
-                                        <p className="mt-2 text-base leading-7 text-ink-300">{feature.description}</p>
+                                    <article key={index}>
+                                        <span><MiniIcon name={index === 0 ? "scan" : index === 1 ? "collect" : index === 2 ? "learn" : "compare"} /></span>
+                                        <h3>{feature.title}</h3>
+                                        <p>{feature.description}</p>
                                     </article>
                                 ))}
                             </div>
                         </div>
                         {entry.features.length > primaryFeatures.length ? (
-                            <div className="mt-4 flex flex-wrap gap-2">
-                                {entry.features.slice(primaryFeatures.length).map((feature) => (
-                                    <span key={feature.title} className="rounded-md border border-line-300 bg-surface-900/60 px-3 py-2 text-sm text-ink-200">
-                                        {feature.title}
-                                    </span>
-                                ))}
+                            <div className="mt-4 flex flex-wrap gap-2 text-sm text-ink-200 [&_span]:rounded-md [&_span]:border [&_span]:border-line-300 [&_span]:bg-surface-900/60 [&_span]:px-3 [&_span]:py-2">
+                                {entry.features.slice(primaryFeatures.length).map((feature, index) => <span key={index}>{feature.title}</span>)}
                             </div>
                         ) : null}
                     </SectionShell>
@@ -522,7 +520,7 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
                         <div className="grid gap-5">
                             {relatedSpecies.length > 0 && (
                                 <div className="rounded-lg border border-line-300 bg-surface-900/70 p-5">
-                                    <h3 className="text-xl font-semibold text-white">{t("speciesLinksTitle")}</h3>
+                                    <h3>{t("speciesLinksTitle")}</h3>
                                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                         {relatedSpecies.map((species) => (
                                             <Link key={species.slug} href={`/animals/${species.slug}`} className="group flex min-w-0 items-center gap-3 rounded-md border border-line-300 bg-surface-800/55 p-3 transition-colors hover:border-primary-400/60">
@@ -552,7 +550,7 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
                                                 className="aspect-[16/9] w-full object-cover"
                                             />
                                             <div className="p-5">
-                                                <h3 className="text-xl font-semibold text-white">{post.title}</h3>
+                                                <h3>{post.title}</h3>
                                                 <p className="mt-2 text-base leading-7 text-ink-300">{post.description}</p>
                                                 <Link href={`/blog/${post.slug}`} className="mt-4 inline-flex text-primary-200 transition-colors hover:text-primary-100" underline>
                                                     {t("readArticle")}
@@ -565,17 +563,9 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
 
                             {relatedPages.length > 0 && (
                                 <div className="rounded-lg border border-line-300 bg-surface-900/70 p-5">
-                                    <h3 className="text-xl font-semibold text-white">{t("answerLinksTitle")}</h3>
-                                    <div className="mt-4 flex flex-wrap gap-2">
-                                        {relatedPages.map((page) => (
-                                            <Link
-                                                key={page.slug}
-                                                href={`/${page.slug}`}
-                                                className="rounded-md border border-line-300 bg-surface-800/55 px-3 py-2 text-sm text-ink-200 transition-colors hover:border-primary-400/60 hover:text-primary-100"
-                                            >
-                                                {page.shortTitle}
-                                            </Link>
-                                        ))}
+                                    <h3>{t("answerLinksTitle")}</h3>
+                                    <div className={pageLinksLook}>
+                                        {relatedPages.map((page) => <Link key={page.slug} href={`/${page.slug}`}>{page.shortTitle}</Link>)}
                                     </div>
                                 </div>
                             )}
@@ -583,16 +573,8 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
                     </SectionShell>
 
                     <SectionShell id="faq" eyebrow="Answers" title={t("faqTitle")} description={t("faqDescription")}>
-                        <div className="grid gap-3">
-                            {entry.faq.map((item) => (
-                                <details key={item.question} className="group rounded-lg border border-line-300 bg-surface-900/70 p-5 open:border-primary-500/35">
-                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold text-white">
-                                        {item.question}
-                                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-line-300 text-primary-200 transition-transform group-open:rotate-45">+</span>
-                                    </summary>
-                                    <p className="mt-4 text-base leading-7 text-ink-300 md:text-lg">{item.answer}</p>
-                                </details>
-                            ))}
+                        <div className={questionsLook}>
+                            {entry.faq.map((item, index) => <details key={index}><summary>{item.question}</summary><p>{item.answer}</p></details>)}
                         </div>
                     </SectionShell>
 

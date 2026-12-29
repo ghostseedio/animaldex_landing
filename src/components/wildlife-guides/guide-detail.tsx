@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- seller pictures come from the storage, ready-made */
 import Link from "@/app/[locale]/_components/link";
 import GuideBuyerSections from "@/components/wildlife-guides/guide-buyer-sections";
 import GuideHeroVideo from "@/components/wildlife-guides/guide-hero-video";
@@ -6,11 +7,30 @@ import {
     guideAuthorName,
     guideGalleryMedia,
     guideHeroMedia,
+    guideMediaSrc,
     guidePeakMonth,
     type GuideDetail as GuideDetailData
 } from "@/lib/virtual-wildlife-guides";
 import {fillPluralWords} from "@/lib/plural-words";
 import {APP_GUIDES_WORDS_EN, fillGuideWords, guideRarityWord, type AppGuidesWords} from "@/lib/app-guides-words";
+
+/**
+ * The guide as its buyer's part gets it. That part runs in the browser, so all it gets is sent with the page a second
+ * time: the animals with the one photo address it draws, and none of the place's photos, months and long text.
+ */
+function guideForBuyer(guide: GuideDetailData): GuideDetailData {
+    return {
+        ...guide,
+        summary: "",
+        overview: "",
+        media: [],
+        banner: undefined,
+        uploads: undefined,
+        promoVideo: undefined,
+        stats: undefined,
+        species: guide.species.map((animal) => animal.photo ? {...animal, photo: {imageUrl: guideMediaSrc(animal.photo, "thumb") ?? undefined}} : animal)
+    };
+}
 
 /**
  * A guide's page body (iOS WildlifeGuideDetailView): the banner with the
@@ -19,7 +39,7 @@ import {APP_GUIDES_WORDS_EN, fillGuideWords, guideRarityWord, type AppGuidesWord
  * the bought state). Used by the public guide page and by
  * /app/guides/bought/[id] for a guide the author has since paused.
  */
-export default function GuideDetail({guide, locale, viewerLoaded = false, words = APP_GUIDES_WORDS_EN, guideSales = true, authorCaptures = null}: {
+export default function GuideDetail({guide, locale, viewerLoaded = false, words: readersWords, guideSales = true, authorCaptures = null}: {
     guide: GuideDetailData;
     /** C34-PROFILE §9: `guide_sales`; off, no Buy (one line says buying opens soon). */
     guideSales?: boolean;
@@ -30,6 +50,7 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words 
     /** The reader's words; English on the public pages, which don't pass them. */
     words?: AppGuidesWords;
 }) {
+    const words = readersWords ?? APP_GUIDES_WORDS_EN;
     const hero = guideHeroMedia(guide);
     const photos = guideGalleryMedia(guide);
     const strip = photos.slice(1);
@@ -57,12 +78,14 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words 
     const trustLine = [authorCaptures !== null && authorCaptures > 0 ? fillPluralWords(words.s34AuthorTrust, {n: authorCaptures}, locale) : null, region].filter(Boolean).join(" · ");
 
     return (
-        <article className="mx-auto w-full max-w-3xl bg-[#121212] pb-28 text-white">
+        // (Dark in both themes, as it is drawn: in the light one its title, price and buyer's terms were dark on black.)
+        <article className="theme-dark mx-auto w-full max-w-3xl bg-[#121212] pb-28 text-white">
+            {/* (The buyer's part has the English words itself: only another language's are sent along.) */}
             <GuideBuyerSections
-                initial={guide}
+                initial={guideForBuyer(guide)}
                 locale={locale}
                 viewerLoaded={viewerLoaded}
-                words={words}
+                words={readersWords}
                 guideSales={guideSales}
                 lead={
                     <>
@@ -183,17 +206,14 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words 
                 <>
                     <GuideBandHeader title={words.placePhotosHeader} />
                     <div className={`${GUIDE_BAND} flex snap-x gap-1.5 overflow-x-auto px-[18px] py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
-                        {strip.map((item, index) => (
-                            <a
-                                key={item.id ?? `${item.captureId ?? item.imageUrl}-${index}`}
-                                href={item.imageUrl ?? undefined}
-                                target={item.imageUrl ? "_blank" : undefined}
-                                rel="noopener noreferrer"
-                                className="block h-[150px] w-[220px] shrink-0 snap-start overflow-hidden bg-[#2A2A2A]"
-                            >
-                                <GuidePhoto media={item} size="card" alt={fillGuideWords(words.placePhotoAlt, {number: index + 2, total: photos.length, place: guide.areaLabel})} className="h-full w-full" />
-                            </a>
-                        ))}
+                        {strip.map((item, index) => {
+                            const look = "block h-[150px] w-[220px] shrink-0 snap-start overflow-hidden bg-[#2A2A2A]";
+                            const photo = <GuidePhoto media={item} size="card" alt={fillGuideWords(words.placePhotoAlt, {number: index + 2, total: photos.length, place: guide.areaLabel})} className="h-full w-full" />;
+                            // (A photo that has no address of its own is a picture, not a link that leads nowhere.)
+                            return item.imageUrl
+                                ? <a key={index} href={item.imageUrl} target="_blank" rel="noopener noreferrer" className={look}>{photo}</a>
+                                : <div key={index} className={look}>{photo}</div>;
+                        })}
                     </div>
                 </>
             ) : null}

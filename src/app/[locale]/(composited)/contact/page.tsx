@@ -8,6 +8,7 @@ import {contactSupportEmail, getContactContent} from "@/data/contact-content";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
+import {templateSafeTitle} from "@/lib/brand-title";
 
 export function generateStaticParams() {
     return [{locale: "en"}, {locale: "id"}];
@@ -20,7 +21,7 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
     const content = getContactContent(locale);
 
     return withOgCard({
-        title: content.metaTitle,
+        title: templateSafeTitle(content.metaTitle),
         description: content.metaDescription,
         alternates: {
             canonical: getLocalePath(locale, contactPath),
@@ -128,7 +129,7 @@ export default async function ContactPage({params}: {params: {locale: string}}) 
                     <div className="relative">
                         <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute -inset-x-6 -inset-y-4  bg-[radial-gradient(circle_at_50%_50%,rgba(167,244,50,0.07),transparent_68%)] max-md:hidden"
+                            className="pointer-events-none absolute -inset-x-6 -inset-y-4  bg-[radial-gradient(circle_at_50%_50%,rgba(167,244,50,0.07),transparent_68%)] [@media(max-width:767px)]:hidden"
                         />
                         <ContactRouteCard routeId={supportRoute.id as "support"} {...supportRoute} featured />
                     </div>

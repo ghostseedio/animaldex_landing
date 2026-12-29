@@ -26,8 +26,13 @@ export function compactKey(value: string) {
 /**
  * Catalog slugs whose artwork file uses another spelling or name: possessives
  * the catalog drops ("Pallas's cat" → pallass-cat), single-word file names and
- * common synonyms; and renamed species whose file still has the old name (the
- * last three, 2026-12-24). Value is the file name without ".webp".
+ * common synonyms; renamed species whose file still has the old name (three,
+ * 2026-12-24); and pages under a scientific or general name whose drawing has
+ * the same animal's full English name (from agelenopsis-aperta on, 2026-12-29;
+ * every drawing was looked at). Value is the file name without ".webp".
+ *
+ * Left out on purpose: physella-acuta (its "bladder-snail" is drawn as a land
+ * snail) and musk-deer (its "siberian-musk-deer" is drawn with horns).
  */
 export const ARTWORK_ALIASES: Record<string, string> = {
     "pallas-cat": "pallass-cat",
@@ -40,8 +45,92 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "domestic-pig": "pig",
     "echinaster-sepositus": "sea-star",
     "prochoerodes-transversata": "maple-spanworm-moth",
-    "lasiodora-parahybana": "salmon-pink-bird"
+    "lasiodora-parahybana": "salmon-pink-bird",
+    "agelenopsis-aperta": "grass-funnel-web-spider",
+    "agouti": "central-american-agouti",
+    "antlion": "spotted-winged-antlion",
+    "arothron-stellatus": "starry-pufferfish",
+    "assassin-bug": "milkweed-assassin-bug",
+    "bradysia-impatiens": "dark-winged-fungus-gnat",
+    "british-shorthair": "british-shorthair-cat",
+    "brush-tailed-bettong": "eastern-bettong",
+    "burrowing-parrot": "burrowing-parakeet",
+    "caecilian": "yellow-banded-caecilian",
+    "cereopsis-novaehollandiae": "cape-barren-goose",
+    "chaetura-pelagica": "chimney-swift",
+    "chauliognathus-pensylvanicus": "pennsylvania-leatherwing",
+    "deilephila-elpenor": "elephant-hawk-moth",
+    "dik-dik": "kirks-dik-dik",
+    "equus-africanus-somaliensis": "somali-wild-ass",
+    "eumorpha-pandorus": "pandorus-sphinx-moth",
+    "fire-bellied-toad": "oriental-fire-bellied-toad",
+    "frogfish": "warty-frogfish",
+    "galerucella-tenella": "strawberry-leaf-beetle",
+    "giant-waxy-monkey-tree-frog": "giant-waxy-monkey-frog",
+    "heterometrus-javanensis": "javanese-forest-scorpion",
+    "larus-occidentalis": "western-gull",
+    "mayfly": "giant-burrowing-mayfly",
+    "midwife-toad": "common-midwife-toad",
+    "myrmecia-pilosula": "jack-jumper-ant",
+    "nisaetus-cirrhatus": "changeable-hawk-eagle",
+    "notechis-scutatus": "tiger-snake",
+    "phyllomedusa-sauvagii": "waxy-monkey-leaf-frog",
+    "pigeon": "domestic-pigeon",
+    "platycercus-elegans": "crimson-rosella",
+    "raven": "common-raven",
+    "robber-fly": "red-footed-cannibalfly",
+    "sicalis-flaveola": "saffron-finch",
+    "spadefoot-toad": "couchs-spadefoot",
+    "stonefly": "giant-stonefly",
+    "tityus-serrulatus": "brazilian-yellow-scorpion",
+    "uakari": "bald-uakari",
+    "walking-stick": "northern-walkingstick",
+    "wolf": "gray-wolf",
+    "wombat": "common-wombat",
+    "xantus-hummingbird": "xantuss-hummingbird"
 };
+
+/**
+ * A page about a whole group ("shark", "owl"), or about an animal drawn only as
+ * one of its kinds ("tiger", "yak"): the member whose drawing stands for it, each
+ * looked at (2026-12-29). Before, the shortest name with the word in it won: a
+ * carp for the shark (`bala-shark`), a finch of another family for the finches.
+ * It is not the animal's own drawing: the Ark, which shows nothing else, has none.
+ */
+export const GROUP_ARTWORK: Record<string, string> = {
+    "anglerfish": "humpback-anglerfish",
+    "cormorant": "great-cormorant",
+    "crab": "blue-crab",
+    "crocodile": "american-crocodile",
+    "deer": "red-deer",
+    "dolphin": "common-bottlenose-dolphin",
+    "eagle": "golden-eagle",
+    "elephant": "african-bush-elephant",
+    "finch": "house-finch",
+    "fox": "red-fox",
+    "goose": "greylag-goose",
+    "grasshopper": "differential-grasshopper",
+    "junglefowl": "red-junglefowl",
+    "lizard": "basilisk-lizard",
+    "mata-mata-turtle": "orinoco-mata-mata-turtle",
+    "moth": "atlas-moth",
+    "mouse": "house-mouse",
+    "orangutan": "bornean-orangutan",
+    "otter": "european-otter",
+    "owl": "barn-owl",
+    "penguin": "adelie-penguin",
+    "sailfish": "atlantic-sailfish",
+    "sea-turtle": "green-sea-turtle",
+    "seahorse": "common-seahorse",
+    "shark": "great-white-shark",
+    "snake": "corn-snake",
+    "spider": "common-house-spider",
+    "tiger": "bengal-tiger",
+    "yak": "wild-yak"
+};
+
+/** The one drawing with the word in its name is another animal: the sable is a marten, `sable-antelope` is not. */
+const NO_RELATIVE_DRAWN = new Set(["sable"]);
 
 export function tokenize(value: string) {
     return value.split("-").filter(Boolean);
@@ -122,19 +211,31 @@ export function resolveOwnArtworkFileInIndex(index: ArtworkIndex, slug: string):
 }
 
 /**
+ * The drawing of what a page is about: the species' own, or for a group that of
+ * the member that stands for it (`GROUP_ARTWORK`). Null when there is neither.
+ */
+export function resolvePictureFileInIndex(index: ArtworkIndex, slug: string): string | null {
+    const normalized = slug.trim().toLowerCase();
+    const member = Object.prototype.hasOwnProperty.call(GROUP_ARTWORK, normalized) ? GROUP_ARTWORK[normalized] : null;
+
+    return resolveOwnArtworkFileInIndex(index, normalized) ?? (member && index.bySlug.get(member)) ?? null;
+}
+
+/**
  * Artwork file name for a species slug within `index`.
  *
- * Exact file, then the alias table, then the letters-only spelling; failing
- * those, the closest relative already in the bucket — `tiger` has no icon but
- * `bengal-tiger` does, and a real tiger illustration beats a broken image.
- * Returns null when nothing matches.
+ * Exact file, then the alias table, then the letters-only spelling, then the
+ * member that stands for a group; failing those, the closest relative already
+ * in the bucket: a real illustration beats a broken image. Returns null when
+ * nothing matches.
  */
 export function resolveArtworkFileInIndex(index: ArtworkIndex, slug: string): string | null {
     const normalized = slug.trim().toLowerCase();
     if (!normalized) return null;
 
-    const own = resolveOwnArtworkFileInIndex(index, normalized);
-    if (own) return own;
+    const picture = resolvePictureFileInIndex(index, normalized);
+    if (picture) return picture;
+    if (NO_RELATIVE_DRAWN.has(normalized)) return null;
 
     const slugTokens = tokenize(normalized);
     // Any name containing the whole slug must contain its rarest word, so the

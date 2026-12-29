@@ -1,9 +1,9 @@
 import {Metadata} from "next";
 import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import Link from "@/app/[locale]/_components/link";
-import {EarnContentLink} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import SupportSearch from "@/app/[locale]/(composited)/support/_components/support-search";
+import SupportTopics from "@/app/[locale]/(composited)/support/_components/support-topics";
 import TalkToSupportLink from "@/app/[locale]/(composited)/support/_components/talk-to-support-link";
 import {getSupportContent} from "@/data/support-content";
 import {readSurvivalPublicFlow} from "@/lib/survival-public-config";
@@ -12,7 +12,7 @@ import {HOW_IT_WORKS_HREF} from "@/data/public-navigation";
 import {getSupportArticlePath, slugifySupportText} from "@/lib/support-articles";
 import {PUBLIC_SUPPORT_CHAT_HREF} from "@/lib/support-chat";
 import {localeConfig} from "@/i18n";
-import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
+import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {pageCompareHubWords} from "@/lib/page-compare-hub-words";
@@ -27,6 +27,13 @@ const supportPath = "/support";
 function supportMailto(subject = "AnimalDex Support Request") {
     return `mailto:${supportEmail}?subject=${encodeURIComponent(subject)}`;
 }
+
+/** The links to the topics: one look, said once, the first of them in the brand's colour. */
+const topicLinksLook = [
+    "flex flex-wrap justify-center gap-2 text-xs font-semibold uppercase tracking-[0.14em]",
+    "[&_a]:rounded-full [&_a]:border [&_a]:border-white/[0.08] [&_a]:bg-[#071B0F]/80 [&_a]:px-3.5 [&_a]:py-2 [&_a]:text-ink-200 [&_a]:transition-colors light:[&_a]:bg-surface-900 [&_a:hover]:border-primary-200/35 [&_a:hover]:text-white",
+    "[&_a:first-child]:border-primary-200/25 [&_a:first-child]:text-primary-200 [&_a:first-child:hover]:border-primary-200/50 [&_a:first-child:hover]:text-white"
+].join(" ");
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {
     const locale = params.locale;
@@ -63,35 +70,26 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
     const content = getSupportContent(locale, await readSurvivalPublicFlow());
     const words = pageCompareHubWords((await loadLocaleMessages(locale)).pageCompareHub);
     const talkToSupportHref = PUBLIC_SUPPORT_CHAT_HREF;
-    const allFAQs = content.sections.flatMap((section) => section.items);
     const animalsWork = getAnimalsWorkPoints(locale);
 
-    const schema = {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        name: content.title,
-        description: content.description,
-        url: getAbsoluteUrl(locale, supportPath),
-        inLanguage: locale,
-        mainEntity: allFAQs.map((item) => ({
-            "@type": "Question",
-            name: item.question,
-            acceptedAnswer: {
-                "@type": "Answer",
-                text: item.linkHref
-                    ? `${item.answer} ${item.linkLabel || words.supportLearnMore}: ${getAbsoluteUrl(locale, item.linkHref)}`
-                    : item.answer
-            }
+    const topics = content.sections.map((section) => ({
+        id: section.id,
+        title: section.title,
+        description: section.description,
+        questions: section.items.map((item) => ({
+            question: item.question,
+            answer: item.answer,
+            // An item's own slug wins, as on the article route (WEB-2).
+            href: getSupportArticlePath({categorySlug: section.id, slug: item.slug ?? slugifySupportText(item.question)}),
+            ...(item.linkHref && item.linkLabel ? {link: {href: item.linkHref, label: item.linkLabel}} : {})
         }))
-    };
+    }));
 
     return (
         <div className="relative w-full overflow-hidden bg-canvas-950">
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[30rem] bg-[radial-gradient(ellipse_90%_70%_at_50%_-15%,rgba(33,192,94,0.1),transparent_62%)]" />
 
             <div className="relative mx-auto flex w-full max-w-[88rem] flex-col gap-14 px-4 py-10 md:gap-16 md:px-8 md:py-14 lg:gap-20 lg:py-16">
-                <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
-
                 <header className="mx-auto flex w-full max-w-4xl flex-col items-center gap-5 text-center">
                     <p className="text-xs font-black uppercase tracking-[0.24em] text-primary-200">{content.eyebrow}</p>
                     <h1 className="font-display text-5xl font-black uppercase leading-[0.92] tracking-[0.03em] text-white md:text-6xl lg:text-7xl">
@@ -110,22 +108,9 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
                         talkToSupportHref={talkToSupportHref}
                         searchingLabel={words.supportSearching}
                     />
-                    <nav aria-label={words.supportTopicsAria} className="flex flex-wrap justify-center gap-2">
-                        <Link
-                            href="#how-the-animals-work"
-                            className="rounded-full border border-primary-200/25 bg-[#071B0F]/80 light:bg-surface-900 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary-200 transition-colors hover:border-primary-200/50 hover:text-white"
-                        >
-                            {content.animalsWorkTitle}
-                        </Link>
-                        {content.sections.map((section) => (
-                            <Link
-                                key={section.id}
-                                href={`#${section.id}`}
-                                className="rounded-full border border-white/[0.08] bg-[#071B0F]/80 light:bg-surface-900 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-ink-200 transition-colors hover:border-primary-200/35 hover:text-white"
-                            >
-                                {section.title}
-                            </Link>
-                        ))}
+                    <nav aria-label={words.supportTopicsAria} className={topicLinksLook}>
+                        <Link href="#how-the-animals-work">{content.animalsWorkTitle}</Link>
+                        {content.sections.map((section) => <Link key={section.id} href={`#${section.id}`}>{section.title}</Link>)}
                     </nav>
                     <div className="flex flex-col items-center gap-3 pt-1 text-center">
                         <p className="text-sm text-ink-400">{content.cantFindHelp}</p>
@@ -172,47 +157,7 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
                     </div>
                 </aside>
 
-                <div className="flex flex-col gap-16">
-                    {content.sections.map((section) => (
-                        <section key={section.id} id={section.id} className="scroll-mt-28 grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-12">
-                            <div className="flex flex-col gap-3 lg:sticky lg:top-28 lg:self-start">
-                                <h2 className="font-display text-3xl font-bold uppercase tracking-[0.03em] text-white md:text-4xl">{section.title}</h2>
-                                <p className="text-ink-300 leading-relaxed">{section.description}</p>
-                            </div>
-                            <div className="flex flex-col gap-3">
-                                {section.items.map((item) => {
-                                    const articleHref = getSupportArticlePath({
-                                        categorySlug: section.id,
-                                        // An item's own slug wins, as on the article route (WEB-2).
-                                        slug: item.slug ?? slugifySupportText(item.question)
-                                    });
-
-                                    return (
-                                        <details key={item.question} className="group  border border-white/[0.07] bg-[#071B0F]/80 light:bg-surface-900 px-5 py-1 open:border-primary-200/25">
-                                            <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-5 text-lg font-semibold text-white md:text-xl">
-                                                <span>{item.question}</span>
-                                                <span className="text-primary-300 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
-                                            </summary>
-                                            <div className="flex flex-col gap-3 pb-6 pr-4">
-                                                <p className="text-base leading-relaxed text-ink-200 md:text-lg">{item.answer}</p>
-                                                <div className="flex flex-wrap gap-4">
-                                                    <Link href={articleHref} className="font-display text-xs font-bold uppercase tracking-[0.16em] text-primary-200 hover:text-white">
-                                                        {content.readArticleLabel} →
-                                                    </Link>
-                                                    {item.linkHref && item.linkLabel ? (
-                                                        <EarnContentLink href={item.linkHref} source="support" className="text-sm font-semibold text-ink-300 underline underline-offset-4 hover:text-primary-200">
-                                                            {item.linkLabel}
-                                                        </EarnContentLink>
-                                                    ) : null}
-                                                </div>
-                                            </div>
-                                        </details>
-                                    );
-                                })}
-                            </div>
-                        </section>
-                    ))}
-                </div>
+                <SupportTopics topics={topics} locale={locale} readLabel={content.readArticleLabel} />
 
                 <section id="delete-account" className="scroll-mt-28  border border-red-300/20 bg-[#071B0F]/90 light:bg-surface-900 px-6 py-9 md:px-10 md:py-12">
                     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
@@ -224,7 +169,7 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
                         <div className="flex flex-col gap-5">
                             <ol className="flex flex-col gap-3">
                                 {content.deleteSteps.map((step, index) => (
-                                    <li key={step} className="flex gap-4 text-ink-100">
+                                    <li key={index} className="flex gap-4 text-ink-100">
                                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-400/12 text-red-200 font-bold">{index + 1}</span>
                                         <span className="pt-0.5">{step}</span>
                                     </li>

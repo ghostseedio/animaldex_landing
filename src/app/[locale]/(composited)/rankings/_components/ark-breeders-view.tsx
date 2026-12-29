@@ -1,4 +1,3 @@
-import {Fragment} from "react";
 import type {Metadata} from "next";
 import {ArkFaq, ArkOpenCta, ArkStatStrip, ArkUnavailable} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-sections";
 import {
@@ -14,7 +13,7 @@ import {
 } from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-page";
 import ListOffer from "@/app/[locale]/(composited)/rankings/_components/list-offer";
 import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
-import RankingEntryCard from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-card";
+import RankingEntryCards from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-cards";
 import RankingHero from "@/app/[locale]/(composited)/rankings/_components/ranking-hero";
 import RankingMethodology from "@/app/[locale]/(composited)/rankings/_components/ranking-methodology";
 import RankingTable from "@/app/[locale]/(composited)/rankings/_components/ranking-table";
@@ -83,7 +82,7 @@ export async function ArkBreedersView(props: ArkRankingProps) {
         of: w.table.of,
         backToTop: w.table.backToTop
     };
-    const topVertebrates = vertebrates.slice(0, 4).map((row, index) => ({row, item: rows.vertebrates[index]}));
+    const topVertebrates = vertebrates.slice(0, 4).map((row, index) => ({...rows.vertebrates[index], summary: row.group ? w.groups[row.group] : ""}));
     const lead = vertebrates[0];
     const faqItems = report
         ? [
@@ -145,30 +144,18 @@ export async function ArkBreedersView(props: ArkRankingProps) {
             {topVertebrates.length ? (
                 <section className="flex flex-col gap-4">
                     <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{b.topTitle}</h2>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {topVertebrates.map(({row, item}, index) => (
-                            <Fragment key={row.kindId}>
-                            <RankingEntryCard
-                                rank={item.rank}
-                                speciesSlug={row.slug}
-                                speciesName={row.name}
-                                iconSrc={item.iconSrc}
-                                primaryMetric={item.primaryMetric}
-                                shortReason={item.shortReason}
-                                summary={row.group ? w.groups[row.group] : ""}
-                                readSpeciesLabel={w.seeInArk}
-                                href={item.href}
-                            />
-                            {index === 0 ? <ListOffer slug={SLUG} language={props.lang ?? locale} className="md:col-span-2" /> : null}
-                            </Fragment>
-                        ))}
-                    </div>
+                    <RankingEntryCards
+                        items={topVertebrates}
+                        readSpeciesLabel={w.seeInArk}
+                        locale={locale}
+                        afterFirst={<ListOffer slug={SLUG} language={props.lang ?? locale} className="md:col-span-2" />}
+                    />
                 </section>
             ) : null}
 
-            {rows.vertebrates.length ? <RankingTable idPrefix="vertebrates-" showTier={false} title={b.vertebratesTitle} description={b.vertebratesDescription} labels={labels} items={rows.vertebrates} /> : null}
-            {rows.mammals.length ? <RankingTable idPrefix="mammals-" showTier={false} title={b.mammalsTitle} description={b.mammalsDescription} labels={labels} items={rows.mammals} /> : null}
-            {rows.all.length ? <RankingTable idPrefix="all-" showTier={false} title={b.allTitle} description={b.allDescription} labels={labels} items={rows.all} /> : null}
+            {rows.vertebrates.length ? <RankingTable idPrefix="vertebrates-" showTier={false} title={b.vertebratesTitle} description={b.vertebratesDescription} labels={labels} items={rows.vertebrates} locale={locale} /> : null}
+            {rows.mammals.length ? <RankingTable idPrefix="mammals-" showTier={false} title={b.mammalsTitle} description={b.mammalsDescription} labels={labels} items={rows.mammals} locale={locale} /> : null}
+            {rows.all.length ? <RankingTable idPrefix="all-" showTier={false} title={b.allTitle} description={b.allDescription} labels={labels} items={rows.all} locale={locale} /> : null}
 
             <RankingMethodology
                 title={b.methodTitle}

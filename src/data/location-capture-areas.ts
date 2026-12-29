@@ -48,3 +48,12 @@ export const legacyLocationCaptureAreas: Record<string, LocationCaptureArea> = {
     "russia": {countryCodes: ["RU"]},
     "pakistan": {countryCodes: ["PK"]}
 };
+
+/**
+ * Guides to a sea, an ocean or a river that crosses countries. A box around one is mostly the land beside it, so no
+ * capture counts as "found here" and the pages have no capture area.
+ */
+export const WATERS_WITHOUT_CAPTURE_AREA: ReadonlySet<string> = new Set([
+    "atlantic-ocean", "baltic-sea", "coral-triangle", "gulf-of-mexico", "indian-ocean", "mediterranean-sea",
+    "nile-river", "north-sea", "pacific-ocean", "red-sea", "southern-ocean", "wadden-sea"
+]);

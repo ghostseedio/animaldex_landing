@@ -1,5 +1,5 @@
 import Link from "@/app/[locale]/_components/link";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import type {PokemonRealSpecies} from "@/app/[locale]/(composited)/pokemon-animals/pokemon-entry-content";
 
 /** "Meet the real <animal>": database facts for one species a Pokémon is paired with. */
@@ -8,7 +8,7 @@ export default function PokemonRealSpeciesSection({species}: {species: PokemonRe
         <section className="  border border-line-300 bg-surface-900/80 px-6 py-8 md:px-10 md:py-10 flex flex-col gap-5">
             <div className="flex items-center gap-5">
                 <Link href={species.animalHref} aria-label={`${species.name} field guide`} className="shrink-0">
-                    <SpeciesArtworkImage
+                    <SpeciesPicture
                         slug={species.slug}
                         alt={species.name}
                         fit="contain"

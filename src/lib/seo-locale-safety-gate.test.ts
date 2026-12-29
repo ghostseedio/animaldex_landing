@@ -82,14 +82,14 @@ test("quality detail title and intro are localized, so /id/qualities must stay",
 });
 
 test("safety gate does not noindex ready power pages or robots-block search crawlers", () => {
-    // Search engines and SEO tools are never named in a blocking rule. AI-training scrapers (GPTBot, Bytespider,
-    // Amazonbot, ...) are blocked on purpose since owner 12-11 (other people's capture photos must not be scraped);
-    // capture-photo-credit.test.ts pins that list.
+    // Search engines, SEO tools and (since 12-28) the AI assistants are never named in a blocking rule. Picture scrapers
+    // and data resellers (img2dataset, Bytespider, ...) are blocked on purpose since owner 12-11 (other people's capture
+    // photos must not be scraped); capture-photo-credit.test.ts pins that list.
     const rules = ([] as Array<{userAgent?: string | string[]; disallow?: string | string[]}>).concat(robots().rules);
     const blocking = rules.filter((rule) => ([] as string[]).concat(rule.disallow ?? []).includes("/"));
-    assert.ok(blocking.length > 0, "the AI-training group blocks the whole site");
+    assert.ok(blocking.length > 0, "the picture scrapers' group blocks the whole site");
     const named = blocking.flatMap((rule) => ([] as string[]).concat(rule.userAgent ?? [])).filter((agent) => agent !== "*");
-    for (const searchCrawler of ["Googlebot", "Googlebot-Image", "Bingbot", "AhrefsBot"]) {
+    for (const searchCrawler of ["Googlebot", "Googlebot-Image", "Bingbot", "AhrefsBot", "GPTBot", "ClaudeBot", "PerplexityBot"]) {
         assert.ok(!named.some((agent) => agent.toLowerCase() === searchCrawler.toLowerCase()), `${searchCrawler} must not be blocked`);
     }
     assert.doesNotMatch(read("app/[locale]/(composited)/qualities/[slug]/page.tsx"), /robots:\s*\{\s*index:\s*false/);

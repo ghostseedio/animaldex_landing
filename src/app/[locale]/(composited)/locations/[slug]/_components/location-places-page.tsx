@@ -9,6 +9,7 @@ import type {PageLocationsWords} from "@/lib/page-locations-words";
 import AnimalsToSpot, {type PlaceSpecies} from "./animals-to-spot";
 import PlacesSearchFilter from "./places-search-filter";
 import {PlaceCardLabels} from "./place-card";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 
 export type LocationPlacesKind = "zoos" | "wildlife-reserves";
 
@@ -140,7 +141,7 @@ export default function LocationPlacesPage({locale, location, places, kind, labe
                         <section>
                             <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{labels.relatedSpeciesTitle}</h2>
                             <div className="mt-5 flex flex-wrap gap-2.5">
-                                {relatedSpecies.map((entry) => <Link key={entry.slug} href={`/animals/${entry.slug}`} className="rounded-full bg-white/[0.06] px-4 py-2 text-sm font-semibold text-primary-200 hover:bg-white/10">{entry.name}</Link>)}
+                                {relatedSpecies.map((entry) => <Link key={entry.slug} href={`/animals/${originalAnimalSlug(entry.slug)}`} className="rounded-full bg-white/[0.06] px-4 py-2 text-sm font-semibold text-primary-200 hover:bg-white/10">{entry.name}</Link>)}
                             </div>
                         </section>
                     </>

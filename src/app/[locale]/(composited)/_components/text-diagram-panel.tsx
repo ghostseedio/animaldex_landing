@@ -1,5 +1,5 @@
-import {Fragment, type ReactNode} from "react";
-import {diagramRuns} from "@/lib/text-diagram";
+import {type ReactNode} from "react";
+import {diagramRuns, type DiagramRun} from "@/lib/text-diagram";
 
 type TextDiagramPanelProps = {
     /** Drawn in capitals on the panel's first line, the way a rich answer titles its diagram. */
@@ -15,6 +15,21 @@ type TextDiagramPanelProps = {
     children: ReactNode;
     className?: string;
 };
+
+/** The drawing's runs over all its lines: strokes with nothing but blanks between them are one run, not one per line. */
+function drawingRuns(lines: string[]): DiagramRun[] {
+    const runs: DiagramRun[] = [];
+    for (const run of diagramRuns(lines.join("\n"))) {
+        const blank = runs[runs.length - 1], stroke = runs[runs.length - 2];
+        if (run.kind === "stroke" && blank?.kind === "text" && !blank.text.trim() && stroke?.kind === "stroke") {
+            stroke.text += blank.text + run.text;
+            runs.pop();
+        } else {
+            runs.push(run);
+        }
+    }
+    return runs;
+}
 
 /**
  * A text diagram on a quiet panel, as the chat draws one in a rich answer
@@ -36,18 +51,13 @@ export default function TextDiagramPanel({title, lines, label, caption, equivale
                 tabIndex={0}
                 className="text-diagram-panel overflow-x-auto overscroll-x-contain rounded-2xl p-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300"
             >
-                <pre className="text-diagram-text w-max">
+                <pre className="text-diagram-text w-max [&_i]:not-italic [&_i]:text-[color:var(--diagram-stroke)]">
                     <span className="text-diagram-title">{title.toLocaleUpperCase()}</span>
                     {"\n\n"}
-                    {lines.map((line, index) => (
-                        <Fragment key={index}>
-                            {diagramRuns(line).map((run, runIndex) => (
-                                run.kind === "text"
-                                    ? <Fragment key={runIndex}>{run.text}</Fragment>
-                                    : <span key={runIndex} className={run.kind === "arrow" ? "text-diagram-arrow" : "text-diagram-stroke"}>{run.text}</span>
-                            ))}
-                            {index < lines.length - 1 ? "\n" : null}
-                        </Fragment>
+                    {drawingRuns(lines).map((run, index) => (
+                        run.kind === "text" ? run.text
+                            : run.kind === "stroke" ? <i key={index}>{run.text}</i>
+                                : <span key={index} className="text-diagram-arrow">{run.text}</span>
                     ))}
                 </pre>
             </div>

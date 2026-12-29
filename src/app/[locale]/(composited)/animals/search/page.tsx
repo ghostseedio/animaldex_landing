@@ -8,6 +8,7 @@ import {
     searchComparableAnimals
 } from "@/data/comparison-animals";
 import {fetchMostTalkedTo, normalizeSearchQuery} from "@/data/universal-search";
+import {packNames} from "@/lib/compact-names";
 import {getLocalePath} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 
@@ -44,12 +45,6 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
         fetchMostTalkedTo(6).catch(() => [])
     ]);
 
-    const catalogEntries = suggestionCatalog.map((animal) => ({
-        slug: animal.slug,
-        name: animal.name,
-        animalDexNumber: animal.animalDexNumber
-    }));
-
     return (
         <div className="mx-auto w-full max-w-[80rem] px-4 pb-20 pt-10 md:px-8 md:pb-28 md:pt-14">
             <Link
@@ -74,7 +69,7 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
                     basePath={getLocalePath(locale, "/animals")}
                     locale={locale}
                     initialQuery={query}
-                    catalogEntries={catalogEntries}
+                    catalogNames={packNames(suggestionCatalog.map((animal) => [animal.slug, animal.name] as const))}
                     mostTalkedTo={mostTalkedTo}
                     copy={{
                         placeholder: t("placeholder"),

@@ -25,7 +25,7 @@ export function pageVideoSchema(video: PublishedContentVideo, {pageTitle, pageDe
         contentUrl: video.videoUrl,
         inLanguage: "en",
         ...(video.durationSeconds ? {duration: `PT${Math.round(video.durationSeconds)}S`} : {}),
-        isPartOf: {"@id": pageUrl},
+        isPartOf: {"@type": "WebPage", "@id": pageUrl},
         publisher: {"@type": "Organization", name: "AnimalDex"}
     };
 }

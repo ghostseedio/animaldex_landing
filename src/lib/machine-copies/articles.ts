@@ -1,0 +1,61 @@
+/**
+ * The plain-text copy of a blog article (/blog/<slug>.md). A pure function of the post: blog.ts reads the post, from the
+ * repository or the admin's database. Pictures, videos and hand-made HTML are on the page only, and the copy says so
+ * where a section has nothing else.
+ */
+import type {BlogLink, BlogPost, BlogSection, BlogSectionCard} from "@/data/blog/types";
+import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
+import {day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
+
+export function articleCopy(post: BlogPost): string {
+    const url = pageUrl(`/blog/${post.slug}`);
+    return markdownDocument(
+        {title: post.title, url, type: "article", published: day(post.publishedAt), updated: day(post.updatedAt)},
+        post.title,
+        plain(post.description),
+        ...post.sections.map((part) => sectionCopy(part, url)),
+        section("Questions and answers", ...(post.faq ?? []).map((item) => `**${plain(item.question)}** ${sentence(item.answer)}`)),
+        section("Related guides", list(guidesNamedIn(post))),
+        section("Sources", list((post.sources ?? []).filter((source) => mayLinkTo(source.href)).map((source) => link(source.label, source.href)))),
+        section("Source of this text", `Text: AnimalDex. ${quoteLine(url)}`)
+    );
+}
+
+function sectionCopy(part: BlogSection, url: string): Piece {
+    const written: Piece[] = [
+        ...part.paragraphs.map(plain),
+        part.pullQuote && `> ${plain(part.pullQuote)}`,
+        list((part.cards ?? []).map(cardCopy)),
+        part.table && table(part.table.columns.map(plain), part.table.rows.map((row) => row.cells.map(plain))),
+        ...(part.subsections ?? []).flatMap((sub) => [
+            `### ${plain(sub.title)}`,
+            ...sub.paragraphs.map(plain),
+            sub.pullQuote && `> ${plain(sub.pullQuote)}`
+        ])
+    ];
+    const onThePageOnly = Boolean(part.html || part.media || part.codeBlocks?.length);
+    return section(part.title, ...written, written.every((piece) => !piece) && onThePageOnly && `This part is a picture, a video or a drawing: ${url}`);
+}
+
+function cardCopy(card: BlogSectionCard): string {
+    return `**${plain(card.label)}:** ${sentence(card.body)}`;
+}
+
+/** Where a link inside an article leads: a full address, one of our pages, or an animal or comparison by its slug. */
+function linkTarget({href, kind, slug}: BlogLink): string {
+    if (href?.startsWith("/")) return pageUrl(href);
+    return href || pageUrl(`/${kind === "challenge" ? "comparisons" : "animals"}/${slug}`);
+}
+
+/** Every guide the article links to, once. */
+function guidesNamedIn(post: BlogPost): string[] {
+    const links = post.sections.flatMap((part) => [...part.inlineLinks ?? [], ...(part.cards ?? []).flatMap((card) => card.links ?? [])]);
+    const named = links.map((item) => ({label: item.text, target: linkTarget(item)}))
+        .filter(({target}) => target.startsWith(pageUrl("/")) && mayLinkTo(target));
+    return distinct(named.map(({target}) => target)).map((target) => link(named.find((item) => item.target === target)?.label ?? target, target));
+}
+
+/** Never to a person's profile or photo post, nor to a file in our storage. */
+function mayLinkTo(address: string): boolean {
+    return /^https?:\/\//.test(address) && !/\/(?:u|p)\/|\/storage\/|supabase\.co/.test(address);
+}

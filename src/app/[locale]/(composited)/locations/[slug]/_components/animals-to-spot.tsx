@@ -1,7 +1,9 @@
+/* eslint-disable @next/next/no-img-element -- species pictures come from the artwork store, ready-made */
 import Link from "@/app/[locale]/_components/link";
 import TierBadge from "@/app/[locale]/(composited)/rankings/_components/tier-badge";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 
 export type PlaceSpecies = {
     slug: string;
@@ -33,7 +35,7 @@ export default function AnimalsToSpot({species, title, description, readSpecies,
             </div>
             <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {species.map((entry) => (
-                    <Link key={entry.slug} href={`/animals/${entry.slug}`} className="group rounded-2xl bg-white/[0.055] p-4 hover:bg-white/[0.09]">
+                    <Link key={entry.slug} href={`/animals/${originalAnimalSlug(entry.slug)}`} className="group rounded-2xl bg-white/[0.055] p-4 hover:bg-white/[0.09]">
                         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-display text-xl font-bold text-white group-hover:text-primary-100">
                             <img
                                 src={entry.artworkSrc ?? getSpeciesArtworkRoute(entry.slug)}

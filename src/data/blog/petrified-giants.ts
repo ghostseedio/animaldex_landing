@@ -112,7 +112,7 @@ export const petrifiedGiantsPost: BlogPost = {
                         cells: [
                             "An AnimalDex Legendary Earth Beast",
                             "A creative S-tier animal guide that links a real place to a real species and a clearly labelled legendary form.",
-                            "A real capture location, species anchor, respectful travel guidance and transparent myth-versus-geology framing."
+                            "A real capture location, the real animal behind it, respectful travel guidance and a clear line between myth and geology."
                         ]
                     }
                 ]

@@ -87,11 +87,11 @@ export const alpineNewtSymbolism = createSymbolismPost({
         ],
         faq: [
             {
-                question: "What does a alpine newt symbolize?",
+                question: "What does an alpine newt symbolize?",
                 answer: "It symbolizes memory, biological intelligence, and the survival strategy of reading environments with precision."
             },
             {
-                question: "What is the spiritual meaning of a alpine newt?",
+                question: "What is the spiritual meaning of an alpine newt?",
                 answer: "Spiritually, it represents memory, trusting biological wisdom, and learning from natural behavior patterns."
             },
             {

@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {nativeRangeFacts} from "@/app/[locale]/(composited)/animals/[slug]/native-range-map-card";
+import en from "@/data/locales/en.json";
+import id from "@/data/locales/id.json";
 import {resolveNativeRangePresentation, withReadableRangeText} from "@/data/native-range";
+import {CATALOGUE_ANIMAL_FACTS} from "@/lib/catalogue-animal-facts";
 import {getSnapshotSpeciesBySlug, listSnapshotAnimalSlugs} from "@/lib/published-seo-page-data";
+import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 import type {SpeciesEntry} from "@/data/species";
 import animalSnapshot from "@/data/published-seo-animal-pages.json";
+import publishedSlugs from "@/data/published-seo-slugs.json";
 
 function mapShape(entry: SpeciesEntry) {
     const presentation = resolveNativeRangePresentation(entry);
@@ -52,8 +58,34 @@ test("no published animal page shows raw range keys, and every map is unchanged"
         if (entry.analysis.nativeRangeKeys?.length) {
             keyed += 1;
             // Same regions and tier as reading the keys out of the raw text; only the prose changes.
-            assert.deepEqual(mapShape(entry), mapShape(raw.get(slug)!), slug);
+            const written = CATALOGUE_ANIMAL_FACTS[slug]?.regions;
+            if (written) assert.deepEqual([...entry.analysis.nativeRangeKeys].sort(), [...written].sort(), slug);
+            else assert.deepEqual(mapShape(entry), mapShape(raw.get(slug)!), slug);
         }
     }
     assert.ok(keyed > 1000, `expected the catalog-keyed pages, saw ${keyed}`);
+});
+
+test("a wild animal is not domesticated because of the letters in its name", () => {
+    // "cat" stands in Lemur catta, Suricata, Cathartes, Cacatua and truncatus; the card called about 75 wild animals "Domesticated worldwide".
+    for (const slug of ["meerkat", "ring-tailed-lemur", "turkey-vulture", "common-bottlenose-dolphin", "umbrella-cockatoo", "bobcat", "prairie-dog", "electric-catfish", "siamese-crocodile", "greater-bulldog-bat"]) {
+        const presentation = resolveNativeRangePresentation(getPublishedSpeciesForContent(slug)!);
+        assert.notEqual(presentation.kind, "textOnly", slug);
+    }
+    const kept = publishedSlugs.animals.filter((slug) => resolveNativeRangePresentation(getPublishedSpeciesForContent(slug)!).kind === "textOnly");
+    assert.ok(kept.includes("domestic-dog") && kept.includes("maine-coon-cat"), kept.join(", "));
+    for (const slug of kept) assert.match(getPublishedSpeciesForContent(slug)!.analysis.scientificName, /^(?:Felis catus|Canis lupus familiaris)/, slug);
+});
+
+test("the range card speaks to readers, names each region once, and domesticates no pest", () => {
+    const facts = (slug: string) => nativeRangeFacts(getPublishedSpeciesForContent(slug)!)!;
+    assert.deepEqual(facts("house-fly"), {kind: "Broad land range", place: "Worldwide around people and livestock", regions: [], world: null, habitat: facts("house-fly").habitat});
+    assert.deepEqual(facts("fruit-fly").regions.map((region) => region.name), ["Sub-Saharan Africa", "Worldwide with people"]);
+    assert.equal(facts("domestic-cattle").place, "Domesticated worldwide");
+    for (const slug of publishedSlugs.animals) {
+        const card = nativeRangeFacts(getPublishedSpeciesForContent(slug)!);
+        // Either a map with its regions beside it, or their names in words: never the names twice.
+        if (card) assert.equal(card.regions.length > 0, card.world !== null, slug);
+    }
+    for (const words of [en, id]) assert.doesNotMatch(JSON.stringify(words), /web build|overlay regional/);
 });

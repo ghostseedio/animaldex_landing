@@ -9,7 +9,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "PL",
         coordinate: {lat: 52.1, lng: 19.4, zoom: 6},
         captureArea: {countryCodes: ["PL"]},
-        title: "Animals in Poland: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Poland",
         description: "Poland's wildlife from Białowieża bison and Biebrza moose to Tatra chamois, Baltic grey seals at Hel and the white storks that nest on half the country's barns.",
         searchIntents: [
             "animals in Poland",
@@ -143,7 +143,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "HU",
         coordinate: {lat: 47.16, lng: 19.5, zoom: 7},
         captureArea: {countryCodes: ["HU"]},
-        title: "Animals in Hungary: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Hungary",
         description: "Hungary's wildlife guide: autumn crane roosts on the Hortobágy puszta, spoonbills and wels catfish at Lake Balaton, red deer in Gemenc and golden jackals in the south.",
         searchIntents: [
             "animals in Hungary",
@@ -277,7 +277,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "GR",
         coordinate: {lat: 39.0, lng: 22.5, zoom: 6},
         captureArea: {countryCodes: ["GR"]},
-        title: "Animals in Greece: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Greece",
         description: "What lives in Greece: loggerhead turtles on Zakynthos, cinereous vultures at Dadia, pelicans on Prespa, Pindos bears and the tortoises and geckos of every olive grove.",
         searchIntents: [
             "animals in Greece",
@@ -411,7 +411,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "EE",
         coordinate: {lat: 58.6, lng: 25.0, zoom: 7},
         captureArea: {countryCodes: ["EE"]},
-        title: "Animals in Estonia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Estonia",
         description: "Estonia's wildlife from brown bears and lynx in Alutaguse to grey and ringed seals around Hiiumaa, the Matsalu goose migration and the flooded forests of Soomaa.",
         searchIntents: [
             "animals in Estonia",
@@ -545,7 +545,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "RO",
         coordinate: {lat: 45.9, lng: 24.97, zoom: 6},
         captureArea: {countryCodes: ["RO"]},
-        title: "Animals in Romania: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Romania",
         description: "Romania's wildlife: Europe's largest pelican colony in the Danube Delta, thousands of Carpathian bears, wolves, lynx and chamois, and Dobrogea's tortoises and jackals.",
         searchIntents: [
             "animals in Romania",
@@ -679,7 +679,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "SK",
         coordinate: {lat: 48.7, lng: 19.7, zoom: 7},
         captureArea: {countryCodes: ["SK"]},
-        title: "Animals in Slovakia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Slovakia",
         description: "Slovakia's wildlife: Tatra chamois and marmots, one of Europe's densest brown bear populations, Carpathian lynx and wolves, and bats in the Slovak Karst caves.",
         searchIntents: [
             "animals in Slovakia",
@@ -766,9 +766,9 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
                 rarityHint: "Fairly common on sunny riverbanks from May to September; harmless."
             },
             {
-                speciesSlug: "european-hedgehog",
-                whyItFits: "The hedgehog is the standard garden mammal of Nitra, Bratislava and every Slovak village, and one of the easiest captures for anyone staying in a house with a lawn.",
-                rarityHint: "Common at dusk from April to October."
+                speciesSlug: "roe-deer",
+                whyItFits: "Roe deer feed along field edges and forest clearings all over Slovakia, from the farmland around Nitra to the lower mountain valleys. They bark loudly when something disturbs them.",
+                rarityHint: "Common; watch forest edges at dawn and dusk."
             }
         ],
         bestFor: [
@@ -813,7 +813,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "DK",
         coordinate: {lat: 56.0, lng: 10.0, zoom: 6},
         captureArea: {countryCodes: ["DK"]},
-        title: "Animals in Denmark: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Denmark",
         description: "Denmark's wildlife: harbour seals on the Wadden Sea sandbanks, porpoises in the Little Belt, the Dyrehaven deer rut outside Copenhagen and gannets streaming past Skagen.",
         searchIntents: [
             "animals in Denmark",
@@ -947,7 +947,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "HR",
         coordinate: {lat: 44.8, lng: 16.2, zoom: 6},
         captureArea: {countryCodes: ["HR"]},
-        title: "Animals in Croatia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Croatia",
         description: "Croatia's wildlife: bottlenose dolphins off Lošinj, griffon vultures on Cres, bears and lynx around Plitvice, the Kopački Rit deer rut and the storks of Lonjsko Polje.",
         searchIntents: [
             "animals in Croatia",
@@ -1081,7 +1081,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "BG",
         coordinate: {lat: 42.7, lng: 25.3, zoom: 7},
         captureArea: {countryCodes: ["BG"]},
-        title: "Animals in Bulgaria: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Bulgaria",
         description: "Bulgaria's wildlife: bears and chamois in Rila and Pirin, the Via Pontica stork migration, pelicans at Srebarna, red-breasted geese at Durankulak and dense jackals.",
         searchIntents: [
             "animals in Bulgaria",
@@ -1215,8 +1215,8 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "CZ",
         coordinate: {lat: 49.8, lng: 15.5, zoom: 7},
         captureArea: {countryCodes: ["CZ"]},
-        title: "Animals in the Czech Republic: What You Can Spot, Learn, and Collect",
-        description: "Czech wildlife from the lynx and wolves of Šumava to the carp ponds and night herons of Třeboň, eagle owls in the quarries and the gorillas and rhinos of Prague Zoo.",
+        placePhrase: "in the Czech Republic",
+        description: "Czech wildlife from the lynx and wolves of Šumava to the carp ponds and night herons of Třeboň, eagle owls in the quarries and the gorillas and giant salamanders of Prague Zoo.",
         searchIntents: [
             "animals in the Czech Republic",
             "wildlife in the Czech Republic",
@@ -1226,14 +1226,14 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
             "zvířata v České republice",
             "Czech Republic wildlife travel"
         ],
-        quickAnswer: "The Czech Republic has a lynx population of over a hundred in the Šumava forest on the Bavarian border, wolves that returned in the 2010s, red deer, wild boar and eagle owls across its hills, and a 500-year-old fishpond landscape at Třeboň full of carp, grebes, geese and a large night heron colony. Prague Zoo in Troja is one of Europe's best and adds gorillas, Indian rhinos and elephants to any visit.",
+        quickAnswer: "The Czech Republic has a lynx population of over a hundred in the Šumava forest on the Bavarian border, wolves that returned in the 2010s, red deer, wild boar and eagle owls across its hills, and a 500-year-old fishpond landscape at Třeboň full of carp, grebes, geese and a large night heron colony. Prague Zoo in Troja is one of Europe's best and adds gorillas, giant salamanders and elephants to any visit.",
         introduction: [
             "Czechia is a country of forested hills and managed ponds rather than wilderness, but the hills are big enough for lynx and the ponds are extraordinary. Šumava National Park, continuous with the Bavarian Forest across the border, holds the Bohemian-Bavarian lynx population and has had wolf packs again since 2015. The Krkonoše and Beskydy ranges add nutcrackers, alpine meadows and more deer than anywhere else in the country.",
             "The Třeboň basin in South Bohemia is a UNESCO biosphere reserve built almost entirely by hand. Sixteenth-century engineers dug hundreds of fishponds, the largest, Rožmberk, nearly 500 hectares, and the result is a wetland of carp, greylag geese, great crested grebes, night herons and tree frogs that has been managed the same way for centuries. The October carp harvest at Rožmberk is as much a wildlife event as a festival."
         ],
         whyItMatters: [
             "Czechia is where the return of large carnivores to central Europe can be watched happening. Lynx reintroduced to Šumava from Slovakia in the 1980s have spread into the Brdy hills and Krkonoše, and wolves from Germany and Poland now breed in Šumava, Broumovsko and the Kokořín sandstone country.",
-            "Prague Zoo also matters beyond the city. It led the reintroduction of Przewalski's horses to Mongolia, flying hundreds of animals back to the steppe, and it is one of the few zoos breeding Indian rhinos, so a day there connects to conservation on two continents."
+            "Prague Zoo also matters beyond the city. It keeps the international studbook of Przewalski's horses and has flown horses back to the steppes of Mongolia and Kazakhstan, so a day there connects to conservation far away."
         ],
         animalsToSpot: [
             {
@@ -1303,8 +1303,8 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
             },
             {
                 speciesSlug: "indian-rhinoceros",
-                whyItFits: "Prague Zoo is one of the few European zoos to keep and breed Indian rhinos, with calves born in recent years in its Asian pavilion.",
-                rarityHint: "Guaranteed at Prague Zoo."
+                whyItFits: "Plzeň Zoo in western Bohemia, not Prague Zoo, keeps the Indian rhinos of the Czech Republic. The female Manjula has raised calves there, among them one born in February 2017.",
+                rarityHint: "Captive only; guaranteed at Plzeň Zoo."
             }
         ],
         bestFor: [
@@ -1329,11 +1329,11 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
             },
             {
                 question: "What animals can be found in the Czech Republic?",
-                answer: "Lynx in Šumava, wolves in Broumovsko and Kokořín, deer and boar in every forest, eagle owls in the Bohemian Karst, and carp, grebes and night herons at the Třeboň fishponds. Prague Zoo adds gorillas, Indian rhinos, elephants and Przewalski's horses."
+                answer: "Lynx in Šumava, wolves in Broumovsko and Kokořín, deer and boar in every forest, eagle owls in the Bohemian Karst, and carp, grebes and night herons at the Třeboň fishponds. Prague Zoo adds gorillas, elephants, giant salamanders and Przewalski's horses."
             },
             {
                 question: "Is Prague Zoo worth visiting?",
-                answer: "Yes. It is regularly ranked among the best zoos in the world, covers a hillside above the Vltava in Troja with a chairlift between levels, and its gorilla, elephant and Indian rhino exhibits are outstanding. Allow a full day."
+                answer: "Yes. It is regularly ranked among the best zoos in the world, covers a hillside above the Vltava in Troja with a chairlift between levels, and its gorilla house, elephant valley and giant salamander pavilion are outstanding. Allow a full day."
             },
             {
                 question: "When is the carp harvest at Třeboň?",
@@ -1349,7 +1349,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "LT",
         coordinate: {lat: 55.3, lng: 23.9, zoom: 7},
         captureArea: {countryCodes: ["LT"]},
-        title: "Animals in Lithuania: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Lithuania",
         description: "Lithuania's wildlife: Europe's densest white storks, moose and boar on the Curonian Spit, the Juodkrantė cormorant colony, Nemunas Delta migration and Baltic grey seals.",
         searchIntents: [
             "animals in Lithuania",
@@ -1483,7 +1483,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "TR",
         coordinate: {lat: 39.0, lng: 35.0, zoom: 5},
         captureArea: {countryCodes: ["TR"]},
-        title: "Animals in Turkey: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Turkey",
         description: "Turkey's wildlife: bald ibis at Birecik, sea turtles at Dalyan and the Göksu Delta, flamingos at the Sultan Marshes near Kayseri, Kaçkar bears and Bosphorus storks.",
         searchIntents: [
             "animals in Turkey",
@@ -1551,8 +1551,8 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
             },
             {
                 speciesSlug: "golden-hamster",
-                whyItFits: "The wild ancestor of the pet golden hamster lives only on the Aleppo plateau of northern Syria and the adjoining Turkish provinces of Kilis and Gaziantep, in wheat fields and field margins.",
-                rarityHint: "Very rare to see; nocturnal and confined to a small farmed region on the Syrian border."
+                whyItFits: "The wild ancestor of the pet hamster lives only on the plateau around Aleppo in northern Syria and in a narrow strip of Turkey near Kilis, where it digs burrows in steppe and farmland.",
+                rarityHint: "Very rare; nocturnal, with only a few Turkish records."
             },
             {
                 speciesSlug: "fallow-deer",
@@ -1617,7 +1617,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "SE",
         coordinate: {lat: 62.5, lng: 16.5, zoom: 4},
         captureArea: {countryCodes: ["SE"]},
-        title: "Animals in Sweden: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Sweden",
         description: "Sweden's wildlife: 300,000 moose, bears and wolverines in the north, arctic foxes at Helags, Sami reindeer in Lapland, Baltic grey seals and Stora Karlsö's seabirds.",
         searchIntents: [
             "animals in Sweden",
@@ -1751,7 +1751,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "FI",
         coordinate: {lat: 64.5, lng: 26.0, zoom: 4},
         captureArea: {countryCodes: ["FI"]},
-        title: "Animals in Finland: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Finland",
         description: "Finland's wildlife: bears and wolverines from the Kuhmo hides, the Saimaa ringed seal, wild forest reindeer, great grey owls, Lapland ptarmigan and whooper swans.",
         searchIntents: [
             "animals in Finland",
@@ -1885,7 +1885,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "BY",
         coordinate: {lat: 53.7, lng: 27.95, zoom: 6},
         captureArea: {countryCodes: ["BY"]},
-        title: "Animals in Belarus: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Belarus",
         description: "Belarus wildlife: European bison and wolves in Belovezhskaya Pushcha, bitterns on the flooded Pripyat marshes, great grey owls on the bogs and storks in every village.",
         searchIntents: [
             "animals in Belarus",
@@ -2019,7 +2019,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         countryCode: "UA",
         coordinate: {lat: 48.8, lng: 31.2, zoom: 5},
         captureArea: {countryCodes: ["UA"]},
-        title: "Animals in Ukraine: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Ukraine",
         description: "Ukraine's wildlife: saiga and demoiselle cranes on the Askania-Nova steppe, pelicans in the Danube Biosphere Reserve, Carpathian bears and lynx, and Black Sea porpoises.",
         searchIntents: [
             "animals in Ukraine",
@@ -2030,7 +2030,7 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
             "тварини України",
             "Ukraine wildlife travel"
         ],
-        quickAnswer: "Ukraine spans three very different wildlife regions. The Carpathians in the west hold brown bears, lynx, wolves and wildcats in old beech forest; the southern steppe at Askania-Nova is the last virgin feather-grass steppe in Europe, with saiga herds and nesting demoiselle cranes; and the Black Sea coast has the Danube Biosphere Reserve with pelicans and spoonbills, harbour porpoises offshore and red-breasted geese wintering on the lagoons.",
+        quickAnswer: "Ukraine spans three very different wildlife regions. The Carpathians in the west hold brown bears, lynx, wolves and wildcats in old beech forest; the southern steppe at Askania-Nova is the largest stretch of virgin feather-grass steppe left in Europe, with a fenced saiga herd and nesting demoiselle cranes, although it is now under occupation; and the Black Sea coast has the Danube Biosphere Reserve with pelicans and spoonbills, harbour porpoises offshore and red-breasted geese wintering on the lagoons.",
         introduction: [
             "Ukraine is the largest country entirely in Europe, and its wildlife ranges from alpine to semi-desert. The Carpathian Biosphere Reserve in Zakarpattia protects the biggest primeval beech forests on the continent, where bears, lynx and wolves live alongside fire salamanders and wildcats. The Danube Delta's Ukrainian third, around the town of Vylkove, has pelican colonies, spoonbills, glossy ibis and golden jackals in reed islands that belong to the same ecosystem as the Romanian delta.",
             "The south is steppe. Askania-Nova in Kherson region was fenced off in the 1880s and never ploughed, and its 33,000 hectares of feather grass carry semi-wild herds of saiga, Przewalski's horses, bison and deer alongside wild steppe birds like demoiselle cranes and rollers. Since 2022 the reserve has been under Russian occupation and cannot be visited; the Carpathians and western Ukraine remain the realistic wildlife destinations while the war continues, subject to travel advice."
@@ -2042,8 +2042,8 @@ export const europeEastNorthLocationPages: LocationPageInput[] = [
         animalsToSpot: [
             {
                 speciesSlug: "saiga-antelope",
-                whyItFits: "Askania-Nova has kept semi-wild saiga herds on its fenced virgin steppe for over a century, the only place in Europe where the species can be seen in its natural grassland.",
-                rarityHint: "Formerly reliable in the reserve; the site is currently inaccessible under occupation."
+                whyItFits: "Askania-Nova has long kept a fenced, semi-wild saiga herd on natural steppe. The reserve is under Russian occupation, and its director says that the herd has shrunk by nearly half since 2023.",
+                rarityHint: "Not visitable at present; the reserve is occupied."
             },
             {
                 speciesSlug: "demoiselle-crane",

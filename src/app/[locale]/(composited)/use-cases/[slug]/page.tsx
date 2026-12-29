@@ -1,6 +1,7 @@
 import {Metadata} from "next";
 import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import {notFound} from "next/navigation";
+import type {ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {getRelatedUseCases, getUseCase} from "@/data/use-cases";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
@@ -224,18 +225,6 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                     </Link>
                 ) : null}
 
-                {entry.productCta ? null : (
-                <div className="flex flex-wrap justify-center gap-2 pt-1">
-                    {entry.searchIntents.slice(0, 6).map((intent) => (
-                        <span
-                            key={intent}
-                            className="rounded-full border border-primary-500/25 bg-primary-500/5 px-3 py-1 text-primary-200 text-xs"
-                        >
-                            {intent}
-                        </span>
-                    ))}
-                </div>
-                )}
             </header>
 
             {entry.steps?.length ? (
@@ -282,7 +271,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
 
             <section className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-10 md:mt-14">
                 <StatCard label={t("audienceLabel")} value={entry.audience} />
-                <StatCard label={t("updatedLabel")} value={formatDate(locale, entry.updatedAt)} />
+                <StatCard label={t("updatedLabel")} value={<time dateTime={entry.updatedAt}>{formatDate(locale, entry.updatedAt)}</time>} />
                 <StatCard label={words.useCasePath} value={entry.shortLabel} />
             </section>
 
@@ -345,8 +334,8 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                                         </div>
 
                                         <div className="flex flex-col gap-4 max-w-3xl">
-                                            {section.paragraphs.map((paragraph) => (
-                                                <p key={paragraph} className="text-ink-200 text-base md:text-lg leading-8">
+                                            {section.paragraphs.map((paragraph, paragraphIndex) => (
+                                                <p key={paragraphIndex} className="text-ink-200 text-base md:text-lg leading-8">
                                                     {paragraph}
                                                 </p>
                                             ))}
@@ -402,9 +391,9 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                     >
                         <SectionHeading eyebrow={words.useCasePracticalEyebrow} title={t("actionsTitle")} />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-6">
-                            {entry.keyActions.map((action) => (
+                            {entry.keyActions.map((action, index) => (
                                 <div
-                                    key={action}
+                                    key={index}
                                     className="  border border-line-300/80 bg-surface-800/50 p-5"
                                 >
                                     <div className="w-8 h-8 rounded-full bg-primary-500/10 border border-primary-500/25 flex items-center justify-center text-primary-200 text-sm mb-4">
@@ -422,9 +411,9 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                     >
                         <SectionHeading eyebrow={words.useCaseWhyEyebrow} title={t("differenceTitle")} />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-6">
-                            {entry.whyDifferent.map((point) => (
+                            {entry.whyDifferent.map((point, index) => (
                                 <div
-                                    key={point}
+                                    key={index}
                                     className="  border border-primary-500/20 bg-black/20 p-5 light:bg-surface-900"
                                 >
                                     <p className="text-ink-100 text-base md:text-lg leading-7">{point}</p>
@@ -440,9 +429,9 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                         <SectionHeading eyebrow={words.useCaseQuestionsEyebrow} title={t("faqTitle")} />
 
                         <div className="flex flex-col gap-3 mt-6">
-                            {entry.faq.map((item) => (
+                            {entry.faq.map((item, index) => (
                                 <details
-                                    key={item.question}
+                                    key={index}
                                     className="group  border border-line-300/80 bg-surface-800/50 p-5"
                                 >
                                     <summary className="cursor-pointer list-none flex items-start justify-between gap-4">
@@ -555,7 +544,7 @@ function SectionHeading({eyebrow, title}: {eyebrow: string; title: string}) {
     );
 }
 
-function StatCard({label, value}: {label: string; value: string}) {
+function StatCard({label, value}: {label: string; value: ReactNode}) {
     return (
         <div className="  border border-line-300 bg-surface-900/70 backdrop-blur p-5">
             <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-2">

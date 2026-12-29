@@ -1,27 +1,28 @@
 import {Metadata} from "next";
+import type {ReactNode} from "react";
+import {notFound, redirect} from "next/navigation";
 import {templateSafeTitle} from "@/lib/brand-title";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import PageOffer from "@/components/store/page-offer";
-import {
-    ChallengeEntry,
-    ChallengeComparisonType,
-    challengeEntries,
-    getChallengeComparisonTypeOptions
-} from "@/data/challenges";
+import {type ChallengeEntry, getChallengeComparisonTypeOptions} from "@/data/challenges";
 import ComparisonBuilder from "@/app/[locale]/(composited)/comparisons/_components/comparison-builder";
-import ComparisonsDirectory, {
-    type DirectoryCard,
-    type QuickCategory
-} from "@/app/[locale]/(composited)/comparisons/_components/comparisons-directory";
-import {listSnapshotComparisons} from "@/lib/published-seo-page-data";
-import publishedSeoSlugs from "@/data/published-seo-slugs.json";
+import ComparisonsDirectory from "@/app/[locale]/(composited)/comparisons/_components/comparisons-directory";
 import {
-    animalOptionsFromChallengeEntries
-} from "@/data/species-comparisons";
+    comparisonAnimalNames,
+    comparisonAnimals,
+    getPublishedComparisons,
+    POPULAR_COMPARISON_SLUGS,
+    toComparisonCard
+} from "@/data/comparison-library";
+import {comparisonsPagination as pagination, parsePageParam} from "@/data/hub-pagination";
+import {packNames} from "@/lib/compact-names";
+import {comparisonPairTitle, type QuickCategory} from "@/lib/comparison-directory";
+import {fillHubIndex, hubIndexWords} from "@/lib/hub-index-words";
+import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import type {ComparableAnimal} from "@/data/comparison-animals";
 import {getSpeciesBySlug} from "@/data/species";
-import {buildSpeciesArtworkSrc} from "@/data/species-artwork-index";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillCompareHub, pageCompareHubWords} from "@/lib/page-compare-hub-words";
@@ -32,7 +33,6 @@ import {contentThumb} from "@/data/content-thumbnails";
 import {formatAnimalCount, ROUNDED_ANIMAL_COUNT} from "@/lib/animal-count";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {comparisonAskTarget} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
 
@@ -44,10 +44,26 @@ export function generateStaticParams() {
 }
 
 type ComparisonsIndexPageProps = {
-    params: {locale: string};
+    params: {
+        locale: string;
+        /** Set on /comparisons/page/<n> only (comparisons/page/[page]/page.tsx re-exports this page). */
+        page?: string;
+    };
 };
 
-const PAGE_SIZE = 12;
+/**
+ * The hub page number from the route. /comparisons has none (page 1). A
+ * /comparisons/page/<n> address must be a canonical number within range, and
+ * /page/1 goes to the hub.
+ */
+function resolveHubPage(params: ComparisonsIndexPageProps["params"]) {
+    if (params.page === undefined) return 1;
+    const page = parsePageParam(params.page);
+    if (!page || page > pagination.pageCount(getPublishedComparisons().length)) notFound();
+    if (page === 1) redirect(getLocalePath(params.locale, pagination.pagePath(1)));
+    return page;
+}
+
 const HUB_STARTER_SLUGS = [
     "lion",
     "tiger",
@@ -76,18 +92,10 @@ function toHubComparableAnimal(slug: string): ComparableAnimal | null {
         category: entry.analysis.category,
         scientificName: entry.analysis.scientificName,
         animalDexNumber: getAnimalDexNumberFromEntry(entry),
-        artworkUrl: buildSpeciesArtworkSrc(entry.slug, null)
+        artworkUrl: speciesPictureSrc(entry.slug)
     };
 }
 
-const POPULAR_SLUGS = [
-    "tiger-vs-lion",
-    "komodo-dragon-vs-king-cobra",
-    "wolf-vs-hyena",
-    "lion-vs-hyena",
-    "crocodile-vs-shark",
-    "gorilla-vs-tiger"
-];
 const FAQ_KEYS = ["anyPair", "howItWorks", "accuracy", "missing"] as const;
 const HOW_IT_WORKS_KEYS = ["pick", "generate", "read"] as const;
 const QUICK_CATEGORIES: Array<{key: QuickCategory; icon: string}> = [
@@ -103,63 +111,55 @@ const QUICK_CATEGORIES: Array<{key: QuickCategory; icon: string}> = [
     {key: "strength", icon: "💥"}
 ];
 
-function getEntrySearchText(entry: ChallengeEntry) {
-    const species = entry.speciesSlugs.map((slug) => getSpeciesBySlug(slug));
-    return [
-        entry.title,
-        entry.description,
-        entry.quickVerdict,
-        entry.slug,
-        ...entry.searchIntents,
-        ...entry.statCategories.flatMap((stat) => [stat.key, stat.label, stat.takeaway]),
-        ...species.flatMap((animal) => animal ? [animal.name, animal.analysis.category, animal.analysis.habitat, animal.analysis.nativeRange] : [])
-    ].join(" ").toLowerCase();
-}
-
-/** Lean search text for the client directory (no descriptions or takeaways). */
-function getCardSearchText(entry: ChallengeEntry) {
-    const names = entry.speciesSlugs.map((slug) => getSpeciesBySlug(slug)?.name);
-    return [entry.title, entry.slug, entry.animalADisplayName, entry.animalBDisplayName, ...names, ...entry.searchIntents, ...entry.statCategories.map((stat) => stat.label)]
-        .filter(Boolean).join(" ").toLowerCase();
-}
-
-function matchesQuickCategory(entry: ChallengeEntry, quick: QuickCategory) {
-    if (quick === "popular") return true;
-
-    const species = entry.speciesSlugs.map((slug) => getSpeciesBySlug(slug)).filter(Boolean);
-    const categories = species.map((animal) => animal?.analysis.category.toLowerCase() || "").join(" ");
-    const habitats = species.map((animal) => `${animal?.analysis.habitat || ""} ${animal?.analysis.nativeRange || ""}`.toLowerCase()).join(" ");
-    const text = getEntrySearchText(entry);
-
-    if (quick === "reptiles") return categories.includes("reptile");
-    if (quick === "mammals") return categories.includes("mammal");
-    if (quick === "birds") return categories.includes("bird");
-    if (quick === "marine") return /marine|ocean|sea|reef|coast|estuary|saltwater/.test(`${categories} ${habitats}`);
-    if (quick === "venomous") return /venom|cobra|viper|scorpion|spider/.test(text);
-    if (quick === "fastest") return entry.comparisonType === "speed" || /speed|fast|acceleration|sprint/.test(text);
-    if (quick === "defence") return entry.comparisonType === "durability" || /defen|armor|armour|shell|durability|protection/.test(text);
-    if (quick === "strength") return entry.comparisonType === "strength" || /strength|power|force|grappl|bite/.test(text);
-    return /predator|carnivore|hunter|ambush|apex|bird of prey/.test(text);
-}
-
-function getPopularityScore(entry: ChallengeEntry) {
-    const featuredIndex = POPULAR_SLUGS.indexOf(entry.slug);
-    const featuredScore = featuredIndex === -1 ? 0 : (POPULAR_SLUGS.length - featuredIndex) * 100;
-    return featuredScore + (entry.relatedChallengeSlugs?.length || 0) * 5 + entry.searchIntents.length;
-}
+/** The share picture of the hub and of its later pages. */
+const HUB_IMAGE = {
+    url: contentThumb("comparisons-hub").src,
+    width: contentThumb("comparisons-hub").width,
+    height: contentThumb("comparisons-hub").height,
+    alt: contentThumb("comparisons-hub").alt
+};
 
 export async function generateMetadata({params}: ComparisonsIndexPageProps): Promise<Metadata> {
     const locale = params.locale;
+    const page = resolveHubPage(params);
+    if (page > 1) {
+        // Later pages: an address, a canonical and a plain "page n" title of their own, so they never compete with the hub.
+        const words = hubIndexWords(locale);
+        const total = getPublishedComparisons().length;
+        const path = pagination.pagePath(page);
+        const title = fillHubIndex(words.comparisonsPageTitle, {page});
+        const description = fillHubIndex(words.comparisonsPageDescription, {
+            page,
+            pages: pagination.pageCount(total),
+            from: (page - 1) * pagination.perPage + 1,
+            to: Math.min(page * pagination.perPage, total),
+            total: total.toLocaleString(locale)
+        });
+        return {
+            title,
+            description,
+            alternates: {
+                canonical: getLocalePath(locale, path),
+                languages: localeConfig.locales.reduce((acc, localeItem) => {
+                    acc[localeItem] = getLocalePath(localeItem, path);
+                    return acc;
+                }, {"x-default": getLocalePath(localeConfig.defaultLocale, path)} as Record<string, string>)
+            },
+            openGraph: {type: "website", locale: getMetadataLocale(locale), title: `${title} | AnimalDex`, description, url: getLocalePath(locale, path), images: [HUB_IMAGE]},
+            twitter: {card: "summary_large_image", title: `${title} | AnimalDex`, description, images: [HUB_IMAGE.url]}
+        };
+    }
+
     const messages = await loadLocaleMessages(locale);
+    // The site's own short list. It used to add every search phrase of every comparison, 32 KB nobody reads.
     const baseKeywords = Array.isArray(messages.meta?.keywords) ? messages.meta.keywords : [];
-    const challengeKeywords = Array.from(new Set(challengeEntries.flatMap((entry) => entry.searchIntents)));
     const title = messages.comparisons?.metaTitle || "Compare Any Two Animals | AnimalDex";
     const description = messages.comparisons?.metaDescription || messages.meta?.description || "";
 
     return {
         title: templateSafeTitle(title),
         description,
-        keywords: [...baseKeywords, ...challengeKeywords],
+        keywords: baseKeywords,
         alternates: {
             canonical: getLocalePath(locale, "/comparisons"),
             languages: localeConfig.locales.reduce((acc, localeItem) => {
@@ -173,52 +173,26 @@ export async function generateMetadata({params}: ComparisonsIndexPageProps): Pro
             title,
             description,
             url: getLocalePath(locale, "/comparisons"),
-            images: [{url: contentThumb("comparisons-hub").src, width: contentThumb("comparisons-hub").width, height: contentThumb("comparisons-hub").height, alt: contentThumb("comparisons-hub").alt}]
+            images: [HUB_IMAGE]
         },
-        twitter: {card: "summary_large_image", title, description, images: [contentThumb("comparisons-hub").src]}
+        twitter: {card: "summary_large_image", title, description, images: [HUB_IMAGE.url]}
     };
 }
 
 export default async function ComparisonsIndexPage({params}: ComparisonsIndexPageProps) {
     const locale = params.locale;
+    const hubPage = resolveHubPage(params);
     const t = await getScopedTranslator(locale, "comparisons");
     const hubWords = pageCompareHubWords((await loadLocaleMessages(locale)).pageCompareHub);
+    const indexWords = hubIndexWords(locale);
     // Hand-written pages plus published generated pairs from the build-time
-    // snapshot (yarn refresh:published-seo); the hub stays static, no DB read.
-    const allEntries = [
-        ...challengeEntries,
-        ...listSnapshotComparisons().filter((entry) => !challengeEntries.some((local) => local.slug === entry.slug))
-    ];
-    const animalOptions = animalOptionsFromChallengeEntries(allEntries).map((slug) => ({
-        value: slug,
-        label: getSpeciesBySlug(slug)?.name
-            || allEntries.find((entry) => entry.animalASlug === slug)?.animalADisplayName
-            || allEntries.find((entry) => entry.animalBSlug === slug)?.animalBDisplayName
-            || slug.replace(/-/g, " ")
-    }));
-    // Visible titles say "{A} and {B}" (WEB-9); the search words stay in the meta.
-    const pairTitle = (entry: (typeof allEntries)[number]) => t("pairTitle", {
-        animalA: getSpeciesBySlug(entry.animalASlug)?.name || entry.animalADisplayName || entry.animalASlug.replace(/-/g, " "),
-        animalB: getSpeciesBySlug(entry.animalBSlug)?.name || entry.animalBDisplayName || entry.animalBSlug.replace(/-/g, " ")
-    });
-    const directoryCards: DirectoryCard[] = allEntries.map((entry) => {
-        return {
-            slug: entry.slug,
-            title: pairTitle(entry),
-            comparisonType: entry.comparisonType,
-            typeLabel: t(`comparisonTypes.${entry.comparisonType}`),
-            image: {src: entry.featuredImage.src, alt: entry.featuredImage.alt, width: entry.featuredImage.width, height: entry.featuredImage.height},
-            statLabels: entry.statCategories.slice(0, 3).map((stat) => stat.label),
-            search: getCardSearchText(entry),
-            quick: QUICK_CATEGORIES.map((category) => category.key).filter((key) => key !== "popular" && matchesQuickCategory(entry, key)),
-            popularity: getPopularityScore(entry),
-            date: entry.updatedAt || entry.publishedAt,
-            speciesSlugs: entry.speciesSlugs
-        };
-    });
-    const firstPage = [...allEntries]
-        .sort((left, right) => getPopularityScore(right) - getPopularityScore(left) || left.title.localeCompare(right.title))
-        .slice(0, PAGE_SIZE);
+    // snapshot; the hub stays static, no DB read. Best known first.
+    const allEntries = getPublishedComparisons();
+    // Visible titles say "{A} and {B}" (WEB-9).
+    const pairTemplate = t("pairTitle", {animalA: "{animalA}", animalB: "{animalB}"});
+    const pairTitle = (entry: ChallengeEntry) => comparisonPairTitle(pairTemplate, ...comparisonAnimalNames(entry));
+    const pageEntries = pagination.slice(allEntries, hubPage);
+    const rangeStart = (hubPage - 1) * pagination.perPage + 1;
     const comparisonTypeOptions = getChallengeComparisonTypeOptions();
     const starterAnimals = HUB_STARTER_SLUGS
         .map(toHubComparableAnimal)
@@ -230,25 +204,144 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
     const defaultAnimalB = toHubComparableAnimal("tiger");
     const speciesCount = new Set(allEntries.flatMap((entry) => entry.speciesSlugs)).size;
     const categoryCount = new Set(allEntries.map((entry) => entry.comparisonType)).size;
-    const featuredCandidates = POPULAR_SLUGS.map((slug) => allEntries.find((entry) => entry.slug === slug)).filter((entry): entry is ChallengeEntry => Boolean(entry));
+    const featuredCandidates = POPULAR_COMPARISON_SLUGS.map((slug) => allEntries.find((entry) => entry.slug === slug)).filter((entry): entry is ChallengeEntry => Boolean(entry));
     const featured = featuredCandidates[Math.floor(Math.random() * featuredCandidates.length)] || allEntries[0];
     const recentEntries = [...allEntries]
         .sort((left, right) => (right.updatedAt || right.publishedAt).localeCompare(left.updatedAt || left.publishedAt))
         .slice(0, 3);
-    const mostViewed = POPULAR_SLUGS.slice(0, 3).map((slug) => allEntries.find((entry) => entry.slug === slug)).filter((entry): entry is ChallengeEntry => Boolean(entry));
-    const pageUrl = getAbsoluteUrl(locale, "/comparisons");
-    const collectionSchema = {"@context": "https://schema.org", "@type": "CollectionPage", name: t("title"), description: t("description"), url: pageUrl, inLanguage: locale};
+    const mostViewed = POPULAR_COMPARISON_SLUGS.slice(0, 3).map((slug) => allEntries.find((entry) => entry.slug === slug)).filter((entry): entry is ChallengeEntry => Boolean(entry));
+    const pageUrl = getAbsoluteUrl(locale, pagination.pagePath(hubPage));
+    const collectionSchema = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: hubPage > 1 ? fillHubIndex(indexWords.comparisonsPageTitle, {page: hubPage}) : t("title"),
+        description: t("description"),
+        url: pageUrl,
+        inLanguage: locale
+    };
     const itemListSchema = {
         "@context": "https://schema.org",
         "@type": "ItemList",
         numberOfItems: allEntries.length,
-        itemListElement: firstPage.map((entry, index) => ({
+        // This page's pairs; the other pages list their own.
+        itemListElement: pageEntries.map((entry, index) => ({
             "@type": "ListItem",
-            position: index + 1,
+            position: rangeStart + index,
             url: getAbsoluteUrl(locale, `/comparisons/${entry.slug}`),
             name: pairTitle(entry)
         }))
     };
+    const aside = (
+        <aside className="hidden xl:block">
+            <div className="sticky top-24 space-y-7 border-l border-white/10 pl-6">
+                <div className="grid grid-cols-3 gap-2 xl:grid-cols-1">
+                    <div><strong className="block font-display text-3xl text-white">{allEntries.length}</strong><span className="text-sm text-ink-300">{t("sidebarComparisons")}</span></div>
+                    <div><strong className="block font-display text-3xl text-white">{speciesCount}</strong><span className="text-sm text-ink-300">{t("sidebarSpecies")}</span></div>
+                    <div><strong className="block font-display text-3xl text-white">{categoryCount}</strong><span className="text-sm text-ink-300">{t("sidebarCategories")}</span></div>
+                </div>
+                <div>
+                    <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("mostViewed")}</h2>
+                    <ol className="mt-3 divide-y divide-white/10">
+                        {mostViewed.map((entry, index) => <li key={entry.slug}><Link href={`/comparisons/${entry.slug}`} className="flex gap-3 py-3 text-sm font-semibold leading-5 text-ink-200 hover:text-primary-100"><span className="text-ink-500">0{index + 1}</span><span>{pairTitle(entry)}</span></Link></li>)}
+                    </ol>
+                </div>
+                <div>
+                    <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("recentlyAdded")}</h2>
+                    <div className="mt-3 space-y-3">
+                        {recentEntries.map((entry) => <Link key={entry.slug} href={`/comparisons/${entry.slug}`} className="block text-sm font-semibold leading-5 text-ink-200 hover:text-primary-100">{pairTitle(entry)}</Link>)}
+                    </div>
+                </div>
+            </div>
+        </aside>
+    );
+    const directory = (featuredEntry: ChallengeEntry | null, featuredBanner: ReactNode) => (
+        <ComparisonsDirectory
+            cards={pageEntries.map((entry) => toComparisonCard(entry, pairTemplate))}
+            total={allEntries.length}
+            page={hubPage}
+            pageSize={pagination.perPage}
+            basePath={getLocalePath(locale, pagination.basePath)}
+            locale={locale}
+            featuredSlug={featuredEntry?.slug ?? null}
+            featured={featuredBanner}
+            aside={aside}
+            quickCategories={QUICK_CATEGORIES.map((category) => ({...category, label: t(`quickCategories.${category.key}`)}))}
+            typeOptions={comparisonTypeOptions.map((option) => ({value: option, label: t(`comparisonTypes.${option}`)}))}
+            animalNames={packNames(comparisonAnimals(allEntries))}
+            copy={{
+                quickFiltersLabel: t("quickFiltersLabel"),
+                searchLabel: t("searchLabel"),
+                searchPlaceholder: t("searchPlaceholder"),
+                comparisonTypeLabel: t("comparisonTypeLabel"),
+                allTypes: t("allTypes"),
+                animalLabel: t("animalLabel"),
+                allAnimals: t("allAnimals"),
+                sortLabel: t("sortLabel"),
+                sorts: {popular: t("sorts.popular"), newest: t("sorts.newest"), az: t("sorts.az")},
+                applyFilters: t("applyFilters"),
+                clearFilters: t("clearFilters"),
+                libraryLabel: t("libraryLabel"),
+                resultsFound: t("resultsFound", {count: "{count}"}),
+                noResultsTitle: t("noResultsTitle"),
+                noResultsDescription: t("noResultsDescription"),
+                paginationLabel: t("paginationLabel"),
+                previousPage: t("previousPage"),
+                nextPage: t("nextPage"),
+                openComparison: t("openComparison"),
+                pairTitle: pairTemplate,
+                loadFailed: indexWords.comparisonsLoadFailed,
+                retry: indexWords.comparisonsRetry
+            }}
+        />
+    );
+
+    if (hubPage > 1) {
+        // Later pages: the comparisons and the way back. The picker, the intro and
+        // the FAQ stand on the hub only, so nothing here repeats it.
+        return (
+            <div className="mx-auto w-full max-w-[92rem] px-4 pb-20 pt-10 md:px-8 md:pb-28 md:pt-14">
+                <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema])}} />
+                <header className="max-w-[42rem]">
+                    <Link href={pagination.basePath} className="text-xs font-bold uppercase tracking-[0.24em] text-primary-200 underline-offset-4 hover:underline">{t("eyebrow")}</Link>
+                    <h1 className="mt-3 font-display text-4xl font-bold tracking-[-0.035em] text-white md:text-5xl">{fillHubIndex(indexWords.comparisonsPageTitle, {page: hubPage})}</h1>
+                    <p className="mt-3 text-base leading-7 text-ink-200 md:text-lg">
+                        {fillHubIndex(indexWords.comparisonsPageIntro, {
+                            from: rangeStart,
+                            to: rangeStart + pageEntries.length - 1,
+                            total: allEntries.length.toLocaleString(locale)
+                        })}
+                    </p>
+                </header>
+                {directory(null, null)}
+            </div>
+        );
+    }
+
+    const featuredBanner = featured ? (
+        <section className="theme-dark relative mt-9 overflow-hidden  border border-white/10 bg-surface-900 shadow-2xl shadow-black/25">
+            <Image
+                src={featured.featuredImage.src}
+                alt={featured.featuredImage.alt}
+                width={featured.featuredImage.width}
+                height={featured.featuredImage.height}
+                priority
+                sizes="(min-width: 1280px) 1400px, 100vw"
+                className="h-[23rem] w-full object-cover transition-transform duration-700 hover:scale-[1.015] md:h-[31rem]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-6 md:p-10 lg:flex-row lg:items-end lg:justify-between">
+                <div className="max-w-3xl">
+                    <div className="flex flex-wrap gap-2">
+                        <span className="rounded-full bg-primary-400 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-black">{t("featuredLabel")}</span>
+                    </div>
+                    <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white md:text-5xl">{pairTitle(featured)}</h2>
+                </div>
+                <Link href={`/comparisons/${featured.slug}`} className="inline-flex w-fit items-center rounded-full bg-white px-5 py-3 text-sm font-bold text-black transition hover:-translate-y-0.5 hover:bg-primary-100">
+                    {t("readChallenge")} <span className="ml-2" aria-hidden="true">→</span>
+                </Link>
+            </div>
+        </section>
+    ) : null;
     const faqEntries = FAQ_KEYS.map((key) => ({
         question: t(`faqEntries.${key}.question`, {count: comparableAnimalCount}),
         answer: t(`faqEntries.${key}.answer`, {count: comparableAnimalCount})
@@ -262,7 +355,7 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
             acceptedAnswer: {"@type": "Answer", text: entry.answer}
         }))
     };
-    const popularPairs = POPULAR_SLUGS
+    const popularPairs = POPULAR_COMPARISON_SLUGS
         .map((slug) => allEntries.find((entry) => entry.slug === slug))
         .filter((entry): entry is ChallengeEntry => Boolean(entry))
         .slice(0, 6);
@@ -292,7 +385,7 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
                     slug={hubAsk.target.slug}
                     name={hubAsk.target.name}
                     title={hubAsk.target.name}
-                    avatarUrl={getSpeciesArtworkRoute(hubAsk.target.slug)}
+                    avatarUrl={speciesPictureSrc(hubAsk.target.slug)}
                 />
             ) : null}
 
@@ -307,7 +400,7 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
                                 slug={hubAsk.target.slug}
                                 name={hubAsk.target.name}
                                 question={hubAsk.question}
-                                avatarUrl={getSpeciesArtworkRoute(hubAsk.target.slug)}
+                                avatarUrl={speciesPictureSrc(hubAsk.target.slug)}
                                 eyebrow={askWords.eyebrowHub}
                                 pageKind="comparisons_hub"
                                 pageSlug={hubPair?.slug ?? "comparisons"}
@@ -395,83 +488,7 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
                 </div>
             </div>
 
-            <ComparisonsDirectory
-                cards={directoryCards}
-                featuredSlug={featured?.slug ?? null}
-                featured={featured ? (
-                    <section className="theme-dark relative mt-9 overflow-hidden  border border-white/10 bg-surface-900 shadow-2xl shadow-black/25">
-                        <Image
-                            src={featured.featuredImage.src}
-                            alt={featured.featuredImage.alt}
-                            width={featured.featuredImage.width}
-                            height={featured.featuredImage.height}
-                            priority
-                            sizes="(min-width: 1280px) 1400px, 100vw"
-                            className="h-[23rem] w-full object-cover transition-transform duration-700 hover:scale-[1.015] md:h-[31rem]"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
-                        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-6 md:p-10 lg:flex-row lg:items-end lg:justify-between">
-                            <div className="max-w-3xl">
-                                <div className="flex flex-wrap gap-2">
-                                    <span className="rounded-full bg-primary-400 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-black">{t("featuredLabel")}</span>
-                                </div>
-                                <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white md:text-5xl">{pairTitle(featured)}</h2>
-                            </div>
-                            <Link href={`/comparisons/${featured.slug}`} className="inline-flex w-fit items-center rounded-full bg-white px-5 py-3 text-sm font-bold text-black transition hover:-translate-y-0.5 hover:bg-primary-100">
-                                {t("readChallenge")} <span className="ml-2" aria-hidden="true">→</span>
-                            </Link>
-                        </div>
-                    </section>
-                ) : null}
-                aside={(
-                    <aside className="hidden xl:block">
-                        <div className="sticky top-24 space-y-7 border-l border-white/10 pl-6">
-                            <div className="grid grid-cols-3 gap-2 xl:grid-cols-1">
-                                <div><strong className="block font-display text-3xl text-white">{allEntries.length}</strong><span className="text-sm text-ink-300">{t("sidebarComparisons")}</span></div>
-                                <div><strong className="block font-display text-3xl text-white">{speciesCount}</strong><span className="text-sm text-ink-300">{t("sidebarSpecies")}</span></div>
-                                <div><strong className="block font-display text-3xl text-white">{categoryCount}</strong><span className="text-sm text-ink-300">{t("sidebarCategories")}</span></div>
-                            </div>
-                            <div>
-                                <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("mostViewed")}</h2>
-                                <ol className="mt-3 divide-y divide-white/10">
-                                    {mostViewed.map((entry, index) => <li key={entry.slug}><Link href={`/comparisons/${entry.slug}`} className="flex gap-3 py-3 text-sm font-semibold leading-5 text-ink-200 hover:text-primary-100"><span className="text-ink-500">0{index + 1}</span><span>{pairTitle(entry)}</span></Link></li>)}
-                                </ol>
-                            </div>
-                            <div>
-                                <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("recentlyAdded")}</h2>
-                                <div className="mt-3 space-y-3">
-                                    {recentEntries.map((entry) => <Link key={entry.slug} href={`/comparisons/${entry.slug}`} className="block text-sm font-semibold leading-5 text-ink-200 hover:text-primary-100">{pairTitle(entry)}</Link>)}
-                                </div>
-                            </div>
-                        </div>
-                    </aside>
-                )}
-                quickCategories={QUICK_CATEGORIES.map((category) => ({...category, label: t(`quickCategories.${category.key}`)}))}
-                typeOptions={comparisonTypeOptions.map((option) => ({value: option, label: t(`comparisonTypes.${option}`)}))}
-                animalOptions={animalOptions}
-                pageSize={PAGE_SIZE}
-                copy={{
-                    quickFiltersLabel: t("quickFiltersLabel"),
-                    searchLabel: t("searchLabel"),
-                    searchPlaceholder: t("searchPlaceholder"),
-                    comparisonTypeLabel: t("comparisonTypeLabel"),
-                    allTypes: t("allTypes"),
-                    animalLabel: t("animalLabel"),
-                    allAnimals: t("allAnimals"),
-                    sortLabel: t("sortLabel"),
-                    sorts: {popular: t("sorts.popular"), newest: t("sorts.newest"), az: t("sorts.az")},
-                    applyFilters: t("applyFilters"),
-                    clearFilters: t("clearFilters"),
-                    libraryLabel: t("libraryLabel"),
-                    resultsFound: t("resultsFound", {count: "{count}"}),
-                    noResultsTitle: t("noResultsTitle"),
-                    noResultsDescription: t("noResultsDescription"),
-                    paginationLabel: t("paginationLabel"),
-                    previousPage: t("previousPage"),
-                    nextPage: t("nextPage"),
-                    openComparison: t("openComparison")
-                }}
-            />
+            {directory(featured ?? null, featuredBanner)}
 
             <section className="mt-16 grid gap-6 lg:grid-cols-[0.65fr_1.35fr]">
                 <div>

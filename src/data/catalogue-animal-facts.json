@@ -1,0 +1,1491 @@
+{
+ "note": "Hand-written facts for catalogue animals whose text in published-seo-animal-pages.json is a placeholder or a sentence pattern. Read by src/lib/catalogue-animal-facts.ts, only for as long as the catalogue has nothing better.",
+ "animals": {
+  "african-pygmy-kingfisher": {
+   "summary": "The African pygmy kingfisher is a tiny, brightly coloured kingfisher of the woodlands and bushy savannas of sub-Saharan Africa, about 12 cm long and 10 to 14 g in weight. It lives mostly on insects, which it catches by dropping from a low perch. In southern Africa it is a summer visitor that arrives with the rains around October.",
+   "identification": [
+    "Tiny: about 12 cm long, with a short tail.",
+    "Blue above and orange below, with an orange-red bill.",
+    "Lilac wash across the cheeks.",
+    "Blue crown that stops above the eye; on the similar malachite kingfisher it reaches the eye."
+   ]
+  },
+  "amazonian-manatee": {
+   "summary": "The Amazonian manatee is a large, plant-eating water mammal of the Amazon basin and the only manatee that lives entirely in fresh water. It is the smallest of the manatees, up to about 2.8 m long. It grazes on water plants in rivers, lakes and flooded forest.",
+   "identification": [
+    "Smooth, grey, rounded body without hind limbs.",
+    "Flat, paddle-shaped tail.",
+    "White or pink patch on the chest of most adults.",
+    "Flippers without nails, unlike the other manatees."
+   ]
+  },
+  "american-dagger-moth": {
+   "summary": "The American dagger moth is a grey moth of woods and gardens in eastern North America, with a wingspan of 50 to 65 mm. It is known for its caterpillar, which is covered in yellow or white hair with a few long black tufts. The hairs can irritate the skin of people who touch it.",
+   "identification": [
+    "Grey front wings with a sharp, wavy double line across the outer part and white between the two lines.",
+    "A long, thin black dash near the inner rear corner of the front wing, and another long dash at its base.",
+    "Black and white checkered fringe along the edge of the wings.",
+    "Caterpillar up to 50 mm long, with dense yellow or white hair, four long thin black tufts near the head and the middle, and one black tuft near the rear."
+   ],
+   "behaviorTraits": [
+    "Adult moths fly from April to September and come to lights.",
+    "Caterpillars feed on the leaves of broadleaf trees from July to October, and are also found on the ground near the trees.",
+    "When someone touches a caterpillar, its bristles break off and stick in the skin.",
+    "The species has one brood a year in the north of its range and two or three in the south."
+   ],
+   "whyInteresting": [
+    "It is the largest of the dagger moths.",
+    "The caterpillars have been found on more than 25 genera of trees and shrubs, from maple and oak to willow and hazel.",
+    "There are many reports of burning, itching and rashes after people, often children, picked up the caterpillar."
+   ],
+   "lookalikes": [
+    "The large gray dagger moth (Acronicta insita) lacks the long black dash at the base of the front wing, and the dash near the rear corner is short or missing.",
+    "The caterpillar of the hickory tussock moth (Lophocampa caryae) is mostly white and has a row of black tufts along the middle of its back."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Deciduous woods, parks and gardens with broadleaf trees in North America east of the Rocky Mountains. It is uncommon farther west, in southern Idaho and southeastern Oregon.",
+   "fieldGuide": {
+    "dietSummary": "Caterpillars eat the leaves of broadleaf trees such as maple, oak, birch, alder, ash, elm, hickory, walnut, poplar and willow.",
+    "predatorsSummary": null,
+    "sleepPattern": "Adult moths come to lights at night.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "There is one brood a year in the north and two or three in the south. Young caterpillars have dense yellow hair; older ones are pale yellow or white.",
+    "sexDifferenceNotes": "The male has grey hind wings with a faint darker line. The hind wings of the female are dark all over."
+   }
+  },
+  "american-leopard-frog": {
+   "summary": "The northern leopard frog is a green or brown frog with large dark spots, 5 to 11 cm long, from Canada and the northern and western United States. It breeds in ponds and marshes and moves to meadows and lawns in summer. Its numbers have fallen since the 1970s, above all in the west.",
+   "identification": [
+    "Green or brown back with large, round, dark spots, each with a pale ring around it.",
+    "Two pale ridges run down the back, one from behind each eye to the groin.",
+    "Pale line from the nostril under the eye to the shoulder.",
+    "White belly, golden eyes and webbed hind feet."
+   ],
+   "behaviorTraits": [
+    "It feeds mostly by day, in summer often in grassland away from the water.",
+    "In spring males call from the water with a low, rattling snore that carries only about 20 m.",
+    "It has no bad-tasting skin to protect it, so it escapes with quick leaps into the water or erratic hops.",
+    "It spends the winter at the bottom of permanent water, in mud and plant debris."
+   ],
+   "whyInteresting": [
+    "A frog that has been seized by a predator may scream loudly.",
+    "Large frogs can swallow birds and garter snakes, and in one recorded case the prey was a bat.",
+    "Researchers who went back to 47 old sites in central Montana in the 1990s found the frog at only 9 of them."
+   ],
+   "lookalikes": [
+    "The southern leopard frog (Lithobates sphenocephalus) has no white rings around its spots and usually has a white spot in the centre of the eardrum.",
+    "The pickerel frog (Lithobates palustris) has squarish spots in two rows down its back, and orange or yellow on the inside of its hind legs."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Ponds, marshes and slow streams with water plants, and in summer also meadows and lawns, up to 3,350 m above sea level. It lives from Great Slave Lake and Hudson Bay in Canada south to Kentucky, New Mexico and Arizona.",
+   "fieldGuide": {
+    "dietSummary": "Adults eat insects, spiders, snails, slugs, earthworms and smaller frogs. Tadpoles eat mostly algae.",
+    "predatorsSummary": "Bass, pike, herons, hawks, gulls, bullfrogs, garter snakes, water snakes, raccoons, foxes, mink and otters eat the frogs. Leeches, newts and turtles eat the eggs.",
+    "sleepPattern": "Active mostly by day when it feeds and mostly at night in the breeding season. In winter it stays at the bottom of permanent water.",
+    "lifespanEstimate": "Up to 9 years in the wild, although very few live that long. In Missouri the life span is estimated at 4 to 5 years.",
+    "femaleOffspringNotes": "The female lays 300 to 6,500 eggs in a round mass on water plants. They hatch after one to three weeks, and the tadpoles change into frogs after 70 to 110 days.",
+    "sexDifferenceNotes": "Males are smaller than females and have thickened thumb pads and paired vocal sacs."
+   }
+  },
+  "antarctic-petrel": {
+   "summary": "The Antarctic petrel is a brown and white seabird of the Southern Ocean with a wingspan of about one metre. It nests on bare rock in Antarctica, in places far inland, and feeds mostly on krill among the ice. One colony, at Svarthamaren in Dronning Maud Land, holds a few hundred thousand pairs.",
+   "identification": [
+    "Dark brown head, back and front half of the wings.",
+    "Broad white band across the rear of each wing.",
+    "White tail tipped with brown.",
+    "Stiff wingbeats broken by long glides."
+   ]
+  },
+  "banded-mongoose": {
+   "summary": "The banded mongoose is a small African carnivore with dark bands across its back. It lives in packs of about 10 to 40 animals that forage, den and raise their young together. It digs for insects and other small animals in savanna, open woodland and grassland.",
+   "identification": [
+    "Coarse, grey-brown fur with dark bands across the back.",
+    "Pointed snout and small, rounded ears.",
+    "Long claws on the front feet for digging.",
+    "Almost always seen in a busy group."
+   ]
+  },
+  "barbary-sheep": {
+   "summary": "The Barbary sheep, or aoudad, is a sandy-coloured wild sheep of the rocky deserts and mountains of North Africa. Both sexes have thick, curved horns, and a long fringe of hair hangs from the throat and chest. Much of its water comes from plants and dew, so it can live far from springs.",
+   "identification": [
+    "Sandy brown coat.",
+    "Long fringe of soft hair down the throat, chest and front legs.",
+    "Thick horns that curve outward and back, in males and females.",
+    "Sure-footed on steep, rocky slopes."
+   ]
+  },
+  "barytelphusa-assamensis": {
+   "summary": "The Assamese freshwater crab is a crab that lives in fresh water. The scientific name it has here, Barytelphusa assamensis, is not in the large catalogues of species, so which crab it is remains open."
+  },
+  "batocera-lineata": {
+   "summary": "The white-striped longhorn beetle is a large beetle of broadleaf woods in eastern, southeastern and southern Asia, about 4 to 7 cm long without its antennae. Its larvae bore in the trunks of living trees, and one generation takes two years or more. The pale marks on its wing cases are cream in life and turn white after death.",
+   "identification": [
+    "Black body under a coat of very fine grey hair, so that it looks grey.",
+    "Cream to yellowish spots and short streaks on the wing cases, and two long spots on the shield behind the head.",
+    "Broad white band along each side of the body, hard to see from above.",
+    "Antennae as long as the body or up to one and a half times as long, and a sharp spine on each side of the shield behind the head."
+   ],
+   "behaviorTraits": [
+    "Adults gnaw the bark of young twigs, mostly at night, and often come to tree sap.",
+    "At night the beetles come down from the crown to the trunk, where males wait for females.",
+    "The female bites a wound into the bark near the foot of a trunk, lays an egg in it and moves sideways to the next place.",
+    "It squeaks when it is caught, by rubbing parts of its thorax together."
+   ],
+   "whyInteresting": [
+    "The egg wounds form a ring of scars around the trunk, and on some trees the scars never disappear.",
+    "It attacks more than 20 kinds of host plants. In China it is a pest of poplar and walnut, in Japan of chestnut trees.",
+    "The larvae are edible and are eaten in some areas. When firewood was the main fuel, people found them while splitting logs."
+   ],
+   "lookalikes": [
+    "Batocera horsfieldi is broader and more completely grey, and the bumps at the base of its wing cases are larger and farther apart.",
+    "The mulberry longhorn beetle (Apriona japonica) is smaller, 32 to 45 mm long, and evenly covered in yellowish grey hair, without pale streaks."
+   ],
+   "regions": [
+    "east_asia",
+    "southeast_asia",
+    "south_asia"
+   ],
+   "habitat": "Broadleaf woods from the lowlands to about 1,500 m, willows and elms along rivers, and chestnut orchards. It lives in China, Korea, Japan, Taiwan, Vietnam, Myanmar and northeastern India.",
+   "fieldGuide": {
+    "dietSummary": "Adults eat the bark of young twigs, for example of chestnut, oak, willow and fig, and visit tree sap. Larvae eat the wood of living broadleaf trees.",
+    "predatorsSummary": "Birds, mammals and predatory insects eat it. Parasitic wasps attack the larvae and pupae, and some fungi infect it.",
+    "sleepPattern": "Mostly active at night, but adults are often active by day as well.",
+    "lifespanEstimate": "One generation takes two to three years or more, most of it as a larva inside a trunk.",
+    "femaleOffspringNotes": "The female lays her eggs one after another in wounds that she bites into the bark, mostly close to the ground and often on young trees. The male often stays with her.",
+    "sexDifferenceNotes": "The male has longer and rougher antennae than the female."
+   }
+  },
+  "belize-crocodile": {
+   "summary": "The Belize crocodile, also called Morelet's crocodile, is a freshwater crocodile of eastern Mexico, Belize and northern Guatemala, usually 2 to 2.5 m long as an adult. Hunting for its skin made it scarce in the 20th century. It has recovered since, and the United States took it off its list of endangered species in 2012.",
+   "identification": [
+    "Broad, blunt snout for a crocodile.",
+    "Dark greyish brown with darker bands and spots on the body and tail.",
+    "Silvery brown eyes, and six neck scales of similar size.",
+    "Young crocodiles are bright yellow with black bands."
+   ],
+   "behaviorTraits": [
+    "It hunts mainly at night and basks in the sun by day.",
+    "The female heaps up plants and soil into a nest about 3 m wide and 1 m high, and guards it until the eggs hatch.",
+    "She opens the nest when the young call and carries them to the water, where both parents defend them.",
+    "In the dry season adults shelter in burrows."
+   ],
+   "whyInteresting": [
+    "It is the only crocodile in North America that builds mound nests and nothing else.",
+    "Genetic tests in Belize showed that five of ten nests held young from at least two fathers.",
+    "It is usually shy, but large adults can be dangerous. At least 12 people are known to have been killed."
+   ],
+   "lookalikes": [
+    "The American crocodile (Crocodylus acutus) grows larger, is lighter in colour, has a clearer bump on the snout in front of the eyes and lives mostly in salty water along the coast.",
+    "The Cuban crocodile (Crocodylus rhombifer) has brighter colours, rougher, pebbled scales and long, strong legs."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Swamps, marshes, lakes and large rivers, mostly in forest, and at times flooded savannah and brackish water near the coast. It lives only in eastern Mexico, Belize and northern Guatemala.",
+   "fieldGuide": {
+    "dietSummary": "Young crocodiles eat insects, other small invertebrates and fish. Adults take fish, turtles, birds, mammals, snails and carrion.",
+    "predatorsSummary": "Jaguars and people kill adults. Wading birds, gulls, snakes, mammals and larger crocodiles take eggs and young.",
+    "sleepPattern": "Active mainly at night; it spends the day basking.",
+    "lifespanEstimate": "About 50 to 65 years in the wild and up to 80 years in captivity.",
+    "femaleOffspringNotes": "The female lays 20 to 45 eggs between April and June, and they hatch after 65 to 90 days. Nest temperatures between 32 and 34 °C mostly produce males; warmer or cooler nests produce females.",
+    "sexDifferenceNotes": "Males grow larger than females. Almost all crocodiles longer than 2.5 m are males."
+   }
+  },
+  "black-legged-kittiwake": {
+   "summary": "The black-legged kittiwake is a small, ocean-going gull of the North Atlantic, the North Pacific and the Arctic. It nests on narrow ledges of steep sea cliffs and spends the rest of the year far out at sea. Its name imitates its call.",
+   "identification": [
+    "White head and body, pale grey back and wings.",
+    "Wing tips solid black, as if dipped in ink.",
+    "Short black legs and a plain yellow bill.",
+    "Young birds have a black zigzag across the wings and a dark half-collar."
+   ]
+  },
+  "book-scorpion": {
+   "habitat": "Leaf litter, bark, birds' and insects' nests, barns, stables and houses, where it hides in cracks and among old books. It is found on almost every continent, largely because it travels with people."
+  },
+  "brown-greater-galago": {
+   "summary": "The brown greater galago, or thick-tailed bushbaby, is the largest of the galagos, at roughly 1 to 1.5 kg. It lives in African forests and woodland, sleeps by day and feeds at night on gum, fruit and insects. Its loud, wailing call sounds like a crying child.",
+   "identification": [
+    "Very large eyes and large, bare ears.",
+    "Thick, bushy tail longer than the head and body together.",
+    "Grey-brown, woolly fur.",
+    "Runs along branches on all fours."
+   ]
+  },
+  "cape-buffalo": {
+   "summary": "The Cape buffalo is a heavy, dark wild ox of the African savanna. It grazes in herds and usually drinks every day, so it stays within a day's walk of water. A herd under attack often stands together, and buffalo sometimes drive off lions.",
+   "identification": [
+    "Massive, blackish-brown body on short legs.",
+    "Horns that dip and then curve upward; in old bulls they meet in a thick shield over the forehead.",
+    "Large, drooping ears fringed with hair.",
+    "Usually in herds, near water."
+   ]
+  },
+  "cicadella-viridis": {
+   "summary": "The green leafhopper is a sap-sucking insect of damp grassland and marshes, about 6 to 9 mm long, that lives from Europe and North Africa across Asia to Japan. Females are bright turquoise green, while males are dark blue to blackish. It feeds mostly on rushes, sedges and grasses.",
+   "identification": [
+    "Yellow head with two large, many-sided black spots on top.",
+    "The shield behind the head is yellow in front and green behind.",
+    "Front wings bright turquoise green in females, dark blue-purple to blackish in males.",
+    "Nymphs are yellowish with two brown stripes from the head to the end of the body."
+   ],
+   "behaviorTraits": [
+    "It pierces plants and sucks the sap that rises in the xylem.",
+    "It moves about most on warm days and often occurs in large numbers where many rushes grow.",
+    "On trees it lays its eggs under the bark, which leaves crescent-shaped scars.",
+    "The eggs survive the winter, and the nymphs appear in spring."
+   ],
+   "whyInteresting": [
+    "The number of generations depends on the climate: one a year in the colder parts of Europe, two or three in warmer regions.",
+    "Tiny wasps of the family Mymaridae lay their own eggs inside its eggs.",
+    "In China it is a pest of fruit trees, willow and bamboo. Many egg scars make a branch lose water, and the branch can die."
+   ],
+   "lookalikes": [
+    "Cicadella lasiocarpae is rarer and clearly slimmer, is more yellowish green and mostly has smaller, rounder spots on the head. Its males and females have the same colour."
+   ],
+   "regions": [
+    "europe",
+    "north_africa_middle_east",
+    "central_asia",
+    "east_asia"
+   ],
+   "habitat": "Wet meadows, marshes and the edges of bogs, above all where many rushes grow, and at times drier grassland. It lives in Europe, North Africa and the Middle East, and across Siberia and Central Asia to China, Korea and Japan.",
+   "fieldGuide": {
+    "dietSummary": "Sap of rushes such as soft rush (Juncus effusus), sedges and grasses. In China it also feeds on fruit trees, willow and bamboo.",
+    "predatorsSummary": "Several spiders hunt it, among them the common house spider and long-jawed orb weavers. Tiny wasps attack its eggs.",
+    "sleepPattern": "Most active on warm days.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "In Europe the female lays her eggs from late August to early November. The eggs pass the winter, and the nymphs go through five stages before they are adult.",
+    "sexDifferenceNotes": "Females are 7.5 to 9 mm long and turquoise green. Males are 5.7 to 7 mm long and dark blue-purple to blackish."
+   }
+  },
+  "collared-lemming": {
+   "summary": "The northern collared lemming is a small, stout rodent of the Arctic tundra in Canada, Alaska and Greenland. It turns white in winter and lives in tunnels beneath the snow. Its numbers rise and crash in cycles of roughly three to five years, and the breeding of many Arctic predators follows them.",
+   "identification": [
+    "Short, rounded body with tiny ears hidden in the fur.",
+    "Summer coat grey-brown with a dark stripe down the back and a pale or rusty band across the throat.",
+    "White coat in winter.",
+    "Thickly furred soles."
+   ]
+  },
+  "common-minke-whale": {
+   "summary": "The common minke whale is one of the smallest baleen whales, usually about 7 to 9 m long. It lives in cool and cold northern seas, mostly alone or in pairs, and feeds on small schooling fish and krill. A bright white band across each flipper gives it away.",
+   "identification": [
+    "Slender body, dark grey above and white below.",
+    "White band across each flipper.",
+    "Sharply pointed snout.",
+    "Hooked fin well back on the body; the blow is low and faint."
+   ],
+   "habitat": "Cool and cold seas of the North Atlantic and the North Pacific, from coastal bays to the open ocean, and north to the edge of the Arctic ice in summer."
+  },
+  "common-rotifer": {
+   "identification": [
+    "Microscopic: adults are about 0.4 mm long.",
+    "Two rings of beating hairs on the head look like turning wheels.",
+    "Long, narrow body that can shorten like a telescope.",
+    "Small reddish eyespots near the front."
+   ],
+   "behaviorTraits": [
+    "The rings of hairs on its head draw a current of water and food into its mouth.",
+    "It swims, or creeps like an inchworm, holding on with head and foot in turn.",
+    "When its water dries up, it passes into a dry resting state and can wake when water returns.",
+    "There are no males: females lay eggs that develop without mating."
+   ],
+   "habitat": "Fresh water of many kinds, such as lakes, ponds, marshes, rivers, streams and springs, mostly on the bottom.",
+   "fieldGuide": {
+    "dietSummary": "Algae, bacteria and tiny bits of dead matter, which it filters from the water.",
+    "predatorsSummary": "Rotifers in general are eaten by copepods, fish larvae and larger rotifers.",
+    "sleepPattern": "No daily sleep is known. When its water dries up it lies dormant; rotifers of its group have woken after as long as nine years.",
+    "lifespanEstimate": "Roughly three to six weeks in laboratory cultures, depending on the conditions.",
+    "femaleOffspringNotes": "In one laboratory study a female laid about 22 eggs in her life, roughly one a day from the age of three or four days. The young hatched after about a day."
+   }
+  },
+  "dall-sheep": {
+   "summary": "The Dall sheep is a white wild sheep of the mountains of Alaska and northwestern Canada. Rams carry large, curling horns and settle their rank by running at each other and clashing them. It grazes alpine meadows close to cliffs, where it can escape from wolves.",
+   "identification": [
+    "White coat; in the Stone sheep farther south it is grey to nearly black.",
+    "Rams have thick, curling, yellowish horns.",
+    "Ewes have short, slender horns.",
+    "Seen on high ridges and near cliffs."
+   ]
+  },
+  "evergreen-bagworm-moth": {
+   "summary": "The evergreen bagworm moth is a North American moth whose caterpillar lives in a silk bag covered with bits of leaves and twigs. It carries the bag along as it feeds on junipers, arborvitae and many other trees. The grown male flies; the female has no working wings and never leaves her bag.",
+   "fieldGuide": {
+    "dietSummary": "The caterpillars eat leaves and needles, above all of junipers, arborvitae and red cedar, but also of many broadleaf trees. Adults do not feed."
+   }
+  },
+  "feathertail-glider": {
+   "summary": "The feathertail glider is a mouse-sized marsupial of the forests of eastern Australia, usually cited as the world's smallest gliding mammal. Its head and body measure only about 6.5 to 8 cm. A fold of skin between its legs carries it from tree to tree, and a tail like a feather helps it steer.",
+   "identification": [
+    "Tiny: head and body about 6.5 to 8 cm long.",
+    "Flat tail with stiff hairs on both sides, like a feather.",
+    "Grey-brown above and white below.",
+    "Fold of skin between the front and hind legs."
+   ]
+  },
+  "fin-whale": {
+   "summary": "The fin whale is the second-largest whale after the blue whale; adults typically reach about 18 to 25 m. It is a slim, fast baleen whale of deep offshore waters in both hemispheres and lunges through swarms of krill and small fish. Its lower jaw is white on the right side and dark on the left.",
+   "identification": [
+    "Long, slender body, dark grey above and white below.",
+    "Right side of the lower jaw white, left side dark.",
+    "Hooked fin far back on the body.",
+    "Tall, narrow blow; it rarely lifts its tail when it dives."
+   ]
+  },
+  "firefly-squid": {
+   "habitat": "Deep water off Japan and Korea, a few hundred metres down by day. At night it rises, and in spring huge numbers come into Toyama Bay to spawn."
+  },
+  "flame-bowerbird": {
+   "summary": "The flame bowerbird is a rainforest bird of southern New Guinea. The male is up to 25 cm long, flame orange and golden yellow; the female is olive brown. He builds a bower, two walls of sticks with a path between them, and dances beside it to win a mate.",
+   "identification": [
+    "Male flame orange and golden yellow, with long plumes on the neck.",
+    "Black tail tipped with yellow.",
+    "Female olive brown with a yellow to golden belly.",
+    "Medium-sized, up to 25 cm long."
+   ],
+   "behaviorTraits": [
+    "The male builds an avenue bower: two side walls of sticks with a path between them.",
+    "He courts beside it, twisting his tail and wings to one side and shaking his head quickly.",
+    "Young males visit an adult's bower too, and a rival may tear it down."
+   ],
+   "whyInteresting": [
+    "The bower is a stage and not a nest: no eggs are ever laid in it.",
+    "Its courtship was filmed by the Japanese photographer Tadashi Shimada for the documentary Dancers on Fire."
+   ],
+   "lookalikes": [
+    "The masked bowerbird (Sericulus aureus) lives farther north and west in New Guinea; its male has a black face and throat.",
+    "The regent bowerbird (Sericulus chrysocephalus) lives in eastern Australia; its male is black and golden yellow."
+   ],
+   "habitat": "Rainforest of southern New Guinea, with fruiting trees to feed in.",
+   "fieldGuide": {
+    "dietSummary": "Fruit, berries, and insects.",
+    "predatorsSummary": "Natural predators of this bowerbird have not been recorded. Nests are presumably exposed to snakes and other climbing predators, but no study has confirmed which.",
+    "sleepPattern": "Active by day, feeding in fruiting trees mainly in the morning. It roosts in forest trees at night, but roost sites have not been described.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "This bird's nesting is little known; as in other bower-building species, the female alone is thought to build the nest, incubate and feed the young.",
+    "sexDifferenceNotes": "The male is flame orange and golden yellow; the female is olive brown with a yellow to golden belly."
+   }
+  },
+  "giant-african-land-snail": {
+   "summary": "The giant African land snail is one of the largest land snails, with a shell usually 5 to 10 cm long and now and then about 20 cm. It comes from the warm, humid lowlands of East Africa. People have carried it to Asia, the Pacific and the Americas, where it is a serious pest, and it can carry a parasite that is dangerous to people.",
+   "identification": [
+    "Long, cone-shaped shell, usually 5 to 10 cm in adults.",
+    "Brown shell with darker, uneven stripes.",
+    "Grey-brown body with two pairs of tentacles.",
+    "Most active at night and after rain."
+   ]
+  },
+  "giant-burrowing-cockroach": {
+   "habitat": "Dry eucalypt woodland and scrub on deep, sandy soil in tropical northern Queensland, Australia."
+  },
+  "giant-silkworm-moth": {
+   "summary": "The giant silkworm moth is a South American moth with a wingspan of about 6 to 8 cm, known mainly from southern Brazil. The moth is harmless, but its spiny caterpillar has a venom that disturbs blood clotting. People have died after touching the caterpillar, so any contact needs medical care at once.",
+   "identification": [
+    "Male moth strong yellow, often with a pink tint, with dark bands across the wings and two small white dots on each front wing.",
+    "Female moth larger, sturdier and grey-brown, with pale pinkish bands.",
+    "At rest the moth folds its front wings over the hind wings and looks like a withered leaf.",
+    "Caterpillar 4 to 7 cm long, light greenish brown, with a dark brown line edged in black along the back and light green branched spines with black tips."
+   ],
+   "behaviorTraits": [
+    "Caterpillars rest by day in groups on tree trunks, where they are hard to see.",
+    "At night they move up into the tree and eat leaves.",
+    "The caterpillar turns into a naked pupa on the ground under dead plant matter.",
+    "The moths fly at night, mate and lay eggs, and do not eat."
+   ],
+   "whyInteresting": [
+    "The venom enters the skin when a spine breaks. Burning pain, headache and nausea can be followed by bleeding, kidney failure or bleeding in the brain.",
+    "Brazil recorded 6,636 cases of poisoning by caterpillars of this genus between 2007 and 2018.",
+    "An antivenom made in Brazil has been in use since the mid-1990s and has clearly lowered the number of deaths."
+   ],
+   "lookalikes": [
+    "Automeris illustris lives in part of the same area and also has a stinging caterpillar. The adult has an eyespot on each hind wing, which the giant silkworm moth lacks.",
+    "Lonomia achelous looks much the same, and its caterpillar also causes severe bleeding. It lives farther north, for example in Venezuela, Colombia and northern Brazil."
+   ],
+   "regions": [
+    "south_america"
+   ],
+   "habitat": "Forest, and also orchards and gardens with fruit trees, in southern and southeastern Brazil. Older sources add Argentina, Paraguay and Uruguay, but recent studies place the moths of Argentina and Paraguay in a separate species, Lonomia parobliqua.",
+   "fieldGuide": {
+    "dietSummary": "Caterpillars eat the leaves of native forest trees, plane trees, avocado and other fruit trees. The moths do not feed.",
+    "predatorsSummary": "Two species of fly and one wasp lay their eggs on the caterpillar, and their larvae then eat it.",
+    "sleepPattern": "Caterpillars rest by day and feed at night. The moths are also active at night.",
+    "lifespanEstimate": "The moth lives about 7 to 10 days, after about 90 days as a caterpillar and 30 to 100 days as a pupa.",
+    "femaleOffspringNotes": "In a laboratory study females laid 135 eggs on average, in about three batches, and the eggs hatched after about 32 days.",
+    "sexDifferenceNotes": "The male is yellow and has a wingspan of about 60 mm. The female is grey-brown, sturdier and about 80 mm across."
+   }
+  },
+  "golden-jewel-beetle": {
+   "summary": "The golden jewel beetle is a shiny green beetle of Japan and Taiwan, 25 to 41 mm long, with two copper-red stripes along its back. In Japan it is called tamamushi. It flies around the tops of hackberry and zelkova trees in strong summer sun.",
+   "identification": [
+    "Slender body with a metallic, golden green shine.",
+    "Two copper-red to purple stripes run lengthwise over the shield behind the head and the wing cases.",
+    "The colours change with the angle of view.",
+    "The tips of the wing cases are drawn out into small points."
+   ],
+   "behaviorTraits": [
+    "Adults are seen from June to September and are most active on days with strong sun.",
+    "When a person comes within about 2 m, the beetle freezes. If the person comes closer, it flies off or drops into the bushes.",
+    "It gathers at freshly sawn wood of hackberry and zelkova, drawn by the smell.",
+    "Females walk over felled logs to look for places to lay their eggs."
+   ],
+   "whyInteresting": [
+    "The colour comes from stacks of very thin layers in the wing cases: 16 layers in the green parts and 12 in the purple stripes. It does not fade when the beetle dies.",
+    "Its wing cases were used to decorate the Tamamushi Shrine, a miniature shrine from the Asuka period kept at the temple Hōryū-ji in Nara Prefecture.",
+    "In Japanese, a tamamushi-coloured statement is one that can be read in more than one way."
+   ],
+   "lookalikes": [
+    "Nipponobuprestis amabilis is smaller, 16 to 29 mm long, and blue-green, with many small yellowish white spots on its wing cases.",
+    "Chrysochroa holstii of the Ogasawara Islands is blue-green all over, with red only at the tips of the wing cases.",
+    "Chalcophora japonica is greyish brown with raised dark brown ridges on its back and lives in pine woods."
+   ],
+   "regions": [
+    "east_asia"
+   ],
+   "habitat": "Broadleaf woods with hackberry and zelkova trees in Japan and Taiwan. Older sources also list Korea, China and Indochina, but a study from 2012 places the beetles of Korea, China, Vietnam and Okinawa in separate species.",
+   "fieldGuide": {
+    "dietSummary": "Adults feed on hackberry and zelkova trees. Larvae eat the wood of weak or dead trees such as hackberry, zelkova and cherry.",
+    "predatorsSummary": "Birds are its natural enemies. The changing metallic colour is said to keep them away.",
+    "sleepPattern": "Active by day in strong sun. At night it hides in the shelter of tree trunks.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays her eggs in cracks and wounds in the bark of hackberry and other trees. The larvae bore deep into the trunk.",
+    "sexDifferenceNotes": "The male has larger, more bulging eyes, soft silver-grey hairs on the underside and a notch at the tip of the abdomen."
+   }
+  },
+  "gray-whale": {
+   "summary": "The gray whale is a mottled grey baleen whale that lives along the coasts of the North Pacific. It feeds on the seabed: it rolls on its side and sucks up mud full of small crustaceans. Each year it travels roughly 16,000 to 20,000 km between Arctic feeding grounds and lagoons in Mexico, where it breeds.",
+   "identification": [
+    "Mottled grey skin with patches of barnacles and orange whale lice.",
+    "No fin on the back: a low hump followed by a row of bumps.",
+    "Narrow head, slightly arched.",
+    "Seen close to the coast more often than other large whales."
+   ]
+  },
+  "greek-tortoise": {
+   "summary": "The Greek tortoise, or spur-thighed tortoise, is a land tortoise of dry, open country from North Africa and southern Spain to the Middle East. It grazes on grasses and herbs, mostly in spring while the plants are green, and rests through the harshest months. A horny spur on the back of each thigh tells it from Hermann's tortoise.",
+   "identification": [
+    "Domed shell, yellowish to brown with dark patches.",
+    "A horny, cone-shaped spur on the back of each thigh.",
+    "No horny spur at the tip of the tail.",
+    "The plate above the tail is usually undivided."
+   ]
+  },
+  "hazel-leaf-roller-weevil": {
+   "summary": "The hazel leaf-roller weevil is a small, shiny beetle, 5 to 8 mm long, that lives on broadleaf trees and shrubs from Europe to China. The female rolls leaves into a case the shape of a cigar and lays her eggs inside; the larvae then eat the case. On grapevines it can be a pest.",
+   "identification": [
+    "Stocky body, 5 to 8 mm long, shining green-gold, blue or violet above and below.",
+    "Long snout curved downward, with straight, clubbed antennae.",
+    "The male has a sharp spine on each side behind the head, pointing forward.",
+    "Look for its work: cigar-shaped rolls of wilted leaf hanging from the twigs."
+   ],
+   "behaviorTraits": [
+    "The female first bites part of the way through the leaf stalk; the leaf wilts and is easier to roll.",
+    "She winds it into a cigar and slips her eggs between the turns, usually four to six in one roll.",
+    "One roll takes her two to five hours, and she glues the end down with a secretion that dries quickly.",
+    "The rolls fall later, and the larvae turn into beetles in the soil."
+   ],
+   "whyInteresting": [
+    "A roll is shelter and food in one: the larvae eat it from the inside.",
+    "One vine leaf is enough for a roll. Smaller or stiffer leaves, such as those of pear, she rolls several together."
+   ],
+   "lookalikes": [
+    "The poplar leaf-roller (Byctiscus populi) lives on poplar and aspen; its underside is dark blue, unlike its green or coppery back.",
+    "The birch leaf-roller (Deporaus betulae) is plain black and rolls birch leaves into a funnel."
+   ],
+   "habitat": "Broadleaf trees and shrubs such as hazel, birch, poplar and vine: in woods and along their edges, on river flats, bogs and heaths, and in vineyards.",
+   "fieldGuide": {
+    "dietSummary": "Adults scrape small holes in the leaves of broadleaf trees and vines. The larvae eat the rolled leaf they hatch in.",
+    "predatorsSummary": "Birds, spiders, parasitoid wasps and ants take adults and larvae. Rolling a leaf into a closed cradle hides eggs and young from many of those hunters.",
+    "sleepPattern": null,
+    "lifespanEstimate": "Adults are seen from mid-April to September. New beetles come out of the soil in the same autumn or the next spring.",
+    "femaleOffspringNotes": "The female lays several eggs in each leaf roll; the larvae feed inside it, then leave to pupate in the soil.",
+    "sexDifferenceNotes": "The male has a forward-pointing spine on each side of the thorax; the female has none. Only the female rolls leaves."
+   }
+  },
+  "hermanns-tortoise": {
+   "summary": "Hermann's tortoise is a small to medium-sized land tortoise of southern Europe, from Spain to the Balkans. It lives in Mediterranean scrub, meadows and woodland edges, eats wild herbs and sleeps through the winter. A horny spur at the tip of its tail tells it from the Greek tortoise.",
+   "identification": [
+    "Domed, yellowish shell with black patches.",
+    "Horny spur at the tip of the tail and no spurs on the thighs.",
+    "The plate above the tail is usually divided in two.",
+    "In the western form two continuous black bands run along the underside."
+   ]
+  },
+  "house-spider": {
+   "summary": "The red house spider is a web-building spider, 3 to 7 mm long, from Central and South America that now lives in buildings in warm regions around the world. It has reddish legs and a round abdomen. It eats flies, mosquitoes, ants and small cockroaches.",
+   "identification": [
+    "Reddish to yellowish brown legs and front body.",
+    "Ball-shaped abdomen, pale to dark brown or grey, often faintly mottled.",
+    "Small size: females about 4 to 7 mm, males about 3 to 5 mm.",
+    "Small, tangled web in a dark corner."
+   ],
+   "behaviorTraits": [
+    "It is active at night and then also hunts on the walls of houses.",
+    "It builds its web in dark corners, under furniture, in cupboards or under the rims of garden pots.",
+    "When it is disturbed it drops to the ground on a safety thread.",
+    "It is rather timid and seldom bites people."
+   ],
+   "whyInteresting": [
+    "It is the only species in its genus. The second part of its scientific name, rufipes, means red-legged.",
+    "It also feeds in sticky cockroach traps. In a study in homes on Oahu, Hawaii, all 44 traps held at least one of these spiders.",
+    "A bite can hurt for several hours and cause redness and swelling. The pain is usually gone after a day."
+   ],
+   "lookalikes": [
+    "The common house spider (Parasteatoda tepidariorum) builds a similar web but is dull brown with vague spots.",
+    "The redback spider (Latrodectus hasselti) is black with a red stripe on the abdomen, and the female is larger, about 1 cm long."
+   ],
+   "regions": [
+    "north_america",
+    "south_america"
+   ],
+   "habitat": "Houses and other buildings in warm countries, and mostly heated greenhouses in Central Europe. It is native to Central and South America and has been introduced to Europe, North Africa, the Middle East, southern and eastern Asia, Australia, New Zealand and Pacific islands.",
+   "fieldGuide": {
+    "dietSummary": "Flies, mosquitoes, ants, small cockroaches and other insects, many of them drawn to lamps at night.",
+    "predatorsSummary": null,
+    "sleepPattern": "Active at night. Otherwise it stays in its web.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female keeps her round egg sac in the web. In New Zealand the species mates all year round.",
+    "sexDifferenceNotes": "Males are smaller, about 3 to 5 mm long, while females reach 4 to 7 mm."
+   }
+  },
+  "hypophthalmichthys-nobilis": {
+   "summary": "The bighead carp is a large freshwater fish from the rivers and lakes of China, usually about 60 cm long and at most 146 cm and 40 kg. It strains plankton from the water. People have farmed it for over a thousand years and taken it to more than 70 countries, and in the United States it is an invasive species.",
+   "identification": [
+    "Very large head without scales, and a large, upturned mouth without teeth.",
+    "Eyes far forward and low on the head, turned downward.",
+    "Dark grey back, whitish belly and irregular dark blotches on the sides.",
+    "Smooth keel along the belly only from the pelvic fins to the anus."
+   ],
+   "behaviorTraits": [
+    "It strains tiny animals and algae from the water with long, comb-like gill rakers.",
+    "It has no true stomach and feeds almost without a break.",
+    "When rivers rise between April and July, adults swim far upstream to spawn.",
+    "In autumn, young and adult fish form separate schools and move to deep parts of the river for the winter."
+   ],
+   "whyInteresting": [
+    "It is one of the four famous domestic fishes of China, together with the silver, black and grass carp. They have been raised together for more than a thousand years.",
+    "World farm production rose from about 15,000 tonnes in 1950 to more than 3 million tonnes in 2013.",
+    "It came to the United States in 1973 to improve the water of fish ponds and reached the Ohio and Mississippi rivers by the early 1980s. There it competes for plankton with native fish such as the bigmouth buffalo."
+   ],
+   "lookalikes": [
+    "The silver carp (Hypophthalmichthys molitrix) has plain silvery sides without dark blotches and a smaller head, and its belly keel runs forward past the pelvic fins."
+   ],
+   "regions": [
+    "east_asia"
+   ],
+   "habitat": "Large rivers, floodplain lakes and reservoirs, usually in the upper water. It is native to China, from the Pearl River north to the Amur (Heilongjiang), and has been introduced to much of Asia, Europe, and North and South America.",
+   "fieldGuide": {
+    "dietSummary": "Mainly zooplankton, and also algae and detritus.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": "Ages of up to 16 years are reported from China, and the highest reported age is 20 years.",
+    "femaleOffspringNotes": "In its native range a female releases about 280,000 to 1.1 million eggs into flowing river water. The eggs drift with the current and hatch after about two days.",
+    "sexDifferenceNotes": "Males can be mature at two years of age, females at about three."
+   }
+  },
+  "ictidomys-tridecemlineatus": {
+   "summary": "The thirteen-lined ground squirrel is a small burrowing squirrel of short grassland in central North America, 17 to 31 cm long including the tail. Thirteen light and dark stripes run along its back, and the dark ones hold rows of light spots. It can hibernate for more than six months without food or water.",
+   "identification": [
+    "Thirteen alternating light and dark stripes along the back and sides, from the head to the rump.",
+    "A row of light spots inside each dark stripe.",
+    "Large eyes and small ears set low on the head.",
+    "Thin, slightly bushy tail, about half as long as the body."
+   ],
+   "behaviorTraits": [
+    "It is active only by day, most of all on warm, sunny days.",
+    "It stands upright to look around and gives a bird-like trill when it senses danger, and its neighbours run for their burrows.",
+    "It plugs the entrance of its burrow at night with sod or grass.",
+    "It carries plant food in its cheek pouches and stores it underground."
+   ],
+   "whyInteresting": [
+    "In hibernation its heart slows from about 200 beats a minute to between 5 and 20, and it takes about one breath every five minutes.",
+    "During hibernation its body cools to 5 to 7 °C for 7 to 10 days at a time. In between it warms up to 37 °C for less than a day.",
+    "It once lived only on the prairie. As land was cleared over the past two centuries, it spread north and east."
+   ],
+   "lookalikes": [
+    "The eastern chipmunk (Tamias striatus) has only five dark stripes along its back and light stripes over its eyes.",
+    "Franklin's ground squirrel (Poliocitellus franklinii) is larger, 36 to 41 cm long, and speckled brownish grey instead of striped."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Open ground with short grass and well-drained soil: prairie, grazed pastures, lawns, golf courses, cemeteries and roadsides. It lives from central Alberta and Saskatchewan south to the coast of Texas, and from Montana and Arizona east to Ohio.",
+   "fieldGuide": {
+    "dietSummary": "Grass, clover, seeds and grain, and insects such as grasshoppers, crickets, cicadas and caterpillars. It sometimes eats mice, bird eggs and carrion.",
+    "predatorsSummary": "Snakes, hawks such as the red-tailed hawk and Cooper's hawk, and weasels.",
+    "sleepPattern": "Active by day and in its burrow at night. It hibernates underground from between August and October until March or April.",
+    "lifespanEstimate": "Adults probably live only a few years in the wild. The average in captivity is 7.9 years.",
+    "femaleOffspringNotes": "The female has one litter a year of 4 to 14 young, after 28 days. The young are born blind and hairless and first leave the burrow after four to six weeks.",
+    "sexDifferenceNotes": "Males and females look alike. Males come out of hibernation first and have larger home ranges."
+   }
+  },
+  "japanese-marten": {
+   "habitat": "Forests, wooded slopes and forest edges of Honshu, Shikoku, Kyushu and Tsushima in Japan, with dens in hollow trees, burrows or rocks. It was introduced to Hokkaido and Sado."
+  },
+  "kemps-ridley-sea-turtle": {
+   "summary": "Kemp's ridley is one of the smallest sea turtles in the world, with a shell about 60 to 70 cm long, and the most endangered of them. It lives mainly in the Gulf of Mexico and along the east coast of the United States and eats mostly crabs. Females come ashore together to nest, almost all of them on beaches in the Mexican state of Tamaulipas.",
+   "identification": [
+    "Almost round shell, about 60 to 70 cm long.",
+    "Grey-green above and pale yellow below.",
+    "Large, triangular head with a hooked beak.",
+    "Hatchlings are dark all over."
+   ],
+   "whyInteresting": [
+    "It is listed as Critically Endangered. In 1985 only about 700 nests were counted in the whole world.",
+    "A mass landing of nesting females is called an arribada, Spanish for arrival. In a film made in 1947, about 40,000 females come ashore on one beach in a single day.",
+    "It nests mostly by day, which is unusual for a sea turtle."
+   ],
+   "habitat": "Shallow coastal water with a sandy or muddy bottom in the Gulf of Mexico and along the Atlantic coast of the United States. It nests on beaches in Tamaulipas in Mexico and, in much smaller numbers, in Texas."
+  },
+  "lake-sturgeon": {
+   "habitat": "Large rivers, lakes and coastal seas of the Northern Hemisphere, close to the bottom. All sturgeons spawn in fresh water, mostly over gravel or rock in a strong current.",
+   "fieldGuide": {
+    "dietSummary": "Worms, insect larvae, snails, crustaceans and small fish, found with the barbels and sucked up from the bottom with a tube-like mouth.",
+    "sleepPattern": "Sturgeons are active by day and by night. In winter many species gather in deep pools of rivers and move little.",
+    "femaleOffspringNotes": "Females mature late, many only after ten years or more, and spawn only every few years. A large female can lay hundreds of thousands of eggs, in some species millions. The eggs stick to gravel and stones and get no care."
+   }
+  },
+  "latrodectus-hasselti": {
+   "summary": "The red-backed spider, or redback spider, is a venomous spider of Australia, about 1 cm long in females and 3 to 4 mm in males. The female is black with a red stripe on her back and often lives in sheds and around houses. A bite can cause severe pain and needs medical care.",
+   "identification": [
+    "Female with a round black abdomen, sometimes brownish, and a red or orange stripe along the top that can be broken or missing.",
+    "Red or orange mark in the shape of an hourglass on the underside of the abdomen.",
+    "Slender legs, with the front pair the longest.",
+    "Male much smaller, light brown with white markings."
+   ],
+   "behaviorTraits": [
+    "The female builds a tangled web with a funnel-shaped retreat and sticky vertical threads that run to the ground.",
+    "She squirts sticky silk over her prey, bites it and wraps it up.",
+    "Large females also steal stored prey from the webs of other spiders.",
+    "Young spiders leave the web by drifting on the wind on long silk threads."
+   ],
+   "whyInteresting": [
+    "During mating the male turns a somersault and places his abdomen on the female's mouthparts. In about two of three matings she eats him.",
+    "In laboratory tests the spiders lived 100 days on average without food, and some lived more than 300 days.",
+    "A bite can cause strong pain, sweating, nausea and vomiting, and the pain can last longer than a day. An antivenom has existed since 1956, and deaths are now extremely unlikely."
+   ],
+   "lookalikes": [
+    "The false redback spider (Steatoda capensis) is plain black or plum-coloured and has no red stripe.",
+    "The southern black widow (Latrodectus mactans) of North America has the same red hourglass mark underneath but no red stripe along its back. Many females have only a small red patch near the end of the abdomen."
+   ],
+   "regions": [
+    "australia_oceania"
+   ],
+   "habitat": "Dry, sheltered places among rocks, in logs and rubbish, and in sheds, letterboxes and outdoor toilets. It lives all over Australia, from deserts to cities, and has been introduced to New Zealand, Japan and the United Arab Emirates.",
+   "fieldGuide": {
+    "dietSummary": "Mostly insects, and also woodlice, other spiders and now and then small lizards that get caught in the web.",
+    "predatorsSummary": "Daddy-long-legs spiders, white-tailed spiders and black house spiders kill it. A spider wasp (Agenioideus nigricornis) preys on adults, and other small wasps attack the eggs.",
+    "sleepPattern": "Mainly active at night. By day the female stays hidden.",
+    "lifespanEstimate": "Females live two to three years, males about six or seven months.",
+    "femaleOffspringNotes": "The female makes four to ten egg sacs, each with about 250 eggs. She can store sperm for up to two years.",
+    "sexDifferenceNotes": "The female is about 1 cm long, the male 3 to 4 mm. Almost all bites on people come from females."
+   }
+  },
+  "laysan-albatross": {
+   "summary": "The Laysan albatross is a black and white seabird of the North Pacific with a wingspan of about 2 m. Most of the world's birds breed in the north-western Hawaiian Islands, above all on Midway Atoll. Pairs often stay together for many years and raise at most one chick a year.",
+   "identification": [
+    "White head, neck and belly.",
+    "Dark back, upper wings and tail.",
+    "Dark smudge around the eye.",
+    "Long, narrow wings on which it soars for long stretches without a wingbeat."
+   ]
+  },
+  "lesser-mouse-deer": {
+   "summary": "The lesser mouse-deer is one of the smallest hoofed animals in the world, hardly bigger than a rabbit. It hides in the dense undergrowth of Southeast Asian lowland forest and eats fallen fruit, leaves and shoots. It is a chevrotain, not a true deer, and never grows antlers.",
+   "identification": [
+    "The size of a rabbit, on very thin legs.",
+    "Reddish-brown coat, white below.",
+    "White stripes on the throat.",
+    "No antlers or horns; males have small tusks in the upper jaw."
+   ]
+  },
+  "liguus-virgineus": {
+   "summary": "The candy cane snail is a tree snail with a shell 3 to 6 cm long that lives only on the Caribbean island of Hispaniola, in Haiti and the Dominican Republic. The shell is shiny and white, with thin spiral stripes in colours such as pink, green, yellow, brown and black. The snail eats lichens that grow on bark.",
+   "identification": [
+    "Smooth, shiny, cone-shaped shell, 3 to 6 cm long, with seven or eight whorls.",
+    "White or cream background with usually three to six thin spiral stripes.",
+    "Stripes in brown, black, pink, green, purple or light yellow, with up to three colours on one shell.",
+    "Green slime."
+   ],
+   "behaviorTraits": [
+    "It lives in trees and comes down to lay its eggs in moist soil.",
+    "Young snails climb a tree after they hatch.",
+    "It scrapes lichens from the bark.",
+    "It rests through the dry season with the shell sealed by a layer of mucus."
+   ],
+   "whyInteresting": [
+    "It was the first land snail of the American tropics to be shown in a scientific illustration, in a book from 1684.",
+    "Its shells have been found in old refuse heaps of indigenous people in the Dominican Republic, a sign that they made use of it.",
+    "Its shells are popular for shell crafts. Forest clearing and large-scale collecting threaten the snail."
+   ],
+   "lookalikes": [
+    "The Florida tree snail (Liguus fasciatus) of southern Florida and Cuba has a shell of 42 to 68 mm that ranges from white to almost black, with bands of colour around the whorls."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Trees in tropical hardwood forest, both in the mountains and near the coast. It lives only on Hispaniola, in Haiti and the Dominican Republic.",
+   "fieldGuide": {
+    "dietSummary": "Lichens. Young snails start with lichens on leaves, move on to twigs and small branches, and later feed on the lichens that grow on bark.",
+    "predatorsSummary": null,
+    "sleepPattern": "It is dormant in the dry season, with its shell sealed by a layer of mucus.",
+    "lifespanEstimate": "Snails of this genus live about six to seven years.",
+    "femaleOffspringNotes": "The eggs are laid in moist soil. Snails of this genus lay up to about two dozen eggs the size of a pea.",
+    "sexDifferenceNotes": "There are no separate sexes: snails of this genus are male and female at once."
+   }
+  },
+  "liposcelis-bostrychophila": {
+   "summary": "The booklouse is a pale brown, wingless insect about 1 mm long that lives in houses, libraries, grain stores and warehouses almost worldwide. It eats stored cereals, flour and mould. Most populations consist only of females, which lay eggs without mating.",
+   "identification": [
+    "Tiny, about 1 mm long, pale brown and without wings.",
+    "Flat body with a fairly long abdomen.",
+    "Short antennae with 15 segments, and very small eyes.",
+    "Wide, flattened thighs on the hind legs."
+   ],
+   "behaviorTraits": [
+    "It eats stored cereals and other dry food, and moulds. Booklice of its genus also feed on the starch in book bindings.",
+    "It needs warm, damp air and grows best at about 25 to 32 °C.",
+    "Females of most populations produce daughters without a male.",
+    "It can survive for up to two months without food."
+   ],
+   "whyInteresting": [
+    "Males were unknown until 2002, when a population with both sexes was found in Hawaii. A second one was found in Arizona in 2009.",
+    "At 30 °C a population can double in about a week.",
+    "In a British survey from 1997 with 727 yeast traps in homes, this booklouse turned up in 186 homes."
+   ],
+   "lookalikes": [
+    "The larger pale booklouse (Trogium pulsatorium) also lives indoors. It is bigger, 1.5 to 2 mm long, and light yellow with reddish spots on the abdomen.",
+    "Liposcelis corrodens of the same genus is also common in homes. It takes a specialist with a microscope to tell the two apart."
+   ],
+   "regions": [
+    "sub_saharan_africa"
+   ],
+   "habitat": "Warm, damp places indoors: kitchens, bathrooms, libraries, grain stores and warehouses. It is thought to come from tropical Africa, was first described from Mozambique in 1931 and has been carried almost worldwide by people.",
+   "fieldGuide": {
+    "dietSummary": "Stored cereals, flour and other dry food, and moulds. It is related to true lice but does not suck blood.",
+    "predatorsSummary": "Predatory mites (Cheyletus malaccensis and Cheyletus eruditus) eat its eggs. Book scorpions also eat booklice.",
+    "sleepPattern": null,
+    "lifespanEstimate": "Booklice of this genus live about 20 to 80 days, depending on the temperature.",
+    "femaleOffspringNotes": "Counts range from about 50 to 200 eggs per female. The young look like small adults. Growing from egg to adult takes about 18 days at 32 °C and 42 days at 20 °C.",
+    "sexDifferenceNotes": "Most populations have no males. Where males occur, they are about 0.7 to 0.8 mm long, smaller than the females, which reach about 1.1 mm."
+   }
+  },
+  "little-auk": {
+   "summary": "The little auk is a stubby black and white seabird of the Arctic, about the size of a starling. It nests in huge colonies on rocky slopes and dives for tiny crustaceans, which it carries home in a pouch under the tongue. With tens of millions of birds it is one of the most numerous seabirds of the North Atlantic.",
+   "identification": [
+    "Small and stubby, about 20 cm long, with a very short bill.",
+    "Black above and white below.",
+    "Head and upper breast black in summer; throat and cheeks white in winter.",
+    "Flies low over the sea on fast, whirring wings."
+   ]
+  },
+  "little-dragonfish": {
+   "summary": "The little dragonfish is a sea moth: a small, flat fish in an armour of bony plates, usually no more than about 10 cm long. It walks over sandy and silty bottoms of the tropical Indo-Pacific on leg-like pelvic fins, with its side fins spread like wings. It is often seen in pairs.",
+   "fieldGuide": {
+    "dietSummary": "Tiny worms, crustaceans and other small animals of the sea floor, sucked out of the sand with a small, toothless mouth."
+   }
+  },
+  "long-nosed-bandicoot": {
+   "summary": "The long-nosed bandicoot is a rabbit-sized marsupial of eastern Australia with a long, pointed snout. At night it digs small, cone-shaped holes in forest, heath and gardens to find earthworms, insects, fungi and roots. Its pouch opens towards the tail, which keeps the soil out while the mother digs.",
+   "identification": [
+    "Long, pointed snout and pointed ears.",
+    "Plain grey-brown fur without stripes, cream below.",
+    "Strong claws on the front feet.",
+    "Cone-shaped holes in lawns and soft ground show where it has fed."
+   ]
+  },
+  "mango-longhorn-beetle": {
+   "summary": "The mango longhorn beetle is a large, greyish brown beetle of South and Southeast Asia, about 2.5 to 6 cm long. Its larvae bore in the trunks of mango, fig and many other trees and can kill them. It has been introduced to the Middle East, to islands in the Indian Ocean and to the Caribbean.",
+   "identification": [
+    "Greyish brown body, about 2.5 to 6 cm long.",
+    "Two kidney-shaped orange-yellow to pink spots on the thorax and a spine on each side of it.",
+    "Antennae about as long as the body.",
+    "The larva is a cream-coloured grub without legs, with a dark brown head, and grows up to 10 cm long."
+   ],
+   "behaviorTraits": [
+    "Adults fly mainly at night. In a test in Israel they started on average about 40 minutes after sunset and stopped before sunrise.",
+    "The female cuts into the bark of damaged or stressed trees, or of roots that lie bare, and lays her eggs there.",
+    "The larvae feed under the bark first. Later they bore deeper into the wood and pupate there.",
+    "Adults gnaw the bark of twigs and chew green shoot tips."
+   ],
+   "whyInteresting": [
+    "The size of an adult depends on the tree in which the larva grew. Adults weigh about 1 to 7 g, and larvae in dead trees become small adults.",
+    "Small beetles fly longer distances than large ones. In a test published in 2025 they also took off about three to four times as often.",
+    "The larvae live in more than 50 kinds of trees, among them mango, durian, coffee and mulberry."
+   ],
+   "lookalikes": [
+    "Batocera rubus attacks many of the same trees. It is described as the smaller of the two and has conspicuous, usually white spots on its wing cases."
+   ],
+   "regions": [
+    "south_asia",
+    "southeast_asia",
+    "east_asia"
+   ],
+   "habitat": "In and on mango, fig and other host trees, in orchards, plantations and forests from Pakistan, India and Sri Lanka to China, Malaysia and the Philippines. It has been introduced to Israel, Jordan, Lebanon, Syria, Madagascar, Mauritius, Réunion, Puerto Rico and the Virgin Islands.",
+   "fieldGuide": {
+    "dietSummary": "Adults eat the bark of twigs and green shoot tips. Larvae eat the tissue under the bark and the sapwood of mango, fig, jackfruit, guava and other trees.",
+    "predatorsSummary": null,
+    "sleepPattern": "Active mainly at night.",
+    "lifespanEstimate": "Adults live about 60 to 100 days. Before that the larva spends about a year or longer in the tree.",
+    "femaleOffspringNotes": "One female can lay up to 200 eggs, in cuts that she makes in the bark.",
+    "sexDifferenceNotes": "Males and females are about equally heavy: 4.7 and 4.8 g on average in a small study, in which both also flew equally often."
+   }
+  },
+  "manx-shearwater": {
+   "summary": "The Manx shearwater is a black and white seabird of the Atlantic that glides low over the waves on stiff, narrow wings. It nests in burrows on islands and headlands and comes to them only at night. Britain and Ireland hold most of the world's breeding birds; they spend the winter off South America.",
+   "identification": [
+    "Black above and white below, which show in turn as it tilts from side to side.",
+    "Long, narrow, stiff wings.",
+    "Thin, dark bill with a hooked tip.",
+    "Harsh, cackling calls at its colonies at night."
+   ]
+  },
+  "marginated-tortoise": {
+   "summary": "The marginated tortoise is generally considered the largest tortoise native to Europe, with a shell up to about 30 to 35 cm long. It lives on dry, rocky hillsides and in scrub, mainly in Greece. The rear edge of an adult's dark shell flares out like a skirt.",
+   "identification": [
+    "Long shell that flares out at the rear in adults.",
+    "Shell nearly black in old animals, with paler centres on the plates in younger ones.",
+    "Dark triangles on the pale underside.",
+    "Hatchlings are pale with dark-edged plates."
+   ]
+  },
+  "micropterus-salmoides": {
+   "summary": "The largemouth bass is a predatory freshwater fish of the sunfish family, native to eastern and central North America and mostly 25 to 50 cm long. It is a popular sport fish and has been released on other continents, where it harms native fish. Long known as Micropterus salmoides, it is now called Micropterus nigricans by many experts.",
+   "identification": [
+    "Olive green back and sides and a whitish belly.",
+    "A row of dark blotches forms a ragged stripe along each side.",
+    "Very large mouth: in adults the upper jaw reaches past the back edge of the eye.",
+    "A deep notch almost separates the spiny front part of the back fin from the soft rear part."
+   ],
+   "behaviorTraits": [
+    "It is most active at dawn and dusk. By day it may rest in the shade or under water plants.",
+    "It hides among plants, roots or branches and strikes at prey from there.",
+    "In spring the male clears a nest on the bottom and guards the eggs and the young.",
+    "Young fish swim in schools. Adults mostly live alone and stay in a small area, often less than 0.1 square kilometres."
+   ],
+   "whyInteresting": [
+    "A genetic study from 2022 changed its scientific name. The fish first described as salmoides in 1802 came from the range of the Florida bass, so Micropterus salmoides now stands for the Florida bass and Micropterus nigricans for the largemouth bass.",
+    "It is on a list of 100 of the world's worst invasive alien species. In parts of the USA where it was released, small native fishes declined or died out.",
+    "Two fish share the angling record: one of 10.12 kg from Lake Biwa in Japan, caught in 2009, and one of 10.09 kg from the US state of Georgia, caught in 1932."
+   ],
+   "lookalikes": [
+    "The smallmouth bass (Micropterus dolomieu) is golden olive to brown with dark upright bars, and its jaw does not reach past the eye.",
+    "The Florida bass (Micropterus floridanus, now also called Micropterus salmoides) looks almost the same. It usually has 69 to 73 scales along the side, the largemouth bass 59 to 67."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Quiet, clear water with plants: lakes, ponds, backwaters and slow rivers. It is native from southern Quebec and the Great Lakes to the Gulf of Mexico and northern Mexico, and introduced in the western USA, Europe, Asia, Africa and South America.",
+   "fieldGuide": {
+    "dietSummary": "Young fish eat zooplankton and insects. Adults eat mostly fish, also crayfish and frogs.",
+    "predatorsSummary": "Herons, northern pike, walleye, larger bass, channel catfish and water snakes eat young bass. Bald eagles take young and adult fish, and people catch many.",
+    "sleepPattern": "By day it may rest in the shade or under lily pads. After feeding in the evening it returns to deeper water and rests under logs.",
+    "lifespanEstimate": "About 10 to 16 years in the wild on average; up to 23 years are reported.",
+    "femaleOffspringNotes": "A female lays about 2,000 to 45,000 eggs, sometimes in the nests of several males. They hatch after a few days, sooner in warm water. The male guards the nest and then the school of young for about a week or longer.",
+    "sexDifferenceNotes": "Females grow larger: males are seldom longer than 40 cm, females reach about 56 cm. Only the male builds and guards the nest."
+   }
+  },
+  "ocellate-river-stingray": {
+   "summary": "The ocellate river stingray is a freshwater ray of South American rivers with a nearly round body, up to about 50 to 60 cm wide. It is known for the orange-yellow eyespots on its back and for the venomous spine on its tail. A sting is extremely painful, can damage tissue and needs medical care.",
+   "identification": [
+    "Flat, almost round body, beige to greyish brown on top.",
+    "Many yellow to orange spots with black rings, larger than the eyes.",
+    "The eyes stand up from the top of the body.",
+    "Strong tail with a barbed, venomous spine."
+   ],
+   "behaviorTraits": [
+    "By day it lies still, mostly buried in sand. It is active at night.",
+    "It finds hidden prey by the weak electric signals that the prey gives off.",
+    "It is not aggressive. It stings when somebody steps on it or handles it.",
+    "During mating the male holds on to the back edge of the female's body with his jaws."
+   ],
+   "whyInteresting": [
+    "The mother feeds her embryos with a nutrient-rich fluid. After about six months she gives birth to 3 to 21 young, seven on average.",
+    "In a study published in 2022, four of these rays learned to add or subtract one, with numbers from one to five shown as shapes on cards.",
+    "It was the first species of its family to be described, in 1841, and it is the most widespread one."
+   ],
+   "lookalikes": [
+    "The largespot river stingray (Potamotrygon falkneri) is densely spotted in very variable patterns, but it lacks the orange to yellow eyespots that are larger than the eyes.",
+    "Potamotrygon marquesi from the Amazon, described in 2019, has no yellow-orange spots with black rings."
+   ],
+   "regions": [
+    "south_america"
+   ],
+   "habitat": "Calm, sandy stretches of rivers, streams and lagoons, found at depths of about 0.5 to 10 m. It lives in much of the Amazon, Orinoco, Mearim and Río de la Plata basins.",
+   "fieldGuide": {
+    "dietSummary": "Newborn rays eat plankton, older young also small molluscs, crustaceans and insect larvae. Adults eat mainly fish, also crustaceans, snails and insects.",
+    "predatorsSummary": "It has few predators; caimans are among them. People catch it for food and for aquariums.",
+    "sleepPattern": "It rests by day, mostly buried in sand, and is active at night.",
+    "lifespanEstimate": "Up to 15 years in captivity. The lifespan in the wild is unknown.",
+    "femaleOffspringNotes": "The young are about 10 to 13 cm wide at birth and independent from the start. A female has one litter a year for three years and then pauses for several years.",
+    "sexDifferenceNotes": "Females are slightly larger. Males have claspers, the mating organs at the pelvic fins."
+   }
+  },
+  "orange-roughy": {
+   "habitat": "Cold, dark water over deep continental slopes, ridges and seamounts, mostly about 500 to 1,500 metres down, in the Atlantic, Indian and south-western Pacific oceans."
+  },
+  "ovenbird": {
+   "summary": "The ovenbird is a small warbler of North American forests, 11 to 16 cm long and about 19 g in weight. It walks over the forest floor for insects and is named after its nest: a dome of leaves and stems on the ground with an entrance at the side, like an old oven. It spends the winter from Florida and Mexico to northern South America.",
+   "identification": [
+    "Olive brown above, white below with bold black streaks.",
+    "White ring around the eye and a dark stripe below the cheek.",
+    "Orange stripe along the crown, edged with blackish brown.",
+    "Pinkish legs; it walks instead of hopping, often with its tail tilted up."
+   ],
+   "behaviorTraits": [
+    "It feeds on the ground among dead leaves, bobbing its head and tilting its tail as it walks.",
+    "Males sing a loud two-note phrase about eight times in a row, each louder than the last.",
+    "Near the nest the female may act as if she were hurt, to lead a predator away."
+   ],
+   "whyInteresting": [
+    "It is a wood warbler, not a relative of the South American ovenbirds. Both are named after nests that look like an oven.",
+    "It needs mature woodland with deep leaf litter, because its nest is a dome of dead leaves and grass hidden on the forest floor.",
+    "Robert Frost wrote a poem about its song, “The Oven Bird” (1916)."
+   ],
+   "lookalikes": [
+    "The northern waterthrush (Parkesia noveboracensis) has a pale stripe over the eye instead of a ring around it, and no orange crown.",
+    "The Louisiana waterthrush (Parkesia motacilla) has a broad white eyebrow and lives along streams."
+   ],
+   "habitat": "Large, mature deciduous and mixed forest with deep leaf litter; in winter also lowland tropical forest.",
+   "fieldGuide": {
+    "dietSummary": "Insects, larvae, snails and other small invertebrates from the leaf litter, and some fruit in winter.",
+    "predatorsSummary": "Snakes, squirrels, chipmunks, raccoons, cats and hawks threaten nests and adults. The domed ground nest of leaves and stems hides eggs among deep forest litter.",
+    "sleepPattern": "Active by day. It spends the night low in forest cover; only a nesting female stays on the domed nest.",
+    "lifespanEstimate": "The oldest ringed ovenbird on record reached 11 years.",
+    "femaleOffspringNotes": "The female lays about three to six eggs in the domed nest and incubates them alone for about two weeks; both parents feed the chicks.",
+    "sexDifferenceNotes": "Males and females look alike. Only the male sings; only the female builds the nest and sits on the eggs."
+   }
+  },
+  "paroaria-coronata": {
+   "summary": "The red-crested cardinal is a songbird of central and southern South America, about 19 cm long, with a bright red head, crest and bib. It belongs to the tanager family and is not closely related to the northern cardinal. People have also brought it to Hawaii and Puerto Rico.",
+   "identification": [
+    "Bright red head, crest and bib.",
+    "White breast and belly; grey back, wings and tail.",
+    "Silvery grey to pinkish white bill with a dark tip, and dark legs.",
+    "Young birds have a brown to dull orange-brown head and a dark bill."
+   ],
+   "behaviorTraits": [
+    "It searches for food mostly on the ground, in pairs or small groups, sometimes in flocks of up to 50 birds.",
+    "It raises its crest when it is excited.",
+    "Both males and females sing.",
+    "In tests breeding pairs attacked stuffed guira cuckoos. These birds rob their nests."
+   ],
+   "whyInteresting": [
+    "In a study in Argentina a pair tried to nest between four and five times per season on average. Of 117 nests only 23% were successful, and predators took 69%.",
+    "In the same study males with brighter red heads had more successful nests. They defended the nest more, but brought less food to the chicks.",
+    "It was released in Hawaii in 1928 to control insects and is now a common sight there."
+   ],
+   "lookalikes": [
+    "The yellow-billed cardinal (Paroaria capitata) has no crest, a black throat, darker upperparts and a bright yellow bill.",
+    "The northern cardinal (Cardinalis cardinalis) of North America, also introduced to Hawaii, is larger, at 21 to 23 cm. The male is red all over with a black face mask, the female reddish olive."
+   ],
+   "regions": [
+    "south_america"
+   ],
+   "habitat": "Semi-open country with shrubs and trees up to about 500 m, often near rivers, marshes and lakes, also parks and lawns. It is native to Bolivia, Paraguay, southern Brazil, Uruguay and northern to central Argentina, and introduced to Hawaii, Puerto Rico and Chile.",
+   "fieldGuide": {
+    "dietSummary": "Mainly seeds and fruits, also insects such as winged ants and termites.",
+    "predatorsSummary": "Most nests are lost to predators, among them the guira cuckoo, which takes eggs and small chicks.",
+    "sleepPattern": null,
+    "lifespanEstimate": "About 3 to 6 years in the wild and about 13 years in human care.",
+    "femaleOffspringNotes": "A clutch has two to five eggs, most often three, in an open cup nest. They hatch after 12 to 15 days, and the chicks stay in the nest for about two weeks. Shiny cowbirds also lay eggs in its nests.",
+    "sexDifferenceNotes": "Males and females look alike to people. To the eyes of birds, their colours differ."
+   }
+  },
+  "phoxinus-phoxinus": {
+   "summary": "The common minnow is a small shoaling fish of clean, cool streams, rivers and lakes in western Europe, mostly 6 to 8 cm long. It is known for its alarm substance: when a minnow is injured, its skin releases a scent that warns the rest of the shoal.",
+   "identification": [
+    "A small fish, mostly 6 to 8 cm long, with small scales.",
+    "Brownish green back and whitish belly.",
+    "A row of tall dark blotches along each side, which often merge into a stripe.",
+    "In the breeding season males turn darker, with red on the throat, belly and fins."
+   ],
+   "behaviorTraits": [
+    "It swims in large shoals and prefers shoalmates that it knows.",
+    "When minnows smell the alarm substance of an injured shoalmate, they draw closer together.",
+    "When a pike comes near, some fish swim towards it to inspect it.",
+    "It spends the winter in deep, slow pools with a coarse bottom."
+   ],
+   "whyInteresting": [
+    "The zoologist Karl von Frisch described the alarm substance in minnows in 1938 and named it Schreckstoff, German for fright substance.",
+    "It was long treated as one species across Europe and Asia. A revision from 2017 lists ten valid species in Europe and at least eight more genetic lineages, and the common minnow in the strict sense lives only in the west.",
+    "It was Fish of the Year in Germany in 1991, in Austria in 2016 and in Switzerland in 2026."
+   ],
+   "lookalikes": [
+    "The gudgeon (Gobio gobio) has a barbel at each corner of the mouth and larger scales, and is usually 9 to 13 cm long.",
+    "The stone loach (Barbatula barbatula) is yellowish brown, has three pairs of barbels and lives on the bottom."
+   ],
+   "regions": [
+    "europe"
+   ],
+   "habitat": "Cool, oxygen-rich streams, rivers and lakes with clean gravel, from the Rhine to Normandy and in much of England. It was introduced to Ireland and probably to Norway, Corsica and Spain.",
+   "fieldGuide": {
+    "dietSummary": "Algae, plant debris, molluscs, crustaceans and insects.",
+    "predatorsSummary": "Kingfishers, herons, otters, trout and pike.",
+    "sleepPattern": null,
+    "lifespanEstimate": "The highest age reported is 11 years; the average maximum age is given as 6 years.",
+    "femaleOffspringNotes": "It spawns over clean gravel from April to June. The sticky eggs lie deep between the stones and hatch after four to five days at 18 °C.",
+    "sexDifferenceNotes": "In the breeding season males are darker, with red on the throat, belly and fins. Both sexes get breeding tubercles, small bumps on the skin."
+   }
+  },
+  "pichi-armadillo": {
+   "summary": "The pichi is a small, hairy armadillo of the dry steppe and scrub of Argentina and Chile, the most southern of all armadillos. Adults are roughly 25 to 35 cm long. It digs its own burrows, eats insects, plants and carrion, and spends the winter in hibernation.",
+   "identification": [
+    "Armoured back crossed by about six to eight movable bands.",
+    "Long, pale hairs between the plates.",
+    "Short tail.",
+    "Small ears and strong digging claws."
+   ]
+  },
+  "pomoxis-nigromaculatus": {
+   "summary": "The black crappie is a flat-sided freshwater fish of the sunfish family, native to eastern and central North America and mostly 13 to 30 cm long. Irregular black speckles cover its silvery sides. It lives in schools in clear, still water with plants and feeds mostly at night.",
+   "identification": [
+    "Deep, very flat body, silvery grey to green.",
+    "Irregular black speckles and blotches on the sides and fins, with no upright bars.",
+    "Seven or eight spines in the front part of the back fin.",
+    "Large, upturned mouth; the back fin and the anal fin are alike in size and shape."
+   ],
+   "behaviorTraits": [
+    "It lives in schools, often around water plants and sunken wood.",
+    "It feeds from evening to early morning, most of all between midnight and 2 am.",
+    "Males sweep their nests in shallow water, often less than 60 cm apart.",
+    "The male guards the eggs and then the young until they leave the nest a few days later."
+   ],
+   "whyInteresting": [
+    "It has a reflective layer in the eye that improves its sight in dim light.",
+    "A female lays about 40,000 eggs on average and up to 188,000, and may spread them over the nests of several males.",
+    "It has been released in so many waters that its original range is not fully certain. It now lives in all 48 contiguous states of the USA."
+   ],
+   "lookalikes": [
+    "The white crappie (Pomoxis annularis) has 5 to 10 faint dark upright bars, five or six spines in the back fin and a lighter, slightly longer body."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Clear, still water with plants or sunken wood over sand or mud: lakes, ponds, reservoirs and slow rivers. Its native range is thought to reach from Quebec and Manitoba to Florida and Texas; it was introduced in the western USA, Mexico and Panama.",
+   "fieldGuide": {
+    "dietSummary": "Young fish eat zooplankton. Larger ones eat small fish, insects and crustaceans.",
+    "predatorsSummary": "Largemouth bass and channel catfish eat it, and redear sunfish and bluegills eat its eggs. People catch it for food.",
+    "sleepPattern": "Mostly active from evening to early morning.",
+    "lifespanEstimate": "Usually about 4 to 7 years; up to 15 years are reported.",
+    "femaleOffspringNotes": "The female lays her eggs between March and July, when the water has about 14 to 20 °C. They hatch after two to three days in a nest that the male guards.",
+    "sexDifferenceNotes": "Males are darker, and very dark when they spawn. Only the male builds and guards the nest."
+   }
+  },
+  "rail-babbler": {
+   "summary": "The rail-babbler is a slim, brown songbird that walks on the floor of lowland rainforest in the Malay Peninsula, Sumatra and Borneo. It is the only member of its family, and its closest living relatives appear to live in Africa. Its long, thin whistle is heard far more often than the bird is seen.",
+   "identification": [
+    "Long neck, long legs and a long tail.",
+    "Chestnut crown and throat.",
+    "Long white stripe above the eye and a black stripe through it.",
+    "Bare blue skin on the sides of the neck, inflated when it calls."
+   ]
+  },
+  "red-billed-oxpecker": {
+   "summary": "The red-billed oxpecker is an African savanna bird that spends most of the day on the bodies of buffalo, giraffes, rhinos, antelope and cattle. It eats their ticks, but also dead skin and blood from their wounds. It is one of only two oxpecker species.",
+   "identification": [
+    "Red bill, without yellow at the base.",
+    "Ring of bare yellow skin around a red eye.",
+    "Brown above and buff below.",
+    "Clings to large mammals with sharp claws, propped on its stiff tail."
+   ]
+  },
+  "red-breasted-goose": {
+   "summary": "The red-breasted goose is a small goose, 53 to 56 cm long, patterned in chestnut red, black and white. It breeds on the tundra of Arctic Siberia, and most of the world's birds winter near the western Black Sea in Bulgaria, Romania and Ukraine. It often nests close to birds of prey, which keep foxes away.",
+   "identification": [
+    "Chestnut-red breast, throat and cheeks edged with white.",
+    "Black back and belly with a broad white stripe along the flank.",
+    "Very short, dark bill.",
+    "Small, with a short, thick neck."
+   ]
+  },
+  "rougheye-rockfish": {
+   "habitat": "Cold, dark water over steep, rocky ground on the continental slope of the North Pacific, mostly about 200 to 500 metres down."
+  },
+  "rufous-sided-crake": {
+   "summary": "The rufous-sided crake is a small, secretive rail of freshwater marshes in South America east of the Andes. It weighs only about 40 to 60 g and keeps to dense cover. At the water's edge it picks insects, other small animals and seeds from the mud.",
+   "identification": [
+    "Brown above, with a white throat and breast.",
+    "Rufous sides to the neck and breast.",
+    "Flanks barred black and white.",
+    "Small, with a short bill and a short tail."
+   ]
+  },
+  "sceloporus-undulatus": {
+   "summary": "The eastern fence lizard is a rough-scaled lizard of the eastern United States, 10 to 19 cm long including the tail. It lives in open woodland and basks on logs, rocks and fences. Males have blue patches on the throat and belly, which they show with push-ups.",
+   "identification": [
+    "Grey, brown or rusty body with rough, keeled scales.",
+    "Females are grey with dark wavy bars across the back.",
+    "Males are more evenly brown, with blue and black patches on the throat and the sides of the belly.",
+    "Total length with the tail 10 to 19 cm."
+   ],
+   "behaviorTraits": [
+    "It is active by day and basks on logs, rocks and fences.",
+    "It sits still and waits for insects to come near.",
+    "Males do push-ups and bob their heads in bouts of four to five seconds and show their blue patches.",
+    "When fire ants climb on it, it twitches to throw them off and runs away."
+   ],
+   "whyInteresting": [
+    "Fire ants, brought to Alabama by accident in the 1930s, can kill one of these lizards in less than a minute. Where the ants have lived longest, the lizards have longer hind legs, which help them to flick ants off.",
+    "In 1942 a group of 29 was released on Staten Island, New York, as food for zoo snakes. Their descendants still live there.",
+    "Ants make up as much as 80% of the food of young lizards."
+   ],
+   "lookalikes": [
+    "The prairie lizard (Sceloporus consobrinus) lives mostly west of the Mississippi River and was once counted as the same species. The two can be impossible to tell apart by their pattern.",
+    "The Florida scrub lizard (Sceloporus woodi) has a brown stripe along each side and lives only in Florida."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Open woodland, forest edges and pine woods with logs, rock piles or fences. It lives in the USA from Mississippi and northern Florida north to the southern parts of Indiana, Ohio, Pennsylvania and New Jersey.",
+   "fieldGuide": {
+    "dietSummary": "Ants, beetles and other insects, also spiders, centipedes and sometimes snails.",
+    "predatorsSummary": "Birds, snakes such as racers, rat snakes and kingsnakes, larger lizards, cats and dogs.",
+    "sleepPattern": "Active by day. At night it sleeps at or near its basking place, under logs or rocks.",
+    "lifespanEstimate": "Not well known: possibly about four years on average, with some living for more than five.",
+    "femaleOffspringNotes": "The female lays 3 to 16 eggs in rotting logs or in the soil, once in her first season and up to four times a year when older. They hatch after about ten weeks. The parents give no care.",
+    "sexDifferenceNotes": "Females are grey with dark wavy bars. Males are more evenly brown and have blue patches on the throat and belly."
+   }
+  },
+  "schistocerca-americana": {
+   "summary": "The American bird grasshopper is a large grasshopper of the eastern United States, Mexico and the Bahamas, about 4 to 5.5 cm long. It flies well and goes up into trees to escape danger. In some years it becomes so numerous that it damages crops.",
+   "identification": [
+    "Pinkish to reddish brown body when freshly adult, yellowish brown when mature.",
+    "A cream-coloured stripe runs along the back from the head to the wings.",
+    "Long, pale wings with large dark brown spots.",
+    "The shins of the hind legs are usually orange red."
+   ],
+   "behaviorTraits": [
+    "It flies away from danger, often up into trees.",
+    "Adults feed in fields by day and often roost in trees and shrubs at night.",
+    "It climbs up and down plants to regulate its body temperature.",
+    "Young nymphs stay together in groups."
+   ],
+   "whyInteresting": [
+    "Most grasshoppers spend the winter as eggs. This one overwinters as an adult and can be seen on warm winter days.",
+    "The colour of the nymphs depends on temperature and crowding. When there are few of them they may be mostly green; in dense groups they have much stronger black markings.",
+    "Substances called caeliferins were first found in the fluid that it brings up while feeding. They make the plant give off scents that attract enemies of plant-eating insects."
+   ],
+   "lookalikes": [
+    "The gray bird grasshopper (Schistocerca nitens) of Mexico and the south-western USA is mottled in grey, brown and yellow.",
+    "Schistocerca damnifica of the southeastern USA is rusty brown all over, and its wings are only about as long as the abdomen."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Sunny open land: fields, prairie, pasture, crops, gardens and open woodland. It lives in the USA east of the Great Plains, north to about Iowa and Pennsylvania, in Mexico and in the Bahamas.",
+   "fieldGuide": {
+    "dietSummary": "Grasses and many crops, among them citrus, corn, cotton, oats, peanuts, rye, sugarcane, tobacco and vegetables. It also eats leaves of dogwood, hickory and palms.",
+    "predatorsSummary": "Birds such as cattle egrets, robins, mockingbirds and crows. Larvae of blister beetles and bee flies eat the eggs, and a fungus can kill many of them locally.",
+    "sleepPattern": "Adults roost at night in trees and shrubs.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "A female lays up to three pods of 60 to 80 eggs, 2 to 3 cm deep in the soil. They hatch after three to four weeks. There are two generations a year.",
+    "sexDifferenceNotes": "Females are larger: 42 to 55 mm long, against 39 to 45 mm in males."
+   }
+  },
+  "screaming-hairy-armadillo": {
+   "summary": "The screaming hairy armadillo is a small armadillo of dry scrub, grassland and sandy ground in Argentina, Bolivia and Paraguay. It is named after the loud squeal it gives when it is picked up or feels threatened. It digs for insects, also eats plants, small animals and carrion, and gets most of its water from its food.",
+   "identification": [
+    "Long, coarse hairs between the plates and on the belly.",
+    "Several movable bands across the middle of the shell.",
+    "Fairly long ears for an armadillo.",
+    "Head and body about 22 to 40 cm long."
+   ]
+  },
+  "sei-whale": {
+   "summary": "The sei whale is a long, slim baleen whale of deep offshore waters in most of the world's oceans. It feeds on copepods, krill and small fish, which it skims or gulps near the surface. It may come to an area in large numbers in one year and then stay away for years.",
+   "identification": [
+    "Dark grey, slender body, often with pale oval scars on the flanks.",
+    "Tall, upright, hooked fin on the back.",
+    "A single ridge along the top of the snout.",
+    "Very fine, pale, woolly fringes on the baleen."
+   ]
+  },
+  "semotilus-corporalis": {
+   "summary": "The fallfish is a silvery freshwater fish of eastern North America, usually 10 to 23 cm and at most about 51 cm long. It is the largest minnow native to that region. The male carries stones in his mouth and piles them up into a nest mound that can be more than a metre wide.",
+   "identification": [
+    "Olive to golden brown back, silver sides and white belly.",
+    "Large scales with dark edges, fewer than 50 along the side.",
+    "Large eye and a rounded snout that slightly overhangs the mouth.",
+    "Young fish have a dark stripe along the side. Breeding males have a pinkish to reddish head with small horny bumps."
+   ],
+   "behaviorTraits": [
+    "The male builds a mound of stones for the eggs and works on it for up to four days.",
+    "Twenty or more fallfish may gather at one nest to spawn.",
+    "Other kinds of minnows use its nests later in the season.",
+    "It takes many kinds of food, from algae and insects to crayfish and small fish."
+   ],
+   "whyInteresting": [
+    "A guide to the fishes of Virginia calls its nests the largest stone mound nests known. Most are 30 to 50 cm wide, but some reach 1.8 to 2 m.",
+    "In rivers such as the Potomac it was probably the top predator before bass, trout and catfish were introduced.",
+    "The American writer Thoreau said that it tastes like salted brown paper."
+   ],
+   "lookalikes": [
+    "The creek chub (Semotilus atromaculatus) has a black spot at the front of the back fin and smaller scales, more than 50 along the side."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Clear streams, rivers and lakes with gravel bottoms, often near falls. It lives from Ontario, Quebec and New Brunswick south to the James River in Virginia.",
+   "fieldGuide": {
+    "dietSummary": "Young fish eat plankton and insects. Adults eat insects, crayfish, small fish and algae.",
+    "predatorsSummary": "Larger fallfish, northern pike, ospreys and herring gulls.",
+    "sleepPattern": null,
+    "lifespanEstimate": "Typically 3 to 8 years, at most about 10 or 11.",
+    "femaleOffspringNotes": "A female lays about 2,000 to 15,000 eggs in spring. They become sticky after fertilisation and hatch after about six days at 17 °C.",
+    "sexDifferenceNotes": "Only the male builds the nest. In the breeding season his head turns pinkish to reddish and grows small horny bumps."
+   }
+  },
+  "silverfish": {
+   "habitat": "Indoors, in dark, damp and warm places: bathrooms, kitchens, cellars and attics, behind skirting boards and wallpaper, and among books and stored papers."
+  },
+  "snow-petrel": {
+   "summary": "The snow petrel is a pure white seabird of Antarctica with black eyes and a small black bill. It nests in rock crevices, some of them more than 100 km inland, and feeds on krill, fish and squid among the sea ice. Few birds breed as far south.",
+   "identification": [
+    "Pure white plumage.",
+    "Jet-black eyes and a small black bill.",
+    "Bluish-grey feet.",
+    "Fluttering, erratic flight, often low among the ice floes."
+   ]
+  },
+  "sonoran-desert-tortoise": {
+   "summary": "The Sonoran desert tortoise is a land tortoise of rocky desert slopes in Arizona and northwestern Mexico, with a shell about 23 to 38 cm long. It escapes heat and cold in burrows and stores water in its bladder. Since 2011 it has been listed as a separate species from the Mojave desert tortoise.",
+   "identification": [
+    "Domed, pear-shaped shell, 23 to 38 cm long, flatter than that of the Mojave desert tortoise.",
+    "Thick, column-like legs with heavy scales on the front.",
+    "In males the underside of the shell is hollow and the shield under the throat is longer and more curved.",
+    "Hatchlings are only 5 to 6.5 cm long."
+   ],
+   "behaviorTraits": [
+    "It shelters in burrows that it digs in hillsides, in the banks of washes and under rocks.",
+    "It is most active during the summer rains.",
+    "Rival males try to knock each other onto the back with the shield under the throat.",
+    "It may empty its bladder when somebody picks it up. In a drought the loss of this water can kill it."
+   ],
+   "whyInteresting": [
+    "It was counted as the same species as the Mojave desert tortoise until 2011. The two differ in DNA, shell shape, habitat and egg laying, and the Colorado River separates most of their ranges.",
+    "A female produces at most one clutch a year, about five eggs on average, and in some years none.",
+    "It is estimated that only one hatchling from every 15 to 20 nests grows up. That takes about 15 years."
+   ],
+   "lookalikes": [
+    "The Mojave desert tortoise (Gopherus agassizii) has a wider, more box-like shell and lives north and west of the Colorado River, mostly in valleys.",
+    "Goode's thornscrub tortoise (Gopherus evgoodei) of northwestern Mexico is flatter, with rounded foot pads and orange tones in the skin and shell."
+   ],
+   "regions": [
+    "north_america"
+   ],
+   "habitat": "Rocky slopes, hillsides, canyons and washes in the Sonoran Desert, also thornscrub and desert grassland. It lives in Arizona, south and east of the Colorado River, and in Sonora, Mexico.",
+   "fieldGuide": {
+    "dietSummary": "Annual plants, grasses, herbs and flowers, and some cacti and their fruit.",
+    "predatorsSummary": "Ravens, Gila monsters, kit foxes, badgers, roadrunners and coyotes eat young tortoises. Mountain lions sometimes take adults.",
+    "sleepPattern": "It spends most of its time in burrows and other shelters and hibernates there in winter.",
+    "lifespanEstimate": "About 35 to 40 years in the wild; some may live 50 to 100 years.",
+    "femaleOffspringNotes": "Females lay one clutch of about four to six eggs near the start of the summer rains, often inside the entrance of a burrow, but not every year. The young hatch in late summer.",
+    "sexDifferenceNotes": "Males have a hollow underside and a longer, more curved throat shield. The shell of the female flares at the back."
+   }
+  },
+  "speckled-padloper-tortoise": {
+   "summary": "The speckled padloper is generally regarded as the world's smallest tortoise; adults are usually under about 10 cm long. It lives among rocks in Namaqualand, in the dry west of South Africa. It hides in crevices and feeds on small succulents, leaves and flowers.",
+   "identification": [
+    "Very small, rather flat shell, usually under 10 cm.",
+    "Pale brown shell with many small, dark speckles.",
+    "Shell edge slightly toothed.",
+    "Found among rocks, often in crevices."
+   ]
+  },
+  "spotted-lanternfish": {
+   "habitat": "Open ocean, several hundred metres down by day. At night it rises towards the surface to feed and sinks again before dawn."
+  },
+  "sunda-porcupine": {
+   "summary": "The Sunda porcupine is a large, dark brown rodent with quills from Java, Bali and nearby islands of Indonesia, 45 to 66 cm long without the tail. It is active at night and eats tubers, fruits, seeds and shoots. It lives only in Indonesia, where it has been protected by law since 2018.",
+   "identification": [
+    "Dark brown, with a pale speckled look on the back and sides from white-tipped quills.",
+    "Short tail with hollow quills that rattle.",
+    "The longest quills measure 8 to 15.5 cm and have one broad black band and a short white tip.",
+    "No crest of long hairs on the head or neck."
+   ],
+   "behaviorTraits": [
+    "It is active at night. Camera traps on Mount Merapi in Java took 156 pictures of it, all at night.",
+    "In the same area it kept away from places used by people.",
+    "It raises its quills when it feels threatened. They can come off, stick in an attacker and grow back.",
+    "It also feeds in farmland and can damage crops."
+   ],
+   "whyInteresting": [
+    "It lives on Java, Madura, Bali, Lombok, Sumbawa, Flores and a few smaller islands. Those on southwestern Sulawesi were probably brought there by people.",
+    "Large skin wounds of captive animals closed within about 21 to 50 days in a study in Indonesia.",
+    "From January 2013 to June 2020 there were 39 known seizures of porcupines or their parts in Indonesia. They stood for an estimated 452 animals, all porcupine species of the country together."
+   ],
+   "lookalikes": [
+    "The Malayan porcupine (Hystrix brachyura) of mainland Asia, Sumatra and Borneo is larger, with a head and body of 56 to 74 cm. It has a crest of hairs on the head and neck, sometimes a weak one, and the spines on its back have no white tips."
+   ],
+   "regions": [
+    "southeast_asia"
+   ],
+   "habitat": "Lowland forest, foothills, farmland, disturbed land and mangroves in Indonesia, on Java, Madura, Bali, Lombok, Sumbawa, Flores and small islands nearby.",
+   "fieldGuide": {
+    "dietSummary": "Tubers, roots, fruits, seeds, young shoots, leaves and flowers.",
+    "predatorsSummary": "People hunt it for its meat, and its quills are used in traditional medicine.",
+    "sleepPattern": "Active at night.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "In captivity females mature at about 12 months and are pregnant for about 100 to 112 days. A newborn weighs about 233 g and has short, soft quills.",
+    "sexDifferenceNotes": null
+   }
+  },
+  "tanimbar-corella": {
+   "summary": "Goffin's cockatoo is a small white cockatoo from the Tanimbar Islands of eastern Indonesia. It nests in hollows of large old trees and eats seeds, nuts, fruit and flowers. It is known for solving puzzles: in tests in Vienna, birds opened a box secured by five different locks to reach a nut.",
+   "identification": [
+    "White, with a small crest that lies flat at rest.",
+    "Salmon-pink patch between the eye and the bill.",
+    "Bare, pale bluish skin around the eye.",
+    "Yellowish wash under the wings and tail."
+   ]
+  },
+  "tasmanian-pademelon": {
+   "summary": "The Tasmanian pademelon is a small, stocky wallaby that now lives only in Tasmania and on islands in Bass Strait. By day it hides in dense undergrowth; at dusk it comes out to graze at the edge of the forest. It once lived in south-eastern mainland Australia too.",
+   "identification": [
+    "Stocky body with a short, thick, thinly haired tail.",
+    "Brown fur, reddish buff on the belly.",
+    "Short, rounded ears.",
+    "Thumps the ground with its hind feet when alarmed."
+   ]
+  },
+  "thick-billed-murre": {
+   "summary": "The thick-billed murre, called Brünnich's guillemot in Britain, is a black and white seabird of Arctic and subarctic seas. It breeds in dense colonies on steep cliffs and lays a single egg on the bare ledge. It swims with its wings and regularly dives more than 100 m deep for fish and crustaceans.",
+   "identification": [
+    "Black head, back and wings; white belly.",
+    "Thin white stripe along the edge of the upper bill.",
+    "Short, stout, black bill.",
+    "Stands upright on cliff ledges."
+   ]
+  },
+  "timneh-parrot": {
+   "habitat": "Lowland rainforest, forest edges and wooded farmland with tall trees in West Africa, from Guinea-Bissau and Sierra Leone to the west of Ivory Coast."
+  },
+  "warty-crab": {
+   "summary": "The scaly rock crab is a rough-shelled crab of rocky shores in the Indian and Pacific Oceans, from East Africa and the Red Sea to Japan, Australia and Hawaii, about 4 to 6 cm wide. The hair-edged bumps on its shell look like scales. It also travels on driftwood, ship hulls and sea turtles.",
+   "identification": [
+    "Nearly round shell covered with low bumps that are edged with short hairs, so it looks scaly.",
+    "Four sharp teeth on each side of the front edge of the shell, counting the one beside the eye.",
+    "Long, flattened walking legs with rows of dense hairs, and small claws.",
+    "Mixed colours: brown, greenish grey, blue, purple and orange."
+   ],
+   "behaviorTraits": [
+    "It lives on wave-beaten rocks, in the tidal zone and in the splash zone above it.",
+    "It clings to drifting wood, buoys, oil platforms and ship hulls, and can be carried far across the sea.",
+    "It also rides on sea turtles, most often on olive ridley turtles.",
+    "It eats mostly plant material and some small amphipods."
+   ],
+   "whyInteresting": [
+    "It has reached the Mediterranean, probably on ship hulls, possibly through the Suez Canal. The first record is from Lebanon in 1981, later ones are from Libya and Tunisia.",
+    "It was long treated as a form of Plagusia depressa, a crab of the Atlantic. DNA and details of the legs show that the two are separate species.",
+    "It belongs to a group known as rafting crabs. Drifting objects and ships help to explain why it is found from South Africa to Hawaii."
+   ],
+   "lookalikes": [
+    "The mottled lightfoot crab (Grapsus albolineatus) lives on the same rocks. It has a flat, circular shell and irregular dark brown mottling on the legs.",
+    "Plagusia immaculata has few or short hairs around the bumps, so its shell looks much smoother.",
+    "Plagusia depressa lives in the Atlantic. It has small teeth on the bases of the walking legs, where the scaly rock crab has smooth lobes."
+   ],
+   "regions": [
+    "indian_ocean",
+    "red_sea",
+    "north_pacific",
+    "south_pacific",
+    "southeast_asia_coastal",
+    "australia_coastal"
+   ],
+   "habitat": "Exposed rocky shores, among stones and corals, from the splash zone down to about 10 m, and drifting objects at sea. It lives from South Africa, East Africa and the Red Sea to India, China, Japan, Australia, New Zealand and Hawaii, and has also reached the Mediterranean.",
+   "fieldGuide": {
+    "dietSummary": "Mostly plant material, and some small amphipods.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": null,
+    "sexDifferenceNotes": "Males have stout claws, females slender ones."
+   }
+  },
+  "water-bear": {
+   "identification": [
+    "Microscopic: well under a millimetre long.",
+    "Plump, see-through body with eight short legs.",
+    "Tiny claws at the end of each leg.",
+    "Crawls slowly over algae and rotting leaves instead of swimming."
+   ],
+   "behaviorTraits": [
+    "It pierces algae with two sharp mouthparts and sucks out the contents.",
+    "When its water dries up slowly, it can draw in its legs, shrink into a dry ball called a tun and almost stop living until water returns.",
+    "It copes with drying less well than the water bears that live in moss.",
+    "It lays its eggs inside its old skin when it moults."
+   ],
+   "habitat": "Fresh water, among algae and rotting leaves on the bottom. The animals this species was described from came from a pond at Darcy Lever in Bolton, in the north-west of England.",
+   "fieldGuide": {
+    "dietSummary": "Algae. It pierces the cells with two needle-like mouthparts and sucks them empty. Laboratories raise it on single-celled green algae.",
+    "predatorsSummary": "Water bears in general are eaten by nematode worms, mites, insect larvae and larger water bears.",
+    "sleepPattern": "No daily sleep is known. When its water dries up or freezes, it can pass into a state in which its life almost stops, and it wakes when conditions improve.",
+    "lifespanEstimate": "About two months on average in laboratory culture, and about 75 days at most.",
+    "femaleOffspringNotes": "Laboratory animals are females that lay eggs without mating, usually three or four at a time, inside the shed skin. The young hatch after about four days and can lay eggs of their own within about two weeks."
+   }
+  },
+  "water-rail": {
+   "summary": "The water rail is a slim, shy marsh bird of Europe and Central Asia. It lives in reedbeds and overgrown ditches and is heard far more often than seen: its best-known call is a pig-like squeal. Its narrow body lets it slip between the reeds.",
+   "identification": [
+    "Long, mostly red bill.",
+    "Slate-grey face and breast.",
+    "Flanks boldly barred black and white.",
+    "Brown, streaked back; white feathers show beneath a short, flicked tail."
+   ]
+  },
+  "west-african-manatee": {
+   "summary": "The West African manatee is a large, grey, plant-eating water mammal of rivers, lagoons and coasts from Senegal to Angola. Adults are usually about 3 to 4 m long and can weigh up to roughly 500 kg. It is listed as Vulnerable and is often described as the least studied of the three manatees.",
+   "identification": [
+    "Heavy, grey, rounded body without hind limbs.",
+    "Flat, paddle-shaped tail.",
+    "Small nails at the tips of the flippers.",
+    "Broad upper lip with stiff bristles."
+   ]
+  },
+  "white-trevally": {
+   "summary": "The white trevally is a silvery sea fish of the jack family, found in warm and temperate parts of the Atlantic, Indian and Pacific Oceans, usually 25 to 40 cm long and at most about 120 cm. It is also called striped jack, after the yellow stripe on its side. In Japan it is a prized fish for sushi and is farmed.",
+   "identification": [
+    "Greenish blue back and silvery white belly.",
+    "A yellow stripe along the middle of each side, clearest in young fish.",
+    "A black spot at the upper edge of the gill cover.",
+    "Yellowish fins and a row of enlarged, hard scales along the rear part of each side."
+   ],
+   "behaviorTraits": [
+    "It swims in schools.",
+    "It finds much of its food on the bottom.",
+    "It digs in the sand with its mouth, which it can push forward like a tube, and sucks in small animals.",
+    "Young fish live close to the shore."
+   ],
+   "whyInteresting": [
+    "In Japan it is called shima-aji and is valued as the finest of all jacks, served as sushi and sashimi. Fish farms there raise it through its whole life cycle.",
+    "The angling world record is a fish of 15.25 kg, caught near Tokyo in 1998.",
+    "Similar fish from southern Australia and New Zealand were counted as this species until 2006. They are now listed as the silver trevally."
+   ],
+   "lookalikes": [
+    "The silver trevally (Pseudocaranx georgianus) of southern Australia and New Zealand has a blurred spot on the gill cover that is larger than the pupil. Large adults usually have a hump on the forehead.",
+    "The skipjack trevally (Pseudocaranx wrighti) of southern and western Australia is rarely longer than 20 cm and never has a yellow stripe."
+   ],
+   "regions": [
+    "north_atlantic",
+    "south_atlantic",
+    "mediterranean",
+    "indian_ocean",
+    "north_pacific"
+   ],
+   "habitat": "Coastal waters and the edge of the continental shelf, mostly from the shore down to about 200 m. It lives off the Atlantic coast of the Americas from North Carolina to southern Brazil, around the Azores, the Canary Islands and Cape Verde, in the Mediterranean, off South Africa, Japan and Hawaii, and perhaps off Queensland.",
+   "fieldGuide": {
+    "dietSummary": "Small fish, molluscs and crustaceans, mostly taken from the bottom.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "It releases its eggs in small batches over several weeks, around Japan in winter, from December to March. The eggs float in the open water.",
+    "sexDifferenceNotes": null
+   }
+  }
+ }
+}

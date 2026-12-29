@@ -875,10 +875,10 @@ export function guideStructuredData(guide: GuideDetail, canonicalUrl: string, im
         description: normalizeSeoText(guide.summary || guide.overview, 300),
         category: "Virtual wildlife guide",
         ...(image && image.length ? {image} : {}),
-        ...(guide.seller ? {brand: {"@type": "Person", name: guideAuthorName(guide.seller)}} : {}),
         offers: {
             "@type": "Offer",
             url: canonicalUrl,
+            ...(guide.seller ? {seller: {"@type": "Person", name: guideAuthorName(guide.seller)}} : {}),
             price: guideOfferPrice(guide.amountMinor, guide.currencyCode),
             priceCurrency: guide.currencyCode.toUpperCase(),
             availability: "https://schema.org/PreOrder"

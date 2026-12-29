@@ -5,6 +5,13 @@ import {withOgCard} from "@/lib/og/og-image";
 import {pageEarnWords, type PageEarnWords} from "@/lib/page-earn-words";
 import {loadLocaleMessages} from "@/loaders/locale";
 
+/** Nothing here belongs to one visitor: the page is made once per language, not once per visit. */
+export const revalidate = 86400;
+
+export function generateStaticParams() {
+    return [{locale: "en"}, {locale: "id"}];
+}
+
 const path = "/branding";
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {

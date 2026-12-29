@@ -1,3 +1,5 @@
+import {withArticle} from "@/lib/with-article";
+
 type SpeciesSeedThirteen = {
     slug: string;
     name: string;
@@ -73,7 +75,7 @@ function buildSubtitleStory(seed: SpeciesSeedThirteen) {
         case "iberian-lynx":
             return "The Iberian Lynx is a short-tailed spotted cat with long ear tufts, powerful legs, and a hunting strategy built around Mediterranean scrubland. It shows how specialist predators rise or fall with the prey base beneath them.";
         default:
-            return `The ${seed.name} is a ${seed.category.toLowerCase()} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
+            return `The ${seed.name} is ${withArticle(seed.category.toLowerCase())} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
     }
 }
 
@@ -118,7 +120,7 @@ export const additionalSpeciesEntriesInputThirteen = speciesSeedsThirteen.map((s
     slug: seed.slug,
     name: seed.name,
     analysis: {
-        summary: `${seed.name} is a ${seed.category.toLowerCase()} known for ${joinTraits(seed.traits)}.`,
+        summary: `${seed.name} is ${withArticle(seed.category.toLowerCase())} known for ${joinTraits(seed.traits)}.`,
         scientificName: seed.scientificName,
         category: seed.category,
         identification: [

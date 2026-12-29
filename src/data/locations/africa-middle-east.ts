@@ -9,7 +9,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "DZ",
         coordinate: {lat: 28.0, lng: 2.6, zoom: 5},
         captureArea: {countryCodes: ["DZ"]},
-        title: "Animals in Algeria: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Algeria",
         description: "Algeria wildlife guide: Barbary macaques in the Chréa cedars, flamingos at El Kala, fennec foxes in the Sahara and the wall geckos AnimalDex users log around Blida.",
         searchIntents: [
             "animals in Algeria",
@@ -20,7 +20,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             "animaux en Algérie",
             "Algeria wildlife travel"
         ],
-        quickAnswer: "Algeria splits into three wildlife zones: the Mediterranean Tell with Barbary macaques, white storks and wetland flamingos, the high plateaus with jackals and porcupines, and the Sahara with fennec foxes, Barbary sheep and horned vipers. Around Algiers the realistic daily sightings are wall geckos, two-tailed pasha butterflies and gulls, with Ben Aknoun zoo for a guaranteed close look at the bigger species.",
+        quickAnswer: "Algeria splits into three wildlife zones: the Mediterranean Tell with Barbary macaques, white storks and wetland flamingos, the high plateaus with African wolves and porcupines, and the Sahara with fennec foxes, Barbary sheep and horned vipers. Around Algiers the realistic daily sightings are wall geckos, two-tailed pasha butterflies and gulls, with Ben Aknoun zoo for a guaranteed close look at the bigger species.",
         introduction: [
             "Most of Algeria is desert, which makes people assume there is little to see. The opposite is true if you plan around the few places where water, cedar forest or rock meet: the cedar slopes of Chréa National Park above Blida, the lakes and cork-oak forest of El Kala in the far north-east, and the oases and sandstone massifs of the Sahara.",
             "AnimalDex captures from Algeria cluster around Blida and Oran, and they are honest: wall geckos on warm walls, a two-tailed pasha on a fig, a woodlouse hunter spider under a flowerpot. That everyday layer is where most collections start, and the headline species sit a day trip away."
@@ -35,7 +35,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             {speciesSlug: "barbary-sheep", whyItFits: "The aoudad still clings to the cliffs of the Ahaggar and Tassili n'Ajjer, where guides find it on ledges above the wadis at first light.", rarityHint: "Uncommon; a Saharan trek with a local guide gives the best odds."},
             {speciesSlug: "greater-flamingo", whyItFits: "Flocks winter and increasingly breed on the sebkhas of the high plateaus and the lakes of El Kala, with Lac des Oiseaux and Lac Tonga the classic sites.", rarityHint: "Common in winter at El Kala and on the salt lakes near Oran."},
             {speciesSlug: "white-stork", whyItFits: "Nests on minarets, pylons and chimneys across the Tell from spring, and parades through ploughed fields in the Mitidja plain.", rarityHint: "Common March to August in the north."},
-            {speciesSlug: "golden-jackal", whyItFits: "Algeria's jackals are now treated as African wolves by many researchers, but either way you will hear them yipping at dusk on the high plateaus and the edge of oasis towns.", rarityHint: "Heard far more than seen; dusk on the steppe is the window."},
+            {speciesSlug: "common-gundi", whyItFits: "The common gundi is a round, short-tailed rodent of rocky hills on the southern side of the Atlas. It shelters in crevices, basks on boulders in the early morning and eats plants.", rarityHint: "Local on rocky slopes; look on sunny mornings."},
             {speciesSlug: "crested-porcupine", whyItFits: "Leaves black-and-white quills on trails in the Tell forests and raids gardens on the edge of hill towns.", rarityHint: "Nocturnal; quills and digging are the common evidence."},
             {speciesSlug: "greek-tortoise", whyItFits: "The spur-thighed tortoise grazes maquis and olive groves across northern Algeria and is most active after spring rain.", rarityHint: "Fairly common in the north in spring; never take one home."},
             {speciesSlug: "sahara-spiny-tailed-lizard", whyItFits: "The dob basks on the sandstone and boulder plains of the Tassili n'Ajjer and the Ahaggar around Djanet and Tamanrasset, retreating to a burrow when the shadow of a car falls on it.", rarityHint: "Regular in the central Sahara on warm mornings."},
@@ -60,7 +60,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         relatedLocationSlugs: ["morocco", "egypt", "spain"],
         rankingSlugs: ["most-adaptable-animals"],
         faq: [
-            {question: "What wildlife is there in Algeria?", answer: "Barbary macaques and white storks in the north, flamingos on the wetlands and salt lakes, jackals and porcupines on the high plateaus, and fennec foxes, Barbary sheep and horned vipers in the Sahara."},
+            {question: "What wildlife is there in Algeria?", answer: "Barbary macaques and white storks in the north, flamingos on the wetlands and salt lakes, African wolves and porcupines on the high plateaus, and fennec foxes, Barbary sheep and horned vipers in the Sahara."},
             {question: "What animals can be found in Algeria?", answer: "Around 100 mammal species including the Barbary macaque, fennec fox, Barbary sheep, striped hyena and dorcas gazelle, plus about 400 bird species and a rich desert reptile fauna. In towns the everyday wildlife is wall geckos, gulls, storks and butterflies."},
             {question: "Where can you see monkeys in Algeria?", answer: "Chréa National Park above Blida, about an hour from Algiers, has habituated Barbary macaque troops along the road and picnic areas. The Djurdjura range in Kabylie and Gouraya near Béjaïa also hold wild troops."},
             {question: "Is the Algerian Sahara good for wildlife?", answer: "Yes, if you go with a guide and accept that most animals are nocturnal. Tassili n'Ajjer and the Hoggar hold Barbary sheep, fennec, sand cat and dorcas gazelle, and dawn tracking in the dunes is very productive."}
@@ -74,7 +74,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "RE",
         coordinate: {lat: -21.115, lng: 55.536, zoom: 9},
         captureArea: {countryCodes: ["RE"], bbox: {north: -20.80, south: -21.45, east: 55.90, west: 55.15}},
-        title: "Animals in Réunion: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Réunion",
         description: "Réunion wildlife guide: humpback whales off Saint-Gilles, tropicbirds over the cirques, panther chameleons in gardens and turtles in the Saint-Paul lagoon.",
         searchIntents: [
             "animals in Réunion",
@@ -139,7 +139,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "MA",
         coordinate: {lat: 31.8, lng: -7.1, zoom: 5},
         captureArea: {countryCodes: ["MA"]},
-        title: "Animals in Morocco: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Morocco",
         description: "Morocco wildlife guide: Barbary macaques in the Ifrane cedars, northern bald ibis at Souss-Massa, storks on every minaret, fennec foxes and camels at Merzouga.",
         searchIntents: [
             "animals in Morocco",
@@ -204,7 +204,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "EG",
         coordinate: {lat: 26.8, lng: 30.8, zoom: 5},
         captureArea: {countryCodes: ["EG"]},
-        title: "Animals in Egypt: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Egypt",
         description: "Egypt wildlife guide: dugongs and Napoleon wrasse on the Red Sea reefs, Sataya's spinner dolphins, Nubian ibex in Sinai, Fayoum flamingos and Nile kingfishers.",
         searchIntents: [
             "animals in Egypt",
@@ -229,7 +229,8 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             {speciesSlug: "green-sea-turtle", whyItFits: "Grazes alongside the dugongs at Abu Dabbab and Marsa Mubarak and rests under coral ledges at Ras Mohammed.", rarityHint: "Near-certain for snorkellers at Abu Dabbab."},
             {speciesSlug: "spinner-dolphin", whyItFits: "A pod rests inside the Sataya (Dolphin House) lagoon south of Marsa Alam by day and another uses Samadai reef, where access is managed.", rarityHint: "Reliable on day boats to Sataya; follow the no-chase rules."},
             {speciesSlug: "napoleon-wrasse", whyItFits: "Big humphead wrasse patrol the walls of Ras Mohammed, the Thistlegorm wreck and the Brothers, often following divers.", rarityHint: "Regular on the famous dive sites of Sharm and the offshore islands."},
-            {speciesSlug: "lionfish", whyItFits: "Hangs under overhangs on every Red Sea reef from Dahab's Blue Hole to Hurghada's house reefs, fins spread, waiting for small fish.", rarityHint: "Very common; look but do not touch the venomous spines."},
+            {speciesSlug: "lionfish", whyItFits: "The lionfish of the Red Sea is the devil firefish, a close cousin of the red lionfish. It hangs under overhangs from Dahab to Hurghada with its fins spread and waits for small fish.", rarityHint: "Very common; do not touch the venomous spines."},
+            {speciesSlug: "moray-eel", whyItFits: "The giant moray rests by day in holes in the Red Sea reefs, often with only its head showing. It sometimes hunts together with groupers, which cannot follow small fish into crevices.", rarityHint: "Common on Red Sea reefs; keep hands away."},
             {speciesSlug: "oceanic-whitetip-shark", whyItFits: "Cruises the surface at the Brothers, Daedalus and Elphinstone in autumn, where liveaboard divers watch it circle the boats.", rarityHint: "Seasonal, October to December at the offshore reefs; rare near shore."},
             {speciesSlug: "greater-flamingo", whyItFits: "Feeds on the salt lakes of Wadi El Rayan and Lake Qarun in the Fayoum and on the Mediterranean lagoons at Lake Burullus.", rarityHint: "Common in winter in the Fayoum and the Delta lakes."},
             {speciesSlug: "pied-kingfisher", whyItFits: "Hovers over the Nile at Aswan and Luxor and perches on felucca masts, diving for fish right beside the boats.", rarityHint: "Abundant on the Nile year-round."},
@@ -270,7 +271,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "NA",
         coordinate: {lat: -22.5, lng: 17.1, zoom: 5},
         captureArea: {countryCodes: ["NA"]},
-        title: "Animals in Namibia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Namibia",
         description: "Namibia wildlife guide: Etosha's waterhole lions and black rhinos, Damaraland desert elephants, Cape Cross fur seals, Sossusvlei oryx and wild cheetahs.",
         searchIntents: [
             "animals in Namibia",
@@ -336,7 +337,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "BW",
         coordinate: {lat: -22.3, lng: 24.7, zoom: 5},
         captureArea: {countryCodes: ["BW"]},
-        title: "Animals in Botswana: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Botswana",
         description: "Botswana wildlife guide: Okavango Delta mokoro trips with hippos and lechwe, Chobe's river elephants, wild dogs in Moremi, Makgadikgadi meerkats and the zebra migration.",
         searchIntents: [
             "animals in Botswana",
@@ -368,7 +369,8 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             {speciesSlug: "meerkat", whyItFits: "Habituated colonies on the edge of the Makgadikgadi pans near Jack's Camp and Planet Baobab let you sit with the group while a sentry uses your head as a lookout post.", rarityHint: "Reliable on guided meerkat walks in the Makgadikgadi."},
             {speciesSlug: "cape-buffalo", whyItFits: "Herds of a thousand cross the Chobe floodplain and the Okavango islands, trailed by Delta lions.", rarityHint: "Common in the north; big herds in the dry season."},
             {speciesSlug: "african-fish-eagle", whyItFits: "The call of Africa, heard over every Okavango lagoon, with pairs perched on dead trees above the channels and snatching bream from the surface.", rarityHint: "Abundant across the Delta and Chobe."},
-            {speciesSlug: "carmine-bee-eater", whyItFits: "Thousands nest in the sand cliffs of the Linyanti and Chobe rivers from September, erupting in pink clouds as boats pass.", rarityHint: "Seasonal, September to November, spectacular at the colonies."},
+            {speciesSlug: "carmine-bee-eater", whyItFits: "Southern carmine bee-eaters arrive around September. Thousands dig nest holes in the sand cliffs of the Linyanti and Chobe rivers and burst out in pink clouds when a boat passes.", rarityHint: "Best from September to November at the colonies."},
+            {speciesSlug: "lilac-breasted-roller", whyItFits: "The lilac-breasted roller sits on bare branches and termite mounds along the tracks of Chobe and Moremi, then drops to the ground for insects and lizards. It shows bright blue wings in flight.", rarityHint: "Common all year in open woodland."},
             {speciesSlug: "african-jacana", whyItFits: "The lily-trotter walks on floating leaves beside every mokoro, picking insects from the water lilies.", rarityHint: "Very common in the Delta from a mokoro."},
             {speciesSlug: "malachite-kingfisher", whyItFits: "A tiny blue-and-orange kingfisher perched low on papyrus stems along every Okavango channel, usually noticed only from a slow boat.", rarityHint: "Common from a mokoro if you scan the reed edge."}
         ],
@@ -402,7 +404,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "UG",
         coordinate: {lat: 1.37, lng: 32.3, zoom: 6},
         captureArea: {countryCodes: ["UG"]},
-        title: "Animals in Uganda: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Uganda",
         description: "Uganda wildlife guide: mountain gorillas in Bwindi, Kibale chimpanzees, shoebills at Mabamba swamp, Murchison Falls hippos and elephants, tree-climbing lions in Ishasha.",
         searchIntents: [
             "animals in Uganda",
@@ -468,7 +470,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "RW",
         coordinate: {lat: -1.94, lng: 29.87, zoom: 7},
         captureArea: {countryCodes: ["RW"]},
-        title: "Animals in Rwanda: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Rwanda",
         description: "Rwanda wildlife guide: mountain gorillas and golden monkeys in Volcanoes NP, Nyungwe chimpanzees and colobus, Akagera's reintroduced lions and rhinos.",
         searchIntents: [
             "animals in Rwanda",
@@ -535,7 +537,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         parentSlug: "tanzania",
         coordinate: {lat: -6.16, lng: 39.30, zoom: 9},
         captureArea: {bbox: {north: -4.80, south: -6.55, east: 39.95, west: 39.05}},
-        title: "Animals in Zanzibar: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Zanzibar",
         description: "Zanzibar wildlife guide: red colobus in Jozani forest, dolphins at Kizimkazi, turtles and reef fish at Mnemba, Prison Island giant tortoises and mangrove crabs.",
         searchIntents: [
             "animals in Zanzibar",
@@ -546,7 +548,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             "snorkelling Mnemba Zanzibar marine life",
             "Zanzibar wildlife travel"
         ],
-        quickAnswer: "Zanzibar's wildlife headline is the Zanzibar red colobus, a monkey found nowhere else, which is easy to see in Jozani-Chwaka Bay National Park. Beyond that it is a marine island: dolphins off Kizimkazi, green and hawksbill turtles and reef fish around Mnemba atoll, blacktip reef sharks on the drop-offs, giant tortoises on Prison Island and fiddler crabs and mudskippers in the Jozani mangroves.",
+        quickAnswer: "Zanzibar's wildlife headline is the Zanzibar red colobus, a monkey found nowhere else, which is easy to see in Jozani-Chwaka Bay National Park. Beyond that it is a marine island: dolphins off Kizimkazi, green and hawksbill turtles and reef fish around Mnemba atoll, blacktip reef sharks on the protected reef of Chumbe Island, giant tortoises on Prison Island and fiddler crabs and mudskippers in the Jozani mangroves.",
         introduction: [
             "Zanzibar is better known for beaches and Stone Town than for animals, but the island of Unguja has one genuinely unique primate and a reef system that rewards anyone with a mask. Jozani forest is a half-hour from the east coast resorts and the red colobus troops sit in the trees beside the boardwalk. The Jozani mangrove walk adds crabs, mudskippers and kingfishers.",
             "Offshore, Mnemba atoll off the north-east coast is the snorkelling and dive centre, Kizimkazi in the south runs dolphin trips, and Chumbe Island off Stone Town protects one of the best shallow reefs in East Africa. Pemba, the greener northern island, has its own flying fox and quieter reefs."
@@ -559,12 +561,13 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             {speciesSlug: "dolphin", whyItFits: "Indo-Pacific bottlenose and humpback dolphins live off Kizimkazi on the south coast, where boats go out at dawn; Mnemba also has regular pods.", rarityHint: "Common at Kizimkazi in the morning; choose boats that do not chase or drop swimmers on the pods."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Grazes the seagrass around Mnemba and nests on the quiet beaches of Mnemba island and the north-east; Nungwi and Baraka aquariums hold rescued ones in sea pools.", rarityHint: "Regular for snorkellers at Mnemba; guaranteed at the Nungwi turtle pools (captive)."},
             {speciesSlug: "hawksbill-sea-turtle", whyItFits: "Feeds on sponges along the Mnemba reef and the Chumbe Island coral garden and nests on a few east-coast beaches.", rarityHint: "Less common than greens; divers see them at Mnemba and Chumbe."},
-            {speciesSlug: "blacktip-reef-shark", whyItFits: "Small sharks cruise the shallow reef edge and sandy channels at Mnemba and inside the Chumbe reef at high tide.", rarityHint: "Regular for divers at Mnemba; harmless and skittish."},
+            {speciesSlug: "blacktip-reef-shark", whyItFits: "Blacktip reef sharks have come back to the protected reef of Chumbe Island, where fishing has been banned since the early 1990s. Adults and young are now seen there in the shallow water.", rarityHint: "Possible at Chumbe; rare on fished reefs such as Mnemba."},
             {speciesSlug: "moray-eel", whyItFits: "Peers from coral heads on the Chumbe reef and the Mnemba drop-off, and from the rocks off Stone Town's Prison Island.", rarityHint: "Common on every reef if you look into holes."},
-            {speciesSlug: "lionfish", whyItFits: "Hangs under ledges on the Mnemba wall and the Stone Town wrecks, fins fanned out.", rarityHint: "Common on reef dives; keep hands clear."},
+            {speciesSlug: "lionfish", whyItFits: "The lionfish of East Africa is the devil firefish, a close cousin of the red lionfish. It hangs under ledges on the Mnemba wall with its striped fins fanned out.", rarityHint: "Common on reef dives; keep your hands away."},
+            {speciesSlug: "powder-blue-tang", whyItFits: "The powder blue tang is a bright blue surgeonfish with a yellow back fin. It grazes algae in the shallow, sunlit part of the coral reefs, alone or in small groups.", rarityHint: "Regular on shallow, healthy reefs."},
             {speciesSlug: "aldabra-giant-tortoise", whyItFits: "A colony on Changuu (Prison Island), a short boat ride from Stone Town, descends from four tortoises gifted by the Seychelles in 1919 and now includes animals over a century old.", rarityHint: "Guaranteed on Prison Island (a managed colony)."},
             {speciesSlug: "suni", whyItFits: "The Zanzibar suni, a hare-sized antelope, slips through the undergrowth of Jozani forest and the coral-rag thickets of the south-east.", rarityHint: "Uncommon and shy; dawn on the Jozani trails."},
-            {speciesSlug: "tree-hyrax", whyItFits: "Tree hyraxes scream from the Jozani canopy after dark; the island's form is usually treated as the eastern tree hyrax, a close relative of the mainland species, and shares the forest with the endemic red colobus.", rarityHint: "Heard on night walks far more than seen."},
+            {speciesSlug: "black-and-rufous-elephant-shrew", whyItFits: "This rabbit-sized elephant shrew, also called a sengi, lives on the forest floor of Jozani. By day it pokes its long nose through the leaf litter to find insects and other small animals.", rarityHint: "Shy; sometimes seen on quiet walks in Jozani."},
             {speciesSlug: "fiddler-crab", whyItFits: "Thousands wave their single big claw on the mud below the Jozani mangrove boardwalk and along the Chwaka Bay flats at low tide.", rarityHint: "Abundant at low tide on the mangrove walk."},
             {speciesSlug: "mudskipper", whyItFits: "Skips across the mud and climbs mangrove roots at Jozani and Michamvi, breathing air between tides.", rarityHint: "Common on mangrove edges at low tide."},
             {speciesSlug: "mangrove-crab", whyItFits: "Mangrove crabs scuttle over the roots and boardwalk posts at Jozani and in the mangroves behind Stone Town's Maruhubi ruins.", rarityHint: "Very common in any mangrove stand."},
@@ -602,7 +605,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         parentSlug: "tanzania",
         coordinate: {lat: -6.79, lng: 39.28, zoom: 11},
         captureArea: {bbox: {north: -6.50, south: -7.20, east: 39.60, west: 38.95}},
-        title: "Animals in Dar es Salaam: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Dar es Salaam",
         description: "Dar es Salaam wildlife guide: reef fish and hermit crabs on Bongoyo island, nesting turtles at Kigamboni, vervets in the Pugu hills and the city's crows and egrets.",
         searchIntents: [
             "animals in Dar es Salaam",
@@ -668,7 +671,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         parentSlug: "tanzania",
         coordinate: {lat: -2.33, lng: 34.83, zoom: 8},
         captureArea: {bbox: {north: -1.00, south: -3.60, east: 35.95, west: 33.80}},
-        title: "Animals in the Serengeti: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Serengeti",
         description: "Serengeti wildlife guide: the wildebeest migration and river crossings, lions, leopards and cheetahs, black rhinos on the Ngorongoro crater floor and big-sky birds.",
         searchIntents: [
             "animals in the Serengeti",
@@ -735,7 +738,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         parentSlug: "kenya",
         coordinate: {lat: -1.49, lng: 35.14, zoom: 9},
         captureArea: {bbox: {north: -0.95, south: -1.95, east: 35.65, west: 34.70}},
-        title: "Animals in the Masai Mara: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Masai Mara",
         description: "Masai Mara wildlife guide: Mara river wildebeest crossings, the Marsh and Topi lion prides, cheetahs on the plains, leopards along the Talek, hippos and elephants.",
         searchIntents: [
             "animals in the Masai Mara",
@@ -802,7 +805,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         parentSlug: "south-africa",
         coordinate: {lat: -24.0, lng: 31.5, zoom: 7},
         captureArea: {bbox: {north: -22.20, south: -25.60, east: 32.10, west: 30.80}},
-        title: "Animals in Kruger National Park: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Kruger National Park",
         description: "Kruger National Park wildlife guide: Big Five self-drives, wild dogs and leopards in Sabi Sands, Sabie river hippos, ground hornbills, honey badgers and 500 bird species.",
         searchIntents: [
             "animals in Kruger National Park",
@@ -869,7 +872,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         parentSlug: "south-africa",
         coordinate: {lat: -33.93, lng: 18.42, zoom: 10},
         captureArea: {bbox: {north: -33.55, south: -34.45, east: 18.95, west: 18.25}},
-        title: "Animals in Cape Town: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Cape Town",
         description: "Cape Town wildlife guide: Boulders Beach penguins, Hout Bay fur seals, Table Mountain dassies, southern right whales in False Bay and the kelp-forest octopus.",
         searchIntents: [
             "animals in Cape Town",
@@ -935,7 +938,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "ET",
         coordinate: {lat: 9.1, lng: 40.5, zoom: 5},
         captureArea: {countryCodes: ["ET"]},
-        title: "Animals in Ethiopia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Ethiopia",
         description: "Ethiopia wildlife guide: gelada troops and walia ibex in the Simien Mountains, Ethiopian wolves on the Bale plateau, Harar's hyenas and Lake Tana pelicans.",
         searchIntents: [
             "animals in Ethiopia",
@@ -946,7 +949,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             "Ethiopian wolf Bale Mountains",
             "Ethiopia wildlife travel"
         ],
-        quickAnswer: "Ethiopia's wildlife is mostly its own. Geladas, the grass-eating 'bleeding heart' monkeys, live in troops of hundreds on the Simien escarpment alongside walia ibex and lammergeiers; the Bale Mountains' Sanetti plateau is the best place in the world to see the Ethiopian wolf, the rarest canid on earth, and mountain nyala live on its slopes. Add Harar's hand-fed hyenas, Grevy's zebra and wild ass in the Afar lowlands, pelicans and hippos on Lake Tana, crocodiles at Lake Chamo and more than 30 endemic bird species.",
+        quickAnswer: "Ethiopia's wildlife is mostly its own. Geladas, the grass-eating 'bleeding heart' monkeys, live in troops of hundreds on the Simien escarpment alongside walia ibex and lammergeiers; the Bale Mountains' Sanetti plateau is the best place in the world to see the Ethiopian wolf, the rarest canid in Africa, and mountain nyala live on its slopes. Add Harar's hand-fed hyenas, Grevy's zebra and wild ass in the Afar lowlands, pelicans and hippos on Lake Tana, crocodiles at Lake Chamo and more than 30 endemic bird species.",
         introduction: [
             "Ethiopia's highlands rise above 4,000 metres, cut off from the rest of Africa for long enough to produce animals found nowhere else. In the Simien Mountains, geladas graze the cliff-top meadows and climb down the escarpment to sleep on ledges, and the walia ibex stands on crags above a kilometre of air. The Bale Mountains in the south hold the Afroalpine Sanetti plateau, where Ethiopian wolves hunt giant mole-rats in full view of the road.",
             "The lowlands are a different country: the Danakil and Afar deserts with camels, wild ass and Grevy's zebra at Alledeghi, the Rift Valley lakes with pelicans, flamingos and the 'crocodile market' at Lake Chamo, and the walled city of Harar, where hyena men feed spotted hyenas by hand every night."
@@ -1001,7 +1004,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "MU",
         coordinate: {lat: -20.28, lng: 57.55, zoom: 9},
         captureArea: {countryCodes: ["MU"]},
-        title: "Animals in Mauritius: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Mauritius",
         description: "Mauritius wildlife guide: pink pigeons in Black River Gorges, giant tortoises on Île aux Aigrettes, flying foxes at dusk, Tamarin Bay dolphins and lagoon turtles.",
         searchIntents: [
             "animals in Mauritius",
@@ -1035,7 +1038,8 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             {speciesSlug: "zebra-dove", whyItFits: "The tourterelle walks under restaurant tables and along beach paths in every coastal village.", rarityHint: "Abundant and approachable."},
             {speciesSlug: "rose-ringed-parakeet", whyItFits: "Introduced green parakeets screech over Port Louis and the coastal towns; be careful not to confuse them with the rarer endemic echo parakeet of the gorges.", rarityHint: "Common in towns and lowland gardens."},
             {speciesSlug: "moray-eel", whyItFits: "Peers from coral heads at Blue Bay and the Trou aux Biches reef, and from the rocks around Coin de Mire.", rarityHint: "Common on any reef snorkel."},
-            {speciesSlug: "lionfish", whyItFits: "Hangs under ledges on the outer reef and the wrecks off Trou aux Biches and Grand Baie.", rarityHint: "Regular on dives; venomous, so look only."}
+            {speciesSlug: "lionfish", whyItFits: "The lionfish here is the devil firefish, a close cousin of the red lionfish. Look under ledges on the outer reef and in the wrecks off Trou aux Biches and Grand Baie.", rarityHint: "Regular on dives; venomous, so only look."},
+            {speciesSlug: "moorish-idol", whyItFits: "The Moorish idol, with its black, white and yellow bands and a long trailing back fin, swims in pairs or small groups along the reefs of Mauritius and picks sponges and algae from crevices.", rarityHint: "Regular on reef snorkels and dives."}
         ],
         bestFor: [
             "Beach holidays that want one serious conservation visit: Île aux Aigrettes or Black River Gorges.",
@@ -1067,7 +1071,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "SA",
         coordinate: {lat: 24.0, lng: 45.0, zoom: 5},
         captureArea: {countryCodes: ["SA"]},
-        title: "Animals in Saudi Arabia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Saudi Arabia",
         description: "Saudi Arabia wildlife guide: Arabian oryx at AlUla, hamadryas baboons in the Asir highlands, Red Sea whale sharks, Farasan gazelles, dugongs and Gulf flamingos.",
         searchIntents: [
             "animals in Saudi Arabia",
@@ -1093,11 +1097,12 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             {speciesSlug: "nubian-ibex", whyItFits: "Lives on the cliffs of the Asir, the Hijaz mountains and the sandstone of AlUla and Tabuk, descending to wadis at dawn.", rarityHint: "Uncommon; the Sharaan reserve and Jabal Shada near Al Baha give the best chance."},
             {speciesSlug: "sand-cat", whyItFits: "Hunts gerbils in the sand seas of the Nafud and the Empty Quarter and has been recorded in the Mahazat as-Sayd and Uruq Bani Ma'arid reserves.", rarityHint: "Rare and nocturnal; tracks are the realistic record."},
             {speciesSlug: "striped-hyena", whyItFits: "Scavenges around desert villages and the Asir foothills at night and is still widespread though seldom seen.", rarityHint: "Rare; night drives in the reserves and roadside sightings."},
-            {speciesSlug: "goitered-gazelle", whyItFits: "Arabian sand gazelles, treated by many as a form of the goitered gazelle, have been reintroduced to Mahazat as-Sayd, Uruq Bani Ma'arid and the AlUla reserves, while the Farasan Islands hold their own mountain gazelle population.", rarityHint: "Regular in the fenced reserves; the Farasan gazelles are seen on the main island."},
+            {speciesSlug: "goitered-gazelle", whyItFits: "The Arabian sand gazelle was long counted as a form of the goitered gazelle. After it had nearly gone, people brought it back to fenced reserves such as Mahazat as-Sayd and Uruq Bani Ma'arid.", rarityHint: "Regular in the reserves, hard to see elsewhere."},
+            {speciesSlug: "gray-wolf", whyItFits: "The small, pale Arabian wolf still lives in the western mountains and in remote desert areas. It hunts hares, rodents and livestock, and scavenges, which is why herders often kill it.", rarityHint: "Rare and shy; mostly active at night."},
             {speciesSlug: "dromedary-camel", whyItFits: "Camels graze free across the whole country and gather at the Buraydah camel market and the King Abdulaziz Camel Festival outside Riyadh.", rarityHint: "Guaranteed anywhere outside the cities; log as domestic."},
             {speciesSlug: "spiny-tailed-lizard", whyItFits: "The dhub basks outside burrows on gravel plains across the Najd and the north and is still hunted for food in some areas.", rarityHint: "Common on warm mornings on open gravel plains."},
             {speciesSlug: "camel-spider", whyItFits: "Fast, hairy solifugids race across desert camps at night chasing insects under lamps.", rarityHint: "Common on summer nights in the desert."},
-            {speciesSlug: "dugong", whyItFits: "The Red Sea population feeds on seagrass around the Farasan Islands and the Gulf population grazes the shallows off Jubail and Tarut Bay.", rarityHint: "Uncommon; boat trips in the Farasan marine reserve give the best odds."},
+            {speciesSlug: "dugong", whyItFits: "Dugongs graze seagrass on both Saudi coasts: in the Red Sea, including the Farasan Islands, and in the Gulf, where the waters between Saudi Arabia, Bahrain and Qatar hold very large herds.", rarityHint: "Uncommon; shy, and seldom seen from boats."},
             {speciesSlug: "hawksbill-sea-turtle", whyItFits: "Nests on the Farasan Islands and the Ras Baridi beaches north of Yanbu, and feeds on the reefs off Jeddah and Umluj.", rarityHint: "Regular for divers off Yanbu and Jeddah; nesting May to July."},
             {speciesSlug: "whale-shark", whyItFits: "Gathers off Al Lith south of Jeddah in spring, one of the Red Sea's few known aggregations, where snorkel trips find them at the surface.", rarityHint: "Seasonal, March to May off Al Lith."},
             {speciesSlug: "greater-flamingo", whyItFits: "Thousands winter on the Gulf coast mudflats at Jubail, Tarut Bay and Dammam, and smaller numbers use the Red Sea lagoons at Jizan.", rarityHint: "Common in winter on the Gulf coast."},
@@ -1132,7 +1137,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "OM",
         coordinate: {lat: 21.0, lng: 57.0, zoom: 5},
         captureArea: {countryCodes: ["OM"]},
-        title: "Animals in Oman: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Oman",
         description: "Oman wildlife guide: nesting green turtles at Ras Al Jinz, Arabian leopards in Dhofar, humpback whales and dolphins off Muscat, Daymaniyat whale sharks and oryx.",
         searchIntents: [
             "animals in Oman",
@@ -1143,7 +1148,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             "Daymaniyat Islands snorkelling",
             "Oman wildlife travel"
         ],
-        quickAnswer: "Oman is the most wildlife-rich country on the Arabian peninsula. Green turtles nest every night of the year at Ras Al Jinz, and Masirah Island has the world's largest loggerhead nesting beach; the Daymaniyat Islands off Muscat have whale sharks, turtles and reef fish; Muscat's bays hold spinner dolphins and an isolated, non-migrating population of humpback whales; and the Dhofar mountains in the south are the last stronghold of the Arabian leopard, with Nubian ibex, hyrax and striped hyenas on the same cliffs. Arabian oryx roam the Al Wusta reserve.",
+        quickAnswer: "Oman is the most wildlife-rich country on the Arabian peninsula. Green turtles nest every night of the year at Ras Al Jinz, and Masirah Island has one of the world's largest loggerhead nesting grounds; the Daymaniyat Islands off Muscat have whale sharks, turtles and reef fish; the sea off Muscat holds spinner dolphins, and an isolated, non-migrating population of humpback whales lives mainly off the Arabian Sea coast; and the Dhofar mountains in the south are the last stronghold of the Arabian leopard, with Nubian ibex, hyrax and striped hyenas on the same cliffs. Arabian oryx roam the Al Wusta reserve.",
         introduction: [
             "Oman has mountains that reach 3,000 metres, a monsoon-green corner at Salalah, 3,000 kilometres of coast and the edge of the Empty Quarter, and the animals follow that variety. The coast is the easy part: Ras Al Jinz turtle reserve near Sur runs guided night and dawn walks to watch green turtles lay and hatchlings run to the sea, the Daymaniyat Islands north of Muscat are the best snorkelling in the Gulf region, and dolphin boats leave Muscat marina every morning.",
             "Inland is harder and more rewarding. Jabal Samhan in Dhofar holds a few dozen Arabian leopards, almost never seen but camera-trapped regularly, with ibex, hyrax, hyenas and Arabian wolves sharing the escarpment. Wadis in the Hajar mountains have Arabian tahr, and the gravel plains of Al Wusta have reintroduced oryx."
@@ -1161,8 +1166,8 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             {speciesSlug: "whale-shark", whyItFits: "Gathers around the Daymaniyat Islands and Fahal Island off Muscat in late summer and autumn when the plankton blooms.", rarityHint: "Seasonal, August to October at the Daymaniyats."},
             {speciesSlug: "leopard", whyItFits: "The Arabian leopard, the smallest and rarest leopard, survives in Jabal Samhan Nature Reserve above Mirbat in Dhofar, where camera traps record a few dozen animals.", rarityHint: "Almost never seen in the wild; scrapes and camera-trap photos are the realistic record."},
             {speciesSlug: "arabian-oryx", whyItFits: "Reintroduced to the Al Wusta Wildlife Reserve on the Jiddat al-Harasis gravel plain, where the herds are kept in large fenced enclosures after poaching losses.", rarityHint: "Reliable at Al Wusta with permission from the reserve."},
-            {speciesSlug: "nubian-ibex", whyItFits: "Lives on the Dhofar escarpment and in Jabal Samhan, and a separate population in the Hajar mountains, descending to wadi pools at dawn.", rarityHint: "Uncommon; dawn in the Jabal Samhan wadis."},
-            {speciesSlug: "caracal", whyItFits: "Hunts rodents and birds in the Hajar and Dhofar mountains and is sometimes seen on night drives in Jabal Samhan.", rarityHint: "Rare; camera traps and night drives."},
+            {speciesSlug: "nubian-ibex", whyItFits: "Most of the Nubian ibex in Oman live in the mountains of Dhofar, from Jabal Samhan to the Yemeni border. A smaller, separate population holds out on the Huqf escarpment in the central desert.", rarityHint: "Uncommon; dawn on the cliffs of Dhofar."},
+            {speciesSlug: "caracal", whyItFits: "Caracals live in the mountains of Dhofar and northern Oman, where they hunt rodents, hyraxes and birds. A camera trap in Jabal Samhan also photographed one with a white-tailed mongoose that it had caught.", rarityHint: "Rare; almost all records come from camera traps."},
             {speciesSlug: "striped-hyena", whyItFits: "Scavenges around Dhofar villages and the escarpment at night and is the most common large carnivore in Jabal Samhan.", rarityHint: "Uncommon but regular on night drives in Dhofar."},
             {speciesSlug: "rock-hyrax", whyItFits: "Colonies sun themselves on the boulders of the Dhofar escarpment around Wadi Darbat and Jabal Samhan.", rarityHint: "Common in Dhofar on sunny mornings."},
             {speciesSlug: "spiny-tailed-lizard", whyItFits: "Dhub lizards bask at burrow mouths on the gravel plains between Muscat and Sur and along the Al Wusta road.", rarityHint: "Common on warm mornings on gravel plains."},
@@ -1198,7 +1203,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "JO",
         coordinate: {lat: 31.2, lng: 36.5, zoom: 6},
         captureArea: {countryCodes: ["JO"]},
-        title: "Animals in Jordan: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Jordan",
         description: "Jordan wildlife guide: Nubian ibex and hyraxes in Dana, Arabian oryx and onagers at Shaumari, Azraq wetland flamingos and storks, Aqaba's Red Sea reef and Wadi Rum.",
         searchIntents: [
             "animals in Jordan",
@@ -1219,19 +1224,20 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
             "Jordan's position on the Rift Valley flyway means that hundreds of thousands of raptors, storks and pelicans pass over Aqaba and Azraq twice a year, one of the great bird migrations on the planet, visible from a hotel balcony."
         ],
         animalsToSpot: [
-            {speciesSlug: "arabian-oryx", whyItFits: "Shaumari Wildlife Reserve near Azraq holds the herd that began the species' return to the Middle East, viewed from the reserve's safari vehicles and watchtower.", rarityHint: "Reliable at Shaumari (a fenced breeding reserve); also in Wadi Rum's protected area in small numbers."},
+            {speciesSlug: "arabian-oryx", whyItFits: "Shaumari near Azraq received 11 oryx in 1978, one of the first herds brought back to the Middle East. Their descendants live inside the fenced reserve, and Wadi Rum has a managed herd too.", rarityHint: "Reliable at Shaumari, a fenced breeding reserve."},
             {speciesSlug: "onager", whyItFits: "Persian onagers were brought to Shaumari to replace Jordan's extinct Syrian wild ass and now run alongside the oryx on the reserve's plains.", rarityHint: "Reliable at Shaumari (managed herd)."},
             {speciesSlug: "nubian-ibex", whyItFits: "Dana Biosphere Reserve and the Mujib cliffs above the Dead Sea hold the strongest populations, and Mujib's reintroduced herd is seen from the reserve's trails and the Dead Sea road.", rarityHint: "Regular at Mujib and Dana at dawn and dusk."},
             {speciesSlug: "striped-hyena", whyItFits: "Dana's night-time scavenger, leaving tracks on the Wadi Dana trail and sometimes seen in headlights on the roads around the reserve.", rarityHint: "Uncommon; tracks and night sightings."},
-            {speciesSlug: "caracal", whyItFits: "Hunts birds and rodents in Dana's rocky valleys and the Ajloun forests, and is camera-trapped regularly in both.", rarityHint: "Rare; camera traps are the realistic record."},
+            {speciesSlug: "caracal", whyItFits: "Caracals hunt birds and rodents in the rocky valleys of Dana and in the Mujib gorge, and camera traps have photographed them in both reserves. The species is endangered in Jordan.", rarityHint: "Rare; camera traps are the realistic record."},
             {speciesSlug: "rock-hyrax", whyItFits: "Colonies sun themselves on the boulders at Petra, in Wadi Mujib's canyon and along the Dana trails, whistling alarms as hikers pass.", rarityHint: "Common at Petra and Dana on sunny days."},
-            {speciesSlug: "spiny-tailed-lizard", whyItFits: "Dhub lizards bask at burrow mouths on the gravel plains of Wadi Rum and the eastern desert around Azraq.", rarityHint: "Common on warm mornings in Wadi Rum."},
-            {speciesSlug: "golden-jackal", whyItFits: "Jackals yip at dusk around Dana village, the Azraq fields and the Jordan valley farms, and trot along the Wadi Rum camp edges after the fires die down.", rarityHint: "Heard most evenings in the reserves; seen in headlights on the Dana and Azraq roads."},
+            {speciesSlug: "spiny-tailed-lizard", whyItFits: "The dhub is a heavy desert lizard that digs deep burrows on the gravel plains of eastern and southern Jordan and basks near the entrance. Hunting has made it scarcer.", rarityHint: "Local and declining; warm spring mornings are best."},
+            {speciesSlug: "golden-jackal", whyItFits: "Golden jackals live mainly in the Jordan Valley, where they hide in riverside thickets by day and come out to the farmland at dusk. They eat rodents, fruit, carrion and rubbish.", rarityHint: "Heard at dusk more often than seen."},
             {speciesSlug: "dromedary-camel", whyItFits: "Bedouin camels carry visitors through Wadi Rum and graze free across the desert, and the camel race track at Disi hosts winter races.", rarityHint: "Guaranteed in Wadi Rum; log as domestic."},
             {speciesSlug: "greater-flamingo", whyItFits: "Flocks stop at the Azraq wetland pools on migration and a few winter when water levels allow.", rarityHint: "Seasonal at Azraq, mainly spring and autumn."},
             {speciesSlug: "white-stork", whyItFits: "Hundreds of thousands pass over the Jordan valley and Azraq on migration between Europe and Africa, with flocks resting in the Azraq fields.", rarityHint: "Spectacular in March to April and August to September."},
             {speciesSlug: "steppe-eagle", whyItFits: "Migrates through the Rift Valley over Aqaba and the Dead Sea in large numbers each spring and autumn, with Azraq and Dana as stopover sites.", rarityHint: "Regular on migration; count them from Dana's viewpoints."},
-            {speciesSlug: "lionfish", whyItFits: "Hangs under coral ledges at the Aqaba Marine Park reefs and the Cedar Pride wreck, metres from the shore.", rarityHint: "Common on any Aqaba snorkel or dive."},
+            {speciesSlug: "lionfish", whyItFits: "The lionfish at Aqaba is the devil firefish, a close cousin of the red lionfish. It hangs under coral ledges in the marine park and at the Cedar Pride wreck, only metres from the shore.", rarityHint: "Common on any Aqaba snorkel or dive; venomous spines."},
+            {speciesSlug: "yellow-boxfish", whyItFits: "Young yellow boxfish are bright yellow with black spots and hover under corals on the Aqaba reefs. Adults turn duller, and a stressed boxfish can release poison from its skin.", rarityHint: "Regular on shallow reefs; look under ledges."},
             {speciesSlug: "napoleon-wrasse", whyItFits: "Big humphead wrasse patrol the Aqaba reef walls at the Japanese Garden and Seven Sisters sites.", rarityHint: "Regular for divers at Aqaba; occasional from the surface."}
         ],
         bestFor: [
@@ -1263,7 +1269,7 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         countryCode: "AE",
         coordinate: {lat: 24.3, lng: 54.3, zoom: 7},
         captureArea: {countryCodes: ["AE"]},
-        title: "Animals in the United Arab Emirates: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the United Arab Emirates",
         description: "UAE wildlife guide: Ras Al Khor flamingos in Dubai, Arabian oryx and sand gazelles in the desert reserves, Sir Bani Yas Island, Abu Dhabi's dugongs and dhub lizards.",
         searchIntents: [
             "animals in the United Arab Emirates",
@@ -1286,18 +1292,19 @@ export const africaMiddleEastLocationPages: LocationPageInput[] = [
         animalsToSpot: [
             {speciesSlug: "greater-flamingo", whyItFits: "Ras Al Khor Wildlife Sanctuary in Dubai has free hides where hundreds of flamingos feed against the towers, and Al Wathba wetland near Abu Dhabi hosts a breeding colony of thousands.", rarityHint: "Guaranteed at Ras Al Khor in winter; Al Wathba from October to April."},
             {speciesSlug: "arabian-oryx", whyItFits: "Herds roam the 225 square kilometre Dubai Desert Conservation Reserve, Al Marmoom and Sir Bani Yas Island, and the UAE bred much of the stock used to restore the species.", rarityHint: "Reliable on desert safaris in the DDCR and on Sir Bani Yas (fenced reserves)."},
-            {speciesSlug: "goitered-gazelle", whyItFits: "Arabian sand gazelles, treated by many as a form of the goitered gazelle, graze the DDCR and Sir Bani Yas, and mountain gazelles live on the same reserves.", rarityHint: "Regular on reserve safaris."},
-            {speciesSlug: "dugong", whyItFits: "Around 3,000 feed on the seagrass beds of the Marawah marine reserve and Bu Tinah shoals west of Abu Dhabi, the largest population outside Australia.", rarityHint: "Rarely seen by visitors; the Bu Tinah area is restricted. Jubail Mangrove Park kayak trips occasionally spot them."},
+            {speciesSlug: "goitered-gazelle", whyItFits: "The Arabian sand gazelle was long counted as a form of the goitered gazelle. Small pale herds graze in the Dubai Desert Conservation Reserve and on Sir Bani Yas Island.", rarityHint: "Regular on reserve safaris."},
+            {speciesSlug: "red-fox", whyItFits: "The Arabian red fox is smaller and paler than its northern relatives and has larger ears that help it lose heat. It lives in deserts, on beaches and at the edges of towns.", rarityHint: "Fairly common, but mostly active at night."},
+            {speciesSlug: "dugong", whyItFits: "More than 3,000 dugongs feed on the seagrass beds west of Abu Dhabi city, many of them in the Marawah marine reserve. Only Australia has a larger population.", rarityHint: "Rarely seen by visitors; the main feeding areas are protected."},
             {speciesSlug: "hawksbill-sea-turtle", whyItFits: "Nests on Sir Bu Nair and the Abu Dhabi islands in spring and feeds on the Gulf reefs; the Dubai Turtle Rehabilitation Project at Jumeirah releases rescued ones each year.", rarityHint: "Nesting March to June on protected islands; rescued turtles are on view at the Burj Al Arab turtle lagoon (a rehabilitation centre)."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Grazes the seagrass of the Abu Dhabi islands and Ras Al Khaimah coast and is a regular sight from the Jubail Mangrove Park kayaks.", rarityHint: "Regular in the Abu Dhabi mangroves and shallows."},
             {speciesSlug: "dolphin", whyItFits: "Indo-Pacific humpback and bottlenose dolphins live in Abu Dhabi's channels and off Dubai's coast and are seen from the Jubail mangroves and the Palm Jumeirah boats.", rarityHint: "Regular on coastal boat trips."},
             {speciesSlug: "dromedary-camel", whyItFits: "Racing camels train at Al Marmoom and Al Wathba every morning, and free-grazing herds cross the Liwa and Al Ain roads.", rarityHint: "Guaranteed on any desert drive; log as domestic."},
             {speciesSlug: "spiny-tailed-lizard", whyItFits: "The dhub sits outside its burrow on the gravel plains of the DDCR and the Al Ain road at mid-morning, and is a protected species in the UAE.", rarityHint: "Common in the reserves on warm mornings."},
-            {speciesSlug: "sand-cat", whyItFits: "Rediscovered in Abu Dhabi's western desert in 2015 by camera traps and now known from several sites around Baynouna and the Liwa dunes.", rarityHint: "Very rare; a camera-trap animal, not a sighting to plan for."},
+            {speciesSlug: "sand-cat", whyItFits: "Camera traps in western Abu Dhabi photographed sand cats in 2015, the first proof in about ten years. The environment agency has since recorded more than 90 sightings in its desert reserves.", rarityHint: "Very rare; known almost only from camera traps."},
             {speciesSlug: "osprey", whyItFits: "Nests on the Abu Dhabi islands and fishes the lagoons at Ras Al Khor and Khor Kalba on the east coast.", rarityHint: "Regular along the coast in winter."},
             {speciesSlug: "rose-ringed-parakeet", whyItFits: "Flocks screech over the parks of Dubai, Sharjah and Abu Dhabi, an introduced species now one of the commonest city birds.", rarityHint: "Abundant in city parks."},
             {speciesSlug: "common-myna", whyItFits: "The default bird of every café terrace, car park and lawn in the Emirates.", rarityHint: "Abundant everywhere."},
-            {speciesSlug: "cheetah", whyItFits: "Sir Bani Yas Island's Arabian Wildlife Park keeps cheetahs in a large fenced landscape alongside the oryx and gazelle herds, and Al Ain Zoo runs a breeding programme.", rarityHint: "Reliable on the Sir Bani Yas safari and at Al Ain Zoo (both managed settings)."}
+            {speciesSlug: "cheetah", whyItFits: "Cheetahs no longer live wild in the Emirates. Captive-bred animals live in the large fenced Arabian Wildlife Park on Sir Bani Yas Island, and Al Ain Zoo keeps cheetahs too.", rarityHint: "Often on the Sir Bani Yas drive; captive animals."}
         ],
         bestFor: [
             "City visitors who want oryx and flamingos within an hour of a Dubai or Abu Dhabi hotel.",

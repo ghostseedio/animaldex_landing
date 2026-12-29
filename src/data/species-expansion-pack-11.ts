@@ -1,3 +1,5 @@
+import {withArticle} from "@/lib/with-article";
+
 type SpeciesSeedEleven = {
     slug: string;
     name: string;
@@ -61,7 +63,7 @@ function buildSubtitleStory(seed: SpeciesSeedEleven) {
         case "sea-turtle":
             return "The Sea Turtle is a marine reptile with flipper-shaped limbs, a streamlined shell, and long-distance ocean navigation ability. It turns currents, coastlines, and feeding grounds into one connected migration system.";
         default:
-            return `The ${seed.name} is a ${seed.category.toLowerCase()} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
+            return `The ${seed.name} is ${withArticle(seed.category.toLowerCase())} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
     }
 }
 
@@ -100,7 +102,7 @@ export const additionalSpeciesEntriesInputEleven = speciesSeedsEleven.map((seed)
     slug: seed.slug,
     name: seed.name,
     analysis: {
-        summary: `${seed.name} is a ${seed.category.toLowerCase()} known for ${joinTraits(seed.traits)}.`,
+        summary: `${seed.name} is ${withArticle(seed.category.toLowerCase())} known for ${joinTraits(seed.traits)}.`,
         scientificName: seed.scientificName,
         category: seed.category,
         identification: [

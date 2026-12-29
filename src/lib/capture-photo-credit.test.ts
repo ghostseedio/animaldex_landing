@@ -76,33 +76,52 @@ test("something that is not an image is refused, never passed through", async ()
     await assert.rejects(() => brandCapturePhoto(Buffer.from("not a picture"), "lena"));
 });
 
-test("robots.txt turns AI training crawlers away from the whole site and leaves search engines alone", () => {
+test("robots.txt blocks picture scrapers outright, and keeps AI assistants off people's pages and photos", () => {
     const rules = robots().rules;
     assert.ok(Array.isArray(rules), "rules is a list");
+    const list = (value?: string | string[]) => ([] as string[]).concat(value ?? []);
     const everyone = rules[0];
     assert.equal(everyone.userAgent, "*");
-    assert.ok(([] as string[]).concat(everyone.allow ?? []).includes("/"));
+    assert.ok(list(everyone.allow).includes("/"));
 
-    const ai = rules[1];
-    const agents = ([] as string[]).concat(ai.userAgent ?? []);
-    for (const name of ["GPTBot", "CCBot", "Google-Extended", "ClaudeBot", "Bytespider", "PerplexityBot", "Applebot-Extended", "Amazonbot"]) {
-        assert.ok(agents.includes(name), name);
+    const blocked = rules[1];
+    for (const name of ["img2dataset", "ImagesiftBot", "Bytespider", "Omgilibot", "Webzio-Extended", "Scrapy", "Diffbot"]) {
+        assert.ok(list(blocked.userAgent).includes(name), name);
     }
-    assert.deepEqual(([] as string[]).concat(ai.disallow ?? []), ["/"]);
+    assert.deepEqual(list(blocked.disallow), ["/"]);
+
+    // The assistants' crawlers read the guides (owner 12-28), never the pages and posts that are people's own.
+    const assistants = rules.find((rule) => list(rule.userAgent).includes("GPTBot"));
+    assert.ok(assistants, "a group for the AI assistants");
+    for (const name of ["GPTBot", "ClaudeBot", "Google-Extended", "PerplexityBot", "Applebot-Extended", "Amazonbot", "CCBot"]) {
+        assert.ok(list(assistants.userAgent).includes(name), name);
+    }
+    assert.ok(!list(assistants.disallow).includes("/"));
+    // Robots that take the first line that fits would read an "Allow: /" as "everything".
+    assert.deepEqual(list(assistants.allow), []);
+    for (const path of ["/u/", "/id/u/", "/p/", "/id/p/", "/shop/", "/id/shop/", "/guides/", "/id/guides/", "/videos/card-video", "/account", "/app", "/api/", "/admin"]) {
+        assert.ok(list(assistants.disallow).includes(path), path);
+    }
+    for (const guide of ["/animals/red-fox", "/locations/bali", "/wildlife-guides/bali", "/animal-map", "/data/animals.json", "/llms.txt"]) {
+        assert.ok(!list(assistants.disallow).some((path) => guide.startsWith(path)), `${guide} is open`);
+    }
+
     for (const search of ["Googlebot", "Googlebot-Image", "bingbot", "*"]) {
-        assert.ok(!agents.includes(search), `${search} must stay indexable`);
+        assert.ok(!list(blocked.userAgent).includes(search), `${search} must stay indexable`);
     }
 });
 
-test("pages that show capture photos carry noai, noimageai, and nothing that touches indexing", async () => {
+test("pages made of people's captures carry noai, noimageai; the guides keep only noimageai; neither touches indexing", async () => {
     const config = require(join(repoRoot, "next.config.js"));
     const rules: Array<{source: string; headers: Array<{key: string; value: string}>}> = await config.headers();
-    const photoPages = rules.find((rule) => rule.headers.some((header) => header.value === "noai, noimageai"));
-    assert.ok(photoPages, "a rule for the photo pages");
-    assert.deepEqual(photoPages.headers, [{key: "X-Robots-Tag", value: "noai, noimageai"}]);
-    for (const section of ["u", "p", "animals", "locations", "app", "ark"]) {
-        assert.ok(photoPages.source.includes(section), section);
-    }
+    const people = rules.find((rule) => rule.headers.some((header) => header.value === "noai, noimageai"));
+    assert.ok(people, "a rule for people's pages");
+    assert.deepEqual(people.headers, [{key: "X-Robots-Tag", value: "noai, noimageai"}]);
+    assert.match(people.source, /:section\(u\|p\|app\|ark\|shop\|guides\)/);
+    const guides = rules.find((rule) => rule.headers.some((header) => header.value === "noimageai"));
+    assert.ok(guides, "a rule for the guides");
+    assert.deepEqual(guides.headers, [{key: "X-Robots-Tag", value: "noimageai"}]);
+    assert.match(guides.source, /:section\(animals\|locations\)/);
     // The /api rule is the one the indexing-hygiene test pins; it is unchanged.
     const api = rules.filter((rule) => rule.source === "/api/:path*");
     assert.equal(api.length, 1);

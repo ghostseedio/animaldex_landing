@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
+import {Image} from "@/app/[locale]/(composited)/animals/[slug]/species-client-parts";
 import publishedTrials from "@/data/published-animal-trials.json";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import type {StaticSpeciesGroupMember} from "@/lib/static-species-profiles";
 
 type TrialEntry = {slug: string; title: string};
@@ -33,17 +33,14 @@ export default function SpeciesGroupMembers({members, labels}: SpeciesGroupMembe
                 <h3 className="font-display text-2xl font-bold text-white md:text-3xl">{labels.title}</h3>
                 <p className="text-sm leading-6 text-ink-300 md:text-base">{labels.description}</p>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {/* What the cards share is said once here; an octopus page has nine of them. */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 [&>a]:flex [&>a]:items-center [&>a]:gap-4 [&>a]:border [&>a]:border-white/10 [&>a]:bg-canvas-950/40 [&>a]:p-4 [&>a]:transition [&>a:hover]:-translate-y-0.5 [&>a:hover]:border-primary-300/40 [&_img]:object-contain [&_img]:p-1.5 [&_img]:transition [&_img]:duration-300 [&>a:hover_img]:scale-105">
                 {members.map((member) => {
                     const trialTitle = trialTitleBySlug.get(member.slug);
                     return (
-                        <Link
-                            key={member.slug}
-                            href={`/animals/${member.slug}`}
-                            className="group flex items-center gap-4 border border-white/10 bg-canvas-950/40 p-4 transition hover:-translate-y-0.5 hover:border-primary-300/40"
-                        >
+                        <Link key={member.slug} href={`/animals/${member.slug}`}>
                             <span className="relative h-14 w-14 shrink-0 overflow-hidden border border-white/10 bg-white/[0.04]">
-                                <Image src={getSpeciesArtworkRoute(member.slug)} alt="" fill unoptimized sizes="56px" className="object-contain p-1.5 transition duration-300 group-hover:scale-105" />
+                                <Image src={speciesPictureSrc(member.slug)} alt="" fill unoptimized sizes="56px" />
                             </span>
                             <span className="min-w-0">
                                 <span className="block text-xs font-semibold text-primary-200">#{member.animalDexNumber}</span>

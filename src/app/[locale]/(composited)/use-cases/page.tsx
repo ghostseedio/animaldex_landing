@@ -1,6 +1,6 @@
 import {Metadata} from "next";
 import Link from "@/app/[locale]/_components/link";
-import {useCases} from "@/data/use-cases";
+import {linkableUseCases} from "@/data/use-cases";
 import {collectorPages} from "@/data/collector-pages";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {getScopedTranslator} from "@/loaders/translation";
@@ -22,84 +22,39 @@ function catalogNumber(index: number) {
     return String(index + 1).padStart(3, "0");
 }
 
-/**
- * A small, consistent line-icon set (1.5px stroke, 24x24) used in place of emoji.
- * Order corresponds to the rotation applied to use-case cards below.
- */
-function IconPaw({className}: {className?: string}) {
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <ellipse cx="12" cy="15.5" rx="5" ry="4" />
-            <ellipse cx="6.2" cy="9.2" rx="1.8" ry="2.3" />
-            <ellipse cx="11" cy="6.8" rx="1.8" ry="2.3" />
-            <ellipse cx="15.8" cy="7.2" rx="1.8" ry="2.3" />
-            <ellipse cx="18.2" cy="11" rx="1.7" ry="2.1" />
-        </svg>
-    );
+/** The cards' line drawings, in the order the cards take them (public/images/brand/use-case-icons.svg). */
+const USE_CASE_ICONS = ["paw", "binoculars", "growth", "camera", "compare", "collect"];
+
+function Icon({name, className}: {name: string; className: string}) {
+    return <svg aria-hidden="true" className={className}><use href={`/images/brand/use-case-icons.svg#${name}`} /></svg>;
 }
 
-function IconBinoculars({className}: {className?: string}) {
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <path d="M9 9V6.5a1.5 1.5 0 0 0-1.5-1.5h-1A1.5 1.5 0 0 0 5 6.5V9" />
-            <path d="M15 9V6.5A1.5 1.5 0 0 1 16.5 5h1A1.5 1.5 0 0 1 19 6.5V9" />
-            <path d="M10 9h4" />
-            <circle cx="6.5" cy="14.5" r="3.5" />
-            <circle cx="17.5" cy="14.5" r="3.5" />
-            <path d="M9.6 13 10.4 9M14.4 13 13.6 9" />
-        </svg>
-    );
-}
+/** What each use case's card looks like, said once on the grid. */
+const cardsLook = [
+    "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3",
+    "[&>article]:relative [&>article]:flex [&>article]:flex-col [&>article]:border [&>article]:border-line-300 [&>article]:bg-surface-900/40 [&>article]:p-6 [&>article]:transition [&>article:hover]:border-primary-400/40 [&>article:hover]:bg-surface-900/70",
+    // Its number and its drawing.
+    "[&_header]:flex [&_header]:items-start [&_header]:justify-between [&_header>span]:font-mono [&_header>span]:text-[11px] [&_header>span]:uppercase [&_header>span]:tracking-[0.18em] [&_header>span]:text-ink-400",
+    "[&_header>div]:flex [&_header>div]:h-11 [&_header>div]:w-11 [&_header>div]:items-center [&_header>div]:justify-center [&_header>div]:border [&_header>div]:border-line-300 [&_header>div]:bg-surface-950 [&_header>div]:text-primary-200 [&_header>div]:transition [&>article:hover>header>div]:border-primary-400/40",
+    "[&_h3]:mt-5 [&_h3]:font-display [&_h3]:text-2xl [&_h3]:font-bold [&_h3]:leading-snug [&_h3]:text-white",
+    "[&_h3+p]:mt-3 [&_h3+p]:text-sm [&_h3+p]:leading-6 [&_h3+p]:text-ink-200 [&_h3+p]:line-clamp-4",
+    // Who it is for.
+    "[&_dl]:mt-4 [&_dl]:border [&_dl]:border-line-300 [&_dl]:bg-surface-950/60 [&_dl]:px-4 [&_dl]:py-3 [&_dt]:text-[11px] [&_dt]:font-bold [&_dt]:uppercase [&_dt]:tracking-[0.16em] [&_dt]:text-ink-400 [&_dd]:mt-1 [&_dd]:text-sm [&_dd]:font-semibold [&_dd]:text-white [&_dd]:line-clamp-2",
+    "[&_footer]:mt-5 [&_footer]:flex [&_footer]:items-center [&_footer]:justify-between [&_footer]:border-t [&_footer]:border-line-300 [&_footer]:pt-4 [&_footer]:text-xs [&_footer]:text-ink-400",
+    "[&_footer>a]:text-sm [&_footer>a]:font-bold [&_footer>a]:text-primary-200 [&_footer>a]:transition [&>article:hover>footer>a]:text-primary-100"
+].join(" ");
 
-function IconGrowth({className}: {className?: string}) {
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <path d="M4 18 9.5 12.2l3.3 3.1L20 7.5" />
-            <path d="M14.5 7.5H20v5.5" />
-            <path d="M4 21h16" />
-        </svg>
-    );
-}
-
-function IconCamera({className}: {className?: string}) {
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1 1 0 0 1 9.4 5h5.2a1 1 0 0 1 .9.6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v8A1.5 1.5 0 0 1 18.5 18h-13A1.5 1.5 0 0 1 4 16.5z" />
-            <circle cx="12" cy="12.2" r="3.2" />
-        </svg>
-    );
-}
-
-function IconCompare({className}: {className?: string}) {
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <circle cx="9" cy="12" r="5.2" />
-            <circle cx="15" cy="12" r="5.2" />
-        </svg>
-    );
-}
-
-function IconCollect({className}: {className?: string}) {
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <rect x="5" y="4.5" width="11" height="14" rx="1.6" transform="rotate(-6 5 4.5)" opacity="0.45" />
-            <rect x="6.5" y="5.5" width="11" height="14" rx="1.6" />
-            <path d="M9.5 10.5h5M9.5 13.5h3.5" />
-        </svg>
-    );
-}
-
-const USE_CASE_ICONS = [IconPaw, IconBinoculars, IconGrowth, IconCamera, IconCompare, IconCollect];
-
-function getUseCaseIcon(index: number) {
-    return USE_CASE_ICONS[index % USE_CASE_ICONS.length];
-}
+const guidesLook = [
+    "grid grid-cols-1 gap-3 md:grid-cols-2",
+    "[&>a]:flex [&>a]:items-center [&>a]:justify-between [&>a]:rounded-xl [&>a]:border [&>a]:border-line-300 [&>a]:px-5 [&>a]:py-4 [&>a]:font-semibold [&>a]:text-white [&>a]:transition [&>a:hover]:border-primary-400/40 [&>a:hover]:text-primary-100",
+    "[&_span]:font-normal [&_span]:text-primary-200 [&_span]:transition [&>a:hover>span]:translate-x-0.5"
+].join(" ");
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {
     const locale = params.locale;
     const messages = await loadLocaleMessages(locale);
     const baseKeywords = Array.isArray(messages.meta?.keywords) ? messages.meta.keywords : [];
-    const useCaseKeywords = Array.from(new Set(useCases.flatMap((entry) => entry.searchIntents)));
+    const useCaseKeywords = Array.from(new Set(linkableUseCases.flatMap((entry) => entry.searchIntents)));
     const title = messages.useCases?.metaTitle || "AnimalDex Use Cases";
     const description = messages.useCases?.metaDescription || messages.meta?.description || "";
     const words = pageTopicsWords(messages.pageTopics);
@@ -145,7 +100,7 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
         description: t("description"),
         url: pageUrl,
         inLanguage: locale,
-        hasPart: useCases.map((entry) => ({
+        hasPart: linkableUseCases.map((entry) => ({
             "@type": "WebPage",
             name: entry.title,
             url: getAbsoluteUrl(locale, `/use-cases/${entry.slug}`),
@@ -153,8 +108,10 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
         }))
     };
 
-    const featured = useCases[0];
-    const remainingUseCases = useCases.slice(1);
+    // "Updated {date}": the date itself is a <time>.
+    const [updatedBefore, updatedAfter = ""] = words.useCasesIndexUpdated.split("{date}");
+    const featured = linkableUseCases[0];
+    const remainingUseCases = linkableUseCases.slice(1);
 
     return (
         <div className="relative w-full overflow-hidden bg-surface-950">
@@ -211,7 +168,7 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
 
                             <div className="mt-4 flex items-center gap-4">
                                 <div className="flex h-16 w-16 shrink-0 items-center justify-center  border border-line-300 bg-surface-950">
-                                    <IconBinoculars className="h-7 w-7 text-primary-200" />
+                                    <Icon name="binoculars" className="h-7 w-7 text-primary-200" />
                                 </div>
                                 <div>
                                     <p className="font-display text-xl font-bold text-white">Eastern Bluebird</p>
@@ -235,7 +192,7 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                 {/* ---------- Trust strip ---------- */}
                 <section className="flex flex-col gap-4  border border-line-300 px-6 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <p className="font-semibold text-white">
-                        {fillTopics(words.useCasesIndexTrust, {count: useCases.length})}
+                        {fillTopics(words.useCasesIndexTrust, {count: linkableUseCases.length})}
                     </p>
                     <div className="flex flex-wrap gap-x-6 gap-y-2 text-ink-300">
                         <span>{words.useCasesIndexFree}</span>
@@ -254,7 +211,7 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                                 {fillTopics(words.useCasesIndexFeatured, {number: catalogNumber(0)})}
                             </span>
                             <div className="flex h-20 w-20 items-center justify-center  border border-primary-400/25 bg-primary-400/10">
-                                <IconPaw className="h-9 w-9 text-primary-200" />
+                                <Icon name="paw" className="h-9 w-9 text-primary-200" />
                             </div>
                         </div>
 
@@ -268,12 +225,6 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                             <p className="mt-4 max-w-2xl text-base leading-7 text-ink-200">
                                 {featured.description}
                             </p>
-
-                            <div className="mt-5 flex flex-wrap gap-2">
-                                {featured.searchIntents.slice(0, 5).map((intent) => (
-                                    <IntentChip key={intent}>{intent}</IntentChip>
-                                ))}
-                            </div>
 
                             <Link
                                 href={`/use-cases/${featured.slug}`}
@@ -294,61 +245,22 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                         description={words.useCasesIndexPathsBody}
                     />
 
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                        {remainingUseCases.map((entry, index) => {
-                            const Icon = getUseCaseIcon(index);
-
-                            return (
-                                <article
-                                    key={entry.slug}
-                                    className="group relative flex flex-col  border border-line-300 bg-surface-900/40 p-6 transition hover:border-primary-400/40 hover:bg-surface-900/70"
-                                >
-                                    <div className="flex items-start justify-between">
-                                        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-400">
-                                            {fillTopics(words.useCasesIndexCardNumber, {number: catalogNumber(index + 1)})}
-                                        </span>
-                                        <div className="flex h-11 w-11 items-center justify-center  border border-line-300 bg-surface-950 text-primary-200 transition group-hover:border-primary-400/40">
-                                            <Icon className="h-5 w-5" />
-                                        </div>
-                                    </div>
-
-                                    <h3 className="mt-5 font-display text-2xl font-bold leading-snug text-white">
-                                        {entry.title}
-                                    </h3>
-
-                                    <p className="mt-3 line-clamp-4 text-sm leading-6 text-ink-200">
-                                        {entry.description}
-                                    </p>
-
-                                    <div className="mt-4  border border-line-300 bg-surface-950/60 px-4 py-3">
-                                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-400">
-                                            {words.useCasesIndexBestFor}
-                                        </p>
-                                        <p className="mt-1 line-clamp-2 text-sm font-semibold text-white">
-                                            {entry.audience}
-                                        </p>
-                                    </div>
-
-                                    <div className="mt-4 flex flex-wrap gap-2">
-                                        {entry.searchIntents.slice(0, 3).map((intent) => (
-                                            <IntentChip key={intent}>{intent}</IntentChip>
-                                        ))}
-                                    </div>
-
-                                    <div className="mt-5 flex items-center justify-between border-t border-line-300 pt-4">
-                                        <span className="text-xs text-ink-400">
-                                            {fillTopics(words.useCasesIndexUpdated, {date: formatDate(locale, entry.updatedAt)})}
-                                        </span>
-                                        <Link
-                                            href={`/use-cases/${entry.slug}`}
-                                            className="text-sm font-bold text-primary-200 transition group-hover:text-primary-100"
-                                        >
-                                            {t("readCase")} →
-                                        </Link>
-                                    </div>
-                                </article>
-                            );
-                        })}
+                    <div className={cardsLook}>
+                        {remainingUseCases.map((entry, index) => (
+                            <article key={entry.slug}>
+                                <header>
+                                    <span>{fillTopics(words.useCasesIndexCardNumber, {number: catalogNumber(index + 1)})}</span>
+                                    <div><Icon name={USE_CASE_ICONS[index % USE_CASE_ICONS.length]} className="h-5 w-5" /></div>
+                                </header>
+                                <h3>{entry.title}</h3>
+                                <p>{entry.description}</p>
+                                <dl><dt>{words.useCasesIndexBestFor}</dt><dd>{entry.audience}</dd></dl>
+                                <footer>
+                                    <span>{updatedBefore}<time dateTime={entry.updatedAt}>{formatDate(locale, entry.updatedAt)}</time>{updatedAfter}</span>
+                                    <Link href={`/use-cases/${entry.slug}`}>{`${t("readCase")} →`}</Link>
+                                </footer>
+                            </article>
+                        ))}
                     </div>
                 </section>
 
@@ -366,19 +278,8 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                        {collectorPages.map((entry) => (
-                            <Link
-                                key={entry.slug}
-                                href={`/${entry.slug}`}
-                                className="group flex items-center justify-between rounded-xl border border-line-300 px-5 py-4 transition hover:border-primary-400/40"
-                            >
-                                <p className="font-semibold text-white group-hover:text-primary-100">
-                                    {entry.title}
-                                </p>
-                                <span className="text-primary-200 transition group-hover:translate-x-0.5">→</span>
-                            </Link>
-                        ))}
+                    <div className={guidesLook}>
+                        {collectorPages.map((entry) => <Link key={entry.slug} href={`/${entry.slug}`}>{entry.title}<span aria-hidden="true">→</span></Link>)}
                     </div>
                 </section>
 
@@ -418,13 +319,5 @@ function SectionHeader({eyebrow, title, description}: {eyebrow: string; title: s
                 {description}
             </p>
         </div>
-    );
-}
-
-function IntentChip({children}: {children: React.ReactNode}) {
-    return (
-        <span className="rounded-full border border-line-300 px-3 py-1 text-xs font-medium text-ink-200">
-            {children}
-        </span>
     );
 }

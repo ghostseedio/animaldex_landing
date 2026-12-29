@@ -87,11 +87,11 @@ export const africanGreyParrotSymbolism = createSymbolismPost({
         ],
         faq: [
             {
-                question: "What does a african grey parrot symbolize?",
+                question: "What does an African grey parrot symbolize?",
                 answer: "It symbolizes memory, biological intelligence, and the survival strategy of reading environments with precision."
             },
             {
-                question: "What is the spiritual meaning of a african grey parrot?",
+                question: "What is the spiritual meaning of an African grey parrot?",
                 answer: "Spiritually, it represents memory, trusting biological wisdom, and learning from natural behavior patterns."
             },
             {

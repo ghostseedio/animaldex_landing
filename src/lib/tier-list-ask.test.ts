@@ -59,6 +59,10 @@ test("install buttons name the list in utm_content", () => {
 test("a comparison's box speaks to the animal its own scenarios favour, and asks how it would beat the other", () => {
     assert.equal(comparisonAskQuestion("Bull Shark"), "How would you beat a bull shark?");
     assert.equal(comparisonAskQuestion("African Elephant"), "How would you beat an african elephant?".replace("african", "African"));
+    // A place or a person in the name keeps its capital, and the article follows the sound.
+    assert.equal(comparisonAskQuestion("Canada Goose"), "How would you beat a Canada goose?");
+    assert.equal(comparisonAskQuestion("Pallas's Cat"), "How would you beat a Pallas's cat?");
+    assert.equal(comparisonAskQuestion("Eurasian Lynx"), "How would you beat a Eurasian lynx?");
     const tigerLion = getChallenge("tiger-vs-lion")!;
     const target = comparisonAskTarget({
         animalA: {slug: tigerLion.animalASlug, name: "Tiger"},

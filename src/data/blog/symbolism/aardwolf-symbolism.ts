@@ -87,11 +87,11 @@ export const aardwolfSymbolism = createSymbolismPost({
         ],
         faq: [
             {
-                question: "What does a aardwolf symbolize?",
+                question: "What does an aardwolf symbolize?",
                 answer: "It symbolizes precision, biological intelligence, and the survival strategy of reading environments with precision."
             },
             {
-                question: "What is the spiritual meaning of a aardwolf?",
+                question: "What is the spiritual meaning of an aardwolf?",
                 answer: "Spiritually, it represents precision, trusting biological wisdom, and learning from natural behavior patterns."
             },
             {

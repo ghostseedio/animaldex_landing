@@ -1,5 +1,6 @@
 "use client";
 
+import {useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {usePathname} from "next/navigation";
 import {localeConfig} from "@/i18n";
@@ -41,13 +42,31 @@ function getPathnameWithoutLocale(pathname: string) {
     return pathname;
 }
 
+/**
+ * Most location guides are in English only (lib/english-only-locations.ts, a list too long to send to every visitor).
+ * The page itself says whether it has a translation, in its head; until the menu is opened the switch leads to the list
+ * of all guides, so that no link on 445 pages points at an address that sends the reader back.
+ */
+const LOCATION_GUIDE = /^\/locations\/[^/]+\/?$/;
+
 export default function LocaleToggle({currentLocale, label = "Language"}: {currentLocale: string; label?: string}) {
     const pathname = usePathname();
     const unprefixedPath = getPathnameWithoutLocale(pathname || "/");
     const collapsedEnglishDetail = isCollapsedEnglishDetailPath(unprefixedPath);
+    const [translatedPath, setTranslatedPath] = useState("");
+    const pathIn = (locale: string) => {
+        if (locale === localeConfig.defaultLocale || locale === currentLocale) return unprefixedPath;
+        if (collapsedEnglishDetail) return "/";
+        return LOCATION_GUIDE.test(unprefixedPath) && translatedPath !== unprefixedPath ? "/locations" : unprefixedPath;
+    };
 
     return (
-        <details className="relative group">
+        <details
+            className="relative group"
+            onToggle={() => {
+                if (document.querySelector('link[rel="alternate"][hreflang="id"]')) setTranslatedPath(unprefixedPath);
+            }}
+        >
             <summary
                 className="flex h-9 items-center gap-1.5 list-none cursor-pointer rounded-full border border-line-200 bg-white/[0.02] px-3 text-ink-200 select-none transition-colors duration-150 hover:border-line-100 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
                 // The accessible name starts with the visible text ("EN"), as WCAG 2.5.3 asks (Lighthouse label-content-name-mismatch).
@@ -61,7 +80,7 @@ export default function LocaleToggle({currentLocale, label = "Language"}: {curre
                 {localeConfig.locales.map((locale) => (
                     <Link
                         key={locale}
-                        href={collapsedEnglishDetail && locale !== localeConfig.defaultLocale ? "/" : unprefixedPath}
+                        href={pathIn(locale)}
                         locale={locale}
                         lang={locale}
                         aria-current={locale === currentLocale ? "true" : undefined}

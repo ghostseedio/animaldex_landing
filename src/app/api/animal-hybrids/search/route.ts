@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {withParentPictures} from "@/app/[locale]/(composited)/animal-hybrids/hybrid-card-pictures";
 import {searchAnimalHybridCards} from "@/data/animal-hybrid-cards";
 
 /** At most this many matches come back; the grid says how many there are in all. */
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
         return NextResponse.json({total: 0, cards: []});
     }
     const result = searchAnimalHybridCards(query, MAX_RESULTS);
-    return NextResponse.json(result, {
+    return NextResponse.json({...result, cards: withParentPictures(result.cards)}, {
         headers: {"Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=86400"}
     });
 }

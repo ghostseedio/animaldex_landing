@@ -24,7 +24,7 @@ export const whatAnimalAmIPage = {
     slug: WHAT_ANIMAL_AM_I_SLUG,
     // The root layout's title template appends " | AnimalDex".
     metaTitle: "What Animal Am I? Which Animal Sees the World Like You",
-    metaDescription: "10 quick questions, no sign-up: meet the three real animals whose way of living is closest to yours (Origin, Apex and Active), and why. Based on how 14 real species behave.",
+    metaDescription: "10 quick questions, no sign-up: meet the three real animals that live most like you (Origin, Apex and Active), and why. Based on how 14 real species behave.",
     heroTitle: "Which animal sees the world like you?",
     heroSubtitle: "Answer 10 quick questions and meet three real animals whose way of living is closest to yours: Origin, Apex and Active, and why each one fits.",
     intro: "Every result is a real species, matched on how you recharge, handle conflict, work with others and react under pressure. Want the deeper version? Take the adaptive Wild Profile interview here on the web or in the AnimalDex app, and AnimalDex matches you against its full species catalog.",

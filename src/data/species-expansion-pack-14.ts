@@ -1,3 +1,5 @@
+import {withArticle} from "@/lib/with-article";
+
 type SpeciesSeedFourteen = {
     slug: string;
     name: string;
@@ -57,7 +59,7 @@ function buildSubtitleStory(seed: SpeciesSeedFourteen) {
         case "giant-tortoise":
             return "The Giant Tortoise is a huge slow-moving reptile with a domed shell, pillar-like legs, and a life measured in decades. It turns protection, patience, and steady movement into a survival strategy that feels older than hurry itself.";
         default:
-            return `The ${seed.name} is a ${seed.category.toLowerCase()} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
+            return `The ${seed.name} is ${withArticle(seed.category.toLowerCase())} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
     }
 }
 
@@ -94,7 +96,7 @@ export const additionalSpeciesEntriesInputFourteen = speciesSeedsFourteen.map((s
     slug: seed.slug,
     name: seed.name,
     analysis: {
-        summary: `${seed.name} is a ${seed.category.toLowerCase()} known for ${joinTraits(seed.traits)}.`,
+        summary: `${seed.name} is ${withArticle(seed.category.toLowerCase())} known for ${joinTraits(seed.traits)}.`,
         scientificName: seed.scientificName,
         category: seed.category,
         identification: [

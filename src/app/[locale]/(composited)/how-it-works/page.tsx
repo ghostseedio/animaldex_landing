@@ -20,6 +20,7 @@ import {localeConfig} from "@/i18n";
 import {getScopedTranslator} from "@/loaders/translation";
 import {getAbsoluteAssetUrl, getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {parseInlineMarkup} from "@/lib/inline-markup";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {ogImagePath, withOgCard} from "@/lib/og/og-image";
 import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
 import {TRY_TALKING_SPECIES} from "@/lib/try-talking";
@@ -51,7 +52,9 @@ export async function generateMetadata({params}: PageProps): Promise<Metadata> {
             languages: localeConfig.locales.reduce((languages, item) => {
                 languages[item] = getLocalePath(item, HOW_IT_WORKS_PATH);
                 return languages;
-            }, {"x-default": getLocalePath(localeConfig.defaultLocale, HOW_IT_WORKS_PATH)} as Record<string, string>)
+            }, {"x-default": getLocalePath(localeConfig.defaultLocale, HOW_IT_WORKS_PATH)} as Record<string, string>),
+            // The plain-text copy is English, so only the English page points at it.
+            types: locale === localeConfig.defaultLocale ? markdownAlternateTypes(HOW_IT_WORKS_PATH) : undefined
         },
         openGraph: {
             type: "website",
@@ -112,8 +115,8 @@ function DetailCopy({detail, children}: {detail: HowItWorksDetail; children?: Re
                 {detail.eyebrow}
             </p>
             <h3 className="font-display text-3xl font-bold leading-tight text-white md:text-4xl">{detail.title}</h3>
-            {detail.paragraphs.map((paragraph) => (
-                <p key={paragraph} className="text-base leading-7 text-ink-200 md:text-lg md:leading-8">{paragraph}</p>
+            {detail.paragraphs.map((paragraph, index) => (
+                <p key={index} className="text-base leading-7 text-ink-200 md:text-lg md:leading-8">{paragraph}</p>
             ))}
             {children}
         </div>
@@ -145,7 +148,7 @@ export default async function HowItWorksPage({params}: PageProps) {
         dateModified: HOW_IT_WORKS_UPDATED,
         image: getAbsoluteAssetUrl(ogImagePath("page", "how-it-works")),
         publisher: {"@type": "Organization", name: "AnimalDex"},
-        about: points.map((point) => ({"@type": "Thing", name: point.title, description: point.text})),
+        about: points.map((point) => ({"@type": "Thing", name: point.title})),
         mainEntity: {
             "@type": "ItemList",
             name: content.pointsTitle,
@@ -233,7 +236,7 @@ export default async function HowItWorksPage({params}: PageProps) {
                     >
                         <ol className="flex flex-col gap-2 text-base leading-7 text-ink-200">
                             {flow.steps.map((step, index) => (
-                                <li key={step.title} className="flex gap-3">
+                                <li key={index} className="flex gap-3">
                                     <span aria-hidden="true" className="font-mono text-sm text-primary-200">{index + 1}.</span>
                                     <span><strong className="text-white">{withoutNumber(step.title)}.</strong> {step.body}</span>
                                 </li>

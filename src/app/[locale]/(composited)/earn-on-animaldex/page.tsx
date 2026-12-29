@@ -13,6 +13,13 @@ import {earnGuideSteps, fillEarnWords, pageEarnWords, type PageEarnWords} from "
 import {getAbsoluteUrl} from "@/lib/site";
 import {loadLocaleMessages} from "@/loaders/locale";
 
+/** Nothing here belongs to one visitor: the page is made once per language, not once per visit. */
+export const revalidate = 86400;
+
+export function generateStaticParams() {
+    return [{locale: "en"}, {locale: "id"}];
+}
+
 const path = earnPaths.earn;
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {

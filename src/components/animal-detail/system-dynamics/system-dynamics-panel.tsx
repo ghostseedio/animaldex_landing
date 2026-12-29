@@ -14,7 +14,7 @@ import {
     summaryStateLine,
     systemDynamicsIntro
 } from "@/lib/system-dynamics";
-import {commonNameInSentence} from "@/lib/animal-dream-reading";
+import {animalInSentence} from "@/lib/animal-name";
 import SystemStateRow, {FrequencyStateChip} from "@/components/animal-detail/system-dynamics/frequency-chip";
 import SystemWaveform from "@/components/animal-detail/system-dynamics/system-waveform";
 import CrossDomainBrowser from "@/components/animal-detail/system-dynamics/cross-domain-browser";
@@ -112,7 +112,7 @@ export default function SystemDynamicsPanel({
     const stateLine = summaryStateLine(dynamics);
     const full = dynamics.signatureExplanation?.trim() ?? null;
     const short = shortExplanation(dynamics);
-    const intro = systemDynamicsIntro(dynamics, commonNameInSentence(animalName));
+    const intro = systemDynamicsIntro(dynamics, animalInSentence(animalName));
 
     const identity = (
         <>

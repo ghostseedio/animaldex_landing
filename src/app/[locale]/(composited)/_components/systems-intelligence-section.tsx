@@ -1,5 +1,5 @@
 import Link from "@/app/[locale]/_components/link";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {SystemsIntelligenceEntry} from "@/data/content-schema";
 
 type SystemsIntelligenceLabels = {
@@ -62,7 +62,7 @@ function SystemsProfile({
             <div className="relative overflow-hidden  bg-gradient-to-b from-surface-800/90 to-surface-900">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(33,192,94,0.14),transparent_58%)]" />
                 <div className="relative grid gap-5 p-5 md:grid-cols-[9.5rem_minmax(0,1fr)] md:items-end md:gap-6 md:p-6">
-                    <SpeciesArtworkImage
+                    <SpeciesPicture
                         slug={item.slug}
                         alt={item.name}
                         fit="contain"

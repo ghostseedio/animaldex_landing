@@ -60,7 +60,8 @@ test("JSON-LD share-card images are absolute and robots.txt lets Google fetch th
 
 test("the species page's Article uses the share card, not the artwork route", () => {
     const page = read(`${COMPOSITED}/animals/[slug]/page.tsx`);
-    assert.match(page, /image: \[ogCardImageUrl\("species", entry\.slug\), \.\.\.\(ownArtworkUrl \? \[ownArtworkUrl\] : \[\]\)\]/);
+    assert.match(page, /image: \[ogCardImageUrl\("species", entry\.slug\), \.\.\.\(pictureUrl \? \[pictureUrl\] : \[\]\)\]/);
+    assert.match(page, /const pictureUrl = pictureName && speciesImageUrl\(pictureName\);/);
     assert.match(page, /buildSpeciesVideoSchemas\(storyMedia, \{/);
     assert.doesNotMatch(page, /image: getAbsoluteUrl\(locale, getSpeciesImageRoute/);
 });
@@ -88,7 +89,7 @@ test("long Power, Pokemon, hybrid, video and Help titles drop the brand instead 
     assert.match(read(`${COMPOSITED}/videos/[type]/[slug]/page.tsx`), /title: templateSafeTitle\(title\)/);
     const support = read(`${COMPOSITED}/support/[categorySlug]/[articleSlug]/page.tsx`);
     assert.doesNotMatch(support, /AnimalDex Help Center`/);
-    assert.match(support, /templateSafeTitle\(`\$\{article\.title\} — AnimalDex Help`\)/);
+    assert.match(support, /templateSafeTitle\([^\n]*`\$\{article\.title\} — AnimalDex Help`\)/);
 });
 
 test("a one-word Help summary is not the whole result snippet", () => {

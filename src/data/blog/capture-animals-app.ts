@@ -100,8 +100,8 @@ export const captureAnimalsAppPost: BlogPost = {
             ],
             inlineLinks: [
                 {text: "animal identification app", slug: "animal-identification-app", href: "/animal-identifier-app"},
-                {text: "wildlife spotting app", slug: "wildlife-spotting-app", href: "/wildlife-spotting-app"},
-                {text: "real-life Pokédex", slug: "real-life-pokedex", href: "/real-life-pokedex"}
+                {text: "wildlife spotting app", slug: "wildlife-spotting-app", href: "/collect-real-animals-app"},
+                {text: "real-life Pokédex", slug: "real-life-pokedex", href: "/pokemon-like-animal-game"}
             ]
         },
         {
@@ -149,7 +149,7 @@ export const captureAnimalsAppPost: BlogPost = {
                 "The fun comes from the fact that the collection is tied to real life. You are not just tapping random creatures on a screen. You are going outside, noticing the world, and capturing animals you actually encounter."
             ],
             media: {type: "image", image: articlePhoto("/images/blog/what-animal-am-i/wild-profile-hero.webp", "AnimalDex wild profile artwork", 1200, 630, "Your AnimalDex profile grows with every animal you collect.")},
-            inlineLinks: [{text: "real-life Pokédex", slug: "real-life-pokedex", href: "/real-life-pokedex"}]
+            inlineLinks: [{text: "real-life Pokédex", slug: "real-life-pokedex", href: "/pokemon-like-animal-game"}]
         },
         {
             title: "Animal Identification Meets Collecting",
@@ -203,7 +203,7 @@ export const captureAnimalsAppPost: BlogPost = {
                 "The best part is that you do not need to go somewhere exotic to start. Your first AnimalDex capture could be right outside your door."
             ],
             media: {type: "image", image: articlePhoto("/images/blog/capture-animals-app/forest-creek.webp", "Creek running through a forest nature reserve", 1296, 976, "Parks, reserves, beaches and farms are all capture locations. Photo: John Knouse, Public domain, via Wikimedia Commons.")},
-            inlineLinks: [{text: "wildlife spotting app", slug: "wildlife-spotting-app", href: "/wildlife-spotting-app"}]
+            inlineLinks: [{text: "wildlife spotting app", slug: "wildlife-spotting-app", href: "/collect-real-animals-app"}]
         },
         {
             title: "What Makes AnimalDex Different?",
@@ -255,7 +255,7 @@ export const captureAnimalsAppPost: BlogPost = {
                 "A capture animals app makes the process easier and more visual. You can take a photo, identify the animal, save the capture, view your collection, and revisit your discoveries later.",
                 "AnimalDex keeps the spirit of a wildlife journal but makes it feel more interactive and collectible."
             ],
-            inlineLinks: [{text: "wildlife spotting app", slug: "wildlife-spotting-app", href: "/wildlife-spotting-app"}]
+            inlineLinks: [{text: "wildlife spotting app", slug: "wildlife-spotting-app", href: "/collect-real-animals-app"}]
         },
         {
             title: "How to Start Your AnimalDex Collection",

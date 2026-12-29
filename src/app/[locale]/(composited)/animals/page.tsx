@@ -3,8 +3,9 @@ import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import {Suspense} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {getSpeciesDirectoryPage, getDefaultSpeciesDirectorySortOrder, speciesEntries, SpeciesEntry} from "@/data/species";
+import {countIndexedSpecies, speciesSummary} from "@/data/species-index";
+import {ANIMAL_GROUP_LABELS} from "@/data/place-animals";
 import {getLegendaryEarthBeast} from "@/data/legendary-earth-beasts";
-import {locationPages} from "@/data/locations";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
@@ -21,6 +22,9 @@ import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {getSpeciesArtworkDirectUrls} from "@/data/species-artwork-index";
 import {DIRECTORY_ARTWORK_THUMBNAIL_SIZE, getFirstSpeciesDirectoryList, toFirstSpeciesDirectoryList} from "@/data/species-directory-list";
 import {withOgCard} from "@/lib/og/og-image";
+import {packNames} from "@/lib/compact-names";
+import {fillHubIndex, hubIndexWords} from "@/lib/hub-index-words";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 
 function toSearchSuggestion(entry: SpeciesEntry): AnimalsSearchSuggestion {
     const identityKind = entry.databaseSource?.identityKind ?? null;
@@ -146,15 +150,15 @@ type AnimalsIndexPageProps = {
 export async function generateMetadata({params}: AnimalsIndexPageProps): Promise<Metadata> {
     const locale = params.locale;
     const messages = await loadLocaleMessages(locale);
+    // The site's own short list. It used to add every search phrase of every species, 470 KB nobody reads.
     const metaKeywords = Array.isArray(messages.meta?.keywords) ? messages.meta.keywords : [];
-    const speciesKeywords = Array.from(new Set(speciesEntries.flatMap((entry) => entry.searchIntents)));
     const title = messages.animals?.metaTitle || "Animal Species Guides";
     const description = messages.animals?.metaDescription || messages.meta?.description || "";
 
     return withOgCard({
         title: templateSafeTitle(title),
         description,
-        keywords: [...metaKeywords, ...speciesKeywords],
+        keywords: metaKeywords,
         alternates: {
             canonical: getLocalePath(locale, "/animals"),
             languages: localeConfig.locales.reduce((acc, localeItem) => {
@@ -162,7 +166,8 @@ export async function generateMetadata({params}: AnimalsIndexPageProps): Promise
                 return acc;
             }, {
                 "x-default": getLocalePath(localeConfig.defaultLocale, "/animals")
-            } as Record<string, string>)
+            } as Record<string, string>),
+            types: locale === localeConfig.defaultLocale ? markdownAlternateTypes("/animals") : undefined
         },
         openGraph: {
             type: "website",
@@ -281,9 +286,9 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
     });
     // What a visitor has caught is not in the stored page: every lock starts closed.
     const capturedSpecies = Object.fromEntries(list.entries.map((entry) => [entry.slug, false]));
-    // The directory is a client component; hand it the few strings it needs from the
-    // location pages rather than letting it import them.
-    const locationNames = Object.fromEntries(locationPages.map((page) => [page.slug, page.name]));
+    // The whole catalog in the page's own words, for whoever reads it without the directory's script.
+    const indexWords = hubIndexWords(locale);
+    const indexedCount = countIndexedSpecies().toLocaleString(locale);
 
     const schema = {
         "@context": "https://schema.org",
@@ -315,14 +320,10 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
                     locale={locale}
                     initialQuery={query}
                     directoryFilterPath={getLocalePath(locale, "/animals")}
-                    catalogEntries={speciesEntries
+                    catalogNames={packNames(speciesEntries
                         .filter((entry) => !getLegendaryEarthBeast(entry.slug))
                         .slice(0, 400)
-                        .map((entry) => ({
-                            slug: entry.slug,
-                            name: entry.name,
-                            animalDexNumber: getAnimalDexNumberFromEntry(entry)
-                        }))}
+                        .map((entry) => [entry.slug, entry.name] as const))}
                     trySearching={hubSearchesToTry}
                     mostTalkedTo={mostTalkedTo}
                     copy={{
@@ -387,7 +388,6 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
                     currentSort={sort}
                     currentOrder={order}
                     currentTier={tier}
-                    locationNames={locationNames}
                     copy={{
                         readSpecies: t("readSpecies"),
                         filtersButton: t("filtersButton"),
@@ -433,6 +433,37 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
                     }}
                 />
                 </Suspense>
+            </section>
+
+            <section className="flex flex-col gap-6">
+                <SectionHeading
+                    title={indexWords.speciesSummaryTitle}
+                    description={fillHubIndex(indexWords.speciesSummaryIntro, {count: indexedCount})}
+                />
+                <div className="grid grid-cols-1 gap-px overflow-hidden bg-line-300 sm:grid-cols-2 xl:grid-cols-4">
+                    {speciesSummary().map((group) => (
+                        <div key={group.id} className="flex flex-col gap-1 bg-surface-900 px-4 py-5 sm:px-5">
+                            <h3 className="font-display text-lg font-bold tracking-tight text-white">
+                                {/* An ordinary link: the browser then goes to the group by itself. */}
+                                <a href={`/animals/a-z#${group.id}`} className="hover:text-primary-100">{ANIMAL_GROUP_LABELS[group.id][locale === "id" ? "id" : "en"]}</a>
+                            </h3>
+                            <p className="text-xs font-semibold text-ink-400">{fillHubIndex(indexWords.speciesSummaryCount, {count: group.count.toLocaleString(locale)})}</p>
+                            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-200 [&_a:hover]:text-primary-100 [&_a]:inline-block [&_a]:py-1">
+                                {group.examples.map(([slug, name]) => <li key={slug}><Link href={`/animals/${slug}`}>{name}</Link></li>)}
+                            </ul>
+                        </div>
+                    ))}
+                    <Link
+                        href="/animals/a-z"
+                        className="group flex items-center gap-4 bg-surface-900 px-4 py-5 transition-colors duration-300 hover:bg-surface-800/70 focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-200 sm:px-5"
+                    >
+                        <span className="min-w-0 flex-1">
+                            <span className="block font-display text-lg font-bold tracking-tight text-white">{fillHubIndex(indexWords.speciesSummaryAll, {count: indexedCount})}</span>
+                            <span className="mt-1 block text-sm text-ink-300">{indexWords.speciesSummaryAllNote}</span>
+                        </span>
+                        <CardArrow />
+                    </Link>
+                </div>
             </section>
 
             <section className="flex flex-col gap-6">

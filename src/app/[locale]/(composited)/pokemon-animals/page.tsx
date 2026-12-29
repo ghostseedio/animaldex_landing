@@ -1,16 +1,17 @@
 import {Metadata} from "next";
 import Link from "@/app/[locale]/_components/link";
-import PokemonAnimalTable from "@/app/[locale]/(composited)/pokemon-animals/pokemon-animal-table";
+import PokemonAnimalIndex from "@/app/[locale]/(composited)/pokemon-animals/pokemon-animal-index";
 import {
     POKEMON_ANIMAL_CANONICAL_BASE_PATH,
     getPokemonAnimalEntriesByGeneration,
     getPokemonAnimalSummary,
-    pokemonAnimalEntries,
+    getPokemonIconSrc,
     pokemonAnimalGenerations
 } from "@/data/pokemon-animal-counterparts";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
+import {packPokemonIndex} from "@/lib/pokemon-index";
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
@@ -159,20 +160,28 @@ export default async function PokemonAnimalsIndexPage({params}: PokemonAnimalsIn
                         {words.pokemonAllNote}
                     </p>
                 </div>
-                {pokemonAnimalGenerations.map((generation) => (
-                    <section key={generation.slug} className="flex flex-col gap-4">
-                        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
-                            <div>
-                                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{generation.region}</p>
-                                <h3 className="font-display font-bold text-3xl text-white">{generation.label}</h3>
-                            </div>
-                            <Link href={`${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${generation.slug}`} className="text-primary-200 hover:text-primary-100" underline>
-                                {words.pokemonOpenGeneration}
-                            </Link>
-                        </div>
-                        <PokemonAnimalTable entries={getPokemonAnimalEntriesByGeneration(generation.id)} words={words} />
-                    </section>
-                ))}
+                <PokemonAnimalIndex
+                    generations={pokemonAnimalGenerations.map((generation) => ({
+                        slug: generation.slug,
+                        region: generation.region,
+                        label: generation.label,
+                        ...packPokemonIndex(getPokemonAnimalEntriesByGeneration(generation.id))
+                    }))}
+                    basePath={POKEMON_ANIMAL_CANONICAL_BASE_PATH}
+                    iconPattern={getPokemonIconSrc("*")}
+                    words={{
+                        number: words.pokemonColNumber,
+                        pokemon: words.pokemonColPokemon,
+                        animal: words.pokemonColAnimal,
+                        basis: words.pokemonColBasis,
+                        basisLabels: {
+                            strong: words.pokemonBasisStrong,
+                            medium: words.pokemonBasisMedium,
+                            broad: words.pokemonBasisBroad
+                        },
+                        openGeneration: words.pokemonOpenGeneration
+                    }}
+                />
             </section>
         </article>
     );

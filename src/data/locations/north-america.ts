@@ -10,7 +10,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 39.0, lng: -105.5, zoom: 6},
         captureArea: {bbox: {north: 41.1, south: 36.9, east: -101.9, west: -109.2}},
-        title: "Animals in Colorado: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Colorado",
         description: "Colorado wildlife guide: elk and bighorn sheep in Rocky Mountain National Park, moose at Grand Lake, prairie dog towns on the Front Range, and the Denver Zoo cluster.",
         searchIntents: [
             "animals in Colorado",
@@ -75,7 +75,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 35.5, lng: -79.4, zoom: 7},
         captureArea: {bbox: {north: 36.7, south: 33.7, east: -75.3, west: -84.5}},
-        title: "Animals in North Carolina: What You Can Spot, Learn, and Collect",
+        placePhrase: "in North Carolina",
         description: "North Carolina wildlife from the Outer Banks to the Smokies: red wolves at Alligator River, black bears, brown pelicans, green anoles and the fireflies and spiders of Charlotte's nature preserves.",
         searchIntents: [
             "animals in North Carolina",
@@ -141,7 +141,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 42.0, lng: -93.5, zoom: 7},
         captureArea: {bbox: {north: 43.6, south: 40.3, east: -90.0, west: -96.8}},
-        title: "Animals in Iowa: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Iowa",
         description: "Iowa wildlife guide: wintering bald eagles on the Mississippi, bison and elk at Neal Smith refuge, pelican migrations, and the fireflies, mantises and monarchs of Kalona farm country.",
         searchIntents: [
             "animals in Iowa",
@@ -204,7 +204,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 37.2, lng: -119.5, zoom: 6},
         captureArea: {bbox: {north: 42.1, south: 32.4, east: -114.0, west: -124.6}},
-        title: "Animals in California: What You Can Spot, Learn, and Collect",
+        placePhrase: "in California",
         description: "California wildlife guide: sea otters in Monterey, elephant seals at Ano Nuevo, condors at Pinnacles, Yosemite black bears, grey whales offshore and the scrub-jays and quail of Riverside County.",
         searchIntents: [
             "animals in California",
@@ -269,7 +269,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 31.3, lng: -99.3, zoom: 5},
         captureArea: {bbox: {north: 36.6, south: 25.7, east: -93.4, west: -106.8}},
-        title: "Animals in Texas: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Texas",
         description: "Texas wildlife guide: whooping cranes at Aransas, Kemp's ridley turtles on Padre Island, Big Bend bears and javelinas, Katy Prairie geese and the anoles and mockingbirds of Houston backyards.",
         searchIntents: [
             "animals in Texas",
@@ -335,7 +335,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 28.1, lng: -81.6, zoom: 6},
         captureArea: {bbox: {north: 31.1, south: 24.3, east: -79.7, west: -87.8}},
-        title: "Animals in Florida: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Florida",
         description: "Florida wildlife guide: Everglades alligators and crocodiles, manatees at Crystal River and Blue Spring, roseate spoonbills, Kissimmee eagles, nesting sea turtles and the anoles on every fence.",
         searchIntents: [
             "animals in Florida",
@@ -401,7 +401,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 44.3, lng: -85.4, zoom: 6},
         captureArea: {bbox: {north: 48.4, south: 41.6, east: -82.0, west: -90.6}},
-        title: "Animals in Michigan: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Michigan",
         description: "Michigan wildlife guide: Isle Royale moose and wolves, Baker Sanctuary's autumn sandhill cranes near Battle Creek, loons and piping plovers on the Great Lakes, and the Detroit Zoo aviary.",
         searchIntents: [
             "animals in Michigan",
@@ -434,7 +434,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "eastern-gray-squirrel", whyItFits: "Downstate parks and campuses are full of them, and Michigan is also home to the black colour phase that dominates in places like Lansing and Ann Arbor.", rarityHint: "Guaranteed in any southern Michigan park."},
             {speciesSlug: "ring-billed-gull", whyItFits: "The default gull of Great Lakes beaches, Detroit riverfront car parks and every fast-food lot, nesting in huge colonies on harbour breakwaters.", rarityHint: "Abundant year-round."},
             {speciesSlug: "scarlet-ibis", whyItFits: "A Detroit Zoo resident: the Matilda Wilson Free-Flight Aviary lets visitors walk among scarlet ibises, and it is one of the Michigan zoo captures AnimalDex users log most.", rarityHint: "Guaranteed at Detroit Zoo's aviary."},
-            {speciesSlug: "postman-butterfly", whyItFits: "One of the tropical butterflies flying free in the Detroit Zoo's Butterfly Garden, alongside longwings and malachites, all logged by visitors.", rarityHint: "Guaranteed inside the Butterfly Garden on any zoo day."}
+            {speciesSlug: "postman-butterfly", whyItFits: "A captive butterfly at the Detroit Zoo, where tropical species from Central American butterfly farms fly free in the indoor Butterfly Garden. The red-banded postman is one of the longwings seen there.", rarityHint: "Often in the Butterfly Garden, but the species change."}
         ],
         bestFor: [
             "Isle Royale moose and the sound of wolves",
@@ -465,7 +465,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 32.8, lng: -86.8, zoom: 7},
         captureArea: {bbox: {north: 35.1, south: 30.0, east: -84.8, west: -88.6}},
-        title: "Animals in Alabama: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Alabama",
         description: "Alabama wildlife guide: alligators and gar in the Mobile-Tensaw Delta, Dauphin Island spring migration, gopher tortoises and indigo snakes in the pine woods, and the squirrels and hornets of Prattville backyards.",
         searchIntents: [
             "animals in Alabama",
@@ -493,7 +493,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "ruby-throated-hummingbird", whyItFits: "Arrives on Dauphin Island in April straight from Yucatan, and Fort Morgan runs public hummingbird banding in autumn as the birds fatten before the return crossing.", rarityHint: "Common from April to October; the Fort Morgan banding days are a highlight."},
             {speciesSlug: "white-tailed-deer", whyItFits: "Alabama has one of the densest deer populations in the country, standing in Autauga County soybean fields and Black Belt pastures at dusk.", rarityHint: "Guaranteed statewide at dawn and dusk."},
             {speciesSlug: "wild-turkey", whyItFits: "The state game bird gobbles across the Black Belt and the Talladega National Forest each spring, and crosses county roads in flocks of a dozen or more.", rarityHint: "Common; most visible in March and April."},
-            {speciesSlug: "nine-banded-armadillo", whyItFits: "Has spread north through the whole state since the 1990s and roots through Prattville lawns and roadside ditches after dark.", rarityHint: "Common at night; look for freshly dug cone-shaped holes in the grass."},
+            {speciesSlug: "nine-banded-armadillo", whyItFits: "First noted around Mobile in the 1940s, armadillos have since spread over most of Alabama. They dig for insects and grubs in lawns, pine woods and roadside ditches, mostly after dark.", rarityHint: "Common at night, scarcer in the north-eastern mountains."},
             {speciesSlug: "fox-squirrel", whyItFits: "The big, variably coloured squirrel of Alabama pecan orchards and pine woods, logged by AnimalDex users in Autauga County and across the state.", rarityHint: "Common in open pine and pecan country."},
             {speciesSlug: "cairina-moschata", whyItFits: "Feral Muscovy ducks loaf around Prattville's Creek Walk and most small-town ponds in central Alabama, warty faces and all.", rarityHint: "Guaranteed on town ponds; a tier-E capture that still counts."},
             {speciesSlug: "giant-burrowing-mayfly", whyItFits: "Hatches off the Tennessee River and Wheeler Lake in summer, carpeting bridge lights in Decatur and Guntersville overnight.", rarityHint: "Seasonal; check riverfront lights on warm nights from June to August."},
@@ -529,7 +529,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 41.6, lng: -72.7, zoom: 8},
         captureArea: {bbox: {north: 42.1, south: 40.9, east: -71.7, west: -73.8}},
-        title: "Animals in Connecticut: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Connecticut",
         description: "Connecticut wildlife guide: ospreys and harbour seals on Long Island Sound, black bears in Litchfield County, suburban deer and turkeys, plus Beardsley Zoo's red wolves and Mystic Aquarium's belugas.",
         searchIntents: [
             "animals in Connecticut",
@@ -592,7 +592,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 42.9, lng: -75.5, zoom: 6},
         captureArea: {bbox: {north: 45.1, south: 40.4, east: -71.7, west: -79.9}},
-        title: "Animals in New York: What You Can Spot, Learn, and Collect",
+        placePhrase: "in New York",
         description: "New York State wildlife guide: Adirondack moose, loons and bears, Central Park's red-tailed hawks, humpback whales off Long Island, Montauk seals, and the Bronx Zoo's gorillas.",
         searchIntents: [
             "animals in New York",
@@ -658,7 +658,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 32.7, lng: -83.4, zoom: 7},
         captureArea: {bbox: {north: 35.1, south: 30.3, east: -80.7, west: -85.7}},
-        title: "Animals in Georgia (USA): What You Can Spot, Learn, and Collect",
+        placePhrase: "in Georgia (USA)",
         description: "Georgia wildlife guide: Okefenokee alligators and sandhill cranes, Cumberland Island's loggerhead turtles and wild horses, gopher tortoises, Atlanta's backyard birds and the Georgia Aquarium's whale sharks.",
         searchIntents: [
             "animals in Georgia USA",
@@ -668,7 +668,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             "what animals can you see in the Okefenokee Swamp",
             "Georgia wildlife travel"
         ],
-        quickAnswer: "Georgia's wildlife peaks in the south: the Okefenokee Swamp has thousands of alligators, resident sandhill cranes and wood storks, and Cumberland Island's beaches host nesting loggerhead turtles beside feral horses and armadillos. Statewide, white-tailed deer, cardinals, anoles and tiger swallowtails fill Atlanta's suburbs, and the Georgia Aquarium is the only place outside Asia to see whale sharks.",
+        quickAnswer: "Georgia's wildlife peaks in the south: the Okefenokee Swamp has thousands of alligators, resident sandhill cranes and wood storks, and Cumberland Island's beaches host nesting loggerhead turtles beside feral horses and armadillos. Statewide, white-tailed deer, cardinals, anoles and tiger swallowtails fill Atlanta's suburbs, and the Georgia Aquarium in Atlanta keeps the only captive whale shark in the Western Hemisphere.",
         introduction: [
             "The Okefenokee is the largest blackwater swamp in North America, 400,000 acres of cypress, prairie and peat where the water is the colour of tea and alligators float in it like logs. The Suwannee Canal, Stephen C. Foster State Park and the Okefenokee Swamp Park at Waycross all put you on the water.",
             "On the coast, the barrier islands do the rest: Cumberland Island's 18 miles of empty beach, Jekyll Island's sea turtle centre and the Altamaha delta's wood stork colonies make Georgia's hundred miles of shoreline punch far above its length."
@@ -684,14 +684,14 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "loggerhead-sea-turtle", whyItFits: "Nests on Cumberland, Jekyll, Sapelo and the other barrier islands from May to August, and the Georgia Sea Turtle Center on Jekyll rehabilitates injured adults.", rarityHint: "Nesting May to August; guided night walks on Jekyll in June and July."},
             {speciesSlug: "wood-stork", whyItFits: "Nests in colonies at Harris Neck National Wildlife Refuge and feeds in the Okefenokee prairies, bald head and all.", rarityHint: "Reliable at Harris Neck from March to July."},
             {speciesSlug: "sandhill-crane", whyItFits: "A non-migratory Florida sandhill population breeds in the Okefenokee's open prairies, and northern migrants join them in winter.", rarityHint: "Common on Chesser Prairie from the boardwalk tower, year-round."},
-            {speciesSlug: "manatee", whyItFits: "Summers in Cumberland Sound, the Brunswick River and the Savannah River, and the Kings Bay submarine base has a resident group.", rarityHint: "Uncommon; check marinas around St. Marys and Brunswick from May to September."},
+            {speciesSlug: "manatee", whyItFits: "Manatees swim up from Florida in spring and feed on marsh grass in Georgia tidal rivers and Cumberland Sound, including the waters around the Kings Bay submarine base. They leave when the water cools.", rarityHint: "Uncommon; check marinas around St. Marys and Brunswick from May to September."},
             {speciesSlug: "brown-pelican", whyItFits: "Lines the Tybee Island pier and the Jekyll fishing pier, and nests on the sandbars of the Altamaha delta.", rarityHint: "Guaranteed along the coast."},
             {speciesSlug: "white-tailed-deer", whyItFits: "Cumberland Island's deer graze among the wild horses on the dune meadows, and the state's million-plus herd browses every Atlanta suburb at dusk.", rarityHint: "Guaranteed at dawn and dusk statewide."},
             {speciesSlug: "nine-banded-armadillo", whyItFits: "Roots along Cumberland Island's live-oak trails in broad daylight and has spread north to the Atlanta suburbs.", rarityHint: "Common on Cumberland and across south Georgia; often seen by day on the island."},
             {speciesSlug: "green-anole", whyItFits: "Flashes a pink dewlap from Atlanta porch rails and Savannah garden walls, and is one of the most-logged southeastern reptiles in AnimalDex.", rarityHint: "Common from April to October anywhere with shrubs."},
             {speciesSlug: "northern-cardinal", whyItFits: "The red bird of every Georgia feeder and hedgerow, singing from Piedmont Park to the Okefenokee visitor centre.", rarityHint: "Guaranteed year-round."},
             {speciesSlug: "eastern-tiger-swallowtail", whyItFits: "The state butterfly, drifting over Atlanta gardens and swamp edges from March to October and puddling on wet sand along the Okefenokee canals.", rarityHint: "Common in warm months."},
-            {speciesSlug: "whale-shark", whyItFits: "The Georgia Aquarium in Atlanta keeps whale sharks in its 6.3-million-gallon Ocean Voyager tank, the only place in the Americas to see one.", rarityHint: "Guaranteed at the Georgia Aquarium on any open day."}
+            {speciesSlug: "whale-shark", whyItFits: "The Georgia Aquarium in Atlanta keeps one whale shark, a male named Yushan, in its 6.3-million-gallon Ocean Voyager tank. He is the only whale shark in captivity in the Western Hemisphere.", rarityHint: "On show at the Georgia Aquarium; captive."}
         ],
         bestFor: [
             "Okefenokee alligators, cranes and storks by boat",
@@ -724,7 +724,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 40.0, lng: -89.2, zoom: 6},
         captureArea: {bbox: {north: 42.6, south: 36.9, east: -87.0, west: -91.6}},
-        title: "Animals in Illinois: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Illinois",
         description: "Illinois wildlife guide: Chicago lakefront migration at Montrose Point, urban coyotes and peregrines, Mississippi River eagles and pelicans, Shawnee's snake migration, and Brookfield Zoo.",
         searchIntents: [
             "animals in Illinois",
@@ -790,7 +790,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 47.5, lng: -100.5, zoom: 6},
         captureArea: {bbox: {north: 49.1, south: 45.8, east: -96.4, west: -104.2}},
-        title: "Animals in North Dakota: What You Can Spot, Learn, and Collect",
+        placePhrase: "in North Dakota",
         description: "North Dakota wildlife guide: Theodore Roosevelt National Park bison, prairie dogs and wild horses, Chase Lake's pelican colony, sandhill cranes and snow geese on migration, and meadowlarks in Morton County.",
         searchIntents: [
             "animals in North Dakota",
@@ -854,7 +854,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "canada",
         coordinate: {lat: 45.0, lng: -63.0, zoom: 7},
         captureArea: {bbox: {north: 47.2, south: 43.2, east: -59.5, west: -66.6}},
-        title: "Animals in Nova Scotia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Nova Scotia",
         description: "Nova Scotia wildlife guide: Bay of Fundy humpbacks, Sable Island grey seals, Cape Breton moose and eagles, Halifax harbour seals, puffins on the Bird Islands, and Shubenacadie Wildlife Park.",
         searchIntents: [
             "animals in Nova Scotia",
@@ -880,7 +880,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "atlantic-puffin", whyItFits: "Nests on the Bird Islands off Cape Breton's Big Bras d'Or, where boat tours circle the cliffs from May to August.", rarityHint: "Reliable on Bird Islands tours June to July; seen from land only on rare occasions."},
             {speciesSlug: "bald-eagle", whyItFits: "Cape Breton has the densest nesting eagles in northeastern North America, perched over the Bras d'Or Lake and the Margaree River, and winter feedings at Sheffield Mills in the Annapolis Valley draw dozens.", rarityHint: "Common year-round around the Bras d'Or; Sheffield Mills Eagle Watch runs in January and February."},
             {speciesSlug: "moose", whyItFits: "Cape Breton Highlands National Park's plateau holds a dense population introduced from Alberta in the 1940s, browsing beside the Skyline Trail and the Cabot Trail at dusk.", rarityHint: "Likely at dusk on the Skyline Trail or French Mountain in summer; the mainland population is small and endangered."},
-            {speciesSlug: "canada-lynx", whyItFits: "A few hundred survive on the Cape Breton Highlands plateau, and Shubenacadie Wildlife Park keeps lynx for the many who never meet one in the wild.", rarityHint: "Rare in the wild, tracks in snow are realistic; guaranteed at Shubenacadie."},
+            {speciesSlug: "canada-lynx", whyItFits: "The Canada lynx of Nova Scotia now breeds only on Cape Breton Island, mostly in the highlands, where it hunts snowshoe hares. The province has listed it as endangered since 2002.", rarityHint: "Rare; tracks in snow are the realistic find."},
             {speciesSlug: "american-lobster", whyItFits: "The province's economic backbone, hauled onto wharves from Yarmouth to Cape Breton and visible in tide pools and under docks for snorkellers.", rarityHint: "Guaranteed at any working wharf in season; small ones in rocky shallows at low tide."},
             {speciesSlug: "cunner", whyItFits: "A chunky wrasse that hangs around wharf pilings and rock pools all around the province, and the most-logged Nova Scotia fish in AnimalDex.", rarityHint: "Common under any wharf in summer; peer down from the dock."},
             {speciesSlug: "american-red-squirrel", whyItFits: "Scolds from spruce branches in every Nova Scotia woodlot and campground, and tops the province's mammal captures in AnimalDex.", rarityHint: "Guaranteed anywhere with conifers."},
@@ -919,7 +919,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "canada",
         coordinate: {lat: 54.5, lng: -115.0, zoom: 5},
         captureArea: {bbox: {north: 60.1, south: 48.9, east: -109.9, west: -120.1}},
-        title: "Animals in Alberta: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Alberta",
         description: "Alberta wildlife guide: Banff and Jasper elk, grizzlies and bighorn sheep, Elk Island bison, Icefields Parkway mountain goats, great gray owls and the deer and hawks of Wetaskiwin farmland.",
         searchIntents: [
             "animals in Alberta",
@@ -985,7 +985,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "canada",
         coordinate: {lat: 50.0, lng: -85.0, zoom: 4},
         captureArea: {bbox: {north: 57.0, south: 41.6, east: -74.2, west: -95.3}},
-        title: "Animals in Ontario: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Ontario",
         description: "Ontario wildlife guide: Algonquin moose and wolf howls, Toronto raccoons and the Toronto Zoo, Point Pelee's monarch and warbler migrations, loons on cottage lakes and polar bears on Hudson Bay.",
         searchIntents: [
             "animals in Ontario",
@@ -1050,7 +1050,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "canada",
         coordinate: {lat: 54.0, lng: -125.0, zoom: 5},
         captureArea: {bbox: {north: 60.1, south: 48.1, east: -113.9, west: -139.2}},
-        title: "Animals in British Columbia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in British Columbia",
         description: "British Columbia wildlife guide: orcas and humpbacks in the Salish Sea and Johnstone Strait, grizzlies and spirit bears of the Great Bear Rainforest, Brackendale eagles, Adams River salmon and Vancouver Aquarium otters.",
         searchIntents: [
             "animals in British Columbia",
@@ -1116,7 +1116,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "canada",
         coordinate: {lat: 52.0, lng: -72.0, zoom: 4},
         captureArea: {bbox: {north: 62.7, south: 44.9, east: -57.0, west: -79.9}},
-        title: "Animals in Quebec: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Quebec",
         description: "Quebec wildlife guide: Tadoussac belugas and blue whales, Bonaventure Island's gannets, Cap Tourmente snow geese, Forillon moose and seals, Parc Omega's wolves and bison, and winter snowy owls.",
         searchIntents: [
             "animals in Quebec",
@@ -1150,7 +1150,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "atlantic-puffin", whyItFits: "Nests on the islands of the Mingan Archipelago on the north shore, reachable by boat from Longue-Pointe-de-Mingan and Havre-Saint-Pierre.", rarityHint: "Reliable on Mingan boat trips from June to August."},
             {speciesSlug: "north-american-beaver", whyItFits: "Canada's national animal dams the streams of every Quebec provincial park, from Mont-Tremblant to La Mauricie, and slaps its tail at canoeists at dusk.", rarityHint: "Common at dusk in La Mauricie and Mont-Tremblant."},
             {speciesSlug: "wolf", whyItFits: "Parc Omega's grey and Arctic wolf packs are seen from the car and the raised walkways, and wild wolves howl in the Laurentides and Papineau-Labelle reserves.", rarityHint: "Guaranteed at Parc Omega; wild wolves are rarely seen."},
-            {speciesSlug: "american-bison", whyItFits: "Parc Omega's bison herd grazes beside the drive-through road near Montebello, with elk, wild boar and deer coming to the car for carrots.", rarityHint: "Guaranteed at Parc Omega on any day."}
+            {speciesSlug: "american-bison", whyItFits: "Quebec has no wild bison, but Parc Omega near Montebello keeps a captive herd. The animals graze beside the drive-through road, along with elk and deer that visitors may feed with carrots.", rarityHint: "Reliable at Parc Omega; a captive herd."}
         ],
         bestFor: [
             "Belugas and baleen whales at Tadoussac",
@@ -1182,7 +1182,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "mexico",
         coordinate: {lat: 25.6, lng: -99.9, zoom: 7},
         captureArea: {bbox: {north: 27.9, south: 23.1, east: -98.3, west: -101.3}},
-        title: "Animals in Nuevo León: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Nuevo León",
         description: "Nuevo León wildlife guide: Chipinque's black bears above Monterrey, Cumbres de Monterrey pumas and golden eagles, green jays and roadrunners, Texas tortoises, grackles, cicadas and jumping spiders.",
         searchIntents: [
             "animals in Nuevo León",
@@ -1216,7 +1216,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "texas-tortoise", whyItFits: "A small, high-domed tortoise of the Tamaulipan thornscrub that crosses dirt roads after summer rain, and already logged in Nuevo León in AnimalDex.", rarityHint: "Uncommon; drive brush-country roads slowly after rain from May to September."},
             {speciesSlug: "great-plains-toad", whyItFits: "Emerges in explosive numbers on the first heavy summer rain to breed in roadside pools around Monterrey's outskirts.", rarityHint: "Seasonal; near-certain on the first warm rainy night of summer, invisible the rest of the year."},
             {speciesSlug: "bold-jumper", whyItFits: "A fuzzy black jumping spider with iridescent green fangs, patrolling garden walls and fences in the Monterrey suburbs.", rarityHint: "Common on sunny walls from spring to autumn."},
-            {speciesSlug: "green-winged-cicada", whyItFits: "Fills the oaks of Chipinque and the mesquite of the lowlands with a shimmering buzz through the summer heat.", rarityHint: "Heard everywhere in summer; find them on tree trunks by tracing the sound."}
+            {speciesSlug: "green-winged-cicada", whyItFits: "This cicada lives in the dry lowlands of north-eastern Mexico and Texas. The young suck sap from roots underground, and the adults climb into shrubs and trees in the hot months, where the males sing.", rarityHint: "Heard in summer in the lowlands, seldom seen."}
         ],
         bestFor: [
             "Urban black bears at Chipinque above Monterrey",
@@ -1248,7 +1248,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "mexico",
         coordinate: {lat: 19.8, lng: -89.0, zoom: 6},
         captureArea: {bbox: {north: 21.8, south: 17.7, east: -86.5, west: -92.6}},
-        title: "Animals in the Yucatán Peninsula: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Yucatán Peninsula",
         description: "Yucatán Peninsula wildlife guide: whale sharks at Holbox, Celestún flamingos, spider monkeys at Punta Laguna, Sian Ka'an crocodiles and manatees, Calakmul jaguars, coatis and motmots at the ruins.",
         searchIntents: [
             "animals in the Yucatán Peninsula",
@@ -1315,7 +1315,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "mexico",
         coordinate: {lat: 20.6, lng: -103.7, zoom: 7},
         captureArea: {bbox: {north: 22.9, south: 18.8, east: -101.4, west: -105.8}},
-        title: "Animals in Jalisco: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Jalisco",
         description: "Jalisco wildlife guide: humpback whales in Banderas Bay, olive ridley turtle releases in Puerto Vallarta, Marietas boobies, Lake Chapala's pelicans, beaded lizards in the Sierra Madre and the Guadalajara Zoo.",
         searchIntents: [
             "animals in Jalisco",
@@ -1326,7 +1326,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             "what animals can you see in Puerto Vallarta",
             "Jalisco wildlife travel"
         ],
-        quickAnswer: "Jalisco's wildlife centres on Banderas Bay, where humpback whales breed from December to March, olive ridley turtles nest on the Puerto Vallarta beaches in summer, crocodiles live in the El Salado estuary, and blue-footed boobies nest on the Islas Marietas. Inland, Lake Chapala's Petatán draws thousands of American white pelicans each winter, the Sierra Madre holds beaded lizards and coatis, and the Guadalajara Zoo covers the rest.",
+        quickAnswer: "Jalisco's wildlife centres on Banderas Bay, where humpback whales breed from December to March, olive ridley turtles nest on the Puerto Vallarta beaches in summer, crocodiles live in the El Salado estuary, and blue-footed boobies nest on the Islas Marietas, just across the state line in Nayarit. Inland, Lake Chapala's Petatán draws thousands of American white pelicans each winter, the Sierra Madre holds beaded lizards and coatis, and the Guadalajara Zoo covers the rest.",
         introduction: [
             "Banderas Bay is one of the largest bays on the Pacific coast of the Americas and a humpback whale nursery. Mothers with calves rest in its sheltered water each winter, and boats from Puerto Vallarta and Nuevo Vallarta find them within minutes of the marina.",
             "Inland Jalisco is highland Mexico: agave fields around Tequila, pine-oak Sierra Madre, and Lake Chapala, the country's largest lake. The fishing village of Petatán on the lake's south shore has a winter pelican spectacle that most tourists have never heard of."
@@ -1349,7 +1349,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
             {speciesSlug: "great-kiskadee", whyItFits: "Shouts its name from every Guadalajara park and Chapala lakeshore tree, yellow belly and black mask unmistakable.", rarityHint: "Abundant across the state."},
             {speciesSlug: "crested-caracara", whyItFits: "Patrols the agave fields and ranchland around Tequila and Lake Chapala, walking the ground after insects and carrion.", rarityHint: "Common in open farmland; check fence posts and roadkill."},
             {speciesSlug: "mexican-paper-wasp", whyItFits: "Builds open comb nests under eaves and ruin walls across the Jalisco highlands, and is one of the Mexican captures logged in AnimalDex.", rarityHint: "Common in towns and gardens."},
-            {speciesSlug: "giraffe", whyItFits: "The Guadalajara Zoo, Mexico's largest, runs a Masai safari drive with giraffes, zebras and rhinos on the edge of the Barranca de Huentitán.", rarityHint: "Guaranteed at the Guadalajara Zoo on any open day."}
+            {speciesSlug: "giraffe", whyItFits: "The Guadalajara Zoo keeps giraffes in its Masai Mara safari area, together with zebras and white rhinos. Visitors ride through the enclosure on the edge of the Barranca de Huentitán.", rarityHint: "Reliable at the Guadalajara Zoo; captive."}
         ],
         bestFor: [
             "Winter humpback whales in Banderas Bay",
@@ -1381,7 +1381,7 @@ export const northAmericaLocationPages: LocationPageInput[] = [
         parentSlug: "united-states",
         coordinate: {lat: 20.8, lng: -156.3, zoom: 7},
         captureArea: {bbox: {north: 22.5, south: 18.7, east: -154.5, west: -160.5}},
-        title: "Animals in Hawaii: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Hawaii",
         description: "Hawaii wildlife guide: humpback whales off Maui, green sea turtles at Laniakea and Punaluʻu, Kona manta night dives, nene geese at Haleakalā, Kauai albatrosses, spinner dolphins and the islands' feral chickens, deer and chameleons.",
         searchIntents: [
             "animals in Hawaii",

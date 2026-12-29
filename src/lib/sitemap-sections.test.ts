@@ -28,6 +28,9 @@ test("every URL lands in one section by its path", () => {
         ["https://animaldex.app/videos", "videos"],
         ["https://animaldex.app/videos/blog/owl-symbolism", "videos"],
         ["https://animaldex.app/locations/texas", "locations"],
+        ["https://animaldex.app/animals/a-z", "species"],
+        ["https://animaldex.app/animal-map", "pages"],
+        ["https://animaldex.app/id/animal-map", "id"],
         ["https://animaldex.app/idaho-wildlife", "pages"]
     ];
     for (const [url, section] of cases) assert.equal(sitemapSectionOf(url), section, url);

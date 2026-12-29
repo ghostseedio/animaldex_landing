@@ -7,6 +7,7 @@ import {
     ADVICE_FATIGUE_HREF,
     AI_AND_SAFETY_HREF,
     ANIMAL_FREQUENCIES_HREF,
+    ANIMAL_MAP_HREF,
     animalWisdomLinks,
     blogNavLink,
     ANIMAL_TRIALS_HREF,
@@ -46,6 +47,7 @@ test("public navigation keeps existing SEO routes", () => {
         "/tier-list",
         "/animal-hybrids",
         LOCATIONS_HREF,
+        ANIMAL_MAP_HREF,
         WILDLIFE_GUIDES_HREF
     ]);
     // /talk-to-animals (a search landing for /talk) no longer sits beside the real Talk page (WEB-33).
@@ -115,12 +117,12 @@ test("the header is The Ark · Browse animals · How it works, Get the app and T
     }
     // The pages stay live and in the footer: the search hubs most people arrive through.
     const footerHrefs = footerColumns.flatMap((column) => column.links ?? []).map((link) => link.href);
-    for (const hub of ["/animals", "/animal-powers", "/comparisons", "/tier-list", "/animal-hybrids", "/what-animal-am-i", HOW_IT_WORKS_HREF, ARK_HREF, "/ark/how-it-works", "/ark/food-chain", "/about"]) {
+    for (const hub of ["/animals", ANIMAL_MAP_HREF, "/animal-powers", "/comparisons", "/tier-list", "/animal-hybrids", "/what-animal-am-i", HOW_IT_WORKS_HREF, ARK_HREF, "/ark/how-it-works", "/ark/food-chain", "/about"]) {
         assert.ok(footerHrefs.includes(hub), `${hub} should stay in the footer`);
     }
     assert.ok(!footerHrefs.includes("/talk-to-animals"), "one Talk entry in the footer");
     assert.equal(new Set(footerHrefs).size, footerHrefs.length, "the footer lists each page once");
-    assert.ok(footerHrefs.length <= 17, "the footer is cut to essentials (13 with the lessons index, owner 12-14, plus the Ark's four)");
+    assert.ok(footerHrefs.length <= 18, "the footer is cut to essentials (13 with the lessons index, owner 12-14, plus the Ark's four and the animal map)");
     // The legal row carries the AI & safety page (SPEC 3.1).
     assert.deepEqual(footerLegalLinks.map((link) => link.href), ["/legal/privacy", "/legal/terms", "/legal/refunds", AI_AND_SAFETY_HREF]);
     assert.equal(AI_AND_SAFETY_HREF, "/legal/ai-and-safety");

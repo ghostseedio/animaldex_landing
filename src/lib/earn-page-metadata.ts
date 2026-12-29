@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {ogMetadataImages} from "@/lib/og/og-image";
+import {templateSafeTitle} from "@/lib/brand-title";
 
 export function buildEarnPageMetadata(options: {
     locale: string;
@@ -16,7 +17,7 @@ export function buildEarnPageMetadata(options: {
     const images = ogMetadataImages(title, "page", path.replace(/^\/+/, ""));
 
     return {
-        title,
+        title: templateSafeTitle(title),
         description,
         keywords,
         alternates: {

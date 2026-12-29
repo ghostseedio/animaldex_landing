@@ -69,7 +69,7 @@ test("only Google, Bing and the link preview robots may open people's own pages;
         assert.equal(blocked(robot, "/u/somebody"), false, robot);
         assert.equal(blocked(robot, "/admin"), true, robot);
     }
-    // No robot stands in two groups, so the AI list always wins.
+    // No robot stands in two groups, so the blocked list always wins.
     const names = rules.flatMap((rule) => list(rule.userAgent)).map((name) => name.toLowerCase());
     assert.equal(new Set(names).size, names.length);
 

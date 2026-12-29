@@ -175,7 +175,7 @@ test("collapsed /id detail families redirect to English and are not advertised",
     assert.match(toggle, /collapsedEnglishDetail/);
     assert.match(link, /isCollapsedEnglishDetailPath/);
     assert.match(sitemap, /308 to English/);
-    assert.match(sitemap, /getLocalPrincipleSlugs/);
+    assert.match(sitemap, /getQualityHubIndex/);
     assert.match(sitemap, /published-seo-comparison-pages/);
     assert.doesNotMatch(sitemap, /listMergedChallengeSitemapEntries/);
     assert.equal(isCollapsedEnglishDetailPath("/animals/tiger"), true);

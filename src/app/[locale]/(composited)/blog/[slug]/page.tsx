@@ -1,4 +1,4 @@
-import {Fragment} from "react";
+import {Fragment, type ReactNode} from "react";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {Metadata} from "next";
 import Image from "next/image";
@@ -10,7 +10,8 @@ import ArticleFigure, {ArticleFigurePair} from "@/app/[locale]/(composited)/blog
 import {ArticleTocInline, ArticleTocRail} from "@/app/[locale]/(composited)/blog/_components/article-toc";
 import {MINIMUM_TOC_SECTIONS} from "@/app/[locale]/(composited)/blog/_components/article-toc-config";
 import ArticleAppCta from "@/app/[locale]/(composited)/blog/_components/article-app-cta";
-import EditorialCard, {EditorialSectionHeading} from "@/app/[locale]/(composited)/blog/_components/editorial-card";
+import {buildNarrationText, isReadFromPage, SAY, SAY_CELLS, SAY_FAQ, sayInstead} from "@/app/[locale]/(composited)/blog/_components/article-narration";
+import EditorialCard, {EditorialRows, EditorialSectionHeading} from "@/app/[locale]/(composited)/blog/_components/editorial-card";
 import SystemsIntelligenceSection from "@/app/[locale]/(composited)/_components/systems-intelligence-section";
 import {getAnswerPagesForIntents} from "@/data/answer-pages";
 import {BlogMediaBlock, ContentImage} from "@/data/content-schema";
@@ -37,6 +38,11 @@ export function generateStaticParams() {
     ];
 }
 
+// How the lists after the article look, said once on each list and not on every entry (see _components/blog-index.tsx).
+const faqLook = "flex flex-col [&>div]:border-b [&>div]:border-[color:var(--rule)] [&>div]:py-5 [&>div:last-child]:border-b-0 [&_dt]:font-display [&_dt]:text-[1.0625rem] [&_dt]:font-bold [&_dt]:text-[color:var(--text-100)] md:[&_dt]:text-lg [&_dd]:mt-2 [&_dd]:text-[15px] [&_dd]:leading-relaxed [&_dd]:text-[color:var(--text-300)]";
+const mentionedLook = "flex flex-wrap items-center gap-x-4 gap-y-2.5 text-[14px] [&>a]:text-[color:var(--text-200)] [&>a]:underline [&>a]:decoration-[color:var(--rule-strong)] [&>a]:underline-offset-4 [&>a]:transition-colors [&>a:hover]:text-[color:var(--text-100)] [&>a:hover]:decoration-[color:var(--lime)]";
+const sourcesLook = "flex flex-col [&>li]:border-b [&>li]:border-[color:var(--rule)] [&>li:last-child]:border-b-0 [&_a]:flex [&_a]:items-center [&_a]:justify-between [&_a]:gap-4 [&_a]:py-3.5 [&_a]:text-[14px] [&_a]:text-[color:var(--text-200)] [&_a]:transition-colors [&_a:hover]:text-[color:var(--text-100)] [&_span]:shrink-0 [&_span]:text-[color:var(--text-400)] [&_span]:transition-transform [&_a:hover>span]:translate-x-0.5 [&_a:hover>span]:text-[color:var(--lime)]";
+
 type BlogPostPageProps = {
     params: {
         locale: string;
@@ -51,32 +57,9 @@ function formatSpeciesSlugName(slug: string) {
         .join(" ");
 }
 
-function formatDate(locale: string, date: string) {
-    return new Intl.DateTimeFormat(locale, {dateStyle: "long"}).format(new Date(date));
-}
-
-function buildNarrationText(post: NonNullable<ReturnType<typeof getBlogPost>>) {
-    const sectionText = post.sections.flatMap((section) => [
-        section.title,
-        ...section.paragraphs,
-        ...(section.cards || []).flatMap((card) => [card.label, card.body]),
-        ...(section.table?.rows || []).flatMap((row) => row.cells),
-        ...(section.subsections || []).flatMap((subsection) => [
-            subsection.title,
-            ...subsection.paragraphs
-        ])
-    ]);
-    const faqText = (post.faq || []).flatMap((item) => [
-        item.question,
-        item.answer
-    ]);
-
-    return [
-        post.title,
-        post.description,
-        ...sectionText,
-        ...(faqText.length > 0 ? ["Frequently asked questions", ...faqText] : [])
-    ].join(". ");
+function describeDate(locale: string, label: string, date: string) {
+    const at = new Date(date);
+    return {label, date: new Intl.DateTimeFormat(locale, {dateStyle: "long"}).format(at), day: at.toISOString().slice(0, 10)};
 }
 
 function renderImageGallery(images: ContentImage[]) {
@@ -277,6 +260,8 @@ function buildSpeciesTextLinks(speciesSlugs: string[]): BlogLink[] {
         });
 }
 
+// (The lists below are keyed by their place. A key travels with the page's data, and these were whole paragraphs, so an
+// article's text went out once more with every key.)
 function renderSectionParagraphs(paragraphs: string[], links: BlogLink[]) {
     const generationItems = paragraphs
         .map((paragraph) => ({
@@ -287,8 +272,8 @@ function renderSectionParagraphs(paragraphs: string[], links: BlogLink[]) {
     if (generationItems.every((item) => item.parsed)) {
         return (
             <ul className="editorial-plain-list my-8 grid grid-cols-1 gap-x-8 gap-y-5 border-y border-[color:var(--rule)] py-6 sm:grid-cols-2">
-                {generationItems.map(({paragraph, parsed}) => (
-                    <li key={paragraph} className="flex list-none flex-col gap-1.5 pl-0">
+                {generationItems.map(({paragraph, parsed}, index) => (
+                    <li key={index} {...sayInstead(paragraph)} className="flex list-none flex-col gap-1.5 pl-0">
                         <p className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--lime)]">
                             {parsed!.label}
                         </p>
@@ -301,10 +286,10 @@ function renderSectionParagraphs(paragraphs: string[], links: BlogLink[]) {
         );
     }
 
-    return generationItems.map(({paragraph, parsed}) => {
+    return generationItems.map(({paragraph, parsed}, index) => {
         if (parsed) {
             return (
-                <div key={paragraph} className="my-6 border-l-2 border-[color:var(--rule-strong)] pl-5">
+                <div key={index} {...sayInstead(paragraph)} className="my-6 border-l-2 border-[color:var(--rule-strong)] pl-5">
                     <p className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--lime)]">
                         {parsed.label}
                     </p>
@@ -315,7 +300,7 @@ function renderSectionParagraphs(paragraphs: string[], links: BlogLink[]) {
             );
         }
 
-        return <p key={paragraph}>{renderTextWithLinks(paragraph, links)}</p>;
+        return <p key={index} {...SAY}>{renderTextWithLinks(paragraph, links)}</p>;
     });
 }
 
@@ -349,9 +334,9 @@ function renderSectionCards(cards: NonNullable<ReturnType<typeof getBlogPost>>["
     }
 
     return (
-        <ul className="editorial-plain-list my-8 grid grid-cols-1 gap-x-8 gap-y-6 border-t border-[color:var(--rule)] pt-6 sm:grid-cols-2">
-            {cards.map((card) => (
-                <li key={`${card.label}-${card.body}`} className="flex list-none flex-col gap-2 pl-0">
+        <ul className="editorial-plain-list my-8 grid grid-cols-1 gap-x-8 gap-y-6 border-t border-[color:var(--rule)] pt-6 sm:grid-cols-2 [&>li]:flex [&>li]:flex-col [&>li]:gap-2 [&_p:last-child]:text-[15px] [&_p:last-child]:leading-relaxed [&_p:last-child]:text-[color:var(--text-200)]">
+            {cards.map((card, index) => (
+                <li key={index}>
                     {card.image && (
                         <div className="relative mb-1 w-full overflow-hidden rounded-sm bg-[color:var(--paper-850)]" style={{aspectRatio: "3 / 2"}}>
                             <Image
@@ -367,12 +352,10 @@ function renderSectionCards(cards: NonNullable<ReturnType<typeof getBlogPost>>["
                     {card.image?.caption ? (
                         <p className="-mt-1 text-[11px] leading-snug text-[color:var(--text-400)]">{card.image.caption}</p>
                     ) : null}
-                    <p className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--lime)]">
+                    <p {...SAY} className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--lime)]">
                         {card.label}
                     </p>
-                    <p className="text-[15px] leading-relaxed text-[color:var(--text-200)]">
-                        {renderTextWithLinks(card.body, card.links || [])}
-                    </p>
+                    <p {...SAY}>{renderTextWithLinks(card.body, card.links || [])}</p>
                 </li>
             ))}
         </ul>
@@ -387,39 +370,17 @@ function renderSectionTable(table: NonNullable<ReturnType<typeof getBlogPost>>["
     return (
         <div className="span-wide my-10 md:my-12">
             <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] border-collapse text-left">
+                {/* (The cells take their look from the article's own table styles, globals.css.) */}
+                <table className="w-full min-w-[520px] border-collapse text-left [&_td]:leading-relaxed [&_tbody_th]:tracking-normal">
                     <thead>
-                        <tr>
-                            {table.columns.map((column) => (
-                                <th
-                                    key={column}
-                                    scope="col"
-                                    className="border-b border-[color:var(--rule-strong)] px-0 py-3 pr-6 font-display text-[10px] font-bold uppercase tracking-[0.14em] text-[color:var(--text-300)]"
-                                >
-                                    {column}
-                                </th>
-                            ))}
-                        </tr>
+                        <tr>{table.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr>
                     </thead>
-                    <tbody>
+                    <tbody {...SAY_CELLS}>
                         {table.rows.map((row, rowIndex) => (
-                            <tr key={`${row.cells.join("-")}-${rowIndex}`}>
-                                {row.cells.map((cell, cellIndex) => {
-                                    const CellTag = cellIndex === 0 ? "th" : "td";
-
-                                    return (
-                                        <CellTag
-                                            key={`${cell}-${cellIndex}`}
-                                            scope={cellIndex === 0 ? "row" : undefined}
-                                            className={cellIndex === 0
-                                                ? "border-b border-[color:var(--rule-soft)] px-0 py-3.5 pr-6 text-left align-top font-sans text-[15px] font-semibold normal-case tracking-normal text-[color:var(--text-100)]"
-                                                : "border-b border-[color:var(--rule-soft)] px-0 py-3.5 pr-6 align-top text-[15px] leading-relaxed text-[color:var(--text-200)]"
-                                            }
-                                        >
-                                            {cell}
-                                        </CellTag>
-                                    );
-                                })}
+                            <tr key={rowIndex}>
+                                {row.cells.map((cell, cellIndex) => cellIndex === 0
+                                    ? <th key={cellIndex} scope="row">{cell}</th>
+                                    : <td key={cellIndex}>{cell}</td>)}
                             </tr>
                         ))}
                     </tbody>
@@ -444,7 +405,7 @@ function renderTextWithLinks(text: string, links: BlogLink[]) {
         .map((link) => link.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
         .join("|");
     const matcher = new RegExp(`\\b(${pattern})\\b`, "gi");
-    const parts: JSX.Element[] = [];
+    const parts: ReactNode[] = [];
     const linkedSlugs = new Set<string>();
     let cursor = 0;
 
@@ -463,19 +424,14 @@ function renderTextWithLinks(text: string, links: BlogLink[]) {
         }
 
         if (index > cursor) {
-            parts.push(<span key={`text-${cursor}`}>{text.slice(cursor, index)}</span>);
+            parts.push(text.slice(cursor, index));
         }
 
         if (linkedSlugs.has(link.slug)) {
-            parts.push(<span key={`text-${index}`}>{matchText}</span>);
+            parts.push(matchText);
         } else {
             parts.push(
-                <EarnContentLink
-                    key={`link-${link.slug}-${index}`}
-                    href={resolveBlogLinkHref(link)}
-                    source="blog"
-                    className="text-primary-200 hover:text-primary-100 underline underline-offset-4"
-                >
+                <EarnContentLink key={index} href={resolveBlogLinkHref(link)} source="blog" className="hover:text-primary-100">
                     {matchText}
                 </EarnContentLink>
             );
@@ -486,7 +442,7 @@ function renderTextWithLinks(text: string, links: BlogLink[]) {
     }
 
     if (cursor < text.length) {
-        parts.push(<span key={`text-${cursor}`}>{text.slice(cursor)}</span>);
+        parts.push(text.slice(cursor));
     }
 
     return parts;
@@ -637,7 +593,6 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
     const tocItems = tableOfContentsTitles.map((title) => ({id: toAnchorId(title), title}));
     // A short article gets no rail, and therefore no reserved column for one.
     const showsTocRail = tocItems.length >= MINIMUM_TOC_SECTIONS;
-    const narrationText = buildNarrationText(post);
 
     return (
         <article className="editorial w-full bg-[color:var(--paper-950)] pb-4">
@@ -654,6 +609,8 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
 
             {post.headerHtml ? (
                 <div className="editorial-grid pt-10">
+                    {/* The visible headline sits in a frame of its own, which search engines and AI readers do not open. */}
+                    <h1 className="sr-only">{post.title}</h1>
                     <div className="span-wide">
                         <RenderedCodeFrame title="Article header" documentHtml={getRenderedCodeDocument({language: "html+css+js", code: post.headerHtml})} minHeight={240} />
                     </div>
@@ -665,8 +622,8 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                     image={post.featuredImage}
                     tags={post.tags}
                     author={post.author}
-                    publishedLabel={`${t("published")} ${formatDate(locale, post.publishedAt)}`}
-                    updatedLabel={post.updatedAt ? `${t("updated")} ${formatDate(locale, post.updatedAt)}` : undefined}
+                    published={describeDate(locale, t("published"), post.publishedAt)}
+                    updated={post.updatedAt ? describeDate(locale, t("updated"), post.updatedAt) : undefined}
                     readingLabel={`${post.readingMinutes} ${t("minutes")}`}
                     backLabel={t("back")}
                     originalPublication={post.originalPublicationUrl ? {
@@ -696,17 +653,17 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                     ) : null}
                     <div className="editorial-grid">
                         <div className="mt-8 flex flex-col md:mt-10">
-                            <BlogListenControl locale={locale} text={narrationText} />
+                            <BlogListenControl locale={locale} text={isReadFromPage(post) ? undefined : buildNarrationText(post)} />
                             <ArticleTocInline items={tocItems} label={t("contentsLabel")} />
                         </div>
                     </div>
 
                     <div className="editorial-grid editorial-prose mt-10 md:mt-14">
-                        {post.sections.map((section) => {
+                        {post.sections.map((section, sectionIndex) => {
                             if (section.html !== undefined) {
                                 return (
                                     // The frame is transparent and defaults its text to white, so the backdrop must stay dark.
-                                    <section key={section.title} className="span-wide my-10 overflow-hidden rounded-sm bg-[color:var(--paper-950)]">
+                                    <section key={sectionIndex} className="span-wide my-10 overflow-hidden rounded-sm bg-[color:var(--paper-950)]">
                                         <RenderedCodeFrame title={section.title || "Custom page section"} documentHtml={getRenderedCodeDocument({language: "html+css+js", code: section.html})} minHeight={320} />
                                     </section>
                                 );
@@ -727,7 +684,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                             const bodyParagraphs = isAnswerSection ? section.paragraphs.slice(1) : section.paragraphs;
 
                             return (
-                                <Fragment key={section.title}>
+                                <Fragment key={sectionIndex}>
                                     <div id={toAnchorId(section.title)} className="scroll-mt-28">
                                         {section.kicker && !isAnswerSection ? (
                                             <p className="mb-3 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--lime)]">
@@ -735,8 +692,8 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                             </p>
                                         ) : null}
                                         {(section.headingLevel ?? 2) === 3
-                                            ? <h3>{section.title}</h3>
-                                            : <h2>{section.title}</h2>}
+                                            ? <h3 {...SAY}>{section.title}</h3>
+                                            : <h2 {...SAY}>{section.title}</h2>}
                                     </div>
 
                                     {leadParagraph ? (
@@ -746,7 +703,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                                     {section.kicker}
                                                 </p>
                                             ) : null}
-                                            <p className="text-[1.0625rem] leading-relaxed text-[color:var(--text-100)] md:text-xl">
+                                            <p {...SAY} className="text-[1.0625rem] leading-relaxed text-[color:var(--text-100)] md:text-xl">
                                                 {renderTextWithLinks(leadParagraph, sectionTextLinks)}
                                             </p>
                                         </div>
@@ -759,9 +716,9 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                     {renderCodeBlocks(section.codeBlocks)}
                                     {section.media ? renderSectionMedia(section.media) : null}
 
-                                    {section.subsections ? section.subsections.map((subsection) => (
-                                        <Fragment key={`${section.title}-${subsection.title}`}>
-                                            <h3 id={toAnchorId(subsection.title)} className="scroll-mt-28">{subsection.title}</h3>
+                                    {section.subsections ? section.subsections.map((subsection, subsectionIndex) => (
+                                        <Fragment key={subsectionIndex}>
+                                            <h3 {...SAY} id={toAnchorId(subsection.title)} className="scroll-mt-28">{subsection.title}</h3>
                                             {subsection.media ? renderSectionMedia(subsection.media) : null}
                                             {renderSectionParagraphs(subsection.paragraphs, sectionTextLinks)}
                                             {subsection.pullQuote ? renderPullQuote(subsection.pullQuote) : null}
@@ -772,7 +729,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                         <p className="flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
                                             {section.inlineLinks.map((link, linkIndex) => (
                                                 <EarnContentLink
-                                                    key={`${section.title}-${link.slug}-${linkIndex}`}
+                                                    key={linkIndex}
                                                     href={resolveBlogLinkHref(link)}
                                                     source="blog"
                                                     className="font-semibold"
@@ -785,15 +742,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
 
                                     {sectionSpecies.length > 0 ? (
                                         <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-                                            {sectionSpecies.map((species) => (
-                                                <Link
-                                                    key={species.slug}
-                                                    href={`/animals/${species.slug}`}
-                                                    className="text-[color:var(--text-300)] underline decoration-[color:var(--rule-strong)] underline-offset-4 transition-colors hover:text-[color:var(--text-100)] hover:decoration-[color:var(--lime)]"
-                                                >
-                                                    {species.name}
-                                                </Link>
-                                            ))}
+                                            {sectionSpecies.map((species) => <Link key={species.slug} href={`/animals/${species.slug}`}>{species.name}</Link>)}
                                         </p>
                                     ) : null}
                                 </Fragment>
@@ -822,15 +771,11 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                         <section className="editorial-grid mt-16 md:mt-24">
                             <div className="flex flex-col gap-6">
                                 <EditorialSectionHeading title={t("faqTitle")} description={t("faqDescription")} />
-                                <dl className="flex flex-col">
-                                    {post.faq.map((item) => (
-                                        <div key={item.question} className="border-b border-[color:var(--rule)] py-5 last:border-b-0">
-                                            <dt className="font-display text-[1.0625rem] font-bold text-[color:var(--text-100)] md:text-lg">
-                                                {item.question}
-                                            </dt>
-                                            <dd className="mt-2 text-[15px] leading-relaxed text-[color:var(--text-300)]">
-                                                {item.answer}
-                                            </dd>
+                                <dl {...SAY_FAQ} className={faqLook}>
+                                    {post.faq.map((item, index) => (
+                                        <div key={index}>
+                                            <dt {...SAY}>{item.question}</dt>
+                                            <dd {...SAY}>{item.answer}</dd>
                                         </div>
                                     ))}
                                 </dl>
@@ -842,16 +787,8 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                         <section className="editorial-grid mt-16 md:mt-20">
                             <div className="flex flex-col gap-5">
                                 <EditorialSectionHeading title={t("animalsMentionedTitle")} description={t("animalsMentionedDescription")} />
-                                <p className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-[14px]">
-                                    {mentionedSpeciesLinks.map((species) => (
-                                        <Link
-                                            key={species.slug}
-                                            href={`/animals/${species.slug}`}
-                                            className="text-[color:var(--text-200)] underline decoration-[color:var(--rule-strong)] underline-offset-4 transition-colors hover:text-[color:var(--text-100)] hover:decoration-[color:var(--lime)]"
-                                        >
-                                            {species.name}
-                                        </Link>
-                                    ))}
+                                <p className={mentionedLook}>
+                                    {mentionedSpeciesLinks.map((species) => <Link key={species.slug} href={`/animals/${species.slug}`}>{species.name}</Link>)}
                                 </p>
                             </div>
                         </section>
@@ -861,17 +798,12 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                         <section className="editorial-grid mt-16 md:mt-20">
                             <div className="flex flex-col gap-5">
                                 <EditorialSectionHeading title="Sources and further reading" />
-                                <ul className="flex flex-col">
-                                    {post.sources.map((source) => (
-                                        <li key={source.href} className="list-none border-b border-[color:var(--rule)] last:border-b-0">
-                                            <a
-                                                href={source.href}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="group flex items-center justify-between gap-4 py-3.5 text-[14px] text-[color:var(--text-200)] transition-colors hover:text-[color:var(--text-100)]"
-                                            >
+                                <ul className={sourcesLook}>
+                                    {post.sources.map((source, index) => (
+                                        <li key={index}>
+                                            <a href={source.href} target="_blank" rel="noopener noreferrer">
                                                 {source.label}
-                                                <span aria-hidden="true" className="shrink-0 text-[color:var(--text-400)] transition-transform group-hover:translate-x-0.5 group-hover:text-[color:var(--lime)]">↗</span>
+                                                <span aria-hidden="true">↗</span>
                                             </a>
                                         </li>
                                     ))}
@@ -892,17 +824,10 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                 <section className="editorial-grid mt-16 md:mt-24">
                     <div className="span-wide flex flex-col gap-6">
                         <EditorialSectionHeading title={t("answerPagesTitle")} description={t("answerPagesDescription")} />
-                        <div className="grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">
-                            {relatedAnswerPages.map((page) => (
-                                <EditorialCard
-                                    key={page.slug}
-                                    href={`/${page.slug}`}
-                                    title={page.shortTitle}
-                                    description={page.metaDescription}
-                                    variant="row"
-                                />
-                            ))}
-                        </div>
+                        <EditorialRows
+                            className="grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2"
+                            items={relatedAnswerPages.map((page) => ({href: `/${page.slug}`, title: page.shortTitle, description: page.metaDescription}))}
+                        />
                     </div>
                 </section>
             ) : null}
@@ -911,17 +836,10 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                 <section className="editorial-grid mt-16 md:mt-20">
                     <div className="span-wide flex flex-col gap-6">
                         <EditorialSectionHeading title={t("relatedChallengesTitle")} description={t("relatedChallengesDescription")} />
-                        <div className="grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">
-                            {relatedChallenges.map((challenge) => (
-                                <EditorialCard
-                                    key={challenge.slug}
-                                    href={`/comparisons/${challenge.slug}`}
-                                    title={challenge.title}
-                                    description={challenge.quickVerdict}
-                                    variant="row"
-                                />
-                            ))}
-                        </div>
+                        <EditorialRows
+                            className="grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2"
+                            items={relatedChallenges.map((challenge) => ({href: `/comparisons/${challenge.slug}`, title: challenge.title, description: challenge.quickVerdict}))}
+                        />
                     </div>
                 </section>
             ) : null}
@@ -947,22 +865,18 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                 kicker={relatedPosts[0].tags?.[0]}
                                 meta={`${relatedPosts[0].readingMinutes} ${t("minutes")}`}
                                 image={relatedPosts[0].featuredImage}
-                                variant="feature"
                             />
                             {relatedPosts.length > 1 ? (
-                                <div className="flex flex-col">
-                                    {relatedPosts.slice(1).map((relatedPost) => (
-                                        <EditorialCard
-                                            key={relatedPost.slug}
-                                            href={`/blog/${relatedPost.slug}`}
-                                            title={relatedPost.title}
-                                            description={relatedPost.description}
-                                            meta={`${relatedPost.readingMinutes} ${t("minutes")}`}
-                                            image={relatedPost.featuredImage}
-                                            variant="row"
-                                        />
-                                    ))}
-                                </div>
+                                <EditorialRows
+                                    className="flex flex-col"
+                                    items={relatedPosts.slice(1).map((relatedPost) => ({
+                                        href: `/blog/${relatedPost.slug}`,
+                                        title: relatedPost.title,
+                                        description: relatedPost.description,
+                                        meta: `${relatedPost.readingMinutes} ${t("minutes")}`,
+                                        image: relatedPost.featuredImage
+                                    }))}
+                                />
                             ) : null}
                         </div>
                     </div>

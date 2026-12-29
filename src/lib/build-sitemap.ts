@@ -1,12 +1,14 @@
 import {animalTrials} from "@/data/animal-behaviours";
-import {animalHybridsPagination, animalTrialsPagination, tierListPagination, type HubPagination} from "@/data/hub-pagination";
+import {animalHybridsPagination, animalTrialsPagination, blogPagination, comparisonsPagination, tierListPagination, type HubPagination} from "@/data/hub-pagination";
+import {getPublishedComparisons} from "@/data/comparison-library";
 import {getAnimalHybridCards} from "@/data/animal-hybrid-cards";
 import {WHAT_ANIMAL_AM_I_UPDATED_AT} from "@/data/what-animal-am-i-page";
 import {ADVICE_FATIGUE_UPDATED} from "@/data/advice-fatigue";
 import {HOW_IT_WORKS_UPDATED} from "@/data/how-it-works";
 import {MetadataRoute} from "next";
 import {localeConfig} from "@/i18n";
-import {getAbsoluteUrl} from "@/lib/site";
+import {artworkUrl} from "@/lib/machine-copies/catalogue";
+import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
 import {serializeSitemapXml, uniqueSitemapEntries} from "@/lib/sitemap-xml";
 import {useCases} from "@/data/use-cases";
 import {collectorPages} from "@/data/collector-pages";
@@ -20,15 +22,17 @@ import {ARK_RANKING_SLUGS, arkRankingPath} from "@/data/ark-ranking-pages";
 import {getTranslatedTierListHubPaths} from "@/data/tier-list-hub-translations";
 import {locationPages} from "@/data/locations";
 import {isPlaceCollectionIndexable} from "@/data/location-places";
+import {placeAnimalsSource} from "@/data/place-animals";
 import {POKEMON_ANIMAL_CANONICAL_BASE_PATH, pokemonAnimalEntries, pokemonAnimalGenerations} from "@/data/pokemon-animal-counterparts";
 import {publishedAnimalFusions} from "@/data/animal-fusions";
 import {ANIMAL_HYBRID_CANONICAL_BASE_PATH, animalHybridEntries} from "@/data/animal-hybrids";
-import {getLocalPrincipleSlugs, getPrincipleHubIndex, readBehaviorLessonIndex} from "@/data/species-behavior-lessons";
+import {getQualityHubIndex, readBehaviorLessonIndex} from "@/data/species-behavior-lessons";
 import {readPublishedVideoPages} from "@/lib/content-video/store";
 import {videoWatchPath} from "@/lib/video-sitemap";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
+import {originalAnimalSlug, originalLessonSlug} from "@/lib/same-animal-pages";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import {ADMIN_SECTIONS, sitemapSectionOf, type SitemapSection} from "@/lib/sitemap-sections";
 import {getSupabaseServiceKey} from "@/lib/supabase-http";
@@ -106,7 +110,7 @@ let indexableSpecies: string[] | undefined;
 function indexableSpeciesSlugs() {
     return indexableSpecies ??= Array.from(new Set(publishedSeoSlugs.animals)).filter((slug) => {
         const entry = getPublishedSpeciesForContent(slug);
-        return entry !== null && entry.slug === slug && isSpeciesPageIndexable(entry, slug);
+        return entry !== null && entry.slug === slug && originalAnimalSlug(slug) === slug && isSpeciesPageIndexable(entry, slug);
     });
 }
 
@@ -116,7 +120,7 @@ function publishedEntries(locale: string, published: PublishedAddress[], path: (
 }
 
 /** The sitemap's URLs. `unread`: the sections whose list was not read. They are short, and not to be published. */
-export type SitemapUrls = {entries: MetadataRoute.Sitemap; unread: SitemapSection[]};
+export type SitemapUrls = {entries: Array<MetadataRoute.Sitemap[number] & {image?: string}>; unread: SitemapSection[]};
 
 /** The URLs of `only` one section; or of all of them for the index, which a build makes and so does without what the admin writes. */
 export async function buildSitemapEntries(only?: SitemapSection): Promise<SitemapUrls> {
@@ -143,7 +147,8 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
         // Empty until virtual guides go public; the RPC then lists only public guides.
         listed("locations", getAllPublicWildlifeGuides)
     ]);
-    const principleHubs = behaviorLessons.length ? await getPrincipleHubIndex() : [];
+    // Only quality pages the route serves, from the same list as their hub: catalog-only qualities have none.
+    const qualityPages = getQualityHubIndex().map((quality) => `/qualities/${quality.principleSlug}`);
     const mergedChallengeEntries = getSitemapChallengeEntries();
     const servedLessonSlugs = new Set(publishedSeoSlugs.lessons);
 
@@ -170,9 +175,9 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
                 {url: getAbsoluteUrl(locale, ANIMAL_SIMULATION_PATH), lastModified: new Date(SIMULATION_PAGES_UPDATED)},
                 {url: getAbsoluteUrl(locale, ECOSYSTEM_SIMULATION_PATH), lastModified: new Date(SIMULATION_PAGES_UPDATED)},
                 {url: getAbsoluteUrl(locale, ANIMAL_SURVIVAL_PATH), lastModified: new Date(SURVIVAL_PAGE_UPDATED)},
-                ...getLocalPrincipleSlugs().map((slug) => ({
-                    url: getAbsoluteUrl(locale, `/qualities/${slug}`)
-                }))
+                // The world animal map, written in Indonesian too (src/lib/animal-map-page-words.ts).
+                {url: getAbsoluteUrl(locale, "/animal-map"), lastModified: new Date(placeAnimalsSource.generatedAt)},
+                ...qualityPages.map((path) => ({url: getAbsoluteUrl(locale, path)}))
             ];
         }
 
@@ -197,8 +202,12 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             {url: getAbsoluteUrl(locale, "/advice-fatigue"), lastModified: new Date(ADVICE_FATIGUE_UPDATED)},
             {url: getAbsoluteUrl(locale, "/what-animal-am-i"), lastModified: new Date(WHAT_ANIMAL_AM_I_UPDATED_AT)},
             {url: getAbsoluteUrl(locale, "/animals")},
+            // Every animal guide as a plain link, on one page.
+            {url: getAbsoluteUrl(locale, "/animals/a-z")},
             {url: getAbsoluteUrl(locale, "/use-cases")},
             {url: getAbsoluteUrl(locale, "/blog")},
+            // (No more than /blog itself while the posts are not read: `listed`.)
+            ...hubPageEntries(locale, blogPagination, blogPosts.length),
             {url: getAbsoluteUrl(locale, "/support")},
             {url: getAbsoluteUrl(locale, "/contact")},
             {url: getAbsoluteUrl(locale, "/earn-on-animaldex")},
@@ -207,6 +216,7 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             {url: getAbsoluteUrl(locale, "/wildlife-guides")},
             {url: getAbsoluteUrl(locale, "/branding")},
             {url: getAbsoluteUrl(locale, "/comparisons")},
+            ...hubPageEntries(locale, comparisonsPagination, getPublishedComparisons().length),
             {url: getAbsoluteUrl(locale, "/animal-wisdom")},
             {url: getAbsoluteUrl(locale, RANKING_CANONICAL_BASE_PATH)},
             ...hubPageEntries(locale, tierListPagination, rankingPages.length + ARK_RANKING_SLUGS.length),
@@ -214,9 +224,13 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             // the default-locale branch at their literal paths.
             ...getTranslatedTierListHubPaths().map((path) => ({url: getAbsoluteUrl(locale, path)})),
             {url: getAbsoluteUrl(locale, "/locations")},
+            // Every location and its animals on one map: as new as the sighting records it is made from.
+            {url: getAbsoluteUrl(locale, "/animal-map"), lastModified: new Date(placeAnimalsSource.generatedAt)},
             {url: getAbsoluteUrl(locale, "/qualities")},
             {url: getAbsoluteUrl(locale, "/animal-symbolism")},
             {url: getAbsoluteUrl(locale, "/animal-powers")},
+            // Every lesson as a plain link, on one page.
+            {url: getAbsoluteUrl(locale, "/animal-powers/a-z")},
             // /animal-frequencies/page/<n> is noindex (canonical: the hub) since
             // Nov 2026, so only the hub is listed; a noindex URL in a sitemap is
             // a Search Console error, not a hint.
@@ -242,7 +256,8 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
         // The page's own dateModified, not the catalogue row's updated_at, which maintenance moves.
         const speciesPages = indexableSpeciesSlugs().map((slug) => ({
             url: getAbsoluteUrl(locale, `/animals/${slug}`),
-            lastModified: new Date(speciesContentModifiedAt(getPublishedSpeciesForContent(slug)!))
+            lastModified: new Date(speciesContentModifiedAt(getPublishedSpeciesForContent(slug)!)),
+            image: artworkUrl(slug) ?? undefined
         }));
 
         const collectorLandingPages = collectorPages.map((entry) => ({
@@ -277,7 +292,8 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
 
         const locationPageEntries = locationPages.map((page) => ({
             url: getAbsoluteUrl(locale, `/locations/${page.slug}`),
-            lastModified: new Date(page.updatedAt || page.publishedAt)
+            lastModified: new Date(page.updatedAt || page.publishedAt),
+            image: getAbsoluteAssetUrl(page.featuredImage.src)
         }));
         const locationPlacePageEntries = locationPages.flatMap((page) => {
             const entries: MetadataRoute.Sitemap = [];
@@ -290,17 +306,10 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             }
             return entries;
         });
-        // Only power pages the route serves: catalog-only principles in the hub
-        // index 404 at /qualities/<slug> (123 sitemap URLs did, e.g. /qualities/agility).
-        const servedPowerSlugs = new Set(getLocalPrincipleSlugs());
-        const principlePageEntries = principleHubs
-            .filter((item) => servedPowerSlugs.has(item.principleSlug))
-            .map((item) => ({
-                url: getAbsoluteUrl(locale, `/qualities/${item.principleSlug}`)
-            }));
+        const principlePageEntries = qualityPages.map((path) => ({url: getAbsoluteUrl(locale, path)}));
         // Only lesson pages the route serves (its static params); catalog-only
         // lessons 404 (e.g. /animal-powers/asian-fairy-bluebird, Oct 2026).
-        const behaviorLessonPageEntries = behaviorLessons.filter((lesson) => servedLessonSlugs.has(lesson.slug)).map((lesson) => ({
+        const behaviorLessonPageEntries = behaviorLessons.filter((lesson) => servedLessonSlugs.has(lesson.slug) && originalLessonSlug(lesson.slug) === lesson.slug).map((lesson) => ({
             url: getAbsoluteUrl(locale, `/animal-powers/${lesson.slug}`)
         }));
         const pokemonAnimalGenerationEntries = pokemonAnimalGenerations.map((generation) => ({

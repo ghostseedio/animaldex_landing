@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import closedSeoNamespaceSlugs from "@/data/closed-seo-namespace-slugs.json";
+import {animalHybridsPagination, comparisonsPagination, parsePageParam} from "@/data/hub-pagination";
 import {
     CLOSED_SEO_NAMESPACE_FAMILIES,
     isCollapsedEnglishDetailPath
@@ -31,14 +32,20 @@ const HYBRID_SLUGS = new Set(closedSeoNamespaceSlugs.hybrids);
 const POWER_SLUGS = new Set(closedSeoNamespaceSlugs.powers ?? []);
 const COMPARISON_SLUGS = new Set(closedSeoNamespaceSlugs.comparisons ?? []);
 const RESERVED_SLUGS: Partial<Record<ClosedSeoFamily, ReadonlySet<string>>> = {
-    animals: new Set(["search"])
+    // /animals/a-z: the plain index of every published species page.
+    animals: new Set(["search", "a-z"]),
+    // /animal-powers/a-z: the same for the lessons.
+    "animal-powers": new Set(["a-z"])
 };
 
 /**
- * Hubs that page their grid at /<family>/page/<n> (src/data/hub-pagination.ts).
- * Only a canonical page number passes; the route itself 404s a page past the end.
+ * Hubs that page their grid at /<family>/page/<n> (src/data/hub-pagination.ts), and how many pages each has. Only a
+ * number a page has passes: Next keeps what it draws for any other as a file.
  */
-const PAGED_HUB_FAMILIES: ReadonlySet<ClosedSeoFamily> = new Set<ClosedSeoFamily>(["animal-hybrids"]);
+const PAGED_HUBS: Partial<Record<ClosedSeoFamily, number>> = {
+    "animal-hybrids": animalHybridsPagination.pageCount(HYBRID_SLUGS.size),
+    comparisons: comparisonsPagination.pageCount(COMPARISON_SLUGS.size)
+};
 
 export const CLOSED_SEO_NAMESPACE_HEADER = "x-animaldex-closed-seo-namespace";
 
@@ -105,7 +112,7 @@ export function resolveClosedSeoNamespacePath(pathname: string): ClosedSeoNamesp
         return {action: "allow", reason: "reserved", family: closedFamily, slug};
     }
 
-    if (parts.length === 3 && parts[1] === "page" && /^[1-9]\d*$/.test(parts[2]) && PAGED_HUB_FAMILIES.has(closedFamily)) {
+    if (parts.length === 3 && parts[1] === "page" && (parsePageParam(parts[2]) ?? Infinity) <= (PAGED_HUBS[closedFamily] ?? 0)) {
         return {action: "allow", reason: "paged-hub", family: closedFamily};
     }
 

@@ -8,7 +8,7 @@
  * Pure, so the question wording and the target choice are tested.
  */
 
-import {commonNameInSentence} from "@/lib/animal-dream-reading";
+import {anAnimalInSentence} from "@/lib/animal-name";
 
 /** The twelve largest tier lists by search impressions (GSC, Oct–Nov 2026): the box goes on these. */
 export const TIER_LIST_ASK_SLUGS = [
@@ -77,14 +77,9 @@ export type ComparisonAskTarget = {
     basis: "scenarios" | "stats" | "first";
 };
 
-function article(word: string) {
-    return /^[aeiou]/i.test(word) ? "an" : "a";
-}
-
-/** "How would you beat a bull shark?" */
+/** "How would you beat a bull shark?", "How would you beat a Canada goose?" */
 export function comparisonAskQuestion(otherName: string) {
-    const name = commonNameInSentence(otherName.trim());
-    return `How would you beat ${article(name)} ${name}?`;
+    return `How would you beat ${anAnimalInSentence(otherName.trim())}?`;
 }
 
 /**

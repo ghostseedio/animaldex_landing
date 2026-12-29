@@ -14,7 +14,8 @@ export type AnimalHybridCard = {
     abilityLabel: string;
     abilityName: string;
     abilityDescription: string;
-    parents: Array<{slug: string; name: string}>;
+    /** `picture`: the address of its drawing, given where the server hands the card out (hybrid-card-pictures.ts). */
+    parents: Array<{slug: string; name: string; picture?: string}>;
 };
 
 let cached: AnimalHybridCard[] | null = null;

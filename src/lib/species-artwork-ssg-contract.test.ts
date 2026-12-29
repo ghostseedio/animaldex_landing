@@ -82,3 +82,26 @@ test("static location pages resolve artwork from the snapshot, never a bucket li
     }
     assert.match(read("app/[locale]/(composited)/locations/[slug]/page.tsx"), /export const revalidate = false/);
 });
+
+test("an animal's drawing stands at an address search engines may read, on every page the server writes", () => {
+    const serverOnly = require.resolve("server-only");
+    require.cache[serverOnly] = {id: serverOnly, filename: serverOnly, loaded: true, exports: {}} as unknown as NodeModule;
+    const {speciesPictureSrc} = require("@/data/species-artwork-index") as typeof import("@/data/species-artwork-index");
+    assert.equal(speciesPictureSrc("lion"), "/img/species/lion.webp");
+    assert.equal(speciesPictureSrc("chaetura-pelagica"), "/img/species/chimney-swift.webp", "drawn under its English name");
+    assert.equal(speciesPictureSrc("tiger"), "/img/species/bengal-tiger.webp", "drawn as one of its kinds");
+    assert.equal(speciesPictureSrc("musk-deer"), "/api/species-artwork/musk-deer", "a relative's drawing: the route finds it");
+
+    // The route redirects, and robots.txt closes /api/: it is only for what the browser draws by itself.
+    for (const file of [
+        "qualities/[slug]/page.tsx", "comparisons/_components/comparison-article.tsx", "comparisons/page.tsx", "(answers)/animal-powers/page.tsx",
+        "(answers)/animal-powers/[slug]/page.tsx", "(answers)/what-animal-am-i/page.tsx", "(answers)/animal-wisdom/page.tsx",
+        "legendary-earth-beasts/[slug]/page.tsx", "pokemon-animals/[slug]/page.tsx", "animal-hybrids/[slug]/page.tsx",
+        "animal-hybrids/[slug]/animal-fusion-view.tsx", "_components/systems-intelligence-section.tsx", "rankings/[slug]/page.tsx",
+        "animals/[slug]/page.tsx", "animals/[slug]/species-group-members.tsx"
+    ]) {
+        const source = read(`app/[locale]/(composited)/${file}`);
+        assert.match(source, /SpeciesPicture|speciesPictureSrc\(/, file);
+        assert.doesNotMatch(source, /<SpeciesArtworkImage|getSpecies(?:Artwork|Image)Route\(/, file);
+    }
+});

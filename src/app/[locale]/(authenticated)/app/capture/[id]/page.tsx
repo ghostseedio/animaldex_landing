@@ -18,10 +18,7 @@ import {getCompanionWords} from "@/loaders/companion-words";
 import {getCaptureWords} from "@/loaders/capture-words";
 import {getArkWords} from "@/loaders/ark-words";
 import {getSpeciesBinderLinks} from "@/data/collection-binders";
-
-function toQualitySlug(value: string) {
-    return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
+import {qualityPageSlug} from "@/lib/quality-pages";
 
 export default async function CaptureResultPage({params}: {params: {locale: string; id: string}}) {
     // iOS opens every card in the same ScanResultView: an owned entry
@@ -100,8 +97,8 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
         // "Appears in" (iOS SpeciesAppearsInBindersSection).
         getSpeciesBinderLinks(entry).catch(() => [])
     ]);
-    const primaryQuality = principle?.bestFor[0] ?? null;
-    const primaryQualitySlug = primaryQuality ? toQualitySlug(primaryQuality) : null;
+    const primaryQuality = principle?.bestFor.find((name) => qualityPageSlug(name)) ?? null;
+    const primaryQualitySlug = primaryQuality ? qualityPageSlug(primaryQuality) : null;
 
     const rankings = (
         <SpeciesRankingCarousel

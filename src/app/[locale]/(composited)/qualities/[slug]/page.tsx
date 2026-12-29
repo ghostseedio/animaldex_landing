@@ -1,7 +1,7 @@
 import {Metadata} from "next";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {getSpeciesBySlug} from "@/data/species";
 import {getSpeciesImageAltText} from "@/data/species-images";
 import {getLocalPrincipleSlugs, getPublicPrincipleHubBySlug} from "@/data/species-behavior-lessons";
@@ -9,6 +9,10 @@ import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import {ogContentImage} from "@/lib/og/og-image";
+import {packNames} from "@/lib/compact-names";
+import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {appWordsOfQualityPage} from "@/lib/quality-pages";
+import MoreAnimals from "./more-animals";
 
 export const revalidate = false;
 export const dynamicParams = false;
@@ -27,7 +31,8 @@ type PrinciplePageProps = {
     };
 };
 
-const PRINCIPLE_SPECIES_PAGE_SIZE = 18;
+/** Shown as cards; the animals after them are a list of names. */
+const QUALITY_CARDS = 18;
 
 export async function generateMetadata({params}: PrinciplePageProps): Promise<Metadata> {
     const t = await getScopedTranslator(params.locale, "qualities");
@@ -38,12 +43,17 @@ export async function generateMetadata({params}: PrinciplePageProps): Promise<Me
     }
 
     const basePath = `/qualities/${principle.principleSlug}`;
+    const firstAnimals = principle.lessons.slice(0, 4).map((lesson) => lesson.displayName).join(", ");
+    const more = principle.lessons.length - 4;
 
     return buildContentMetadata({
         locale: params.locale,
         pathname: basePath,
         title: t("detailMetaTitle", {principle: principle.principle}),
-        description: t("detailMetaDescription", {principle: principle.principle}),
+        description: t("detailMetaDescription", {
+            principle: principle.principle,
+            animals: more > 0 ? t("andMore", {animals: firstAnimals, count: more}) : firstAnimals
+        }),
         featuredImage: ogContentImage(`${principle.principle} quality animals on AnimalDex`, "power", principle.principleSlug),
         keywords: [
             `${principle.principle.toLowerCase()} animal meaning`,
@@ -62,15 +72,14 @@ export default async function PrincipleDetailPage({params}: PrinciplePageProps) 
         notFound();
     }
 
-    const pageCount = Math.max(1, Math.ceil(principle.lessons.length / PRINCIPLE_SPECIES_PAGE_SIZE));
-    const currentPage = 1;
-    const pageStart = (currentPage - 1) * PRINCIPLE_SPECIES_PAGE_SIZE;
-    const pageLessons = principle.lessons.slice(pageStart, pageStart + PRINCIPLE_SPECIES_PAGE_SIZE);
-    const speciesItems = pageLessons.map((lesson) => ({
+    const aboutKey = `descriptions.${principle.principleSlug}`;
+    const about = t(aboutKey) === aboutKey ? t("descriptionFallback", {principle: principle.principle.toLowerCase()}) : t(aboutKey);
+    const appWords = appWordsOfQualityPage(principle.principleSlug);
+    const otherLessons = principle.lessons.slice(QUALITY_CARDS);
+    const speciesItems = principle.lessons.slice(0, QUALITY_CARDS).map((lesson) => ({
         entry: getSpeciesBySlug(lesson.slug),
         lesson
     }));
-    const sampleMotto = speciesItems[0]?.lesson.shortMotto || principle.sampleMotto;
     const breadcrumbSchema = {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -109,14 +118,15 @@ export default async function PrincipleDetailPage({params}: PrinciplePageProps) 
             <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
                 <p className="text-primary-200 font-medium uppercase tracking-[0.18em] text-sm">{t("eyebrow")}</p>
                 <h1 className="font-display font-bold text-5xl md:text-6xl text-white">{principle.principle}</h1>
-                <p className="text-ink-200 text-lg md:text-xl">{sampleMotto}</p>
+                <p className="text-ink-200 text-lg md:text-xl">{about}</p>
                 <p className="text-ink-300">{t("clusterIntro")}</p>
+                {appWords.length > 0 ? <p className="text-ink-300">{t("appWords", {names: appWords.join(", ")})}</p> : null}
                 <p className="text-ink-300">{t("speciesCount", {count: principle.speciesCount})}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
                 {speciesItems.map(({entry, lesson}, index) => {
-                    const detailHref = entry ? `/animals/${entry.slug}` : `/animal-powers/${lesson.slug}`;
+                    const detailHref = isPublishedAnimalSlug(lesson.slug) ? `/animals/${lesson.slug}` : `/animal-powers/${lesson.slug}`;
                     const displayName = entry?.name ?? lesson.displayName;
                     const imageAlt = entry
                         ? getSpeciesImageAltText(entry, "thumbnail")
@@ -132,7 +142,7 @@ export default async function PrincipleDetailPage({params}: PrinciplePageProps) 
                             className="  border border-line-300 bg-surface-900/80 backdrop-blur p-5 flex flex-col gap-4"
                         >
                             <Link href={detailHref} className="block">
-                                <SpeciesArtworkImage
+                                <SpeciesPicture
                                     slug={lesson.slug}
                                     alt={imageAlt}
                                     imageFile={lesson.imageFile}
@@ -151,9 +161,9 @@ export default async function PrincipleDetailPage({params}: PrinciplePageProps) 
                                 {biologicalBasis ? <p className="text-ink-300 text-sm">{biologicalBasis}</p> : null}
                             </div>
                             <div className="flex flex-wrap gap-3 mt-auto">
-                                {entry ? (
+                                {isPublishedAnimalSlug(lesson.slug) ? (
                                     <Link
-                                        href={`/animals/${entry.slug}`}
+                                        href={`/animals/${lesson.slug}`}
                                         underline
                                         className="text-primary-200 hover:text-primary-100 transition-colors"
                                     >
@@ -173,8 +183,11 @@ export default async function PrincipleDetailPage({params}: PrinciplePageProps) 
                 })}
             </div>
 
-            {pageCount > 1 ? (
-                <p className="text-center text-sm text-ink-300">{t("pageStatus", {page: currentPage, pages: pageCount})}</p>
+            {otherLessons.length > 0 ? (
+                <section>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{t("moreAnimals", {principle: principle.principle})}</h2>
+                    <MoreAnimals animals={packNames(otherLessons.map((lesson) => [lesson.slug, lesson.displayName] as const))} />
+                </section>
             ) : null}
 
             <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">

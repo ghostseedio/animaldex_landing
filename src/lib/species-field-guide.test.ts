@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-    buildSpeciesAtAGlance,
-    speciesHasSubstantiveFieldGuide
-} from "@/lib/species-field-guide";
+import publishedSeoSlugs from "@/data/published-seo-slugs.json";
+import {buildSpeciesAtAGlance, rangeAtAGlance, readableTraits, speciesHasSubstantiveFieldGuide} from "@/lib/species-field-guide";
+import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 
 const orangutanKnowledge = {
     name: "Orangutan",
@@ -37,6 +36,41 @@ test("thin catalog placeholders are not enough for indexability, and Ask answers
         identification: ["Recognized in AnimalDex as Unknown Skink", "Indexed profile #1204"],
         behaviorTraits: ["Unknown Skink is an indexed AnimalDex species with a field profile connected to live captures."]
     }), false);
+});
+
+test("a short but whole answer counts: a range of one word, three short traits", () => {
+    const guide = {...orangutanKnowledge, nativeRange: "Asia"};
+    assert.equal(speciesHasSubstantiveFieldGuide(guide), true);
+    const short = {...guide, identification: ["White fur", "Yellow nose", "Leaf tents"], behaviorTraits: []};
+    assert.equal(speciesHasSubstantiveFieldGuide(short), true);
+    assert.equal(speciesHasSubstantiveFieldGuide({...short, identification: ["White fur", "Yellow nose"]}), false);
+    // The range standing in for a missing habitat is not a habitat.
+    assert.equal(speciesHasSubstantiveFieldGuide({...guide, nativeRange: "Australia & Oceania", habitat: "Australia & Oceania"}), false);
+});
+
+test("traits cut from one sentence read as lines of a list", () => {
+    assert.deepEqual(readableTraits(["white coat", "Curling horns", " and steep escape terrain", "android-green shell", ""]),
+        ["White coat", "Curling horns", "Steep escape terrain", "Android-green shell"]);
+});
+
+test("the range at a glance names every place, not only the first one of the list", () => {
+    assert.equal(rangeAtAGlance("Parts of North America, Europe, the Middle East, and Asia in surviving wild populations."),
+        "Parts of North America, Europe, the Middle East, and Asia in surviving wild populations");
+    assert.equal(rangeAtAGlance("Europe, Asia, Africa, North America, and introduced regions"), "Europe, Asia, Africa, North America");
+    assert.equal(rangeAtAGlance("Indo-Pacific, with invasive populations across the western Atlantic and Caribbean."), "Indo-Pacific");
+    assert.equal(rangeAtAGlance("Found on every continent except Antarctica, with regional subspecies."), "every continent except Antarctica");
+    assert.equal(rangeAtAGlance("Endemic to Bali, Indonesia."), "Bali, Indonesia");
+    const land = "Australia & Oceania, Central Asia, East Asia, Europe, North Africa & Middle East, North America, South America, South Asia, Southeast Asia, Sub-Saharan Africa";
+    assert.equal(rangeAtAGlance(land), "Every continent except Antarctica");
+    assert.equal(rangeAtAGlance(`${land}, Red Sea`), "Worldwide");
+    assert.equal(rangeAtAGlance("North Atlantic, South Atlantic, North Pacific, South Pacific, Indian Ocean, Mediterranean"), "Oceans worldwide");
+    // No page's line stops in the middle of a word or of a list without saying so.
+    for (const slug of publishedSeoSlugs.animals) {
+        const range = getPublishedSpeciesForContent(slug)?.analysis.nativeRange;
+        const line = range ? rangeAtAGlance(range) : "";
+        assert.ok(line.length <= 140, `${slug}: ${line}`);
+        assert.doesNotMatch(line, /…$|,$|\b(?:and|the|of|in|across)$/, slug);
+    }
 });
 
 test("at-a-glance is a compact semantic summary, not IUCN invention", () => {

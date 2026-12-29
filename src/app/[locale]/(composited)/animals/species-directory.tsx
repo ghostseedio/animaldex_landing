@@ -1,5 +1,6 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- species pictures come from the artwork store, ready-made */
 import {Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {usePathname, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
@@ -33,7 +34,7 @@ import {
     type SpeciesRarityStatusKey
 } from "@/data/species-directory-options";
 import SpeciesRegionMap from "./species-region-map";
-import {getNativeRangeRegionLabel, type NativeRangeRegionKey, resolveNativeRangePresentation} from "@/data/native-range";
+import {getNativeRangeRegionLabel, getNativeRangeRegionLabelFor, type NativeRangeRegionKey, resolveNativeRangePresentation} from "@/data/native-range";
 
 type SpeciesDirectoryCopy = {
     readSpecies: string;
@@ -86,8 +87,6 @@ type SpeciesDirectoryProps = {
     currentSort: SpeciesDirectorySort;
     currentOrder: SpeciesDirectorySortOrder;
     currentTier: SpeciesDirectoryTierFilter;
-    /** Location slug -> display name for the active-location chip, computed on the server. */
-    locationNames: Record<string, string>;
     copy: SpeciesDirectoryCopy;
 };
 
@@ -100,6 +99,8 @@ type DirectoryPageResponse = {
     totalPages: number;
     total: number;
     hasMore: boolean;
+    /** The place the list is filtered by, with the name its filter chip shows. */
+    location?: {slug: string; name: string};
 };
 
 /**
@@ -345,8 +346,8 @@ function getLocationChipLabel(entry: SpeciesEntry) {
     }
 
     return restRegions.length > 0
-        ? `${getNativeRangeRegionLabel(firstRegion)} +${restRegions.length}`
-        : getNativeRangeRegionLabel(firstRegion);
+        ? `${getNativeRangeRegionLabelFor(entry, firstRegion)} +${restRegions.length}`
+        : getNativeRangeRegionLabelFor(entry, firstRegion);
 }
 
 function CatalogPawPlaceholder({muted = false}: {muted?: boolean}) {
@@ -529,7 +530,6 @@ export default function SpeciesDirectory({
     currentSort,
     currentOrder,
     currentTier,
-    locationNames,
     copy
 }: SpeciesDirectoryProps) {
     const pathname = usePathname();
@@ -557,6 +557,8 @@ export default function SpeciesDirectory({
     const [totalCount, setTotalCount] = useState(total);
     const [isApplyingFilters, setIsApplyingFilters] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
+    /** The place behind ?location=, named by the list's answer: the page does not carry every place's name. */
+    const [filteredPlace, setFilteredPlace] = useState<DirectoryPageResponse["location"]>(undefined);
     // One-slot cache for the next page, warmed once the page buttons are near.
     const prefetchRef = useRef<{url: string; payload: Promise<DirectoryPageResponse>} | null>(null);
     const [overrideFilters, setOverrideFilters] = useState<ReturnType<typeof parseDirectorySearch> | null>(null);
@@ -677,6 +679,7 @@ export default function SpeciesDirectory({
             setCapturedState(payload.capturedSpecies);
             setSpeciesImageState(payload.speciesImages);
             setPublicCaptureState(payload.publicCaptureSpecies);
+            setFilteredPlace(payload.location);
             setPage(payload.currentPage);
             setPageCount(payload.totalPages);
             setTotalCount(payload.total);
@@ -909,7 +912,10 @@ export default function SpeciesDirectory({
     }
 
     if (activeLocation !== "all") {
-        const locationTitle = locationNames[activeLocation] ?? activeLocation;
+        // Until the answer is there: "costa-rica" as "Costa Rica".
+        const locationTitle = filteredPlace?.slug === activeLocation
+            ? filteredPlace.name
+            : activeLocation.replace(/-/g, " ").replace(/(^| )[a-z]/g, (letter) => letter.toUpperCase());
         activeFilterChips.push({
             key: "location",
             label: locationTitle,

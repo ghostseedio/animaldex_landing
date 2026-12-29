@@ -7,6 +7,10 @@ import IntentCtaCard from "@/app/[locale]/(composited)/_components/intent-cta-ca
 import LocationBreadcrumbs from "@/app/[locale]/(composited)/locations/_components/location-breadcrumbs";
 import LocationHero from "@/app/[locale]/(composited)/locations/_components/location-hero";
 import LocationAnimalsList from "@/app/[locale]/(composited)/locations/_components/location-animals-list";
+import LocationAnimalsSchema from "@/app/[locale]/(composited)/locations/_components/location-animals-schema";
+import LocationFaq from "@/app/[locale]/(composited)/locations/_components/location-faq";
+import type {GuideLink} from "@/app/[locale]/(composited)/locations/_components/location-family";
+import LocationRecordedAnimals from "@/app/[locale]/(composited)/locations/_components/location-recorded-animals";
 import LocationBestFor from "@/app/[locale]/(composited)/locations/_components/location-best-for";
 import LocationSpottingTips from "@/app/[locale]/(composited)/locations/_components/location-spotting-tips";
 import LocationWildlifeGuides from "@/app/[locale]/(composited)/locations/_components/location-wildlife-guides";
@@ -19,34 +23,46 @@ import {getChallenge} from "@/data/challenges";
 import {DATABASE_BACKED_LOCATION_SPECIES, getLocationPage, getRelatedLocations, locationPages} from "@/data/locations";
 import {getLocationMap, getLocationMapSpeciesSlugs} from "@/data/location-maps";
 import {getLocationCoordinate, getPlaceCoordinate} from "@/data/location-coordinates";
+import {getLocationAncestors, getLocationChildren, getLocationCountryCode, getLocationNeighbours} from "@/data/location-family";
+import type {LocationPage} from "@/data/location-types";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import {getSpeciesTier} from "@/lib/species-tier";
 import LocationHabitatMap, {type HabitatMapSpecies} from "@/app/[locale]/(composited)/locations/_components/location-habitat-map";
-import LocationWildlifeMap, {type WildlifeMapCapture, type WildlifeMapPlace} from "@/app/[locale]/(composited)/locations/_components/location-wildlife-map";
+import LocationWildlifeMap from "@/app/[locale]/(composited)/locations/_components/location-wildlife-map";
 import LocationCaptureProofSection from "@/app/[locale]/(composited)/locations/_components/location-capture-proof";
 import {getLocationCaptureProof, type LocationCaptureSetting} from "@/data/location-captures";
 import {discoverPostPath} from "@/lib/discover-post";
 import {getPlaceGuideLocationName, isPlaceCollectionIndexable} from "@/data/location-places";
 import {getRankingPage, getRankingTierListTitle} from "@/data/rankings";
-import {getSpeciesBySlug, getSpeciesRarityStatusKey} from "@/data/species";
-import {getSpeciesImageAltText} from "@/data/species-images";
+import {ANIMAL_GROUP_LABELS, placeAnimalsSource} from "@/data/place-animals";
+import {getPlaceSightings} from "@/data/place-sightings";
+import {getSpeciesBySlug} from "@/data/species";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
-import {getSpeciesArtworkDirectUrls} from "@/data/species-artwork-index";
+import {getSpeciesArtworkDirectUrls, getSpeciesPictureName, hasSpeciesArtworkInSnapshot} from "@/data/species-artwork-index";
+import {placeLabel} from "@/lib/animal-map";
+import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
 import {buildContentMetadata} from "@/lib/content-metadata";
+import {nameFromSlug, packAnimals} from "@/lib/location-animal-list";
+import {locationGuideWords} from "@/lib/location-guide-words";
+import type {MapCapturePin, MapPlacePin, MapSightingPin} from "@/lib/location-map-pins";
+import {animalsForItemList, guideSchemas, locationPhotoSchema, placeNodeId, placeSchemaType, schemaScript} from "@/lib/location-structured-data";
+import {placePhraseOf} from "@/lib/location-titles";
+import {animalsOfPlace} from "@/lib/machine-copies/place-records";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
-import {getAbsoluteUrl} from "@/lib/site";
+import {articleAuthorship} from "@/lib/seo/structured-data";
+import {getAbsoluteAssetUrl, getAbsoluteUrl, getSiteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
-import {pageLocationsWords} from "@/lib/page-locations-words";
+import {fillLocationsWords, pageLocationsWords} from "@/lib/page-locations-words";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
+import {speciesImagePath} from "@/lib/species-image-path";
 
 export const revalidate = false;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-    return locationPages.flatMap((page) => [
-        {locale: "en", slug: page.slug},
-        {locale: "id", slug: page.slug}
-    ]);
+    // A guide whose text exists in English only has no Indonesian page: middleware.ts sends /id/locations/<slug> to it.
+    return locationPages.flatMap((page) => (page.englishOnly ? ["en"] : ["en", "id"]).map((locale) => ({locale, slug: page.slug})));
 }
 
 type LocationPageProps = {
@@ -84,6 +100,10 @@ function assertLocationAnimalsHaveSpeciesPages() {
 }
 
 assertLocationAnimalsHaveSpeciesPages();
+
+const guideLink = (page: LocationPage): GuideLink => page.englishOnly
+    ? [page.slug, placeLabel(page.name), 1]
+    : [page.slug, placeLabel(page.name)];
 
 function formatDate(locale: string, date: string) {
     return new Intl.DateTimeFormat(locale, {dateStyle: "long"}).format(new Date(date));
@@ -125,17 +145,24 @@ export async function generateMetadata({params}: LocationPageProps): Promise<Met
 export default async function LocationDetailPage({params}: LocationPageProps) {
     const {locale, slug} = params;
     const t = await getScopedTranslator(locale, "locations");
-    const animalsT = await getScopedTranslator(locale, "animals");
     const rankingsT = await getScopedTranslator(locale, "rankings");
     const words = pageLocationsWords((await loadLocaleMessages(locale)).pageLocations);
+    const guideWords = locationGuideWords(locale);
     const location = getLocationPage(slug);
 
     if (!location) {
         notFound();
     }
+    const number = (value: number) => value.toLocaleString(locale);
+    const placeName = placeLabel(location.name);
+    // "in Zambia", "on Kangaroo Island"; Indonesian says "di" for all of them.
+    const phrase = locale === "id" ? `di ${placeName}` : placePhraseOf(location);
     const hasZooGuide = isPlaceCollectionIndexable(location.zoosAndParks);
     const hasReserveGuide = isPlaceCollectionIndexable(location.wildlifeReserves);
     const placeGuideLocationName = getPlaceGuideLocationName(location.slug, location.name);
+    // Every AnimalDex animal with open sighting records inside the place, and the ones known to live there without one.
+    // Zoos have no such list.
+    const {recorded, addedByHand} = animalsOfPlace(location.slug);
 
     // Location rosters mix the local species file with the indexed catalog, so each
     // animal is resolved the same way the species page resolves it.
@@ -159,21 +186,13 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
     const animals = resolvedAnimals.filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
     const habitatMap = getLocationMap(location.slug);
-    const locationCoordinate = getLocationCoordinate(location.slug);
     // Real pins only: a curated place appears when it has a resolved coordinate.
-    const mapPlaces: WildlifeMapPlace[] = [
+    const placePins: MapPlacePin[] = [
         ...(location.zoosAndParks ?? []),
         ...(location.wildlifeReserves ?? [])
-    ].flatMap((place) => {
+    ].flatMap((place): MapPlacePin[] => {
         const coordinate = place.coordinates ?? getPlaceCoordinate(location.slug, place.name);
-        if (!coordinate) return [];
-        return [{
-            name: place.name,
-            kind: place.type,
-            lat: coordinate.lat,
-            lng: coordinate.lng,
-            animals: place.animalsToSpot.slice(0, 6)
-        }];
+        return coordinate ? [[place.name, place.type, coordinate.lat, coordinate.lng, place.animalsToSpot.slice(0, 6).join(" · ")]] : [];
     });
     // Public captures inside the area, snapshotted at build time (no DB read in SSG).
     const captureProof = getLocationCaptureProof(location.slug);
@@ -184,16 +203,18 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
         // Nobody could tell: the chip and the words are left out.
         unknown: null
     };
-    const mapCaptures: WildlifeMapCapture[] = (captureProof?.featured ?? []).map((capture) => ({
-        lat: capture.lat,
-        lng: capture.lng,
-        animalName: capture.animalName,
-        settingLabel: captureSettingLabels[capture.setting],
-        dateLabel: new Intl.DateTimeFormat(locale, {month: "short", year: "numeric"}).format(new Date(capture.capturedAt)),
-        href: discoverPostPath(`capture-${capture.captureId}`),
-        linkLabel: t("capturesViewPost")
-    }));
-    const habitatMapSpecies = new Map<string, HabitatMapSpecies>();
+    const monthOf = (iso: string) => new Intl.DateTimeFormat(locale, {month: "short", year: "numeric"}).format(new Date(iso));
+    const capturePins = (captureProof?.featured ?? []).map((capture): MapCapturePin => [
+        capture.animalName,
+        capture.lat,
+        capture.lng,
+        [captureSettingLabels[capture.setting], monthOf(capture.capturedAt)].filter(Boolean).join(" · "),
+        discoverPostPath(`capture-${capture.captureId}`)
+    ]);
+    const recordedNames = new Map([...(recorded?.animals ?? []), ...addedByHand].map((animal) => [animal.slug, animal.name]));
+    // The pins are pictures: an animal that nobody has drawn yet would be a "no image" sign on the map.
+    const sightings = getPlaceSightings(location.slug)
+        .filter((sighting) => isPublishedAnimalSlug(sighting.slug) && hasSpeciesArtworkInSnapshot(sighting.slug));
     const habitatMapEntries: Array<{speciesSlug: string; entry: NonNullable<Awaited<ReturnType<typeof getResolvedSpeciesBySlug>>>}> = [];
 
     if (habitatMap) {
@@ -206,21 +227,33 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
         }
     }
 
-    // Final storage URLs resolved once per page, so each icon is one request
-    // instead of a redirect through /api/species-artwork and then the file.
-    const artworkUrls = await getSpeciesArtworkDirectUrls([
+    // An animal with a picture of its own has it at /img/species/<slug>.webp, which the browser works out from the slug; a
+    // few have it under another of their names. The rest borrow a relative's: their final storage URLs are resolved once
+    // per page, so that each icon is one request instead of a redirect through /api/species-artwork and then the file.
+    const borrowers = [
         ...animals.map((animal) => animal.species.slug),
-        ...habitatMapEntries.map(({entry}) => entry.slug)
-    ]);
+        ...habitatMapEntries.map(({entry}) => entry.slug),
+        ...sightings.map((sighting) => sighting.slug)
+    ].filter((animalSlug) => !getSpeciesPictureName(animalSlug));
+    const artworkUrls = await getSpeciesArtworkDirectUrls(borrowers);
+    /** The picture's address where it does not follow from the slug. */
+    const pictureElsewhere = (animalSlug: string) => {
+        const name = getSpeciesPictureName(animalSlug);
+        if (name) return name === animalSlug ? undefined : speciesImagePath(name);
+        return artworkUrls.get(animalSlug) ?? getSpeciesArtworkRoute(animalSlug);
+    };
 
-    for (const {speciesSlug, entry} of habitatMapEntries) {
-        habitatMapSpecies.set(speciesSlug, {
-            slug: entry.slug,
-            name: entry.name,
-            tier: getSpeciesTier(entry),
-            artworkSrc: artworkUrls.get(entry.slug) ?? getSpeciesArtworkRoute(entry.slug)
-        });
-    }
+    const sightingPins = sightings.map(({slug: animalSlug, lat, lng}): MapSightingPin => {
+        const name = recordedNames.get(animalSlug) ?? getSpeciesBySlug(animalSlug)?.name ?? nameFromSlug(animalSlug);
+        const picture = pictureElsewhere(animalSlug);
+        return picture ? [animalSlug, name, lat, lng, picture] : [animalSlug, name, lat, lng];
+    });
+    const habitatMapSpecies = new Map(habitatMapEntries.map(({speciesSlug, entry}): [string, HabitatMapSpecies] => [speciesSlug, {
+        slug: entry.slug,
+        name: entry.name,
+        tier: SHOWS_BATTLE_TIER_AND_POWER ? getSpeciesTier(entry) : undefined,
+        art: pictureElsewhere(entry.slug)
+    }]));
     const relatedChallenges = (location.challengeSlugs || [])
         .map((challengeSlug) => getChallenge(challengeSlug))
         .filter((challenge): challenge is NonNullable<ReturnType<typeof getChallenge>> => Boolean(challenge))
@@ -258,38 +291,49 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
         slug: page.slug,
         title: page.title,
         description: page.description,
-        regionTypeLabel: t(`types.${page.regionType}`)
+        regionTypeLabel: t(`types.${page.regionType}`),
+        englishOnly: page.englishOnly
     }));
+    // A province links up to its country, a park to its island: nearest first here, outermost first in the breadcrumb.
+    const ancestors = getLocationAncestors(location.slug);
+    const byName = (a: LocationPage, b: LocationPage) => placeLabel(a.name).localeCompare(placeLabel(b.name), "en");
+    const family = ([
+        [guideWords.familyPartOf, ancestors],
+        [fillLocationsWords(guideWords.familyInside, {place: location.name}), [...getLocationChildren(location.slug)].sort(byName)],
+        [guideWords.familyNearby, getLocationNeighbours(location.slug)]
+    ] as [string, LocationPage[]][])
+        .filter(([, guides]) => guides.length > 0)
+        .map(([label, guides]): [string, GuideLink[]] => [label, guides.map(guideLink)]);
     const ctaSupportItems = [
         t("ctaSupportOne"),
         t("ctaSupportTwo"),
         t("ctaSupportThree")
     ];
-    const pageUrl = getAbsoluteUrl(locale, `/locations/${location.slug}`);
-    const articleSchema = {
-        "@context": "https://schema.org",
-        "@type": "Article",
-        headline: location.title,
-        description: location.description,
-        datePublished: location.publishedAt,
-        dateModified: location.updatedAt,
-        inLanguage: locale,
-        url: pageUrl,
-        image: getAbsoluteUrl(locale, location.featuredImage.src),
-        keywords: location.searchIntents.join(", "),
-        author: {"@type": "Organization", name: "AnimalDex"},
-        publisher: {"@type": "Organization", name: "AnimalDex"}
-    };
-    const itemListSchema = {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        itemListElement: animals.map((animal, index) => ({
-            "@type": "ListItem",
-            position: index + 1,
-            name: animal.species.name,
-            url: getAbsoluteUrl(locale, `/animals/${animal.species.slug}`)
-        }))
-    };
+    const guideUrl = (page: LocationPage, language = locale) => getAbsoluteUrl(page.englishOnly ? "en" : language, `/locations/${page.slug}`);
+    const pageUrl = guideUrl(location);
+    const locationCoordinate = getLocationCoordinate(location.slug);
+    const schemas = guideSchemas({
+        page: {...location, name: placeName, keywords: location.searchIntents},
+        locale,
+        pageUrl,
+        englishUrl: guideUrl(location, "en"),
+        coordinate: locationCoordinate,
+        around: ancestors.map((page) => ({name: placeLabel(page.name), regionType: page.regionType, englishUrl: guideUrl(page, "en"), url: guideUrl(page)})),
+        countryCode: getLocationCountryCode(location.slug),
+        photo: locationPhotoSchema(location.featuredImage, getAbsoluteAssetUrl),
+        fallbackImage: getAbsoluteAssetUrl(location.featuredImage.src),
+        authorship: articleAuthorship(),
+        crumbs: [
+            {name: "AnimalDex", url: getAbsoluteUrl(locale)},
+            {name: t("title"), url: getAbsoluteUrl(locale, "/locations")},
+            ...[...ancestors].reverse().map((page) => ({name: placeLabel(page.name), url: guideUrl(page)})),
+            {name: location.title, url: pageUrl}
+        ]
+    });
+    const listedAnimals = animalsForItemList(
+        animals.map((animal) => ({slug: animal.species.slug, name: animal.species.name})),
+        recorded?.animals ?? []
+    );
     // Always true whatever the live Guide inventory is, so it can sit in static HTML.
     const findGuideFaq = {
         question: t("findGuideFaqQuestion", {location: location.name}),
@@ -299,65 +343,14 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
         question: t("capturesFaqQuestion", {location: location.name}),
         answer: t("capturesFaqAnswer", {
             location: location.name,
-            captures: captureProof.captureCount.toLocaleString(locale),
-            species: captureProof.speciesCount.toLocaleString(locale),
+            captures: number(captureProof.captureCount),
+            species: number(captureProof.speciesCount),
             examples: captureProof.species.slice(0, 4).map((species) => species.name.toLowerCase()).join(", ")
         })
     } : null;
     const faqItems = location.faq && location.faq.length > 0
         ? [...location.faq, ...(captureFaq ? [captureFaq] : []), findGuideFaq]
         : [];
-    const faqSchema = faqItems.length > 0 ? {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: faqItems.map((item) => ({
-            "@type": "Question",
-            name: item.question,
-            acceptedAnswer: {
-                "@type": "Answer",
-                text: item.answer
-            }
-        }))
-    } : null;
-    // A province links up to its country, a park to its island: the ancestor
-    // chain sits in the breadcrumb and its schema.
-    const ancestors: Array<{slug: string; name: string}> = [];
-    for (let parent = location.parentSlug ? getLocationPage(location.parentSlug) : undefined, depth = 0; parent && depth < 4; parent = parent.parentSlug ? getLocationPage(parent.parentSlug) : undefined, depth++) {
-        ancestors.unshift({slug: parent.slug, name: parent.name});
-    }
-    const breadcrumbSchema = {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-            {
-                "@type": "ListItem",
-                position: 1,
-                name: "AnimalDex",
-                item: getAbsoluteUrl(locale)
-            },
-            {
-                "@type": "ListItem",
-                position: 2,
-                name: t("title"),
-                item: getAbsoluteUrl(locale, "/locations")
-            },
-            ...ancestors.map((ancestor, index) => ({
-                "@type": "ListItem",
-                position: 3 + index,
-                name: ancestor.name,
-                item: getAbsoluteUrl(locale, `/locations/${ancestor.slug}`)
-            })),
-            {
-                "@type": "ListItem",
-                position: 3 + ancestors.length,
-                name: location.title,
-                item: pageUrl
-            }
-        ]
-    };
-    const schemas = faqSchema
-        ? [articleSchema, itemListSchema, faqSchema, breadcrumbSchema]
-        : [articleSchema, itemListSchema, breadcrumbSchema];
     const readingMinutes = getReadingMinutes([
         location.quickAnswer,
         ...location.introduction,
@@ -366,21 +359,21 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
         ...location.spottingTips,
         ...(location.faq || []).flatMap((item) => [item.question, item.answer])
     ], animals.length);
-    const topAnimals = animals.slice(0, 3);
 
     return (
         <article className="mx-auto flex w-full max-w-[86rem] flex-col gap-8 overflow-hidden px-4 py-10 md:px-8 md:py-14">
             {/* A guide covers many animals, so the question picks the subject. */}
-            <AskSubjectBridge title={location.name} summary={location.description} />
-            <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schemas)}} />
+            <AskSubjectBridge title={placeName} summary={location.description} />
+            <script type="application/ld+json" dangerouslySetInnerHTML={{__html: schemaScript(schemas)}} />
+            <LocationAnimalsSchema pageUrl={pageUrl} siteUrl={getSiteUrl()} name={fillLocationsWords(guideWords.animalsIn, {phrase})} packed={packAnimals(listedAnimals)} total={(recorded?.total ?? 0) + addedByHand.length} />
 
             <LocationBreadcrumbs
                 words={words}
                 items={[
                     {href: "/locations", label: t("title")},
-                    ...ancestors.map((ancestor) => ({href: `/locations/${ancestor.slug}`, label: ancestor.name})),
+                    ...[...ancestors].reverse().map((page) => ({href: `/locations/${page.slug}`, label: placeLabel(page.name), englishOnly: page.englishOnly})),
                     {label: t(`types.${location.regionType}`)},
-                    {label: location.name}
+                    {label: placeName}
                 ]}
             />
 
@@ -389,18 +382,21 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 description={location.description}
                 regionTypeLabel={t(`types.${location.regionType}`)}
                 featuredImage={location.featuredImage}
-                nameLabel={t("nameLabel")}
-                nameValue={location.name}
-                updatedLabel={t("updated")}
-                updatedValue={formatDate(locale, location.updatedAt || location.publishedAt)}
-                animalCountLabel={t("animalCountLabel")}
-                animalCountValue={String(animals.length)}
-                placeTypeLabel={t("readingTime")}
-                placeTypeValue={t("readingTimeValue", {minutes: readingMinutes})}
+                facts={[
+                    [t("nameLabel"), placeName],
+                    [t("readingTime"), t("readingTimeValue", {minutes: readingMinutes})],
+                    [t("animalsToSpotTitle"), String(animals.length)],
+                    [t("updated"), formatDate(locale, location.updatedAt || location.publishedAt)]
+                ]}
+                recorded={recorded ? {
+                    label: fillLocationsWords(guideWords.animalsCounted, {phrase}),
+                    value: fillLocationsWords(guideWords.recordedSpecies, {count: number(recorded.total + addedByHand.length)}),
+                    link: guideWords.recordedSeeList
+                } : null}
             />
 
             {locale === "en" ? (
-                <div className="editorial [&>section]:mb-0">
+                <div className="editorial empty:hidden [&>section]:mb-0">
                     <PageVideo
                         type="location"
                         slug={location.slug}
@@ -412,31 +408,22 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 </div>
             ) : null}
 
-            <section className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(24rem,0.75fr)]" aria-labelledby="location-quick-answer">
-                <div className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
+            <section className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(24rem,0.75fr)] [&>div]:border [&>div]:border-line-300 [&>div]:bg-surface-900/75 [&>div]:p-5" aria-labelledby="location-quick-answer">
+                <div className="md:p-6">
                     <h2 id="location-quick-answer" className="font-display text-3xl font-bold text-white">{t("quickAnswerTitle")}</h2>
-                    <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("quickAnswerDescription")}</p>
-                    <p className="mt-4 text-lg leading-8 text-white">{location.quickAnswer}</p>
-                    <div className="mt-5 grid gap-3">
-                        {location.introduction.map((paragraph) => (
-                            <p key={paragraph} className="text-base leading-7 text-ink-200">
-                                {paragraph}
-                            </p>
-                        ))}
+                    <p className="mt-3 text-lg leading-8 text-white">{location.quickAnswer}</p>
+                    <div className="mt-5 grid gap-3 text-base leading-7 text-ink-200">
+                        {location.introduction.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                     </div>
                 </div>
-                <div className="rounded-lg border border-line-300 bg-surface-900/75 p-5">
+                <div>
                     <h3 className="font-display text-2xl font-bold text-white">{t("topAnimalsTitle")}</h3>
-                    <div className="mt-4 grid gap-3">
-                        {topAnimals.map((animal, index) => (
-                            <Link
-                                key={animal.species.slug}
-                                href={`/animals/${animal.species.slug}`}
-                                className="rounded-md border border-line-400 bg-canvas-900/40 p-3 transition-colors hover:border-primary-500/50 focus-visible:border-primary-500/50"
-                            >
-                                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-200">0{index + 1}</span>
-                                <span className="mt-1 block font-display text-xl font-bold text-white">{animal.species.name}</span>
-                                <span className="mt-1 block text-sm leading-6 text-ink-300">{animal.rarityHint || animal.whyItFits}</span>
+                    <div className="mt-4 grid gap-3 [&>a]:border [&>a]:border-line-400 [&>a]:bg-canvas-900/40 [&>a]:p-3 [&>a]:transition-colors [&>a:focus-visible]:border-primary-500/50 [&>a:hover]:border-primary-500/50 [&_b]:mt-1 [&_b]:block [&_b]:font-display [&_b]:text-xl [&_b]:text-white [&_i]:text-xs [&_i]:font-semibold [&_i]:not-italic [&_i]:tracking-[0.16em] [&_i]:text-primary-200 [&_span]:mt-1 [&_span]:block [&_span]:text-sm [&_span]:leading-6 [&_span]:text-ink-300">
+                        {animals.slice(0, 3).map((animal, index) => (
+                            <Link key={index} href={`/animals/${originalAnimalSlug(animal.species.slug)}`}>
+                                <i>{`0${index + 1}`}</i>
+                                <b>{animal.species.name}</b>
+                                <span>{animal.rarityHint || animal.whyItFits}</span>
                             </Link>
                         ))}
                     </div>
@@ -444,19 +431,19 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
             </section>
 
             {(hasZooGuide || hasReserveGuide) && (
-                <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
+                <section className="border border-line-300 bg-surface-900/75 p-5 md:p-6">
                     <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("exploreAnimalPlacesTitle", {location: placeGuideLocationName})}</h2>
                     <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("exploreAnimalPlacesDescription")}</p>
                     <div className="mt-6 grid gap-4 md:grid-cols-2">
                         {hasZooGuide && (
-                            <Link href={`/locations/${location.slug}/zoos`} className="rounded-lg border border-line-400 bg-canvas-900/40 p-5 transition hover:border-primary-500/50 hover:bg-surface-800">
+                            <Link href={`/locations/${location.slug}/zoos`} className="border border-line-400 bg-canvas-900/40 p-5 transition hover:border-primary-500/50 hover:bg-surface-800">
                                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-200">{t("zoosAndParks")}</p>
                                 <h3 className="mt-2 break-words font-display text-2xl font-bold text-white">{t("zoosIn", {location: placeGuideLocationName})}</h3>
                                 <p className="mt-2 text-sm leading-6 text-ink-200 md:text-base">{t("zoosLinkDescription")}</p>
                             </Link>
                         )}
                         {hasReserveGuide && (
-                            <Link href={`/locations/${location.slug}/wildlife-reserves`} className="rounded-lg border border-line-400 bg-canvas-900/40 p-5 transition hover:border-primary-500/50 hover:bg-surface-800">
+                            <Link href={`/locations/${location.slug}/wildlife-reserves`} className="border border-line-400 bg-canvas-900/40 p-5 transition hover:border-primary-500/50 hover:bg-surface-800">
                                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-200">{t("wildlifeReserves")}</p>
                                 <h3 className="mt-2 break-words font-display text-2xl font-bold text-white">{t("reservesIn", {location: placeGuideLocationName})}</h3>
                                 <p className="mt-2 text-sm leading-6 text-ink-200 md:text-base">{t("reservesLinkDescription")}</p>
@@ -466,15 +453,10 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 </section>
             )}
 
-            <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
+            <section className="border border-line-300 bg-surface-900/75 p-5 md:p-6">
                 <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("whyItMattersTitle")}</h2>
-                <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("whyItMattersDescription")}</p>
-                <div className="mt-5 grid gap-4 md:grid-cols-2">
-                    {location.whyItMatters.map((paragraph) => (
-                        <p key={paragraph} className="text-base leading-7 text-ink-200">
-                            {paragraph}
-                        </p>
-                    ))}
+                <div className="mt-4 grid gap-4 text-base leading-7 text-ink-200 md:grid-cols-2">
+                    {location.whyItMatters.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                 </div>
             </section>
 
@@ -488,8 +470,8 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 />
             ) : null}
 
-            {/* The habitat map answers "which part of the region"; this one pins the real
-                places you can book, so both sections earn their space. */}
+            {/* The habitat map answers "which part of the region"; this one pins the real places you can book and the
+                animals recorded around them, so both sections earn their space. */}
             {locationCoordinate ? (
                 <section className="space-y-4">
                     <div>
@@ -498,79 +480,123 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                             {t("mapTitle", {location: location.name})}
                         </h2>
                         <p className="mt-2 max-w-3xl text-base leading-7 text-ink-200">
-                            {mapPlaces.length ? t("mapDescription") : t("mapDescriptionRegion")}
+                            {[
+                                // "Each pin is a real place" is only true while the places are the only pins.
+                                !placePins.length || sightingPins.length ? t("mapDescriptionRegion") : t("mapDescription"),
+                                sightingPins.length ? guideWords.mapSightings : ""
+                            ].filter(Boolean).join(" ")}
                         </p>
                     </div>
                     <LocationWildlifeMap
+                        key={location.slug}
                         center={{lat: locationCoordinate.lat, lng: locationCoordinate.lng}}
                         zoom={locationCoordinate.zoom}
-                        locationName={location.name}
-                        places={mapPlaces}
-                        captures={mapCaptures}
-                        words={words}
+                        places={placePins}
+                        sightings={sightingPins}
+                        captures={capturePins}
+                        labels={{
+                            legend: guideWords.legendLabel,
+                            places: guideWords.legendPlaces,
+                            sightings: guideWords.legendSightings,
+                            captures: guideWords.legendCaptures,
+                            recordedNear: guideWords.pinRecordedNear,
+                            openAnimal: guideWords.pinOpenAnimal,
+                            openCapture: t("capturesViewPost")
+                        }}
                     />
-                    <p className="text-xs text-ink-500">{mapCaptures.length ? `${t("mapFootnote")} ${t("capturesMapLegend")}` : t("mapFootnote")}</p>
+                    <p className="text-xs leading-5 text-ink-500">
+                        {[t("mapFootnote"), capturePins.length ? t("capturesMapLegend") : ""].filter(Boolean).join(" ")}
+                    </p>
+                    {/* One map with 642 addresses: a crawler needs the page itself once, and finds it in the menu. */}
+                    <Link href={`/animal-map?location=${location.slug}`} rel="nofollow" className="block w-fit text-sm font-semibold text-primary-200 hover:text-primary-100" underline>
+                        {guideWords.mapOnAnimalMap}
+                    </Link>
                 </section>
             ) : null}
 
             {captureProof ? (
                 <LocationCaptureProofSection
                     locale={locale}
-                    locationName={location.name}
-                    proof={captureProof}
                     labels={{
                         eyebrow: t("capturesEyebrow"),
                         title: t("capturesTitle", {location: location.name}),
                         description: t("capturesDescription"),
-                        statCaptures: t("capturesStatCaptures"),
-                        statSpecies: t("capturesStatSpecies"),
-                        statCollectors: t("capturesStatCollectors"),
-                        statWild: t("capturesStatWild"),
                         speciesTitle: t("capturesSpeciesTitle"),
                         speciesDescription: t("capturesSpeciesDescription"),
-                        speciesCount: (count) => count === 1 ? t("capturesSpeciesCountOne") : t("capturesSpeciesCount", {count: count.toLocaleString(locale)}),
+                        speciesCount: t("capturesSpeciesCount", {count: "{count}"}),
+                        speciesCountOne: t("capturesSpeciesCountOne"),
                         featuredTitle: t("capturesFeaturedTitle"),
                         settings: captureSettingLabels,
-                        by: (name) => t("capturesBy", {name}),
                         viewPost: t("capturesViewPost"),
-                        imageAlt: (animal, area) => t("capturesImageAlt", {animal, area}),
+                        imageAlt: t("capturesImageAlt", {animal: "{animal}", area: "{area}"}),
                         footnote: t("capturesFootnote")
                     }}
+                    stats={[
+                        [number(captureProof.captureCount), t("capturesStatCaptures")],
+                        [number(captureProof.speciesCount), t("capturesStatSpecies")],
+                        [number(captureProof.collectorCount), t("capturesStatCollectors")],
+                        [number(captureProof.wildCount), t("capturesStatWild")]
+                    ]}
+                    cards={captureProof.featured.map((capture) => ({
+                        id: capture.captureId,
+                        slug: capture.speciesSlug,
+                        animal: capture.animalName,
+                        setting: capture.setting,
+                        area: capture.area,
+                        month: monthOf(capture.capturedAt),
+                        by: t("capturesBy", {name: capture.collectorName}),
+                        ...(capture.collectorHandle ? {handle: capture.collectorHandle} : {})
+                    }))}
+                    species={captureProof.species.map((species) => [species.slug, species.name, species.count])}
                 />
             ) : null}
 
             <LocationAnimalsList
                 title={t("animalsToSpotTitle")}
-                description={t("animalsToSpotDescription")}
                 rarityLabel={t("rarityHintLabel")}
                 readSpeciesLabel={t("readSpecies")}
-                items={animals.map((animal) => ({
-                    speciesSlug: animal.species.slug,
-                    speciesName: animal.species.name,
-                    imageAlt: getSpeciesImageAltText(animal.species, "thumbnail"),
-                    rarityStatus: animalsT(`rarityStatuses.${getSpeciesRarityStatusKey(animal.species.analysis.rarityScore).replace(/-([a-z])/g, (_, char) => char.toUpperCase())}`),
-                    whyItFits: animal.whyItFits,
-                    rarityHint: animal.rarityHint,
-                    tier: getSpeciesTier(animal.species),
-                    artworkSrc: artworkUrls.get(animal.species.slug) ?? getSpeciesArtworkRoute(animal.species.slug)
+                items={animals.map(({species, whyItFits, rarityHint}) => ({
+                    slug: species.slug,
+                    name: species.name,
+                    latin: species.analysis.scientificName || undefined,
+                    why: whyItFits,
+                    note: rarityHint,
+                    art: pictureElsewhere(species.slug),
+                    tier: SHOWS_BATTLE_TIER_AND_POWER ? getSpeciesTier(species) : undefined
                 }))}
             />
 
+            {recorded ? (
+                <LocationRecordedAnimals
+                    title={fillLocationsWords(guideWords.recordedTitle, {phrase})}
+                    intro={[
+                        fillLocationsWords(guideWords.recordedIntro, {count: number(recorded.total)}),
+                        addedByHand.length > 0 && fillLocationsWords(addedByHand.length === 1 ? guideWords.recordedMoreOne : guideWords.recordedMore, {
+                            count: number(addedByHand.length),
+                            total: number(recorded.total + addedByHand.length)
+                        })
+                    ].filter(Boolean).join(" ")}
+                    source={{label: guideWords.recordedSource, name: placeAnimalsSource.name, url: placeAnimalsSource.url, text: guideWords.recordedSourceText}}
+                    groups={[
+                        ...recorded.groups.map(({group, animals: members}) => ({label: ANIMAL_GROUP_LABELS[group][locale === "id" ? "id" : "en"], members})),
+                        ...(addedByHand.length ? [{label: guideWords.recordedWithout, members: addedByHand}] : [])
+                    ].map(({label, members}) => [label, number(members.length), packAnimals(members)])}
+                />
+            ) : null}
+
             <LocationBestFor
                 title={t("bestForTitle")}
-                description={t("bestForDescription")}
                 items={location.bestFor}
             />
 
             <LocationSpottingTips
                 title={t("spottingTipsTitle")}
-                description={t("spottingTipsDescription")}
                 items={location.spottingTips}
             />
 
             {/* Live virtual guides are read at view time: this page is static and never
                 revalidates, and SEO SSG may not make remote reads. */}
-            <section id="wildlife-guides" className="scroll-mt-28 rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6" aria-labelledby="location-wildlife-guides">
+            <section id="wildlife-guides" className="scroll-mt-28 border border-line-300 bg-surface-900/75 p-5 md:p-6" aria-labelledby="location-wildlife-guides">
                 <p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{t("wildlifeGuidesEyebrow")}</p>
                 <h2 id="location-wildlife-guides" className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">
                     {t("wildlifeGuidesTitle", {location: location.name})}
@@ -635,12 +661,9 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                         <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("relatedBlogTitle")}</h2>
                         <p className="max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("relatedBlogDescription")}</p>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3 [&>article]:flex [&>article]:flex-col [&>article]:gap-3 [&>article]:border [&>article]:border-line-300 [&>article]:bg-surface-900/75 [&>article]:p-5">
                         {relatedBlogPosts.map((post) => (
-                            <article
-                                key={post.slug}
-                                className="flex flex-col gap-3 rounded-lg border border-line-300 bg-surface-900/75 p-5"
-                            >
+                            <article key={post.slug}>
                                 <h3 className="break-words font-display text-2xl font-bold leading-tight text-white">
                                     <Link href={`/blog/${post.slug}`} className="hover:text-primary-100 transition-colors">
                                         {post.title}
@@ -665,21 +688,17 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 description={t("relatedLocationsDescription")}
                 readLocationLabel={t("readLocation")}
                 items={relatedLocations}
+                family={family}
             />
 
             {faqItems.length > 0 && (
-                <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
-                    <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("faqTitle")}</h2>
-                    <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("faqDescription")}</p>
-                    <div className="mt-5 grid gap-3">
-                        {faqItems.map((item) => (
-                            <div key={item.question} className="rounded-md border border-line-400 bg-canvas-900/40 p-4">
-                                <h3 className="text-lg font-semibold text-white">{item.question}</h3>
-                                <p className="mt-2 text-base leading-7 text-ink-200">{item.answer}</p>
-                            </div>
-                        ))}
-                    </div>
-                </section>
+                <LocationFaq
+                    title={t("faqTitle")}
+                    items={faqItems.map(({question, answer}) => [question, answer])}
+                    pageUrl={pageUrl}
+                    locale={locale}
+                    place={[placeSchemaType(location), placeNodeId(guideUrl(location, "en"))]}
+                />
             )}
 
             <Link href="/locations" className="w-fit text-sm font-semibold text-primary-200 transition-colors hover:text-primary-100 focus-visible:text-primary-100" underline>

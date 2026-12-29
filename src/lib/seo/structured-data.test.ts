@@ -6,6 +6,7 @@ import {
     arkJsonLd,
     breadcrumbJsonLd,
     homeJsonLd,
+    jsonLdGraph,
     jsonLdHtml,
     organizationJsonLd,
     siteNavigationJsonLd,
@@ -54,6 +55,39 @@ test("the schema check catches what it should", () => {
     assert.match(messages, /empty string/);
 });
 
+test("in a graph the context is said once, and every reference must name a node of the same data", () => {
+    const page = webPageJsonLd({locale: "en", path: "/animals/lion", name: "Lion", description: "d", about: {"@id": "#animal"}});
+    const animal = {"@context": "https://schema.org", "@type": "Taxon", "@id": "#animal", name: "Panthera leo"};
+    const graph = jsonLdGraph([page, animal]);
+    assert.deepEqual(checkJsonLd(graph), []);
+    assert.ok(graph["@graph"].every((node) => !("@context" in node)));
+    assert.equal(page["@context"], "https://schema.org", "the nodes handed in stay as they are");
+
+    const [dangling] = checkJsonLd(jsonLdGraph([page]));
+    assert.match(dangling.message, /points at #animal, which is not in this data/);
+    // Blocks of one page may point at each other; a reference that says its type needs no node.
+    assert.deepEqual(checkJsonLd([page, animal]), []);
+    assert.deepEqual(checkJsonLd(webPageJsonLd({locale: "en", path: "/x", name: "x", description: "d", breadcrumb: {"@type": "BreadcrumbList", "@id": "#crumbs"}})), []);
+});
+
+test("the check knows what the other page families write, and the mistakes they made", () => {
+    const messages = (data: Record<string, unknown>) => checkJsonLd({"@context": "https://schema.org", ...data}).map((issue) => issue.message);
+    assert.deepEqual(messages({"@type": "CollectionPage", name: "x", url: "https://a.b/", numberOfItems: 3}), ["CollectionPage has no property numberOfItems"]);
+    // The count belongs to a list, which may leave its thousands of entries to the page.
+    assert.deepEqual(messages({"@type": "CollectionPage", name: "x", url: "https://a.b/", mainEntity: {"@type": "ItemList", numberOfItems: 3}}), []);
+    assert.deepEqual(messages({"@type": "ItemList", name: "x"}), ["ItemList is missing itemListElement"]);
+    assert.deepEqual(messages({"@type": "BlogPosting", headline: "x", image: "/images/x.webp"}), ["not an absolute URL: /images/x.webp"]);
+    const offer = {"@type": "Offer", price: "5.00", priceCurrency: "USD"};
+    assert.deepEqual(messages({"@type": "Product", name: "x", offers: offer, brand: {"@type": "Person", name: "y"}}), ["Product.brand takes Brand or Organization, not Person"]);
+    assert.deepEqual(messages({"@type": "Product", name: "x", offers: offer, brand: {"@type": "Brand", name: "AnimalDex"}}), []);
+    assert.deepEqual(messages({
+        "@type": "Country", name: "Zambia",
+        geo: {"@type": "GeoCoordinates", latitude: -13.1, longitude: 27.8},
+        containedInPlace: {"@type": "TouristDestination", name: "Africa"}
+    }), []);
+    assert.deepEqual(messages({"@type": "Park", name: "x", geo: {"@type": "GeoCoordinates", latitude: 1}}), ["GeoCoordinates is missing longitude"]);
+});
+
 test("the Ark is a WebApplication about ecology, never a video game, and claims no numbers", () => {
     const ark = arkJsonLd({locale: "id", name: "Ark", description: "Dunia bersama.", image: "/images/og/ark.jpg"});
     assert.equal(ark["@type"], "WebApplication");
@@ -81,7 +115,10 @@ test("a Taxon only for a real binomial, with its genus", () => {
         taxonRank: "species",
         parentTaxon: {"@type": "Taxon", name: "Varanus", taxonRank: "genus"}
     });
-    assert.equal(speciesTaxonJsonLd({scientificName: "Panthera leo melanochaita", commonName: "Southern Lion"})?.taxonRank, "subspecies");
+    const southernLion = speciesTaxonJsonLd({scientificName: "Panthera leo melanochaita", commonName: "Southern Lion", sameAs: "https://www.gbif.org/species/1"});
+    assert.equal(southernLion?.taxonRank, "subspecies");
+    assert.equal((southernLion?.parentTaxon as {name: string}).name, "Panthera leo", "a subspecies belongs to its species");
+    assert.equal(southernLion?.sameAs, "https://www.gbif.org/species/1");
     for (const bad of [null, "", "Canis lupus familiaris x", "Felis catus (domestic)", "varanus komodoensis", "Anatidae", "Equus spp."]) {
         assert.equal(speciesTaxonJsonLd({scientificName: bad, commonName: "x"}), null, String(bad));
     }

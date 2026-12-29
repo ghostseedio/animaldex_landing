@@ -4,33 +4,45 @@ import pages from "@/data/published-seo-animal-pages.json";
 import {getSpeciesDietContent} from "@/data/species-diet";
 import {ARTWORK_ALIASES, buildArtworkIndex} from "@/data/species-artwork-resolution";
 import {arkIconAlias} from "@/lib/ark-icons";
-import {inferSpeciesCategory} from "@/lib/species-category";
+import {categoryOfClass, inferSpeciesCategory} from "@/lib/species-category";
 
 const category = (display_name: string, scientific_name: string | null = null) => inferSpeciesCategory({display_name, scientific_name});
 
 test("a page's category follows the animal, not another animal's word in its name", () => {
-    assert.equal(category("Margined Sea Lizard", "Glaucus marginatus"), "Marine invertebrate");
+    assert.equal(category("Margined Sea Lizard", "Glaucus marginatus"), "Mollusk");
     assert.equal(category("Brazilian Salmon Pink Birdeater", "Lasiodora parahybana"), "Arachnid");
-    assert.equal(category("American Bird Grasshopper", "Schistocerca americana"), "Invertebrate");
+    assert.equal(category("American Bird Grasshopper", "Schistocerca americana"), "Insect");
     assert.equal(category("Blunt-tailed Snake Millipede", "Cylindroiulus punctatus"), "Invertebrate");
     assert.equal(category("Splitfin Flashlightfish", "Anomalops katoptron"), "Fish");
-    // Everyone else as before.
+    assert.equal(category("Chicken Mite", "Dermanyssus gallinae"), "Arachnid");
+    assert.equal(category("European Bee-eater", "Merops apiaster"), "Bird");
     assert.equal(category("Barbary Dove", "Streptopelia risoria"), "Bird");
     assert.equal(category("Eastern Coral Snake", "Micrurus fulvius"), "Reptile");
+    // The catalog has no scientific name for these two: the page's name tells them apart.
+    assert.equal(category("Spider Monkey", "Scientific classification under review"), "Mammal");
+    assert.equal(category("Freshwater Crab", "Scientific classification under review"), "Crustacean");
+    // An animal that is not in species-categories.json yet is read from its name.
     assert.equal(category("Kinkajou"), "Animal");
+    assert.equal(category("Made-up Spotted Owl", "Strix inventata"), "Bird");
 });
 
-test("the published pages carry the same category", () => {
+test("the category of a class, as GBIF writes it", () => {
+    assert.equal(categoryOfClass("Chordata", "Aves"), "Bird");
+    assert.equal(categoryOfClass("Chordata", undefined), "Fish");
+    assert.equal(categoryOfClass("Chordata", "Elasmobranchii"), "Fish");
+    assert.equal(categoryOfClass("Chordata", "Ascidiacea"), "Marine invertebrate");
+    assert.equal(categoryOfClass("Arthropoda", "Malacostraca"), "Crustacean");
+    assert.equal(categoryOfClass("Mollusca", "Gastropoda"), "Mollusk");
+    assert.equal(categoryOfClass("Annelida", "Clitellata"), "Invertebrate");
+});
+
+test("the published pages carry the category of their class", () => {
     const published = pages.entries as Array<{name: string; analysis: {scientificName: string; category: string}}>;
-    let checked = 0;
-    for (const {name, analysis} of published) {
-        const known = inferSpeciesCategory({scientific_name: analysis.scientificName});
-        if (known === "Animal") continue;
-        if (!["glaucus marginatus", "lasiodora parahybana", "schistocerca americana", "cylindroiulus punctatus", "anomalops katoptron", "ariolimax columbianus", "parmarion martensi", "onychophora"].includes(analysis.scientificName.toLowerCase())) continue;
-        assert.equal(analysis.category, known, name);
-        checked++;
-    }
-    assert.equal(checked, 8);
+    const wrong = published
+        .filter(({name, analysis}) => inferSpeciesCategory({display_name: name, scientific_name: analysis.scientificName}) !== analysis.category)
+        .map(({name, analysis}) => `${name}: ${analysis.category}`);
+    assert.deepEqual(wrong, [], "Run scripts/refreshSpeciesCategories.mts after a refresh of the snapshot");
+    assert.deepEqual(published.filter(({analysis}) => analysis.category === "Animal").map(({name}) => name), []);
 });
 
 test("a jewel caterpillar moth is no cat, and a sea lizard no lizard, in the diet text", () => {

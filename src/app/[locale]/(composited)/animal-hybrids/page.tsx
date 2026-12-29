@@ -3,6 +3,7 @@ import {notFound, redirect} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import AnimalFuseTool from "@/app/[locale]/(composited)/animal-hybrids/animal-fuse-tool";
 import AnimalHybridGrid from "@/app/[locale]/(composited)/animal-hybrids/animal-hybrid-grid";
+import {withParentPictures} from "@/app/[locale]/(composited)/animal-hybrids/hybrid-card-pictures";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
 import FusionExplainer, {type FusionExplainerItem} from "@/components/explainers/fusion-explainer";
 import {getFusableSpecies, publishedAnimalFusions} from "@/data/animal-fusions";
@@ -81,12 +82,12 @@ export async function generateMetadata({params}: AnimalHybridsIndexPageProps): P
         const path = getLocalePath(locale, pagination.pagePath(hubPage));
         const pageTitle = fillHybrids(words.pageTitle, {title, page: hubPage});
         const pageDescription = fillHybrids(words.pageDescription, {page: hubPage});
-        return {
+        return withOgCard({
             title: pageTitle,
             description: pageDescription,
             alternates: {canonical: path},
             openGraph: {type: "website", locale: getMetadataLocale(locale), title: `${pageTitle} | AnimalDex`, description: pageDescription, url: path}
-        };
+        }, words.ogAlt, "page", "animal-hybrids");
     }
 
     return withOgCard({
@@ -160,7 +161,7 @@ export default async function AnimalHybridsIndexPage({params}: AnimalHybridsInde
         <AnimalHybridGrid
             id={pagination.anchor}
             words={words}
-            cards={cards}
+            cards={withParentPictures(cards)}
             total={allCards.length}
             rangeStart={rangeStart}
             pagination={<HubPaginationNav pagination={pagination} page={hubPage} totalPages={totalPages} locale={locale} label={words.pagesLabel} words={pageHubPaginationWords(messages.pageHubPagination)} />}

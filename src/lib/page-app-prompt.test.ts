@@ -20,6 +20,8 @@ test("the Ark scene gets no strip; pages with their own app block, and every oth
     assert.equal(appPromptFor("/tier-list/strongest-animals", own), null);
     assert.equal(appPromptFor("/animals/lion"), null);
     assert.equal(appPromptFor("/blog"), null);
+    assert.equal(appPromptFor("/blog/page/2"), null);
+    assert.equal(appPromptFor("/id/blog/page/2"), null);
     assert.equal(appPromptFor("/"), null);
     assert.equal(appPromptFor("/account"), null);
     assert.equal(appPromptFor("/checkout"), null);

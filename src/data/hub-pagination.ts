@@ -1,6 +1,6 @@
 /**
  * Path-based paging for long hub lists (/animal-trials, /animal-frequencies,
- * /tier-list).
+ * /tier-list, /animal-hybrids, /comparisons, /blog).
  *
  * Page 1 is the hub itself; later pages live at <hub>/page/<n> so each one is
  * a static, cacheable URL with its own canonical. /page/1 is 308'd to the hub
@@ -82,4 +82,17 @@ export const animalHybridsPagination = createHubPagination({
     basePath: "/animal-hybrids",
     perPage: 24,
     anchor: "hybrids-and-fusions"
+});
+
+/** The blog's posts, newest first: /blog is the first twelve and the answer guides (blog/_components/blog-index.tsx). */
+export const blogPagination = createHubPagination({basePath: "/blog", perPage: 12, anchor: "latest-stories"});
+
+/**
+ * The /comparisons library. In the browser its pages turn in place from one JSON file
+ * (/api/comparisons/library); these addresses are the same pages for everyone else.
+ */
+export const comparisonsPagination = createHubPagination({
+    basePath: "/comparisons",
+    perPage: 12,
+    anchor: "comparison-library"
 });

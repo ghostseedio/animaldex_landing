@@ -7,6 +7,7 @@ import {getQualityRankingCandidates, type QualityRankingConfig} from "@/data/qua
 import {buildDeterministicCanonicalStats} from "@/data/species-stats-deterministic";
 import {getSourcedRanking, sourcedRankCopy, type SourcedRank} from "@/data/sourced-rankings";
 import type {SpeciesStats} from "@/lib/battle-tier";
+import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {speciesEntries, SpeciesEntry} from "@/data/species";
 import {tierListHeroImage} from "@/data/tier-list-hero-images";
 
@@ -180,7 +181,7 @@ const rankingPagesData: RankingPage[] = [
         ],
         quickAnswer: "The peregrine falcon is the fastest animal overall in a dive. On land, the cheetah is the clearest speed leader. In water, sailfish and bluefin tuna belong near the top. 'Fastest animal' can mean air, land, or water, and those are not the same measurement.",
         introduction: [
-            "This page answers fastest-animal searches without flattening a dive, a land sprint, and a swimming burst into one misleading number.",
+            "A dive, a land sprint, and a swimming burst are three different records, not one misleading number.",
             "The ranked table uses the AnimalDex speed profile so you can scan 100 species. The highlights below keep the three environments explicit, because that is what most people actually mean."
         ],
         methodology: [
@@ -189,20 +190,20 @@ const rankingPagesData: RankingPage[] = [
             "The goal is a useful ranked list of fast animals, not one universal winner for every kind of movement."
         ],
         entries: [
-            {rank: 1, speciesSlug: "peregrine-falcon", primaryMetric: "240+ mph dive", shortReason: "The peregrine falcon owns the overall speed headline because its hunting stoop reaches extraordinary aerial velocity."},
+            {rank: 1, speciesSlug: "peregrine-falcon", primaryMetric: "240+ mph dive", shortReason: "The peregrine falcon is the fastest animal overall because its hunting stoop reaches extraordinary aerial velocity."},
             {rank: 2, speciesSlug: "cheetah", primaryMetric: "70 mph land sprint", shortReason: "Cheetah is still the clearest land-speed specialist thanks to explosive acceleration and top-end running on open ground."},
             {rank: 3, speciesSlug: "sailfish", primaryMetric: "68 mph burst claim", shortReason: "Sailfish remains one of the strongest high-speed marine icons, especially in short open-water bursts."},
             {rank: 4, speciesSlug: "ostrich", primaryMetric: "45+ mph run", shortReason: "Ostrich is not just fast for a bird. It is one of the best long-stride open-ground runners on Earth."},
             {rank: 5, speciesSlug: "bluefin-tuna", primaryMetric: "43 mph swim", shortReason: "Bluefin tuna turns heat retention and red-muscle endurance into serious open-water speed."},
             {rank: 6, speciesSlug: "eagle", primaryMetric: "100+ mph dive class", shortReason: "Large eagles are not peregrines, but they still turn gravity and striking posture into formidable aerial speed."},
             {rank: 7, speciesSlug: "dolphin", primaryMetric: "25 mph swim", shortReason: "Dolphins are not the fastest swimmers overall, but they combine strong burst movement with highly effective maneuvering."},
-            {rank: 8, speciesSlug: "wolf", primaryMetric: "35-40 mph run", shortReason: "Wolf speed matters because it supports endurance pursuit and coordinated pack pressure, not just headline sprinting."},
+            {rank: 8, speciesSlug: "wolf", primaryMetric: "35-40 mph run", shortReason: "Wolf speed matters because it supports endurance pursuit and coordinated pack pressure, not just sprinting."},
             {rank: 9, speciesSlug: "lion", primaryMetric: "50 mph short burst", shortReason: "Lions still generate impressive burst speed, especially when the chase window stays short and direct."},
             {rank: 10, speciesSlug: "tiger", primaryMetric: "40 mph burst", shortReason: "Tiger is not a pure sprint specialist, but it combines strong burst speed with far more body mass than the dedicated runners above it."}
         ],
         breakdown: [
-            "If you want the cleanest quotable answer, use three lanes. Overall fastest: peregrine falcon in a dive. Fastest land animal: cheetah. Fastest water animal in this ranking conversation: sailfish or bluefin tuna depending on how strict you are about burst claims versus more durable performance.",
-            "That separation is exactly what makes the page feel trustworthy. Readers searching for 'fastest animal' often mean one of those three sub-questions even when they do not phrase it that way."
+            "The answer has three parts. Overall fastest: peregrine falcon in a dive. Fastest land animal: cheetah. Fastest in the water: sailfish or bluefin tuna, depending on whether you count a short burst or speed that lasts.",
+            "People who ask for the 'fastest animal' often mean one of those three questions, even when they do not say so."
         ],
         faq: [
             {
@@ -257,7 +258,7 @@ const rankingPagesData: RankingPage[] = [
         quickAnswer: "Blue whale is the strongest animal in the world by total body scale. Elephant is the clearest strongest land animal. White rhinoceros, hippopotamus, orca, and the largest big cats stay in the conversation for heavy-contact power.",
         introduction: [
             "Strength is not one gym number. Body mass, pushing force, and combat power do not always pick the same winner, so this page ranks strongest animals in the world with that split in view.",
-            "The editorial top of the list is pinned to the animals with the strongest real-world power case. The rest of the top 100 is filled from AnimalDex size, dominance, and speed profiles so the table stays a genuine ranked list, not a ten-item trivia card."
+            "The editorial top of the list is pinned to the animals with the strongest real-world power case. The rest of the top 100 is filled from AnimalDex size, dominance, and speed profiles so it is a full ranked list and not only a top ten."
         ],
         methodology: [
             "The top entries are editorial: total body power, the ability to impose force, and how reliably that force shows up in real conditions.",
@@ -270,7 +271,7 @@ const rankingPagesData: RankingPage[] = [
             {rank: 3, speciesSlug: "white-rhinoceros", primaryMetric: "Massive horn-forward power", shortReason: "White rhinoceros turns heavy body scale and charge geometry into one of the strongest land conflict profiles."},
             {rank: 4, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range force", shortReason: "Hippo is one of the nastiest short-range power animals alive, especially near water."},
             {rank: 5, speciesSlug: "orca", primaryMetric: "Pod-scaled marine force", shortReason: "Orca couples strength with coordination, making it one of the most complete large-animal power systems."},
-            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Elite primate power", shortReason: "Gorilla is the most impressive concentrated primate-strength answer in the dataset."},
+            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Elite primate power", shortReason: "Gorilla is the most impressive concentrated primate-strength answer on this list."},
             {rank: 7, speciesSlug: "tiger", primaryMetric: "Heavy solo combat force", shortReason: "Tiger keeps its place because it carries massive grappling and finishing strength into a predator body."},
             {rank: 8, speciesSlug: "lion", primaryMetric: "Heavy close-contact power", shortReason: "Lion stays near the top because it combines large-cat force with dominance-oriented body design."},
             {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "Apex aquatic strike power", shortReason: "Great white expresses strength through high-mass aquatic impact and bite-led finishing."},
@@ -313,15 +314,15 @@ const rankingPagesData: RankingPage[] = [
             "largest land animals",
             "largest sea animals"
         ],
-        quickAnswer: "Blue whale is the cleanest biggest-animal answer overall, while elephant is the clearest land-animal answer. The full AnimalDex table ranks 250 species by the canonical size stat so large marine animals, megafauna, reptiles, birds, and unusually large invertebrates can be compared in one place.",
+        quickAnswer: "The blue whale is the biggest animal of all, and the African elephant is the biggest on land. The full AnimalDex table ranks 250 species by the AnimalDex size stat, so large marine animals, megafauna, reptiles, birds, and unusually large invertebrates can be compared in one place.",
         introduction: [
             "Biggest animal can mean overall body mass, length, height, or practical field-guide scale. This page uses the AnimalDex size stat as the shared comparison layer, then keeps habitat context visible so sea giants and land giants are not treated as identical animals.",
             "The table below is built from AnimalDex species stats rather than a hand-picked top 10 only. That makes it useful as a broad index of large animals, not just a short trivia answer."
         ],
         methodology: [
-            "Ranking order is driven by the AnimalDex canonical size stat, with database profile stats used when available and deterministic species stats used as the fallback for static entries.",
+            "The order follows the AnimalDex size stat of each species, a number from 0 to 100.",
             "The size stat is designed for AnimalDex collection and comparison, so it reflects practical body-scale dominance rather than one single measurement such as length or weight alone.",
-            "When species have the same size score, the ranking uses rarity and name ordering as stable tie-breakers so the table remains deterministic."
+            "When two species have the same size score, the rarer one comes first, and after that the alphabet decides."
         ],
         entries: [
             {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Top size stat", shortReason: "Blue whale is the clearest overall body-scale leader in any biggest-animal comparison."},
@@ -336,8 +337,8 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "gorilla", primaryMetric: "Large primate build", shortReason: "Gorilla represents heavy primate size, strength, and social presence in one species profile."}
         ],
         breakdown: [
-            "Blue whale and elephant are the easiest headline answers, but the top 250 table is more useful for AnimalDex because it shows the broader body-scale ladder across categories.",
-            "A size stat also helps comparison pages avoid confusing different measurements. Length, height, and mass all matter, but a single canonical score makes the table scannable."
+            "Blue whale and elephant are the easy answers. The table shows the whole ladder below them, across every group of animals.",
+            "Length, height, and mass all matter, but one shared size score keeps the table easy to read."
         ],
         faq: [
             {
@@ -391,7 +392,7 @@ const rankingPagesData: RankingPage[] = [
         methodology: [
             "Table order uses the AnimalDex intelligence profile score, not a published scientific IQ test and not a viral anecdote score.",
             "The editorial notes weigh social intelligence, communication, problem solving, memory, tool-linked behavior, and adaptability so the ranking stays readable when those skills diverge.",
-            "That is why the page gives a top tier rather than one fake absolute winner."
+            "That is why there is a top tier here rather than one fake absolute winner."
         ],
         entries: [
             {rank: 1, speciesSlug: "dolphin", primaryMetric: "Elite social cognition", shortReason: "Dolphins combine communication, play, memory, and social learning at a very high level."},
@@ -406,8 +407,8 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "wolf", primaryMetric: "Pack coordination intelligence", shortReason: "Wolf belongs because social hunting and pressure management still count as serious cognition."}
         ],
         breakdown: [
-            "If the page asked only for social intelligence, dolphin and orca rise quickly. If it asked for solitary puzzle solving, octopus becomes much harder to displace. If it asked for avian intelligence, raven and crow dominate the conversation.",
-            "That is why the best version of this page gives readers a top tier rather than one fake absolute. The ranking still helps, but the methodology keeps it honest."
+            "If the question were only social intelligence, dolphin and orca would rise quickly. If it were solitary puzzle solving, octopus would be much harder to displace. If it were avian intelligence, raven and crow would dominate the conversation.",
+            "That is why the answer is a top tier rather than one fake absolute. The ranking still helps, as long as you know what it measures."
         ],
         faq: [
             {
@@ -479,7 +480,7 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "honey-badger", primaryMetric: "Small-body high-friction danger", shortReason: "Honey badger is not here for raw lethality alone, but because its fight tolerance and escalation profile make it extremely dangerous to underestimate."}
         ],
         breakdown: [
-            "The most important part of this page is the definition. If you mean dangerous to humans in real-world encounters, crocodile and hippopotamus rise because both can turn ordinary proximity into disaster quickly. If you mean pure predator danger, lion, tiger, and great white shark rise. If you mean venom, king cobra and black mamba matter immediately.",
+            "The most important part is the definition. If you mean dangerous to humans in real-world encounters, crocodile and hippopotamus rise because both can turn ordinary proximity into disaster quickly. If you mean pure predator danger, lion, tiger, and great white shark rise. If you mean venom, king cobra and black mamba matter immediately.",
             "That is why the page uses a blended danger model instead of pretending one single risk metric answers everything."
         ],
         faq: [
@@ -590,11 +591,11 @@ const rankingPagesData: RankingPage[] = [
         ],
         methodology: [
             "This ranking emphasizes directional change, body control, and whether agility improves hunting, escape, or close-contact performance.",
-            "Land, air, and water do not reward the same mechanics, so the page names a top tier by environment instead of one fake universal winner.",
+            "Land, air, and water do not reward the same mechanics, so there is a top tier for each of them instead of one winner for everything.",
             "The remaining top 100 is filled from AnimalDex speed and intelligence profiles plus movement-related species-guide signals — not from a separate agility lab score."
         ],
         entries: [
-            {rank: 1, speciesSlug: "octopus", primaryMetric: "Extreme body-control flexibility", shortReason: "Octopus may be the cleanest overall agility answer because its entire body can redirect, compress, and solve space problems in real time."},
+            {rank: 1, speciesSlug: "octopus", primaryMetric: "Extreme body-control flexibility", shortReason: "Octopus may be the clearest overall agility answer because its entire body can redirect, compress, and solve space problems in real time."},
             {rank: 2, speciesSlug: "peregrine-falcon", primaryMetric: "High-speed aerial correction", shortReason: "Peregrine falcon turns extreme velocity into controlled interception instead of pure chaos."},
             {rank: 3, speciesSlug: "dolphin", primaryMetric: "Fast underwater maneuvering", shortReason: "Dolphins blend speed with precision turning and body awareness in three-dimensional water space."},
             {rank: 4, speciesSlug: "dragonfly", primaryMetric: "Multi-axis flight control", shortReason: "Dragonflies stay elite because their flight changes direction with almost absurd efficiency."},
@@ -662,7 +663,7 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "king-cobra", primaryMetric: "Specialized snake predation", shortReason: "King cobra deserves a slot because it is not only venomous. It is a focused hunter built to control dangerous prey."}
         ],
         breakdown: [
-            "If you value total-system hunting, orca is the hardest animal to move out of the top spot. If you care about solitary land predation, tiger and jaguar rise. If you emphasize aerial interception, peregrine falcon becomes the cleanest answer.",
+            "If you value total-system hunting, orca is the hardest animal to move out of the top spot. If you care about solitary land predation, tiger and jaguar rise. If you emphasize aerial interception, peregrine falcon becomes the clearest answer.",
             "That nuance matters because the phrase 'best hunter' sounds universal while actually hiding several different performance questions."
         ],
         faq: [
@@ -696,10 +697,10 @@ const rankingPagesData: RankingPage[] = [
             "best bird eyesight",
             "animals with strongest vision"
         ],
-        quickAnswer: "If you mean long-range daytime acuity, eagles and falcons lead the headline answer. If you mean low-light hunting vision, owls belong near the top. If you mean exotic visual complexity rather than simple acuity, mantis shrimp and dragonflies deserve serious attention.",
+        quickAnswer: "If you mean long-range daytime acuity, eagles and falcons lead the answer. If you mean low-light hunting vision, owls belong near the top. If you mean exotic visual complexity rather than simple acuity, mantis shrimp and dragonflies deserve serious attention.",
         introduction: [
-            "Eyesight is one of the easiest ranking topics to flatten into bad SEO. Sharp distance vision, night vision, motion detection, and color or polarization processing are not the same capability.",
-            "This page stays useful by separating those questions in the quick answer while still giving readers a ranked list of the most visually impressive animals in the dataset."
+            "Eyesight is easily flattened into one number, but sharp distance vision, night vision, motion detection, and color or polarization processing are not the same capability.",
+            "The quick answer keeps those questions apart, and the ranking lists the most visually impressive animals on AnimalDex."
         ],
         methodology: [
             "Ranking balances distance acuity, motion tracking, low-light usefulness, visual field control, and whether the animal's vision directly drives high-level hunting or survival performance.",
@@ -707,7 +708,7 @@ const rankingPagesData: RankingPage[] = [
             "Species rise when their vision changes outcomes in the wild, not simply because they have unusual eyes."
         ],
         entries: [
-            {rank: 1, speciesSlug: "eagle", primaryMetric: "Long-range daytime acuity", shortReason: "Eagle remains the cleanest headline answer for extreme long-distance daylight vision."},
+            {rank: 1, speciesSlug: "eagle", primaryMetric: "Long-range daytime acuity", shortReason: "Eagle remains the clearest answer for extreme long-distance daylight vision."},
             {rank: 2, speciesSlug: "peregrine-falcon", primaryMetric: "High-speed visual tracking", shortReason: "Peregrine falcon turns elite eyesight into precision control during a violent aerial intercept."},
             {rank: 3, speciesSlug: "barn-owl", primaryMetric: "Low-light target reading", shortReason: "Barn owl belongs near the top because vision and hearing combine into a formidable night-hunting package."},
             {rank: 4, speciesSlug: "mantis-shrimp", primaryMetric: "Complex color and polarization vision", shortReason: "Mantis shrimp is not the best simple-acuity answer, but its visual system is one of the most unusual on Earth."},
@@ -719,13 +720,13 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "great-blue-heron", primaryMetric: "Water-edge visual precision", shortReason: "Great blue heron stays relevant because patient visual targeting is central to how it hunts."}
         ],
         breakdown: [
-            "For the search query 'best eyesight,' eagle is the simplest quotable answer. But that answer hides important context. Barn owl is better for low-light hunting, while mantis shrimp and dragonfly push visual specialization into very different territory.",
+            "Ask for the 'best eyesight' and eagle is the simplest answer. But that answer hides important context. Barn owl is better for low-light hunting, while mantis shrimp and dragonfly push visual specialization into very different territory.",
             "That is exactly why the quick answer separates acuity from night performance and visual-system complexity."
         ],
         faq: [
             {
                 question: "Which animal has the best eyesight overall?",
-                answer: "Eagle is the clearest headline answer for long-range daylight acuity, but the best answer changes if you mean night vision or unusual visual processing."
+                answer: "Eagle is the clearest answer for long-range daylight acuity, but the best answer changes if you mean night vision or unusual visual processing."
             },
             {
                 question: "Do owls have better eyesight than eagles?",
@@ -904,13 +905,13 @@ const rankingPagesData: RankingPage[] = [
             {rank: 4, speciesSlug: "octopus", primaryMetric: "Adaptive concealment and approach", shortReason: "Octopus may be the smartest stealth answer in the sea because it changes texture, posture, and angle while closing distance."},
             {rank: 5, speciesSlug: "jaguar", primaryMetric: "Dense-cover ambush strength", shortReason: "Jaguar is especially dangerous where broken cover lets it get close before committing force."},
             {rank: 6, speciesSlug: "snow-leopard", primaryMetric: "Mountain concealment", shortReason: "Snow leopard earns its place because terrain, coloration, and patience work together at high altitude."},
-            {rank: 7, speciesSlug: "barn-owl", primaryMetric: "Low-noise night approach", shortReason: "Barn owl remains one of the cleanest examples of stealth through silence."},
+            {rank: 7, speciesSlug: "barn-owl", primaryMetric: "Low-noise night approach", shortReason: "Barn owl remains one of the clearest examples of stealth through silence."},
             {rank: 8, speciesSlug: "orchid-mantis", primaryMetric: "Disguise-led ambush", shortReason: "Orchid mantis turns visual deception into one of the most elegant stealth systems in the insect world."},
             {rank: 9, speciesSlug: "praying-mantis", primaryMetric: "Stillness and strike timing", shortReason: "Praying mantis belongs because stillness plus perfect short-range timing can be as important as body power."},
             {rank: 10, speciesSlug: "king-cobra", primaryMetric: "Measured close-range approach", shortReason: "King cobra rounds out the list because stealth is not only fur and feathers. Controlled approach matters in snake predation too."}
         ],
         breakdown: [
-            "If the question is about a large land stealth hunter, tiger is the cleanest answer. If it is about general stalking elegance, leopard can challenge it. If it is about water-edge ambush, crocodile becomes far more compelling.",
+            "If the question is about a large land stealth hunter, tiger is the clearest answer. If it is about general stalking elegance, leopard can challenge it. If it is about water-edge ambush, crocodile becomes far more compelling.",
             "That is why this page overlaps with camouflage and hunting rankings without collapsing into either one."
         ],
         faq: [
@@ -974,7 +975,7 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "honey-bee", primaryMetric: "Communication-linked collective work", shortReason: "Honey bees deserve a place because communication and colony coordination are central to how they function."}
         ],
         breakdown: [
-            "If the ranking focuses on strategic vertebrate teamwork, orca and wolf are hard to beat. If it focuses on collective labor, leafcutter ant and honey bee rise quickly. That split is not a weakness of the page. It is the honest shape of the topic.",
+            "If the ranking focuses on strategic vertebrate teamwork, orca and wolf are hard to beat. If it focuses on collective labor, leafcutter ant and honey bee rise quickly. Both answers are right: teamwork takes more than one form.",
             "The best teamwork answer changes with the kind of teamwork being measured."
         ],
         faq: [
@@ -1034,7 +1035,7 @@ const rankingPagesData: RankingPage[] = [
             "The remaining top 100 is filled from AnimalDex intelligence and dominance profiles plus adaptability-related species-guide signals. Urban success, marine flexibility, and broad ecological range are not identical skills."
         ],
         entries: [
-            {rank: 1, speciesSlug: "red-fox", primaryMetric: "Human-edge and habitat flexibility", shortReason: "Red fox is one of the cleanest adaptability answers because it thrives across wild, rural, and human-modified landscapes."},
+            {rank: 1, speciesSlug: "red-fox", primaryMetric: "Human-edge and habitat flexibility", shortReason: "Red fox is one of the clearest adaptability answers because it thrives across wild, rural, and human-modified landscapes."},
             {rank: 2, speciesSlug: "crow", primaryMetric: "Problem-solving in changing environments", shortReason: "Crows stay near the top because learning and opportunism make them remarkably hard to lock out of new conditions."},
             {rank: 3, speciesSlug: "wolf", primaryMetric: "Behavioral and range flexibility", shortReason: "Wolf belongs because it adjusts strategy, movement, and prey pressure across very different landscapes."},
             {rank: 4, speciesSlug: "peregrine-falcon", primaryMetric: "Urban and wild aerial adaptation", shortReason: "Peregrine falcons adapted exceptionally well to city structures that mimic cliff-based hunting space."},
@@ -1047,7 +1048,7 @@ const rankingPagesData: RankingPage[] = [
         ],
         breakdown: [
             "If the question is about living alongside change, red fox and crow become very persuasive answers. If it is about adaptive problem solving, octopus and dolphin rise. If it is about broad predatory flexibility, leopard and wolf deserve more attention than generic lists usually give them.",
-            "That makes adaptability one of the best bridge categories between species pages, rankings, and comparison pages."
+            "There is no single way to be adaptable, which is why such different animals share the top of this list."
         ],
         faq: [
             {
@@ -1103,7 +1104,7 @@ const rankingPagesData: RankingPage[] = [
         ],
         breakdown: [
             "If readers want the strongest active camouflage answer, octopus and cuttlefish dominate. If they want a land-based concealment answer, chameleon, orchid mantis, and snow leopard rise quickly. Large-animal camouflage is much harder than insect or cephalopod camouflage, which is why snow leopard stands out.",
-            "That context is what keeps this page from becoming a shallow 'spot the animal' gimmick."
+            "That context matters more than a simple game of 'spot the animal'."
         ],
         faq: [
             {
@@ -1135,18 +1136,18 @@ const rankingPagesData: RankingPage[] = [
             "hardest hitting animals",
             "strongest animal punch or kick"
         ],
-        quickAnswer: "If you want the most explosive compact strike, mantis shrimp is the headline answer. If you mean the most dangerous large-body kick, red kangaroo, giraffe, secretary bird, plains zebra, and southern cassowary all belong near the top. The page separates those categories because small-body strike speed and large-body impact are different problems.",
+        quickAnswer: "If you want the most explosive compact strike, mantis shrimp is the answer. If you mean the most dangerous large-body kick, red kangaroo, giraffe, secretary bird, plains zebra, and southern cassowary all belong near the top. The page separates those categories because small-body strike speed and large-body impact are different problems.",
         introduction: [
             "This topic becomes misleading fast if it treats a mantis shrimp club, a kangaroo kick, and a giraffe stomp as the same kind of event. They are all strikes, but the mechanics are radically different.",
             "So the ranking rewards real impact systems while being explicit about why compact high-speed strikes and large-animal kicks cannot be collapsed into one shallow metric."
         ],
         methodology: [
             "Ranking balances delivered impact, target damage potential, repeatability, accuracy, and how effectively the strike solves a real biological problem such as defense, prey handling, or territorial conflict.",
-            "A tiny animal can outrank a huge one if its strike system is mechanically extraordinary, but the quick answer separates compact strike specialists from large-body kick specialists so the page stays honest.",
+            "A tiny animal can outrank a huge one if its strike system is mechanically extraordinary, but the quick answer separates compact strike specialists from large-body kick specialists because the two cannot be compared fairly.",
             "The goal is not to reward flashy motion. It is to rank strikes that clearly matter in the wild."
         ],
         entries: [
-            {rank: 1, speciesSlug: "mantis-shrimp", primaryMetric: "Explosive club strike", shortReason: "Mantis shrimp is the clearest overall headline answer because its strike mechanics are famously extreme relative to body size."},
+            {rank: 1, speciesSlug: "mantis-shrimp", primaryMetric: "Explosive club strike", shortReason: "Mantis shrimp is the clearest overall answer because its strike mechanics are famously extreme relative to body size."},
             {rank: 2, speciesSlug: "red-kangaroo", primaryMetric: "Powerful hind-leg kick", shortReason: "Red kangaroo remains one of the most credible large-animal kick answers because the whole body is built around leg power."},
             {rank: 3, speciesSlug: "giraffe", primaryMetric: "Long-limb impact force", shortReason: "Giraffe deserves more respect here because a committed kick from that frame is a serious event."},
             {rank: 4, speciesSlug: "secretary-bird", primaryMetric: "Precision stomping strike", shortReason: "Secretary bird earns a top-tier slot because its foot strikes are fast, accurate, and built for dangerous prey."},
@@ -1158,13 +1159,13 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "king-cobra", primaryMetric: "Fast venom-delivery strike", shortReason: "King cobra rounds out the list because its strike matters for what happens immediately after contact, not only for blunt impact."}
         ],
         breakdown: [
-            "Mantis shrimp is the easy quotable answer for compact strike performance. Red kangaroo and giraffe are better answers if readers specifically mean powerful large-animal kicks. Secretary bird becomes especially compelling when accuracy under dangerous prey pressure matters.",
-            "That separation is the only way to keep the page accurate instead of turning it into a random list of hard-hitting animals."
+            "Mantis shrimp is the easy answer for compact strike performance. Red kangaroo and giraffe are better answers if you mean powerful large-animal kicks. Secretary bird becomes especially compelling when accuracy under dangerous prey pressure matters.",
+            "Without that separation this would be a random list of hard-hitting animals."
         ],
         faq: [
             {
                 question: "Which animal has the strongest strike?",
-                answer: "Mantis shrimp is the clearest headline answer for explosive compact strikes, while red kangaroo and giraffe are among the strongest large-animal kick answers."
+                answer: "Mantis shrimp is the clearest answer for explosive compact strikes, while red kangaroo and giraffe are among the strongest large-animal kick answers."
             },
             {
                 question: "What animal has the strongest kick?",
@@ -1192,14 +1193,14 @@ const rankingPagesData: RankingPage[] = [
             "largest non native animals",
             "most invasive big animals"
         ],
-        quickAnswer: "If the question is specifically about big-bodied invasive or feral animals, dromedary camel is one of the clearest headline answers. Reticulated python, sika deer, red fox, and other large or mid-sized nonnative animals follow depending on whether you emphasize raw body size or ecological disruption.",
+        quickAnswer: "If the question is specifically about big-bodied invasive or feral animals, dromedary camel is one of the clearest answers. Reticulated python, sika deer, red fox, and other large or mid-sized nonnative animals follow depending on whether you emphasize raw body size or ecological disruption.",
         introduction: [
             "This page answers a more specific question than a normal invasive-species list. It is built for readers who care about the largest nonnative animals first, not just the most notorious small invaders.",
             "That means body scale carries unusual weight here. A feral camel and a lionfish are both invasive stories, but they reshape systems in very different physical ways."
         ],
         methodology: [
             "Ranking prioritizes large body size first, then adjusts for ecological footprint, establishment strength, and how clearly the species is known for nonnative spread or feral pressure.",
-            "Because the AnimalDex dataset is broader than a pure invasive-species database, the back half of the ranking includes animals best understood as introduced or feral pressure species in at least part of their range, not only as universally dominant invaders everywhere.",
+            "Because AnimalDex covers far more than invasive species, the back half of the ranking includes animals best understood as introduced or feral pressure species in at least part of their range, not only as universally dominant invaders everywhere.",
             "The goal is to answer the user's likely intent honestly: which invasive or introduced animals feel physically biggest and most system-changing, not which tiny pest spreads fastest."
         ],
         entries: [
@@ -1215,13 +1216,13 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "lionfish", primaryMetric: "Spiny reef invader", shortReason: "Lionfish closes the list because it is not physically huge, but in marine settings it behaves like a visibly outsized invader relative to reef prey."}
         ],
         breakdown: [
-            "If you want the biggest invasive-animal headline, dromedary camel is the cleanest answer in this dataset because it combines huge body size with well-known feral ecosystem pressure. Reticulated python is the strongest predatory alternative if the reader is thinking about giant invasive hunters instead of grazing animals.",
+            "For sheer size, dromedary camel is the clearest answer here because it combines huge body size with well-known feral ecosystem pressure. Reticulated python is the strongest predatory alternative if you are thinking of giant invasive hunters instead of grazing animals.",
             "That is why this page is not identical to a general invasive-species list. Size first changes the ordering a lot."
         ],
         faq: [
             {
                 question: "What is the largest invasive animal in the world?",
-                answer: "In this ranking set, dromedary camel is the clearest big-bodied invasive or feral animal headline."
+                answer: "In this ranking set, the dromedary camel is the clearest answer among big-bodied invasive or feral animals."
             },
             {
                 question: "Why are large invasive animals different from typical invasive species lists?",
@@ -1244,14 +1245,14 @@ const rankingPagesData: RankingPage[] = [
             "most destructive non native animals",
             "top invasive species"
         ],
-        quickAnswer: "If you want the cleanest invasive-animal answer in this dataset, lionfish, cane toad, and American bullfrog belong near the top because they combine spread, ecological disruption, and removal difficulty. Red fox, reticulated python, and other introduced vertebrates remain highly relevant depending on region.",
+        quickAnswer: "If you want the clearest invasive animals on this list, lionfish, cane toad, and American bullfrog belong near the top because they combine spread, ecological disruption, and removal difficulty. Red fox, reticulated python, and other introduced vertebrates remain highly relevant depending on region.",
         introduction: [
             "Invasive-species rankings work best when they focus on ecological disruption rather than pure popularity. A species becomes important here because it spreads, establishes, and keeps changing systems after arrival.",
             "That is why some relatively small animals outrank much larger ones. Invasiveness is about footprint and persistence, not only body size."
         ],
         methodology: [
             "Ranking weight comes from establishment success outside native range, documented ecological pressure, predator or prey disruption, competitive effect, and practical difficulty of control.",
-            "This page stays animal-focused rather than trying to cover plants, fungi, and microbes. It is also limited to species represented in the AnimalDex dataset, so the list is best read as a strong animal-focused answer rather than a universal invasive-species census.",
+            "This page stays animal-focused rather than trying to cover plants, fungi, and microbes. It is also limited to species on AnimalDex, so the list is best read as a strong animal-focused answer rather than a universal invasive-species census.",
             "Where a species is better understood as regionally feral or introduced rather than one uniform global invader, the short reason states that context."
         ],
         entries: [
@@ -1267,13 +1268,13 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "yak", primaryMetric: "Feral grazer persistence", shortReason: "Yak rounds out the list as a hard-environment grazer whose introduced presence can matter more than readers expect in thin ecological systems."}
         ],
         breakdown: [
-            "Lionfish is the clearest animal-only invasive headline here because it disrupts reef systems with a combination of predation pressure, rapid establishment, and frustrating control limits. Cane toad and American bullfrog stay close because they translate adaptability into broad ecosystem consequences.",
+            "Lionfish is the clearest answer here because it disrupts reef systems with a combination of predation pressure, rapid establishment, and frustrating control limits. Cane toad and American bullfrog stay close because they translate adaptability into broad ecosystem consequences.",
             "If a reader mainly cares about large mammals, this ranking is not the best entry point. That is why the related page on the largest introduced and invasive animals exists separately."
         ],
         faq: [
             {
                 question: "What is the most invasive animal in the world?",
-                answer: "In this dataset, lionfish is the clearest invasive-animal headline because its invaded-range impact is so consistently severe."
+                answer: "On this list, lionfish is the clearest case because its invaded-range impact is so consistently severe."
             },
             {
                 question: "Why do smaller invasive animals often outrank bigger ones?",
@@ -1308,10 +1309,10 @@ const rankingPagesData: RankingPage[] = [
             "animals that mate the most",
             "highest libido in the animal kingdom"
         ],
-        quickAnswer: "If you want the cleanest high-libido headline, bonobos belong near the top because sexual behavior is deeply woven into their social system. Dolphins, chimpanzees, lions, explosive-breeding amphibians, and show-heavy insects all remain strong answers depending on whether you mean frequency, intensity, or how central mating behavior is to daily life.",
+        quickAnswer: "Bonobos belong near the top because sexual behavior is deeply woven into their social system. Dolphins, chimpanzees, lions, explosive-breeding amphibians, and show-heavy insects all remain strong answers depending on whether you mean frequency, intensity, or how central mating behavior is to daily life.",
         introduction: [
             "This topic gets messy when it treats human libido and animal reproduction as exactly the same thing. The better version asks which animals show the strongest mating drive, most frequent sexual behavior, or most intense breeding-centered behavior.",
-            "That framing lets the page stay provocative without becoming biologically sloppy. Some animals rank high because they mate often. Others rank high because the whole life cycle or social structure revolves around reproductive intensity."
+            "Some animals rank high because they mate often. Others rank high because the whole life cycle or social structure revolves around reproductive intensity."
         ],
         methodology: [
             "Ranking balances mating frequency, courtship persistence, sexual competition, reproductive urgency, and how strongly breeding behavior shapes the species' social or seasonal life.",
@@ -1349,7 +1350,7 @@ const rankingPagesData: RankingPage[] = [
             },
             {
                 question: "Which animal has the highest libido?",
-                answer: "Bonobo is one of the strongest headline answers because sexual behavior is unusually central to everyday social life."
+                answer: "Bonobo is one of the strongest answers because sexual behavior is unusually central to everyday social life."
             },
             {
                 question: "Do animals with the highest mating drive always reproduce the most?",
@@ -1403,12 +1404,12 @@ const rankingPagesData: RankingPage[] = [
         ],
         breakdown: [
             "Venomous snakes and crocodilians dominate because they combine direct danger with unusually deep human fear. The middle of the list shifts toward disgust, nuisance, or stigma: jellyfish for pain, skunks for smell, termites for property damage, and scavengers for reputation.",
-            "That mix is exactly why this page works better as a reviled-animal ranking than a fake 'useless animal' ranking. Humans hate animals for very different reasons."
+            "That mix is why this is a ranking of reviled animals and not of 'useless' ones. Humans hate animals for very different reasons."
         ],
         faq: [
             {
                 question: "What is the most hated animal in the world?",
-                answer: "There is no universal winner, but giant venomous snakes are among the clearest recurring headline answers."
+                answer: "There is no universal winner, but giant venomous snakes are among the clearest recurring answers."
             },
             {
                 question: "Are these animals actually useless?",
@@ -1430,7 +1431,7 @@ const rankingPagesData: RankingPage[] = [
             "top 10 ugliest animals",
             "animals people think are ugly"
         ],
-        quickAnswer: "Blobfish is the cleanest popular-culture headline answer, but naked mole-rats, goblin sharks, aye-ayes, marabou storks, humpback anglerfish, proboscis monkeys, warthogs, vultures, and other extreme-looking species all belong in the conversation. This page ranks human aesthetic reaction, not biological value.",
+        quickAnswer: "Blobfish is the clearest popular-culture answer, but naked mole-rats, goblin sharks, aye-ayes, marabou storks, humpback anglerfish, proboscis monkeys, warthogs, vultures, and other extreme-looking species all belong in the conversation. This page ranks human aesthetic reaction, not biological value.",
         introduction: [
             "Calling an animal ugly is always a human judgment, not a biological flaw. Many of the animals that people rank this way look strange because they are specialized for darkness, scavenging, underground life, or other hard environments.",
             "So this page does not pretend ugliness is an objective scientific trait. It treats the topic as a reputation ranking built around the species people most often describe as ugly or bizarre-looking."
@@ -1438,7 +1439,7 @@ const rankingPagesData: RankingPage[] = [
         methodology: [
             "Ranking emphasizes unusual facial structure, exposed or wrinkled skin, awkward proportions, and how strongly the animal is treated as ugly in ordinary conversation and popular media.",
             "This is not a measure of ecological worth, intelligence, or health. A highly ranked animal can still be highly specialized, successful, and important in its ecosystem.",
-            "Public familiarity matters here. An animal can look stranger in strict anatomical terms, but rank lower if it is less commonly recognized as an 'ugly animal' headline example."
+            "Public familiarity matters here. An animal can look stranger in strict anatomical terms, but rank lower if it is less commonly recognized as an 'ugly animal' example."
         ],
         entries: [
             {rank: 1, speciesSlug: "blobfish", primaryMetric: "Ultimate ugly-animal meme status", shortReason: "Blobfish takes the top slot because it became the global shorthand for 'ugly animal,' especially when pressure-adapted deep-sea bodies are shown outside their natural environment."},
@@ -1453,13 +1454,13 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "turkey-vulture", primaryMetric: "Bare red scavenger face", shortReason: "Turkey vulture rounds out the list because its red bald head and carrion reputation make it one of the most commonly called ugly birds in the Americas."}
         ],
         breakdown: [
-            "Blobfish is the easiest quotable answer because internet culture turned it into the default ugly-animal icon. After that, the list splits into several aesthetic lanes: deep-sea nightmare faces like goblin shark and anglerfish, hairless or wrinkled mammals like naked mole-rat, and bald scavengers like marabou stork and vultures.",
-            "That is why this page works best as a human-reaction ranking rather than a fake science claim. Most of these animals look strange because they are built for environments and jobs that humans do not usually think of as beautiful."
+            "Blobfish is the easiest answer because internet culture turned it into the default ugly-animal icon. After that, the list splits into several aesthetic lanes: deep-sea nightmare faces like goblin shark and anglerfish, hairless or wrinkled mammals like naked mole-rat, and bald scavengers like marabou stork and vultures.",
+            "That is why this is a ranking of human reactions, not a science claim. Most of these animals look strange because they are built for environments and jobs that humans do not usually think of as beautiful."
         ],
         faq: [
             {
                 question: "What is the ugliest animal in the world?",
-                answer: "Blobfish is the clearest popular headline answer, though naked mole-rat and goblin shark are close behind in public ugly-animal rankings."
+                answer: "Blobfish is the clearest popular answer, though naked mole-rat and goblin shark are close behind in public ugly-animal rankings."
             },
             {
                 question: "Are ugly animals less successful in nature?",
@@ -1487,19 +1488,19 @@ const rankingPagesData: RankingPage[] = [
             "animals closest to extinction",
             "most rare animals"
         ],
-        quickAnswer: "If you want a clean headline answer, black rhinoceros, Sunda pangolin, aye-aye, bonobo, harpy eagle, orangutan, snow leopard, giant panda, Tasmanian devil, and other highly pressured species belong near the top. The exact order depends on whether you prioritize tiny range, low numbers, or broader extinction risk.",
+        quickAnswer: "Black rhinoceros, Sunda pangolin, aye-aye, bonobo, harpy eagle, orangutan, snow leopard, giant panda, Tasmanian devil, and other highly pressured species belong near the top. The exact order depends on whether you prioritize tiny range, low numbers, or broader extinction risk.",
         introduction: [
             "Rarity and endangerment overlap heavily, but they are not identical. Some animals are rare because they naturally occupy narrow ranges. Others are rare because human pressure has forced populations down.",
-            "This page combines both ideas because that is what most readers actually mean when they search for the rarest animals in the world."
+            "This page combines both ideas because that is what most people mean when they ask for the rarest animals in the world."
         ],
         methodology: [
             "Ranking emphasizes small or pressured populations, range restriction, long-term decline, and how exposed the species is to extinction risk under current conditions.",
-            "This is not a formal IUCN list. It is a structured rarity ranking built from the AnimalDex dataset, so it balances practical recognition with conservation seriousness.",
+            "This is not a formal IUCN list. It is a structured rarity ranking of the animals on AnimalDex, so it balances practical recognition with conservation seriousness.",
             "The result is best read as a high-signal rarity page rather than a literal countdown of the ten lowest surviving population estimates on Earth."
         ],
         entries: [
             {rank: 1, speciesSlug: "black-rhinoceros", primaryMetric: "Extreme poaching-driven rarity", shortReason: "Black rhinoceros leads because intense historical poaching and slow recovery make it one of the clearest globally recognized rare-animal answers."},
-            {rank: 2, speciesSlug: "sunda-pangolin", primaryMetric: "Heavy trafficking pressure", shortReason: "Sunda pangolin belongs near the top because illegal trade has pushed it into one of the harshest pressure profiles in the dataset."},
+            {rank: 2, speciesSlug: "sunda-pangolin", primaryMetric: "Heavy trafficking pressure", shortReason: "Sunda pangolin belongs near the top because illegal trade has pushed it into one of the harshest pressure profiles on this list."},
             {rank: 3, speciesSlug: "aye-aye", primaryMetric: "Restricted and persecuted range", shortReason: "Aye-aye ranks highly because it combines limited range with habitat loss and long-standing human persecution."},
             {rank: 4, speciesSlug: "bonobo", primaryMetric: "Narrow range and strong pressure", shortReason: "Bonobo stays in the top tier because it is geographically restricted and vulnerable to habitat disruption and hunting."},
             {rank: 5, speciesSlug: "harpy-eagle", primaryMetric: "Large-range habitat dependence", shortReason: "Harpy eagle earns a high slot because it needs expansive intact forest, making fragmentation especially costly."},
@@ -1510,13 +1511,13 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "chimpanzee", primaryMetric: "Broad decline across fragmented range", shortReason: "Chimpanzee rounds out the ranking because even a well-known species can become genuinely scarce once fragmentation and hunting accumulate long enough."}
         ],
         breakdown: [
-            "Black rhinoceros and Sunda pangolin are the cleanest quotable answers here because both rarity and human pressure are central to their story. Aye-aye, bonobo, and harpy eagle rise because restriction and habitat dependence make them unusually vulnerable even before a species disappears completely.",
+            "Black rhinoceros and Sunda pangolin are the clearest answers here because both rarity and human pressure are central to their story. Aye-aye, bonobo, and harpy eagle rise because restriction and habitat dependence make them unusually vulnerable even before a species disappears completely.",
             "That is why a rarity page needs more than one metric. Tiny numbers, shrinking range, and high pressure each tell a different part of the conservation story."
         ],
         faq: [
             {
                 question: "What is the rarest animal in the world?",
-                answer: "There is no single permanent answer, but black rhinoceros and Sunda pangolin are among the clearest high-profile rare-animal examples in this dataset."
+                answer: "There is no single permanent answer, but black rhinoceros and Sunda pangolin are among the clearest high-profile rare-animal examples on this list."
             },
             {
                 question: "Are the rarest animals always the most endangered?",
@@ -1591,7 +1592,7 @@ const rankingPagesData: RankingPage[] = [
             "animals with religious significance",
             "holy animals in ancient history"
         ],
-        quickAnswer: "If you want the strongest sacred-animal headlines in this dataset, elephant, cobra, lion, eagle, peafowl, crocodile, wolf, dolphin, scarab-like beetles, and tiger all belong near the top. The exact order depends on whether you prioritize direct worship, divine symbolism, or long-term ritual persistence.",
+        quickAnswer: "If you ask which animals people have held most sacred, elephant, cobra, lion, eagle, peafowl, crocodile, wolf, dolphin, scarab-like beetles, and tiger all belong near the top. The exact order depends on whether you prioritize direct worship, divine symbolism, or long-term ritual persistence.",
         introduction: [
             "Human history did not only fear animals. In many cultures, animals carried divine power, protective symbolism, royal meaning, or direct ritual importance.",
             "This page ranks that sacred status instead of simple popularity. The key question is not whether the animal was admired, but how deeply it entered worship, myth, and long-lived symbolic systems."
@@ -1614,7 +1615,7 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "tiger", primaryMetric: "Power and guardian symbolism", shortReason: "Tiger rounds out the ranking because it carried sustained sacred force, guardian symbolism, and ritual prestige across several Asian traditions."}
         ],
         breakdown: [
-            "Elephant and cobra are the cleanest answers here because their sacred identity remains visible even in the modern world. Lion and eagle follow because rulership, sky power, and divine legitimacy made them enduring symbols across multiple civilizations.",
+            "Elephant and cobra are the clearest answers here because their sacred identity remains visible even in the modern world. Lion and eagle follow because rulership, sky power, and divine legitimacy made them enduring symbols across multiple civilizations.",
             "This page works best when read as sacred significance rather than popularity. Some animals were feared, but fear itself often became part of why they were revered."
         ],
         faq: [
@@ -1643,7 +1644,7 @@ const rankingPagesData: RankingPage[] = [
             "best animal communicators",
             "animals with the most complex communication"
         ],
-        quickAnswer: "If you want the cleanest communication headline, dolphins, orcas, beluga whales, chimpanzees, elephants, wolves, crows, honey bees, and prairie dogs all belong near the top. The order changes depending on whether you emphasize vocal complexity, signal diversity, or coordination value.",
+        quickAnswer: "If you ask which animals communicate best, dolphins, orcas, beluga whales, chimpanzees, elephants, wolves, crows, honey bees, and prairie dogs all belong near the top. The order changes depending on whether you emphasize vocal complexity, signal diversity, or coordination value.",
         introduction: [
             "Animal communication is not just about making noise. Some species use calls, posture, touch, chemistry, movement, or location-specific signals as part of a much larger information system.",
             "This page ranks the animals whose lives depend most visibly and consistently on exchanging information with others in the wild."
@@ -1651,7 +1652,7 @@ const rankingPagesData: RankingPage[] = [
         methodology: [
             "Ranking balances signal variety, situational precision, social dependence, long-distance reach, and how much survival or coordination improves when communication succeeds.",
             "No single channel wins automatically. A bee dance, a whale whistle set, and a primate gesture system can all be highly sophisticated in different ways.",
-            "The goal is not to crown one universal smartest talker. It is to rank the richest real communication systems represented in the dataset."
+            "The goal is not to crown one universal smartest talker. It is to rank the richest real communication systems among the animals on AnimalDex."
         ],
         entries: [
             {rank: 1, speciesSlug: "dolphin", primaryMetric: "Rich social vocal system", shortReason: "Dolphin takes the top slot because communication is central to coordination, identity, play, and social learning."},
@@ -1672,7 +1673,7 @@ const rankingPagesData: RankingPage[] = [
         faq: [
             {
                 question: "Which animal communicates the most?",
-                answer: "Dolphin is one of the clearest headline answers because complex social life depends heavily on frequent and flexible communication."
+                answer: "Dolphin is one of the clearest answers because complex social life depends heavily on frequent and flexible communication."
             },
             {
                 question: "Are vocal animals always the best communicators?",
@@ -2028,8 +2029,8 @@ function getQualityRankingTier(score: number): RankingTier {
  * Quality lists rank the whole published catalog (hand-coded and DB-only
  * species), not the `entries` passed to getExpandedRankingEntries: the trait
  * data for most species lives only in the catalog lesson snapshot. Curated
- * picks lead, but only when the animal's own data carries a mapped quality;
- * every row's metric is the matched quality.
+ * picks lead: the meerkat works together whatever three words its own data
+ * has. Every row below them is there for a mapped quality, its metric.
  */
 function getQualityRankingEntries(page: RankingPage, config: QualityRankingConfig): ResolvedRankingEntry[] {
     const candidates = getQualityRankingCandidates(config.qualities);
@@ -2038,10 +2039,10 @@ function getQualityRankingEntries(page: RankingPage, config: QualityRankingConfi
     const pinned = [...page.entries]
         .sort((left, right) => left.rank - right.rank)
         .flatMap((entry): ResolvedRankingEntry[] => {
-            const candidate = candidatesBySlug.get(entry.speciesSlug);
+            const metric = candidatesBySlug.get(entry.speciesSlug)?.matchedQuality ?? entry.primaryMetric;
 
-            return candidate
-                ? [{...entry, primaryMetric: candidate.matchedQuality, tier: getCuratedRankingTier(entry.rank)}]
+            return isPublishedAnimalSlug(entry.speciesSlug)
+                ? [{...entry, primaryMetric: metric, tier: getCuratedRankingTier(entry.rank)}]
                 : [];
         });
     const pinnedSlugs = new Set(pinned.map((entry) => entry.speciesSlug));

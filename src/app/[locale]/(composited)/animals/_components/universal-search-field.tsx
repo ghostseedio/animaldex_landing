@@ -2,11 +2,11 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
+import {unpackNames} from "@/lib/compact-names";
 import {
     buildLocalSuggestions,
     normalizeSuggestionQuery,
-    type LocalSuggestion,
-    type SuggestionCatalogEntry
+    type LocalSuggestion
 } from "@/lib/universal-search-suggestions";
 
 export type UniversalSearchFieldCopy = {
@@ -32,7 +32,8 @@ type UniversalSearchFieldProps = {
     basePath: string;
     locale: string;
     initialQuery?: string;
-    catalogEntries: SuggestionCatalogEntry[];
+    /** The animals suggested while typing, before the search answers: packed names (src/lib/compact-names.ts). */
+    catalogNames: string;
     /** The animals page's own fixed list; the search page has none. */
     trySearching?: string[];
     /** The animals the most people have talked to; a click searches for one. */
@@ -92,7 +93,7 @@ export default function UniversalSearchField({
     basePath,
     locale,
     initialQuery = "",
-    catalogEntries,
+    catalogNames,
     trySearching = [],
     mostTalkedTo = [],
     copy,
@@ -124,6 +125,8 @@ export default function UniversalSearchField({
         document.addEventListener("mousedown", onPointerDown);
         return () => document.removeEventListener("mousedown", onPointerDown);
     }, []);
+
+    const catalogEntries = useMemo(() => unpackNames(catalogNames).map(([slug, name]) => ({slug, name})), [catalogNames]);
 
     // Local suggestions paint immediately; the remote ones arrive behind them.
     const localSuggestions = useMemo(

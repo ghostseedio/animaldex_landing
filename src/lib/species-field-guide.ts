@@ -27,14 +27,48 @@ const PLACEHOLDER_COPY = [
     "indexed profile #"
 ];
 
-function compactClause(value: string, max = 42) {
+/** The first clause of a line, whole when it fits; a longer one ends in "…" (cut silently it read "Most wild lions remain in"). */
+function compactClause(value: string, max: number) {
     const cleaned = value
         .replace(/^(restricted to|found (?:in|across)|native to|occurs in)\s+/i, "")
         .replace(/\s+/g, " ")
         .trim();
     const clause = cleaned.split(/[.,;]/)[0]?.trim() || cleaned;
     if (clause.length <= max) return clause.replace(/\.$/, "");
-    return `${clause.slice(0, max).replace(/\s+\S*$/, "").trim()}`;
+    return `${clause.slice(0, max).replace(/\s+\S*$/, "").trim()}…`;
+}
+
+/** What stands in front of the places a range names: "Widespread across Europe", "Dragonflies occur worldwide". */
+export const BEFORE_THE_PLACES = new RegExp("^(?:(?:[A-Z][a-z]+ (?:[a-z]+ )?occurs? (?:across )?)(?=worldwide|globally|much|in )|most wild [a-z]+ remain in |now fragmented across |widely distributed in |found on (?=every continent)|(?:originally |mostly |mainly )?"
+    + "(?:widespread (?:across|in|throughout)|native to|found (?:in|across)|restricted to|endemic to|occurs? (?:in|across)) "
+    + "|(?:fragmented populations|limited island distribution) in )", "i");
+/** What a comma leads to when it is no further place: "…, with a small population in India", "…, especially Arctic shelf seas". */
+const NO_FURTHER_PLACE = /, (?:and introduced|but|depending|especially|expanding|including|now|once|originally|with)\b/;
+/** The parts of the world as the catalogue names them, one test for each continent but Antarctica. */
+const CONTINENTS = [/^North America$/, /^South America$/, /^Europe$/, /Africa/, /Asia$/, /^Australia & Oceania$/];
+const SEA_OR_POLE = /Atlantic|Pacific|Ocean$|Sea$|Mediterranean|Coral Triangle|Coastal$|^Arctic & Antarctic$/;
+const GREAT_OCEANS = ["North Atlantic", "South Atlantic", "North Pacific", "South Pacific", "Indian Ocean"];
+/** "Southeast Asia Coastal" says nothing beside "Southeast Asia". */
+const LAND_OF_COAST: Record<string, string> = {"Southeast Asia Coastal": "Southeast Asia", "Australia Coastal": "Australia & Oceania"};
+const LONGEST_RANGE = 130;
+
+/**
+ * Where an animal lives, in one line, with every place of the list. (Until 29 Dec 2026 it stopped at the first comma:
+ * "Parts of North America" for the wolf, "Australia & Oceania" for the ladybird, on 1,077 pages.)
+ */
+export function rangeAtAGlance(range: string): string {
+    const whole = range.replace(/\s+/g, " ").trim().replace(BEFORE_THE_PLACES, "");
+    const named = (whole.split(/[.;]/)[0] || whole).split(NO_FURTHER_PLACE)[0].trim();
+    const places = named.split(", ").filter((place, _, all) => !all.includes(LAND_OF_COAST[place]));
+    if (CONTINENTS.every((continent) => places.some((place) => continent.test(place)))) {
+        return places.some((place) => SEA_OR_POLE.test(place)) ? "Worldwide" : "Every continent except Antarctica";
+    }
+    if (GREAT_OCEANS.every((ocean) => places.includes(ocean)) && places.every((place) => SEA_OR_POLE.test(place))) return "Oceans worldwide";
+    let count = places.length;
+    while (count > 1 && places.slice(0, count).join(", ").length > LONGEST_RANGE) count -= 1;
+    const line = places.slice(0, count).join(", ");
+    if (count < places.length) return `${line} and more`;
+    return line.length <= LONGEST_RANGE ? line : `${line.slice(0, LONGEST_RANGE).replace(/\s+\S*$/, "")}…`;
 }
 
 function uniqueNonEmpty(values: Array<string | null | undefined>) {
@@ -61,9 +95,26 @@ function substantiveText(value: string | null | undefined, min = 24) {
     return text.length >= min && !isPlaceholderCopy(text);
 }
 
+/**
+ * The catalogue's traits as lines of a list: some were one sentence once ("white coat, curling horns, and steep
+ * terrain"), so its last one begins with "and" and none with a capital.
+ */
+export function readableTraits(traits: readonly string[]): string[] {
+    return traits.map((trait) => trait.trim().replace(/^(?:and|or) (?=\S)/i, "")).filter(Boolean)
+        .map((trait) => trait[0].toUpperCase() + trait.slice(1));
+}
+
+/** Two traits written out ("Long reddish fur with very long arms"), or three short ones ("White fur", "Yellow nose", "Leaf tents"). */
+function describesTheAnimal(traits: readonly string[]) {
+    return traits.filter((item) => substantiveText(item, 18)).length >= 2 || traits.filter((item) => substantiveText(item, 8)).length >= 3;
+}
+
+/**
+ * Whether a guide says enough about the animal to be found in a search. The lengths only tell words from an empty field:
+ * "Asia" and "Cuba" are whole answers to where an animal lives. (Until Dec 2026 a range needed 12 letters, which kept
+ * the full guides of 220 animals of "Europe", "Madagascar" or "South Asia" out of Google.)
+ */
 export function speciesHasSubstantiveFieldGuide(entry: SpeciesFieldGuideKnowledge) {
-    const identification = entry.identification.filter((item) => substantiveText(item, 18));
-    const behavior = entry.behaviorTraits.filter((item) => substantiveText(item, 18));
     const uniqueBiology = [
         entry.diet,
         entry.predators,
@@ -73,9 +124,10 @@ export function speciesHasSubstantiveFieldGuide(entry: SpeciesFieldGuideKnowledg
     ].filter((item) => substantiveText(item, 24));
 
     const hasOverview = substantiveText(entry.summary, 72);
-    const hasHabitat = substantiveText(entry.habitat, 24);
-    const hasRange = substantiveText(entry.nativeRange, 12);
-    const hasIdentity = identification.length >= 2 || behavior.length >= 2;
+    // Where nobody has written the habitat (or the range) yet, one line stands for both: it has to say more than "Europe".
+    const hasHabitat = substantiveText(entry.habitat, entry.habitat.trim() === entry.nativeRange.trim() ? 24 : 12);
+    const hasRange = substantiveText(entry.nativeRange, 4);
+    const hasIdentity = describesTheAnimal(entry.identification) || describesTheAnimal(entry.behaviorTraits);
     const hasUniqueBiology = uniqueBiology.length >= 1 || (entry.interestingFacts ?? []).filter((item) => substantiveText(item, 24)).length >= 1;
 
     return hasOverview && hasHabitat && hasRange && hasIdentity && hasUniqueBiology;
@@ -83,6 +135,7 @@ export function speciesHasSubstantiveFieldGuide(entry: SpeciesFieldGuideKnowledg
 
 export function buildSpeciesAtAGlance(input: {
     category: string;
+    /** In a few words already (`habitatLead`). */
     habitat: string;
     nativeRange: string;
     rarityLabel: string;
@@ -97,12 +150,12 @@ export function buildSpeciesAtAGlance(input: {
     return {
         facts: uniqueNonEmpty([
             compactClause(input.category, 28),
-            compactClause(input.nativeRange, 36),
-            compactClause(input.habitat, 36),
-            socialCue ? compactClause(socialCue, 36) : null,
+            rangeAtAGlance(input.nativeRange),
+            input.habitat,
+            socialCue ? compactClause(socialCue, 70) : null,
             compactClause(input.rarityLabel, 24)
-        ]).slice(0, 5),
-        knownFor: uniqueNonEmpty(input.identification.map((item) => compactClause(item, 52))).slice(0, 4),
+        ]).slice(0, 5).map((fact) => fact[0].toUpperCase() + fact.slice(1)),
+        knownFor: uniqueNonEmpty(input.identification.map((item) => compactClause(item, 90))).slice(0, 4),
         principleName: input.principleName?.trim() || null
     };
 }

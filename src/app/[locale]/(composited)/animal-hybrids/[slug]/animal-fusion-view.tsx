@@ -1,7 +1,7 @@
 import {Metadata} from "next";
 import PageVideo from "@/app/[locale]/(composited)/_components/page-video/page-video";
 import Link from "@/app/[locale]/_components/link";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {ANIMAL_HYBRID_CANONICAL_BASE_PATH, getAnimalHybridForPair} from "@/data/animal-hybrids";
 import {
     buildAnimalFusionSlug,
@@ -15,6 +15,7 @@ import {englishOnlyLanguageAlternates} from "@/lib/content-metadata";
 import {fillHybrids, hybridsStatLabel, splitHybridsLink, type PageHybridsWords} from "@/lib/page-hybrids-words";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
+import {templateSafeTitle} from "@/lib/brand-title";
 
 export type ResolvedFusion = {
     entry: AnimalFusionEntry;
@@ -44,7 +45,7 @@ export function fusionMetadata(fusion: ResolvedFusion, locale: string, words: Pa
     const path = `${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${fusion.entry.slug}`;
 
     return withOgCard({
-        title,
+        title: templateSafeTitle(title),
         description,
         alternates: englishOnlyLanguageAlternates(path),
         openGraph: {
@@ -120,7 +121,7 @@ export default function AnimalFusionView({fusion, locale, words}: {fusion: Resol
                 <div className="grid grid-cols-2 gap-3">
                     {[receiver, donor].map((species, index) => (
                         <Link key={species.slug} href={`/animals/${species.slug}`} aria-label={species.name}>
-                            <SpeciesArtworkImage
+                            <SpeciesPicture
                                 slug={species.slug}
                                 alt={fillHybrids(words.artworkAlt, {name: species.name})}
                                 priority={index === 0}

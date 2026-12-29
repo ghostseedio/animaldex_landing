@@ -6,6 +6,8 @@ import {fileURLToPath} from "node:url";
 import {serializeSitemapXml, uniqueSitemapEntries} from "@/lib/sitemap-xml";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const serverOnly = require.resolve("server-only");
+require.cache[serverOnly] = {id: serverOnly, filename: serverOnly, loaded: true, exports: {}} as unknown as NodeModule;
 
 test("uniqueSitemapEntries keeps the first lastmod for a duplicated loc", () => {
     const unique = uniqueSitemapEntries([
@@ -38,7 +40,8 @@ test("sitemap indexes the Indonesian homepage and localized qualities, not Engli
 
     assert.match(idBranch, /getAbsoluteUrl\(locale\)/);
     assert.match(idBranch, /getAbsoluteUrl\(locale, "\/qualities"\)/);
-    assert.match(idBranch, /getLocalPrincipleSlugs/);
+    assert.match(idBranch, /\.\.\.qualityPages\.map/);
+    assert.match(source, /const qualityPages = getQualityHubIndex\(\)/);
     assert.doesNotMatch(idBranch, /\/comparisons\//);
     assert.doesNotMatch(idBranch, /\/animals\//);
     assert.doesNotMatch(idBranch, /\/animal-powers\//);
@@ -64,4 +67,28 @@ test("3.2: the sitemap lists no battle, arena or matchup pages, and the battles 
 
     const config = readFileSync(join(repoRoot, "next.config.js"), "utf8");
     assert.match(config, /species-collecting-game-battles-trading-app`,\s*destination: `\$\{prefix\}\/use-cases\/species-collecting-game-debates-trading-app`/);
+});
+
+test("the blog's older pages are listed, as many as its posts fill, and none while the posts are not read", () => {
+    const source = readFileSync(join(repoRoot, "src/lib/build-sitemap.ts"), "utf8");
+    assert.match(source.slice(source.indexOf("const staticEntries")), /hubPageEntries\(locale, blogPagination, blogPosts\.length\)/);
+});
+
+test("the animals and the places name their picture for the image search, at an address that is open", async () => {
+    const plain = serializeSitemapXml([{url: "https://animaldex.app/talk"}]);
+    assert.doesNotMatch(plain, /image/);
+    assert.match(
+        serializeSitemapXml([{url: "https://animaldex.app/animals/lion", image: "https://animaldex.app/img/species/lion.webp"}]),
+        /<urlset xmlns="[^"]+" xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"><url><loc>[^<]+<\/loc><image:image><image:loc>https:\/\/animaldex\.app\/img\/species\/lion\.webp<\/image:loc><\/image:image><\/url><\/urlset>$/
+    );
+
+    const {buildSitemapEntries} = await import("@/lib/build-sitemap");
+    const {entries: animals} = await buildSitemapEntries("species");
+    const drawn = animals.filter((entry) => entry.image);
+    assert.ok(drawn.length > 2600, String(drawn.length));
+    assert.ok(drawn.every((entry) => /^https?:\/\/[^/]+\/img\/species\/[a-z0-9-]+\.webp$/.test(entry.image!)));
+    const {entries: places} = await buildSitemapEntries("locations");
+    const guides = places.filter((entry) => /^\/locations\/[^/]+$/.test(new URL(entry.url).pathname));
+    assert.ok(guides.length > 600, String(guides.length));
+    assert.deepEqual(guides.filter((entry) => !/\.(?:webp|jpe?g|png)$/.test(entry.image ?? "")).map((entry) => entry.url), []);
 });

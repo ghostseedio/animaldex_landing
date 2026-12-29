@@ -185,6 +185,186 @@ const CURATED_PROFILES: Record<string, CuratedBehavioralPrincipleProfile> = {
         coreLesson: "Conserve energy, then commit decisively when leverage is high.",
         biologicalBasis: "Komodo dragons combine patient positioning, chemical sensing, and high-impact engagement to minimize wasted effort.",
         bestFor: PRINCIPLE_BEST_FOR_MAP.Efficiency
+    },
+    "common-brush-tailed-possum": {
+        principle: "Any Hollow",
+        principleExpression: "Make a home of what is there.",
+        motto: "Any hollow will do.",
+        coreLesson: "You settle faster when you ask what a place can be used for, not what it lacks.",
+        biologicalBasis:
+            "Common brushtail possums sleep by day in tree hollows and, in towns, in roof spaces, and eat leaves, flowers, fruit and now and then eggs or insects, so forests and suburbs both suit them.",
+        applicationExample: "A student in a tiny rented room lays a plank across two boxes and has a desk by the evening.",
+        bestFor: ["Adaptability", "Creativity", "Uncertain Environments"]
+    },
+    cormorant: {
+        principle: "Dive and Dry",
+        principleExpression: "Work hard, then open your wings.",
+        motto: "Dive, then dry.",
+        coreLesson: "What makes you good at the work also needs looking after when the work is done.",
+        biologicalBasis:
+            "A cormorant's outer feathers let water in, which makes it less buoyant and a better diver; after fishing it often stands with its wings spread to dry.",
+        applicationExample: "A swimmer writes the ten minutes of stretching after training into the diary, and stops skipping them.",
+        bestFor: ["Recovery", "Energy Management", "Pacing"]
+    },
+    deer: {
+        principle: "Early Notice",
+        principleExpression: "Lift your head often.",
+        motto: "Ears up, then eat.",
+        coreLesson: "If you notice early, you rarely have to run far.",
+        biologicalBasis:
+            "Deer have eyes at the sides of the head and ears that turn on their own, so they can feed and keep watch at once, and a snort or a stamped foot tells the others.",
+        applicationExample: "A shopkeeper looks over the accounts every Friday and sees a small gap while it is still small.",
+        bestFor: ["Observation", "Signal Control", "Timing"]
+    },
+    finch: {
+        principle: "Fitted Beak",
+        principleExpression: "Pick the seed your beak can open.",
+        motto: "Know your beak.",
+        coreLesson: "Hard work gets easier when you choose the work your tools were made for.",
+        biologicalBasis:
+            "Finches have short, strong beaks that fit what they eat: crossbills pry open cones, goldfinches reach into thistle heads and hawfinches crack cherry stones.",
+        applicationExample: "A gardener stops fighting the shady lawn and grows tomatoes on the sunny wall.",
+        bestFor: ["Craft", "Precision", "Focus"]
+    },
+    "giant-tortoise": {
+        principle: "Long Patience",
+        principleExpression: "Go slowly enough to keep going.",
+        motto: "Slow keeps going.",
+        coreLesson: "What you build slowly can carry you for a very long time.",
+        biologicalBasis:
+            "Giant tortoises grow slowly, can live for more than a hundred years, and store enough fat and water to last for months without food or drink.",
+        applicationExample: "A carver makes one chair a month, and after twenty years a whole village sits on them.",
+        bestFor: ["Patience", "Long-Term Thinking", "Endurance"]
+    },
+    goose: {
+        principle: "Shared Wind",
+        principleExpression: "Lead for a while, then drop back.",
+        motto: "Take your turn in front.",
+        coreLesson: "A long way gets shorter when the hardest place goes around.",
+        biologicalBasis:
+            "Migrating geese fly in a V, where each bird behind saves effort in the air rising off the wingtip ahead, and the birds change places on the way.",
+        applicationExample: "Three neighbours take turns driving the children to school, and by summer nobody is tired of it.",
+        bestFor: ["Teamwork", "Leadership", "Coordination"]
+    },
+    grasshopper: {
+        principle: "Stored Leap",
+        principleExpression: "Bend first. Then let go.",
+        motto: "Bend, then leap.",
+        coreLesson: "A big jump is mostly the quiet loading before it.",
+        biologicalBasis:
+            "Before it jumps, a grasshopper folds its hind legs and slowly loads a springy part of the knee; then it lets the energy go within a few hundredths of a second.",
+        applicationExample: "A singer practises one hard line for a month, and on the night it takes four seconds.",
+        bestFor: ["Preparation", "Timing", "Precision"]
+    },
+    kangal: {
+        principle: "Standing Guard",
+        principleExpression: "Be seen before you have to act.",
+        motto: "Stand in front.",
+        coreLesson: "Stand where you can be seen, and most trouble turns around by itself.",
+        biologicalBasis:
+            "The Kangal stays with its flock day and night and watches from high ground; it barks and stands its ground first, and attacks only if the predator keeps coming.",
+        applicationExample: "A caretaker who walks the corridor at every break has not had to settle a fight in years.",
+        bestFor: ["Protection", "Boundaries", "Self-Command"]
+    },
+    lizard: {
+        principle: "Letting Go",
+        principleExpression: "Drop the tail, keep the lizard.",
+        motto: "Let go of the tail.",
+        coreLesson: "Losing one part on purpose can be how you keep the rest.",
+        biologicalBasis:
+            "Many lizards can shed their tail when something grabs it: the tail keeps twitching while the lizard gets away, and a new one grows over the following weeks or months.",
+        applicationExample: "A café closes its evening kitchen, keeps its breakfasts, and is still there a year later.",
+        bestFor: ["Resilience", "Recovery", "Prioritization"]
+    },
+    "norwegian-forest-cat": {
+        principle: "Winter Coat",
+        principleExpression: "Get ready while it is still mild.",
+        motto: "Grow your winter coat.",
+        coreLesson: "The cold is easier when you dressed for it in autumn.",
+        biologicalBasis:
+            "Before winter the Norwegian Forest Cat grows a thick double coat with an outer layer that sheds water, and it loses much of it in spring.",
+        applicationExample: "A family writes the plumber's number on a card in a quiet month, and has it on the fridge when the pipe bursts.",
+        bestFor: ["Preparation", "Resilience", "Independence"]
+    },
+    otter: {
+        principle: "Playful Practice",
+        principleExpression: "Play until the skill is yours.",
+        motto: "Play, then dive.",
+        coreLesson: "What you practise for fun is ready when you need it.",
+        biologicalBasis:
+            "Young otters stay with their mother for months; they chase, wrestle and play with prey she brings, and so learn to swim and to catch fish.",
+        applicationExample: "A nurse does crosswords in Spanish on the bus, and one night it calms a frightened patient.",
+        bestFor: ["Creativity", "Craft", "Adaptability"]
+    },
+    penguin: {
+        principle: "Shared Warmth",
+        principleExpression: "Give up the warm place when it is your turn.",
+        motto: "Share the warm middle.",
+        coreLesson: "When everyone takes a turn in the cold, everyone gets through the winter.",
+        biologicalBasis:
+            "Male emperor penguins huddle through the Antarctic winter and keep shuffling, so that each bird passes from the windy edge to the warm middle and back.",
+        applicationExample: "Four colleagues swap the early shift every week, and nobody has it all winter.",
+        bestFor: ["Teamwork", "Endurance", "Family"]
+    },
+    pigeon: {
+        principle: "Way Home",
+        principleExpression: "Find the way back first.",
+        motto: "Keep home in mind.",
+        coreLesson: "When you know where home is, you can start from almost anywhere.",
+        biologicalBasis:
+            "Homing pigeons find their loft from hundreds of kilometres away, using the sun, the Earth's magnetic field, smells and landmarks such as roads.",
+        applicationExample: "Someone in a new city finds one bench, one baker and one way back, and the rest of the map follows.",
+        bestFor: ["Memory", "Direction", "Long-Term Thinking"]
+    },
+    robin: {
+        principle: "Sung Boundary",
+        principleExpression: "Say it in song first.",
+        motto: "Sing the line.",
+        coreLesson: "A boundary said clearly, and kindly, saves most of the fights.",
+        biologicalBasis:
+            "European robins hold a territory all year and both sexes sing in winter; most disputes end with song and a show of the red breast, not with a fight.",
+        applicationExample: "A flatmate puts up a note, \"quiet after ten, please\", with a small drawing, and no door is slammed.",
+        bestFor: ["Boundaries", "Communication", "Clarity"]
+    },
+    "sea-turtle": {
+        principle: "Long Return",
+        principleExpression: "Some beaches are worth the whole sea.",
+        motto: "Find the beach again.",
+        coreLesson: "Go far, and remember the place you started from.",
+        biologicalBasis:
+            "Female sea turtles come back to nest near the beach where they hatched, often after decades at sea, guided in part by the Earth's magnetic field.",
+        applicationExample: "An engineer who left at eighteen comes back each spring to teach for a week at the old school.",
+        bestFor: ["Memory", "Long-Term Thinking", "Endurance"]
+    },
+    seal: {
+        principle: "One Breath",
+        principleExpression: "Slow down to stay under.",
+        motto: "Slow the heart, stay under.",
+        coreLesson: "Slow down inside, and one breath takes you much further.",
+        biologicalBasis:
+            "When a seal dives, its heart slows and its blood goes mainly to the brain and heart, while its muscles live on oxygen they have stored.",
+        applicationExample: "A speaker breathes out once before the first word, and the whole talk comes out calmer.",
+        bestFor: ["Pacing", "Energy Management", "Deep Work"]
+    },
+    shark: {
+        principle: "Faint Signal",
+        principleExpression: "Feel what the sand is hiding.",
+        motto: "Trust the faint signal.",
+        coreLesson: "The answer is often a small signal that others swim past.",
+        biologicalBasis:
+            "Sharks sense the weak electric fields of living animals through jelly-filled pores on the snout, and some find fish buried in the sand that way.",
+        applicationExample: "A mechanic hears one odd tick in an engine and finds the loose bolt before the long drive.",
+        bestFor: ["Observation", "Instinct", "Pattern Recognition"]
+    },
+    "siberian-cat": {
+        principle: "Soft Strength",
+        principleExpression: "Gentle inside, ready outside.",
+        motto: "Soft coat, strong frame.",
+        coreLesson: "You can be soft to live with and still be built for hard weather.",
+        biologicalBasis:
+            "The Siberian is a large, strong cat that developed among the farm and forest cats of Russia, with a dense, water-resistant coat and powerful hindquarters for jumping and climbing.",
+        applicationExample: "A foster parent keeps every rule, and every bedtime story.",
+        bestFor: ["Resilience", "Self-Trust", "Sensitivity"]
     }
 };
 

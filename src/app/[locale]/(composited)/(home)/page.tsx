@@ -147,6 +147,12 @@ function shortDate(ms: number, locale: string) {
     return new Intl.DateTimeFormat(locale, {day: "numeric", month: "short", year: "numeric", timeZone: "UTC"}).format(new Date(ms));
 }
 
+/** A line with its day in it, "Photographed {date}": the day is marked as one for whoever reads the page's code. */
+function datedLine(line: string, ms: number, locale: string) {
+    const [before, after] = line.split("{date}");
+    return <>{before}<time dateTime={new Date(ms).toISOString().slice(0, 10)}>{shortDate(ms, locale)}</time>{after}</>;
+}
+
 /** The figure's specimen label: what it is, its scientific name in italic, and where or when. */
 function Specimen({name, latin, line}: {name: string; latin: string; line: string}) {
     return (
@@ -297,8 +303,8 @@ export default async function Home({params}: HomePageProps) {
                     card={{
                         name: "Komodo Dragon",
                         latin: "Varanus komodoensis",
-                        catchLine: t("steps.catchLabel", {date: shortDate(CAPTURED_AT, locale)}),
-                        aboardLine: t("steps.aboardLabel", {date: shortDate(ABOARD_AT, locale)}),
+                        catchLine: datedLine(t("steps.catchLabel", {date: "{date}"}), CAPTURED_AT, locale),
+                        aboardLine: datedLine(t("steps.aboardLabel", {date: "{date}"}), ABOARD_AT, locale),
                         catchArt: <Picture name="catch-komodo" widths={[480, 960]} alt="" sizes={cardSizes} className="h-full w-full object-cover object-[50%_20%]" loading="eager" fetchPriority="low" />,
                         aboardArt: <Picture name="aboard-komodo" widths={[480, 720]} alt="" sizes={cardSizes} className="h-full w-full object-cover object-[50%_20%]" loading="eager" fetchPriority="low" />
                     }}

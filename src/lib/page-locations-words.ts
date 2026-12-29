@@ -11,11 +11,9 @@ export const PAGE_LOCATIONS_WORDS_EN = {
     breadcrumbLabel: "Breadcrumb",
 
     /** The hub (locations-hub-client.tsx): the region pin's screen-reader word after its name, and the place-guides eyebrow. */
-    regionSelected: "selected",
     placeGuidesEyebrow: "AnimalDex place guides",
 
     /** The wildlife map's pin popup (location-wildlife-map.tsx); an arrow follows it. */
-    mapOpenGuide: "Open guide",
 
     /** The habitat map's picture description and each pin's tooltip (location-habitat-map.tsx). */
     habitatZoneSummary: "{zone}: {count} species",

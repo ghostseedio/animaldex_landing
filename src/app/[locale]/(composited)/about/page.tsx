@@ -145,7 +145,7 @@ function PhotoWall({photos, alt, by}: {photos: HomeWallPhoto[]; alt: (photo: Hom
     return (
         <ul data-capture-media="" className="grid grid-cols-2 gap-px border-y border-line-200 bg-line-200 md:grid-cols-4 xl:grid-cols-6">
             {photos.map((photo, index) => (
-                <li key={photo.captureId} className={`bg-canvas-950 ${index >= 8 ? "max-md:hidden" : ""}`}>
+                <li key={photo.captureId} className={`bg-canvas-950 ${index >= 8 ? "[@media(max-width:767px)]:hidden" : ""}`}>
                     <Link href={photo.href} className="theme-dark group relative block aspect-[4/3] overflow-hidden bg-surface-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-300">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={photo.thumb} alt={alt(photo)} width={640} height={480} loading="lazy" decoding="async" draggable={false} className="h-full w-full select-none object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none" />

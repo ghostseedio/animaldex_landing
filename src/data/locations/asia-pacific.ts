@@ -9,7 +9,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "MY",
         coordinate: {lat: 4.1, lng: 108.3, zoom: 5},
         captureArea: {countryCodes: ["MY"]},
-        title: "Animals in Malaysia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Malaysia",
         description: "Malaysia wildlife guide: Malayan tigers and tapirs in Taman Negara, orangutans and proboscis monkeys in Sabah, hornbills at Belum, plus everyday macaques and monitors.",
         searchIntents: [
             "animals in Malaysia",
@@ -39,7 +39,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "sun-bear", whyItFits: "The world's smallest bear is rescued and rehabilitated at the Bornean Sun Bear Conservation Centre beside Sepilok, with wild bears leaving claw marks on trees across Danum and Taman Negara.", rarityHint: "Guaranteed at the Sepilok centre; wild claw marks are easier to find than the bear."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Nests on Redang and Perhentian in Terengganu and on Selingan in Sabah's Turtle Islands, where rangers release hatchlings most nights of the season.", rarityHint: "Nightly on Selingan from May to September; snorkelers see adults off Redang year-round."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "The monkey of every Malaysian car park, temple stair and beach, from Batu Caves to the Perhentian jetty, and the most-logged mammal in the country.", rarityHint: "Guaranteed; hold onto bags and food."},
-            {speciesSlug: "dusky-leaf-monkey", whyItFits: "The spectacled langur lives in roadside and hill forest on Penang, Langkawi and the Kuala Lumpur fringe, far gentler than the macaques it shares trees with.", rarityHint: "Regular at Penang Hill, Bukit Nanas and Fraser's Hill; look up early in the morning."},
+            {speciesSlug: "dusky-leaf-monkey", whyItFits: "The spectacled langur lives in roadside and hill forest on Penang, Langkawi and the Kuala Lumpur fringe, far gentler than the macaques it shares trees with.", rarityHint: "Regular at Penang Hill and Fraser's Hill; look up early in the morning."},
             {speciesSlug: "water-monitor", whyItFits: "Two-metre monitors patrol monsoon drains, mangrove edges and lake margins in every state, and users log them from Perak to Sabah.", rarityHint: "Very common near any water with a bank to bask on."},
             {speciesSlug: "malayan-porcupine", whyItFits: "One of the most frequently logged wild mammals in Malaysia, caught by users on kampung edges in Kelantan where it raids tapioca and fruit at night.", rarityHint: "Nocturnal and common; quills on a trail are a sure sign."},
             {speciesSlug: "sambar-deer", whyItFits: "Malaysia's largest deer stands at salt licks in Taman Negara and wanders the forest-edge farmland of Kelantan, where users have photographed it in the open.", rarityHint: "Regular at the Kumbang hide; shy elsewhere."},
@@ -76,7 +76,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "malaysia",
         coordinate: {lat: 5.0, lng: 102.9, zoom: 8},
         captureArea: {bbox: {north: 6.0, south: 3.9, east: 103.7, west: 102.3}},
-        title: "Animals in Terengganu: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Terengganu",
         description: "What lives in Terengganu: elephants and hornbills at Kenyir Lake, green turtles on Redang and Perhentian, reef sharks, Setiu wetland monitors and paddy-field insects.",
         searchIntents: [
             "animals in Terengganu",
@@ -100,17 +100,17 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "asian-elephant", whyItFits: "Wild herds use the forest around Kenyir Lake and the Kuala Berang road, and the Kenyir Elephant Conservation Village keeps translocated animals that visitors can watch bathe.", rarityHint: "Dung and footprints on lake-shore trails are common; a wild herd is a lucky boat trip."},
             {speciesSlug: "rhinoceros-hornbill", whyItFits: "Pairs commute across Kenyir's bays between fig trees on the islands, and the sound of their wings is one of the lake's signature noises at dawn.", rarityHint: "Regular from a boat on the quieter arms of the lake."},
             {speciesSlug: "malayan-tapir", whyItFits: "The Terengganu side of Taman Negara and the Kenyir fringes are tapir country, and animals occasionally wander onto the Kuala Berang road after dark.", rarityHint: "Rare but real; night drives on the lake access roads are the best bet."},
-            {speciesSlug: "green-sea-turtle", whyItFits: "Chagar Hutang on Redang is a dedicated sanctuary beach with hundreds of nests a season, and the Perhentians have resident adults grazing seagrass off Turtle Beach.", rarityHint: "Almost guaranteed snorkelling off Perhentian Kecil; nesting is May to September."},
+            {speciesSlug: "green-sea-turtle", whyItFits: "Chagar Hutang on Redang is a protected beach where 700 to 1,700 nests are laid in a season. Around the Perhentian Islands, green turtles graze on seagrass and surface beside snorkelers.", rarityHint: "Often seen when snorkelling; nesting peaks May to July."},
             {speciesSlug: "blacktip-reef-shark", whyItFits: "Juvenile blacktips cruise the knee-deep shallows at Shark Point on Perhentian Besar and off Redang's Pasir Panjang.", rarityHint: "Reliable in calm water at high tide; harmless and skittish."},
             {speciesSlug: "clownfish", whyItFits: "Anemone clusters on Redang's house reefs and around the Perhentian jetties hold clownfish a metre below snorkelers.", rarityHint: "Guaranteed on any guided snorkel."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops raid beach bungalows on the Perhentians and patrol the Kenyir jetties, and they are among the most-logged mammals in the state.", rarityHint: "Guaranteed on the islands; keep your door shut."},
             {speciesSlug: "water-monitor", whyItFits: "Big monitors work the Setiu wetlands, the Kenyir shoreline and every drain in Kuala Terengganu, and users photograph them regularly.", rarityHint: "Very common near water."},
             {speciesSlug: "slender-skimmer", whyItFits: "The most-captured dragonfly in Terengganu, hawking over flooded paddies around Kuala Berang, Marang and Besut through the planting season.", rarityHint: "Abundant over any standing water in sun."},
             {speciesSlug: "rice-grasshopper", whyItFits: "Users log this paddy grasshopper from field edges across the state, where it clings to rice stems and flushes in short hops as you walk the bunds.", rarityHint: "Abundant October to February."},
-            {speciesSlug: "field-cricket", whyItFits: "The top-logged animal in Terengganu by a wide margin, calling from kampung yards and kitchen floors after dark.", rarityHint: "Heard every night; found with a torch."},
-            {speciesSlug: "lantern-bug", whyItFits: "The long-snouted lanternfly sits on longan and rambutan trunks in Terengganu orchards and has been photographed by users in kampung gardens.", rarityHint: "Uncommon; check fruit-tree trunks at eye level."},
-            {speciesSlug: "malaysian-forest-scorpion", whyItFits: "The big black forest scorpion lives in leaf litter and under logs in the state's hill forest and has turned up in users' captures near Kenyir.", rarityHint: "Nocturnal; glows under UV torchlight."},
-            {speciesSlug: "common-rat-snake", whyItFits: "A fast, harmless snake of paddies and kampung edges that users have logged crossing roads in rural Terengganu.", rarityHint: "Occasional by day; most often seen on warm tarmac."}
+            {speciesSlug: "field-cricket", whyItFits: "Users have logged this cricket more often than any other animal in Terengganu. Males call from yards, fields and kitchen floors after dark by rubbing their wings together.", rarityHint: "Heard every night; found with a torch."},
+            {speciesSlug: "dusky-leaf-monkey", whyItFits: "A dark grey monkey with white rings around its eyes that eats leaves and fruit. Groups live in the state's coastal and inland forest and on the Perhentian Islands; newborn babies are bright orange.", rarityHint: "Regular in forest; look up for moving branches."},
+            {speciesSlug: "malaysian-forest-scorpion", whyItFits: "A big black scorpion that hides by day in burrows and under logs in the state's hill forest. It waits near the entrance at night and seizes insects with its heavy claws.", rarityHint: "Nocturnal; glows blue-green under UV torchlight."},
+            {speciesSlug: "reticulated-python", whyItFits: "The longest snake in Southeast Asia lives in forest, plantations and drains across the state and on the Perhentian Islands. It kills rats and larger mammals by coiling around them.", rarityHint: "Mostly nocturnal; sometimes crosses roads after dark."}
         ],
         bestFor: [
             "Snorkelers who want turtles and reef sharks without a dive certificate",
@@ -142,7 +142,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "malaysia",
         coordinate: {lat: 5.4, lng: 102.0, zoom: 8},
         captureArea: {bbox: {north: 6.3, south: 4.5, east: 102.4, west: 101.3}},
-        title: "Animals in Kelantan: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Kelantan",
         description: "Kelantan wildlife: gibbons and hornbills at Gunung Stong, elephants and tigers in the Kuala Koh forests, porcupines, sambar and civets on the Tanah Merah kampung edge.",
         searchIntents: [
             "animals in Kelantan",
@@ -152,7 +152,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "haiwan di Kelantan",
             "Gunung Stong wildlife"
         ],
-        quickAnswer: "Kelantan's interior holds some of the Peninsula's wildest forest: Asian elephants and Malayan tigers in the Kuala Koh and Gunung Basor areas, lar gibbons and great hornbills calling over Gunung Stong, great argus and sambar deer at salt licks. The settled north around Tanah Merah and Pasir Mas is where AnimalDex users actually log animals, and it is porcupines, sambar, civets, squirrels and macaques on the kampung edge after dark.",
+        quickAnswer: "Kelantan's interior holds some of the Peninsula's wildest forest: Asian elephants and Malayan tigers in the Kuala Koh and Gunung Basor areas, lar gibbons and great hornbills calling over Gunung Stong, great argus and sambar deer at salt licks. In the settled north around Tanah Merah and Pasir Mas, look for plantain squirrels and macaques by day, common toads and palm civets after dark, and cattle egrets in the paddies.",
         introduction: [
             "Kelantan is Malaysia's least touristed mainland state, and that shows in its wildlife. Most of the south is forest: the Taman Negara entrance at Kuala Koh, the Gunung Stong state park with its 300-metre Jelawang waterfall, and a long stretch of unroaded hills along the Thai border where tigers still breed.",
             "The north is paddy, rubber and kampung, and that is where the captures come from. Users around Tanah Merah have logged Malayan porcupines, sambar deer, palm civets and plantain squirrels, which says something about how close the forest still sits to the villages."
@@ -167,8 +167,8 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "lar-gibbon", whyItFits: "White-handed gibbons sing from the slopes above Jelawang waterfall at Gunung Stong, usually in the first hour after sunrise.", rarityHint: "Heard on most mornings at Stong; seen with effort and binoculars."},
             {speciesSlug: "great-hornbill", whyItFits: "The largest Peninsular hornbill crosses the valleys at Kuala Koh and Stong with a wingbeat you can hear from the trail.", rarityHint: "Uncommon; fig trees in fruit are the place to wait."},
             {speciesSlug: "great-argus", whyItFits: "Males clear dance courts on ridges in the Kuala Koh forest and call a loud two-note 'kow-wow' that carries for a kilometre.", rarityHint: "Heard far more than seen; a guide who knows a dancing ground changes the odds."},
-            {speciesSlug: "malayan-porcupine", whyItFits: "The most-logged wild mammal in Kelantan, photographed by users on kampung edges around Tanah Merah where it digs up tapioca and fallen fruit.", rarityHint: "Nocturnal and common; drive slowly on rural roads after 9 pm."},
-            {speciesSlug: "sambar-deer", whyItFits: "Users have logged sambar in open ground near Tanah Merah, and the Kuala Koh salt licks pull them in at night.", rarityHint: "Regular at salt licks; occasional on forest-edge farmland."},
+            {speciesSlug: "malayan-porcupine", whyItFits: "This large rodent with black and white quills leaves its burrow after dark to dig for roots and tapioca and to eat fallen fruit at the edges of forest, orchards and villages.", rarityHint: "Nocturnal; dropped quills show where it has been."},
+            {speciesSlug: "sambar-deer", whyItFits: "The largest deer in Malaysia visits salt licks in the forests of the interior, including the Kuala Koh side of Taman Negara. It feeds on grass and leaves, mostly from dusk until dawn.", rarityHint: "Shy and mostly nocturnal; best near salt licks."},
             {speciesSlug: "asian-palm-civet", whyItFits: "Lives in kampung fruit trees and roof spaces across the north and was captured by a user in the Tanah Merah countryside.", rarityHint: "Nocturnal and common; check fruiting trees with a torch."},
             {speciesSlug: "plantain-squirrel", whyItFits: "The default squirrel of Kelantan gardens, rubber smallholdings and roadside trees, logged by users in the north.", rarityHint: "Very common and active all day."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops at Gunung Stong's waterfall base camp and along the Kelantan River have learned to work the picnic crowds.", rarityHint: "Guaranteed at Stong; common elsewhere."},
@@ -207,7 +207,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "borneo",
         coordinate: {lat: 5.4, lng: 117.0, zoom: 7},
         captureArea: {bbox: {north: 7.5, south: 4.0, east: 119.4, west: 115.1}},
-        title: "Animals in Sabah: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Sabah",
         description: "Sabah wildlife guide: orangutans at Sepilok, proboscis monkeys and pygmy elephants on the Kinabatangan, clouded leopards at Danum Valley and turtles at Sipadan.",
         searchIntents: [
             "animals in Sabah",
@@ -239,7 +239,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "saltwater-crocodile", whyItFits: "Big crocodiles haul out on Kinabatangan mudbanks and drift past the boats at eye level; the river has one of Borneo's densest populations.", rarityHint: "Seen on most cruises; never swim or wade."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Sipadan's reef has turtles on every dive and snorkel, and Selingan in the Turtle Islands Park lets visitors watch nesting and hatchling releases most nights.", rarityHint: "Guaranteed at Sipadan; nightly on Selingan in season."},
             {speciesSlug: "flat-headed-cat", whyItFits: "A small fishing cat of swamp forest that night-cruise boats on the Kinabatangan and Menanggul tributary pick up by eyeshine on the bank.", rarityHint: "Rare; the Kinabatangan is the single best place on Earth to try."},
-            {speciesSlug: "bornean-slow-loris", whyItFits: "Night walks at Danum and Sepilok's Rainforest Discovery Centre find lorises by the orange eyeshine in mid-canopy vines.", rarityHint: "Uncommon but regular with a good guide and torch."},
+            {speciesSlug: "sunda-colugo", whyItFits: "Colugos cling to tree trunks by day at Sepilok's Rainforest Discovery Centre, coloured like bark. At dusk they open the skin between their legs and glide from tree to tree.", rarityHint: "Regular around Sepilok; ask the guides which trees to watch."},
             {speciesSlug: "bornean-bristlehead", whyItFits: "Borneo's strangest endemic bird, a red-headed crow-like oddity in its own family, roams the canopy at Danum and the Sepilok discovery centre's towers.", rarityHint: "Uncommon; the RDC canopy towers at dawn are the easiest shot."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "The common riverside monkey of the Kinabatangan, moving in big troops along the banks and raiding lodge kitchens.", rarityHint: "Guaranteed on every cruise."}
         ],
@@ -274,8 +274,8 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "malaysia",
         coordinate: {lat: 3.139, lng: 101.6869, zoom: 11},
         captureArea: {bbox: {north: 3.32, south: 2.95, east: 101.82, west: 101.52}},
-        title: "Animals in Kuala Lumpur: What You Can Spot, Learn, and Collect",
-        description: "Wildlife in Kuala Lumpur: macaques at Batu Caves, dusky leaf monkeys under the KL Tower, colugos at FRIM, monitors in the Lake Gardens and Zoo Negara's tigers.",
+        placePhrase: "in Kuala Lumpur",
+        description: "Wildlife in Kuala Lumpur: macaques at Batu Caves, silvered leaf monkeys under the KL Tower, colugos at FRIM, monitors in the Lake Gardens and Zoo Negara's tigers.",
         searchIntents: [
             "animals in Kuala Lumpur",
             "wildlife in Kuala Lumpur",
@@ -285,19 +285,19 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "KL wildlife spots",
             "Batu Caves monkeys"
         ],
-        quickAnswer: "Kuala Lumpur keeps a surprising amount of forest inside the city. Long-tailed macaques own the Batu Caves steps, dusky leaf monkeys and colugos live in the KL Forest Eco Park under the KL Tower, water monitors cruise the Perdana Botanical Garden lake, and oriental pied hornbills and palm civets work the leafy suburbs. For big animals, Zoo Negara has Malayan tigers and tapirs and KL Bird Park flies rhinoceros hornbills in a walk-through aviary.",
+        quickAnswer: "Kuala Lumpur keeps a surprising amount of forest inside the city. Long-tailed macaques own the Batu Caves steps, silvered leaf monkeys live in the KL Forest Eco Park under the KL Tower, colugos glide through the FRIM forest at Kepong, water monitors cruise the Perdana Botanical Garden lake, and oriental pied hornbills and palm civets work the leafy suburbs. For big animals, Zoo Negara has Malayan tigers and tapirs and KL Bird Park flies rhinoceros hornbills in a walk-through aviary.",
         introduction: [
             "Most capitals push wildlife to the edges. Kuala Lumpur grew around hills that were never cleared, so a ten-hectare patch of lowland rainforest survives at Bukit Nanas right under the KL Tower, and the Forest Research Institute at Kepong holds 500 hectares of regrown jungle with a canopy walkway twenty minutes from the Petronas Towers.",
             "The result is a city where you can photograph a langur troop before breakfast, a monitor lizard at lunch and a civet on a rooftop after dinner, then spend a day at the zoo and bird park for the species the city cannot hold."
         ],
         whyItMatters: [
-            "KL's forest fragments are living arguments for keeping urban green space wild. Bukit Nanas has had dusky leaf monkeys since the city was founded, and losing them would be a quiet, permanent change to what Kuala Lumpur is.",
+            "KL's forest fragments are living arguments for keeping urban green space wild. Bukit Nanas still has wild silvered leaf monkeys in the middle of the city, and losing them would be a quiet, permanent change to what Kuala Lumpur is.",
             "The city is also the gateway to Peninsular Malaysia's parks. Zoo Negara and KL Bird Park are where many visitors first see a Malayan tiger or a rhinoceros hornbill, and a well-logged urban list makes the trip into Taman Negara or Kenyir much richer."
         ],
         animalsToSpot: [
             {speciesSlug: "long-tailed-macaque", whyItFits: "The 272 steps at Batu Caves are the most famous macaque gauntlet in Asia, and troops also hold Bukit Nanas, Bukit Gasing and Templer Park.", rarityHint: "Guaranteed at Batu Caves; keep food, phones and sunglasses zipped away."},
-            {speciesSlug: "dusky-leaf-monkey", whyItFits: "A wild troop of spectacled langurs lives in the KL Forest Eco Park under the KL Tower, and others range through Bukit Gasing and the Kiara hills.", rarityHint: "Regular in the early morning on the Eco Park's canopy walk."},
-            {speciesSlug: "sunda-colugo", whyItFits: "Colugos cling to trunks at FRIM in Kepong and in Bukit Nanas by day, looking like a patch of lichen until they glide at dusk.", rarityHint: "Uncommon; scan tree trunks at head height along FRIM's trails."},
+            {speciesSlug: "dusky-leaf-monkey", whyItFits: "Dusky leaf monkeys, also called spectacled langurs, live at the forest edges around the city, such as Bukit Gasing and the Kiara hills. The leaf monkeys under the KL Tower are another species, the silvered leaf monkey.", rarityHint: "Best in the early morning at the forest edge; look up into the canopy."},
+            {speciesSlug: "sunda-colugo", whyItFits: "Colugos cling to tree trunks by day in the FRIM forest at Kepong, looking like a patch of lichen. After dusk they glide between the trees to feed on young leaves.", rarityHint: "Uncommon; scan the tree trunks along FRIM's trails."},
             {speciesSlug: "water-monitor", whyItFits: "Big monitors swim the lake at the Perdana Botanical Garden and bask along the Klang and Gombak rivers right through the city centre.", rarityHint: "Very common; look along any concrete river bank at midday."},
             {speciesSlug: "oriental-pied-hornbill", whyItFits: "Wild pairs have moved back into the green suburbs, feeding in fig trees at FRIM, Bukit Kiara and around Taman Tun Dr Ismail.", rarityHint: "Uncommon but increasing; listen for the cackling call at dawn."},
             {speciesSlug: "plantain-squirrel", whyItFits: "The everyday squirrel of KL's parks and gardens, chasing along the fences at KLCC Park and the Lake Gardens.", rarityHint: "Abundant and active all day."},
@@ -307,7 +307,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "yellow-vented-bulbul", whyItFits: "The cheerful bubbling song from every garden hedge and roadside tree in KL, and a reliable first bird for a new collector.", rarityHint: "Very common."},
             {speciesSlug: "common-house-gecko", whyItFits: "The chirping gecko on every hotel ceiling and lamp post in the city, hunting the insects the lights pull in.", rarityHint: "Guaranteed after dark."},
             {speciesSlug: "malayan-tiger", whyItFits: "Zoo Negara in Ulu Klang keeps Malayan tigers in a large enclosure, the only realistic place to see the national animal.", rarityHint: "Guaranteed at the zoo; most active at the early feeding."},
-            {speciesSlug: "malayan-tapir", whyItFits: "Zoo Negara's tapirs are part of a national breeding programme, and their enclosure sits near the entrance for an easy early visit.", rarityHint: "Guaranteed at the zoo; often asleep by midday."},
+            {speciesSlug: "malayan-tapir", whyItFits: "Zoo Negara keeps a small group of Malayan tapirs in several enclosures and runs a breeding programme. These animals are captive; wild tapirs live in the larger forests outside the city.", rarityHint: "Guaranteed at the zoo; often asleep by midday."},
             {speciesSlug: "rhinoceros-hornbill", whyItFits: "KL Bird Park in the Lake Gardens flies rhinoceros and great hornbills in its walk-in aviary, close enough to hear the wingbeats.", rarityHint: "Guaranteed at the Bird Park; the hornbill feeding is the highlight."}
         ],
         bestFor: [
@@ -326,7 +326,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         rankingSlugs: ["most-adaptable-animals"],
         challengeSlugs: ["tiger-vs-lion"],
         faq: [
-            {question: "What wildlife is there in Kuala Lumpur?", answer: "Long-tailed macaques, dusky leaf monkeys, colugos, plantain squirrels, palm civets and water monitors live wild inside the city at Batu Caves, Bukit Nanas, FRIM and the Lake Gardens, with hornbills returning to the suburbs. Zoo Negara and KL Bird Park cover tigers, tapirs, elephants and hornbills."},
+            {question: "What wildlife is there in Kuala Lumpur?", answer: "Long-tailed macaques, leaf monkeys, colugos, plantain squirrels, palm civets and water monitors live wild inside the city at Batu Caves, Bukit Nanas, FRIM and the Lake Gardens, with hornbills returning to the suburbs. Zoo Negara and KL Bird Park cover tigers, tapirs, elephants and hornbills."},
             {question: "What animals can be found in Kuala Lumpur?", answer: "Macaques, langurs, colugos, squirrels, civets, flying foxes, monitors, geckos, toads, hornbills, mynas, crows, bulbuls and kingfishers in the wild, plus the Malayan tiger, tapir, orangutan and elephant at Zoo Negara."},
             {question: "Is Batu Caves safe with the monkeys?", answer: "Yes if you treat them as wild animals. Do not carry visible food or drink, keep phones in a closed bag on the steps, and never try to touch or feed them. Bites are rare and almost always follow someone offering food."},
             {question: "Where can I see hornbills in Kuala Lumpur?", answer: "KL Bird Park in the Lake Gardens for guaranteed close views in its free-flight aviary. Wild oriental pied hornbills are seen at FRIM, Bukit Kiara and in the leafy suburbs of Taman Tun Dr Ismail, mostly at dawn."}
@@ -341,7 +341,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "malaysia",
         coordinate: {lat: 5.4164, lng: 100.3327, zoom: 10},
         captureArea: {bbox: {north: 5.62, south: 5.15, east: 100.56, west: 100.14}},
-        title: "Animals in Penang: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Penang",
         description: "Penang wildlife: dusky leaf monkeys and giant squirrels on Penang Hill, otters at Gurney Drive, sea eagles and turtles in the national park, Entopia's butterflies.",
         searchIntents: [
             "animals in Penang",
@@ -371,7 +371,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "oriental-pied-hornbill", whyItFits: "Hornbills have spread across the island from the national park into Balik Pulau's orchards and the hill forest.", rarityHint: "Uncommon; fruiting figs in the national park are the best bet."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Pantai Kerachut in the national park has a turtle conservation centre where green turtles nest and hatchlings are reared for release.", rarityHint: "Nesting is seasonal (roughly April to August); hatchlings at the centre are near-certain."},
             {speciesSlug: "water-monitor", whyItFits: "Monitors cruise the mangrove channels at Teluk Bahang, the Air Itam dam shore and the drains of George Town's outskirts.", rarityHint: "Common near any water."},
-            {speciesSlug: "mudskipper", whyItFits: "Thousands skip across the Teluk Air Tawar mudflats and the national park's mangrove creeks at low tide, sparring and flagging their fins.", rarityHint: "Abundant at low tide."},
+            {speciesSlug: "blue-spotted-mudskipper", whyItFits: "At low tide these fish skip across the mudflats of Penang and the mainland shore, scrape algae from the surface and raise their blue-spotted fins at rivals near their burrows.", rarityHint: "Common on open mud at low tide."},
             {speciesSlug: "yellow-vented-bulbul", whyItFits: "The most-logged bird in Penang's captures, singing from garden hedges in George Town and every kampung on the island.", rarityHint: "Very common."},
             {speciesSlug: "eurasian-tree-sparrow", whyItFits: "The sparrow of Penang's coffee shops and hawker centres, logged by users in the city, hopping under tables for crumbs.", rarityHint: "Guaranteed in any open-air eatery."},
             {speciesSlug: "common-rose", whyItFits: "A red-bodied swallowtail that flies in Entopia's garden dome at Teluk Bahang and wild through the island's hill gardens where its birthwort host grows.", rarityHint: "Guaranteed at Entopia; regular wild on Penang Hill."},
@@ -406,7 +406,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "PH",
         coordinate: {lat: 12.8797, lng: 121.774, zoom: 5},
         captureArea: {countryCodes: ["PH"]},
-        title: "Animals in the Philippines: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Philippines",
         description: "Philippines wildlife guide: Philippine eagles in Mindanao, tarsiers on Bohol, whale sharks at Donsol, tamaraw on Mindoro, plus the geckos and sparrows users log daily.",
         searchIntents: [
             "animals in the Philippines",
@@ -433,10 +433,11 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "philippine-crocodile", whyItFits: "The world's rarest crocodile survives in San Mariano on Luzon and in Mindanao's Ligawasan marsh, with conservation breeding at Puerto Princesa and Manila's wildlife centre.", rarityHint: "Rare in the wild; guaranteed at the Palawan Wildlife Rescue and Conservation Center."},
             {speciesSlug: "visayan-warty-pig", whyItFits: "A tufted wild pig of Negros and Panay, down to a few forest fragments and bred at the Talarak Foundation and Bacolod's biodiversity centre.", rarityHint: "Rare in the wild; reliable at the Negros breeding centres."},
             {speciesSlug: "whale-shark", whyItFits: "Donsol in Sorsogon runs regulated snorkel encounters with wild whale sharks from November to June, and Oslob on Cebu has a controversial year-round feeding operation.", rarityHint: "Seasonal and good at Donsol; guaranteed but ethically debated at Oslob."},
-            {speciesSlug: "thresher-shark", whyItFits: "Malapascua off Cebu is the only place in the world where divers reliably see thresher sharks (the pelagic species, a smaller cousin of the common thresher), rising to the Monad Shoal cleaning stations at dawn.", rarityHint: "Near-daily for divers at Monad Shoal before 7 am."},
+            {speciesSlug: "thresher-shark", whyItFits: "Malapascua, a small island off Cebu, is famous for the thresher sharks that divers meet almost every morning. They are pelagic threshers, a smaller cousin of the common thresher shark, and since 2022 they gather at Kimud Shoal.", rarityHint: "Near-daily for divers at first light."},
+            {speciesSlug: "green-sea-turtle", whyItFits: "Green turtles graze on seagrass in shallow bays across the islands. Snorkelers meet them close to shore at Apo Island near Negros, and many nest on the Turtle Islands in the Sulu Sea.", rarityHint: "Regular at Apo Island throughout the year."},
             {speciesSlug: "dugong", whyItFits: "Sea cows graze seagrass off Busuanga and Dimakya in northern Palawan and around Mindoro, among the last Philippine populations.", rarityHint: "Rare; dedicated dugong snorkels from Busuanga have a fair hit rate."},
             {speciesSlug: "reticulated-python", whyItFits: "The country's biggest snake lives in forest and farmland across the archipelago and turns up in Luzon rice fields and barangay chicken coops.", rarityHint: "Occasional; most often met after heavy rain."},
-            {speciesSlug: "water-monitor", whyItFits: "Monitor lizards (bayawak) patrol riverbanks, mangroves and the Puerto Princesa underground river boardwalk across the islands.", rarityHint: "Common near water and bold around picnic areas."},
+            {speciesSlug: "philippine-sailfin-lizard", whyItFits: "This lizard is found only in the Philippines and grows to about a metre. It basks on branches over rivers on most large islands except Palawan and drops into the water when disturbed.", rarityHint: "Uncommon; look along quiet forest rivers."},
             {speciesSlug: "large-flying-fox", whyItFits: "Giant fruit bats roost in colonies at Subic Bay on Luzon, in Bohol's Bilar forest and at Mambukal on Negros, and stream out at dusk over the coconut groves.", rarityHint: "Spectacular at dusk near known roosts."},
             {speciesSlug: "eurasian-tree-sparrow", whyItFits: "The 'maya' of every Filipino street and the most-logged wild bird in the Philippines, from Manila power lines to Visayan paddies.", rarityHint: "Guaranteed anywhere."},
             {speciesSlug: "common-house-gecko", whyItFits: "The butiki on every Philippine wall and ceiling, and the single most-logged animal in the country's captures.", rarityHint: "Guaranteed after dark."},
@@ -473,7 +474,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "philippines",
         coordinate: {lat: 16.0, lng: 121.2, zoom: 6},
         captureArea: {bbox: {north: 18.8, south: 12.4, east: 124.4, west: 119.6}},
-        title: "Animals in Luzon: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Luzon",
         description: "Luzon wildlife: cloud rats and eagles in the Sierra Madre, Philippine crocodiles at San Mariano, Subic's flying foxes, Candaba's waterbirds and Makiling's forest.",
         searchIntents: [
             "animals in Luzon",
@@ -502,7 +503,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "long-tailed-macaque", whyItFits: "Macaque troops forage along Mount Makiling's forest trails and the Subic Bay roadside, where they have learned to beg from cars.", rarityHint: "Regular at Subic and Makiling."},
             {speciesSlug: "glossy-ibis", whyItFits: "Flocks probe the Candaba marsh each northern winter alongside egrets and ducks, one of the wetland's signature birds.", rarityHint: "Regular at Candaba from November to March."},
             {speciesSlug: "black-winged-stilt", whyItFits: "Wades the shallow fishponds and flooded paddies of Candaba and Pampanga on improbable pink legs through the winter.", rarityHint: "Common at Candaba in the dry season."},
-            {speciesSlug: "lesser-whistling-duck", whyItFits: "Hundreds whistle over the Candaba ponds at dawn, the commonest resident duck of Luzon's wetlands.", rarityHint: "Reliable at Candaba year-round."},
+            {speciesSlug: "wandering-whistling-duck", whyItFits: "Flocks rest by day on the Candaba marsh and other Luzon wetlands, then fly out at dusk to feed in flooded rice fields, calling with a high, thin whistle.", rarityHint: "Regular at Candaba and other large wetlands."},
             {speciesSlug: "cattle-egret", whyItFits: "Follows carabao and tractors across the Central Luzon rice bowl in flocks, logged by users across the plain.", rarityHint: "Abundant in farmland."},
             {speciesSlug: "apple-snail", whyItFits: "The golden apple snail is the paddy pest of Luzon, logged by users in Calabarzon fields with its pink egg clusters on rice stems.", rarityHint: "Abundant in any flooded paddy."},
             {speciesSlug: "praying-mantis", whyItFits: "Mantises hunt on garden shrubs and paddy bunds across Calabarzon and were among the first insects users logged on the island.", rarityHint: "Common in gardens, especially in the wet season."},
@@ -539,8 +540,8 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "luzon",
         coordinate: {lat: 14.5995, lng: 120.9842, zoom: 11},
         captureArea: {bbox: {north: 14.82, south: 14.33, east: 121.17, west: 120.88}},
-        title: "Animals in Metro Manila: What You Can Spot, Learn, and Collect",
-        description: "Wildlife in Metro Manila: stilts and herons at the Las Piñas-Parañaque wetland, monitors and macaques at La Mesa, fantails and geckos in the parks, rescued crocodiles.",
+        placePhrase: "in Metro Manila",
+        description: "Wildlife in Metro Manila: stilts and herons at the Las Piñas-Parañaque wetland, monitors and forest birds at La Mesa, fantails and geckos in the parks, rescued crocodiles.",
         searchIntents: [
             "animals in Metro Manila",
             "wildlife in Manila",
@@ -550,7 +551,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "Manila birdwatching",
             "La Mesa Ecopark animals"
         ],
-        quickAnswer: "Metro Manila has more wildlife than its traffic suggests. The Las Piñas-Parañaque Wetland Park on Manila Bay holds stilts, egrets, night herons and thousands of migrant shorebirds; the La Mesa watershed in Quezon City has monitor lizards, macaques and forest birds; and pied fantails, sunbirds, bulbuls and tree sparrows live in every park. The Ninoy Aquino Parks and Wildlife Center keeps rescued Philippine crocodiles and pythons, and Manila Zoo is the old-school option.",
+        quickAnswer: "Metro Manila has more wildlife than its traffic suggests. The Las Piñas-Parañaque Wetland Park on Manila Bay holds stilts, egrets, night herons and thousands of migrant shorebirds; the La Mesa watershed in Quezon City has monitor lizards, pythons and forest birds; and pied fantails, sunbirds, bulbuls and tree sparrows live in every park. The Ninoy Aquino Parks and Wildlife Center keeps rescued Philippine crocodiles and pythons, and Manila Zoo is the old-school option.",
         introduction: [
             "Manila's wild corners are small and specific. A mangrove and mudflat strip squeezed between the Coastal Road and Manila Bay turned out to be one of the most important shorebird sites in the Philippines, and the 2,700-hectare La Mesa watershed, kept forested to protect the city's water, doubles as its biggest green space.",
             "The everyday fauna is what AnimalDex users in Manila actually log: tree sparrows on every wire, house geckos on the walls, and in the parks a pied fantail scolding from a hedge or an olive-backed sunbird at the hibiscus."
@@ -564,9 +565,9 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "black-crowned-night-heron", whyItFits: "Roosts in the LPPWP mangroves by day and flies out over Manila Bay at dusk, one of the wetland's most dependable birds.", rarityHint: "Common year-round at the wetland park."},
             {speciesSlug: "little-egret", whyItFits: "Works the LPPWP mudflats and the fishponds of the bay edge with quick, darting steps.", rarityHint: "Very common on the bay shore."},
             {speciesSlug: "great-egret", whyItFits: "The tall white heron standing in the wetland park's shallows and the Pasig-Marikina riverside, hunting alone.", rarityHint: "Common in the wetlands."},
-            {speciesSlug: "water-monitor", whyItFits: "Monitors cruise the La Mesa reservoir shore and the streams of the watershed forest, and occasionally turn up in Marikina's riverside parks.", rarityHint: "Regular at La Mesa; look along the water's edge at midday."},
-            {speciesSlug: "long-tailed-macaque", whyItFits: "A wild troop persists in the La Mesa watershed forest in Quezon City, the last monkeys inside the metro boundary.", rarityHint: "Uncommon and restricted to the watershed; the Ecopark edge is the best chance."},
-            {speciesSlug: "pied-fantail", whyItFits: "The 'maria capra' fans its tail and scolds from hedges in Rizal Park, UP Diliman and every subdivision garden.", rarityHint: "Very common in parks and gardens."},
+            {speciesSlug: "common-sandpiper", whyItFits: "This small wader arrives from northern Asia around August and stays until spring. It feeds along the shore of Manila Bay, on creeks and in the wetland park, bobbing its tail as it walks.", rarityHint: "Common from August to April along the water."},
+            {speciesSlug: "barn-swallow", whyItFits: "Barn swallows arrive from northern Asia around August and stay until about April. They catch insects low over Manila Bay, the reservoirs and the streets, and line up on cables at dusk.", rarityHint: "Common from August to April."},
+            {speciesSlug: "asian-glossy-starling", whyItFits: "Glossy black starlings with red eyes gather in noisy flocks in Manila's street trees and parks. They eat figs and other fruit and nest in holes in trees and buildings.", rarityHint: "Very common in parks and along streets."},
             {speciesSlug: "olive-backed-sunbird", whyItFits: "Hovers at hibiscus and bottlebrush flowers in Manila's parks and balconies, the city's hummingbird stand-in.", rarityHint: "Common wherever there are flowers."},
             {speciesSlug: "yellow-vented-bulbul", whyItFits: "Sings its bubbling phrase from fruit trees in UP Diliman, Arroceros Forest Park and residential streets across the metro.", rarityHint: "Very common."},
             {speciesSlug: "eurasian-tree-sparrow", whyItFits: "The maya is the most-logged animal in Metro Manila's captures, hopping under carinderia tables and nesting in every roof gap.", rarityHint: "Guaranteed."},
@@ -583,15 +584,15 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         ],
         spottingTips: [
             "Go to the Las Piñas-Parañaque Wetland Park at low tide in the early morning between October and April; the mudflats fill with shorebirds and the mangrove roost empties of night herons.",
-            "La Mesa Ecopark opens early; walk the forest edge trails on a weekday for monitors, fantails and the chance of the macaque troop before the picnic crowds.",
+            "La Mesa Ecopark opens early; walk the forest edge trails on a weekday for monitors and fantails before the picnic crowds.",
             "UP Diliman's campus and Arroceros Forest Park are the best inner-city birding; dawn on a Sunday gives you bulbuls, sunbirds, fantails and kingfishers without traffic noise.",
             "Treat the Ninoy Aquino Parks and Wildlife Center as a rescue facility: it is the place to see Philippine crocodiles and confiscated pythons, with a lagoon that pulls in wild herons."
         ],
         relatedLocationSlugs: ["luzon", "philippines", "jakarta", "singapore"],
         rankingSlugs: ["most-adaptable-animals"],
         faq: [
-            {question: "What wildlife is there in Manila?", answer: "Stilts, egrets, night herons and migrant shorebirds at the Las Piñas-Parañaque wetland; monitor lizards, macaques and forest birds in the La Mesa watershed; pied fantails, sunbirds, bulbuls, tree sparrows and house geckos in every park and street. The Ninoy Aquino wildlife centre has rescued Philippine crocodiles and pythons."},
-            {question: "What animals can be found in Metro Manila?", answer: "Around 100 bird species including stilts, egrets, herons, kingfishers, fantails and sunbirds, plus water monitors, pythons, geckos, toads, fruit bats and a wild macaque troop at La Mesa. Users log tree sparrows and house geckos more than anything else."},
+            {question: "What wildlife is there in Manila?", answer: "Stilts, egrets, night herons and migrant shorebirds at the Las Piñas-Parañaque wetland; monitor lizards and forest birds in the La Mesa watershed; pied fantails, sunbirds, bulbuls, tree sparrows and house geckos in every park and street. The Ninoy Aquino wildlife centre has rescued Philippine crocodiles and pythons."},
+            {question: "What animals can be found in Metro Manila?", answer: "Around 100 bird species including stilts, egrets, herons, kingfishers, fantails and sunbirds, plus water monitors, pythons, geckos, toads and fruit bats. Users log tree sparrows and house geckos more than anything else."},
             {question: "Is there a good place for birdwatching in Manila?", answer: "Yes. The Las Piñas-Parañaque Wetland Park on the Coastal Road is a Ramsar site with over 80 species recorded, best at low tide in the winter months. La Mesa Ecopark and the UP Diliman campus are the inland alternatives."},
             {question: "Is Manila Zoo worth visiting?", answer: "It reopened in 2022 after a rebuild and is a modest city zoo. For native wildlife the Ninoy Aquino Parks and Wildlife Center in Quezon City, a rescue facility with Philippine crocodiles, eagles and pythons, is the more interesting half day."}
         ]
@@ -605,7 +606,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "philippines",
         coordinate: {lat: 11.0, lng: 123.6, zoom: 7},
         captureArea: {bbox: {north: 12.8, south: 9.0, east: 126.0, west: 121.7}},
-        title: "Animals in the Visayas: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Visayas",
         description: "Visayas wildlife: tarsiers and fireflies on Bohol, thresher sharks at Malapascua, whale sharks at Oslob, warty pigs on Negros, dolphins and turtles off Apo Island.",
         searchIntents: [
             "animals in the Visayas",
@@ -627,14 +628,15 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         ],
         animalsToSpot: [
             {speciesSlug: "philippine-tarsier", whyItFits: "The Philippine Tarsier Foundation's sanctuary at Corella on Bohol protects wild tarsiers that roost in the forest and can be watched from a few metres without handling.", rarityHint: "Near-certain at Corella; avoid the roadside 'tarsier' stops along the Loboc river."},
-            {speciesSlug: "thresher-shark", whyItFits: "Monad Shoal off Malapascua, Cebu is the only place on Earth where divers reliably see thresher sharks, here the pelagic species, which rise to the cleaning stations at first light.", rarityHint: "Near-daily for divers at Monad Shoal before 7 am; certification required."},
+            {speciesSlug: "thresher-shark", whyItFits: "Thresher sharks with tails as long as their bodies come up to Kimud Shoal near Malapascua to be cleaned by small fish. They are pelagic threshers, a smaller cousin of the common thresher shark.", rarityHint: "Near-daily at first light; diving certificate needed."},
+            {speciesSlug: "whitetip-reef-shark", whyItFits: "Whitetip reef sharks rest by day on the sand inside the caves and swim-through tunnel at Gato Island near Malapascua. After dark they hunt fish and octopus among the corals.", rarityHint: "Regular for certified divers at Gato Island."},
             {speciesSlug: "whale-shark", whyItFits: "Oslob in southern Cebu feeds whale sharks daily to keep them in the bay, which guarantees a sighting and draws steady criticism from marine biologists.", rarityHint: "Guaranteed at Oslob; consider Donsol on Luzon for an unfed, seasonal alternative."},
             {speciesSlug: "visayan-warty-pig", whyItFits: "A tufted wild pig endemic to Negros and Panay, bred at the Talarak Foundation and the Negros Forests and Ecological Foundation's centre in Bacolod with a few wild groups left in the mountains.", rarityHint: "Rare in the wild; reliable at the Bacolod breeding centres."},
             {speciesSlug: "spinner-dolphin", whyItFits: "Pods of spinners leap in the Tañon Strait off Bais in Negros Oriental, where morning dolphin-watching boats run in the calm season.", rarityHint: "Regular from Bais between March and October."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Apo Island off Negros has a resident population grazing seagrass in the marine sanctuary, visible from the surface in a metre of water.", rarityHint: "Near-guaranteed snorkelling at Apo Island's village beach."},
             {speciesSlug: "hawksbill-sea-turtle", whyItFits: "Hawksbills feed on the sponge-rich reef walls of Apo Island, Moalboal and Balicasag off Bohol.", rarityHint: "Regular for divers; occasional for snorkelers."},
             {speciesSlug: "sea-krait", whyItFits: "Banded sea kraits hunt the reefs of Apo Island and Gato Island near Malapascua, which is famous for them, and come ashore to rest on the rocks.", rarityHint: "Common at Gato Island; docile unless handled."},
-            {speciesSlug: "giant-clam", whyItFits: "Metre-long giant clams sit in the shallow marine sanctuaries at Tulapos on Siquijor and Nalusuan off Olango, within easy snorkel reach.", rarityHint: "Reliable at the managed clam sanctuaries."},
+            {speciesSlug: "giant-clam", whyItFits: "Overcollecting almost removed the largest clam on earth from the Visayas. Bohol's government raises young ones and moves them to protected reefs, and snorkelers also meet giant clams at Tulapos on Siquijor.", rarityHint: "Rare in the wild; seen mainly inside guarded marine sanctuaries."},
             {speciesSlug: "clownfish", whyItFits: "Anemones on Balicasag, Pescador Island and Apo Island reefs hold clownfish within easy snorkel depth.", rarityHint: "Guaranteed on any reef snorkel."},
             {speciesSlug: "firefly", whyItFits: "Mangrove trees along Bohol's Abatan and Loboc rivers light up with synchronised fireflies on paddle-boat tours after dark.", rarityHint: "Reliable on moonless nights, best in the dry season."},
             {speciesSlug: "large-flying-fox", whyItFits: "Flying fox colonies roost in Bohol's Bilar and Rajah Sikatuna forests and stream out at dusk over the Chocolate Hills road.", rarityHint: "Regular at dusk near Bilar."},
@@ -649,7 +651,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         ],
         spottingTips: [
             "Book the Corella sanctuary on Bohol and go early; the roadside tarsier stops on the Loboc tourist loop handle animals and should be skipped.",
-            "Thresher dives at Monad Shoal leave Malapascua at 5 am; go on your first morning so you have a second chance if the sharks do not show.",
+            "Thresher dives leave Malapascua at about 5 am; go on your first morning so you have a second chance if the sharks do not show.",
             "Snorkel Apo Island from the village beach at mid-morning when the turtles graze the seagrass in a metre of water; no boat needed.",
             "Take the Abatan river firefly tour on a moonless night in the dry season and ask for a paddle boat rather than a motor boat."
         ],
@@ -672,7 +674,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "philippines",
         coordinate: {lat: 7.8, lng: 125.0, zoom: 6},
         captureArea: {bbox: {north: 10.1, south: 5.4, east: 126.8, west: 121.8}, excludeBboxes: [{north: 10.1, south: 9.0, east: 124.6, west: 121.8}]},
-        title: "Animals in Mindanao: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Mindanao",
         description: "Mindanao wildlife: Philippine eagles at Davao's eagle centre and on Mount Apo, crocodiles in the Agusan marsh, Samal's bat cave, tarsiers and Siargao's turtles.",
         searchIntents: [
             "animals in Mindanao",
@@ -694,17 +696,17 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         ],
         animalsToSpot: [
             {speciesSlug: "philippine-eagle", whyItFits: "The Philippine Eagle Center at Malagos, Davao keeps and breeds the national bird in forest enclosures, and wild pairs nest on Mount Apo, Mount Kitanglad and Hamiguitan.", rarityHint: "Guaranteed at the Davao centre; wild birds need a guided dawn trek at Kitanglad or Apo."},
-            {speciesSlug: "saltwater-crocodile", whyItFits: "The Agusan marsh holds the Philippines' largest wild saltwater crocodiles, watched from Manobo boats among the floating houses of Bunawan and Loreto.", rarityHint: "Regular on marsh boat trips in the dry season; Lolong's home water."},
+            {speciesSlug: "saltwater-crocodile", whyItFits: "The Agusan marsh is one of the last strongholds of the saltwater crocodile in the Philippines. Lolong, 6.17 metres long and the largest ever measured in captivity, was caught here at Bunawan in 2011.", rarityHint: "Rarely seen; go only by boat with local guides."},
             {speciesSlug: "philippine-tarsier", whyItFits: "Tarsiers live in the lowland and foothill forest of eastern Mindanao, from Surigao to Davao Oriental, far less visited than Bohol's.", rarityHint: "Rare and hard to find without a local guide; Bohol is easier."},
             {speciesSlug: "large-flying-fox", whyItFits: "Flying foxes roost in Mindanao's lowland forest patches and the mangroves of Davao Gulf and stream out over the coconut groves at dusk; Samal's famous Monfort cave is a different, smaller fruit bat, the Geoffroy's rousette, in a colony of close to two million.", rarityHint: "Regular at dusk along Davao Gulf; the Monfort rousettes are guaranteed but are not this species."},
             {speciesSlug: "dugong", whyItFits: "Small numbers of dugongs still graze seagrass in Davao Gulf and Pujada Bay near Mati, among the last in the southern Philippines.", rarityHint: "Rare; Pujada Bay boat trips have an outside chance."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Macaque troops forage along Mount Apo's lower trails, in the Eden Nature Park forest above Davao and across Siargao's coconut groves.", rarityHint: "Regular on forest-edge trails."},
             {speciesSlug: "asian-palm-civet", whyItFits: "Civets raid coffee and fruit farms on the slopes of Mount Apo and Mount Matutum, and their droppings are the source of local civet coffee.", rarityHint: "Nocturnal and common on upland farms."},
             {speciesSlug: "reticulated-python", whyItFits: "Big pythons live in the Agusan marsh, Mindanao's river forests and the coconut plantations, and are a regular barangay encounter after floods.", rarityHint: "Occasional; most common in the wet season."},
-            {speciesSlug: "water-monitor", whyItFits: "Monitors patrol Siargao's mangroves, the Agusan marsh edges and riverbanks across the island.", rarityHint: "Common near water."},
+            {speciesSlug: "philippine-sailfin-lizard", whyItFits: "This crested lizard is found only in the Philippines. Around Davao it basks on branches over rivers and creeks, eats leaves, fruit and insects, and dives into the water when people come close.", rarityHint: "Uncommon; look along rivers with trees on the banks."},
             {speciesSlug: "green-sea-turtle", whyItFits: "Turtles graze the seagrass off Siargao's Daku and Naked islands and nest on quiet beaches of Davao Oriental.", rarityHint: "Regular snorkelling around Siargao's island-hopping stops."},
             {speciesSlug: "sea-krait", whyItFits: "Banded sea kraits hunt the reef flats around Siargao and Samal and rest on exposed rocks at low tide.", rarityHint: "Occasional on reef snorkels; harmless unless grabbed."},
-            {speciesSlug: "blue-naped-parrot", whyItFits: "Small flocks of this green, blue-capped parrot fly over Mindanao's lowland forest edges and coconut groves, especially in the east and on Siargao.", rarityHint: "Uncommon; listen for the loud screeching flight call at dawn."},
+            {speciesSlug: "blue-naped-parrot", whyItFits: "This green parrot with a blue crown was once widespread on Mindanao, but trapping for the cage-bird trade and forest clearing have left few birds, with recent records mostly from the west of the island.", rarityHint: "Very rare; Palawan is a much better place to see it."},
             {speciesSlug: "red-junglefowl", whyItFits: "Wild chickens crow from forest edges and abandoned clearings on Mount Apo's foothills and across rural Mindanao.", rarityHint: "Heard constantly; seen crossing trails at dawn."},
             {speciesSlug: "tokay-gecko", whyItFits: "The tuko barks from the roofs of Davao's suburbs and every rural homestay on the island after dark.", rarityHint: "Heard nightly; found with a torch on walls and trees."}
         ],
@@ -739,7 +741,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "philippines",
         coordinate: {lat: 9.8349, lng: 118.7384, zoom: 7},
         captureArea: {bbox: {north: 12.5, south: 7.7, east: 120.6, west: 116.9}},
-        title: "Animals in Palawan: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Palawan",
         description: "Palawan wildlife: monitors at the Puerto Princesa underground river, bearcats and hill mynas, dugongs off Busuanga, El Nido's swiftlets and Tubbataha's sharks and mantas.",
         searchIntents: [
             "animals in Palawan",
@@ -760,9 +762,9 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "The Palawan pangolin is critically endangered from trafficking, and the Palawan Wildlife Rescue and Conservation Center in Puerto Princesa holds confiscated animals and breeds Philippine crocodiles. Logging the island's endemics builds a public record that trafficking thrives on erasing."
         ],
         animalsToSpot: [
-            {speciesSlug: "water-monitor", whyItFits: "Big monitors bask on the beach at Sabang where the underground river boats land, and patrol the mangroves of Honda Bay and Bacuit.", rarityHint: "Near-guaranteed at the underground river landing."},
+            {speciesSlug: "asian-small-clawed-otter", whyItFits: "Palawan is the only part of the Philippines where this small otter lives. Family groups hunt crabs and snails in mountain streams, coastal wetlands and mangrove creeks, including the area around Puerto Princesa.", rarityHint: "Uncommon; quiet mangrove creeks at dawn give the best chance."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "A troop works the Sabang beach and the underground river boardwalk, snatching food from bags, and others range the forest around El Nido.", rarityHint: "Guaranteed at Sabang; secure everything."},
-            {speciesSlug: "binturong", whyItFits: "The Palawan bearcat lives in the island's remaining forest and is the mascot of the Puerto Princesa area, with rescued animals at the wildlife centre and wild ones in the Cleopatra's Needle forest.", rarityHint: "Rare in the wild and nocturnal; reliable at the rescue centre."},
+            {speciesSlug: "binturong", whyItFits: "The Palawan bearcat lives in the island's remaining forest, sleeps high in the trees and eats mostly fruit, above all figs. Rescued animals are kept at the wildlife centre in Puerto Princesa.", rarityHint: "Rare and nocturnal in the wild; captive animals at the rescue centre."},
             {speciesSlug: "common-hill-myna", whyItFits: "Palawan's hill myna, a glossy black talker with yellow wattles, is the only wild population in the Philippines, whistling from tall trees in the north and on Busuanga.", rarityHint: "Uncommon; forest edges around El Nido and Taytay at dawn."},
             {speciesSlug: "blue-naped-parrot", whyItFits: "Palawan is the species' stronghold, with flocks over Puerto Princesa's outskirts and the Bacuit forest in the early morning.", rarityHint: "Regular at dawn; loud flight calls give them away."},
             {speciesSlug: "edible-nest-swiftlet", whyItFits: "El Nido is named after the nests these swiftlets glue to its limestone cliffs, and they pour out of the Bacuit cave mouths every dawn.", rarityHint: "Guaranteed around El Nido's cliffs; nests are harvested under permit."},
@@ -805,7 +807,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "VN",
         coordinate: {lat: 15.5, lng: 107.5, zoom: 5},
         captureArea: {countryCodes: ["VN"]},
-        title: "Animals in Vietnam: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Vietnam",
         description: "Vietnam wildlife guide: red-shanked doucs at Son Tra, langurs and lorises at Cuc Phuong, gaur and crocodiles in Cat Tien, sarus cranes at Tram Chim, geckos everywhere.",
         searchIntents: [
             "animals in Vietnam",
@@ -872,7 +874,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "vietnam",
         coordinate: {lat: 11.9404, lng: 108.4583, zoom: 10},
         captureArea: {bbox: {north: 12.4, south: 11.65, east: 108.85, west: 108.15}},
-        title: "Animals in Da Lat: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Da Lat",
         description: "Da Lat wildlife: silver pheasants and montane birds at Bidoup Nui Ba, lorises, muntjac and sambar in the highland forest, and the moths and dragonflies of the plateau.",
         searchIntents: [
             "animals in Da Lat",
@@ -895,7 +897,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         animalsToSpot: [
             {speciesSlug: "silver-pheasant", whyItFits: "Males with long white tails cross the forest trails of Bidoup Nui Ba and Ta Nung valley at dawn, the plateau's most striking ground bird.", rarityHint: "Uncommon; early mornings on quiet trails in Bidoup."},
             {speciesSlug: "pygmy-slow-loris", whyItFits: "Lives in the evergreen forest of Bidoup Nui Ba and Chu Yang Sin, found on night walks by its orange eyeshine in the mid-storey.", rarityHint: "Rare; a park ranger night walk gives a fair chance."},
-            {speciesSlug: "sambar-deer", whyItFits: "Sambar browse Bidoup's forest edges and clearings and leave tracks on the muddy trails around the park headquarters.", rarityHint: "Occasional at dawn and dusk; tracks are common."},
+            {speciesSlug: "sambar-deer", whyItFits: "Sambar are the largest deer of the forests around Da Lat. Heavy hunting with snares has made them scarce in the Vietnamese highlands, and the survivors feed mostly at night along forest edges and clearings.", rarityHint: "Rare and shy; a sighting takes luck."},
             {speciesSlug: "indian-muntjac", whyItFits: "The barking deer's hoarse alarm call echoes through Bidoup's evergreen forest, and animals cross the trails in the first hour of light.", rarityHint: "Heard regularly; seen with patience."},
             {speciesSlug: "yellow-throated-marten", whyItFits: "A big, bold marten that hunts in pairs through Bidoup's canopy and along the park roads in daylight.", rarityHint: "Uncommon but conspicuous when present; watch the road edges."},
             {speciesSlug: "wild-boar", whyItFits: "Rootles through Bidoup's forest floor and the pine-forest edges around Tuyen Lam Lake, leaving churned ground along the trails.", rarityHint: "Common but shy; signs everywhere, animals at dusk."},
@@ -938,8 +940,8 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "vietnam",
         coordinate: {lat: 21.0285, lng: 105.8542, zoom: 10},
         captureArea: {bbox: {north: 21.45, south: 20.7, east: 106.15, west: 105.3}},
-        title: "Animals in Hanoi: What You Can Spot, Learn, and Collect",
-        description: "Hanoi wildlife: softshell turtles and sliders in Hoan Kiem Lake, herons on the Red River, Ba Vi's water dragons, Cuc Phuong's primate centre and Hanoi Zoo's elephants.",
+        placePhrase: "in Hanoi",
+        description: "Hanoi wildlife: softshell turtles and sliders in Hoan Kiem Lake, herons on the Red River, Ba Vi's forest birds, Cuc Phuong's primate centre and Hanoi Zoo's elephants.",
         searchIntents: [
             "animals in Hanoi",
             "wildlife in Hanoi",
@@ -949,7 +951,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "Hanoi Zoo animals",
             "Hoan Kiem turtle"
         ],
-        quickAnswer: "Hanoi is a city of lakes, and the lakes are where its wildlife is: softshell turtles and released red-eared sliders in Hoan Kiem and West Lake, pond herons and night herons on the Red River sandbars, kingfishers along the dikes. Ba Vi National Park an hour west has forest birds and water dragons, and Cuc Phuong, two hours south, has the primate and turtle rescue centres. Hanoi Zoo at Thu Le keeps Asian elephants. Users in the city log hornets, chafer beetles, ants and cockroaches.",
+        quickAnswer: "Hanoi is a city of lakes, and the lakes are where its wildlife is: softshell turtles and released red-eared sliders in Hoan Kiem and West Lake, pond herons and night herons on the Red River sandbars, kingfishers along the dikes. Ba Vi National Park an hour west has forest birds and flying lizards, and Cuc Phuong, two hours south, has the primate and turtle rescue centres. Hanoi Zoo at Thu Le keeps Asian elephants. Users in the city log hornets, chafer beetles, ants and cockroaches.",
         introduction: [
             "Hanoi's relationship with animals is written into its centre: Hoan Kiem Lake, the heart of the old quarter, was home until 2016 to a giant softshell turtle the city treated as sacred, and the Turtle Tower on its island commemorates the legend of a sword returned to a golden turtle. The lake still has turtles, mostly released sliders and softshells.",
             "Beyond the lakes, the Red River's sandbars and dikes are the city's birding, Ba Vi's forested mountain is the day trip, and the real wild Vietnam of langurs and lorises starts at Cuc Phuong. The everyday list is urban: hornets in the autumn, chafer beetles at lights, ants, geckos and the night-time cockroach."
@@ -971,7 +973,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "asian-hornet", whyItFits: "The most-logged wild animal by Hanoi users, hunting other insects around fruit stalls and gardens through late summer and autumn.", rarityHint: "Common August to November."},
             {speciesSlug: "green-chafer-beetle", whyItFits: "Metallic green beetles crowd street and balcony lights in Hanoi's warm months and were logged by a user in the city.", rarityHint: "Common at lights from May to September."},
             {speciesSlug: "common-house-gecko", whyItFits: "Patrols the walls of Hanoi's guesthouses and shophouses on warm nights; slower and scarcer in the cool winter.", rarityHint: "Common April to November."},
-            {speciesSlug: "chinese-water-dragon", whyItFits: "Lives along the forest streams of Ba Vi National Park an hour west of the city, basking on branches over the water.", rarityHint: "Regular at Ba Vi in warm months."},
+            {speciesSlug: "chinese-water-dragon", whyItFits: "Lives along the forest streams of Tam Dao, the mountain range north-west of the city, and basks on branches over the water. When it is disturbed it drops into the stream and dives.", rarityHint: "Uncommon; warm months, along streams on the lower slopes."},
             {speciesSlug: "asian-elephant", whyItFits: "Hanoi Zoo in Thu Le park keeps Asian elephants, the subject of a long campaign over their chaining that led to welfare changes in 2023.", rarityHint: "Guaranteed at the zoo; the enclosure is near the main gate."}
         ],
         bestFor: [
@@ -989,7 +991,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         relatedLocationSlugs: ["vietnam", "da-lat", "china", "laos"],
         rankingSlugs: ["most-invasive-species"],
         faq: [
-            {question: "What wildlife is there in Hanoi?", answer: "Softshell turtles and released sliders in the lakes, pond herons, night herons, egrets and kingfishers on the Red River and West Lake, magpie-robins, bulbuls and tree sparrows in the parks, and hornets, chafer beetles and geckos in the warm months. Ba Vi adds forest birds and water dragons an hour away."},
+            {question: "What wildlife is there in Hanoi?", answer: "Softshell turtles and released sliders in the lakes, pond herons, night herons, egrets and kingfishers on the Red River and West Lake, magpie-robins, bulbuls and tree sparrows in the parks, and hornets, chafer beetles and geckos in the warm months. Ba Vi adds forest birds and flying lizards an hour away."},
             {question: "What animals can be found in Hanoi?", answer: "Around 100 bird species in the city and river, turtles (native softshells and invasive sliders), geckos, toads, bats and a large urban insect fauna; Hanoi Zoo has elephants, tigers, bears and primates; and Cuc Phuong's rescue centres two hours south hold langurs, doucs, lorises and dozens of turtle species."},
             {question: "Is there still a turtle in Hoan Kiem Lake?", answer: "Not the famous one. Cu Rua, the giant softshell that lived in the lake for decades, died in January 2016. The lake now holds released red-eared sliders and Chinese softshell turtles, which you can see surfacing on warm mornings."},
             {question: "Is Hanoi Zoo worth visiting?", answer: "It is an old city zoo in Thu Le park with elephants, big cats and primates, and welfare standards have been criticised. For a better animal day from Hanoi, the Cuc Phuong rescue centres or Ba Vi National Park are the stronger options."}
@@ -1003,8 +1005,8 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "LA",
         coordinate: {lat: 18.5, lng: 103.5, zoom: 6},
         captureArea: {countryCodes: ["LA"]},
-        title: "Animals in Laos: What You Can Spot, Learn, and Collect",
-        description: "Laos wildlife guide: elephants at Sayaboury, Irrawaddy dolphins at Si Phan Don, rescued bears at Kuang Si, gibbons in Bokeo, doucs in the Annamites, Mekong giant fish.",
+        placePhrase: "in Laos",
+        description: "Laos wildlife guide: elephants at Sayaboury, rescued bears at Kuang Si, gibbons in Bokeo, night boats in Nam Et-Phou Louey, doucs in the Annamites and giant Mekong fish.",
         searchIntents: [
             "animals in Laos",
             "wildlife in Laos",
@@ -1014,18 +1016,18 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "Laos wildlife travel",
             "Mekong dolphins Laos"
         ],
-        quickAnswer: "Laos is the most forested country in mainland Southeast Asia and one of the hardest to see wildlife in, because decades of hunting emptied much of it. The reliable encounters are managed ones: Asian elephants at the Elephant Conservation Center in Sayaboury, rescued sun bears and moon bears at the Free the Bears sanctuary beside Kuang Si waterfall, the last Irrawaddy dolphins in the Mekong pool at Si Phan Don in Champasak, and gibbons from the Gibbon Experience treehouses in Bokeo. The Mekong itself holds giant catfish, stingrays and the swamp eels users log in the south.",
+        quickAnswer: "Laos is the most forested country in mainland Southeast Asia and one of the hardest to see wildlife in, because decades of hunting emptied much of it. The reliable encounters are managed ones: Asian elephants at the Elephant Conservation Center in Sayaboury, rescued sun bears and moon bears at the Free the Bears sanctuary beside Kuang Si waterfall, and gibbons from the Gibbon Experience treehouses in Bokeo. The Mekong itself holds giant catfish, stingrays and the swamp eels users log in the south.",
         introduction: [
             "Laos has more forest cover than any of its neighbours and the Annamite range along the Vietnam border is one of the richest and least known wildlife areas in Asia, home to saola, red-shanked doucs and the large-antlered muntjac. The problem is that snaring has made most of it silent, and the country's parks have little infrastructure.",
-            "That makes Laos a destination for managed and community wildlife rather than safaris. The Elephant Conservation Center, Free the Bears, the Gibbon Experience and the dolphin boats at Don Khon are all built around animals that exist because someone protects them, and they are where visitors see wildlife. The capture record from Champasak is the Mekong's everyday fauna: swamp eels, ants and flies."
+            "That makes Laos a destination for managed and community wildlife rather than safaris. The Elephant Conservation Center, Free the Bears and the Gibbon Experience are all built around animals that exist because someone protects them, and they are where visitors see wildlife. The capture record from Champasak is the Mekong's everyday fauna: swamp eels, ants and flies."
         ],
         whyItMatters: [
-            "The Mekong's Irrawaddy dolphins are down to a handful in the Laos-Cambodia border pool, and the Don Sahong dam sits a few kilometres upstream. The boat trips from Don Khon may be the last years anyone sees them from the Laos side.",
+            "Laos has already lost its Irrawaddy dolphins. The last one in the pool below Don Khon died in February 2022, and the nearest dolphins now live downstream in Cambodia, near Kratie.",
             "Laos has a few hundred wild elephants left, and the Elephant Conservation Center in Sayaboury is the country's only breeding and release programme. The bear sanctuaries hold animals rescued from bile farms. Visiting these places is what funds them."
         ],
         animalsToSpot: [
             {speciesSlug: "asian-elephant", whyItFits: "The Elephant Conservation Center on Nam Tien lake in Sayaboury rehabilitates and breeds logging elephants for release into Nam Pouy, with wild herds still in the Nam Pouy and Nakai-Nam Theun forests.", rarityHint: "Guaranteed at the ECC with a multi-day stay; wild herds are rarely seen."},
-            {speciesSlug: "dolphin", whyItFits: "The last Irrawaddy dolphins in Laos live in the deep Mekong pool below Don Khon in Si Phan Don, where small boats take visitors out at dawn.", rarityHint: "A handful of animals remain; sightings are regular from Don Khon in the dry season but numbers fall every year."},
+            {speciesSlug: "great-hornbill", whyItFits: "The largest hornbill of mainland Southeast Asia needs old trees with big holes to nest in. In Laos it survives in the larger protected forests, where its loud wingbeats often give it away.", rarityHint: "Rare; best chance in a large forest park with a local guide."},
             {speciesSlug: "asiatic-black-bear", whyItFits: "The Free the Bears sanctuary at Tat Kuang Si waterfall outside Luang Prabang houses dozens of moon bears rescued from the bile trade in forested enclosures.", rarityHint: "Guaranteed at Kuang Si; entry is included with the waterfall ticket."},
             {speciesSlug: "sun-bear", whyItFits: "Sun bears rescued from poachers share the Kuang Si sanctuary and the Free the Bears centre at Luang Prabang, and wild bears persist in the Nam Et-Phou Louey forest.", rarityHint: "Guaranteed at the sanctuaries; wild sightings are exceptional."},
             {speciesSlug: "lar-gibbon", whyItFits: "White-handed gibbons hold on in the far northwest near the Thai border, and the Gibbon Experience treehouses in Nam Kan protect black crested gibbons that sing at dawn.", rarityHint: "Gibbons are heard most mornings at Nam Kan; seeing any species takes luck."},
@@ -1043,11 +1045,11 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "Ethical elephant encounters with a multi-day stay at the Sayaboury centre",
             "Travelers combining Luang Prabang's temples with Kuang Si's bears",
             "Adventure travellers sleeping in the Bokeo gibbon treehouses",
-            "Mekong river trips at Si Phan Don for dolphins, monitors and giant fish"
+            "Slow days on the Mekong islands of Si Phan Don"
         ],
         spottingTips: [
             "Book the Elephant Conservation Center for at least two nights; the day trips see the elephants bathing, the longer stays see the herd behaviour and the release forest.",
-            "At Si Phan Don, take the dolphin boat from Don Khon at 7 am in the dry season when the water is low and the pool is calm.",
+            "Do not book a dolphin trip on the Lao side of Si Phan Don: the last dolphin there died in 2022. Kratie, downstream in Cambodia, is the place to see them.",
             "Visit the Kuang Si bear sanctuary before the waterfall crowds arrive at mid-morning; the bears are fed and active early.",
             "The Nam Nern night safari in Nam Et-Phou Louey is the only true wildlife safari in Laos: a boat drift at night with a spotlight for sambar, civets, owls and occasionally cats."
         ],
@@ -1055,9 +1057,9 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         rankingSlugs: ["rarest-animals"],
         challengeSlugs: ["elephant-vs-rhino"],
         faq: [
-            {question: "What wildlife is there in Laos?", answer: "Asian elephants, sun and moon bears, gibbons, doucs, lorises, sambar, muntjac and civets in the forests, with tigers no longer confirmed; Irrawaddy dolphins and giant fish in the Mekong; and monitors, tokays, junglefowl and swamp eels in every village. Most reliable sightings are at the Sayaboury elephant centre, the Kuang Si bear sanctuary, the Nam Kan gibbon treehouses and the Don Khon dolphin pool."},
-            {question: "What animals can be found in Laos?", answer: "Around 200 mammals including elephant, gaur, banteng, saola, doucs, gibbons and bears, 700 birds, and the Mekong's giant catfish, stingrays and dolphins. Everyday animals are tokay geckos, monitors, swamp eels, junglefowl, ants and flies, which is what Champasak users log."},
-            {question: "Can you still see dolphins in Laos?", answer: "Yes, barely. A handful of Irrawaddy dolphins survive in the Mekong pool between Don Khon and the Cambodian border, and dry-season boat trips from Don Khon see them regularly. The population is critically low and the Don Sahong dam threatens it."},
+            {question: "What wildlife is there in Laos?", answer: "Asian elephants, sun and moon bears, gibbons, doucs, lorises, sambar, muntjac and civets in the forests, with tigers no longer confirmed; giant fish in the Mekong; and monitors, tokays, junglefowl and swamp eels in every village. Most reliable sightings are at the Sayaboury elephant centre, the Kuang Si bear sanctuary and the Nam Kan gibbon treehouses."},
+            {question: "What animals can be found in Laos?", answer: "Around 200 mammals including elephant, gaur, banteng, saola, doucs, gibbons and bears, 700 birds, and the Mekong's giant catfish and stingrays. Everyday animals are tokay geckos, monitors, swamp eels, junglefowl, ants and flies, which is what Champasak users log."},
+            {question: "Can you still see dolphins in Laos?", answer: "No. The last Irrawaddy dolphin in the Mekong pool between Don Khon and the Cambodian border died in February 2022, so the species is gone from Laos. The nearest place to see them is Kratie in Cambodia, where a small protected group still lives in the river."},
             {question: "Are elephant rides in Laos ethical?", answer: "No. Choose observation-based programmes: the Elephant Conservation Center in Sayaboury and MandaLao near Luang Prabang are walking and watching only, and the ECC is the country's only breeding and release project."}
         ]
     },
@@ -1069,7 +1071,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "KH",
         coordinate: {lat: 12.5657, lng: 104.991, zoom: 6},
         captureArea: {countryCodes: ["KH"]},
-        title: "Animals in Cambodia: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Cambodia",
         description: "Cambodia wildlife guide: giant ibis in the northern plains, Tonle Sap's stork colonies at Prek Toal, Irrawaddy dolphins at Kratie, Angkor macaques, Mondulkiri elephants.",
         searchIntents: [
             "animals in Cambodia",
@@ -1080,7 +1082,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "Tonle Sap birds",
             "Cambodia wildlife travel"
         ],
-        quickAnswer: "Cambodia is Southeast Asia's great waterbird country and its last refuge for several huge, odd birds: the giant ibis, the greater adjutant and the sarus crane all hang on in the northern plains and the Tonle Sap floodplain. Prek Toal on the lake has Asia's largest stork and pelican colonies, Kratie has the Mekong's Irrawaddy dolphins, Angkor's temples have macaques in the ruins, Mondulkiri has elephant sanctuaries and the Cardamom mountains hold Siamese crocodiles and fishing cats.",
+        quickAnswer: "Cambodia is Southeast Asia's great waterbird country and one of the last refuges for several huge, odd birds: the giant ibis, the greater adjutant and the sarus crane all hang on in the northern plains and the Tonle Sap floodplain. Prek Toal on the lake has Southeast Asia's largest waterbird colony, with storks and pelicans, Kratie has the Mekong's Irrawaddy dolphins, Angkor's temples have macaques in the ruins, Mondulkiri has elephant sanctuaries and the Cardamom mountains hold Siamese crocodiles and fishing cats.",
         introduction: [
             "The Tonle Sap is the engine of Cambodian wildlife. The lake swells five times each monsoon and shrinks back, and that pulse feeds the fish, the birds and the people. Prek Toal, a flooded forest on its northwest shore, holds the biggest breeding colonies of storks, pelicans and ibises left in Southeast Asia.",
             "North of the lake, the dry deciduous forests of Preah Vihear and the Kulen Promtep sanctuary are where the giant ibis survives, found by the village guides of Tmatboey. Add the Mekong's dolphins at Kratie, the macaques and bats of Angkor and the Cardamoms' rediscovered fishing cats, and Cambodia is a far better wildlife destination than most visitors realise."
@@ -1097,7 +1099,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "sarus-crane", whyItFits: "Southeast Asia's largest crane population winters at Ang Trapeang Thmor reservoir near Siem Reap and in the Mekong delta's Boeung Prek Lapouv.", rarityHint: "Reliable at Ang Trapeang Thmor from January to April."},
             {speciesSlug: "dolphin", whyItFits: "Irrawaddy dolphins live in the deep Mekong pools at Kampi near Kratie, where boats go out morning and evening, with fewer than 100 left in the river.", rarityHint: "Regular at Kampi; sightings are of rolling backs and blows, not leaps."},
             {speciesSlug: "asian-elephant", whyItFits: "Mondulkiri's Elephant Valley Project and Mondulkiri Project let retired working elephants roam forest while visitors walk with them, and wild herds persist in Keo Seima and the Cardamoms.", rarityHint: "Guaranteed at the Mondulkiri sanctuaries; wild sightings are rare."},
-            {speciesSlug: "banteng", whyItFits: "Cambodia's eastern plains hold the world's largest remaining banteng population, grazing the dry forest of Srepok and Phnom Prich wildlife sanctuaries.", rarityHint: "Regular on dawn drives at Srepok's safari camp in the dry season."},
+            {speciesSlug: "banteng", whyItFits: "Cambodia's eastern plains still hold one of the most important herds of this wild ox, in Srepok and Phnom Prich. Snaring cut their number there by about 72 percent between 2010 and 2020.", rarityHint: "Rare; mostly recorded by camera traps in the dry season."},
             {speciesSlug: "long-tailed-macaque", whyItFits: "Troops roam the Angkor Thom causeway and Bayon ruins, picking through offerings and tourists' bags.", rarityHint: "Guaranteed at Angkor."},
             {speciesSlug: "northern-pig-tailed-macaque", whyItFits: "Stockier macaques forage in the forest around Ta Prohm and Angkor's less-visited temples, alongside the long-tails.", rarityHint: "Regular in Angkor's forest at the quieter temples."},
             {speciesSlug: "siamese-crocodile", whyItFits: "The Cardamom mountains hold the largest wild population of this critically endangered crocodile, and Fauna & Flora's breeding programme releases young into the Areng valley.", rarityHint: "Rare in the wild; Phnom Tamao's rescue centre has them for certain."},
@@ -1136,7 +1138,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "thailand",
         coordinate: {lat: 18.7883, lng: 98.9853, zoom: 10},
         captureArea: {bbox: {north: 19.25, south: 18.3, east: 99.35, west: 98.3}},
-        title: "Animals in Chiang Mai: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Chiang Mai",
         description: "Chiang Mai wildlife: Doi Inthanon's pheasants and montane birds, ethical elephant sanctuaries in Mae Taeng, Doi Suthep's forest, the Night Safari and city geckos.",
         searchIntents: [
             "animals in Chiang Mai",
@@ -1157,7 +1159,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             "Doi Inthanon's summit bog and cloud forest are a Himalayan outpost at the edge of the tropics, and climate change is pushing its birds uphill with nowhere left to go. The mountain is one of Thailand's most-watched birding sites for that reason."
         ],
         animalsToSpot: [
-            {speciesSlug: "asian-elephant", whyItFits: "Elephant Nature Park and a cluster of observation-only sanctuaries in the Mae Taeng and Mae Wang valleys care for rescued logging and trekking elephants; a user logged one here.", rarityHint: "Guaranteed at the sanctuaries; wild elephants live in Doi Inthanon's far forests but are rarely seen."},
+            {speciesSlug: "asian-elephant", whyItFits: "Elephant Nature Park and several observation-only sanctuaries in the Mae Taeng and Mae Wang valleys care for elephants that used to work in logging and trekking. They are captive animals, not a wild herd.", rarityHint: "Guaranteed at the sanctuaries; choose one without riding or bathing."},
             {speciesSlug: "silver-pheasant", whyItFits: "Silver pheasants cross the roadside and the summit trails on Doi Inthanon, especially at the Kew Mae Pan trailhead at dawn.", rarityHint: "Regular at dawn on Inthanon's upper roads."},
             {speciesSlug: "common-green-magpie", whyItFits: "A brilliant green, red-billed magpie of Doi Inthanon's evergreen forest and Doi Suthep's upper slopes, loud and skulking.", rarityHint: "Uncommon; the Inthanon campsite area and Doi Pui are the spots."},
             {speciesSlug: "crested-serpent-eagle", whyItFits: "Soars over Doi Suthep and the Mae Sa valley calling a loud whistle, the commonest big raptor around the city.", rarityHint: "Regular overhead on clear mornings."},
@@ -1169,7 +1171,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "common-sun-skink", whyItFits: "Basks on temple steps and garden walls across the city and was logged by a user in the centre.", rarityHint: "Very common by day."},
             {speciesSlug: "common-house-gecko", whyItFits: "The most-logged animal in Chiang Mai's captures, on every guesthouse wall and lamp after dark.", rarityHint: "Guaranteed."},
             {speciesSlug: "tokay-gecko", whyItFits: "The big spotted tokay calls from old wooden houses and temple eaves across Chiang Mai through the night.", rarityHint: "Heard nightly; seen with a torch."},
-            {speciesSlug: "giant-asian-mantis", whyItFits: "Big green mantises hunt on garden shrubs in the city's suburbs and around the lights at Huay Tung Tao.", rarityHint: "Common in the wet season."},
+            {speciesSlug: "great-mormon", whyItFits: "A large, dark swallowtail butterfly that visits flowers in gardens and temple grounds and along forest streams on Doi Suthep. The females come in several colour forms, and the caterpillars feed on citrus leaves.", rarityHint: "Common in gardens, above all in the wet season."},
             {speciesSlug: "tiger", whyItFits: "Chiang Mai Night Safari and Chiang Mai Zoo keep tigers among their big cats, viewed from trams after dark at the Night Safari; captive animals, not wild.", rarityHint: "Guaranteed at the Night Safari; skip the roadside 'tiger kingdom' photo operations."}
         ],
         bestFor: [
@@ -1203,7 +1205,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         parentSlug: "thailand",
         coordinate: {lat: 13.7563, lng: 100.5018, zoom: 10},
         captureArea: {bbox: {north: 14.05, south: 13.45, east: 100.95, west: 100.25}},
-        title: "Animals in Bangkok: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Bangkok",
         description: "Bangkok wildlife: giant water monitors in Lumphini Park, Bang Krachao's kingfishers and otters, mudskippers at Bang Khun Thian, Samut Prakan's crocodile farm.",
         searchIntents: [
             "animals in Bangkok",
@@ -1226,14 +1228,14 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         animalsToSpot: [
             {speciesSlug: "water-monitor", whyItFits: "Lumphini Park's lakes hold hundreds of monitors up to two metres long, swimming past joggers and basking on the lawns; Benjakitti Park next door has them too.", rarityHint: "Guaranteed at Lumphini on any sunny day."},
             {speciesSlug: "smooth-coated-otter", whyItFits: "Otters fish the canals of Bang Krachao and the mangrove creeks at Bang Khun Thian, surfacing at dawn before the boat traffic.", rarityHint: "Uncommon; early mornings at Bang Krachao's Sri Nakhon Khuean Khan park give a chance."},
-            {speciesSlug: "mudskipper", whyItFits: "Thousands skip across the mud below the Bang Khun Thian mangrove boardwalk at low tide, flagging fins at each other.", rarityHint: "Abundant at low tide."},
+            {speciesSlug: "blue-spotted-mudskipper", whyItFits: "Blue-spotted mudskippers cover the mud below the Bang Khun Thian mangroves at low tide. They graze on algae, defend small territories around their burrows and leap up with raised fins.", rarityHint: "Abundant on open mud at low tide."},
             {speciesSlug: "fiddler-crab", whyItFits: "Male fiddlers wave oversized claws on the Bang Khun Thian and Bang Pu mudflats as the tide drops.", rarityHint: "Abundant on exposed mud."},
             {speciesSlug: "black-naped-oriole", whyItFits: "Fluting yellow orioles move through the fruit trees of Bang Krachao and the big trees of Lumphini and Rot Fai parks.", rarityHint: "Common in the leafier parks."},
             {speciesSlug: "white-throated-kingfisher", whyItFits: "Perches on wires over Bang Krachao's canals and the Bang Khun Thian shrimp ponds, laughing loudly.", rarityHint: "Common near water across the city's edges."},
             {speciesSlug: "pied-fantail", whyItFits: "The fantail scolds and dances in every Bangkok garden hedge and temple compound, one of the city's most visible birds.", rarityHint: "Very common."},
             {speciesSlug: "black-crowned-night-heron", whyItFits: "Roosts in the trees around the Dusit Zoo site and Lumphini and flies out at dusk over the canals.", rarityHint: "Regular at dusk near park lakes."},
             {speciesSlug: "fruit-bat", whyItFits: "Thousands of Lyle's flying foxes roost in the temple trees at Wat Pho Bang Khla in Chachoengsao, an hour east, and fruit bats forage over Bang Krachao's orchards at night.", rarityHint: "Guaranteed at the Bang Khla temple roost by day."},
-            {speciesSlug: "javan-myna", whyItFits: "The white-vented, dark myna that shares Bangkok's pavements with the common myna, logged by users across the city.", rarityHint: "Very common."},
+            {speciesSlug: "common-myna", whyItFits: "A brown bird with yellow skin around the eye that walks across Bangkok's pavements, lawns and temple yards in pairs, picks up scraps and insects, and sleeps in noisy groups in street trees.", rarityHint: "Very common all over the city."},
             {speciesSlug: "spotted-dove", whyItFits: "Coos from wires and temple roofs across Bangkok and Samut Prakan, logged by users in the southern suburbs.", rarityHint: "Guaranteed."},
             {speciesSlug: "chinese-softshell-turtle", whyItFits: "Softshells released as merit live in temple ponds and Lumphini's lakes, surfacing beside the monitors.", rarityHint: "Regular in temple ponds and park lakes."},
             {speciesSlug: "tokay-gecko", whyItFits: "The tokay's bark carries from old shophouses and temple eaves across the city after dark.", rarityHint: "Heard nightly in older neighbourhoods."},
@@ -1269,7 +1271,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "KR",
         coordinate: {lat: 36.5, lng: 127.8, zoom: 6},
         captureArea: {countryCodes: ["KR"]},
-        title: "Animals in South Korea: What You Can Spot, Learn, and Collect",
+        placePhrase: "in South Korea",
         description: "South Korea wildlife guide: red-crowned cranes and vultures at Cheorwon, water deer and raccoon dogs in the hills, Jeju's roe deer, Jirisan's bears, Seoul's tigers.",
         searchIntents: [
             "animals in South Korea",
@@ -1300,8 +1302,8 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "asiatic-black-bear", whyItFits: "The reintroduced Jirisan population now exceeds 80 bears roaming the national park's ridges, with occasional sightings on the trails.", rarityHint: "Rare to see; claw-marked trees and park warnings are common on Jirisan."},
             {speciesSlug: "yellow-throated-marten", whyItFits: "Big, bold martens hunt in groups through Jirisan, Odaesan and Seoraksan forests and sometimes along the trails in daylight.", rarityHint: "Uncommon but conspicuous; mountain trails at dawn."},
             {speciesSlug: "wild-boar", whyItFits: "Boar have expanded into Seoul's hills and suburbs, and signs in Bukhansan warn hikers about them.", rarityHint: "Common in the hills; dusk encounters on the Bukhansan trails happen."},
-            {speciesSlug: "eurasian-magpie", whyItFits: "Korea's national bird and the loudest presence in every city park and village, nesting in the plane trees along Seoul's boulevards.", rarityHint: "Guaranteed."},
-            {speciesSlug: "korean-rat-snake", whyItFits: "A big, harmless snake of rice paddies, stone walls and temple grounds across the peninsula, active from April to October.", rarityHint: "Occasional; warm mornings on paddy dikes and temple walls."},
+            {speciesSlug: "eurasian-tree-sparrow", whyItFits: "Tree sparrows are the small brown birds of Seoul's pavements and of every farming village. They hop in noisy groups around markets, hedges and rice fields and nest under roof tiles.", rarityHint: "Very common in towns and farmland all year."},
+            {speciesSlug: "korean-rat-snake", whyItFits: "A big, harmless snake that hunts mice and birds around rice paddies, stone walls and old farmhouses, active from April to October. It has become scarce and is protected by law in Korea.", rarityHint: "Uncommon; warm mornings from late spring to autumn."},
             {speciesSlug: "oriental-fire-bellied-toad", whyItFits: "Green-backed, red-bellied toads breed in mountain pools and paddy ditches across the country each spring.", rarityHint: "Common April to June in still water."},
             {speciesSlug: "tiger", whyItFits: "Seoul Grand Park zoo in Gwacheon keeps Siberian tigers, the national symbol that vanished from the wild peninsula a century ago; captive animals only.", rarityHint: "Guaranteed at Seoul Grand Park; none in the wild."}
         ],
@@ -1335,7 +1337,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "NP",
         coordinate: {lat: 28.3949, lng: 84.124, zoom: 6},
         captureArea: {countryCodes: ["NP"]},
-        title: "Animals in Nepal: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Nepal",
         description: "Nepal wildlife guide: one-horned rhinos and tigers in Chitwan and Bardia, gharials on the Rapti, red pandas and snow leopards in the Himalaya, monal and blue sheep.",
         searchIntents: [
             "animals in Nepal",
@@ -1401,7 +1403,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "HK",
         coordinate: {lat: 22.3193, lng: 114.1694, zoom: 10},
         captureArea: {countryCodes: ["HK"]},
-        title: "Animals in Hong Kong: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Hong Kong",
         description: "Hong Kong wildlife: wild boar and barking deer in the country parks, Mai Po's avocets and cormorants, pink dolphins off Lantau, pythons, macaques and horseshoe crabs.",
         searchIntents: [
             "animals in Hong Kong",
@@ -1424,13 +1426,13 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         animalsToSpot: [
             {speciesSlug: "wild-boar", whyItFits: "Boar have spread from the country parks into Aberdeen, Pok Fu Lam and the Mid-Levels, and are Hong Kong's most-discussed wild animal.", rarityHint: "Common at dusk on the fringes of Aberdeen Country Park and Tai Tam."},
             {speciesSlug: "indian-muntjac", whyItFits: "Barking deer call from the hills of Tai Mo Shan, Shing Mun and the Sai Kung peninsula, and cross the trails at dawn.", rarityHint: "Heard regularly; seen with luck on early morning hikes."},
-            {speciesSlug: "long-tailed-macaque", whyItFits: "The Kam Shan and Shing Mun reservoir macaques are a mixed population of rhesus and long-tailed monkeys and hybrids, numbering about 1,800 and bold with hikers.", rarityHint: "Guaranteed at Kam Shan ('Monkey Hill'); do not feed them."},
+            {speciesSlug: "long-tailed-macaque", whyItFits: "Long-tailed macaques were released here long ago and mixed with the rhesus macaques. Today most of Hong Kong's roughly 2,000 monkeys are rhesus or hybrids, living around Kam Shan, Lion Rock and Shing Mun.", rarityHint: "Monkeys guaranteed at Kam Shan; pure long-tailed ones are few."},
             {speciesSlug: "dolphin", whyItFits: "Chinese white dolphins, pink as adults, live in the estuary waters off northwest Lantau and are watched from boats out of Tung Chung and Tai O.", rarityHint: "Regular on dolphin-watch trips but the population is down to a few dozen."},
             {speciesSlug: "otter", whyItFits: "Eurasian otters survive in the fishponds and channels of Mai Po and the Deep Bay wetlands, detected mostly by camera trap and spraint.", rarityHint: "Very rare to see; dawn at the Mai Po gei wai is the only realistic try."},
             {speciesSlug: "pied-avocet", whyItFits: "Thousands of avocets winter on the Deep Bay mudflats off the Mai Po boardwalk hides, sweeping the shallows at high tide.", rarityHint: "Reliable from Mai Po's floating hides November to March."},
             {speciesSlug: "great-cormorant", whyItFits: "Up to 10,000 cormorants roost in the Mai Po mangroves in winter and fly out over the fishponds at dawn in long lines.", rarityHint: "Abundant in winter at Mai Po and Nam Sang Wai."},
             {speciesSlug: "chinese-pond-heron", whyItFits: "Stands along every nullah, fishpond and reservoir edge in the territory, maroon-headed in summer.", rarityHint: "Very common year-round."},
-            {speciesSlug: "blue-spotted-mudskipper", whyItFits: "Mudskippers flag and skip across the Mai Po mudflats and the Tai O and Lai Chi Wo mangroves at low tide.", rarityHint: "Abundant at low tide on any mangrove shore."},
+            {speciesSlug: "little-egret", whyItFits: "A slim white heron with a black bill and yellow feet that stalks small fish and shrimps on the mudflats at Mai Po, in fishponds and along concrete river channels in the New Territories.", rarityHint: "Very common all year near water."},
             {speciesSlug: "mangrove-horseshoe-crab", whyItFits: "Juvenile mangrove and tri-spine horseshoe crabs still crawl the mudflats at Ha Pak Nai and Shui Hau on Lantau, among the last nurseries in southern China.", rarityHint: "Uncommon; low spring tides at Ha Pak Nai with a local guide."},
             {speciesSlug: "burmese-python", whyItFits: "Hong Kong's biggest snake lives in the country parks and turns up in Sai Kung and Lantau villages; Kadoorie Farm rehabilitates the ones that are caught.", rarityHint: "Occasional in the wild, guaranteed at Kadoorie Farm."},
             {speciesSlug: "chinese-cobra", whyItFits: "The territory's commonest venomous snake, found on hillside paths and village edges in the warm months.", rarityHint: "Occasional; give it space and it leaves."},
@@ -1467,7 +1469,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
         countryCode: "NZ",
         coordinate: {lat: -41.0, lng: 173.0, zoom: 4},
         captureArea: {countryCodes: ["NZ"]},
-        title: "Animals in New Zealand: What You Can Spot, Learn, and Collect",
+        placePhrase: "in New Zealand",
         description: "New Zealand wildlife guide: kiwi on Stewart Island, kea in the Alps, tuatara and takahe in sanctuaries, fur seals, sperm whales and dusky dolphins at Kaikoura.",
         searchIntents: [
             "animals in New Zealand",

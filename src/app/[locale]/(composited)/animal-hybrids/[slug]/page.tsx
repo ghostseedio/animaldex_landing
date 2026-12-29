@@ -3,7 +3,7 @@ import PageVideo from "@/app/[locale]/(composited)/_components/page-video/page-v
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import AnimalFusionView, {fusionMetadata, resolvePublishedFusion} from "@/app/[locale]/(composited)/animal-hybrids/[slug]/animal-fusion-view";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {getAnimalFusionsForPair, getFusableSpecies, publishedAnimalFusions} from "@/data/animal-fusions";
 import {
     ANIMAL_HYBRID_CANONICAL_BASE_PATH,
@@ -150,7 +150,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                     {parentSpecies.map((species, index) => species ? (
-                        <SpeciesArtworkImage
+                        <SpeciesPicture
                             key={species.slug}
                             slug={species.slug}
                             alt={fillHybrids(words.hybridArtworkAlt, {name: species.name, title: entry.title})}

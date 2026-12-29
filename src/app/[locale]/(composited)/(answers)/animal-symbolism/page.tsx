@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import ExploreKnowledgeLinks from "@/app/[locale]/(composited)/_components/explore-knowledge-links";
 import {blogPosts} from "@/data/blog";
+import {publishedLessonCount} from "@/data/lesson-index";
+import {getQualityHubIndex} from "@/data/species-behavior-lessons";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale, getSiteUrl} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {getScopedTranslator} from "@/loaders/translation";
@@ -15,7 +17,29 @@ type AnimalSymbolismPageProps = {
     };
 };
 
+/** Nothing here belongs to one visitor: the page is made once per language, not once per visit. */
+export const revalidate = 86400;
+
+export function generateStaticParams() {
+    return [{locale: "en"}, {locale: "id"}];
+}
+
 const symbolismPosts = blogPosts.filter((post) => post.slug.endsWith("-symbolism"));
+
+/** What each guide's card looks like, said once on the list: there are over forty. */
+const cardsLook = [
+    "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3",
+    "[&>article]:flex [&>article]:flex-col [&>article]:overflow-hidden [&>article]:rounded-lg [&>article]:border [&>article]:border-line-300 [&>article]:bg-surface-900/75 [&>article]:transition-colors [&>article:hover]:border-primary-400/50",
+    "[&>article>a]:block [&>article>a]:border-b [&>article>a]:border-line-300 [&>article>a]:bg-surface-800/60",
+    "[&_img]:aspect-[16/10] [&_img]:h-auto [&_img]:w-full [&_img]:object-cover [&_img]:transition-transform [&_img]:duration-500 [&>article:hover_img]:scale-[1.02]",
+    "[&>article>div]:flex [&>article>div]:flex-1 [&>article>div]:flex-col [&>article>div]:gap-3 [&>article>div]:p-5",
+    "[&_h3]:font-display [&_h3]:text-2xl [&_h3]:font-bold [&_h3]:leading-tight [&_h3]:text-white",
+    "[&_h3+p]:text-base [&_h3+p]:leading-7 [&_h3+p]:text-ink-300",
+    // The guide's subjects.
+    "[&_ul]:flex [&_ul]:flex-wrap [&_ul]:gap-2 [&_ul]:text-xs [&_ul]:text-ink-200 [&_li]:rounded-md [&_li]:border [&_li]:border-line-300 [&_li]:bg-surface-800/65 [&_li]:px-3 [&_li]:py-1.5"
+].join(" ");
+
+const countsLook = "mt-8 grid gap-3 text-sm text-ink-300 sm:grid-cols-3 [&>div]:rounded-md [&>div]:border [&>div]:border-white/10 [&>div]:bg-canvas-950/35 [&>div]:p-3 [&_strong]:block [&_strong]:text-2xl [&_strong]:text-white";
 
 function getAnimalSymbolismPath(locale: string) {
     return locale === localeConfig.defaultLocale ? "/animal-symbolism" : getLocalePath(locale, "/animal-symbolism");
@@ -59,12 +83,11 @@ export default async function AnimalSymbolismPage({params}: AnimalSymbolismPageP
         name: t("title"),
         description: t("description"),
         url: getAnimalSymbolismUrl(params.locale),
+        // The guides' descriptions and pictures are on the page, and in each guide's own data.
         hasPart: symbolismPosts.map((post) => ({
             "@type": "BlogPosting",
             headline: post.title,
-            description: post.description,
             url: post.canonicalUrl || getAbsoluteUrl(params.locale, `/blog/${post.slug}`),
-            image: post.featuredImage.src,
             datePublished: post.publishedAt,
             dateModified: post.updatedAt
         }))
@@ -82,19 +105,10 @@ export default async function AnimalSymbolismPage({params}: AnimalSymbolismPageP
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{t("guidesEyebrow")}</p>
                     <h1 className="mt-4 max-w-4xl font-display text-4xl font-bold leading-[1.05] text-white md:text-6xl">{t("title")}</h1>
                     <p className="mt-5 max-w-3xl text-lg leading-8 text-ink-200 md:text-xl">{t("description")}</p>
-                    <div className="mt-8 grid gap-3 text-sm text-ink-300 sm:grid-cols-3">
-                        <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                            <strong className="block text-2xl text-white">{symbolismPosts.length}</strong>
-                            <span>Symbol guides</span>
-                        </div>
-                        <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                            <strong className="block text-2xl text-white">Bio</strong>
-                            <span>Behavior context</span>
-                        </div>
-                        <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                            <strong className="block text-2xl text-white">SEO</strong>
-                            <span>Meaning paths</span>
-                        </div>
+                    <div className={countsLook}>
+                        <div><strong>{symbolismPosts.length}</strong> Symbol guides</div>
+                        <div><strong>{publishedLessonCount.toLocaleString("en-US")}</strong> Animal lessons</div>
+                        <div><strong>{getQualityHubIndex().length}</strong> Animal qualities</div>
                     </div>
                 </div>
                 {featuredSymbolismPosts.length > 0 ? (
@@ -127,32 +141,17 @@ export default async function AnimalSymbolismPage({params}: AnimalSymbolismPageP
                     <p className="mt-3 text-lg leading-8 text-ink-200 md:text-xl">{t("guidesDescription")}</p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                <div className={cardsLook}>
                     {symbolismPosts.map((post) => (
-                        <article
-                            key={post.slug}
-                            className="group flex flex-col overflow-hidden rounded-lg border border-line-300 bg-surface-900/75 transition-colors hover:border-primary-400/50"
-                        >
-                            <Link href={`/blog/${post.slug}`} className="block border-b border-line-300 bg-surface-800/60">
-                                <Image
-                                    src={post.featuredImage.src}
-                                    alt={post.featuredImage.alt}
-                                    width={post.featuredImage.width}
-                                    height={post.featuredImage.height}
-                                    sizes="(min-width: 1024px) 30vw, 100vw"
-                                    className="aspect-[16/10] h-auto w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                                />
+                        <article key={post.slug}>
+                            <Link href={`/blog/${post.slug}`}>
+                                {/* A card's width, so the picture comes in two sizes (one, and one for sharp screens), not in eight. */}
+                                <Image src={post.featuredImage.src} alt={post.featuredImage.alt} width={414} height={259} />
                             </Link>
-                            <div className="flex flex-1 flex-col gap-3 p-5">
-                                <h3 className="font-display text-2xl font-bold leading-tight text-white">{post.title}</h3>
-                                <p className="text-base leading-7 text-ink-300">{post.description}</p>
-                                <div className="flex flex-wrap gap-2">
-                                    {post.tags.slice(0, 3).map((tag) => (
-                                        <span key={tag} className="rounded-md border border-line-300 bg-surface-800/65 px-3 py-1.5 text-xs text-ink-200">
-                                            {tag}
-                                        </span>
-                                    ))}
-                                </div>
+                            <div>
+                                <h3>{post.title}</h3>
+                                <p>{post.description}</p>
+                                <ul>{post.tags.slice(0, 3).map((tag) => <li key={tag}>{tag}</li>)}</ul>
                                 <Link href={`/blog/${post.slug}`} underline className="mt-auto w-fit text-primary-200 hover:text-primary-100">
                                     {t("readGuide")}
                                 </Link>

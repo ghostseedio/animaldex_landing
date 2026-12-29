@@ -3,7 +3,7 @@ import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import PokemonAnimalTable from "@/app/[locale]/(composited)/pokemon-animals/pokemon-animal-table";
 import PokemonRealSpeciesSection from "@/app/[locale]/(composited)/pokemon-animals/pokemon-real-species-section";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {
     buildPokemonEntryContent,
     buildPokemonEntryDescription,
@@ -257,7 +257,7 @@ function PokemonEntryPage({locale, slug}: {locale: string; slug: string}) {
                     </figure>
                     <figure className="flex flex-col gap-2">
                         <Link href={`/animals/${entry.speciesSlug}`} aria-label={`${entry.animal} field guide`}>
-                            <SpeciesArtworkImage
+                            <SpeciesPicture
                                 slug={entry.speciesSlug}
                                 alt={`${entry.animal}, the real animal ${entry.name} most resembles`}
                                 priority

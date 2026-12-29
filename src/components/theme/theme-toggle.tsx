@@ -19,6 +19,12 @@ export default function ThemeToggle({toLightLabel, toDarkLabel, className = ""}:
     const [theme, setTheme] = useState<Theme>(DEFAULT_THEME);
 
     useEffect(() => {
+        // Choosing another language rebuilds <html> with the server's data-theme and drops what the boot script applied.
+        try {
+            if (localStorage.getItem(THEME_STORAGE_KEY) === "light") document.documentElement.setAttribute("data-theme", "light");
+        } catch {
+            // Blocked storage: stay on the default theme.
+        }
         setTheme(readTheme());
     }, []);
 

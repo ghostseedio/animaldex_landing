@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
-import {buildAnimalDreamReading, buildDreamQuestion, commonNameInSentence, isKeptAnimal} from "@/lib/animal-dream-reading";
+import {buildAnimalDreamReading, buildDreamQuestion, isKeptAnimal} from "@/lib/animal-dream-reading";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 
 test("the question covers dreams and real encounters, with natural casing", () => {
     assert.equal(buildDreamQuestion("Lion"), "What does it mean to dream about or encounter a wild lion?");
     assert.equal(buildDreamQuestion("African Bush Elephant"), "What does it mean to dream about or encounter a wild African bush elephant?");
     assert.equal(buildDreamQuestion("Domestic Cat", true), "What does it mean to dream about or encounter a domestic cat?");
-    assert.equal(commonNameInSentence("Sabine's Gull"), "Sabine's gull");
+    assert.equal(buildDreamQuestion("Canada Goose"), "What does it mean to dream about or encounter a wild Canada goose?");
 });
 
 test("the reading is built from the animal's own principle and core lesson", () => {

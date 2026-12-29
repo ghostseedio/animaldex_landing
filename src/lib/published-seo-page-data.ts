@@ -7,6 +7,9 @@ import comparisonSnapshot from "@/data/published-seo-comparison-pages.json";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import closedSeoNamespaceSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {withReadableRangeText} from "@/data/native-range";
+import {repairedFieldGuide, withCatalogueAnimalFacts} from "@/lib/catalogue-animal-facts";
+import {withExactRange} from "@/lib/exact-animal-ranges";
+import {readableTraits} from "@/lib/species-field-guide";
 
 type SnapshotFile<T> = {
     generatedAt: string;
@@ -19,12 +22,36 @@ const animalPages = animalSnapshot as SnapshotFile<SpeciesEntry>;
 const lessonPages = lessonSnapshot as SnapshotFile<SpeciesBehaviorLesson>;
 
 const snapshotAnimalsBySlug = new Map(
-    animalPages.entries.map((entry) => [entry.slug, {...entry, analysis: withReadableRangeText(entry.analysis)}] as const)
+    animalPages.entries.map(withCatalogueAnimalFacts).map((entry) => [entry.slug, withExactRange({
+        ...entry,
+        analysis: withReadableRangeText({...entry.analysis, identification: readableTraits(entry.analysis.identification)}),
+        premiumDetails: {...entry.premiumDetails, behaviorTraits: readableTraits(entry.premiumDetails.behaviorTraits)},
+        ...(entry.databaseSource ? {databaseSource: {...entry.databaseSource, fieldGuide: repairedFieldGuide(entry.databaseSource.fieldGuide)}} : {})
+    })] as const)
 );
 const snapshotLessonsBySlug = new Map(
     lessonPages.entries.map((entry) => [entry.slug, entry] as const)
 );
-const comparisonPages = comparisonSnapshot as SnapshotFile<ChallengeEntry>;
+/**
+ * A pair of two entries for the same animal (Kirk's dik-dik): its text could only call them "Animal A" and "Animal B".
+ * It says that A is the bigger and B the more careful one.
+ */
+function withReadableSides(entry: ChallengeEntry): ChallengeEntry {
+    if (entry.slug !== "dik-dik-1637-vs-kirks-dik-dik") return entry;
+    const names = {A: "bigger dik-dik", B: "smaller dik-dik"};
+    return JSON.parse(JSON.stringify(entry)
+        .replace("Would Kirk's dik-dik A beat Kirk's dik-dik B?", "Would the bigger Kirk's dik-dik beat the smaller one?")
+        .replace(" and a little rarer in the data, which helps", ", which helps")
+        .replace("Animal A, the bigger, faster", "the bigger, faster")
+        .replace("Animal A wins: it is larger, faster", "Animal A wins: it is also faster")
+        .replace("Animal A is larger, faster", "Animal A is also faster")
+        .replace(/(^|"|[.!?] )?Animal ([AB])\b/g, (_, start: string | undefined, side: "A" | "B") => `${start ? `${start}The` : "the"} ${names[side]}`));
+}
+
+const comparisonPages: SnapshotFile<ChallengeEntry> = {
+    ...(comparisonSnapshot as SnapshotFile<ChallengeEntry>),
+    entries: (comparisonSnapshot as SnapshotFile<ChallengeEntry>).entries.map(withReadableSides)
+};
 const snapshotComparisonsBySlug = new Map(
     comparisonPages.entries.map((entry) => [entry.slug, entry] as const)
 );

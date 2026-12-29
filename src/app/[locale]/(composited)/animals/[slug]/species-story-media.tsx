@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import {type ReactNode, useEffect, useRef, useState} from "react";
-import type {SpeciesStoryMedia, StoryMediaItem} from "@/lib/species-story-media";
 
 /** Hero clips are 15rem wide, 20rem from `sm` (page.tsx); the Trial strip 10rem, 12rem from `sm`. */
 const HERO_POSTER_SIZES = "(min-width: 640px) 20rem, 15rem";
@@ -66,8 +65,10 @@ function StoryFrame({poster, priority, sizes, placeholder, clipReady, children}:
     );
 }
 
+// The parts below take addresses only. A media row also has its script and the capture it was made from, and neither
+// belongs in what the page sends to the browser.
 type StoryVideoProps = {
-    item: StoryMediaItem;
+    src: string;
     poster?: string;
     label: string;
     /** Above the fold: attach the source straight away instead of on scroll. */
@@ -82,7 +83,7 @@ type StoryVideoProps = {
  * `src` once near the viewport, and any clip that fails (file gone or made
  * private) removes itself.
  */
-export function StoryVideo({item, poster, label, eager = false, className = "", fallback = null}: StoryVideoProps) {
+export function StoryVideo({src, poster, label, eager = false, className = "", fallback = null}: StoryVideoProps) {
     const ref = useRef<HTMLVideoElement>(null);
     // Starts false even when eager: React's SSR drops `muted`, and an unmuted
     // server-rendered autoplay video is blocked, so the src is attached after mount.
@@ -112,7 +113,7 @@ export function StoryVideo({item, poster, label, eager = false, className = "", 
         <StoryFrame poster={poster} priority={eager} sizes={eager ? HERO_POSTER_SIZES : STRIP_POSTER_SIZES} placeholder={fallback} clipReady={clipReady}>
             <video
                 ref={ref}
-                src={visible ? item.stable_url : undefined}
+                src={visible ? src : undefined}
                 poster={poster}
                 aria-label={label}
                 muted
@@ -130,14 +131,14 @@ export function StoryVideo({item, poster, label, eager = false, className = "", 
 }
 
 type StoryPlayerProps = {
-    item: StoryMediaItem;
+    src: string;
     poster?: string;
     label: string;
     fallback?: ReactNode;
 };
 
 /** The narrated story video: it has audio, so it never autoplays; the viewer presses play. */
-export function StoryPlayer({item, poster, label, fallback = null}: StoryPlayerProps) {
+export function StoryPlayer({src, poster, label, fallback = null}: StoryPlayerProps) {
     const ref = useRef<HTMLVideoElement>(null);
     const [failed, setFailed] = useState(false);
     const [clipReady, markClipReady] = useClipReady(ref);
@@ -146,7 +147,7 @@ export function StoryPlayer({item, poster, label, fallback = null}: StoryPlayerP
         <StoryFrame poster={poster} priority sizes={HERO_POSTER_SIZES} placeholder={fallback} clipReady={clipReady}>
             <video
                 ref={ref}
-                src={item.stable_url}
+                src={src}
                 poster={poster}
                 aria-label={label}
                 controls
@@ -161,13 +162,13 @@ export function StoryPlayer({item, poster, label, fallback = null}: StoryPlayerP
     );
 }
 
-function StoryStill({item, label}: {item: StoryMediaItem; label: string}) {
+function StoryStill({src, label}: {src: string; label: string}) {
     const [failed, setFailed] = useState(false);
     if (failed) return null;
     return (
         <div className="relative aspect-[9/16] w-40 shrink-0 snap-start overflow-hidden border border-white/10 bg-black sm:w-48">
             <Image
-                src={item.stable_url}
+                src={src}
                 alt={label}
                 fill
                 unoptimized
@@ -181,7 +182,9 @@ function StoryStill({item, label}: {item: StoryMediaItem; label: string}) {
 }
 
 type SpeciesStoryMediaSectionProps = {
-    media: SpeciesStoryMedia;
+    /** The Trial, acted out. */
+    scene: string | null;
+    stills: string[];
     labels: {
         eyebrow: string;
         title: string;
@@ -192,9 +195,8 @@ type SpeciesStoryMediaSectionProps = {
 };
 
 /** Trial scenes and stills; the hook itself leads in the hero. */
-export default function SpeciesStoryMediaSection({media, labels}: SpeciesStoryMediaSectionProps) {
-    const scene = media.trialScenes[0] ?? null;
-    if (!scene && media.stills.length === 0) return null;
+export default function SpeciesStoryMediaSection({scene, stills, labels}: SpeciesStoryMediaSectionProps) {
+    if (!scene && stills.length === 0) return null;
 
     return (
         <section aria-label={labels.title} className="flex flex-col gap-5 border border-white/10 bg-surface-900/55 p-5 md:p-8">
@@ -206,12 +208,10 @@ export default function SpeciesStoryMediaSection({media, labels}: SpeciesStoryMe
             <div className="flex snap-x gap-3 overflow-x-auto pb-2">
                 {scene ? (
                     <div className="w-40 shrink-0 snap-start overflow-hidden border border-white/10 sm:w-48">
-                        <StoryVideo item={scene} poster={media.stills[0]?.stable_url} label={labels.trialScene} />
+                        <StoryVideo src={scene} poster={stills[0]} label={labels.trialScene} />
                     </div>
                 ) : null}
-                {media.stills.map((still) => (
-                    <StoryStill key={still.stable_url} item={still} label={labels.still} />
-                ))}
+                {stills.map((still) => <StoryStill key={still} src={still} label={labels.still} />)}
             </div>
         </section>
     );

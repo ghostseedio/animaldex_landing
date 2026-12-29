@@ -80,6 +80,8 @@ rules_json() {
             # Without rsc these two get an empty or half page with status 200 where Next holds no copy of its own.
             "not any(http.request.headers[\"next-router-prefetch\"][*] ne \"\")",
             "not any(http.request.headers[\"x-middleware-prefetch\"][*] ne \"\")",
+            # An AI assistant that asks for Markdown gets the plain-text copy at the same address (src/middleware.ts).
+            "not any(http.request.headers[\"accept\"][*] contains \"text/markdown\")",
             "not http.request.uri.path contains \".\"",
             "not starts_with(http.request.uri.path, \"/_next/\")",
             "not http.request.uri.path in {" + ($never | map(q) | join(" ")) + "}"

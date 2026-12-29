@@ -1,8 +1,6 @@
 import Link from "@/app/[locale]/_components/link";
-import SpeciesArkCount from "@/app/[locale]/(composited)/animals/[slug]/species-ark-count";
+import {SpeciesArkAlone, SpeciesArkCount, SpeciesArkLost} from "@/app/[locale]/(composited)/animals/[slug]/species-client-parts";
 import {readArkFoodChainAboard, readArkFoodChainEntry} from "@/data/ark-food-chain";
-import SpeciesArkLost from "@/app/[locale]/(composited)/animals/[slug]/species-ark-lost";
-import SpeciesArkAlone from "@/app/[locale]/(composited)/animals/[slug]/species-ark-alone";
 import {readArkCanBoard, readArkExtinctions, readArkFoodLinks, readPublicArk, type ArkFoodLink} from "@/data/ark-public";
 import {readArkSpeciesTrends} from "@/data/ark-species-trends";
 import {arkFoodChainKind, arkFoodChainLooks, type ArkFoodChainEntry, type ArkFoodChainSpecies} from "@/lib/ark-food-chain";

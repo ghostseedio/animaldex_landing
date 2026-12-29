@@ -818,7 +818,7 @@ export const animalSystemsPosts1: BlogPost[] = [
                 ],
                 inlineLinks: [
                     {text: "How wolves hunt, survive, and shape ecosystems", slug: "how-wolves-hunt-survive-and-shape-ecosystems", href: "/blog/how-wolves-hunt-survive-and-shape-ecosystems"},
-                    {text: "Wildlife spotting app", slug: "wildlife-spotting-app", href: "/blog/wildlife-spotting-app"}
+                    {text: "Wildlife spotting app", slug: "wildlife-spotting-app", href: "/collect-real-animals-app"}
                 ]
             }
         ],

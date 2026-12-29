@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {getLocationCaptureProof, getLocationCaptureProofSlugs} from "@/data/location-captures";
-import {legacyLocationCaptureAreas} from "@/data/location-capture-areas";
+import {legacyLocationCaptureAreas, WATERS_WITHOUT_CAPTURE_AREA} from "@/data/location-capture-areas";
 import {locationPages} from "@/data/locations";
 import {getSpeciesBySlug} from "@/data/species";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
@@ -37,9 +37,12 @@ test("capture proof only shows published, non-human species with coarse coordina
 
 test("every location page has a capture area so field proof can attach", () => {
     const missing = locationPages
-        .filter((page) => !page.captureArea && !legacyLocationCaptureAreas[page.slug])
+        .filter((page) => !page.captureArea && !legacyLocationCaptureAreas[page.slug] && !WATERS_WITHOUT_CAPTURE_AREA.has(page.slug))
         .map((page) => page.slug);
     assert.deepEqual(missing, []);
+
+    const slugs = new Set(locationPages.filter((page) => !page.captureArea).map((page) => page.slug));
+    assert.deepEqual(Array.from(WATERS_WITHOUT_CAPTURE_AREA).filter((slug) => !slugs.has(slug)), [], "a sea without a guide, or with a capture area after all");
 });
 
 test("every location page has a map centre", () => {

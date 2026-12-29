@@ -15,7 +15,6 @@ export type LocalSuggestion = {
 export type SuggestionCatalogEntry = {
     slug: string;
     name: string;
-    animalDexNumber: number | null;
 };
 
 const STAT_PRESET_TITLES: Array<{key: string; title: string}> = [

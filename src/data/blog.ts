@@ -1879,7 +1879,7 @@ const blogPostsData: BlogPost[] = [
                 }
             },
             {
-                kicker: "AIO animal meaning map",
+                kicker: "Animal meaning map",
                 title: "Animal Frequency Field Guide",
                 paragraphs: [],
                 cards: [
@@ -4513,6 +4513,7 @@ export const blogPosts: BlogPost[] = [
         || (b.updatedAt || b.publishedAt).localeCompare(a.updatedAt || a.publishedAt)
     );
 
+/** next.config.js sends their addresses to a page of their own: never link them. */
 const canonicalLandingBlogSlugs = new Set(["capture-animals-app"]);
 
 export function getIndexedBlogPosts() {
@@ -4548,10 +4549,10 @@ export function getRelatedBlogPosts(slug: string, limit = 3) {
 
     const pinned = (current.relatedSlugs ?? [])
         .map((relatedSlug) => getBlogPost(relatedSlug))
-        .filter((post): post is NonNullable<typeof post> => Boolean(post && post.slug !== slug));
+        .filter((post): post is NonNullable<typeof post> => Boolean(post && post.slug !== slug && !canonicalLandingBlogSlugs.has(post.slug)));
     const pinnedSlugs = new Set(pinned.map((post) => post.slug));
 
-    const scored = blogPosts
+    const scored = getIndexedBlogPosts()
         .filter((post) => post.slug !== slug && !pinnedSlugs.has(post.slug))
         .map((post) => {
             const sharedTags = post.tags.filter((tag) => current.tags.includes(tag)).length;
@@ -4570,7 +4571,7 @@ export function getRelatedBlogPosts(slug: string, limit = 3) {
 }
 
 export function getBlogPostsForSpecies(speciesSlug: string, limit = 3) {
-    return blogPosts
+    return getIndexedBlogPosts()
         .filter((post) =>
             post.speciesSlugs.includes(speciesSlug)
             || (post.systemsSpeciesSlugs || []).includes(speciesSlug)

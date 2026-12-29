@@ -81,6 +81,9 @@ test("translated hub copy targets each language's query and covers every list an
     assert.equal(getTranslatedTierListHub("pt").metaTitle, "Tier List de Animais: Os Mais Rápidos, Fortes e Inteligentes");
     assert.match(getTranslatedTierListHub("es").metaTitle, /^Tier List de Animales: /);
     assert.match(getTranslatedTierListHub("fr").metaTitle, /^Tier List des Animaux : /);
+    // The whole title: with " | AnimalDex" added they had 72 to 75 characters, more than a search result shows.
+    assert.match(readRepo(HUB_COMPONENT), /title: \{absolute: copy\.metaTitle\}/);
+    for (const language of TRANSLATED_TIER_LIST_HUB_LANGUAGES) assert.ok(getTranslatedTierListHub(language).metaTitle.length <= 65, language);
 
     const rankings = readRepo("src/data/rankings.ts");
     const featured = rankings.split("FEATURED_TIER_LIST_SLUGS = [")[1]?.split("]")[0] ?? "";

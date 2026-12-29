@@ -13,13 +13,12 @@ export type PrincipleLibraryItem = {
     sampleMotto: string;
     linkedAnimalCount: number;
     categories: PrincipleCategory[];
-    previewAnimals: Array<{
-        slug: string;
-        name: string;
-        imageFile: string | null;
-    }>;
+    /** Names of the first few animals with it. */
+    previewAnimals: string[];
+    /** The first animal's artwork, on the featured cards only. */
+    picture?: {slug: string; src: string};
+    /** All of them: the search finds a quality by the full name of any. */
     subPrinciples: string[];
-    searchText: string;
 };
 
 type Labels = {
@@ -48,6 +47,7 @@ type Labels = {
     previousPage: string;
     nextPage: string;
     pageStatus: string;
+    indexTitle: string;
 };
 
 type PrinciplesLibraryClientProps = {
@@ -91,15 +91,14 @@ function PrincipleCard({item, labels, featured = false, index = 0}: {
             : "bg-white/[0.05]";
 
     if (featured) {
-        const imageAnimal = item.previewAnimals[0];
         return (
             <article className="group overflow-hidden  bg-[linear-gradient(145deg,rgba(180,139,72,0.12),rgba(34,58,41,0.2))] transition-transform duration-200 hover:-translate-y-1">
-                {imageAnimal ? (
+                {item.picture ? (
                     <Link href={`/qualities/${item.principleSlug}`} className="block">
                         <SpeciesArtworkImage
-                            slug={imageAnimal.slug}
-                            alt={`${imageAnimal.name}, an animal linked to the ${item.principle} behavioral principle`}
-                            imageFile={imageAnimal.imageFile}
+                            slug={item.picture.slug}
+                            alt={`${item.previewAnimals[0]}, an animal linked to the ${item.principle} behavioral principle`}
+                            src={item.picture.src}
                             className="aspect-[16/8]"
                             sizes="(min-width: 1024px) 30vw, 100vw"
                         />
@@ -119,7 +118,7 @@ function PrincipleCard({item, labels, featured = false, index = 0}: {
                     <p className="mt-4 border-l-2 border-amber-300/35 pl-3 text-sm font-medium leading-6 text-amber-100/90">{item.sampleMotto}</p>
                     <div className="mt-5 flex flex-wrap gap-2">
                         {item.previewAnimals.slice(0, 3).map((animal) => (
-                            <span key={animal.slug} className="rounded-full bg-black/20 light:bg-black/[0.06] px-3 py-1 text-sm text-ink-200">{animal.name}</span>
+                            <span key={animal} className="rounded-full bg-black/20 light:bg-black/[0.06] px-3 py-1 text-sm text-ink-200">{animal}</span>
                         ))}
                     </div>
                     <p className="mt-4 line-clamp-2 text-sm text-ink-300">
@@ -143,8 +142,8 @@ function PrincipleCard({item, labels, featured = false, index = 0}: {
             <p className="mt-3 text-base leading-7 text-ink-200">{item.description}</p>
             <p className="mt-4 text-sm font-semibold leading-6 text-amber-100/90">{item.sampleMotto}</p>
             <div className="mt-5 flex flex-wrap gap-2">
-                {item.previewAnimals.slice(0, 4).map((animal) => (
-                    <span key={animal.slug} className="rounded-full bg-black/20 light:bg-black/[0.06] px-3 py-1 text-sm text-ink-200">{animal.name}</span>
+                {item.previewAnimals.map((animal) => (
+                    <span key={animal} className="rounded-full bg-black/20 light:bg-black/[0.06] px-3 py-1 text-sm text-ink-200">{animal}</span>
                 ))}
             </div>
             <p className="mt-4 line-clamp-2 text-sm text-ink-300">
@@ -181,10 +180,10 @@ export default function QualitiesLibraryClient({items, labels}: PrinciplesLibrar
 
         return [...matching].sort((left, right) => {
             if (sortMode === "alphabetic") {
-                return left.principle.localeCompare(right.principle);
+                return left.principle.localeCompare(right.principle, "en");
             }
             if (sortMode === "most-animals") {
-                return right.linkedAnimalCount - left.linkedAnimalCount || left.principle.localeCompare(right.principle);
+                return right.linkedAnimalCount - left.linkedAnimalCount || left.principle.localeCompare(right.principle, "en");
             }
             const leftRank = featuredOrder.indexOf(left.principleSlug);
             const rightRank = featuredOrder.indexOf(right.principleSlug);
@@ -193,6 +192,8 @@ export default function QualitiesLibraryClient({items, labels}: PrinciplesLibrar
             return normalizedLeftRank - normalizedRightRank || right.linkedAnimalCount - left.linkedAnimalCount;
         });
     }, [activeCategory, featuredOrder, items, query, sortMode]);
+
+    const indexItems = useMemo(() => [...items].sort((left, right) => left.principle.localeCompare(right.principle, "en")), [items]);
 
     const pageCount = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
     const safePage = Math.min(currentPage, pageCount);
@@ -326,6 +327,17 @@ export default function QualitiesLibraryClient({items, labels}: PrinciplesLibrar
                         </button>
                     </nav>
                 ) : null}
+
+                {/* The grid pages in the browser; here every quality has its link in the page itself. */}
+                <details className="group mt-10 border-y border-white/[0.09] py-5">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-5 text-lg font-semibold text-white">
+                        {labels.indexTitle}
+                        <span className="text-primary-200 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                    </summary>
+                    <ul className="mt-4 columns-2 gap-x-5 text-sm text-ink-200 sm:columns-3 lg:columns-5 [&_a:hover]:text-primary-100 [&_a]:block [&_a]:break-words [&_a]:py-1.5">
+                        {indexItems.map((item) => <li key={item.principleSlug}><Link href={`/qualities/${item.principleSlug}`}>{item.principle}</Link></li>)}
+                    </ul>
+                </details>
             </section>
         </div>
     );

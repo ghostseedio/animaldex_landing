@@ -17,25 +17,47 @@ const apps: Array<{name: string; values: Support[]}> = [
 /** The app each chooser job points at (brand names, not translated); the job and the reason come from the words. */
 const choiceApps = ["Merlin Bird ID", "AnimalDex", "iNaturalist", "iNaturalist", "Seek", "Seek", "iNaturalist", "AnimalDex"];
 
+/** The three marks: yes, limited, no. Their look stands on the block around them, for there are over two hundred. */
+const marksLook = [
+    "[&_b]:inline-flex [&_b]:h-7 [&_b]:w-7 [&_b]:items-center [&_b]:justify-center [&_b]:rounded-full [&_b]:bg-emerald-500/20 [&_b]:font-black [&_b]:text-emerald-300",
+    "[&_i]:inline-flex [&_i]:h-7 [&_i]:w-7 [&_i]:items-center [&_i]:justify-center [&_i]:rounded-full [&_i]:bg-amber-500/20 [&_i]:font-black [&_i]:not-italic [&_i]:text-amber-300",
+    "[&_s]:text-ink-400 [&_s]:no-underline"
+].join(" ");
+
 function Mark({value, words}: {value: Support; words: Record<string, string>}) {
-    if (value === "yes") return <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/20 font-black text-emerald-300" aria-label={words.bestMarkYes}>✓</span>;
-    if (value === "limited") return <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-500/20 font-black text-amber-300" aria-label={words.bestMarkLimited}>◐</span>;
-    return <span className="text-ink-400" aria-label={words.bestMarkNo}>—</span>;
+    if (value === "yes") return <b aria-label={words.bestMarkYes}>✓</b>;
+    if (value === "limited") return <i aria-label={words.bestMarkLimited}>◐</i>;
+    return <s aria-label={words.bestMarkNo}>—</s>;
 }
+
+const tableLook = [
+    "w-full min-w-[104rem] border-collapse text-center text-sm",
+    "[&_thead_th+th]:min-w-[6rem] [&_thead_th+th]:px-3 [&_thead_th+th]:py-5 [&_thead_th+th]:text-xs [&_thead_th+th]:font-bold [&_thead_th+th]:uppercase [&_thead_th+th]:tracking-[0.08em] [&_thead_th+th]:text-ink-200",
+    "[&_tbody>tr]:border-b [&_tbody>tr]:border-line-300/60 [&_tbody>tr:last-child]:border-0 [&_tbody>tr:hover]:bg-white/[0.025]",
+    "[&_tbody_th]:sticky [&_tbody_th]:left-0 [&_tbody_th]:z-10 [&_tbody_th]:px-5 [&_tbody_th]:py-5 [&_tbody_th]:text-left [&_tbody_th]:text-base [&_tbody_th]:font-bold [&_tbody_th]:text-white",
+    "[&_td]:px-3 [&_td]:py-5"
+].join(" ");
+
+const phoneLook = [
+    "grid gap-2 md:hidden",
+    "[&>details]:border [&>details]:border-line-300 [&>details]:bg-surface-900/60 [&>details]:px-4 [&>details]:py-3 [&_summary]:cursor-pointer [&_summary]:font-bold [&_summary]:text-white",
+    "[&_details>div]:mt-3 [&_details>div]:grid [&_details>div]:grid-cols-2 [&_details>div]:gap-2 [&_details>div]:text-xs [&_details>div]:text-ink-200",
+    "[&_p]:flex [&_p]:items-center [&_p]:justify-between [&_p]:gap-2"
+].join(" ");
 
 export function AppComparisonTable({words}: {words: Record<string, string>}) {
     const criteria = wordList(words, "bestCriterion", 18);
     return (
-        <div className="space-y-3">
+        <div className={`space-y-3 ${marksLook}`}>
             <p className="text-sm text-ink-300 md:hidden">{words.bestTapApp}</p>
             <div className="hidden overflow-x-auto  border border-line-300 bg-surface-900/75 shadow-2xl md:block">
-                <table className="w-full min-w-[104rem] border-collapse text-center text-sm">
-                    <thead><tr className="border-b border-line-300 bg-surface-800/95"><th className="sticky left-0 z-20 min-w-[11rem] bg-surface-800 px-5 py-5 text-left font-display text-lg text-white">{words.bestTableApp}</th>{criteria.map((criterion) => <th key={criterion} className="min-w-[6rem] px-3 py-5 text-xs font-bold uppercase tracking-[0.08em] text-ink-200">{criterion}</th>)}</tr></thead>
-                    <tbody>{apps.map((app) => <tr key={app.name} className={`border-b border-line-300/60 last:border-0 hover:bg-white/[0.025] ${app.name === "AnimalDex" ? "bg-primary-500/[0.045]" : ""}`}><th className={`sticky left-0 z-10 px-5 py-5 text-left text-base font-bold text-white ${app.name === "AnimalDex" ? "bg-[#142219]" : "bg-surface-900"}`}>{app.name}</th>{app.values.map((value, index) => <td key={criteria[index]} className="px-3 py-5"><Mark value={value} words={words} /></td>)}</tr>)}</tbody>
+                <table className={tableLook}>
+                    <thead><tr className="border-b border-line-300 bg-surface-800/95"><th scope="col" className="sticky left-0 z-20 min-w-[11rem] bg-surface-800 px-5 py-5 text-left font-display text-lg text-white">{words.bestTableApp}</th>{criteria.map((criterion, index) => <th key={index} scope="col">{criterion}</th>)}</tr></thead>
+                    <tbody>{apps.map((app) => <tr key={app.name} className={app.name === "AnimalDex" ? "bg-primary-500/[0.045]" : undefined}><th scope="row" className={app.name === "AnimalDex" ? "bg-[#142219]" : "bg-surface-900"}>{app.name}</th>{app.values.map((value, index) => <td key={index}><Mark value={value} words={words} /></td>)}</tr>)}</tbody>
                 </table>
             </div>
             <div className="flex flex-wrap gap-4 text-xs text-ink-300"><span><Mark value="yes" words={words} /> {words.bestLegendYes}</span><span><Mark value="limited" words={words} /> {words.bestLegendLimited}</span><span><Mark value="no" words={words} /> {words.bestLegendNo}</span></div>
-            <div className="grid gap-2 md:hidden">{apps.map((app) => <details key={app.name} className="  border border-line-300 bg-surface-900/60 px-4 py-3"><summary className="cursor-pointer font-bold text-white">{app.name}</summary><div className="mt-3 grid grid-cols-2 gap-2">{criteria.map((criterion, index) => <div key={criterion} className="flex items-center justify-between gap-2 text-xs text-ink-200"><span>{criterion}</span><Mark value={app.values[index]} words={words} /></div>)}</div></details>)}</div>
+            <div className={phoneLook}>{apps.map((app) => <details key={app.name}><summary>{app.name}</summary><div>{criteria.map((criterion, index) => <p key={index}>{`${criterion} `}<Mark value={app.values[index]} words={words} /></p>)}</div></details>)}</div>
         </div>
     );
 }

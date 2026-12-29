@@ -89,7 +89,6 @@ export async function generateMetadata({params}: {params: HubParams}): Promise<M
     const messages = await loadLocaleMessages(locale);
     const t = await getScopedTranslator(locale, "rankings");
     const baseKeywords = Array.isArray(messages.meta?.keywords) ? messages.meta.keywords : [];
-    const rankingKeywords = Array.from(new Set(rankingPages.flatMap((ranking) => ranking.searchIntents)));
     const title = messages.rankings?.metaTitle || "Animal Tier List: Fastest, Strongest & Smartest Animals";
     // The description names the current #1s, read from the same data as the lists.
     const description = messages.rankings?.metaDescription
@@ -99,7 +98,8 @@ export async function generateMetadata({params}: {params: HubParams}): Promise<M
     return {
         title,
         description,
-        keywords: [...baseKeywords, ...rankingKeywords],
+        // Not every list's own search phrases: that was 6 KB, twice in the page, and each list's page has its own.
+        keywords: baseKeywords,
         alternates: {
             canonical: getLocalePath(locale, RANKING_CANONICAL_BASE_PATH),
             // en + id are next-intl locales; pt/es/fr are translated hub pages
@@ -187,14 +187,13 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
     const page = resolveHubPage(params);
     const [t, {words: arkWords}, messages] = await Promise.all([getScopedTranslator(locale, "rankings"), getArkWords(locale), loadLocaleMessages(locale)]);
     const arkRankings = arkWords.rankings as ArkRankingsWords;
-    const pageUrl = getAbsoluteUrl(locale, RANKING_CANONICAL_BASE_PATH);
 
     const collectionSchema = {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
-        name: t("title"),
-        description: t("description"),
-        url: pageUrl,
+        name: page > 1 ? t("pageTitle", {page}) : t("title"),
+        description: page > 1 ? t("pageDescription", {page, pages: tierListHubPageCount}) : t("description"),
+        url: getAbsoluteUrl(locale, pagination.pagePath(page)),
         inLanguage: locale
     };
     const arkTitles = {"ark-survival": arkRankings.survival.title, "ark-fastest-breeders": arkRankings.breeders.title};
@@ -202,12 +201,14 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
     // The Ark rankings follow the featured lists, so they stay on page 1.
     const hubOrder: Array<{slug: string; name: string}> = sortRankingPagesForHub(rankingPages).map((ranking) => ({slug: ranking.slug, name: getRankingHeadline(ranking)}));
     hubOrder.splice(FEATURED_TIER_LIST_SLUGS.length, 0, ...ARK_RANKING_SLUGS.map((slug) => ({slug, name: arkTitles[slug]})));
+    // The hub names every list; a later page the ones it shows, each at its place among all of them.
+    const placesBefore = (page - 1) * pagination.perPage;
     const itemListSchema = {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        itemListElement: hubOrder.map((entry, index) => ({
+        itemListElement: (page > 1 ? pagination.slice(hubOrder, page) : hubOrder).map((entry, index) => ({
             "@type": "ListItem",
-            position: index + 1,
+            position: placesBefore + index + 1,
             url: getAbsoluteUrl(locale, `${RANKING_CANONICAL_BASE_PATH}/${entry.slug}`),
             name: entry.name
         }))
@@ -266,6 +267,7 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
         // FAQ live on page 1 only, so nothing here duplicates it.
         return (
             <section className="mx-auto flex w-full max-w-[86rem] flex-col gap-10 overflow-hidden px-4 py-10 md:px-8 md:py-14">
+                <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema])}} />
                 <header className="w-[calc(100vw-2rem)] max-w-full border-b border-line-300 pb-8 md:w-auto md:max-w-5xl">
                     <Link href={RANKING_CANONICAL_BASE_PATH} className="text-sm font-semibold uppercase tracking-[0.22em] text-primary-200 underline-offset-4 hover:underline">
                         {t("eyebrow")}

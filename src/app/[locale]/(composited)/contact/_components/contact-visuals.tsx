@@ -49,7 +49,7 @@ export function FieldScannerMotif({className = ""}: {className?: string}) {
 }
 
 export function ContactRouteMotif({routeId}: {routeId: ContactRouteId}) {
-    const shared = "pointer-events-none absolute right-0 top-0 h-28 w-28 text-primary-200 opacity-[0.05] max-md:opacity-[0.03] sm:h-32 sm:w-32";
+    const shared = "pointer-events-none absolute right-0 top-0 h-28 w-28 text-primary-200 opacity-[0.05] [@media(max-width:767px)]:opacity-[0.03] sm:h-32 sm:w-32";
 
     switch (routeId) {
         case "partnerships":

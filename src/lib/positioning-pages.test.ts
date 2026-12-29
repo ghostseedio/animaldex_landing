@@ -20,6 +20,7 @@ import {getAnswerPage} from "@/data/answer-pages";
 import {getCollectorPage} from "@/data/collector-pages";
 import {getSupportContent} from "@/data/support-content";
 import {countWords, parseInlineMarkup, plainInlineText} from "@/lib/inline-markup";
+import {llmsText} from "@/lib/machine-copies/llms";
 import {diagramRuns, drawFlow, drawGrid, textColumns, wrapText} from "@/lib/text-diagram";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -181,7 +182,7 @@ test("copy rules: advice fatigue is ours, never 'deterministic', no competitor p
                 ...how.details.flatMap((detail) => detail.paragraphs), ...how.arkModes.map((mode) => mode.body)];
         }),
         ...["en", "id"].flatMap((locale) => getAnimalsWorkPoints(locale).map((point) => point.text)),
-        readRepo("public/llms.txt")
+        llmsText()
     ];
     for (const text of pages) {
         assert.doesNotMatch(text, /determinis/i, text);
@@ -245,7 +246,7 @@ test("Talk is the way in everywhere: the home hero, the article, How it works, t
     for (const path of ["/advice-fatigue", "/how-it-works", "/talk"]) assert.ok(sitemap.includes(`"${path}"`), path);
     assert.doesNotMatch(sitemap, /"\/talk\//, "chat pages per animal are noindex and stay out of the sitemap");
 
-    const llms = readRepo("public/llms.txt");
+    const llms = llmsText();
     assert.match(llms, /^# AnimalDex\n\n> /);
     for (const url of ["https://animaldex.app/talk", "https://animaldex.app/advice-fatigue", "https://animaldex.app/how-it-works"]) {
         assert.ok(llms.includes(`(${url})`), url);

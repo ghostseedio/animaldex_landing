@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import {WildlifePlace} from "@/data/location-places";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 
 export type PlaceCardLabels = {
     typeLabels: Record<WildlifePlace["type"], string>;
@@ -54,7 +55,7 @@ export default function PlaceCard({place, fallbackImage, labels}: {
                     <p className="text-xs font-semibold text-ink-300">{labels.relatedSpecies}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                         {place.relatedSpeciesSlugs.map((speciesSlug) => (
-                            <Link key={speciesSlug} href={`/animals/${speciesSlug}`} className="rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-primary-200 hover:bg-white/10">
+                            <Link key={speciesSlug} href={`/animals/${originalAnimalSlug(speciesSlug)}`} className="rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-primary-200 hover:bg-white/10">
                                 {speciesSlug.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")}
                             </Link>
                         ))}

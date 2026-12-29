@@ -1,35 +1,45 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- capture photos keep their credit only through their own route */
 import Link from "@/app/[locale]/_components/link";
-import type {LocationCaptureProof, LocationCaptureSetting} from "@/data/location-captures";
-import {getCaptureImageRoute} from "@/lib/capture-storage-image";
+import type {LocationCaptureSetting} from "@/data/location-captures";
 import {discoverPostPath} from "@/lib/discover-post";
+import {fillLocationsWords} from "@/lib/page-locations-words";
+
+export type CaptureCard = {
+    id: string;
+    slug: string;
+    animal: string;
+    setting: LocationCaptureSetting;
+    area: string;
+    month: string;
+    /** "by Kathia". */
+    by: string;
+    handle?: string;
+};
 
 type LocationCaptureProofSectionProps = {
     locale: string;
-    locationName: string;
-    proof: LocationCaptureProof;
     labels: {
         eyebrow: string;
         title: string;
         description: string;
-        statCaptures: string;
-        statSpecies: string;
-        statCollectors: string;
-        statWild: string;
         speciesTitle: string;
         speciesDescription: string;
-        speciesCount: (count: number) => string;
         featuredTitle: string;
         settings: Record<LocationCaptureSetting, string | null>;
-        by: (name: string) => string;
         viewPost: string;
-        imageAlt: (animal: string, area: string) => string;
+        /** "{animal} photographed in {area} by an AnimalDex user". */
+        imageAlt: string;
+        /** "{count} captures", and the words for a single one. */
+        speciesCount: string;
+        speciesCountOne: string;
         footnote: string;
     };
+    stats: [value: string, label: string][];
+    cards: CaptureCard[];
+    species: [slug: string, name: string, count: number][];
 };
-
-function formatMonth(locale: string, iso: string) {
-    return new Intl.DateTimeFormat(locale, {month: "short", year: "numeric"}).format(new Date(iso));
-}
 
 const SETTING_TONE: Record<LocationCaptureSetting, string> = {
     wild: "border-primary-400/40 bg-primary-400/10 text-primary-100",
@@ -38,74 +48,67 @@ const SETTING_TONE: Record<LocationCaptureSetting, string> = {
     unknown: "border-white/12 bg-white/[0.03] text-ink-200"
 };
 
-/**
- * Real captures logged inside the location's area, snapshotted at build time.
- * Photos come straight from /api/capture-images (a redirect to signed storage),
- * never through the Next image optimizer, which cannot follow that redirect.
- */
-export default function LocationCaptureProofSection({locale, locationName, proof, labels}: LocationCaptureProofSectionProps) {
-    const stats = [
-        {value: proof.captureCount, label: labels.statCaptures},
-        {value: proof.speciesCount, label: labels.statSpecies},
-        {value: proof.collectorCount, label: labels.statCollectors},
-        {value: proof.wildCount, label: labels.statWild}
-    ];
+/** The cards' look, said once on the list. */
+const CARDS = [
+    "mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4",
+    "[&>li]:flex [&>li]:flex-col [&>li]:overflow-hidden [&>li]:border [&>li]:border-line-400 [&>li]:bg-canvas-900/40 [&>li]:transition [&>li:hover]:border-primary-500/50",
+    "[&>li>a]:block [&>li>a]:overflow-hidden [&>li>a]:border-b [&>li>a]:border-line-400 [&>li>a]:bg-canvas-900",
+    "[&_img]:aspect-square [&_img]:w-full [&_img]:object-cover [&_img]:transition [&_img]:duration-300 [&>li:hover_img]:scale-[1.02] motion-reduce:[&_img]:transform-none",
+    "[&>li>div]:flex [&>li>div]:flex-1 [&>li>div]:flex-col [&>li>div]:items-start [&>li>div]:gap-2 [&>li>div]:p-3 md:[&>li>div]:p-4",
+    "[&_p]:text-xs [&_p]:leading-5 [&_p]:text-ink-400 [&_p:first-of-type]:text-ink-300 md:[&_p:first-of-type]:text-sm [&_a:hover]:text-primary-100"
+].join(" ");
 
+/**
+ * Real captures logged inside the location's area, snapshotted at build time. Photos come straight from
+ * /api/capture-images (a redirect to signed storage), never through the Next image optimizer, which cannot follow that
+ * redirect. A client component for its weight only: the page's data then holds the few facts of a card, not its markup.
+ */
+export default function LocationCaptureProofSection({locale, labels, stats, cards, species}: LocationCaptureProofSectionProps) {
     return (
-        <section id="field-proof" className="scroll-mt-28 rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6" aria-labelledby="location-capture-proof">
+        <section id="field-proof" className="scroll-mt-28 border border-line-300 bg-surface-900/75 p-5 md:p-6" aria-labelledby="location-capture-proof">
             <p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{labels.eyebrow}</p>
             <h2 id="location-capture-proof" className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">{labels.title}</h2>
             <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{labels.description}</p>
 
             <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-                {stats.map((stat) => (
-                    <div key={stat.label} className="rounded-md border border-line-400 bg-canvas-900/40 p-4">
-                        <dd className="font-display text-3xl font-bold text-white md:text-4xl">{stat.value.toLocaleString(locale)}</dd>
-                        <dt className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-ink-300">{stat.label}</dt>
+                {stats.map(([value, label]) => (
+                    <div key={label} className="border border-line-400 bg-canvas-900/40 p-4">
+                        <dd className="font-display text-3xl font-bold text-white md:text-4xl">{value}</dd>
+                        <dt className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-ink-300">{label}</dt>
                     </div>
                 ))}
             </dl>
 
-            {proof.featured.length > 0 ? (
+            {cards.length > 0 ? (
                 <div className="mt-8">
                     <h3 className="font-display text-2xl font-bold text-white">{labels.featuredTitle}</h3>
-                    <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                        {proof.featured.map((capture) => (
-                            <li key={capture.captureId} className="group flex flex-col overflow-hidden rounded-lg border border-line-400 bg-canvas-900/40 transition hover:border-primary-500/50">
-                                <Link href={discoverPostPath(`capture-${capture.captureId}`)} className="block overflow-hidden border-b border-line-400 bg-canvas-900">
-                                    <img
-                                        src={getCaptureImageRoute(capture.captureId)}
-                                        alt={labels.imageAlt(capture.animalName, capture.area)}
-                                        width={640}
-                                        height={640}
-                                        loading="lazy"
-                                        decoding="async"
-                                        className="aspect-square w-full object-cover transition duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
-                                    />
-                                </Link>
-                                <div className="flex flex-1 flex-col gap-2 p-3 md:p-4">
-                                    {labels.settings[capture.setting] ? (
-                                        <span className={`w-fit rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] ${SETTING_TONE[capture.setting]}`}>
-                                            {labels.settings[capture.setting]}
-                                        </span>
-                                    ) : null}
-                                    <Link href={`/animals/${capture.speciesSlug}`} className="break-words font-display text-lg font-bold leading-tight text-white transition-colors hover:text-primary-100 md:text-xl">
-                                        {capture.animalName}
+                    <ul className={CARDS}>
+                        {cards.map((card) => {
+                            const post = discoverPostPath(`capture-${card.id}`);
+                            return (
+                                <li key={card.id}>
+                                    <Link href={post}>
+                                        <img
+                                            src={`/api/capture-images/${encodeURIComponent(card.id)}`}
+                                            alt={fillLocationsWords(labels.imageAlt, {animal: card.animal, area: card.area})}
+                                            width={640}
+                                            height={640}
+                                            loading="lazy"
+                                            decoding="async"
+                                        />
                                     </Link>
-                                    <p className="text-xs leading-5 text-ink-300 md:text-sm">
-                                        {capture.area} · {formatMonth(locale, capture.capturedAt)}
-                                    </p>
-                                    <p className="text-xs leading-5 text-ink-400">
-                                        {capture.collectorHandle ? (
-                                            <Link href={`/u/${capture.collectorHandle}`} className="hover:text-primary-100">{labels.by(capture.collectorName)}</Link>
-                                        ) : labels.by(capture.collectorName)}
-                                    </p>
-                                    <Link href={discoverPostPath(`capture-${capture.captureId}`)} className="mt-auto w-fit text-xs font-semibold text-primary-200 transition-colors hover:text-primary-100" underline>
-                                        {labels.viewPost}
-                                    </Link>
-                                </div>
-                            </li>
-                        ))}
+                                    <div>
+                                        {labels.settings[card.setting] ? (
+                                            <span className={`border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] ${SETTING_TONE[card.setting]}`}>{labels.settings[card.setting]}</span>
+                                        ) : null}
+                                        <Link href={`/animals/${card.slug}`} className="break-words font-display text-lg font-bold leading-tight text-white md:text-xl">{card.animal}</Link>
+                                        <p>{`${card.area} · ${card.month}`}</p>
+                                        <p>{card.handle ? <Link href={`/u/${card.handle}`}>{card.by}</Link> : card.by}</p>
+                                        <Link href={post} className="mt-auto text-xs font-semibold text-primary-200" underline>{labels.viewPost}</Link>
+                                    </div>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </div>
             ) : null}
@@ -113,15 +116,12 @@ export default function LocationCaptureProofSection({locale, locationName, proof
             <div className="mt-8">
                 <h3 className="font-display text-2xl font-bold text-white">{labels.speciesTitle}</h3>
                 <p className="mt-2 max-w-4xl text-sm leading-6 text-ink-300 md:text-base">{labels.speciesDescription}</p>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                    {proof.species.map((species) => (
-                        <li key={species.slug}>
-                            <Link
-                                href={`/animals/${species.slug}`}
-                                className="inline-flex items-center gap-2 rounded-md border border-line-400 bg-canvas-900/40 px-3 py-1.5 text-sm text-ink-100 transition hover:border-primary-500/50 hover:text-white"
-                            >
-                                <span className="font-semibold">{species.name}</span>
-                                <span className="text-xs text-ink-400">{labels.speciesCount(species.count)}</span>
+                <ul className="mt-4 flex flex-wrap gap-2 [&_a]:inline-flex [&_a]:items-center [&_a]:gap-2 [&_a]:border [&_a]:border-line-400 [&_a]:bg-canvas-900/40 [&_a]:px-3 [&_a]:py-1.5 [&_a]:text-sm [&_a]:font-semibold [&_a]:text-ink-100 [&_a]:transition [&_a:hover]:border-primary-500/50 [&_a:hover]:text-white [&_span]:text-xs [&_span]:font-normal [&_span]:text-ink-400">
+                    {species.map(([slug, name, count]) => (
+                        <li key={slug}>
+                            <Link href={`/animals/${slug}`}>
+                                {`${name} `}
+                                <span>{count === 1 ? labels.speciesCountOne : fillLocationsWords(labels.speciesCount, {count: count.toLocaleString(locale)})}</span>
                             </Link>
                         </li>
                     ))}

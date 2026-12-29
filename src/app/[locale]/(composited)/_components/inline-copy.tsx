@@ -11,7 +11,7 @@ export default function InlineCopy({text, linkClassName}: {text: string; linkCla
         <>
             {parseInlineMarkup(text).map((token, index) => {
                 if (token.type === "bold") return <strong key={index}>{token.text}</strong>;
-                if (token.type === "text") return <span key={index}>{token.text}</span>;
+                if (token.type === "text") return token.text;
                 if (token.href.startsWith("#")) {
                     return <a key={index} href={token.href} className={linkClassName}>{token.text}</a>;
                 }

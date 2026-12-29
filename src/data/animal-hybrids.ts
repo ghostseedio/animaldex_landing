@@ -1,3 +1,5 @@
+import {withArticle} from "@/lib/with-article";
+
 export const ANIMAL_HYBRID_CANONICAL_BASE_PATH = "/animal-hybrids";
 
 export type AnimalHybridParent = {
@@ -427,8 +429,8 @@ function makeGeneratedHybrid(first: HybridParentTemplate, second: HybridParentTe
             {slug: first.slug, name: first.name, behavior: first.behavior},
             {slug: second.slug, name: second.name, behavior: second.behavior}
         ],
-        seoQuestion: `How might a ${lowerFirst} and ${lowerSecond} hybrid look?`,
-        quickAnswer: `A ${lowerFirst} and ${lowerSecond} hybrid would be fictional, but it would likely combine ${first.bodyCue} with ${second.bodyCue}, then blend ${first.behavior} with ${second.behavior}.`,
+        seoQuestion: `How might ${withArticle(lowerFirst)} and ${lowerSecond} hybrid look?`,
+        quickAnswer: `${withArticle(lowerFirst).replace(/^a/, "A")} and ${lowerSecond} hybrid would be fictional, but it would likely combine ${first.bodyCue} with ${second.bodyCue}, then blend ${first.behavior} with ${second.behavior}.`,
         appearance: `The ${hybridName} would show ${first.bodyCue} alongside ${second.bodyCue}. Its silhouette would borrow from both parents, with visible cues that make the ${lowerFirst} influence readable at first glance and the ${lowerSecond} influence obvious in the head, limbs, armor, wings, fins, or posture.`,
         behaviorBlend: `Behaviorally, it would combine ${first.behavior} with ${second.behavior}. In motion, it would shift between ${first.movementCue} and ${second.movementCue}, making it suited to ${first.habitatCue} as well as ${second.habitatCue}.`,
         ultimateAbility: {
@@ -442,7 +444,7 @@ function makeGeneratedHybrid(first: HybridParentTemplate, second: HybridParentTe
             `${lowerFirst} ${lowerSecond} hybrid`,
             `${lowerFirst} and ${lowerSecond} cross`,
             `${lowerSecond} ${lowerFirst} hybrid`,
-            `what would a ${lowerFirst} ${lowerSecond} look like`
+            `what would ${withArticle(lowerFirst)} ${lowerSecond} look like`
         ],
         updatedAt: "2026-06-16"
     };

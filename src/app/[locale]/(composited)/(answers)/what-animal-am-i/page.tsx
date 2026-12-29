@@ -14,8 +14,9 @@ import {localeConfig} from "@/i18n";
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {ANSWERS_QUIZ_PREFIXES, answersSubset, answersWords, fillAnswers} from "@/lib/page-answers-words";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {quizAnimals, quizQuestions} from "@/data/what-animal-am-i-quiz";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import CelebrityWildProfileCarousel from "./celebrity-wild-profile-carousel";
 import WhatAnimalQuiz from "./what-animal-quiz";
 
@@ -24,6 +25,52 @@ type WhatAnimalAmIPageProps = {
         locale: string;
     };
 };
+
+/** Nothing here belongs to one visitor: the page is made once per language, not once per visit. */
+export const revalidate = 86400;
+
+export function generateStaticParams() {
+    return [{locale: "en"}, {locale: "id"}];
+}
+
+/** What the page's sections share (their eyebrow, title and lead), said once on the page. */
+const sectionsLook = [
+    "mx-auto flex w-full max-w-[88rem] flex-col gap-12 px-4 py-12 md:px-8 md:py-20",
+    "[&_header]:max-w-4xl [&_header>p]:text-xs [&_header>p]:font-semibold [&_header>p]:uppercase [&_header>p]:tracking-[0.2em] [&_header>p]:text-primary-200",
+    "[&_header>h2]:mt-2 [&_header>h2]:font-display [&_header>h2]:text-3xl [&_header>h2]:font-bold [&_header>h2]:text-white md:[&_header>h2]:text-5xl"
+].join(" ");
+const leadLook = "mt-3 text-lg leading-8 text-ink-200 md:text-xl";
+
+const countsLook = "mt-8 grid gap-3 text-sm text-ink-300 sm:grid-cols-3 [&>div]:rounded-md [&>div]:border [&>div]:border-white/10 [&>div]:bg-canvas-950/35 [&>div]:p-3 [&_strong]:block [&_strong]:text-2xl [&_strong]:text-white";
+
+const measuresLook = [
+    "grid gap-3 text-base leading-7 text-ink-200 sm:grid-cols-2",
+    "[&>li]:flex [&>li]:gap-4 [&>li]:rounded-lg [&>li]:border [&>li]:border-line-300 [&>li]:bg-surface-900/70 [&>li]:p-4",
+    "[&_span]:font-display [&_span]:text-2xl [&_span]:font-bold [&_span]:text-primary-200"
+].join(" ");
+
+const animalsLook = [
+    "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3",
+    "[&>li]:flex [&>li]:gap-4 [&>li]:rounded-lg [&>li]:border [&>li]:border-line-300 [&>li]:bg-surface-900/70 [&>li]:p-4",
+    // The animal's drawing, then its words.
+    "[&>li>div]:flex [&>li>div]:min-w-0 [&>li>div]:flex-col [&>li>div]:gap-1 [&>li>div:first-child]:h-16 [&>li>div:first-child]:w-16 [&>li>div:first-child]:shrink-0 [&>li>div:first-child]:rounded-md [&>li>div:first-child]:border [&>li>div:first-child]:border-line-300",
+    "[&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-white [&_h3>a:hover]:text-primary-100",
+    "[&_h3+p]:text-sm [&_h3+p]:font-semibold [&_h3+p]:text-primary-200 [&_p+p]:text-sm [&_p+p]:leading-6 [&_p+p]:text-ink-300 md:[&_p+p]:text-base md:[&_p+p]:leading-6"
+].join(" ");
+
+const stepsLook = [
+    "grid gap-4 md:grid-cols-3",
+    "[&>li]:rounded-lg [&>li]:border [&>li]:border-line-300 [&>li]:bg-surface-900/70 [&>li]:p-5",
+    "[&_span]:text-xs [&_span]:font-semibold [&_span]:uppercase [&_span]:tracking-[0.18em] [&_span]:text-primary-200",
+    "[&_p]:mt-4 [&_p]:text-base [&_p]:leading-7 [&_p]:text-ink-200 md:[&_p]:text-lg md:[&_p]:leading-7"
+].join(" ");
+
+const questionsLook = [
+    "divide-y divide-line-300 rounded-lg border border-line-300 bg-surface-900/70 px-5 md:px-8 [&>details]:py-5",
+    "[&_summary]:flex [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:items-center [&_summary]:justify-between [&_summary]:gap-5 [&_summary]:text-lg [&_summary]:font-semibold [&_summary]:text-white",
+    "[&_summary::after]:grid [&_summary::after]:h-8 [&_summary::after]:w-8 [&_summary::after]:shrink-0 [&_summary::after]:place-items-center [&_summary::after]:rounded-md [&_summary::after]:border [&_summary::after]:border-line-300 [&_summary::after]:text-primary-200 [&_summary::after]:transition-transform [&_summary::after]:content-['+'] [&_details[open]>summary::after]:rotate-45",
+    "[&_p]:mt-3 [&_p]:max-w-3xl [&_p]:text-base [&_p]:leading-7 [&_p]:text-ink-300 md:[&_p]:text-lg md:[&_p]:leading-7"
+].join(" ");
 
 export async function generateMetadata({params}: WhatAnimalAmIPageProps): Promise<Metadata> {
     const page = whatAnimalAmIPage;
@@ -128,7 +175,7 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
     };
 
     return (
-        <article className="mx-auto flex w-full max-w-[88rem] flex-col gap-12 px-4 py-12 md:px-8 md:py-20">
+        <article className={sectionsLook}>
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{__html: JSON.stringify([articleSchema, faqSchema, howToSchema, breadcrumbSchema])}}
@@ -142,19 +189,10 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
                         <p className="mt-5 max-w-3xl text-lg leading-8 text-ink-100 md:text-xl">{page.heroSubtitle}</p>
                         <p className="mt-4 max-w-3xl text-base leading-7 text-ink-300 md:text-lg">{page.intro}</p>
                         {/* Search phrases stay in the metadata; readers never see them as chips (WEB-11). */}
-                        <div className="mt-8 grid gap-3 text-sm text-ink-300 sm:grid-cols-3">
-                            <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                                <strong className="block text-2xl text-white">{quizQuestions.length}</strong>
-                                <span>{words.waaiQuestions}</span>
-                            </div>
-                            <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                                <strong className="block text-2xl text-white">{quizAnimals.length}</strong>
-                                <span>{words.waaiPossibleAnimals}</span>
-                            </div>
-                            <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
-                                <strong className="block text-2xl text-white">{celebrityWildProfiles.length}</strong>
-                                <span>{words.waaiExampleProfiles}</span>
-                            </div>
+                        <div className={countsLook}>
+                            <div><strong>{quizQuestions.length}</strong> {words.waaiQuestions}</div>
+                            <div><strong>{quizAnimals.length}</strong> {words.waaiPossibleAnimals}</div>
+                            <div><strong>{celebrityWildProfiles.length}</strong> {words.waaiExampleProfiles}</div>
                         </div>
                         <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
                             <a
@@ -189,48 +227,36 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
             <WhatAnimalQuiz copy={page.quiz} words={answersSubset(words, ANSWERS_QUIZ_PREFIXES)} />
 
             <section aria-labelledby="test-measures-title" className="border-t border-line-300 pt-8">
-                <div className="mb-6 max-w-4xl">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{page.measures.eyebrow}</p>
-                    <h2 id="test-measures-title" className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{page.measures.title}</h2>
-                    <p className="mt-3 text-lg leading-8 text-ink-200 md:text-xl">{page.measures.description}</p>
-                </div>
-                <ol className="grid gap-3 sm:grid-cols-2">
-                    {quizQuestions.map((question, index) => (
-                        <li key={question.id} className="flex gap-4 rounded-lg border border-line-300 bg-surface-900/70 p-4">
-                            <span className="font-display text-2xl font-bold text-primary-200">{String(index + 1).padStart(2, "0")}</span>
-                            <p className="text-base leading-7 text-ink-200">{question.trait}</p>
-                        </li>
-                    ))}
+                <header>
+                    <p>{page.measures.eyebrow}</p>
+                    <h2 id="test-measures-title">{page.measures.title}</h2>
+                </header>
+                <p className={`mb-6 max-w-4xl ${leadLook}`}>{page.measures.description}</p>
+                <ol className={measuresLook}>
+                    {quizQuestions.map((question, index) => <li key={question.id}><span>{String(index + 1).padStart(2, "0")}</span><p>{question.trait}</p></li>)}
                 </ol>
                 <p className="mt-5 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{page.measures.scoring}</p>
             </section>
 
             <section aria-labelledby="quiz-results-title" className="border-t border-line-300 pt-8">
-                <div className="mb-6 max-w-4xl">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{page.quiz.resultsEyebrow}</p>
-                    <h2 id="quiz-results-title" className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">
-                        {fillAnswers(words.waaiAllAnimals, {count: quizAnimals.length})}
-                    </h2>
-                    <p className="mt-3 text-lg leading-8 text-ink-200 md:text-xl">{page.quiz.resultsDescription}</p>
-                </div>
-                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <header>
+                    <p>{page.quiz.resultsEyebrow}</p>
+                    <h2 id="quiz-results-title">{fillAnswers(words.waaiAllAnimals, {count: quizAnimals.length})}</h2>
+                </header>
+                <p className={`mb-6 max-w-4xl ${leadLook}`}>{page.quiz.resultsDescription}</p>
+                <ul className={animalsLook}>
                     {quizAnimals.map((animal) => (
-                        <li key={animal.slug} className="flex gap-4 rounded-lg border border-line-300 bg-surface-900/70 p-4">
-                            <SpeciesArtworkImage
+                        <li key={animal.slug}>
+                            <SpeciesPicture
                                 slug={animal.slug}
                                 imageFile={animal.artworkFile}
                                 alt={fillAnswers(words.waaiArtworkAlt, {name: animal.name})}
-                                className="h-16 w-16 shrink-0 rounded-md border border-line-300"
                                 sizes="64px"
                             />
-                            <div className="flex min-w-0 flex-col gap-1">
-                                <h3 className="font-display text-xl font-bold text-white">
-                                    <Link href={`/animals/${animal.slug}`} className="hover:text-primary-100">
-                                        {animal.name}
-                                    </Link>
-                                </h3>
-                                <p className="text-sm font-semibold text-primary-200">{animal.archetype}</p>
-                                <p className="text-sm leading-6 text-ink-300 md:text-base">{animal.oneLiner}</p>
+                            <div>
+                                <h3><Link href={`/animals/${originalAnimalSlug(animal.slug)}`}>{animal.name}</Link></h3>
+                                <p>{animal.archetype}</p>
+                                <p>{animal.oneLiner}</p>
                                 <Link href={`/animal-powers/${animal.slug}`} underline className="w-fit text-sm text-primary-200 hover:text-primary-100">
                                     {page.quiz.lessonLinkLabel}
                                 </Link>
@@ -241,11 +267,11 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
             </section>
 
             <section className="border-t border-line-300 pt-8">
-                <div className="mb-6 max-w-4xl">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{words.waaiAnatomyEyebrow}</p>
-                    <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("rolesTitle")}</h2>
-                    <p className="mt-3 text-lg leading-8 text-ink-200 md:text-xl">{t("rolesDescription")}</p>
-                </div>
+                <header>
+                    <p>{words.waaiAnatomyEyebrow}</p>
+                    <h2>{t("rolesTitle")}</h2>
+                </header>
+                <p className={`mb-6 max-w-4xl ${leadLook}`}>{t("rolesDescription")}</p>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     {page.roleRows.map((row) => (
                         <article key={row.role} className="rounded-lg border border-line-300 bg-surface-900/75 p-5">
@@ -257,17 +283,12 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
             </section>
 
             <section className="border-t border-line-300 pt-8">
-                <div className="mb-6 max-w-4xl">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{words.waaiHowEyebrow}</p>
-                    <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("howTitle")}</h2>
-                </div>
-                <ol className="grid gap-4 md:grid-cols-3">
-                    {page.howItWorks.map((step, index) => (
-                        <li key={step} className="rounded-lg border border-line-300 bg-surface-900/70 p-5">
-                            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">{fillAnswers(words.waaiStep, {number: index + 1})}</span>
-                            <p className="mt-4 text-base leading-7 text-ink-200 md:text-lg">{step}</p>
-                        </li>
-                    ))}
+                <header className="mb-6">
+                    <p>{words.waaiHowEyebrow}</p>
+                    <h2>{t("howTitle")}</h2>
+                </header>
+                <ol className={stepsLook}>
+                    {page.howItWorks.map((step, index) => <li key={index}><span>{fillAnswers(words.waaiStep, {number: index + 1})}</span><p>{step}</p></li>)}
                 </ol>
             </section>
 
@@ -290,35 +311,25 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
             />
 
             <section className="grid gap-8 border-y border-line-300 py-10 lg:grid-cols-[0.7fr_1.3fr]">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{words.waaiWhyEyebrow}</p>
-                    <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("whyNotTitle")}</h2>
-                </div>
-                <div className="grid gap-4">
-                    {page.whyNotStatic.map((paragraph) => (
-                        <p key={paragraph} className="text-lg leading-8 text-ink-200 md:text-xl">
-                            {paragraph}
-                        </p>
-                    ))}
+                <header>
+                    <p>{words.waaiWhyEyebrow}</p>
+                    <h2>{t("whyNotTitle")}</h2>
+                </header>
+                <div className="grid gap-4 text-lg leading-8 text-ink-200 md:text-xl">
+                    {page.whyNotStatic.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                 </div>
             </section>
 
             <section className="grid gap-8 lg:grid-cols-[0.55fr_1.45fr]">
                 <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{words.waaiAnswersEyebrow}</p>
-                    <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("faqTitle")}</h2>
+                    <header>
+                        <p>{words.waaiAnswersEyebrow}</p>
+                        <h2>{t("faqTitle")}</h2>
+                    </header>
                     <p className="mt-3 text-base leading-7 text-ink-300 md:text-lg">{t("faqDescription")}</p>
                 </div>
-                <div className="divide-y divide-line-300 rounded-lg border border-line-300 bg-surface-900/70 px-5 md:px-8">
-                    {page.faq.map((item) => (
-                        <details key={item.question} className="group py-5">
-                            <summary className="flex cursor-pointer list-none items-center justify-between gap-5 text-lg font-semibold text-white">
-                                {item.question}
-                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-line-300 text-primary-200 transition-transform group-open:rotate-45">+</span>
-                            </summary>
-                            <p className="mt-3 max-w-3xl text-base leading-7 text-ink-300 md:text-lg">{item.answer}</p>
-                        </details>
-                    ))}
+                <div className={questionsLook}>
+                    {page.faq.map((item, index) => <details key={index}><summary>{item.question}</summary><p>{item.answer}</p></details>)}
                 </div>
             </section>
 

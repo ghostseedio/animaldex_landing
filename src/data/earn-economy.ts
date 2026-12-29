@@ -120,7 +120,7 @@ export const earnProductPageMeta = {
             "Creator Rewards is a company-funded program for eligible live wildlife contribution during open reward periods. It is currently paused and not open for payouts."
     },
     sponsor: {
-        title: "Sponsor an AnimalDex Challenge | Wildlife Campaigns & Partnerships",
+        title: "Sponsor an AnimalDex Challenge | Wildlife Campaigns",
         description:
             "Sponsor a free-to-join AnimalDex Challenge for zoos, aquariums, parks, tourism boards, and wildlife brands. Achievement rewards are live. Cash rewards are not."
     }

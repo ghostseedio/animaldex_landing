@@ -3,16 +3,15 @@
  * page already has: the AnimalDex principle profile (catalog / local lessons)
  * and the systems-intelligence entry (body "hardware" + the strategy people can
  * borrow). Each section is also returned as an FAQ pair for the page's
- * FAQPage JSON-LD.
+ * FAQPage JSON-LD, in the words the page shows: what is marked up must be visible.
  *
  * Intent split: /animal-powers/<slug> owns "what can we learn from the X";
  * the species page owns meaning, symbolism, spirit animal, what it helps with,
  * the biological "why" and biomimicry, and dreams.
  */
-import {commonNameInSentence} from "@/lib/animal-dream-reading";
-
 export type MeaningSectionsInput = {
-    name: string;
+    /** The animal as a sentence says it: "lion", "Canada goose". */
+    animal: string;
     principle: string;
     principleExpression?: string | null;
     coreLesson: string;
@@ -31,6 +30,8 @@ export type AnimalMeaningSections = {
     spiritAnimal: {question: string; answer: string};
     lifeAreas: {question: string; intro: string; qualities: string[]; example: string | null};
     biomimicry: {question: string; role: string | null; hardware: string; insight: string} | null;
+    /** What the biology behind the principle answers; null when that text is a placeholder or stands under biomimicry. */
+    basisQuestion: string | null;
     faq: Array<{question: string; answer: string}>;
 };
 
@@ -56,8 +57,7 @@ function list(items: string[]) {
 }
 
 export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalMeaningSections {
-    const animal = commonNameInSentence(input.name);
-    const the = `the ${animal}`;
+    const the = `the ${input.animal}`;
     const qualities = input.bestFor.map((quality) => quality.trim()).filter(Boolean);
     const lowerQualities = qualities.map((quality) => quality.toLowerCase());
     const expression = input.principleExpression?.trim();
@@ -70,6 +70,7 @@ export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalM
 
     const spiritAnswer = `If ${the} is your spirit animal, the AnimalDex reading is ${input.principle}: ${lowerFirst(sentence(input.coreLesson))}${lowerQualities.length ? ` It suggests a strength in ${list(lowerQualities.slice(0, 2))}, and a reminder to use it on purpose.` : ""}`;
 
+    const spiritQuestion = `What does it mean if ${the} is your spirit animal?`;
     const lifeQuestion = `What can ${the} help you with in life?`;
     const lifeIntro = lowerQualities.length
         ? `${the.charAt(0).toUpperCase()}${the.slice(1)} is a guide for ${list(lowerQualities)}. Its lesson applies wherever ${lowerQualities[0]} matters: ${lowerFirst(sentence(input.coreLesson))}`
@@ -80,7 +81,7 @@ export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalM
         && !isTemplateSystemsText(systems!.specializedHardware!);
     const insightRepeatsLesson = hasRealSystems && normalize(systems!.strategicInsight!).startsWith(normalize(input.coreLesson).slice(0, 60));
     const biomimicry = hasRealSystems ? {
-        question: `What can humans learn from the ${animal}'s biology?`,
+        question: `What can humans learn from ${the}'s biology?`,
         role: systems!.roleTitle?.trim() || null,
         hardware: sentence(systems!.specializedHardware!),
         // When the core lesson already is this insight, say it once (in the lesson).
@@ -89,20 +90,22 @@ export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalM
     const basis = input.biologicalBasis?.trim();
     const basisUsable = basis && !isTemplateSystemsText(basis)
         && !(biomimicry && normalize(basis).startsWith(normalize(biomimicry.hardware).slice(0, 60)));
+    const basisQuestion = basisUsable ? `Why does ${the} represent ${input.principle.toLowerCase()}?` : null;
 
     const faq = [
         {question: `What does ${the} symbolize?`, answer: symbolismAnswer},
-        {question: `What does it mean if ${the} is your spirit animal?`, answer: spiritAnswer},
-        {question: lifeQuestion, answer: `${lifeIntro}${input.applicationExample ? ` For example: ${lowerFirst(sentence(input.applicationExample))}` : ""}`},
+        {question: spiritQuestion, answer: spiritAnswer},
+        {question: lifeQuestion, answer: `${lifeIntro}${input.applicationExample ? ` In practice: ${sentence(input.applicationExample)}` : ""}`},
         ...(biomimicry ? [{question: biomimicry.question, answer: `${biomimicry.hardware} ${biomimicry.insight}`.trim()}] : []),
-        ...(basisUsable ? [{question: `Why does ${the} represent ${input.principle.toLowerCase()}?`, answer: sentence(basis!)}] : [])
+        ...(basisQuestion ? [{question: basisQuestion, answer: sentence(basis!)}] : [])
     ];
 
     return {
         symbolism: {question: `What does ${the} symbolize?`, answer: symbolismAnswer},
-        spiritAnimal: {question: `${the.charAt(0).toUpperCase()}${the.slice(1)} as a spirit animal`, answer: spiritAnswer},
+        spiritAnimal: {question: spiritQuestion, answer: spiritAnswer},
         lifeAreas: {question: lifeQuestion, intro: lifeIntro, qualities, example: input.applicationExample?.trim() || null},
         biomimicry,
+        basisQuestion,
         faq
     };
 }

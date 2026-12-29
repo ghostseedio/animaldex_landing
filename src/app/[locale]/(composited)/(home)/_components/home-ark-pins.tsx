@@ -170,7 +170,7 @@ export default function HomeArkPins({pins, frameRef, live, shown, words}: {pins:
                         if (event.pointerType === "mouse") setOpen((value) => (value === pin.animalId ? null : value));
                     }}>
                         {pinButton(pin, true)}
-                        {open === pin.animalId ? <div className="max-md:hidden">{card(pin, "below", "start")}</div> : null}
+                        {open === pin.animalId ? <div className="[@media(max-width:767px)]:hidden">{card(pin, "below", "start")}</div> : null}
                     </li>
                 ))}
             </ul>

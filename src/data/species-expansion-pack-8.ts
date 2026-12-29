@@ -1,4 +1,5 @@
 import {SystemsIntelligenceEntry} from "@/data/content-schema";
+import {withArticle} from "@/lib/with-article";
 
 type SpeciesSeedEight = {
     slug: string;
@@ -60,7 +61,7 @@ function buildRoleTitle(descriptor: string) {
 }
 
 function buildSubtitleStory(seed: SpeciesSeedEight) {
-    return `The ${seed.name} is a ${seed.category.toLowerCase()} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
+    return `The ${seed.name} is ${withArticle(seed.category.toLowerCase())} with ${lowerFirst(seed.traits[0])}, ${lowerFirst(seed.traits[1])}, and ${lowerFirst(seed.traits[2])}. It belongs to ${lowerFirst(seed.habitat)} where those traits help it stay effective.`;
 }
 
 function buildStrategicInsight(seed: SpeciesSeedEight) {
@@ -141,7 +142,7 @@ export const additionalSpeciesEntriesInputEight = speciesSeedsEight.map((seed) =
     slug: seed.slug,
     name: seed.name,
     analysis: {
-        summary: `${seed.name} is a ${seed.category.toLowerCase()} known for ${joinTraits(seed.traits)}.`,
+        summary: `${seed.name} is ${withArticle(seed.category.toLowerCase())} known for ${joinTraits(seed.traits)}.`,
         scientificName: seed.scientificName,
         category: seed.category,
         identification: [

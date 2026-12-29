@@ -1,19 +1,16 @@
 import type {Metadata} from "next";
-import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
-import {animalTrials, countByFrequency, frequencyOf, type AnimalTrialEntry} from "@/data/animal-behaviours";
+import {animalTrials, countByFrequency, type AnimalTrialEntry} from "@/data/animal-behaviours";
 import {animalTrialsPagination as pagination} from "@/data/hub-pagination";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
 import type {PageHubPaginationWords} from "@/lib/page-hub-pagination-words";
 import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {withOgCard} from "@/lib/og/og-image";
 import {fillTrials, PAGE_TRIALS_WORDS_EN, type PageTrialsWords} from "@/lib/page-trials-words";
-import TrialMotion from "@/components/trial-motion/trial-motion";
-import {trialMotionPosterMarkup} from "@/lib/trial-motion/poster-server";
-import {parseTrialStoryboard} from "@/lib/trial-motion/storyboard";
-import {decodeTrialMotionCaptionRow, trialMotionCaptionLanguage, translatedTrialMotionCaptions} from "@/lib/trial-motion/captions";
+import {hubIndexWords} from "@/lib/hub-index-words";
+import {trialCardKey, trialCardRow} from "@/lib/trial-cards";
+import TrialCards from "./trial-cards";
 
 export const animalTrialsPageCount = pagination.pageCount(animalTrials.length);
 
@@ -33,7 +30,7 @@ function animalTrialsFaq(words: PageTrialsWords): Array<{question: string; answe
 export function buildAnimalTrialsMetadata(locale: string, page: number, words: PageTrialsWords = PAGE_TRIALS_WORDS_EN): Metadata {
     const path = pagination.pagePath(page);
     const baseDescription = animalTrialsDescription(words);
-    const title = page === 1 ? words.trialsTitle : fillTrials(words.trialsPageTitle, {page, total: animalTrialsPageCount});
+    const title = page === 1 ? hubIndexWords(locale).trialsMetaTitle : fillTrials(words.trialsPageTitle, {page, total: animalTrialsPageCount});
     const description = page === 1
         ? baseDescription
         : fillTrials(words.trialsPageDescription, {
@@ -174,10 +171,8 @@ export default function AnimalTrialsView({locale, page, words, pagingWords}: {lo
                             to: rangeEnd.toLocaleString(params.locale)
                         })}
                     </p>
-                    <div className="mt-10 grid gap-px border border-line-300 bg-line-300 md:grid-cols-2 xl:grid-cols-3">
-                        {pageTrials.map((trial) => (
-                            <TrialCard key={`${trial.slug}-${trial.title}`} trial={trial} locale={params.locale} words={words} />
-                        ))}
+                    <div className="mt-10">
+                        <TrialCardList trials={pageTrials} locale={params.locale} words={words} drawingsPath={`/api/animal-trials/motion/${page}`} />
                     </div>
                     <HubPaginationNav
                         pagination={pagination}
@@ -224,74 +219,15 @@ export default function AnimalTrialsView({locale, page, words, pagingWords}: {lo
     );
 }
 
-export function TrialCard({trial, locale, words = PAGE_TRIALS_WORDS_EN}: {trial: AnimalTrialEntry; locale: string; words?: PageTrialsWords}) {
-    const frequency = frequencyOf(trial.frequency);
-    const posterMarkup = trial.motionStoryboard ? trialMotionPosterMarkup(trial.motionStoryboard) : null;
-    // /id pages show the snapshot's Indonesian captions, only while they were
-    // translated from exactly this storyboard's captions.
-    const motionCaptions = posterMarkup && trialMotionCaptionLanguage(locale) === "id"
-        ? translatedTrialMotionCaptions(
-            parseTrialStoryboard(trial.motionStoryboard),
-            decodeTrialMotionCaptionRow({source_captions: trial.motionCaptionsId?.sourceCaptions, captions: trial.motionCaptionsId?.captions})
-        )
-        : null;
-
+/** The cards of a list of Trials. Without `drawingsPath` their drawings go into the page itself (the dev preview). */
+export function TrialCardList({trials, locale, words = PAGE_TRIALS_WORDS_EN, drawingsPath}: {trials: AnimalTrialEntry[]; locale: string; words?: PageTrialsWords; drawingsPath?: string}) {
     return (
-        <article className="flex flex-col gap-4 bg-canvas-950 p-6">
-            <div className="flex items-baseline justify-between gap-3">
-                <h3 className="font-display text-xl leading-tight text-white">{trial.title}</h3>
-                <span className="shrink-0 border border-primary-500/30 bg-primary-400/10 px-2 py-0.5 font-mono text-[11px] font-bold tracking-wide text-primary-200">
-                    {frequency}
-                </span>
-            </div>
-
-            <Link
-                href={`/animals/${trial.slug}`}
-                className="group flex w-fit items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400 underline-offset-4 transition-colors hover:text-primary-200"
-            >
-                <span className="relative h-10 w-10 shrink-0 overflow-hidden border border-line-300 bg-white/[0.04]">
-                    {/* Sized variant: 60 cards a page, so fetch thumbnails, not full artwork. */}
-                    <Image
-                        src={getSpeciesArtworkRoute(trial.slug, 96)}
-                        alt=""
-                        fill
-                        unoptimized
-                        sizes="40px"
-                        className="object-contain p-1 transition duration-300 group-hover:scale-105"
-                    />
-                </span>
-                <span className="group-hover:underline">
-                    {trial.species}
-                    {trial.principleName ? ` · ${trial.principleName}` : ""}
-                </span>
-            </Link>
-
-            {/* What the Trial asks, then what it does for you. The animal's
-                mechanism and rule stay on the species page. */}
-            <div className="border-l-2 border-primary-500/40 pl-4">
-                {/* The Trial Loop, its finished frame server-rendered so nothing
-                    shifts; at most two of the page's loops animate at once. */}
-                {posterMarkup ? (
-                    <TrialMotion storyboard={trial.motionStoryboard} posterMarkup={posterMarkup} captions={motionCaptions} className="mb-4" />
-                ) : null}
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-300">{words.cardTheTrial}</p>
-                <p className="mt-1.5 text-sm leading-6 text-ink-100">{trial.instructions ?? trial.objective}</p>
-            </div>
-
-            {trial.userBenefit ? (
-                <div className="border-l-2 border-line-300 pl-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">{words.cardWhyItHelps}</p>
-                    <p className="mt-1.5 text-sm leading-6 text-ink-200">{trial.userBenefit}</p>
-                </div>
-            ) : null}
-
-            <p className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-ink-400">
-                {trial.estimatedMinutes ? <span>{fillTrials(words.cardMinutes, {minutes: trial.estimatedMinutes})}</span> : null}
-                <span>{fillTrials(words.cardDifficulty, {difficulty: trial.difficulty})}</span>
-                {trial.completionCount > 0 ? (
-                    <span>{fillTrials(words.cardCompleted, {count: trial.completionCount.toLocaleString(locale)})}</span>
-                ) : null}
-            </p>
-        </article>
+        <TrialCards
+            cards={trials.map((trial) => trialCardRow(trial, locale, words))}
+            words={{theTrial: words.cardTheTrial, whyItHelps: words.cardWhyItHelps}}
+            {...(drawingsPath
+                ? {drawingsPath}
+                : {drawings: Object.fromEntries(trials.map((trial) => [trialCardKey(trial), trial.motionStoryboard]))})}
+        />
     );
 }

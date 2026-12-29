@@ -96,6 +96,14 @@ const REGION_LABELS: Record<NativeRangeRegionKey, string> = {
     australia_coastal: "Australia Coastal"
 };
 
+const REGION_KEYS_BY_NAME = new Map(Object.entries(REGION_LABELS).map(([key, name]) => [name, key as NativeRangeRegionKey] as const));
+
+/** The map regions of a range that is no more than their names ("Southeast Asia", "Europe, Central Asia"), or null for any other text. */
+export function nativeRangeRegionsNamed(range: string): NativeRangeRegionKey[] | null {
+    const keys = range.split(", ").map((name) => REGION_KEYS_BY_NAME.get(name.trim()));
+    return keys.every(Boolean) ? keys as NativeRangeRegionKey[] : null;
+}
+
 const REGION_TIERS: Record<NativeRangeRegionKey, NativeRangeTier> = {
     north_america: "broad_land",
     south_america: "broad_land",
@@ -329,28 +337,11 @@ function getCandidateTokens(entry: SpeciesEntry) {
         .filter((token): token is string => Boolean(token));
 }
 
+/** Dogs, cats and their breeds, by name: whole names, because "cat" also stands in "Lemur catta", "catfish" and "truncatus". */
+const DOMESTIC_NAME = /^(?:(?:domestic|house|pet) )?(?:dog|cat)$|^(?:canis lupus familiaris|canis familiaris|felis catus)\b|\b(?:dachshund|samoyed|golden retriever|poodle|persian cat|siamese cat|maine coon)\b|\b(?:labrador|bulldog)$/;
+
 function shouldTreatAsDomesticated(entry: SpeciesEntry, descriptor: NativeRangeDescriptor | null) {
-    const tokens = getCandidateTokens(entry);
-    const domesticatedFragments = [
-        "canis lupus familiaris",
-        "canis familiaris",
-        "felis catus",
-        "dog",
-        "cat",
-        "dachshund",
-        "samoyed",
-        "golden retriever",
-        "labrador",
-        "poodle",
-        "bulldog",
-        "persian cat",
-        "siamese",
-        "maine coon"
-    ];
-
-    const explicitDomesticIdentity = tokens.some((token) => domesticatedFragments.some((fragment) => token.includes(fragment)));
-
-    if (explicitDomesticIdentity) {
+    if (getCandidateTokens(entry).some((token) => DOMESTIC_NAME.test(token.replace(/[_-]+/g, " ")))) {
         return true;
     }
 
@@ -716,6 +707,11 @@ export function getNativeRangeTierLabel(descriptor: NativeRangeDescriptor) {
 
 export function getNativeRangeRegionLabel(region: NativeRangeRegionKey) {
     return REGION_LABELS[region];
+}
+
+/** A region's name for one animal: a house fly lives with people everywhere, but nobody has domesticated it. */
+export function getNativeRangeRegionLabelFor(entry: SpeciesEntry, region: NativeRangeRegionKey) {
+    return region === "domestic_global" && !/domestic/i.test(entry.analysis.nativeRange) ? "Worldwide with people" : getNativeRangeRegionLabel(region);
 }
 
 export function getNativeRangeAccent(region: NativeRangeRegionKey) {

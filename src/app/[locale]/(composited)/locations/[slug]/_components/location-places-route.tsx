@@ -1,7 +1,7 @@
 import {Metadata} from "next";
 import {notFound} from "next/navigation";
 import {localeConfig} from "@/i18n";
-import {getLocationPage} from "@/data/locations";
+import {getLocationPage, locationPages} from "@/data/locations";
 import {getPlaceGuideLocationName, getUniquePlaceSpeciesSlugs, isPlaceCollectionIndexable, WildlifePlace} from "@/data/location-places";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getScopedTranslator} from "@/loaders/translation";
@@ -20,6 +20,12 @@ function getPlaces(slug: string, kind: LocationPlacesKind): WildlifePlace[] {
     const location = getLocationPage(slug);
     if (!location) return [];
     return kind === "zoos" ? location.zoosAndParks || [] : location.wildlifeReserves || [];
+}
+
+/** The guides that have such places; an address without them is a 404, not an empty page. */
+export function locationPlacesParams(kind: LocationPlacesKind) {
+    return locationPages.filter((page) => getPlaces(page.slug, kind).length > 0)
+        .flatMap(({slug}) => localeConfig.locales.map((locale) => ({locale, slug})));
 }
 
 export async function buildLocationPlacesMetadata({params}: LocationPlacesRouteProps, kind: LocationPlacesKind): Promise<Metadata> {

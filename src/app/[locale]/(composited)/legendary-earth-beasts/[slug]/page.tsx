@@ -3,7 +3,7 @@ import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ContentImageFigure from "@/app/[locale]/(composited)/_components/content-image-figure";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import SpeciesStatsSection from "@/app/[locale]/(composited)/animals/[slug]/species-stats-section";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import {getLegendaryCatalogSeedByBeastSlug} from "@/data/legendary-earth-beasts-catalog-seed";
@@ -20,6 +20,7 @@ import {getLegendaryCaptureRequirementMessage} from "@/lib/legendary-earth-beast
 import {getAbsoluteUrl} from "@/lib/site";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
+import {TITLE_MAX} from "@/lib/brand-title";
 
 type LegendaryEarthBeastPageProps = {
     params: {
@@ -53,7 +54,8 @@ export async function generateMetadata({params}: LegendaryEarthBeastPageProps): 
     return buildContentMetadata({
         locale,
         pathname: `${LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH}/${entry.slug}`,
-        title: entry.title,
+        // Where the place has two names, the second is for the page itself.
+        title: entry.title.length > TITLE_MAX ? entry.title.split(" / ")[0] : entry.title,
         description: entry.description,
         keywords: [...entry.searchIntents, entry.legendaryFormName, entry.displayName, entry.captureSite],
         featuredImage: entry.featuredImage,
@@ -146,16 +148,6 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
                     <p className="text-lg md:text-xl xl:text-2xl text-ink-200 leading-9">
                         {entry.quickAnswer}
                     </p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                        {entry.searchIntents.slice(0, 5).map((intent) => (
-                            <span
-                                key={intent}
-                                className="rounded-full border border-primary-500/25 bg-primary-500/5 px-3 py-1 text-primary-200 text-xs"
-                            >
-                                {intent}
-                            </span>
-                        ))}
-                    </div>
                 </div>
 
                 <ContentImageFigure image={entry.featuredImage} priority sizes="(min-width: 1024px) 40vw, 100vw" />
@@ -200,7 +192,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
                     <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{entry.legendaryFormName}</h2>
                     {species ? (
                         <div className="overflow-hidden  border border-line-300">
-                            <SpeciesArtworkImage
+                            <SpeciesPicture
                                 slug={species.slug}
                                 alt={fillTopics(words.legendaryArtworkAlt, {name: species.name})}
                                 className="aspect-[16/10] w-full"
@@ -233,18 +225,11 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
                         labels={{
                             title: words.legendaryStatsLabelTitle,
                             description: words.legendaryStatsLabelDescription,
-                            sourceLabel: words.legendaryStatsSourceLabel,
                             dominance: words.legendaryStatsDominance,
                             speed: words.legendaryStatsSpeed,
                             size: words.legendaryStatsSize,
                             intelligence: words.legendaryStatsIntelligence,
                             rarity: words.legendaryStatsRarity,
-                            sourceSpeciesProfile: words.legendaryStatsSourceSpeciesProfile,
-                            sourceAnalysisBase: words.legendaryStatsSourceAnalysisBase,
-                            sourceAnalysisEffective: words.legendaryStatsSourceAnalysisEffective,
-                            sourceRawJson: words.legendaryStatsSourceRawJson,
-                            sourceGenerated: words.legendaryStatsSourceGenerated,
-                            sourceNone: words.legendaryStatsSourceNone,
                             unavailableTitle: words.legendaryStatsUnavailableTitle,
                             unavailableDescription: words.legendaryStatsUnavailableDescription
                         }}
@@ -296,9 +281,6 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
                 </p>
                 <p className="text-ink-300 text-lg md:text-xl leading-8">
                     <span className="text-white">{words.legendaryBestFor}</span> {entry.bestFor.join(", ")}
-                </p>
-                <p className="text-ink-300 text-base md:text-lg leading-7">
-                    <span className="text-white">{words.legendaryImageDirection}</span> {entry.imageDirection}
                 </p>
             </section>
 

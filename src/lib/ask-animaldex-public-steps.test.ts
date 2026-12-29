@@ -7,6 +7,7 @@ import {extractCompanionLines} from "@/lib/ask-animaldex/companion-focus";
 import {isEmptyCompanionEvent, normalizeCompanionEvent, parseCompanionUpdate} from "@/lib/ask-animaldex/companion-loop";
 import {askPublicReplySpecials} from "@/lib/ask-animaldex/special-messages";
 import {ASK_FOLLOW_UP_SENTINEL} from "@/lib/ask-animaldex/prompt";
+import {llmsText} from "@/lib/machine-copies/llms";
 
 const readRepo = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 const base = {scope: "species" as const, animalName: "Red Fox", mode: "auto" as const, supportedVisuals: [], publicChat: true};
@@ -81,5 +82,5 @@ test("the public chat never says a step needs a capture: steps are offered right
     for (const key of ["capStepHere", "capStepNote", "signUpForMore"]) {
         assert.doesNotMatch(en[key], /capture one in the app to start|to set steps/i, key);
     }
-    assert.doesNotMatch(readRepo("public/llms.txt"), /Your step, Powers and debates need an account/);
+    assert.doesNotMatch(llmsText(), /Your step, Powers and debates need an account/);
 });

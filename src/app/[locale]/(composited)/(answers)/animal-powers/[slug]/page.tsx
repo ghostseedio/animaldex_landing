@@ -2,23 +2,24 @@ import {Metadata} from "next";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {getBlogPost} from "@/data/blog";
 import {
     getBehaviorLessonBySlug,
     getLocalRelatedBehaviorLessons,
-    resolveLocalSpeciesBehaviorProfile
+    getSharedQuality
 } from "@/data/species-behavior-lessons";
-import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
 import {getSpeciesBySlug} from "@/data/species";
 import {getSpeciesImageAltText} from "@/data/species-images";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAbsoluteUrl} from "@/lib/site";
 import {getPublishedEnglishLessonStaticParams} from "@/lib/published-seo-page-data";
-import {getNextPublishedLessonSlug} from "@/lib/published-seo-slugs";
+import {getNextPublishedLessonSlug, isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {qualityPageSlug} from "@/lib/quality-pages";
+import {originalLessonSlug} from "@/lib/same-animal-pages";
 import {getScopedTranslator} from "@/loaders/translation";
 import {ogContentImage} from "@/lib/og/og-image";
-import {templateSafeTitle} from "@/lib/brand-title";
+import {stripBrandSuffix, templateSafeTitle, TITLE_MAX} from "@/lib/brand-title";
 import {articleAuthorship, ogCardImageUrl} from "@/lib/seo/structured-data";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
@@ -38,10 +39,6 @@ type AnimalLessonPageProps = {
     };
 };
 
-function toPrincipleSlug(principle: string) {
-    return principle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
 export async function generateMetadata({params}: AnimalLessonPageProps): Promise<Metadata> {
     const t = await getScopedTranslator(params.locale, "animalLessons");
     const lesson = await getBehaviorLessonBySlug(params.slug);
@@ -50,14 +47,17 @@ export async function generateMetadata({params}: AnimalLessonPageProps): Promise
         return {};
     }
 
-    const title = t("detailMetaTitle", {animal: lesson.displayName, principle: lesson.principleName});
+    // The question alone where the lesson's name would push the title past what a result shows.
+    const fullTitle = t("detailMetaTitle", {animal: lesson.displayName, principle: lesson.principleName});
+    const title = stripBrandSuffix(fullTitle).length > TITLE_MAX ? t("detailHeroTitle", {animal: lesson.displayName}) : fullTitle;
     const metadata = buildContentMetadata({
         locale: params.locale,
-        pathname: `/animal-powers/${lesson.slug}`,
+        pathname: `/animal-powers/${originalLessonSlug(lesson.slug)}`,
         title,
         description: t("detailMetaDescription", {
             animal: lesson.displayName,
-            principle: lesson.principleName
+            principle: lesson.principleName,
+            lesson: lesson.coreLesson
         }),
         keywords: [
             `what can we learn from ${lesson.displayName.toLowerCase()}`,
@@ -70,8 +70,6 @@ export async function generateMetadata({params}: AnimalLessonPageProps): Promise
         featuredImage: ogContentImage(`${lesson.displayName} lesson from nature on AnimalDex`, "lesson", lesson.slug)
     });
 
-    // "What Can We Learn from the Tent-making Bat? The Power of Folded Leaf Home"
-    // is already past what a result shows: the brand goes only where it fits.
     return {...metadata, title: templateSafeTitle(title)};
 }
 
@@ -93,27 +91,14 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
     });
 
     const relatedLessons = getLocalRelatedBehaviorLessons(params.slug, 3, lesson);
-    const behaviorProfile = resolveLocalSpeciesBehaviorProfile(params.slug);
     const nextLessonSlug = getNextPublishedLessonSlug(lesson.slug);
-    const nextLesson = nextLessonSlug
-        ? {
-            slug: nextLessonSlug,
-            displayName: nextLessonSlug.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "),
-            principleName: lesson.principleName,
-            shortMotto: "",
-            coreLesson: "",
-            imageFile: null
-        }
-        : null;
-    const principleSlug = toPrincipleSlug(
-        lesson.bestUseCases[0]
-        ?? behaviorProfile?.bestFor[0]
-        ?? lesson.principleName
-    );
-    // A catalog lesson's quality can have no /qualities page (it 308s to the hub).
-    const preferredPrincipleSlug = principleSlug && isPublishedClosedSeoSlug("qualities", principleSlug) ? principleSlug : null;
+    const nextLesson = nextLessonSlug ? await getBehaviorLessonBySlug(nextLessonSlug) : null;
+    // A catalog lesson's quality can have no /qualities page: the first one that has.
+    const quality = lesson.bestUseCases.find((name) => qualityPageSlug(name));
+    const sharedQuality = getSharedQuality(lesson);
+    const hasAnimalPage = isPublishedAnimalSlug(lesson.slug);
     const symbolismPost = getBlogPost(`${lesson.slug}-symbolism`);
-    const pageUrl = getAbsoluteUrl(params.locale, `/animal-powers/${lesson.slug}`);
+    const pageUrl = getAbsoluteUrl(params.locale, `/animal-powers/${originalLessonSlug(lesson.slug)}`);
     const faqItems = [
         {
             question: t("faqLearnQuestion", {animal: lesson.displayName}),
@@ -125,7 +110,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
         },
         {
             question: t("faqMainQuestion", {animal: lesson.displayName}),
-            answer: t("faqMainAnswer", {motto: lesson.shortMotto, lesson: lesson.coreLesson})
+            answer: t("faqMainAnswer", {animal: lesson.displayName, motto: lesson.shortMotto, lesson: lesson.coreLesson})
         },
         {
             question: t("faqApplyQuestion", {animal: lesson.displayName}),
@@ -219,7 +204,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                             <p className="mt-5 max-w-2xl text-lg leading-8 text-ink-100 md:text-xl">
                                 {t("detailSubtitle", {
                                     animal: lesson.displayName,
-                                    principle: lesson.principleName.toLowerCase(),
+                                    principle: lesson.principleName,
                                     lesson: lesson.coreLesson
                                 })}
                             </p>
@@ -244,7 +229,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                         </div>
 
                         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                            {speciesEntry ? (
+                            {hasAnimalPage ? (
                                 <Link href={`/animals/${lesson.slug}`} className="flex min-h-[3.25rem] items-center justify-center rounded-2xl bg-primary-400 px-6 font-bold text-canvas-950 transition-colors hover:bg-primary-300">
                                     {t("viewProfile", {animal: lesson.displayName})}
                                 </Link>
@@ -258,7 +243,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                     <div className="order-1 lg:order-2">
                         <div className="  bg-black/20 light:bg-canvas-950 p-3 shadow-2xl shadow-black/30 light:shadow-black/10">
                             <div className="relative overflow-hidden ">
-                                <SpeciesArtworkImage
+                                <SpeciesPicture
                                     slug={lesson.slug}
                                     alt={speciesEntry ? getSpeciesImageAltText(speciesEntry, "featured") : `${lesson.displayName} animal lesson image on AnimalDex`}
                                     imageFile={lesson.imageFile}
@@ -286,7 +271,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 <p className="mt-4 text-lg leading-8 text-ink-100 md:text-xl md:leading-9">
                     {t("quickAnswerCopy", {
                         animal: lesson.displayName,
-                        principle: lesson.principleName.toLowerCase(),
+                        principle: lesson.principleName,
                         lesson: lesson.coreLesson,
                         biology: lesson.biologicalBasis
                     })}
@@ -376,7 +361,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                     {t("relatedIndexesTitle", {animal: lesson.displayName})}
                 </h2>
                 <div className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    {speciesEntry ? (
+                    {hasAnimalPage ? (
                         <Link href={`/animals/${lesson.slug}`} className="rounded-3xl bg-white/[0.055] p-5 transition-transform hover:-translate-y-1">
                             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-300">AnimalDex</p>
                             <p className="mt-2 text-lg font-semibold text-white">{t("animalProfileLink", {animal: lesson.displayName})}</p>
@@ -388,13 +373,10 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                             <p className="mt-2 text-lg font-semibold text-white">{t("relatedSymbolism", {animal: lesson.displayName})}</p>
                         </Link>
                     ) : null}
-                    {preferredPrincipleSlug ? (
-                        <Link href={`/qualities/${preferredPrincipleSlug}`} className="rounded-3xl bg-primary-400/[0.07] p-5 transition-transform hover:-translate-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-100">{t("relatedPrinciples", {principle: lesson.principleName})}</p>
-                            <p className="mt-2 text-lg font-semibold text-white">
-                                <AnimalPowerIcon svg={powerIconSvg} className="text-primary-300" />
-                                {lesson.principleName}
-                            </p>
+                    {quality ? (
+                        <Link href={`/qualities/${qualityPageSlug(quality)}`} className="rounded-3xl bg-primary-400/[0.07] p-5 transition-transform hover:-translate-y-1">
+                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-100">{t("relatedPrinciples")}</p>
+                            <p className="mt-2 text-lg font-semibold text-white">{quality}</p>
                         </Link>
                     ) : null}
                     <Link href="/animal-wisdom" className="rounded-3xl bg-white/[0.055] p-5 transition-transform hover:-translate-y-1">
@@ -403,17 +385,17 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                     </Link>
                 </div>
 
-                {relatedLessons.length > 0 ? (
+                {sharedQuality && relatedLessons.length > 0 ? (
                     <div className="mt-10">
                         <h3 className="font-display text-2xl font-bold text-white md:text-3xl">
-                            {t("relatedLessonsTitle", {principle: lesson.principleName})}
+                            {t("relatedLessonsTitle", {principle: sharedQuality})}
                         </h3>
-                        <p className="mt-2 text-ink-200">{t("relatedLessonsDescription", {principle: lesson.principleName})}</p>
+                        <p className="mt-2 text-ink-200">{t("relatedLessonsDescription", {principle: sharedQuality})}</p>
                         <div className="mt-5 grid gap-4 md:grid-cols-3">
                             {relatedLessons.map((relatedLesson) => (
                                 <article key={relatedLesson.slug} className="overflow-hidden  bg-surface-900/55">
                                     <Link href={`/animal-powers/${relatedLesson.slug}`} className="block">
-                                        <SpeciesArtworkImage
+                                        <SpeciesPicture
                                             slug={relatedLesson.slug}
                                             alt={`${relatedLesson.displayName} lesson from nature`}
                                             imageFile={relatedLesson.imageFile}
@@ -451,7 +433,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                         href={`/animal-powers/${nextLesson.slug}`}
                         className="group grid overflow-hidden rounded-[1.75rem] bg-white/[0.055] transition-all duration-200 hover:-translate-y-1 hover:bg-white/[0.075] sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-center"
                     >
-                        <SpeciesArtworkImage
+                        <SpeciesPicture
                             slug={nextLesson.slug}
                             alt={`${nextLesson.displayName} lesson from nature`}
                             imageFile={nextLesson.imageFile}

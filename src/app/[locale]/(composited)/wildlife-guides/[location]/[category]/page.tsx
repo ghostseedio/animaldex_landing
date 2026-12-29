@@ -7,9 +7,14 @@ import {getGuideLocation} from "@/data/wildlife-guide-locations";
 import {getAbsoluteUrl} from "@/lib/site";
 import {MIN_INDEXABLE_GUIDE_LIST, guideCategoryLabel, isGuideCategory} from "@/lib/virtual-wildlife-guides";
 
-export const revalidate = 86400;
+/** Stored and made again behind a visit, like the page of all guides (../../page.tsx says why both lines are needed). */
+export const revalidate = 300;
 
 type Props = {params: {locale: string; location: string; category: string}};
+
+export function generateStaticParams() {
+    return [];
+}
 
 /** A place's guides of one kind, by the category the server gives each guide from its animals. */
 async function resolve(params: Props["params"]) {
@@ -41,7 +46,14 @@ export default async function GuideLocationCategoryPage({params}: Props) {
     const label = guideCategoryLabel(category);
     const pageUrl = getAbsoluteUrl(params.locale, `/wildlife-guides/${page.slug}/${category}`);
     const jsonLd = [
-        {"@context": "https://schema.org", "@type": "CollectionPage", name: `${label} Wildlife Guides in ${page.name}`, url: pageUrl, inLanguage: params.locale},
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: `${label} Wildlife Guides in ${page.name}`,
+            url: pageUrl,
+            inLanguage: params.locale,
+            ...(guides.length > 0 ? {mainEntity: {"@id": `${pageUrl}#guides`}} : {})
+        },
         {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
@@ -59,6 +71,7 @@ export default async function GuideLocationCategoryPage({params}: Props) {
             <GuidePageView event="wildlife_guide_web_list_view" dimensions={{page_type: "location_category", location: page.slug, service_category: category}} />
             <GuideListPage
                 locale={params.locale}
+                path={`/wildlife-guides/${page.slug}/${category}`}
                 eyebrow={`${label} · virtual guides`}
                 title={`${label} guides in ${page.name}`}
                 intro={`Virtual guides to ${page.name} whose animals are mostly ${label.toLowerCase()}, each written from an explorer's own wild sightings there.`}

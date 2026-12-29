@@ -5,7 +5,8 @@ import Link from "@/app/[locale]/_components/link";
 import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
 import RankingHero from "@/app/[locale]/(composited)/rankings/_components/ranking-hero";
 import RankingTable from "@/app/[locale]/(composited)/rankings/_components/ranking-table";
-import RankingEntryCard from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-card";
+import type {RankingLessonCardRow} from "@/app/[locale]/(composited)/rankings/_components/ranking-cards";
+import RankingEntryCards from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-cards";
 import RankingMethodology from "@/app/[locale]/(composited)/rankings/_components/ranking-methodology";
 import RelatedRankingsSection from "@/app/[locale]/(composited)/rankings/_components/related-rankings-section";
 import ListOffer from "@/app/[locale]/(composited)/rankings/_components/list-offer";
@@ -14,7 +15,6 @@ import TierLegend from "@/app/[locale]/(composited)/rankings/_components/tier-le
 import TierListSummary from "@/app/[locale]/(composited)/rankings/_components/tier-list-summary";
 import {
     RankingApplySection,
-    RankingTopTeachItem,
     RankingTopTeachSection,
     RankingWhySection
 } from "@/app/[locale]/(composited)/rankings/_components/ranking-life-lessons-sections";
@@ -33,10 +33,11 @@ import {
 import {getSourcedRanking, sourcedLanguage, sourcedRankCopy} from "@/data/sourced-rankings";
 import {getSpeciesBySlug, speciesEntries, SpeciesEntry} from "@/data/species";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
-import {commonNameInSentence} from "@/lib/animal-dream-reading";
-import {buildSpeciesArtworkSrc} from "@/data/species-artwork-index";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {buildContentMetadata} from "@/lib/content-metadata";
-import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
+import {getAbsoluteAssetUrl, getAbsoluteUrl, getSiteUrl} from "@/lib/site";
+import {movementDomain} from "@/lib/movement-domain";
+import {animalInSentence} from "@/lib/species-page-text";
 import {getScopedTranslator} from "@/loaders/translation";
 import {getArkWords} from "@/loaders/ark-words";
 import {arkRankingRelatedTo, arkRelatedCard} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-page";
@@ -44,7 +45,6 @@ import {RankingStatLessonSection} from "@/app/[locale]/(composited)/rankings/_co
 import {statForRanking} from "@/lib/stat-lessons";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {hasTierListAskBox, tierListAskQuestion} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
 
@@ -59,33 +59,6 @@ export const revalidate = 86400;
 
 function formatDate(locale: string, date: string) {
     return new Intl.DateTimeFormat(locale, {dateStyle: "long"}).format(new Date(date));
-}
-
-function getMovementDomain(entry: SpeciesEntry, labels: {air: string; water: string; land: string; mixed: string}) {
-    const text = [
-        entry.name,
-        entry.analysis.category,
-        entry.analysis.summary,
-        entry.analysis.habitat,
-        entry.analysis.nativeRange,
-        ...entry.analysis.identification
-    ].join(" ").toLowerCase();
-    const air = /bird|falcon|eagle|owl|vulture|parrot|flight|flying|aerial|wing|soar|glide/.test(text);
-    const water = /aquatic|marine|ocean|sea|river|lake|wetland|coastal|coral|reef|fish|shark|whale|dolphin|tuna|sailfish|swim/.test(text);
-
-    if (air && water) {
-        return labels.mixed;
-    }
-
-    if (air) {
-        return labels.air;
-    }
-
-    if (water) {
-        return labels.water;
-    }
-
-    return labels.land;
 }
 
 /** A sourced row reads in the page's language and shows how sure it is and where it comes from. */
@@ -193,10 +166,10 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         tier: entry.tier,
         speciesSlug: entry.species.slug,
         speciesName: entry.species.name,
-        iconSrc: buildSpeciesArtworkSrc(entry.species.slug, null),
+        iconSrc: speciesPictureSrc(entry.species.slug),
         primaryMetric: entry.primaryMetric,
         shortReason: entry.shortReason,
-        domain: getMovementDomain(entry.species, domainLabels),
+        domain: domainLabels[movementDomain(entry.species)],
         ...(entry.sourced ? sourcedRowItem(sourcedRankCopy(entry.sourced, language)) : {})
     }));
     // The list's own matchups; a list with none offers its #1 animal's.
@@ -232,7 +205,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         slug: leader.species.slug,
         name: leader.species.name,
         question: tierListAskQuestion(title),
-        avatarUrl: getSpeciesArtworkRoute(leader.species.slug),
+        avatarUrl: speciesPictureSrc(leader.species.slug),
         words: await getInlineAskWords(locale)
     } : null;
     const fastestHighlights = ranking.slug === "fastest-animals"
@@ -272,16 +245,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         author: {"@type": "Organization", name: "AnimalDex"},
         publisher: {"@type": "Organization", name: "AnimalDex"}
     };
-    const itemListSchema = {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        itemListElement: entries.map((entry) => ({
-            "@type": "ListItem",
-            position: entry.rank,
-            name: entry.species.name,
-            url: getAbsoluteUrl(locale, `/animals/${entry.species.slug}`)
-        }))
-    };
     const lifeLessons = ranking.lifeLessons ?? rankingLifeLessons[ranking.slug];
     const existingFaqQuestions = new Set((ranking.faq || []).map((item) => item.question.toLowerCase()));
     // Existing FAQ entries stay first and unchanged; life-lesson questions are appended.
@@ -299,24 +262,24 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         };
     });
     const rankingSubject = getRankingSubject(title);
-    const topTeachItems = entries.slice(0, 10).flatMap((entry): RankingTopTeachItem[] => {
+    const topTeachItems = entries.slice(0, 10).flatMap((entry): RankingLessonCardRow[] => {
         const profile = resolveSpeciesBehaviorProfileForPage(entry.species.slug);
 
         if (!profile) {
             return [];
         }
 
-        const hasLessonPage = isPublishedLessonSlug(entry.species.slug);
+        const bestFor = profile.bestFor.slice(0, 2).join(", ");
 
         return [{
             rank: entry.rank,
-            speciesSlug: entry.species.slug,
-            speciesName: entry.species.name,
+            name: entry.species.name,
+            slug: entry.species.slug,
             principle: profile.principle,
-            coreLesson: profile.coreLesson,
-            bestFor: profile.bestFor.slice(0, 2),
-            lessonHref: hasLessonPage ? `/animal-powers/${entry.species.slug}` : undefined,
-            lessonLabel: hasLessonPage ? t("topTeachLessonLink", {animal: commonNameInSentence(entry.species.name)}) : undefined
+            lesson: profile.coreLesson,
+            ...(bestFor ? {bestFor} : {}),
+            // Only an animal with a lesson page has a link to it.
+            ...(isPublishedLessonSlug(entry.species.slug) ? {readLabel: t("topTeachLessonLink", {animal: animalInSentence(entry.species.name)})} : {})
         }];
     });
     const faqSchema = faqItems.length > 0 ? {
@@ -355,9 +318,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
             }
         ]
     };
-    const schemas = faqSchema
-        ? [articleSchema, itemListSchema, faqSchema, breadcrumbSchema]
-        : [articleSchema, itemListSchema, breadcrumbSchema];
+    // (The list itself, as an ItemList, is printed by the table: itemListOrigin.)
+    const schemas = faqSchema ? [articleSchema, faqSchema, breadcrumbSchema] : [articleSchema, breadcrumbSchema];
     const readingMinutes = estimateReadingMinutes(entries.length, [
         ranking.quickAnswer,
         ...introduction,
@@ -488,6 +450,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                     backToTop: t("backToTop")
                 }}
                 items={tableItems}
+                itemListOrigin={getSiteUrl()}
             />
 
             <TierLegend tiers={entries.map((entry) => entry.tier)} />
@@ -517,21 +480,10 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                     <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("entryCardsTitle")}</h2>
                     <p className="max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("entryCardsDescription")}</p>
                 </div>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {entries.slice(0, 8).map((entry) => (
-                        <RankingEntryCard
-                            key={`${entry.rank}-${entry.species.slug}`}
-                            rank={entry.rank}
-                            speciesSlug={entry.species.slug}
-                            speciesName={entry.species.name}
-                            iconSrc={buildSpeciesArtworkSrc(entry.species.slug, null)}
-                            primaryMetric={entry.primaryMetric}
-                            shortReason={entry.shortReason}
-                            summary={entry.species.analysis.summary}
-                            readSpeciesLabel={t("readSpecies")}
-                        />
-                    ))}
-                </div>
+                <RankingEntryCards
+                    items={tableItems.slice(0, 8).map((item, index) => ({...item, summary: entries[index].species.analysis.summary}))}
+                    readSpeciesLabel={t("readSpecies")}
+                />
             </section>
 
             {/* The list's stat read as a lesson: the AnimalDex lens on the
@@ -545,7 +497,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                     title={lifeLessons.applyTitle}
                     intro={lifeLessons.applyIntro}
                     cards={applyCards}
-                    meetAnimalLabel={(animalName) => t("lifeLessonsMeetAnimal", {animal: commonNameInSentence(animalName)})}
+                    meetAnimalLabel={(animalName) => t("lifeLessonsMeetAnimal", {animal: animalInSentence(animalName)})}
                 />
             ) : null}
 

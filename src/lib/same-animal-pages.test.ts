@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import test from "node:test";
+import publishedSlugs from "@/data/published-seo-slugs.json";
+import {getBehaviorLessonBySlug, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
+import {animalCatalogue, catalogueAnimal} from "@/lib/machine-copies/catalogue";
+import {originalAnimalSlug, originalLessonSlug, SAME_ANIMAL_PAGES} from "@/lib/same-animal-pages";
+import {isSpeciesPageIndexable} from "@/lib/species-indexability";
+import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
+
+const animals = publishedSlugs.animals as string[];
+const page = (slug: string) => {
+    const entry = getPublishedSpeciesForContent(slug);
+    assert.ok(entry, `${slug} has no page`);
+    return entry;
+};
+
+test("both pages of a pair exist, are about one species, and the original may be indexed", () => {
+    for (const [double, original] of Object.entries(SAME_ANIMAL_PAGES)) {
+        assert.ok(animals.includes(double) && animals.includes(original), `${double} and ${original} are both published`);
+        const [one, other] = [page(double), page(original)];
+        assert.equal(one.analysis.scientificName.toLowerCase(), other.analysis.scientificName.toLowerCase(), double);
+        assert.ok(isSpeciesPageIndexable(other, original), `${original} is the original and must be indexable`);
+        assert.equal(originalAnimalSlug(original), original, `${original} is not itself a second page`);
+        assert.equal(originalLessonSlug(double), original);
+    }
+});
+
+test("both pages of a pair teach one lesson", async () => {
+    for (const [double, original] of Object.entries(SAME_ANIMAL_PAGES)) {
+        const [one, other] = [double, original].map((slug) => resolveSpeciesBehaviorProfileForPage(slug));
+        assert.deepEqual([one?.principle, one?.coreLesson, one?.motto, one?.bestFor], [other?.principle, other?.coreLesson, other?.motto, other?.bestFor], double);
+        const [page, originalPage] = await Promise.all([double, original].map((slug) => getBehaviorLessonBySlug(slug)));
+        assert.deepEqual([page?.principleName, page?.biologicalBasis], [originalPage?.principleName, originalPage?.biologicalBasis], double);
+    }
+});
+
+test("no other two animals share a name: a new pair belongs in SAME_ANIMAL_PAGES", () => {
+    const names = new Map<string, string[]>();
+    for (const slug of animals) {
+        if (originalAnimalSlug(slug) !== slug) continue;
+        const name = page(slug).name.toLowerCase();
+        names.set(name, [...(names.get(name) ?? []), slug]);
+    }
+    assert.deepEqual(Array.from(names.values()).filter((slugs) => slugs.length > 1), []);
+});
+
+test("the lists of all animals name each one once, under its original page", () => {
+    const listed = animalCatalogue().map((animal) => animal.slug);
+    assert.equal(new Set(listed).size, listed.length);
+    assert.deepEqual(listed.filter((slug) => originalAnimalSlug(slug) !== slug), []);
+    assert.equal(listed.length, animals.length - animals.filter((slug) => originalAnimalSlug(slug) !== slug).length);
+    assert.equal(catalogueAnimal("pallas-cat")?.slug, "pallass-cat");
+});
+
+test("a page that forwards does so with a real redirect, not in the browser", async () => {
+    const config = createRequire(import.meta.url)("../../next.config.js") as {redirects: () => Promise<Array<{source: string; destination: string; permanent: boolean}>>};
+    const rule = (await config.redirects()).find((entry) => entry.source === "/animals/grizzly-bear");
+    assert.deepEqual(rule && [rule.destination, rule.permanent], ["/animals/brown-bear", true]);
+    assert.equal(originalLessonSlug("grizzly-bear"), "grizzly-bear", "its lesson page is its own");
+});

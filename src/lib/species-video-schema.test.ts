@@ -20,8 +20,7 @@ const input = {
     pageUrl: "https://animaldex.app/animals/peregrine-falcon",
     speciesName: "Peregrine Falcon",
     speciesSummary: "The fastest animal on Earth.",
-    fallbackUploadDate: "2026-09-01T00:00:00.000Z",
-    publisherLogoUrl: "https://animaldex.app/images/logo.webp"
+    fallbackUploadDate: "2026-09-01T00:00:00.000Z"
 };
 
 test("returns no schema when there is no story media", () => {
@@ -56,6 +55,22 @@ test("builds one VideoObject per video with unique anchored @id and ISO duration
     assert.equal(story.duration, "PT80S");
     assert.equal(story.transcript, "Full narration.");
     assert.deepEqual(story.thumbnailUrl, ["https://cdn.example/still.webp"]);
+});
+
+test("a long narration is the transcript once; the description is how it opens", () => {
+    const still = video({kind: "still", media_type: "image", stable_url: "https://cdn.example/still.webp"});
+    const script = `${"The falcon climbs high above the cliffs and waits for its moment. ".repeat(3)}Then it folds its wings and falls. ${"It is the fastest animal on Earth. ".repeat(20)}`.trim();
+    const [story] = buildSpeciesVideoSchemas({storyVideo: video({script}), hook: null, trialScenes: [], stills: [still]}, input);
+    const description = String(story.description);
+    assert.equal(story.transcript, script);
+    assert.ok(description.length <= 221 && script.startsWith(description) && description.endsWith("."), description);
+});
+
+test("an upload date has a time zone, also when only the page's day is known", () => {
+    const still = video({kind: "still", media_type: "image", stable_url: "https://cdn.example/still.webp"});
+    const media: SpeciesStoryMedia = {storyVideo: video({created_at: undefined}), hook: null, trialScenes: [], stills: [still]};
+    assert.equal(buildSpeciesVideoSchemas(media, {...input, fallbackUploadDate: "2026-09-01"})[0].uploadDate, "2026-09-01T00:00:00Z");
+    assert.equal(buildSpeciesVideoSchemas(media, input)[0].uploadDate, "2026-09-01T00:00:00.000Z");
 });
 
 test("no VideoObject without a picture from the video", () => {

@@ -49,7 +49,8 @@ export function buildTranslatedTierListHubMetadata(language: TranslatedTierListH
     const image = contentThumb("rankings-hub");
 
     return {
-        title: copy.metaTitle,
+        // Without the template's " | AnimalDex", which made these three longer (72 to 75 characters) than a result shows.
+        title: {absolute: copy.metaTitle},
         description,
         keywords: [copy.metaTitle, `tier list ${language === "fr" ? "animaux" : language === "es" ? "animales" : "animais"}`],
         alternates: {

@@ -27,7 +27,7 @@ export function clampMetaDescription(text: string, max = META_DESCRIPTION_MAX): 
     const sentences = clean.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [];
     let kept = "";
     for (const sentence of sentences) {
-        const next = (kept + sentence).trim();
+        const next = kept + sentence.trim();
         if (next.length > max) break;
         kept = next + " ";
     }

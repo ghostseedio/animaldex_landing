@@ -87,11 +87,11 @@ export const africanBushElephantSymbolism = createSymbolismPost({
         ],
         faq: [
             {
-                question: "What does a african bush elephant symbolize?",
+                question: "What does an African bush elephant symbolize?",
                 answer: "It symbolizes precision, biological intelligence, and the survival strategy of reading environments with precision."
             },
             {
-                question: "What is the spiritual meaning of a african bush elephant?",
+                question: "What is the spiritual meaning of an African bush elephant?",
                 answer: "Spiritually, it represents precision, trusting biological wisdom, and learning from natural behavior patterns."
             },
             {

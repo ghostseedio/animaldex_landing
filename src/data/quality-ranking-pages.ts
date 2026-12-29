@@ -32,9 +32,9 @@ const SELF_IMPROVEMENT_POST: RankingBlogLink = {
 
 function qualityMethodology(qualityList: string, behavior: string, note?: string): string[] {
     return [
-        `Every published animal in AnimalDex has three "best for" qualities, ordered strongest first and written from its behavior and biology. This list includes an animal when one of those qualities is ${qualityList}.`,
+        `Every published animal in AnimalDex has three "best for" qualities, ordered strongest first and written from its behavior and biology. Below the top 10, this list includes an animal when one of those qualities is ${qualityList}.`,
         "Each match scores by position: 3 points as the first quality, 2 as the second, 1 as the third, added together when more than one matches. Ties go to animals with a full AnimalDex species guide, then alphabetical order. The table shows up to 50 animals, so every row is a real match rather than filler.",
-        `The top 10 is an editorial pick from the qualifying animals, chosen for ${behavior} that field research documents. Below it, the order is the score, and each row shows the matched quality and the animal's core AnimalDex lesson. ${note ?? "This ranks what an animal's survival strategy demonstrates. It is not a personality test, and animals do not hold virtues the way people do."}`
+        `The top 10 is an editorial pick, chosen for ${behavior} that field research documents. Below it, the order is the score, and each row shows the matched quality and the animal's core AnimalDex lesson. ${note ?? "This ranks what an animal's survival strategy demonstrates. It is not a personality test, and animals do not hold virtues the way people do."}`
     ];
 }
 
@@ -84,23 +84,23 @@ export const qualityRankingPages: RankingPage[] = [
             "Patience in animals comes in two forms. Ambush hunters such as crocodiles, herons and mantises stay still for hours and strike only when the odds are good. Slow-living animals such as tortoises, sloths and the Greenland shark grow, move and breed on a timescale that would look like standing still to us.",
             "This list ranks both kinds from AnimalDex trait data. Every animal below has patience, stillness or pacing among the three qualities its behavior is best known for, and the top 10 are the clearest real-world examples."
         ],
-        methodology: qualityMethodology("Patient Progress, Stillness or Pacing (catalog profiles) or Patience (hand-written species guides)", "waiting, ambush or slow-living behavior"),
+        methodology: qualityMethodology("Patient Progress, Stillness, Pacing or Patience", "waiting, ambush or slow-living behavior"),
         rankingFactors: qualityFactors("Patient Progress, Stillness, Pacing or Patience", "Editorial top 10 chosen for documented waiting and slow-living behavior"),
         entries: [
             {rank: 1, speciesSlug: "american-crocodile", primaryMetric: "Stillness", shortReason: "Lies motionless at the waterline for hours with only its eyes and nostrils showing, then strikes when prey comes to drink."},
             {rank: 2, speciesSlug: "chinese-pond-heron", primaryMetric: "Stillness", shortReason: "Stands still in shallow water and lets fish and frogs come within reach of its bill instead of chasing them."},
-            {rank: 3, speciesSlug: "alligator-snapping-turtle", primaryMetric: "Patience", shortReason: "Rests open-mouthed on the river bottom, wiggling a pink, worm-shaped lure on its tongue until a fish swims in."},
+            {rank: 3, speciesSlug: "alligator-snapping-turtle", primaryMetric: "Stillness", shortReason: "Rests open-mouthed on the river bottom, wiggling a pink, worm-shaped lure on its tongue until a fish swims in."},
             {rank: 4, speciesSlug: "greenland-shark", primaryMetric: "Patient Progress", shortReason: "Grows about a centimeter a year and may live more than 250 years, with females thought to mature only after about 150."},
             {rank: 5, speciesSlug: "gal-pagos-tortoise", primaryMetric: "Pacing", shortReason: "Moves well under a mile an hour, can go months without food or water, and often lives past 100."},
-            {rank: 6, speciesSlug: "praying-mantis", primaryMetric: "Patience", shortReason: "Sits motionless on a stem, often swaying like a leaf, and strikes only when an insect is within reach of its forelegs."},
+            {rank: 6, speciesSlug: "praying-mantis", primaryMetric: "Stillness", shortReason: "Sits motionless on a stem, often swaying like a leaf, and strikes only when an insect is within reach of its forelegs."},
             {rank: 7, speciesSlug: "seventeen-year-cicada", primaryMetric: "Patient Progress", shortReason: "Spends 17 years underground feeding on root sap before the whole brood emerges within a few weeks."},
             {rank: 8, speciesSlug: "tiger", primaryMetric: "Patience", shortReason: "Stalks under cover and closes most of the distance before charging; most hunts still fail, so it waits for the next chance."},
             {rank: 9, speciesSlug: "maned-sloth", primaryMetric: "Pacing", shortReason: "Moves slowly through the canopy on a leaf diet so low in energy that digesting one meal can take days."},
-            {rank: 10, speciesSlug: "green-tree-python", primaryMetric: "Patience", shortReason: "Coils on a branch with its head in strike position and can hold the same ambush perch for hours or days."}
+            {rank: 10, speciesSlug: "green-tree-python", primaryMetric: "Stillness", shortReason: "Coils on a branch with its head in strike position and can hold the same ambush perch for hours or days."}
         ],
         breakdown: [
             "The top of the list is ambush hunters, because waiting is how they eat. Crocodiles, herons, snapping turtles, mantises and pythons all choose a spot where prey has to pass and spend almost no energy until it does.",
-            "The second group is slow livers. The Greenland shark, Galápagos tortoise, periodical cicada and maned sloth show the other side of patience: long lives and slow growth in places where energy arrives slowly. Below the top 10, the table mixes both kinds, with frogfish, stargazers, stick insects and other tortoises ranked by how strongly their data leans on patience."
+            "The second group is slow livers. The Greenland shark, Galápagos tortoise, periodical cicada and maned sloth show the other side of patience: long lives and slow growth in places where energy arrives slowly. Below the top 10, the table mixes both kinds, with stargazers, gars, nightjars and other tortoises ranked by how strongly their data leans on patience."
         ],
         faq: [
             {
@@ -274,7 +274,7 @@ export const qualityRankingPages: RankingPage[] = [
         ],
         breakdown: [
             "Snake fighters lead the list. Mongooses and the secretarybird take on venomous snakes that most animals avoid, using speed, technique and in the mongoose's case some resistance to venom.",
-            "The rest hold ground for a reason. Buffalo, hippos and rhinos rely on size and numbers to make standing still the safer choice, bighorn rams risk injury for breeding rights, and sticklebacks and Egyptian geese defend nests against bigger opponents. Below the top 10, the table adds mountain sheep, small hunting cats, limpets and other animals whose data is built on courage or refusing to be moved."
+            "The rest hold ground for a reason. Buffalo, hippos and rhinos rely on size and numbers to make standing still the safer choice, bighorn rams risk injury for breeding rights, and sticklebacks and Egyptian geese defend nests against bigger opponents. Below the top 10, the table adds mountain goats and sheep, the honey badger, limpets and other animals whose data is built on courage or refusing to be moved."
         ],
         faq: [
             {
@@ -517,9 +517,9 @@ export const qualityRankingPages: RankingPage[] = [
         quickAnswer: "The most protective animals are the mountain gorilla, killdeer, Asian honey bee, Darwin's frog, greater rhea, black rhinoceros, oriental pied hornbill, earwig, domestic goose and white rhinoceros. Each guards its young or group with a specific defense, from charging displays to nests sealed with mud.",
         introduction: [
             "Protective animals put themselves between danger and the animals that depend on them. Sometimes that means fighting, but more often it means watching, warning, hiding the young or making the nest hard to reach.",
-            "This list ranks animals whose AnimalDex trait data lists protective strength among the three qualities their behavior is best known for. The top 10 covers protective mothers, fathers and whole colonies."
+            "The top 10 covers protective mothers, fathers and whole colonies. Below it, this list ranks animals whose AnimalDex trait data lists protective strength among the three qualities their behavior is best known for."
         ],
-        methodology: qualityMethodology("Protective Strength (catalog profiles) or Protection (hand-written species guides)", "guarding, nest defense and parental care"),
+        methodology: qualityMethodology("Protective Strength or Protection", "guarding, nest defense and parental care"),
         rankingFactors: qualityFactors("Protective Strength or Protection", "Editorial top 10 chosen for documented defense of young and group"),
         entries: [
             {rank: 1, speciesSlug: "mountain-gorilla", primaryMetric: "Protective Strength", shortReason: "The silverback stands between his group and danger, using charges and chest-beating displays to warn off threats."},
@@ -535,7 +535,7 @@ export const qualityRankingPages: RankingPage[] = [
         ],
         breakdown: [
             "The list covers every kind of protector. Gorillas and rhinos guard with size and presence, killdeer and honey bees with specialized tactics, and Darwin's frogs, rheas and hornbills with unusual parenting systems that keep the young out of reach.",
-            "Fathers do a surprising share of the work: the male Darwin's frog, greater rhea and hornbill are the main protectors in their species. Below the top 10, the table adds Cape buffalo, hippos, sticklebacks, wasps, lapwings and other animals whose data is built on guarding."
+            "Fathers do a surprising share of the work: the male Darwin's frog, greater rhea and hornbill are the main protectors in their species. Below the top 10, the table adds Cape buffalo, plovers, sticklebacks, hornets, lapwings and other animals whose data is built on guarding."
         ],
         faq: [
             {
@@ -604,9 +604,9 @@ export const qualityRankingPages: RankingPage[] = [
         quickAnswer: "Standout animals that work together are wolves, orcas, Harris's hawks, American white pelicans, meerkats, Asian weaver ants, emperor penguins, lions, Damaraland mole-rats and giant otters. They hunt, build, keep watch or survive the cold as a group in ways no single animal could.",
         introduction: [
             "Working together lets animals do what one animal cannot: take prey bigger than themselves, build nests larger than any individual, keep watch while others eat, and survive weather that would kill a lone animal.",
-            "This list ranks animals whose AnimalDex trait data lists teamwork, coordination or community among the three qualities their behavior is best known for. The separate best-teamwork ranking scores cooperative performance; this one starts from each animal's lesson data."
+            "Below the top 10, this list ranks animals whose AnimalDex trait data lists teamwork, coordination or community among the three qualities their behavior is best known for. The separate best-teamwork ranking scores cooperative performance; this one starts from each animal's lesson data."
         ],
-        methodology: qualityMethodology("Teamwork, Coordination or Community (catalog profiles) or Collaboration (hand-written species guides)", "cooperative hunting, building and group defense"),
+        methodology: qualityMethodology("Teamwork, Coordination, Community or Collaboration", "cooperative hunting, building and group defense"),
         rankingFactors: qualityFactors("Teamwork, Coordination, Community or Collaboration", "Editorial top 10 chosen for documented cooperative hunting, building and defense"),
         entries: [
             {rank: 1, speciesSlug: "wolf", primaryMetric: "Coordination", shortReason: "Packs hunt elk and bison by testing herds, chasing in relays and closing in on a weak animal together."},
@@ -615,14 +615,14 @@ export const qualityRankingPages: RankingPage[] = [
             {rank: 4, speciesSlug: "american-white-pelican", primaryMetric: "Teamwork", shortReason: "Groups swim in a line or circle to drive fish into shallow water, then scoop them up together."},
             {rank: 5, speciesSlug: "meerkat", primaryMetric: "Coordination", shortReason: "One meerkat stands sentinel and calls warnings while the rest forage, and adults take turns babysitting pups."},
             {rank: 6, speciesSlug: "asian-weaver-ant", primaryMetric: "Teamwork", shortReason: "Workers form living chains to pull leaves together, then hold larvae that spin silk to glue the nest shut."},
-            {rank: 7, speciesSlug: "emperor-penguin", primaryMetric: "Coordination", shortReason: "Thousands of males huddle through the Antarctic winter, shuffling constantly so each bird takes a turn on the cold outer edge."},
+            {rank: 7, speciesSlug: "emperor-penguin", primaryMetric: "Teamwork", shortReason: "Thousands of males huddle through the Antarctic winter, shuffling constantly so each bird takes a turn on the cold outer edge."},
             {rank: 8, speciesSlug: "lion", primaryMetric: "Coordination", shortReason: "Lionesses hunt in groups, with some circling to the flanks and others waiting in the center for prey to be driven toward them."},
             {rank: 9, speciesSlug: "damaraland-mole-rat", primaryMetric: "Teamwork", shortReason: "Colonies have a single breeding female while the rest dig tunnels, gather food and defend the colony."},
             {rank: 10, speciesSlug: "giant-otter", primaryMetric: "Teamwork", shortReason: "Family groups hunt and patrol together and will gang up on caimans that come too close."}
         ],
         breakdown: [
             "Pack hunters lead: wolves, orcas, Harris's hawks, pelicans and lions all take prey or catch fish in ways that need several animals moving together. Meerkats and emperor penguins show cooperation for safety rather than food.",
-            "Social insects and mole-rats take teamwork furthest, with colonies where most members never breed and work for the group instead. Below the top 10, the table adds schooling fish, colonial birds, army ants, wild dogs and other animals whose data is built on coordination and community."
+            "Social insects and mole-rats take teamwork furthest, with colonies where most members never breed and work for the group instead. Below the top 10, the table adds schooling fish, colonial birds, carpenter ants, wild dogs and other animals whose data is built on coordination and community."
         ],
         faq: [
             {
@@ -695,9 +695,9 @@ export const qualityRankingPages: RankingPage[] = [
         quickAnswer: "The most disciplined animals are the Weddell seal, honey bee, arctic tern, malleefowl, red harvester ant, northern elephant seal, wandering albatross, humpback whale, reindeer and black ant. Each keeps a demanding routine, from scraping breathing holes in the ice all winter to flying pole to pole every year.",
         introduction: [
             "Discipline in animals looks like routine: the same migration every year, the same sequence of jobs, the same maintenance task done every day because skipping it once could be fatal.",
-            "This list ranks animals whose AnimalDex trait data lists discipline or a healthy routine among the three qualities their behavior is best known for. The top 10 are the best-documented examples of animals that stick to hard, repetitive work."
+            "The top 10 are the best-documented examples of animals that stick to hard, repetitive work. Below them, this list ranks animals whose AnimalDex trait data lists discipline or a healthy routine among the three qualities their behavior is best known for."
         ],
-        methodology: qualityMethodology("Discipline or Healthy Routine (catalog profiles) or Consistency (hand-written species guides)", "migration, maintenance and work routines"),
+        methodology: qualityMethodology("Discipline, Healthy Routine or Consistency", "migration, maintenance and work routines"),
         rankingFactors: qualityFactors("Discipline, Healthy Routine or Consistency", "Editorial top 10 chosen for documented long-term routines"),
         entries: [
             {rank: 1, speciesSlug: "weddell-seal", primaryMetric: "Discipline", shortReason: "Spends the Antarctic winter scraping its breathing holes open with its teeth to keep them from freezing over."},
@@ -713,7 +713,7 @@ export const qualityRankingPages: RankingPage[] = [
         ],
         breakdown: [
             "Maintenance routines lead the list. The Weddell seal's breathing holes and the malleefowl's mound both have to be tended constantly, and the animal that lets them slip pays for it.",
-            "The rest are migrants and colonies. Arctic terns, humpback whales, reindeer and albatrosses repeat the same long journeys every year, while honey bees and ants turn thousands of workers into one disciplined system. Below the top 10, the table adds mountain goats, cranes, newts, marmots and other animals whose data is built on routine."
+            "The rest are migrants and colonies. Arctic terns, humpback whales, reindeer and albatrosses repeat the same long journeys every year, while honey bees and ants turn thousands of workers into one disciplined system. Below the top 10, the table adds leafcutter ants, ringed seals, swallows, the yak and other animals whose data is built on routine."
         ],
         faq: [
             {
@@ -800,7 +800,7 @@ export const qualityRankingPages: RankingPage[] = [
         ],
         breakdown: [
             "The list splits into calm by lifestyle and calm by control. Manatees, house cats and tortoises are calm because they live slowly and rest a lot. The oryx, painted turtle, bearded dragon and dik-dik are calm because their bodies handle heat, cold and thirst without panic.",
-            "Stillness is the third kind. Pallas's cats freeze when threatened because movement gives them away, the same strategy used by the camouflaged frogfish, stick insects and stargazers further down the table."
+            "Stillness is the third kind. Pallas's cats freeze when threatened because movement gives them away, the same strategy used by the camouflaged potoo, tawny frogmouth and Gaboon viper further down the table."
         ],
         faq: [
             {
@@ -887,7 +887,7 @@ export const qualityRankingPages: RankingPage[] = [
         ],
         breakdown: [
             "True tool users lead the list. New Caledonian crows and woodpecker finches shape and use tools to reach hidden food, the coconut octopus carries its shelter, and the bearded vulture uses rocks and gravity to get at marrow.",
-            "The rest are improvisers: pigs that learn fast, crabs that wear borrowed camouflage, crows that live off cities, spiders that carry air underwater and bats that turn leaves into tents. Below the top 10, the table adds crayfish, woodrats, gulls, finches and other animals whose data is built on making do."
+            "The rest are improvisers: pigs that learn fast, crabs that wear borrowed camouflage, crows that live off cities, spiders that carry air underwater and bats that turn leaves into tents. Below the top 10, the table adds crayfish, woodrats, spoonbills, finches and other animals whose data is built on making do."
         ],
         faq: [
             {

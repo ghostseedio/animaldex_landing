@@ -6,6 +6,7 @@ import {getAnimalsWorkPoints, getPerspectiveFlow} from "@/data/animal-perspectiv
 import {getHowItWorksContent} from "@/data/how-it-works";
 import {getSupportContent} from "@/data/support-content";
 import {entryHidden} from "@/lib/hidden-entry-points";
+import {llmsText} from "@/lib/machine-copies/llms";
 import {ANSWERS_WORDS_EN} from "@/lib/page-answers-words";
 
 // The public pages promise only what the apps open: no debates or trading while their ways in are hidden.
@@ -31,7 +32,7 @@ test("while debates and trades are hidden, no public page advertises them, in En
         assert.doesNotMatch(JSON.stringify(words.pageEarn), HIDDEN, locale);
     }
     assert.doesNotMatch(JSON.stringify(ANSWERS_WORDS_EN), HIDDEN);
-    assert.doesNotMatch(read("public/llms.txt"), HIDDEN);
+    assert.doesNotMatch(llmsText(), HIDDEN);
     const useCases = read("src/data/use-cases.ts").replace(/species-collecting-game-debates-trading-app/g, "");
     assert.doesNotMatch(useCases, HIDDEN);
 });

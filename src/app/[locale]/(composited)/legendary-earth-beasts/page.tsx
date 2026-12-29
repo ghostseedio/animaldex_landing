@@ -13,7 +13,15 @@ import {getSpeciesBySlug} from "@/data/species";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAbsoluteUrl} from "@/lib/site";
 import {loadLocaleMessages} from "@/loaders/locale";
+import {toLegendaryBeastCard} from "@/lib/legendary-beast-filters";
 import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
+
+/** Nothing here belongs to one visitor: the page is made once per language, not once per visit. */
+export const revalidate = 86400;
+
+export function generateStaticParams() {
+    return [{locale: "en"}, {locale: "id"}];
+}
 
 type LegendaryEarthBeastsHubPageProps = {
     params: {
@@ -135,7 +143,7 @@ export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEar
                         {words.legendaryHubAllNote}
                     </p>
                 </div>
-                <LegendaryEarthBeastsHubGrid beasts={legendaryEarthBeastEntries} words={words} />
+                <LegendaryEarthBeastsHubGrid beasts={legendaryEarthBeastEntries.map(toLegendaryBeastCard)} words={words} />
             </section>
 
             <section className="  border border-primary-500/30 bg-primary-900/10 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">

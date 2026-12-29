@@ -102,6 +102,7 @@ export default function AnimalHybridGrid({
                                 <Link key={parent.slug} href={`/animals/${parent.slug}`} aria-label={parent.name}>
                                     <SpeciesArtworkImage
                                         slug={parent.slug}
+                                        src={parent.picture}
                                         alt={fillHybrids(words.artworkAlt, {name: parent.name})}
                                         className="aspect-[4/3]  border border-line-300"
                                         sizes="(min-width: 1024px) 20vw, 45vw"

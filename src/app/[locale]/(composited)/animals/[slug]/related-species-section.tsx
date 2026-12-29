@@ -1,53 +1,24 @@
 import Link from "@/app/[locale]/_components/link";
 import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
-import {getSpeciesImageAltText} from "@/data/species-images";
-import type {SpeciesEntry} from "@/data/species";
 
-function truncatePlain(text: string, max = 88) {
-    const normalized = text.replace(/\s+/g, " ").trim();
-    if (normalized.length <= max) return normalized;
-    const clipped = normalized.slice(0, max).replace(/\s+\S*$/, "").trim();
-    return `${clipped}…`;
-}
+/** One animal as its tile needs it: the page makes these on the server, so no whole species entry reaches the browser. */
+export type RelatedSpeciesCard = {slug: string; name: string; picture: string; alt: string; line: string};
 
-function RelatedSpeciesTile({item, openLabel}: {item: SpeciesEntry; openLabel: string}) {
-    return (
-        <Link
-            href={`/animals/${item.slug}`}
-            className="group relative flex h-full flex-col overflow-hidden bg-surface-900 transition-colors duration-300 hover:bg-surface-800/70 focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-200"
-        >
-            <div className="relative flex aspect-square items-center justify-center bg-[radial-gradient(58%_54%_at_50%_44%,rgba(167,244,50,0.10),transparent_70%)] transition-opacity duration-500 group-hover:opacity-100">
-                <span className="relative h-[78%] w-[78%]">
-                    <SpeciesArtworkImage
-                        slug={item.slug}
-                        alt={getSpeciesImageAltText(item, "thumbnail")}
-                        className="h-full w-full !bg-transparent transition duration-300 group-hover:scale-[1.04] motion-reduce:transform-none"
-                        sizes="(min-width: 1280px) 16vw, (min-width: 640px) 28vw, 70vw"
-                        fit="contain"
-                    />
-                </span>
-            </div>
-            <div className="flex flex-1 flex-col gap-1.5 border-t border-line-300 px-4 pb-4 pt-3.5">
-                <div className="flex items-start justify-between gap-3">
-                    <h3 className="min-w-0 font-display text-base font-bold leading-tight tracking-tight text-white sm:text-lg">
-                        {item.name}
-                    </h3>
-                    <span
-                        aria-hidden="true"
-                        className="mt-0.5 shrink-0 text-sm font-bold text-ink-400 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-primary-200"
-                    >
-                        →
-                    </span>
-                </div>
-                <p className="line-clamp-2 text-xs leading-relaxed text-ink-300 sm:text-sm">
-                    {truncatePlain(item.analysis.summary)}
-                </p>
-                <span className="sr-only">{openLabel}</span>
-            </div>
-        </Link>
-    );
-}
+/** The look of every tile, said once on the grid around them. */
+const TILES_CLASS = [
+    "grid grid-cols-1 gap-px overflow-hidden bg-line-300 sm:grid-cols-2 xl:grid-cols-3",
+    "[&>a]:relative [&>a]:flex [&>a]:h-full [&>a]:flex-col [&>a]:overflow-hidden [&>a]:bg-surface-900 [&>a]:transition-colors [&>a]:duration-300 [&>a:hover]:bg-surface-800/70",
+    "[&>a:focus-visible]:z-10 [&>a:focus-visible]:outline [&>a:focus-visible]:outline-2 [&>a:focus-visible]:-outline-offset-2 [&>a:focus-visible]:outline-primary-200",
+    "[&_figure]:m-0 [&_figure]:flex [&_figure]:aspect-square [&_figure]:items-center [&_figure]:justify-center [&_figure]:bg-[radial-gradient(58%_54%_at_50%_44%,rgba(167,244,50,0.10),transparent_70%)]",
+    "[&_figure>div]:transition [&_figure>div]:duration-300 [&>a:hover_figure>div]:scale-[1.04] motion-reduce:[&_figure>div]:!transform-none",
+    "[&>a>div]:flex [&>a>div]:flex-1 [&>a>div]:flex-col [&>a>div]:gap-1.5 [&>a>div]:border-t [&>a>div]:border-line-300 [&>a>div]:px-4 [&>a>div]:pb-4 [&>a>div]:pt-3.5",
+    "[&_h3]:flex [&_h3]:items-start [&_h3]:justify-between [&_h3]:gap-3 [&_h3]:font-display [&_h3]:text-base [&_h3]:font-bold [&_h3]:leading-tight [&_h3]:tracking-tight [&_h3]:text-white sm:[&_h3]:text-lg",
+    // The arrow is drawn by the style, so the heading's own text stays the animal's name.
+    "[&_i]:mt-0.5 [&_i]:shrink-0 [&_i]:font-sans [&_i]:text-sm [&_i]:not-italic [&_i]:text-ink-400 [&_i]:transition-all [&_i]:duration-300 [&_i]:after:content-['→'] [&>a:hover_i]:translate-x-0.5 [&>a:hover_i]:text-primary-200",
+    "[&_p]:line-clamp-2 [&_p]:text-xs [&_p]:leading-relaxed [&_p]:text-ink-300 sm:[&_p]:text-sm"
+].join(" ");
 
+/** Drawn through species-islands: only the cards' words and slugs cross to the browser. */
 export default function RelatedSpeciesSection({
     title,
     hubHref,
@@ -56,10 +27,10 @@ export default function RelatedSpeciesSection({
     items
 }: {
     title: string;
-    hubHref?: string | null;
-    hubLabel?: string | null;
+    hubHref?: string;
+    hubLabel?: string;
     openLabel: string;
-    items: SpeciesEntry[];
+    items: RelatedSpeciesCard[];
 }) {
     if (items.length === 0) return null;
 
@@ -80,9 +51,25 @@ export default function RelatedSpeciesSection({
                     </Link>
                 ) : null}
             </div>
-            <div className="grid grid-cols-1 gap-px overflow-hidden bg-line-300 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={TILES_CLASS}>
                 {items.map((item) => (
-                    <RelatedSpeciesTile key={item.slug} item={item} openLabel={openLabel} />
+                    <Link key={item.slug} href={`/animals/${item.slug}`}>
+                        <figure>
+                            <SpeciesArtworkImage
+                                slug={item.slug}
+                                src={item.picture}
+                                alt={item.alt}
+                                className="h-[78%] w-[78%] !bg-transparent"
+                                sizes="(min-width: 1280px) 16vw, (min-width: 640px) 28vw, 70vw"
+                                fit="contain"
+                            />
+                        </figure>
+                        <div>
+                            <h3>{item.name}<i aria-hidden="true" /></h3>
+                            <p>{item.line}</p>
+                            <span className="sr-only">{openLabel}</span>
+                        </div>
+                    </Link>
                 ))}
             </div>
         </section>

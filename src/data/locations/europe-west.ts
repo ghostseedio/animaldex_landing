@@ -9,7 +9,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         countryCode: "FR",
         coordinate: {lat: 46.6, lng: 2.4, zoom: 5},
         captureArea: {countryCodes: ["FR"]},
-        title: "Animals in France: What You Can Spot, Learn, and Collect",
+        placePhrase: "in France",
         description: "What wildlife lives in France, from Alpine ibex and Mercantour wolves to Camargue flamingos, Alsace storks, Breton puffins and the garden birds people log most.",
         searchIntents: [
             "animals in France",
@@ -76,7 +76,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "france",
         coordinate: {lat: 43.9, lng: 6.2, zoom: 7},
         captureArea: {bbox: {north: 45.13, south: 42.98, east: 7.72, west: 4.23}},
-        title: "Animals on the French Riviera and in Provence: What You Can Spot, Learn, and Collect",
+        placePhrase: "on the French Riviera and in Provence",
         description: "Wildlife of Provence-Alpes-Côte d'Azur: Camargue flamingos and pond terrapins, Mercantour wolves and ibex, Hermann's tortoises in the Maures, and summer cicadas.",
         searchIntents: [
             "animals on the French Riviera",
@@ -142,7 +142,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "france",
         coordinate: {lat: 48.7, lng: 5.6, zoom: 7},
         captureArea: {bbox: {north: 50.17, south: 47.42, east: 8.23, west: 3.38}},
-        title: "Animals in Grand Est: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Grand Est",
         description: "Wildlife of Alsace, Lorraine and Champagne: white storks on village roofs, chamois and lynx in the Vosges, grebes and bitterns on the Lorraine ponds, magpies, firebugs.",
         searchIntents: [
             "animals in Grand Est",
@@ -207,7 +207,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "france",
         coordinate: {lat: 43.7, lng: 2.2, zoom: 7},
         captureArea: {bbox: {north: 45.05, south: 42.33, east: 4.85, west: -0.33}},
-        title: "Animals in Occitanie: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Occitanie",
         description: "Wildlife of the French Pyrenees, Cévennes and Languedoc: bearded vultures, brown bears, marmots and isard, Jonte gorge vultures, Thau flamingos and garrigue lizards.",
         searchIntents: [
             "animals in Occitanie",
@@ -273,7 +273,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "france",
         coordinate: {lat: 45.4, lng: 4.5, zoom: 7},
         captureArea: {bbox: {north: 46.8, south: 44.12, east: 7.19, west: 2.06}},
-        title: "Animals in Auvergne-Rhône-Alpes: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Auvergne-Rhône-Alpes",
         description: "Wildlife of the Vanoise, Ardèche and Auvergne: ibex, marmots and bearded vultures, Ardèche eagle owls, red kites over the volcanoes, Drôme bee-eaters and Lyon's zoo.",
         searchIntents: [
             "animals in Auvergne-Rhône-Alpes",
@@ -340,7 +340,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "france",
         coordinate: {lat: 49.1, lng: 0.3, zoom: 7},
         captureArea: {bbox: {north: 50.07, south: 48.17, east: 1.8, west: -1.95}},
-        title: "Animals in Normandy: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Normandy",
         description: "Normandy wildlife: harbour seals in the Bay of Mont-Saint-Michel, Cotentin storks, Seine estuary spoonbills, fulmars at Étretat, Sélune salmon and Cerza zoo's rhinos.",
         searchIntents: [
             "animals in Normandy",
@@ -405,7 +405,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "france",
         coordinate: {lat: 48.2, lng: -2.9, zoom: 7},
         captureArea: {bbox: {north: 48.9, south: 47.28, east: -1.02, west: -5.15}},
-        title: "Animals in Brittany: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Brittany",
         description: "Brittany wildlife: Sept-Îles puffins and gannets, grey seals and dolphins in the Iroise sea off Crozon, basking sharks, Gulf of Morbihan spoonbills and harbour crabs.",
         searchIntents: [
             "animals in Brittany",
@@ -470,7 +470,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         countryCode: "IT",
         coordinate: {lat: 42.5, lng: 12.5, zoom: 5},
         captureArea: {countryCodes: ["IT"]},
-        title: "Animals in Italy: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Italy",
         description: "Italy's wildlife from the Alps to Sicily: Gran Paradiso ibex, Apennine wolves, Marsican bears, Pelagos fin whales, loggerhead turtles, flamingos, porcupines and gulls.",
         searchIntents: [
             "animals in Italy",
@@ -537,7 +537,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "italy",
         coordinate: {lat: 44.3, lng: 8.6, zoom: 8},
         captureArea: {bbox: {north: 44.68, south: 43.75, east: 10.05, west: 7.49}},
-        title: "Animals in Liguria: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Liguria",
         description: "Liguria wildlife: fin whales, sperm whales and dolphins in the Pelagos sanctuary, Genoa Aquarium sharks, Cinque Terre lizards and boar, Portofino octopus, Alpine wolves.",
         searchIntents: [
             "animals in Liguria",
@@ -558,7 +558,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
             "The Ligurian Alps are also the corridor wolves used to walk from Italy into France in the early 1990s, and the Alpi Marittime and Alpi Liguri parks still hold packs alongside chamois and reintroduced ibex."
         ],
         animalsToSpot: [
-            {speciesSlug: "fin-whale", whyItFits: "The second-largest animal on earth feeds in the Pelagos sanctuary off Genoa each summer; whale-watching boats from the Porto Antico find them most trips.", rarityHint: "Frequent June to September from Genoa and Imperia."},
+            {speciesSlug: "fin-whale", whyItFits: "The second-largest animal on earth feeds on krill in the Pelagos sanctuary off Genoa each summer. Whale-watching boats leave from the Porto Antico, though striped dolphins are met more often than whales.", rarityHint: "Regular from June to September, but never guaranteed."},
             {speciesSlug: "sperm-whale", whyItFits: "Hunts squid along the deep canyon off Imperia and Sanremo; its blow and raised tail are a regular sight on western Ligurian trips.", rarityHint: "Regular but not guaranteed; the Imperia boats do best."},
             {speciesSlug: "dolphin", whyItFits: "Striped dolphins ride the bow of every Pelagos boat in big, fast pods, and bottlenose dolphins work the coast off Portofino.", rarityHint: "Near-guaranteed on summer trips."},
             {speciesSlug: "wolf", whyItFits: "Packs live in the Alpi Liguri park and the hills behind Genoa, the corridor wolves used to recolonise France in 1992.", rarityHint: "Rare to see; tracks in the Alpi Liguri snow in winter."},
@@ -570,7 +570,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
             {speciesSlug: "kuhls-pipistrelle-bat", whyItFits: "Hunts insects around Genoa's streetlights and the Cinque Terre village squares at dusk, and has been logged by a local user.", rarityHint: "Very common at dusk from spring to autumn."},
             {speciesSlug: "common-octopus", whyItFits: "The Portofino marine reserve and the Cinque Terre coves are clear enough to find octopus in rock holes while snorkelling.", rarityHint: "Regular when snorkelling calm rocky coves."},
             {speciesSlug: "white-seabream", whyItFits: "Shoals in the shallows of the Portofino reserve and around the Cinque Terre harbours, the silver fish you see from every jetty.", rarityHint: "Common in clear water year-round."},
-            {speciesSlug: "european-sturgeon", whyItFits: "The Genoa Aquarium keeps big sturgeon in its river tanks, logged as European sturgeon more than any other animal in Liguria's AnimalDex data; the wild species is extinct in Italian rivers.", rarityHint: "Guaranteed at the Genoa Aquarium."},
+            {speciesSlug: "loggerhead-sea-turtle", whyItFits: "Loggerheads swim in the Ligurian Sea, and since 2021 females have laid eggs on its beaches, for example at Laigueglia and Sestri Levante. Volunteers fence off the nests and watch them until they hatch.", rarityHint: "Occasional at sea; a few nests in most recent summers."},
             {speciesSlug: "common-darter", whyItFits: "Patrols hill ponds and reservoirs in the Ligurian Apennines through late summer; a logged local capture.", rarityHint: "Common July to October near still water."}
         ],
         bestFor: [
@@ -604,7 +604,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "italy",
         coordinate: {lat: 40.75, lng: 14.6, zoom: 8},
         captureArea: {bbox: {north: 41.5, south: 39.98, east: 15.81, west: 13.76}},
-        title: "Animals on the Amalfi Coast and in Campania: What You Can Spot, Learn, and Collect",
+        placePhrase: "on the Amalfi Coast and in Campania",
         description: "Wildlife of the Amalfi Coast, Vesuvius and Cilento: Monti Lattari peregrines, Vesuvius foxes, Cilento wolves, otters and porcupines, Naples bay dolphins and turtles.",
         searchIntents: [
             "animals on the Amalfi Coast",
@@ -634,7 +634,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
             {speciesSlug: "wild-boar", whyItFits: "Abundant in the Cilento and Monti Lattari chestnut woods, and now raiding gardens in Naples' hill suburbs.", rarityHint: "Common but mostly nocturnal; rooted ground is the sign."},
             {speciesSlug: "wolf", whyItFits: "Several packs live in the Cilento and Alburni mountains, and wolves have recently been filmed on Vesuvius itself.", rarityHint: "Rare to see; winter tracking in the Alburni is the best chance."},
             {speciesSlug: "european-otter", whyItFits: "The Cilento rivers Calore, Bussento and Mingardo hold Italy's healthiest otter population, with the species visible on evening river walks.", rarityHint: "Uncommon; dawn or dusk on the Calore gorges near Felitto."},
-            {speciesSlug: "crested-porcupine", whyItFits: "Lives in the Cilento and Monti Lattari scrub and leaves black-and-white quills on woodland paths across Campania.", rarityHint: "Nocturnal and fairly common; quills are easy to find."},
+            {speciesSlug: "crested-porcupine", whyItFits: "Crested porcupines live in the hills of the Cilento and the Vallo di Diano, south-east of the Amalfi Coast. They come out at night to dig for roots and bulbs and leave black-and-white quills on paths.", rarityHint: "Nocturnal and uncommon; quills are found more often than animals."},
             {speciesSlug: "loggerhead-sea-turtle", whyItFits: "Passes through the Bay of Naples and the Punta Campanella reserve, with occasional nests on Cilento beaches like Ascea and Palinuro; Naples has a turtle rescue centre at Portici.", rarityHint: "Occasional at sea in summer; seasonal nests on Cilento beaches."},
             {speciesSlug: "dolphin", whyItFits: "Bottlenose dolphins work the Punta Campanella marine reserve between Sorrento and Capri and are often seen from the Capri ferries.", rarityHint: "Regular from ferries and boat tours in summer."},
             {speciesSlug: "yellow-legged-gull", whyItFits: "The loud gull of every Amalfi harbour, Capri's Marina Grande and the Naples waterfront.", rarityHint: "Guaranteed."},
@@ -670,7 +670,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "italy",
         coordinate: {lat: 37.6, lng: 14.0, zoom: 7},
         captureArea: {bbox: {north: 38.82, south: 35.49, east: 15.65, west: 11.9}},
-        title: "Animals in Sicily: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Sicily",
         description: "Sicily wildlife: flamingos and loggerhead nests at Vendicari, porcupines and martens on Etna, eagles over the Zingaro cliffs, Aeolian sperm whales and Messina swordfish.",
         searchIntents: [
             "animals in Sicily",
@@ -735,8 +735,8 @@ export const europeWestLocationPages: LocationPageInput[] = [
         countryCode: "PT",
         coordinate: {lat: 39.6, lng: -8.0, zoom: 6},
         captureArea: {countryCodes: ["PT"]},
-        title: "Animals in Portugal: What You Can Spot, Learn, and Collect",
-        description: "Portugal's wildlife from Gerês to the Algarve: Iberian wolves and lynx, Tagus flamingos, cliff-nesting storks, azure-winged magpies, mongooses and Sado dolphins.",
+        placePhrase: "in Portugal",
+        description: "Portugal's wildlife from Gerês to the Algarve: Iberian wolves and lynx, Tagus flamingos, cliff-nesting storks, Iberian magpies, mongooses and Sado dolphins.",
         searchIntents: [
             "animals in Portugal",
             "wildlife in Portugal",
@@ -746,7 +746,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
             "animais selvagens em Portugal",
             "Portugal wildlife travel"
         ],
-        quickAnswer: "Portugal packs Iberia's specialities into a small country: Iberian wolves in Peneda-Gerês and Montesinho, reintroduced Iberian lynx in the Guadiana valley, cinereous vultures over the Tejo Internacional, azure-winged magpies and bee-eaters across the Alentejo, Egyptian mongooses and genets in the cork-oak montado, chameleons in the Algarve, white storks nesting on sea cliffs at Cabo Sardão, and flamingos and resident dolphins in the Tagus and Sado estuaries.",
+        quickAnswer: "Portugal packs Iberia's specialities into a small country: Iberian wolves in Peneda-Gerês and Montesinho, reintroduced Iberian lynx in the Guadiana valley, cinereous vultures over the Tejo Internacional, Iberian magpies and bee-eaters across the Alentejo, Egyptian mongooses and genets in the cork-oak montado, chameleons in the Algarve, white storks nesting on sea cliffs at Cabo Sardão, and flamingos and resident dolphins in the Tagus and Sado estuaries.",
         introduction: [
             "Portugal's AnimalDex captures lean on raptors: buzzards, little owls, eagle owls and peregrines from a bird-of-prey centre near Aveiro, with yellow-legged gulls and greylag geese from the Porto coast. The wild list is far longer, and most of it is within two hours of Lisbon or Porto.",
             "Use the Porto and Northern Portugal page for the Douro and Gerês, and the Lisbon page for the Tagus estuary, Sintra and the Sado dolphins. This page covers the country and the Alentejo and Algarve in between."
@@ -759,7 +759,8 @@ export const europeWestLocationPages: LocationPageInput[] = [
             {speciesSlug: "iberian-lynx", whyItFits: "Reintroduced into the Guadiana valley around Mertola from 2015; around 300 now live in Portugal and the Vale do Guadiana park runs guided trips.", rarityHint: "Rare; dawn drives on the Mertola back roads give a real chance."},
             {speciesSlug: "wolf", whyItFits: "Around 300 Iberian wolves survive north of the Douro in Peneda-Gerês, Montesinho and the Alvão hills; the Iberian Wolf Recovery Centre at Mafra keeps rescued animals.", rarityHint: "Very rare to see wild; guaranteed at the Mafra centre on a guided visit."},
             {speciesSlug: "greater-flamingo", whyItFits: "Thousands winter in the Tagus and Sado estuaries, the Ria Formosa and the Ria de Aveiro, and the first breeding attempts have been recorded in the Algarve salt pans.", rarityHint: "Reliable year-round in the Tagus estuary and Ria Formosa."},
-            {speciesSlug: "azure-winged-magpie", whyItFits: "The Iberian magpie travels in chattering flocks through the Alentejo cork-oak montado and Algarve pine woods, found nowhere else in Europe.", rarityHint: "Common in the Alentejo and inland Algarve."},
+            {speciesSlug: "azure-winged-magpie", whyItFits: "Portugal's blue-winged magpie is the Iberian magpie, a close cousin of the azure-winged magpie of East Asia. Chattering flocks move through the cork oaks of the Alentejo and the pine woods of the Algarve.", rarityHint: "Common in the Alentejo and inland Algarve."},
+            {speciesSlug: "european-bee-eater", whyItFits: "European bee-eaters return from Africa in April and dig nest tunnels in sandy banks in the Alentejo and Algarve. They catch bees and dragonflies in the air and leave again by September.", rarityHint: "Common in the south from April to August."},
             {speciesSlug: "white-stork", whyItFits: "Nests on pylons, churches and, uniquely, on sea stacks at Cabo Sardão on the Alentejo coast; many Portuguese storks no longer migrate.", rarityHint: "Guaranteed across the south; cliff nests at Cabo Sardão in spring."},
             {speciesSlug: "cinereous-vulture", whyItFits: "Breeds again in the Tejo Internacional park on the Spanish border and in the Serra de Sao Mamede, Europe's largest raptor.", rarityHint: "Scarce; boat trips on the Tagus along the Spanish border give the best views."},
             {speciesSlug: "egyptian-mongoose", whyItFits: "Europe's only wild mongoose trots across Alentejo and Algarve roads in family lines, tail held high.", rarityHint: "Fairly common in the south; mid-morning on quiet montado roads."},
@@ -774,7 +775,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         bestFor: [
             "Iberian lynx and wolf country in the Guadiana valley and Peneda-Gerês",
             "Estuary birds: flamingos, spoonbills and avocets on the Tagus, Sado and Ria Formosa",
-            "Alentejo specialities like azure-winged magpies, mongooses and cliff storks",
+            "Alentejo specialities like Iberian magpies, mongooses and cliff storks",
             "Resident dolphins in the Sado estuary"
         ],
         spottingTips: [
@@ -787,7 +788,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         rankingSlugs: ["rarest-animals"],
         challengeSlugs: ["fox-vs-wolf"],
         faq: [
-            {question: "What wildlife is there in Portugal?", answer: "Iberian wolves and lynx, wild boar, red and roe deer, Egyptian mongooses, genets and wildcats on land; flamingos, spoonbills, storks, bee-eaters and azure-winged magpies among the birds; dolphins, sunfish and loggerhead turtles at sea; and chameleons, ocellated lizards and ladder snakes in the south."},
+            {question: "What wildlife is there in Portugal?", answer: "Iberian wolves and lynx, wild boar, red and roe deer, Egyptian mongooses, genets and wildcats on land; flamingos, spoonbills, storks, bee-eaters and Iberian magpies among the birds; dolphins, sunfish and loggerhead turtles at sea; and chameleons, ocellated lizards and ladder snakes in the south."},
             {question: "What animals can be found in Portugal?", answer: "Around 100 mammal species, 300 regularly recorded birds, and a rich reptile and amphibian list including the Iberian ribbed newt, marbled newt and Bocage's wall lizard found only in north-west Iberia. The Lisbon Oceanário adds sharks, otters, penguins and a sunfish."},
             {question: "Are there wolves in Portugal?", answer: "Yes, around 300 Iberian wolves live north of the Douro in Peneda-Gerês, Montesinho and the Alvão and Marão hills. They are shy and rarely seen; the Iberian Wolf Recovery Centre near Mafra offers guided visits to rescued animals."},
             {question: "Where can you see dolphins in Portugal?", answer: "The Sado estuary at Setubal has a resident bottlenose pod seen on most boat trips. Common dolphins are frequent from Lisbon, Sesimbra, Peniche and the Algarve, and the Azores are the place for whales."}
@@ -802,7 +803,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "portugal",
         coordinate: {lat: 41.5, lng: -8.0, zoom: 8},
         captureArea: {bbox: {north: 42.16, south: 40.5, east: -6.19, west: -8.9}},
-        title: "Animals in Porto and Northern Portugal: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Porto and Northern Portugal",
         description: "Wildlife of Porto, the Douro and Peneda-Gerês: Iberian wolves and garrano ponies, Douro golden eagles, otters and salamanders, Aveiro flamingos and Porto's harbour gulls.",
         searchIntents: [
             "animals in Porto",
@@ -868,7 +869,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         parentSlug: "portugal",
         coordinate: {lat: 38.72, lng: -9.14, zoom: 10},
         captureArea: {bbox: {north: 39.05, south: 38.4, east: -8.75, west: -9.55}},
-        title: "Animals in Lisbon: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Lisbon",
         description: "Lisbon wildlife: Tagus estuary flamingos and avocets, the Oceanário's sunfish, Sado dolphins, Cabo da Roca peregrines, Sintra foxes, castle peacocks and wall geckos.",
         searchIntents: [
             "animals in Lisbon",
@@ -934,7 +935,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         countryCode: "NL",
         coordinate: {lat: 52.2, lng: 5.3, zoom: 7},
         captureArea: {countryCodes: ["NL"]},
-        title: "Animals in the Netherlands: What You Can Spot, Learn, and Collect",
+        placePhrase: "in the Netherlands",
         description: "Dutch wildlife: Oostvaardersplassen red deer and spoonbills, Wadden Sea seals, Veluwe boar, barnacle geese by the hundred thousand, storks, urban foxes and parakeets.",
         searchIntents: [
             "animals in the Netherlands",
@@ -999,7 +1000,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         countryCode: "BE",
         coordinate: {lat: 50.6, lng: 4.6, zoom: 7},
         captureArea: {countryCodes: ["BE"]},
-        title: "Animals in Belgium: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Belgium",
         description: "Belgian wildlife: Zwin storks and avocets, Hoge Kempen nightjars, Ardennes boar, deer and wildcats, Brussels foxes and peregrines, Pairi Daiza pandas, Antwerp okapis.",
         searchIntents: [
             "animals in Belgium",
@@ -1020,7 +1021,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
             "The Zwin is where white storks were reintroduced to Belgium in the 1950s, and its stork nests, avocets and spoonbills now sit beside a brand-new visitor centre on the Dutch border."
         ],
         animalsToSpot: [
-            {speciesSlug: "giant-panda", whyItFits: "Pairi Daiza in Brugelette has raised three panda cubs since the pair Hao Hao and Xing Hui arrived in 2014, the only pandas in Belgium.", rarityHint: "Guaranteed at Pairi Daiza; mornings when they eat bamboo."},
+            {speciesSlug: "giant-panda", whyItFits: "Pairi Daiza in Brugelette is the only Belgian zoo with giant pandas. The male Xing Hui has lived there since 2014, and three cubs were born there before they moved to China in 2024.", rarityHint: "On show at Pairi Daiza; mornings are best, when they eat bamboo."},
             {speciesSlug: "okapi", whyItFits: "Antwerp Zoo has kept okapis since 1919 and runs the world studbook for the species, a legacy of Belgium's Congo history.", rarityHint: "Guaranteed at Antwerp Zoo."},
             {speciesSlug: "bonobo", whyItFits: "Planckendael near Mechelen holds one of the world's largest zoo bonobo groups in a big forested enclosure.", rarityHint: "Guaranteed at Planckendael."},
             {speciesSlug: "white-stork", whyItFits: "Nests on poles around the Zwin nature park at Knokke, where Belgian storks were reintroduced in the 1950s.", rarityHint: "Reliable March to August at the Zwin."},
@@ -1064,7 +1065,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         countryCode: "IE",
         coordinate: {lat: 53.3, lng: -8.0, zoom: 6},
         captureArea: {countryCodes: ["IE"]},
-        title: "Animals in Ireland: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Ireland",
         description: "Irish wildlife: Skellig puffins and gannets, Killarney's native red deer, basking sharks and humpbacks off Kerry and Cork, Shannon dolphins, otters and pine martens.",
         searchIntents: [
             "animals in Ireland",
@@ -1130,7 +1131,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         countryCode: "CH",
         coordinate: {lat: 46.8, lng: 8.2, zoom: 7},
         captureArea: {countryCodes: ["CH"]},
-        title: "Animals in Switzerland: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Switzerland",
         description: "Swiss wildlife: ibex, chamois and marmots in the Swiss National Park, Engadin eagles and bearded vultures, Jura lynx, wolves, red kites, Zurich foxes, Basel's rhinos.",
         searchIntents: [
             "animals in Switzerland",
@@ -1196,7 +1197,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
         countryCode: "AT",
         coordinate: {lat: 47.6, lng: 14.1, zoom: 6},
         captureArea: {countryCodes: ["AT"]},
-        title: "Animals in Austria: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Austria",
         description: "Austrian wildlife: Hohe Tauern bearded vultures, ibex and marmots, Tirol chamois and red deer, Lake Neusiedl egrets and bee-eaters, Rust's storks and Schönbrunn's pandas.",
         searchIntents: [
             "animals in Austria",
@@ -1267,7 +1268,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
             // Carve out Northumberland and Cumbria, which the Solway-to-Berwick box would otherwise claim.
             excludeBboxes: [{north: 55.0, south: 54.6, east: -0.7, west: -3.0}, {north: 54.85, south: 54.6, east: -3.0, west: -3.7}]
         },
-        title: "Animals in Scotland: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Scotland",
         description: "Scottish wildlife: red deer stags, Mull golden eagles, Cairngorms squirrels and wildcats, Moray Firth dolphins, Shetland puffins and bonxies, Bass Rock gannets, seals.",
         searchIntents: [
             "animals in Scotland",
@@ -1338,7 +1339,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
             // Merseyside, the Wirral and Chester sit inside the rectangle; Deeside is the price of carving them out.
             excludeBboxes: [{north: 53.45, south: 53.1, east: -2.65, west: -3.1}]
         },
-        title: "Animals in Wales: What You Can Spot, Learn, and Collect",
+        placePhrase: "in Wales",
         description: "Welsh wildlife: Skomer puffins and Manx shearwaters, Grassholm gannets, Ramsey grey seals, Cardigan Bay dolphins, Gigrin Farm red kites, Snowdonia goats and ospreys.",
         searchIntents: [
             "animals in Wales",
@@ -1414,7 +1415,7 @@ export const europeWestLocationPages: LocationPageInput[] = [
                 {north: 55.82, south: 55.4, east: -2.2, west: -3.0}
             ]
         },
-        title: "Animals in England: What You Can Spot, Learn, and Collect",
+        placePhrase: "in England",
         description: "English wildlife: Richmond Park red deer, New Forest ponies, Norfolk Broads bitterns and water deer, Farne Islands puffins and seals, Thanet fulmars, robins and foxes.",
         searchIntents: [
             "animals in England",

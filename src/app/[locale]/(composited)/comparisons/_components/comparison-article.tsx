@@ -1,7 +1,7 @@
 import PageVideo from "@/app/[locale]/(composited)/_components/page-video/page-video";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import Link from "@/app/[locale]/_components/link";
-import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import ChallengeHero from "@/app/[locale]/(composited)/challenges/_components/challenge-hero";
 import AnimalVsStatTable from "@/app/[locale]/(composited)/challenges/_components/animal-vs-stat-table";
 import ChallengeSpeciesStatsComparison from "@/app/[locale]/(composited)/challenges/_components/challenge-species-stats-comparison";
@@ -20,7 +20,7 @@ import {
 } from "@/data/comparison-engagement";
 import type {ChallengeEntry} from "@/data/challenges";
 import {buildComparisonSpeciesFallback, getRelatedLocalChallenges} from "@/data/species-comparisons";
-import {buildSpeciesArtworkSrc} from "@/data/species-artwork-index";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {getSpeciesBySlug, type SpeciesEntry} from "@/data/species";
 import {getSystemsIntelligenceEntriesForSpeciesSlugs} from "@/data/species-systems-intelligence";
 import {resolveLocalSpeciesStats} from "@/data/species-stats";
@@ -28,7 +28,7 @@ import {getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
 import PageOffer from "@/components/store/page-offer";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {comparisonAskTarget} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
 
@@ -109,7 +109,8 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
         : (challenge.systemsIntelligenceEntries || []).map(({slug: speciesSlug, entry}) => ({
             slug: speciesSlug,
             name: speciesSlug.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase()),
-            href: `/animals/${speciesSlug}`,
+            // Some of these animals (a "mouse", a "moth") have no page of their own.
+            href: isPublishedAnimalSlug(speciesSlug) ? `/animals/${speciesSlug}` : undefined,
             entry
         }));
 
@@ -126,7 +127,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
         stats: challenge.statCategories
     });
     const askWords = await getInlineAskWords(locale);
-    const askAvatarUrl = getSpeciesArtworkRoute(askTarget.target.slug);
+    const askAvatarUrl = speciesPictureSrc(askTarget.target.slug);
 
     const pageUrl = getAbsoluteUrl(locale, `/comparisons/${challenge.slug}`);
     const schemas = [
@@ -232,8 +233,8 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
                 slug={challenge.slug}
                 animalAName={animalA.name}
                 animalBName={animalB.name}
-                animalAArtwork={buildSpeciesArtworkSrc(animalA.slug, null)}
-                animalBArtwork={buildSpeciesArtworkSrc(animalB.slug, null)}
+                animalAArtwork={speciesPictureSrc(animalA.slug)}
+                animalBArtwork={speciesPictureSrc(animalB.slug)}
                 initialTally={voteTally}
                 initialVote={null}
                 copy={{
@@ -281,7 +282,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
                 <div className="grid gap-5 md:grid-cols-2">{speciesCards.map(({species, stats}) => (
                     <article key={species.slug} className="group overflow-hidden  border border-line-300 bg-surface-900">
                         <div className="h-64 p-5 md:p-6">
-                            <SpeciesArtworkImage
+                            <SpeciesPicture
                                 slug={species.slug}
                                 alt={species.name}
                                 fit="contain"

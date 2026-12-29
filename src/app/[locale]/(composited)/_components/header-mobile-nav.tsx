@@ -104,7 +104,7 @@ export default function HeaderMobileNav({
     return (
         <div className="flex flex-col">
             {topLinks.map((link) => (
-                <HeaderLink key={link.href} href={link.href} mobile topLevel>
+                <HeaderLink key={link.href} href={link.href} topLevel>
                     {link.label}
                 </HeaderLink>
             ))}
@@ -122,7 +122,7 @@ export default function HeaderMobileNav({
                     >
                         <div className="ml-1 flex flex-col border-l border-line-300 pl-3">
                             {section.links.map((link) => (
-                                <HeaderLink key={`${section.id}-${link.href}`} href={link.href} mobile child>
+                                <HeaderLink key={`${section.id}-${link.href}`} href={link.href} child>
                                     {link.label}
                                 </HeaderLink>
                             ))}
@@ -142,7 +142,7 @@ export default function HeaderMobileNav({
                     {moreGroups.map((group, index) => (
                         <div key={index} className={index > 0 ? "mt-2 border-t border-line-300 pt-2" : undefined}>
                             {group.map((link) => (
-                                <HeaderLink key={`more-${link.href}`} href={link.href} mobile child>
+                                <HeaderLink key={`more-${link.href}`} href={link.href} child>
                                     {link.label}
                                 </HeaderLink>
                             ))}

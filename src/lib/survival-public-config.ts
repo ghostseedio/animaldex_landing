@@ -8,14 +8,24 @@ import {createSupabasePublicClient} from "@/lib/supabase/server";
 export type SurvivalPublicFlow = boolean | "half-hearts";
 
 export async function readSurvivalPublicFlow(): Promise<SurvivalPublicFlow> {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return false;
     try {
-        const {data, error} = await supabase.rpc("survival_config_v1");
-        const config = data as {flow?: unknown; wound_half?: unknown} | null;
-        if (error || config?.flow !== true) return false;
-        return config.wound_half === true ? "half-hearts" : true;
+        return await requireSurvivalPublicFlow();
     } catch {
         return false;
     }
+}
+
+/**
+ * The same, but a switch that cannot be read is an error. For a page that only exists while the switch is on and that Next
+ * keeps: with an error it leaves the page up that it has, while "off" would put a "not found" in its place.
+ */
+export async function requireSurvivalPublicFlow(): Promise<SurvivalPublicFlow> {
+    const supabase = createSupabasePublicClient();
+    if (!supabase) return false;
+    const {data, error} = await supabase.rpc("survival_config_v1");
+    // (PGRST202: this database has no such function.)
+    if (error && error.code !== "PGRST202") throw new Error(`The survival switch cannot be read: ${error.message}`);
+    const config = data as {flow?: unknown; wound_half?: unknown} | null;
+    if (config?.flow !== true) return false;
+    return config.wound_half === true ? "half-hearts" : true;
 }

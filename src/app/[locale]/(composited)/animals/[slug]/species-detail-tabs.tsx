@@ -15,6 +15,10 @@ type SpeciesDetailTabsProps = {
     title?: string;
     defaultTab?: SpeciesDetailTab;
     learn: ReactNode;
+    /**
+     * Drawn when its tab is first opened: a radar and a ruler, 16 KB of HTML in every page for a closed tab. Its five
+     * numbers are words in the field guide ("Abilities"), so nothing is said only here.
+     */
     stats: ReactNode;
     play: ReactNode;
 };
@@ -29,7 +33,13 @@ export default function SpeciesDetailTabs({
     play
 }: SpeciesDetailTabsProps) {
     const [activeTab, setActiveTab] = useState<SpeciesDetailTab>(defaultTab);
-    const panels: Partial<Record<SpeciesDetailTab, ReactNode>> = {learn, stats, play};
+    const [statsOpened, setStatsOpened] = useState(defaultTab === "stats");
+    const panels: Partial<Record<SpeciesDetailTab, ReactNode>> = {learn, stats: statsOpened ? stats : null, play};
+
+    function open(tab: SpeciesDetailTab) {
+        if (tab === "stats") setStatsOpened(true);
+        setActiveTab(tab);
+    }
 
     return (
         // The same panel as the Animal Power guide above it: full green-tinted
@@ -50,7 +60,7 @@ export default function SpeciesDetailTabs({
                 ) : null}
                 <AnimalDetailTabBar
                     value={activeTab}
-                    onChange={setActiveTab}
+                    onChange={open}
                     layout="wide"
                     labels={{learn: labels.story, stats: labels.progress, play: labels.play}}
                 />

@@ -58,7 +58,7 @@ export type HomeArkHeroWords = {
 };
 
 /** The capture card's two faces: the real capture, then the same animal aboard. */
-export type HomeArkHeroCard = {name: string; latin: string; catchLine: string; aboardLine: string; catchArt: ReactNode; aboardArt: ReactNode};
+export type HomeArkHeroCard = {name: string; latin: string; catchLine: ReactNode; aboardLine: ReactNode; catchArt: ReactNode; aboardArt: ReactNode};
 
 /**
  * Read before the first paint (an inline script in the hero): a second visit this session opens on the Ark, and a

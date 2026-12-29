@@ -75,7 +75,7 @@ const en: SupportContent = {
     eyebrow: "Help Center",
     title: "AnimalDex Support",
     description: "Help with talking to your animals, Trials and lessons, scanning animals, AnimalDex numbers, captures, collections, Credits, Earnings, Wildlife Guides, Sponsored Challenges, accounts, privacy, and app troubleshooting.",
-    metaTitle: "AnimalDex Help — How the Animals Work, Your Trials, Captures and Credits",
+    metaTitle: "AnimalDex Help: Animals, Trials, Captures and Credits",
     metaDescription: "Get help with AnimalDex: how the animals work, your Trials and lessons, captures, Credits, restoring purchases and fixing app issues.",
     quickHelpTitle: "Find the answer you need",
     quickHelpDescription: "Choose a topic below. Most scanning and account issues can be resolved without waiting for support.",

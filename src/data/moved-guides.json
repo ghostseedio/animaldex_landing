@@ -1,0 +1,17 @@
+{
+  "note": "Guides whose old address leads to another guide for good: next.config.js forwards the page, src/lib/machine-copies/families.ts its text copy. Animals: species the collection folds into a parent species, so that they share its page. Comparisons: tiger vs cheetah has no battle page, the speed matchup is the closest one. Tier lists: misspellings that Google had indexed (Oct 2026). Species renamed or merged in a snapshot refresh are in renamed-species-slugs.json.",
+  "animals": {
+    "african-lion": "lion",
+    "grizzly-bear": "brown-bear",
+    "egyptian-spiny-tailed-lizard": "spiny-tailed-lizard"
+  },
+  "comparisons": {
+    "tiger-vs-cheetah": "tiger-vs-cheetah-speed"
+  },
+  "tier-list": {
+    "animals-highest-mating-drive": "animals-with-highest-mating-drive",
+    "animals-with-highest-le-mating-drive": "animals-with-highest-mating-drive",
+    "animals-highest-mating-drive-top-100-ranked": "animals-with-highest-mating-drive",
+    "animals-with-highest-mouse-mating-drive": "animals-with-highest-mating-drive"
+  }
+}

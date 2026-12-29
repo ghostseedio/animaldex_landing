@@ -198,7 +198,7 @@ export function SpeciesEndorsementAndSize({
                     <div className="mt-3 flex items-start justify-between gap-3">
                         <div>
                             <h3 className="text-[17px] font-semibold text-white">{sizeLabel}</h3>
-                            <p className="mt-1 text-xs font-medium text-white/60">Uses the canonical size stat for consistent placement</p>
+                            <p className="mt-1 text-xs font-medium text-white/60">Placed by its AnimalDex size stat</p>
                         </div>
                         <span className="rounded-full bg-gradient-to-r from-primary-400/20 to-violet-400/20 px-3 py-2 text-lg font-extrabold text-primary-400">{score}/100</span>
                     </div>

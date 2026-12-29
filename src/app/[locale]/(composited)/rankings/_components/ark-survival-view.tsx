@@ -13,7 +13,7 @@ import {
 } from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-page";
 import ListOffer from "@/app/[locale]/(composited)/rankings/_components/list-offer";
 import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
-import RankingEntryCard from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-card";
+import RankingEntryCards from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-cards";
 import RankingHero from "@/app/[locale]/(composited)/rankings/_components/ranking-hero";
 import RankingMethodology from "@/app/[locale]/(composited)/rankings/_components/ranking-methodology";
 import RankingTable from "@/app/[locale]/(composited)/rankings/_components/ranking-table";
@@ -80,7 +80,10 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
     const kindRows = risk ? arkRiskKindRows(risk.kinds, (id) => risk.kindRank.get(id) ?? 0, w, time, readerLocale, arkIconOf) : [];
     // The vertebrate kinds nearest the end, up close: the table's insects would otherwise be all there is to see.
     const closeUps = risk
-        ? risk.kinds.filter((kind) => arkIsVertebrate(kind.group)).slice(0, 4).map((kind) => ({kind, row: kindRows.find((one) => one.speciesSlug === kind.slug)}))
+        ? risk.kinds.filter((kind) => arkIsVertebrate(kind.group)).slice(0, 4).flatMap((kind) => {
+              const row = kindRows.find((one) => one.speciesSlug === kind.slug);
+              return row ? [{...row, summary: kind.group ? w.groups[kind.group] : ""}] : [];
+          })
         : [];
 
     const tableLabels = {
@@ -157,19 +160,14 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
 
             {/* The list's #1 first, the app offer right under it. */}
             {animalRows[0] ? (
-                <section className="flex max-w-4xl flex-col gap-4">
-                    <RankingEntryCard
-                        rank={animalRows[0].rank}
-                        speciesSlug={animalRows[0].speciesSlug}
-                        speciesName={animalRows[0].speciesName}
-                        iconSrc={animalRows[0].iconSrc}
-                        primaryMetric={animalRows[0].primaryMetric}
-                        shortReason={animalRows[0].shortReason}
-                        summary=""
+                <section>
+                    <RankingEntryCards
+                        items={[{...animalRows[0], summary: ""}]}
                         readSpeciesLabel={w.seeInArk}
-                        href={animalRows[0].href}
+                        locale={locale}
+                        className="flex max-w-4xl flex-col gap-4"
+                        afterFirst={<ListOffer slug={SLUG} language={props.lang ?? locale} />}
                     />
-                    <ListOffer slug={SLUG} language={props.lang ?? locale} />
                 </section>
             ) : null}
 
@@ -195,24 +193,7 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
             {closeUps.length ? (
                 <section className="flex flex-col gap-4">
                     <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{s.closeUpTitle}</h2>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {closeUps.map(({kind, row}) =>
-                            row ? (
-                                <RankingEntryCard
-                                    key={kind.kindId}
-                                    rank={row.rank}
-                                    speciesSlug={kind.slug}
-                                    speciesName={kind.name}
-                                    iconSrc={row.iconSrc}
-                                    primaryMetric={row.primaryMetric}
-                                    shortReason={row.shortReason}
-                                    summary={kind.group ? w.groups[kind.group] : ""}
-                                    readSpeciesLabel={w.seeInArk}
-                                    href={row.href}
-                                />
-                            ) : null
-                        )}
-                    </div>
+                    <RankingEntryCards items={closeUps} readSpeciesLabel={w.seeInArk} locale={locale} />
                 </section>
             ) : null}
 
@@ -224,6 +205,7 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                     description={s.animalsDescription}
                     labels={tableLabels}
                     items={animalRows}
+                    locale={locale}
                 />
             ) : null}
 
@@ -235,6 +217,7 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                     description={s.kindsDescription}
                     labels={{...tableLabels, animal: w.table.kind, domainFilter: w.table.groupFilter}}
                     items={kindRows}
+                    locale={locale}
                 />
             ) : null}
 

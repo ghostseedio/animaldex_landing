@@ -39,7 +39,7 @@ export function compileExpression(expression: string): (fields: Fields) => boole
     };
     const text = "\"(?:[^\"\\\\])*\"";
     const token = new RegExp([
-        `any\\(http\\.request\\.headers\\["([a-z-]+)"\\]\\[\\*\\] ne (${text})\\)`,
+        `any\\(http\\.request\\.headers\\["([a-z-]+)"\\]\\[\\*\\] (ne|contains) (${text})\\)`,
         `starts_with\\(([a-z.]+), (${text})\\)`,
         `([a-z.]+) (eq|contains) (${text})`,
         `([a-z.]+) in \\{((?:${text} ?)+)\\}`,
@@ -55,11 +55,11 @@ export function compileExpression(expression: string): (fields: Fields) => boole
             if (!field[name]) throw new Error(`unknown field ${name}`);
             return field[name];
         };
-        if (m[1]) js += `((f.headers[${JSON.stringify(m[1])}] || []).some((v) => v !== ${m[2]}))`;
-        else if (m[3]) js += `(${read(m[3])}.startsWith(${m[4]}))`;
-        else if (m[5]) js += m[6] === "eq" ? `(${read(m[5])} === ${m[7]})` : `(${read(m[5])}.includes(${m[7]}))`;
-        else if (m[8]) js += `([${m[9].trim().split(" ").join(",")}].includes(${read(m[8])}))`;
-        else if (m[10]) js += ({and: " && ", or: " || ", not: "!"} as Record<string, string>)[m[10]] ?? m[10];
+        if (m[1]) js += `((f.headers[${JSON.stringify(m[1])}] || []).some((v) => ${m[2] === "ne" ? `v !== ${m[3]}` : `v.includes(${m[3]})`}))`;
+        else if (m[4]) js += `(${read(m[4])}.startsWith(${m[5]}))`;
+        else if (m[6]) js += m[7] === "eq" ? `(${read(m[6])} === ${m[8]})` : `(${read(m[6])}.includes(${m[8]}))`;
+        else if (m[9]) js += `([${m[10].trim().split(" ").join(",")}].includes(${read(m[9])}))`;
+        else if (m[11]) js += ({and: " && ", or: " || ", not: "!"} as Record<string, string>)[m[11]] ?? m[11];
     }
     return new Function("f", `return ${js};`) as (fields: Fields) => boolean;
 }

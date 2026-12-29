@@ -47,9 +47,13 @@ function sentences(value: string) {
         .filter(Boolean);
 }
 
-function collapsedStory(value: string) {
-    const parts = sentences(value);
-    return parts.length > 2 ? `${parts[0]} ${parts[parts.length - 1]}` : value.trim();
+/** The folded story shows its first and last sentence. The rest is in the page too, hidden, for readers that open nothing (search engines, AI assistants). */
+function FoldedStory({story}: {story: string}) {
+    const parts = sentences(story);
+    const first = parts[0];
+    const last = parts[parts.length - 1];
+    if (parts.length <= 2 || !story.startsWith(first) || !story.endsWith(last)) return <>{story}</>;
+    return <>{first}<span hidden>{story.slice(first.length, story.length - last.length).trimEnd()}</span>{` ${last}`}</>;
 }
 
 function Icon({name, className = "h-3 w-3"}: {name: "book" | "play" | "stop" | "chevron" | "lesson" | "leaf" | "try" | "grid"; className?: string}) {
@@ -224,7 +228,7 @@ export default function AnimalStoryCard({contentKey, story, principle, settingTa
             {!expanded ? (
                 <div className="mt-3 space-y-3">
                     {power}
-                    {lesson ?? (cleanStory ? <p className={bodyClass}>{collapsedStory(cleanStory)}</p> : null)}
+                    {lesson ?? (cleanStory ? <p className={bodyClass}><FoldedStory story={cleanStory} /></p> : null)}
                 </div>
             ) : (
                 <div className="mt-3 space-y-3">

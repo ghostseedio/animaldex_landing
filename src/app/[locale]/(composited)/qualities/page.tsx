@@ -5,9 +5,12 @@ import QualitiesLibraryClient, {
     PrincipleCategory,
     PrincipleLibraryItem
 } from "@/app/[locale]/(composited)/qualities/qualities-library-client";
+import {publishedLessonCount} from "@/data/lesson-index";
 import {getSpeciesBySlug} from "@/data/species";
-import {getLocalPrincipleSlugs, getPrincipleHubIndex} from "@/data/species-behavior-lessons";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
+import {getQualityHubIndex} from "@/data/species-behavior-lessons";
 import {buildContentMetadata} from "@/lib/content-metadata";
+import {fillHubIndex, hubIndexWords} from "@/lib/hub-index-words";
 import {ogContentImage} from "@/lib/og/og-image";
 import {getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
@@ -79,31 +82,21 @@ export async function generateMetadata({params}: PrinciplesIndexPageProps): Prom
 
 export default async function PrinciplesIndexPage({params}: PrinciplesIndexPageProps) {
     const t = await getScopedTranslator(params.locale, "qualities");
-    const allPrinciples = await getPrincipleHubIndex();
-    // Link only the qualities that have a page: /qualities/<slug> serves
-    // getLocalPrincipleSlugs(), so a catalog-only quality 308s back to this hub
-    // (11 of the 18 cards rendered here did, Oct 28 2026).
-    const servedSlugs = new Set(getLocalPrincipleSlugs());
-    const principles = allPrinciples.filter((principle) => servedSlugs.has(principle.principleSlug));
-    const uniqueLessons = Array.from(new Map(
-        allPrinciples.flatMap((principle) => principle.lessons).map((lesson) => [lesson.slug, lesson] as const)
-    ).values());
-    const linkedAnimalCount = uniqueLessons.length;
-    const catalogLessonCount = uniqueLessons.filter((lesson) => lesson.source === "catalog").length;
-    const lessonPageCount = catalogLessonCount || uniqueLessons.length;
+    // Only the qualities that have a page, each with the animals and the number its page has.
+    const principles = getQualityHubIndex();
+    const linkedAnimalCount = new Set(principles.flatMap((principle) => principle.speciesSlugs)).size;
     const featuredPrinciples = principles.slice(0, 3);
 
-    const libraryItems: PrincipleLibraryItem[] = principles.map((principle) => {
+    // Everything in here is written into the page once more for the browser, so each item holds what its card shows and
+    // its filters read, no more. The text the categories are read from stays on the server.
+    const libraryItems: PrincipleLibraryItem[] = principles.map((principle, index) => {
         const descriptionKey = `descriptions.${principle.principleSlug}`;
         const translatedDescription = t(descriptionKey);
         const description = translatedDescription === descriptionKey
             ? t("descriptionFallback", {principle: principle.principle.toLowerCase()})
             : translatedDescription;
-        const previewAnimals = principle.lessons.slice(0, 5).map((lesson) => ({
-            slug: lesson.slug,
-            name: getSpeciesBySlug(lesson.slug)?.name ?? lesson.displayName,
-            imageFile: lesson.imageFile
-        }));
+        const previewAnimals = principle.lessons.slice(0, 4).map((lesson) => getSpeciesBySlug(lesson.slug)?.name ?? lesson.displayName);
+        const pictured = principle.lessons[0];
         const subPrinciples = Array.from(new Set(principle.lessons.map((lesson) => lesson.principleName)))
             .sort((left, right) => left.localeCompare(right));
         const searchText = [
@@ -125,8 +118,9 @@ export default async function PrinciplesIndexPage({params}: PrinciplesIndexPageP
             linkedAnimalCount: principle.speciesCount,
             categories: categoriesForQuality(principle.principle, searchText),
             previewAnimals,
-            subPrinciples,
-            searchText
+            // The first three are the featured cards, the only ones with a picture.
+            ...(index < 3 && pictured ? {picture: {slug: pictured.slug, src: speciesPictureSrc(pictured.slug)}} : {}),
+            subPrinciples
         };
     });
 
@@ -162,7 +156,7 @@ export default async function PrinciplesIndexPage({params}: PrinciplesIndexPageP
             "@type": "CollectionPage",
             name: principle.principle,
             url: getAbsoluteUrl(params.locale, `/qualities/${principle.principleSlug}`),
-            numberOfItems: principle.speciesCount
+            mainEntity: {"@type": "ItemList", numberOfItems: principle.speciesCount}
         }))
     };
     const faqSchema = {
@@ -209,7 +203,8 @@ export default async function PrinciplesIndexPage({params}: PrinciplesIndexPageP
         clearFilters: t("clearFilters"),
         previousPage: t("previousPage"),
         nextPage: t("nextPage"),
-        pageStatus: t("pageStatus")
+        pageStatus: t("pageStatus"),
+        indexTitle: fillHubIndex(hubIndexWords(params.locale).qualitiesIndexTitle, {count: principles.length})
     };
 
     return (
@@ -241,8 +236,8 @@ export default async function PrinciplesIndexPage({params}: PrinciplesIndexPageP
                         </div>
                         <div className="mt-8 flex flex-wrap gap-2">
                             <span className="rounded-full bg-white/[0.07] px-4 py-2 text-sm font-semibold text-ink-100">{t("clusterStat", {count: principles.length})}</span>
-                            <span className="rounded-full bg-white/[0.07] px-4 py-2 text-sm font-semibold text-ink-100">{t("lessonStat", {count: lessonPageCount})}</span>
-                            <span className="rounded-full bg-white/[0.07] px-4 py-2 text-sm font-semibold text-ink-100">{t("linkedStat", {count: linkedAnimalCount})}</span>
+                            <span className="rounded-full bg-white/[0.07] px-4 py-2 text-sm font-semibold text-ink-100">{t("lessonStat", {count: publishedLessonCount.toLocaleString(params.locale)})}</span>
+                            <span className="rounded-full bg-white/[0.07] px-4 py-2 text-sm font-semibold text-ink-100">{t("linkedStat", {count: linkedAnimalCount.toLocaleString(params.locale)})}</span>
                         </div>
                     </div>
 

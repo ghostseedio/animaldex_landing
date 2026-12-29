@@ -3,6 +3,8 @@ import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import {localeConfig} from "@/i18n";
 import {ContentImage} from "@/data/content-schema";
 import {isCollapsedEnglishDetailPath} from "@/lib/english-detail-routes";
+import {isEnglishOnlyLocation} from "@/lib/english-only-locations";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {getAbsoluteAssetUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {clampMetaDescription} from "@/lib/seo/page-metadata";
 
@@ -26,8 +28,15 @@ export function englishOnlyLanguageAlternates(pathname: string) {
         languages: {
             [localeConfig.defaultLocale]: canonical,
             "x-default": canonical
-        }
+        },
+        types: markdownAlternateTypes(pathname)
     };
+}
+
+/** A location guide without an Indonesian page: "/locations/<slug>" and the pages under it ("/locations/<slug>/zoos"). */
+function isEnglishOnlyLocationPath(pathname: string) {
+    const [, section, slug] = pathname.split("/");
+    return section === "locations" && Boolean(slug) && isEnglishOnlyLocation(slug);
 }
 
 export function buildContentMetadata({
@@ -48,7 +57,7 @@ export function buildContentMetadata({
     const brandedTitle = withBrandSuffix(title);
     const brandedImageAlt = featuredImage.alt.includes("AnimalDex") ? featuredImage.alt : `${featuredImage.alt} | AnimalDex`;
     const resolvedCanonical = canonicalUrl || getLocalePath(locale, pathname);
-    const hreflangLocales = isCollapsedEnglishDetailPath(pathname)
+    const hreflangLocales = isCollapsedEnglishDetailPath(pathname) || isEnglishOnlyLocationPath(pathname)
         ? [localeConfig.defaultLocale]
         : localeConfig.locales;
     const defaultPath = getLocalePath(localeConfig.defaultLocale, pathname);
@@ -64,7 +73,9 @@ export function buildContentMetadata({
                 return acc;
             }, {
                 "x-default": defaultPath
-            } as Record<string, string>)
+            } as Record<string, string>),
+            // The plain-text copy is English, so only the English page points at it.
+            types: locale === localeConfig.defaultLocale ? markdownAlternateTypes(pathname) : undefined
         },
         openGraph: {
             type: "article",

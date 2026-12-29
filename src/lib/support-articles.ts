@@ -121,6 +121,12 @@ export function getSupportArticlePath(article: Pick<SupportArticle, "categorySlu
     return `/support/${article.categorySlug}/${article.slug}`;
 }
 
+/** Every "category/article" there is, in either language and whatever the switch in the database says. */
+export function supportAddresses(): string[] {
+    const all = (["en", "id"] as const).flatMap((locale) => ([false, true, "half-hearts"] as const).flatMap((flow) => listSupportArticles(locale, flow)));
+    return Array.from(new Set(all.map((article) => `${article.categorySlug}/${article.slug}`))).sort();
+}
+
 export function getSupportArticleBySlugs(categorySlug: string, articleSlug: string, locale = "en", survives: SurvivalPublicFlow = false) {
     return listSupportArticles(locale, survives).find(
         (article) => article.categorySlug === categorySlug && article.slug === articleSlug && article.status === "published"

@@ -6,15 +6,14 @@ import Link from "@/app/[locale]/_components/link";
 import ContentImageFigure from "@/app/[locale]/(composited)/_components/content-image-figure";
 import {
     beastMatchesHubFilter,
-    LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH,
     legendaryEarthBeastHubFilters,
-    type LegendaryEarthBeast,
+    type LegendaryBeastCard,
     type LegendaryEarthBeastHubFilterId
-} from "@/data/legendary-earth-beasts";
+} from "@/lib/legendary-beast-filters";
 import {fillTopics, type PageTopicsWords} from "@/lib/page-topics-words";
 
 type LegendaryEarthBeastsHubGridProps = {
-    beasts: LegendaryEarthBeast[];
+    beasts: LegendaryBeastCard[];
     words: PageTopicsWords;
 };
 
@@ -81,7 +80,7 @@ export default function LegendaryEarthBeastsHubGrid({beasts, words}: LegendaryEa
                 {filteredBeasts.map((beast) => (
                     <Link
                         key={beast.slug}
-                        href={`${LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH}/${beast.slug}`}
+                        href={`/legendary-earth-beasts/${beast.slug}`}
                         className="group overflow-hidden rounded-4xl border border-line-300 bg-surface-900/80 backdrop-blur hover:border-primary-500/50 transition-colors"
                     >
                         <div className="border-b border-line-300/80">
@@ -100,7 +99,7 @@ export default function LegendaryEarthBeastsHubGrid({beasts, words}: LegendaryEa
                                         {fillTopics(words.legendaryGridTier, {tier: beast.tier})}
                                     </span>
                                 ) : null}
-                                {beast.respectfulCaptureNote ? (
+                                {beast.respectful ? (
                                     <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-amber-200 text-xs">
                                         {words.legendaryRespectful}
                                     </span>
@@ -113,7 +112,7 @@ export default function LegendaryEarthBeastsHubGrid({beasts, words}: LegendaryEa
                                 {beast.displayName} · {beast.scientificName}
                             </p>
                             <p className="text-ink-200 text-base leading-7">
-                                {beast.captureSite.split(",")[0]}
+                                {beast.place}
                             </p>
                             <p className="text-ink-300 text-sm md:text-base leading-7">
                                 {words.legendaryGridPower}{" "}<span className="text-white">{beast.power}</span>

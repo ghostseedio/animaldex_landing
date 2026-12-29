@@ -35,6 +35,7 @@ function origin() {
         if (pathname === "/silent") return {status: 200, headers: {}, body: "no cache-control"};
         if (pathname === "/private") return {status: 200, headers: {"cache-control": "private, no-store"}, body: "mine"};
         if (headers.rsc) return {status: 200, headers: {...page, "content-type": "text/x-component"}, body: `rsc ${pathname}`};
+        if (headers.accept?.includes("text/markdown")) return {status: 200, headers: {...page, "content-type": "text/markdown"}, body: `markdown ${pathname}`};
         return {status: 200, headers: {...page, "content-type": "text/html"}, body: `html ${pathname} ${searchParams.get("lang") ?? "en"}`};
     };
     return {asked, answer};
@@ -48,6 +49,19 @@ test("HTML and the RSC payload are never mixed, whichever is asked for first", a
             const answer = await cache.fetch({url: `${SITE}/animals/lion`, headers});
             assert.equal(answer.body.split(" ")[0], kind);
             if (kind === "rsc") assert.equal(answer.edge, "DYNAMIC");
+        }
+        assert.equal(cache.size, 1);
+    }
+});
+
+test("a request for Markdown never gets a stored web page, and its answer is never stored for visitors", async () => {
+    for (const order of [["html", "markdown"], ["markdown", "html"]]) {
+        const cache = new FakeEdgeCache(origin().answer);
+        for (const kind of [...order, ...order]) {
+            const headers: Record<string, string> = kind === "markdown" ? {Accept: "text/markdown, text/html;q=0.9, */*;q=0.1"} : {Accept: "text/html"};
+            const answer = await cache.fetch({url: `${SITE}/locations/bali`, headers});
+            assert.equal(answer.body.split(" ")[0], kind);
+            if (kind === "markdown") assert.equal(answer.edge, "DYNAMIC");
         }
         assert.equal(cache.size, 1);
     }

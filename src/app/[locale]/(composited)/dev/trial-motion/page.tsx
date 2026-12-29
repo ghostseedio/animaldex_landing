@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 import examples from "@/lib/trial-motion/__fixtures__/examples.json";
-import {TrialCard as HubTrialCard} from "@/app/[locale]/(composited)/animal-trials/animal-trials-view";
+import {TrialCardList} from "@/app/[locale]/(composited)/animal-trials/animal-trials-view";
 import type {AnimalTrialEntry} from "@/data/animal-behaviours";
 import TrialMotionPreviewClient from "./preview-client";
 import {idCaptionFixture} from "./id-caption-fixtures";
@@ -43,10 +43,11 @@ export default function TrialMotionPreviewPage({params, searchParams}: {params: 
                 <h1 className="font-display text-3xl text-white">Trial Loops preview</h1>
                 <p className="mt-2 text-sm text-ink-300">Dev only. The spec&rsquo;s examples injected into the real components.</p>
 
-                <h2 data-section="hub" className="mt-10 font-display text-2xl text-white">Animal Trials hub cards (server poster)</h2>
-                <div className="mt-4 grid gap-px border border-line-300 bg-line-300 md:grid-cols-2 xl:grid-cols-3">
-                    {shown.map((example) => {
-                        const entry: AnimalTrialEntry = {
+                <h2 data-section="hub" className="mt-10 font-display text-2xl text-white">Animal Trials hub cards</h2>
+                <div className="mt-4">
+                    <TrialCardList
+                        locale={params.locale}
+                        trials={shown.map((example): AnimalTrialEntry => ({
                             slug: SLUGS[example.key] ?? "cheetah",
                             species: example.species,
                             title: example.title,
@@ -62,9 +63,8 @@ export default function TrialMotionPreviewPage({params, searchParams}: {params: 
                             completionCount: 0,
                             motionStoryboard: example.storyboard,
                             motionCaptionsId: idCaptionFixture(example.key)
-                        };
-                        return <HubTrialCard key={example.key} trial={entry} locale={params.locale} />;
-                    })}
+                        }))}
+                    />
                 </div>
 
                 <TrialMotionPreviewClient

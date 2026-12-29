@@ -1015,7 +1015,9 @@ test("the sitemap lists what the admin has published: every post and page that s
     assert.deepEqual(["/videos", "/videos/ranking/biggest-animals", "/videos/blog/wolf-symbolism"].map((path) => dayOf(videos, path)), ["", "2026-12-19", "2026-12-19"]);
     // The same as the site's own readers find, which fetch the whole texts and plans.
     const ends = (paths: string[]) => paths.sort();
-    assert.deepEqual(ends(blog!.urls.map((url) => url.split("/blog/")[1])), ends((await getManagedBlogPosts()).map((post) => post.slug)));
+    const posts = (await getManagedBlogPosts()).map((post) => post.slug), inBlog = blog!.urls.map((url) => url.split("/blog/")[1]);
+    assert.deepEqual(ends(inBlog.filter((path) => !path.startsWith("page/"))), ends(posts));
+    assert.deepEqual(inBlog.filter((path) => path.startsWith("page/")), Array.from({length: Math.ceil(posts.length / 12) - 1}, (_, n) => `page/${n + 2}`), "and the pages of the list behind its first");
     assert.deepEqual(ends(videos!.urls.flatMap((url) => url.split("/videos/")[1] ?? [])), ends((await listPublishedContentVideos()).filter((row) => row.posterUrl && row.slug !== "no-such-kind").map((row) => `${row.type}/${row.slug}`)));
     assert.deepEqual((await getManagedPages()).map((page) => page.slug), ["our-story"]);
 });
@@ -1162,17 +1164,16 @@ test("the animal powers: a read that failed is not kept, and one that did not is
     everything();
     const powers = fresh<typeof import("@/data/species-behavior-lessons")>("@/data/species-behavior-lessons");
     db.down.add("species_catalog_v1");
-    const ownOnly = await powers.getBehaviorLessonIndex();
-    assert.ok(ownOnly.length > 500 && ownOnly.every((row) => row.source === "local"), "a page shows the site's own lessons meanwhile");
+    await assert.rejects(powers.readBehaviorLessonIndex());
     assert.ok(Number(asked("species_catalog_v1")[0].init.next?.revalidate) <= 300, "and is made again within minutes: Next keeps a page for as long as its shortest read");
     db.down.clear();
     calls = [];
     limits.length = 0;
-    const [all, again] = await Promise.all([powers.getBehaviorLessonIndex(), powers.getBehaviorLessonIndex()]);
-    assert.ok(all.length > ownOnly.length + 1000);
+    const [all, again] = await Promise.all([powers.readBehaviorLessonIndex(), powers.readBehaviorLessonIndex()]);
+    assert.ok(all.length > 2000);
     assert.equal(again, all);
     now += 3 * DAY;
-    assert.equal(await powers.getBehaviorLessonIndex(), all);
+    assert.equal(await powers.readBehaviorLessonIndex(), all);
     assert.equal(asked("species_catalog_v1").length, Math.floor(LESSON_PAGES.length / 1000) + 1, "one reading, page after page");
     assert.equal(limits.length, calls.length, "and nothing in it is waited for without end");
 });
@@ -1375,4 +1376,46 @@ test("the blog's front page while the admin's posts cannot be read: as it was la
     db.written = [written("the-next-one", {}, {publishedAt: "2026-12-21"})];
     db.down.clear();
     assert.deepEqual((await frontPage()).posts, ["the-next-one", ...own.slice(0, 11)]);
+});
+
+test("a page behind the end of the short list, while the admin's posts cannot be read, is an error and not gone", async () => {
+    type At = {params: {locale: string; page: string}};
+    const older = require("@/app/[locale]/(composited)/blog/page/[page]/page") as {default(at: At): Promise<unknown>};
+    const ask = async (page: number) => {
+        const [shown] = await Promise.allSettled([older.default({params: {locale: "en", page: String(page)}})]);
+        return shown.status === "fulfilled" ? "up" : (shown.reason as {digest?: string}).digest === "NEXT_NOT_FOUND" ? "gone" : "error";
+    };
+    for (const id of Object.keys(require.cache)) if (/admin-content|blog-index|composited\)\/blog\/page/.test(id)) delete require.cache[id];
+    const last = Math.ceil((await newestOfAll()).length / 12);
+    // The admin's posts make the blog two pages longer.
+    db.written = Array.from({length: 24}, (_, n) => written(`from-the-admin-${n}`, {}, {publishedAt: "2026-12-20"}));
+    db.down.add("admin_content_entries");
+    assert.deepEqual(await Promise.all([last, last + 2, last + 3].map(ask)), ["up", "error", "error"], "Next keeps the pages it has");
+    db.down.clear();
+    assert.deepEqual(await Promise.all([last, last + 2, last + 3].map(ask)), ["up", "up", "gone"]);
+});
+
+test("a help article that is there while the survival switch is on: gone when the switch is off, an error while it cannot be read", async () => {
+    type At = {params: {locale: string; categorySlug: string; articleSlug: string}};
+    const article = require("@/app/[locale]/(composited)/support/[categorySlug]/[articleSlug]/page") as {default(at: At): Promise<unknown>};
+    const ask = async (categorySlug: string, articleSlug: string) => {
+        const [shown] = await Promise.allSettled([article.default({params: {locale: "en", categorySlug, articleSlug}})]);
+        return shown.status === "fulfilled" ? "up" : (shown.reason as {digest?: string}).digest === "NEXT_NOT_FOUND" ? "gone" : "error";
+    };
+    const all = () => Promise.all([ask("getting-started", "how-does-surviving-work"), ask("account-login", "how-do-i-sign-in"), ask("getting-started", "no-such-article")]);
+    const switched = (flow: boolean) => (call: Call) => call.name === "survival_config_v1" ? json({flow, wound_half: false}) : undefined;
+    onCall = switched(true);
+    assert.deepEqual(await all(), ["up", "up", "gone"]);
+    onCall = switched(false);
+    assert.deepEqual(await all(), ["gone", "up", "gone"]);
+    onCall = (call) => call.name === "survival_config_v1" ? timedOut() : undefined;
+    assert.deepEqual(await all(), ["error", "up", "gone"], "every other article is up whatever the switch says");
+    onCall = () => {
+        throw new TypeError("fetch failed");
+    };
+    assert.deepEqual(await all(), ["error", "up", "gone"]);
+    // A database that does not know the switch yet has it off.
+    onCall = () => undefined;
+    db.absent.add("survival_config_v1");
+    assert.deepEqual(await all(), ["gone", "up", "gone"]);
 });

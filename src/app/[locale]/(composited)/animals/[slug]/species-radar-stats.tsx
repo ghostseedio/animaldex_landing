@@ -176,7 +176,7 @@ export default function SpeciesRadarStats({
                     viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                     className={showsChartChrome ? "mx-auto h-[320px] w-full max-w-[420px]" : "mx-auto h-72 w-full max-w-[400px]"}
                     role="img"
-                    aria-label="Canonical species stats radar chart"
+                    aria-label="Species stats radar chart"
                 >
                     <defs>
                         <radialGradient id="species-radar-glow" cx="50%" cy="50%" r="50%">

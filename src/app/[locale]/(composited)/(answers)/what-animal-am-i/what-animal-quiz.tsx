@@ -167,6 +167,23 @@ function ResultCard({
     );
 }
 
+/** What the ten questions and their forty answers look like, said once on the list. */
+const questionsLook = [
+    "flex flex-col gap-4",
+    "[&_fieldset]:rounded-lg [&_fieldset]:border [&_fieldset]:bg-surface-900/70 [&_fieldset]:p-4 md:[&_fieldset]:p-6",
+    "[&_legend+p]:text-xs [&_legend+p]:font-semibold [&_legend+p]:uppercase [&_legend+p]:tracking-[0.18em] [&_legend+p]:text-primary-200",
+    "[&_h3]:mt-2 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-white md:[&_h3]:text-2xl",
+    "[&_h3+div]:mt-4 [&_h3+div]:grid [&_h3+div]:gap-2 sm:[&_h3+div]:grid-cols-2",
+    "[&_label]:block [&_label]:cursor-pointer [&_input]:sr-only",
+    "[&_label>span]:flex [&_label>span]:h-full [&_label>span]:min-h-[3rem] [&_label>span]:items-center [&_label>span]:gap-3 [&_label>span]:rounded-md [&_label>span]:border [&_label>span]:border-line-300 [&_label>span]:bg-canvas-950/35 [&_label>span]:px-4 [&_label>span]:py-3 [&_label>span]:text-base [&_label>span]:leading-6 [&_label>span]:text-ink-200 [&_label>span]:transition-colors",
+    "[&_label>span:hover]:border-primary-200/50 [&_label>span:hover]:text-white",
+    "[&_input:checked+span]:border-primary-300 [&_input:checked+span]:bg-primary-500/15 [&_input:checked+span]:text-white",
+    "[&_input:focus-visible+span]:outline [&_input:focus-visible+span]:outline-2 [&_input:focus-visible+span]:outline-offset-2 [&_input:focus-visible+span]:outline-primary-200",
+    // The ring before each answer, with a dot in the chosen one.
+    "[&_i]:grid [&_i]:h-5 [&_i]:w-5 [&_i]:shrink-0 [&_i]:place-items-center [&_i]:rounded-full [&_i]:border [&_i]:border-line-300 [&_input:checked+span>i]:border-primary-300",
+    "[&_input:checked+span>i]:before:h-2.5 [&_input:checked+span>i]:before:w-2.5 [&_input:checked+span>i]:before:rounded-full [&_input:checked+span>i]:before:bg-primary-300 [&_input:checked+span>i]:before:content-['']"
+].join(" ");
+
 export default function WhatAnimalQuiz({copy, words}: {copy: QuizCopy; words: QuizWords}) {
     const [answers, setAnswers] = useState<Record<string, string>>({});
     const [result, setResult] = useState<QuizResult | null>(null);
@@ -246,28 +263,22 @@ export default function WhatAnimalQuiz({copy, words}: {copy: QuizCopy; words: Qu
                 <ResultCard result={result} copy={copy} words={words} onRetake={retake} headingRef={resultHeadingRef} />
             ) : (
                 <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-                    <ol className="flex flex-col gap-4">
+                    <ol className={questionsLook}>
                         {quizQuestions.map((question, questionIndex) => {
                             const missing = showHint && !answers[question.id];
                             return (
                                 <li key={question.id}>
-                                    <fieldset
-                                        className={`rounded-lg border bg-surface-900/70 p-4 md:p-6 ${missing ? "border-primary-300/70" : "border-line-300"}`}
-                                    >
+                                    <fieldset className={missing ? "border-primary-300/70" : "border-line-300"}>
                                         <legend className="sr-only">
                                             {fillAnswers(words.waaiQuestionLegend, {number: questionIndex + 1, total, prompt: question.prompt})}
                                         </legend>
-                                        <p aria-hidden="true" className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">
-                                            {fillAnswers(words.waaiQuestionLabel, {number: questionIndex + 1, total})}
-                                        </p>
-                                        <h3 aria-hidden="true" className="mt-2 font-display text-xl font-bold text-white md:text-2xl">
-                                            {question.prompt}
-                                        </h3>
-                                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                                        <p aria-hidden="true">{fillAnswers(words.waaiQuestionLabel, {number: questionIndex + 1, total})}</p>
+                                        <h3 aria-hidden="true">{question.prompt}</h3>
+                                        <div>
                                             {question.answers.map((answer) => {
                                                 const inputId = `quiz-${question.id}-${answer.id}`;
                                                 return (
-                                                    <label key={answer.id} htmlFor={inputId} className="block cursor-pointer">
+                                                    <label key={answer.id} htmlFor={inputId}>
                                                         <input
                                                             id={inputId}
                                                             type="radio"
@@ -275,17 +286,8 @@ export default function WhatAnimalQuiz({copy, words}: {copy: QuizCopy; words: Qu
                                                             value={answer.id}
                                                             checked={answers[question.id] === answer.id}
                                                             onChange={() => choose(question.id, answer.id)}
-                                                            className="peer sr-only"
                                                         />
-                                                        <span className="flex h-full min-h-[3rem] items-center gap-3 rounded-md border border-line-300 bg-canvas-950/35 px-4 py-3 text-base leading-6 text-ink-200 transition-colors hover:border-primary-200/50 hover:text-white peer-checked:border-primary-300 peer-checked:bg-primary-500/15 peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-200">
-                                                            <span
-                                                                aria-hidden="true"
-                                                                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${answers[question.id] === answer.id ? "border-primary-300" : "border-line-300"}`}
-                                                            >
-                                                                {answers[question.id] === answer.id ? <span className="h-2.5 w-2.5 rounded-full bg-primary-300" /> : null}
-                                                            </span>
-                                                            {answer.label}
-                                                        </span>
+                                                        <span><i aria-hidden="true" />{answer.label}</span>
                                                     </label>
                                                 );
                                             })}

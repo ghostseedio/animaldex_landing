@@ -31,7 +31,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "aardwolf/what-is-a-aardwolf.webp": {
         "alt": "Aardwolf: Proteles cristatus1",
-        "caption": "Photo by by Dkaeuferle = Dominik Käuferle, CC BY-SA",
+        "caption": "Photo by Dominik Käuferle (Dkaeuferle), CC BY-SA",
         "width": 600,
         "height": 400
     },
@@ -132,7 +132,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "african-bush-elephant/elephant-precision-symbolism.webp": {
         "alt": "African Bush Elephant",
-        "caption": "Photo by Muhammad Mahdi Karim Facebook The making of this document was supported by Wikimedia CH . , GFDL",
+        "caption": "Photo by Muhammad Mahdi Karim, supported by Wikimedia CH, GFDL",
         "width": 933,
         "height": 1400
     },
@@ -187,7 +187,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "african-grey-parrot/parrot-shadow-symbolism.webp": {
         "alt": "African Grey Parrot: Psittacus erithacus -upper body-8c",
-        "caption": "Photo by L.Miguel Bugallo Sánchez ( http://commons.wikimedia.org/wiki/User:Lmbuga ), CC BY-SA",
+        "caption": "Photo by L. Miguel Bugallo Sánchez (Lmbuga), CC BY-SA",
         "width": 1400,
         "height": 1050
     },
@@ -230,13 +230,13 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "alpine-newt/newt-shadow-symbolism.webp": {
         "alt": "Alpenmolch Alpine Newt Triturus alpestris",
-        "caption": "Photo by Richard Bartz , Munich aka Makro Freak, CC BY-SA",
+        "caption": "Photo by Richard Bartz, Munich aka Makro Freak, CC BY-SA",
         "width": 1400,
         "height": 875
     },
     "alpine-newt/alpine-newt-symbolism-lesson.webp": {
         "alt": "Alpenmolch Alpine Newt Triturus alpestris 2",
-        "caption": "Photo by Richard Bartz , Munich aka Makro Freak, CC BY-SA",
+        "caption": "Photo by Richard Bartz, Munich aka Makro Freak, CC BY-SA",
         "width": 1400,
         "height": 875
     },
@@ -267,7 +267,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "andean-goose/goose-cultural-symbolism.webp": {
         "alt": "Andean Goose (Chloephaga melanoptera) RWD",
-        "caption": "Photo by Dick Daniels ( http://theworldbirds.org/ ), CC BY-SA",
+        "caption": "Photo by Dick Daniels (theworldbirds.org), CC BY-SA",
         "width": 1067,
         "height": 800
     },
@@ -304,7 +304,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "antlion/antlion-precision-symbolism.webp": {
         "alt": "Spotted-winged Antlion: Myrmeleontidae (antlion) 1252001",
-        "caption": "Photo by Joseph Berger,, CC BY",
+        "caption": "Photo by Joseph Berger, CC BY",
         "width": 1400,
         "height": 933
     },
@@ -317,7 +317,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "antlion/antlion-shadow-symbolism.webp": {
         "alt": "Spotted-winged Antlion: Myrmeleontidae (antlion) 5370350",
-        "caption": "Photo by Joseph Berger,, CC BY",
+        "caption": "Photo by Joseph Berger, CC BY",
         "width": 1400,
         "height": 909
     },
@@ -491,7 +491,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "blue-tongued-skink/skink-shadow-symbolism.webp": {
         "alt": "Blue-tongued Skink: Tiliqua scincoides scincoides 2",
-        "caption": "Photo by JJ Harrison ( https://www.jjharrison.com.au/ ), CC BY-SA",
+        "caption": "Photo by JJ Harrison (jjharrison.com.au), CC BY-SA",
         "width": 1400,
         "height": 409
     },
@@ -515,13 +515,13 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "blue-whale/whale-biology-symbolism.webp": {
         "alt": "Blue Whale 001 body bw",
-        "caption": "Photo by NOAA Fisheries ( TBjornstad 11:17, 18 April 2007 (UTC)), Public domain",
+        "caption": "Photo by NOAA Fisheries, Public domain",
         "width": 1096,
         "height": 1400
     },
     "blue-whale/whale-memory-symbolism.webp": {
         "alt": "Blue Whale 001 noaa body color",
-        "caption": "Photo by NOAA Fisheries ( TBjornstad 11:20, 18 April 2007 (UTC)), Public domain",
+        "caption": "Photo by NOAA Fisheries, Public domain",
         "width": 800,
         "height": 600
     },
@@ -680,7 +680,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "dolphin/dolphin-whistle-symbolism.webp": {
         "alt": "NMMP dolphin with locator",
-        "caption": "Photo by U.S. Navy photo by Photographer's Mate 1st Class Brien Aho., Public domain",
+        "caption": "Photo by Photographer's Mate 1st Class Brien Aho, U.S. Navy, Public domain",
         "width": 1165,
         "height": 1400
     },
@@ -837,7 +837,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "fox/fox-biology-symbolism.webp": {
         "alt": "Fox: Vulpes corsac",
-        "caption": "Photo by Wim Stam ( User:Wim stam ), Public domain",
+        "caption": "Photo by Wim Stam, Public domain",
         "width": 951,
         "height": 1400
     },
@@ -855,7 +855,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "fox/fox-shadow-symbolism.webp": {
         "alt": "Fox: Kettu (Vulpes vulpes), Inttilä, Luonnonmaa, Naantali, 13.5.2012 (6)",
-        "caption": "Photo by Markus Rantala ( Makele-90 ), CC BY-SA",
+        "caption": "Photo by Markus Rantala (Makele-90), CC BY-SA",
         "width": 1400,
         "height": 933
     },
@@ -1114,7 +1114,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "leopard/leopard-tree-symbolism.webp": {
         "alt": "Charging Leopard-001",
-        "caption": "Photo by Rute Martins of Leoa's Photography ( www.leoa.co.za ), CC BY-SA",
+        "caption": "Photo by Rute Martins of Leoa's Photography (leoa.co.za), CC BY-SA",
         "width": 933,
         "height": 1400
     },
@@ -1151,13 +1151,13 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "lion/lion-pride-teamwork-symbolism.webp": {
         "alt": "Male Lion and Cub Chitwa South Africa Luca Galuzzi 2004 edit1",
-        "caption": "Photo by Luca Galuzzi ( Lucag ) Edited (noise reduction) by: Arad, CC BY-SA",
+        "caption": "Photo by Luca Galuzzi (Lucag), noise reduced by Arad, CC BY-SA",
         "width": 1400,
         "height": 933
     },
     "lion/lion-sovereignty-symbolism.webp": {
         "alt": "African Lion Panthera leo Male Pittsburgh 2800px adjusted",
-        "caption": "Photo by Photo by and (C)2007 Derek Ramsey ( Ram-Man ), GFDL",
+        "caption": "Photo by Derek Ramsey (Ram-Man), 2007, GFDL",
         "width": 1400,
         "height": 1000
     },
@@ -1205,7 +1205,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "lionfish/lionfish-shadow-symbolism.webp": {
         "alt": "Red Lionfish Pterois volitans Left Side 2460px",
-        "caption": "Photo by Photo by and (C)2007 Derek Ramsey ( Ram-Man ), CC BY-SA",
+        "caption": "Photo by Derek Ramsey (Ram-Man), 2007, CC BY-SA",
         "width": 1400,
         "height": 1138
     },
@@ -1261,7 +1261,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "owl/what-is-a-owl.webp": {
         "alt": "Owl: Uhu-muc",
-        "caption": "Photo by Photograph: Softeis, CC BY-SA",
+        "caption": "Photo by Softeis, CC BY-SA",
         "width": 1400,
         "height": 1189
     },
@@ -1637,19 +1637,19 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "tiger/tiger-myth-symbolism.webp": {
         "alt": "Sibirischer tiger de edit02",
-        "caption": "Photo by S. Taheri , edited by Fir0002, CC BY-SA",
+        "caption": "Photo by S. Taheri, edited by Fir0002, CC BY-SA",
         "width": 1400,
         "height": 1050
     },
     "tiger/tiger-symbolism-lesson.webp": {
         "alt": "Amur Tiger Panthera tigris altaica Cub Walking 1500px",
-        "caption": "Photo by Photo by and (C)2007 Derek Ramsey ( Ram-Man ). Curves adjustment by Lycaon on 08:30, July , GFDL",
+        "caption": "Photo by Derek Ramsey (Ram-Man), 2007, curves adjusted by Lycaon, GFDL",
         "width": 1050,
         "height": 1400
     },
     "tiger/tiger-symbolism-final.webp": {
         "alt": "Amur Tiger Panthera tigris altaica Eye 2112px edit",
-        "caption": "Photo by Photo (c)2007 Derek and Julie Ramsey ( Ram-Man ) edit by Chris_huh ., Public domain",
+        "caption": "Photo by Derek and Julie Ramsey (Ram-Man), 2007, edited by Chris_huh, Public domain",
         "width": 1050,
         "height": 1400
     },
@@ -1661,7 +1661,7 @@ export const symbolismImageCredits: Record<string, Pick<ContentImage, "alt" | "c
     },
     "wolf/wolf-biology-symbolism.webp": {
         "alt": "Wolf: Canis lupus baileyi running",
-        "caption": "Photo by Photographer : Jim Clark, Public domain",
+        "caption": "Photo by Jim Clark, Public domain",
         "width": 1400,
         "height": 933
     },

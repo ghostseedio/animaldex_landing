@@ -36,7 +36,8 @@ export async function GET(request: Request) {
     const regionParam = getSingleParam(url.searchParams.get("region"));
     const region = regionParam && isNativeRangeRegionKey(regionParam) ? regionParam : "all";
     const locationParam = getSingleParam(url.searchParams.get("location"));
-    const location = locationParam && getLocationPage(locationParam) ? locationParam : "all";
+    const place = locationParam ? getLocationPage(locationParam) : null;
+    const location = place ? place.slug : "all";
     const statusParam = getSingleParam(url.searchParams.get("status"));
     const status = statusParam && isSpeciesRarityStatusKey(statusParam) ? statusParam : "all";
     const sortParam = getSingleParam(url.searchParams.get("sort"));
@@ -107,7 +108,9 @@ export async function GET(request: Request) {
         currentPage: directoryPage.currentPage,
         totalPages: directoryPage.totalPages,
         total: directoryPage.total,
-        hasMore: directoryPage.currentPage < directoryPage.totalPages
+        hasMore: directoryPage.currentPage < directoryPage.totalPages,
+        // The name on the filter's chip: the page itself does not carry every place's name.
+        ...(place ? {location: {slug: place.slug, name: place.name}} : {})
     }, {
         headers: {
             "Cache-Control": signedIn

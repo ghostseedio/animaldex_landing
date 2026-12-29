@@ -19,6 +19,18 @@ type TocItem = {id: string; title: string};
 
 const MINIMUM_SECTIONS = MINIMUM_TOC_SECTIONS;
 
+// How the links look, said once on their list: the contents stand in every article twice, for a phone and for the rail.
+const railLinks = [
+    "[&_a]:flex [&_a]:gap-3 [&_a]:py-[7px] [&_a]:text-[13px] [&_a]:leading-[1.45] [&_a]:text-[color:var(--text-400)] [&_a]:transition-colors",
+    "[&_a:hover]:text-[color:var(--text-200)] [&_a[aria-current]]:text-[color:var(--text-100)]",
+    "[&_i]:mt-[9px] [&_i]:h-px [&_i]:w-3 [&_i]:shrink-0 [&_i]:bg-[color:var(--rule-strong)] [&_i]:transition-all",
+    "[&_a:hover>i]:w-4 [&_a[aria-current]>i]:w-5 [&_a[aria-current]>i]:bg-[color:var(--lime)] [&_span]:min-w-0"
+].join(" ");
+const inlineLinks = [
+    "[&_a]:flex [&_a]:min-h-[44px] [&_a]:items-center [&_a]:gap-3 [&_a]:text-[15px] [&_a]:leading-snug [&_a]:text-[color:var(--text-200)]",
+    "[&_span]:font-mono [&_span]:text-[11px] [&_span]:tabular-nums [&_span]:text-[color:var(--text-400)]"
+].join(" ");
+
 function useActiveSection(items: TocItem[]) {
     const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -97,29 +109,15 @@ export function ArticleTocRail({items, label}: {items: TocItem[]; label: string}
                 </span>
             </div>
 
-            <ol className="mt-4 max-h-[calc(100vh-12rem)] overflow-y-auto pr-1">
-                {items.map((item) => {
-                    const isActive = item.id === activeId;
-                    return (
-                        <li key={item.id} className="list-none">
-                            <a
-                                href={`#${item.id}`}
-                                aria-current={isActive ? "true" : undefined}
-                                className={`group flex gap-3 py-[7px] text-[13px] leading-[1.45] transition-colors ${
-                                    isActive ? "text-[color:var(--text-100)]" : "text-[color:var(--text-400)] hover:text-[color:var(--text-200)]"
-                                }`}
-                            >
-                                <span
-                                    aria-hidden="true"
-                                    className={`mt-[9px] h-px w-3 shrink-0 transition-all ${
-                                        isActive ? "w-5 bg-[color:var(--lime)]" : "bg-[color:var(--rule-strong)] group-hover:w-4"
-                                    }`}
-                                />
-                                <span className="min-w-0">{item.title}</span>
-                            </a>
-                        </li>
-                    );
-                })}
+            <ol className={`mt-4 max-h-[calc(100vh-12rem)] overflow-y-auto pr-1 ${railLinks}`}>
+                {items.map((item) => (
+                    <li key={item.id}>
+                        <a href={`#${item.id}`} aria-current={item.id === activeId ? "true" : undefined}>
+                            <i aria-hidden="true" />
+                            <span>{item.title}</span>
+                        </a>
+                    </li>
+                ))}
             </ol>
         </nav>
     );
@@ -134,16 +132,11 @@ export function ArticleTocInline({items, label}: {items: TocItem[]; label: strin
                 {label}
                 <span aria-hidden="true" className="text-[color:var(--lime)] transition-transform group-open:rotate-180">▾</span>
             </summary>
-            <ol className="border-b border-[color:var(--rule)] py-2">
+            <ol className={`border-b border-[color:var(--rule)] py-2 ${inlineLinks}`}>
                 {items.map((item, index) => (
-                    <li key={item.id} className="list-none">
-                        <a
-                            href={`#${item.id}`}
-                            className="flex min-h-[44px] items-center gap-3 text-[15px] leading-snug text-[color:var(--text-200)]"
-                        >
-                            <span aria-hidden="true" className="font-mono text-[11px] tabular-nums text-[color:var(--text-400)]">
-                                {String(index + 1).padStart(2, "0")}
-                            </span>
+                    <li key={item.id}>
+                        <a href={`#${item.id}`}>
+                            <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                             {item.title}
                         </a>
                     </li>

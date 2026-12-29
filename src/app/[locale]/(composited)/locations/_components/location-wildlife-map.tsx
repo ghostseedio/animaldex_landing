@@ -2,43 +2,37 @@
 
 import {useEffect, useRef} from "react";
 import "leaflet/dist/leaflet.css";
-import type {Map as LeafletMap, Layer} from "leaflet";
+import type {Map as LeafletMap} from "leaflet";
+import {escapeHtml} from "@/lib/location-animal-list";
+import {besideLongitude, spreadPins, type MapCapturePin, type MapPlacePin, type MapSightingPin} from "@/lib/location-map-pins";
 import {MAP_DARK_TILE_CLASS, MAP_TILE_ATTRIBUTION, MAP_TILE_MAX_ZOOM, MAP_TILE_URL} from "@/lib/map-tiles";
-import type {PageLocationsWords} from "@/lib/page-locations-words";
-
-export type WildlifeMapPlace = {
-    name: string;
-    kind: string;
-    lat: number;
-    lng: number;
-    /** Animals worth working for at this place, shown in the pin popup. */
-    animals: string[];
-    href?: string;
-};
-
-export type WildlifeMapCapture = {
-    /** Rounded to about a kilometre before it reaches the page. */
-    lat: number;
-    lng: number;
-    animalName: string;
-    settingLabel: string | null;
-    dateLabel: string;
-    href: string;
-    linkLabel: string;
-};
+import {speciesImagePath} from "@/lib/species-image-path";
 
 type LocationWildlifeMapProps = {
     center: {lat: number; lng: number};
     zoom: number;
-    locationName: string;
-    places: WildlifeMapPlace[];
-    /** Public AnimalDex captures drawn as smaller pins under the places. */
-    captures?: WildlifeMapCapture[];
-    words: PageLocationsWords;
-    className?: string;
+    /** Places you can visit. */
+    places: MapPlacePin[];
+    /** Animals recorded in the area, one picture pin each. */
+    sightings: MapSightingPin[];
+    /** Public AnimalDex captures, drawn as smaller pins under the others. */
+    captures: MapCapturePin[];
+    labels: {
+        legend: string;
+        places: string;
+        sightings: string;
+        captures: string;
+        recordedNear: string;
+        openAnimal: string;
+        openCapture: string;
+    };
 };
 
 const CAPTURE_COLOR = "#f472b6";
+const SIGHTING_COLOR = "#a7f432";
+const PLACE_COLOR = "#21C05E";
+const SIGHTING_SIZE = 34;
+const PLACE_SIZE = 18;
 
 const KIND_COLOR: Record<string, string> = {
     zoo: "#38bdf8",
@@ -46,119 +40,128 @@ const KIND_COLOR: Record<string, string> = {
     safari_park: "#f59e0b",
     wildlife_park: "#f59e0b",
     animal_sanctuary: "#a78bfa",
-    wildlife_reserve: "#21C05E",
-    national_park: "#21C05E",
-    nature_reserve: "#21C05E",
     wetland: "#2dd4bf",
-    forest: "#21C05E",
-    conservation_area: "#21C05E",
     birding_site: "#fbbf24"
 };
+const placeColor = (kind: string) => KIND_COLOR[kind] ?? PLACE_COLOR;
 
-function escapeHtml(value: string) {
-    return value.replace(/[&<>"']/g, (char) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[char] as string));
-}
+const dot = (color: string, size: number, ring: number, glow: number) =>
+    `<span style="display:block;width:${size}px;height:${size}px;border-radius:9999px;background:${color};box-shadow:0 0 0 ${ring}px rgba(4,20,10,.75),0 0 ${glow}px ${color}88"></span>`;
 
-export default function LocationWildlifeMap({
-    center,
-    zoom,
-    locationName,
-    places,
-    captures = [],
-    words,
-    className = "h-[24rem] w-full md:h-[30rem]"
-}: LocationWildlifeMapProps) {
+const popup = (title: string, detail: string, link?: {href: string; label: string}) => `
+    <div style="min-width:170px">
+        <strong style="display:block;font-size:13px;margin-bottom:2px">${escapeHtml(title)}</strong>
+        ${detail ? `<span style="display:block;font-size:11px;opacity:.75;line-height:1.5">${escapeHtml(detail)}</span>` : ""}
+        ${link ? `<a href="${escapeHtml(link.href)}" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700">${escapeHtml(link.label)} →</a>` : ""}
+    </div>`;
+
+export default function LocationWildlifeMap({center, zoom, places, sightings, captures, labels}: LocationWildlifeMapProps) {
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const mapRef = useRef<LeafletMap | null>(null);
-    const layersRef = useRef<Layer[]>([]);
+    const latest = useRef({center, zoom, places, sightings, captures, labels});
 
-    const openGuideLabel = words.mapOpenGuide;
-
+    // Everything on the map is fixed when the page is built, so it is drawn once: when the reader comes near it. Most
+    // people never scroll this far, and they need neither the map library nor its tiles.
     useEffect(() => {
-        let cancelled = false;
+        const element = containerRef.current;
+        if (!element) return;
+        let gone = false;
+        let map: LeafletMap | null = null;
 
-        (async () => {
+        const draw = async () => {
             const leaflet = await import("leaflet");
-            if (cancelled || !containerRef.current) return;
+            if (gone) return;
+            const {center: middle, labels: words, ...pins} = latest.current;
+            map = leaflet.map(element, {zoomControl: true, scrollWheelZoom: false});
+            leaflet.tileLayer(MAP_TILE_URL, {maxZoom: MAP_TILE_MAX_ZOOM, attribution: MAP_TILE_ATTRIBUTION}).addTo(map);
+            const at = (lat: number, lng: number): [number, number] => [lat, besideLongitude(lng, middle.lng)];
 
-            if (!mapRef.current) {
-                mapRef.current = leaflet.map(containerRef.current, {
-                    zoomControl: true,
-                    scrollWheelZoom: false
-                });
-                leaflet.tileLayer(MAP_TILE_URL, {
-                    maxZoom: MAP_TILE_MAX_ZOOM,
-                    attribution: MAP_TILE_ATTRIBUTION
-                }).addTo(mapRef.current);
+            for (const [animal, lat, lng, detail, href] of pins.captures) {
+                const icon = leaflet.divIcon({className: "", html: dot(CAPTURE_COLOR, 11, 2, 8), iconSize: [11, 11], iconAnchor: [5, 5]});
+                leaflet.marker(at(lat, lng), {icon, title: animal, zIndexOffset: -1000}).addTo(map).bindPopup(popup(animal, detail, {href, label: words.openCapture}));
             }
 
-            const map = mapRef.current;
-            for (const layer of layersRef.current) layer.remove();
-            layersRef.current = [];
-
-            const markers = places.map((place) => {
-                const color = KIND_COLOR[place.kind] ?? "#21C05E";
-                const icon = leaflet.divIcon({
-                    className: "",
-                    html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;background:${color};box-shadow:0 0 0 3px rgba(4,20,10,.75),0 0 12px ${color}88"></span>`,
-                    iconSize: [18, 18],
-                    iconAnchor: [9, 9]
-                });
-
-                const animals = place.animals.slice(0, 6).map(escapeHtml).join(" · ");
-                const popup = `
-                    <div style="min-width:180px">
-                        <strong style="display:block;font-size:13px;margin-bottom:2px">${escapeHtml(place.name)}</strong>
-                        ${animals ? `<span style="display:block;font-size:11px;opacity:.75;line-height:1.5">${animals}</span>` : ""}
-                        ${place.href ? `<a href="${place.href}" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700">${escapeHtml(openGuideLabel)} →</a>` : ""}
-                    </div>`;
-
-                return leaflet.marker([place.lat, place.lng], {icon}).addTo(map).bindPopup(popup);
-            });
-
-            const captureMarkers = captures.map((capture) => {
-                const icon = leaflet.divIcon({
-                    className: "",
-                    html: `<span style="display:block;width:11px;height:11px;border-radius:9999px;background:${CAPTURE_COLOR};box-shadow:0 0 0 2px rgba(4,20,10,.75),0 0 8px ${CAPTURE_COLOR}88"></span>`,
-                    iconSize: [11, 11],
-                    iconAnchor: [5, 5]
-                });
-                const popup = `
-                    <div style="min-width:160px">
-                        <strong style="display:block;font-size:13px;margin-bottom:2px">${escapeHtml(capture.animalName)}</strong>
-                        <span style="display:block;font-size:11px;opacity:.75;line-height:1.5">${[capture.settingLabel, capture.dateLabel].filter((part): part is string => Boolean(part)).map(escapeHtml).join(" · ")}</span>
-                        <a href="${capture.href}" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700">${escapeHtml(capture.linkLabel)} →</a>
-                    </div>`;
-                return leaflet.marker([capture.lat, capture.lng], {icon, zIndexOffset: -100}).addTo(map).bindPopup(popup);
-            });
-
-            layersRef.current = [...captureMarkers, ...markers];
-
-            const framed = markers.length ? markers : captureMarkers;
-            if (framed.length > 1) {
-                map.fitBounds(leaflet.featureGroup(framed).getBounds(), {padding: [44, 44], maxZoom: 12});
-            } else if (markers.length === 1) {
-                map.setView([places[0].lat, places[0].lng], Math.max(zoom, 10));
-            } else {
-                map.setView([center.lat, center.lng], zoom);
+            for (const [name, kind, lat, lng, animals] of pins.places) {
+                const icon = leaflet.divIcon({className: "", html: dot(placeColor(kind), PLACE_SIZE, 3, 12), iconSize: [PLACE_SIZE, PLACE_SIZE], iconAnchor: [PLACE_SIZE / 2, PLACE_SIZE / 2]});
+                leaflet.marker(at(lat, lng), {icon, title: name}).addTo(map).bindPopup(popup(name, animals));
             }
-        })();
+
+            const half = SIGHTING_SIZE / 2;
+            const pictures = pins.sightings.map(([slug, name, lat, lng, picture]) => {
+                const icon = leaflet.divIcon({
+                    className: "",
+                    html: `<img src="${escapeHtml(picture ?? speciesImagePath(slug))}" alt="" width="${SIGHTING_SIZE}" height="${SIGHTING_SIZE}" style="display:block;width:${SIGHTING_SIZE}px;height:${SIGHTING_SIZE}px;border-radius:9999px;object-fit:cover;background:#0d1a12;box-shadow:0 0 0 2px ${SIGHTING_COLOR},0 0 0 4px rgba(4,20,10,.75)">`,
+                    iconSize: [SIGHTING_SIZE, SIGHTING_SIZE],
+                    iconAnchor: [half, half],
+                    popupAnchor: [0, -half]
+                });
+                const spot = at(lat, lng);
+                return {
+                    spot,
+                    // From a picture that had to step aside back to where the animal was recorded.
+                    lead: leaflet.polyline([spot, spot], {color: SIGHTING_COLOR, weight: 1.5, opacity: 0.8, interactive: false}).addTo(map as LeafletMap),
+                    marker: leaflet.marker(spot, {icon, title: name, riseOnHover: true, zIndexOffset: 1000}).addTo(map as LeafletMap)
+                        .bindPopup(popup(name, words.recordedNear, {href: `/animals/${slug}`, label: words.openAnimal}))
+                };
+            });
+            const arrange = () => {
+                if (!map) return;
+                const drawn = map;
+                const pixels = (spot: [number, number]) => drawn.latLngToLayerPoint(spot);
+                const places = pins.places.map(([, , lat, lng]) => pixels(at(lat, lng)));
+                spreadPins(pictures.map(({spot}) => pixels(spot)), SIGHTING_SIZE + 6, places, half + PLACE_SIZE / 2 + 7).forEach(({x, y}, index) => {
+                    const stands = drawn.layerPointToLatLng([x, y]);
+                    pictures[index].marker.setLatLng(stands);
+                    pictures[index].lead.setLatLngs([pictures[index].spot, stands]);
+                });
+            };
+            map.on("zoomend", arrange);
+
+            const framed = [...pins.places.map(([, , lat, lng]) => at(lat, lng)), ...pins.sightings.map(([, , lat, lng]) => at(lat, lng))];
+            const frame = framed.length ? framed : pins.captures.map(([, lat, lng]) => at(lat, lng));
+            if (frame.length > 1) map.fitBounds(leaflet.latLngBounds(frame), {padding: [44, 44], maxZoom: 12});
+            else if (pins.places.length === 1) map.setView(frame[0], Math.max(pins.zoom, 10));
+            else map.setView([middle.lat, middle.lng], pins.zoom);
+            arrange();
+        };
+
+        const watcher = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            watcher?.disconnect();
+            void draw();
+        }, {rootMargin: "600px 0px"});
+        if (watcher) watcher.observe(element);
+        else void draw();
 
         return () => {
-            cancelled = true;
+            gone = true;
+            watcher?.disconnect();
+            map?.remove();
         };
-    }, [captures, center, locationName, openGuideLabel, places, zoom]);
-
-    useEffect(() => () => {
-        mapRef.current?.remove();
-        mapRef.current = null;
     }, []);
 
+    const placeColors = Array.from(new Set(places.map(([, kind]) => placeColor(kind))));
+    const legend: [label: string, colors: string[], ring: boolean][] = [];
+    if (sightings.length) legend.push([labels.sightings, [SIGHTING_COLOR], true]);
+    if (places.length) legend.push([labels.places, placeColors, false]);
+    if (captures.length) legend.push([labels.captures, [CAPTURE_COLOR], false]);
+
     return (
-        <div className={`overflow-hidden border border-white/12 ${MAP_DARK_TILE_CLASS} ${className}`}>
-            <div ref={containerRef} className="h-full w-full" />
+        <div>
+            <div className={`h-[24rem] w-full overflow-hidden border border-white/12 bg-surface-900 md:h-[30rem] ${MAP_DARK_TILE_CLASS}`}>
+                <div ref={containerRef} className="h-full w-full" />
+            </div>
+            {legend.length ? (
+                <ul aria-label={labels.legend} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-200 [&>li]:flex [&>li]:items-center [&>li]:gap-2 [&_i]:h-3 [&_i]:w-3 [&_i]:shrink-0 [&_i]:rounded-full">
+                    {legend.map(([label, colors, ring]) => (
+                        <li key={label}>
+                            <span aria-hidden="true" className="flex gap-1">
+                                {colors.map((color) => <i key={color} style={ring ? {boxShadow: `inset 0 0 0 3px ${color}`} : {background: color}} />)}
+                            </span>
+                            {label}
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
         </div>
     );
 }

@@ -124,5 +124,5 @@ export function getLegendaryCaptureRequirementMessage(slug: string) {
     const captureSite = getLegendaryCaptureSite(slug);
     if (!captureSite) return null;
 
-    return `Legendary Earth Beasts can only be captured at ${captureSite}.`;
+    return `${getLegendaryCatalogSeedByBeastSlug(slug)?.displayName ?? "This Legendary Earth Beast"} can only be captured at ${captureSite}.`;
 }

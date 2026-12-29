@@ -14,6 +14,9 @@ import {ogImagePath} from "@/lib/og/og-image";
 
 export type JsonLd = Record<string, unknown> & {"@type": string | string[]};
 
+/** Several nodes as one connected whole: they point at each other by `@id`. */
+export type JsonLdGraph = {"@context": string; "@graph": JsonLd[]};
+
 const CONTEXT = "https://schema.org";
 
 /** The brand's logo and the store pages: one identity everywhere. */
@@ -21,10 +24,10 @@ export function brandLogoUrl(): string {
     return getAbsoluteAssetUrl("/images/logo.webp");
 }
 
-/** The organisation behind AnimalDex: its public name, and the operator the privacy policy names. */
 /** The brand's slogan (owner, 2026-11-14): in the footer, the home hero, the default description and here. */
 export const BRAND_SLOGAN = "Every animal has a lesson.";
 
+/** The organisation behind AnimalDex: its public name, and the operator the privacy policy names. */
 export function organizationJsonLd(): JsonLd {
     const site = getSiteUrl();
     return {
@@ -37,6 +40,21 @@ export function organizationJsonLd(): JsonLd {
         logo: brandLogoUrl(),
         slogan: BRAND_SLOGAN,
         sameAs: [appStoreUrl, googlePlayUrl, ...socialProfileUrlList]
+    };
+}
+
+/**
+ * The blocks of one page as one graph. A graph says the context once, so the nodes lose theirs; inside it a node names
+ * another with `{"@id": …}` alone, and `checkJsonLd` reports a name that belongs to no node.
+ */
+export function jsonLdGraph(nodes: JsonLd[]): JsonLdGraph {
+    return {
+        "@context": CONTEXT,
+        "@graph": nodes.map((node) => {
+            const inGraph: JsonLd = {...node};
+            delete inGraph["@context"];
+            return inGraph;
+        })
     };
 }
 
@@ -125,6 +143,9 @@ export function siteNavigationJsonLd(locale: string, items: BreadcrumbItem[]): J
     };
 }
 
+/** A node, or a reference to one elsewhere in the same data. */
+export type JsonLdValue = JsonLd | {"@id": string};
+
 export type WebPageInput = {
     locale: string;
     path: string;
@@ -134,8 +155,11 @@ export type WebPageInput = {
     dateModified?: string;
     /** "WebPage" (default), "AboutPage" or "CollectionPage". */
     type?: "WebPage" | "AboutPage" | "CollectionPage";
-    about?: JsonLd | JsonLd[];
-    mainEntity?: JsonLd;
+    about?: JsonLdValue | JsonLdValue[];
+    mainEntity?: JsonLdValue;
+    /** The page's BreadcrumbList and its main picture (an ImageObject), as nodes or as references into the page's graph. */
+    breadcrumb?: JsonLdValue;
+    primaryImageOfPage?: JsonLdValue;
 };
 
 export function webPageJsonLd(input: WebPageInput): JsonLd {
@@ -153,30 +177,37 @@ export function webPageJsonLd(input: WebPageInput): JsonLd {
         ...(input.image ? {image: getAbsoluteAssetUrl(input.image)} : {}),
         ...(input.dateModified ? {dateModified: input.dateModified} : {}),
         ...(input.about ? {about: input.about} : {}),
-        ...(input.mainEntity ? {mainEntity: input.mainEntity} : {})
+        ...(input.mainEntity ? {mainEntity: input.mainEntity} : {}),
+        ...(input.breadcrumb ? {breadcrumb: input.breadcrumb} : {}),
+        ...(input.primaryImageOfPage ? {primaryImageOfPage: input.primaryImageOfPage} : {})
     };
 }
 
 /**
  * A species as a schema.org Taxon: its scientific name, its common name as an
- * alternate, the rank "species" only for a binomial, and its genus (the
- * binomial's first word) as the parent. Null when there is no usable
- * scientific name: the page then claims no taxon at all.
+ * alternate, the rank "species" only for a binomial, and what it belongs to: a
+ * species to its genus (the binomial's first word), a subspecies to its species.
+ * Null when there is no usable scientific name: the page then claims no taxon
+ * at all. `sameAs` is the same animal elsewhere (its GBIF page).
  */
-export function speciesTaxonJsonLd(input: {scientificName: string | null | undefined; commonName: string; url?: string}): JsonLd | null {
+export function speciesTaxonJsonLd(input: {scientificName: string | null | undefined; commonName: string; url?: string; sameAs?: string | null}): JsonLd | null {
     const scientific = (input.scientificName ?? "").replace(/\s+/g, " ").trim();
     // "Genus species" or "Genus species subspecies", Latin letters only: anything else is not claimed as a binomial.
     const match = scientific.match(/^([A-Z][a-z]+) ([a-z][a-z-]+)( [a-z][a-z-]+)?$/);
     if (!match) return null;
-    const rank = match[3] ? "subspecies" : "species";
+    const genus = {"@type": "Taxon", name: match[1], taxonRank: "genus"};
+    const [rank, parentTaxon] = match[3]
+        ? ["subspecies", {"@type": "Taxon", name: `${match[1]} ${match[2]}`, taxonRank: "species", parentTaxon: genus}]
+        : ["species", genus];
     return {
         "@context": CONTEXT,
         "@type": "Taxon",
         name: scientific,
         alternateName: input.commonName,
         taxonRank: rank,
-        parentTaxon: {"@type": "Taxon", name: match[1], taxonRank: "genus"},
-        ...(input.url ? {url: input.url} : {})
+        parentTaxon,
+        ...(input.url ? {url: input.url} : {}),
+        ...(input.sameAs ? {sameAs: input.sameAs} : {})
     };
 }
 
@@ -257,7 +288,7 @@ export function homeJsonLd(input: {locale: string; name: string; description: st
     ];
 }
 
-/** One or more JSON-LD objects as the text of a script tag (`<` escaped, so no string can close the tag). */
-export function jsonLdHtml(data: JsonLd | JsonLd[]): string {
+/** One or more JSON-LD objects, or a graph, as the text of a script tag (`<` escaped, so no string can close the tag). */
+export function jsonLdHtml(data: JsonLd | JsonLd[] | JsonLdGraph): string {
     return JSON.stringify(data).replace(/</g, "\\u003c");
 }

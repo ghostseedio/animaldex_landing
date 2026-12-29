@@ -18,6 +18,11 @@ import {
     resolveClosedSeoNamespacePath
 } from "@/lib/closed-seo-namespaces";
 import {matchCollapsedIdDetailPath} from "@/lib/english-detail-routes";
+import {englishOnlyLocationPath} from "@/lib/english-only-locations";
+import {wantsMarkdown} from "@/lib/machine-copies/negotiation";
+import {COPY_ROUTE_ROOT, negotiatedCopyRoute, publicPathOfCopyRoute} from "@/lib/machine-copies/paths";
+import {missingCopyResponse} from "@/lib/machine-copies/response";
+import {pageAboveMadeUpAddress} from "@/lib/stored-pages";
 import {evaluateAdminApiRequest, isAdminApiPath} from "@/lib/admin-request-policy";
 import {getSiteUrl} from "@/lib/site";
 
@@ -115,6 +120,21 @@ function matchAccountWithoutNext(request: NextRequest) {
 }
 
 /**
+ * A guide asked for as Markdown at its own address (`Accept: text/markdown`, as AI assistants send) is answered with its
+ * plain-text copy. Browsers never name that type, so for them this is one search in a short string. The address does not
+ * change; the copy's route sets the headers that keep the answer out of every cache.
+ */
+function matchMarkdownRequest(request: NextRequest) {
+    if (!wantsMarkdown(request.headers.get("accept"))) return null;
+    const route = request.method === "GET" || request.method === "HEAD" ? negotiatedCopyRoute(request.nextUrl.pathname) : null;
+    if (!route) return null;
+    const destination = request.nextUrl.clone();
+    destination.pathname = route;
+    destination.search = "";
+    return destination;
+}
+
+/**
  * Middleware stays broad so next-intl can handle `as-needed` locale routing
  * and legacy public URLs keep working. That does **not** mean every public
  * request may contact Supabase.
@@ -160,6 +180,23 @@ export async function middleware(request: NextRequest) {
             return NextResponse.redirect(destination, 308);
         }
 
+        // A location guide whose text exists in English only has no Indonesian page.
+        const englishLocation = englishOnlyLocationPath(request.nextUrl.pathname);
+        if (englishLocation) {
+            const destination = request.nextUrl.clone();
+            destination.pathname = englishLocation;
+            return NextResponse.redirect(destination, 308);
+        }
+
+        // "/md/animals/red-fox" is where the rewrites for "/animals/red-fox.md" end, not a second address for it.
+        if (request.nextUrl.pathname.startsWith(`${COPY_ROUTE_ROOT}/`)) {
+            const copyPath = publicPathOfCopyRoute(request.nextUrl.pathname);
+            if (!copyPath) return missingCopyResponse();
+            const destination = request.nextUrl.clone();
+            destination.pathname = copyPath;
+            return NextResponse.redirect(destination, 308);
+        }
+
         const closedNamespace = resolveClosedSeoNamespacePath(request.nextUrl.pathname);
         if (closedNamespace?.action === "block") {
             const moved = closedSeoRedirectPath(request.nextUrl.pathname);
@@ -169,6 +206,19 @@ export async function middleware(request: NextRequest) {
                 return NextResponse.redirect(destination, 308);
             }
             return closedSeoNamespaceNotFoundResponse();
+        }
+
+        // Not for good: a later release may have a page there.
+        const above = pageAboveMadeUpAddress(request.nextUrl.pathname);
+        if (above) {
+            const destination = request.nextUrl.clone();
+            destination.pathname = above;
+            return NextResponse.redirect(destination, 307);
+        }
+
+        const markdownCopy = matchMarkdownRequest(request);
+        if (markdownCopy) {
+            return NextResponse.rewrite(markdownCopy);
         }
 
         const response = applyEnglishOnlyDetailLinkHeader(intlMiddleware(request), request);

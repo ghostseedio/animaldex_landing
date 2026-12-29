@@ -163,7 +163,7 @@ const useCaseData: UseCaseLanding[] = [
                 title: "For players who want collecting and learning together",
                 paragraphs: [
                     "Collectors can chase rarity and completion, while learners can keep using the same entries for species and habitat understanding.",
-                    "This dual value is what makes the loop stick for both game-oriented and education-oriented users."
+                    "That is why it works for people who come for the game and for people who come to learn."
                 ]
             }
         ],
@@ -487,7 +487,7 @@ const useCaseData: UseCaseLanding[] = [
         faq: [
             {
                 question: "Can AnimalDex give an exact price for every breed?",
-                answer: "No. Breed pricing depends on local demand, documentation, health, age, training, and seller context. AnimalDex is best positioned as a pricing and grading support tool."
+                answer: "No. Breed pricing depends on local demand, documentation, health, age, training, and seller context. AnimalDex supports pricing and grading, but it does not set the price."
             },
             {
                 question: "How could breeders use AnimalDex?",
@@ -526,25 +526,25 @@ const useCaseData: UseCaseLanding[] = [
                 title: "Custom cards from real animal stories",
                 paragraphs: [
                     "A good animal card is more than a picture. It needs a name, traits, stats, rarity, story, and a reason to belong in a deck.",
-                    "AnimalDex is already built around that card logic, which makes custom animal decks a strong extension for creators and collectors."
+                    "AnimalDex is already built around cards like that, so a custom animal deck is a short step for creators and collectors."
                 ]
             },
             {
                 title: "From personal collection to sellable deck concept",
                 paragraphs: [
-                    "Users may want pet cards for gifts, classroom decks for learning, wildlife photography cards, or themed packs for niche audiences.",
-                    "AnimalDex can support that funnel by helping users organize the animals, polish the card content, and prepare deck concepts with clearer structure."
+                    "You may want pet cards for gifts, classroom decks for learning, wildlife photography cards, or a themed pack for people who share your interest.",
+                    "AnimalDex helps you organize the animals, polish what each card says, and plan the deck."
                 ]
             }
         ],
         faq: [
             {
                 question: "Can AnimalDex support custom animal cards?",
-                answer: "Yes. The product already uses collectible animal card logic, making custom cards and decks a natural SEO and product direction."
+                answer: "Yes. Every animal in AnimalDex is already a collectible card, so custom cards and decks are a natural next step."
             },
             {
                 question: "Can users sell custom animal decks?",
-                answer: "AnimalDex can be positioned around creator-ready card and deck workflows. Direct marketplace claims should only be made once those features exist in the product."
+                answer: "You can sell decks you make yourself, with photos you have the rights to. AnimalDex helps you prepare them, but it does not sell them for you."
             }
         ]
     },
@@ -570,7 +570,7 @@ const useCaseData: UseCaseLanding[] = [
             "Build a learning journal around attention, curiosity, and respect"
         ],
         whyDifferent: [
-            "AnimalDex can connect real species learning with human reflection without becoming generic motivational content.",
+            "AnimalDex can connect real species learning with human reflection without turning into generic motivation.",
             "Collection and journaling loops make self-improvement prompts easier to revisit.",
             "The angle broadens AnimalDex beyond identification into personal meaning and habit formation."
         ],
@@ -833,6 +833,11 @@ export function getUseCase(slug: string) {
     return useCases.find((entry) => entry.slug === slug);
 }
 
+/** next.config.js sends this one to /animal-identifier-app: never link it. */
+const REDIRECTED_USE_CASES = new Set(["ai-animal-scanner-identification-app"]);
+
+export const linkableUseCases: UseCaseLanding[] = useCases.filter((entry) => !REDIRECTED_USE_CASES.has(entry.slug));
+
 export function getRelatedUseCases(slug: string, limit = 3) {
     const current = getUseCase(slug);
 
@@ -842,9 +847,9 @@ export function getRelatedUseCases(slug: string, limit = 3) {
 
     const pinned = (current.relatedSlugs ?? [])
         .map((relatedSlug) => getUseCase(relatedSlug))
-        .filter((entry): entry is UseCaseLanding => Boolean(entry && entry.slug !== slug));
+        .filter((entry): entry is UseCaseLanding => Boolean(entry && entry.slug !== slug && !REDIRECTED_USE_CASES.has(entry.slug)));
     const pinnedSlugs = new Set(pinned.map((entry) => entry.slug));
-    const scored = useCases
+    const scored = linkableUseCases
         .filter((entry) => entry.slug !== slug && !pinnedSlugs.has(entry.slug))
         .map((entry) => {
             const sharedIntents = entry.searchIntents.filter((intent) => current.searchIntents.includes(intent)).length;

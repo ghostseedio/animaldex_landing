@@ -1,6 +1,7 @@
 "use client";
 
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {readMarkedWords} from "@/app/[locale]/(composited)/blog/_components/article-narration";
 import AiVoiceHint from "@/components/narration/ai-voice-hint";
 import {useCloudNarration} from "@/components/narration/use-cloud-narration";
 
@@ -8,7 +9,8 @@ type PlaybackState = "idle" | "playing" | "paused";
 
 type BlogListenControlProps = {
     locale: string;
-    text: string;
+    /** Left out when the words are on the page: they are then read from it (article-narration.ts). */
+    text?: string;
 };
 
 function splitForSpeech(text: string) {
@@ -57,7 +59,9 @@ function getPreferredVoice(locale: string) {
         || voices[0];
 }
 
-export default function BlogListenControl({locale, text}: BlogListenControlProps) {
+export default function BlogListenControl({locale, text: sent}: BlogListenControlProps) {
+    const sectionRef = useRef<HTMLElement>(null);
+    const [text, setText] = useState(sent ?? "");
     const chunks = useMemo(() => splitForSpeech(text), [text]);
     const [isSupported, setIsSupported] = useState(true);
     const [playbackState, setPlaybackState] = useState<PlaybackState>("idle");
@@ -70,6 +74,12 @@ export default function BlogListenControl({locale, text}: BlogListenControlProps
     const cloud = useCloudNarration({text, locale});
     const [engine, setEngine] = useState<"browser" | "cloud">("browser");
     const cloudActive = engine === "cloud" && cloud.state !== "idle";
+
+    // As soon as the page is up, and not at the press: a browser may only start to speak inside the press itself.
+    useEffect(() => {
+        const article = sectionRef.current?.closest("article");
+        setText(sent ?? (article ? readMarkedWords(article) : ""));
+    }, [sent]);
 
     useEffect(() => {
         rateRef.current = rate;
@@ -219,10 +229,11 @@ export default function BlogListenControl({locale, text}: BlogListenControlProps
             : state === "paused"
                 ? "Resume"
                 : "Listen to article";
-    const canPlay = (isSupported || cloud.signedIn) && chunks.length > 0;
+    const canPlay = isSupported || cloud.signedIn;
 
     return (
         <section
+            ref={sectionRef}
             aria-label="Article audio"
             className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-[color:var(--rule)] py-3"
         >

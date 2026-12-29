@@ -2793,6 +2793,12 @@
       "lesson": "A flexible body can cross depths that rigid armor never reaches.",
       "motto": "Dive in leather."
     },
+    "leopard": {
+      "name": "Tree Cache",
+      "expression": "Store your gains where others can't reach them.",
+      "lesson": "When something good comes in, put part of it out of easy reach right away.",
+      "motto": "Secure Your Gains."
+    },
     "leopard-gecko": {
       "name": "Twilight Timing",
       "expression": "Nocturnal Hide-and-Hunt",

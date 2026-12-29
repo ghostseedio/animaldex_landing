@@ -7,7 +7,7 @@ import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
 import {getAdviceFatigueContent} from "@/data/advice-fatigue";
 import {getDisagreeExample} from "@/data/animal-perspective";
 import {rankingPages} from "@/data/rankings";
-import {buildArtworkIndex, resolveArtworkFileInIndex, resolveOwnArtworkFileInIndex} from "@/data/species-artwork-resolution";
+import {ARTWORK_ALIASES, GROUP_ARTWORK, buildArtworkIndex, resolveArtworkFileInIndex, resolveOwnArtworkFileInIndex} from "@/data/species-artwork-resolution";
 import snapshot from "@/data/species-artwork-snapshot.json";
 import {arkNamedIconUrl, noteArkIcons} from "@/lib/ark-named-icon";
 
@@ -21,7 +21,7 @@ require.cache[serverOnly] = {id: serverOnly, filename: serverOnly, loaded: true,
 const files = new Set(snapshot.files);
 const NAMES_WITHOUT_A_FILE = [
     "animals-with-the-highest-mating-drive", "biggest-animals-in-the-world",
-    "elephant", "fox", "dolphin", "snake", "deer", "raven", "cormorant", "finch", "yak",
+    "elephant", "fox", "dolphin", "snake", "deer", "cormorant", "finch", "yak",
     "black-skirt-tetra", "eastern-spiny-lizard", "eurasian-elk", "giant-oceanic-manta-ray", "jewel-beetle", "common-molly",
     "goffins-cockatoo", "giant-moray", "german-yellowjacket", "blue-discus", "common-toad", "freshwater-angelfish", "herring-gull",
     "red-tailed-tinfoil-barb", "banded-archerfish", "mound-building-termite", "two-spotted-cricket", "red-assassin-bug",
@@ -78,6 +78,35 @@ test("known drawings: own means own; a relative is only for the catalog's genera
     assert.equal(resolveOwnArtworkFileInIndex(index, " Pallas-Cat "), "pallass-cat.webp");
     assert.equal(resolveOwnArtworkFileInIndex(index, "secretary-bird"), "secretarybird.webp");
     for (const nothing of ["", "  ", "123", "constructor"]) assert.equal(resolveOwnArtworkFileInIndex(index, nothing), null);
+});
+
+test("known drawings: an animal page has its picture where the drawing stands under the animal's English name", async () => {
+    const index = buildArtworkIndex(snapshot.files);
+    for (const [slug, file] of Object.entries({...ARTWORK_ALIASES, ...GROUP_ARTWORK})) assert.ok(files.has(`${file}.webp`), `${slug}: no drawing ${file}`);
+    // Drawn wrongly, so not used: see the alias table.
+    const drawnWrongly = new Set(["physella-acuta", "musk-deer"]);
+    const {getPublishedSpeciesForContent} = await import("@/lib/static-species-overlay");
+    const {animals} = (await import("@/data/published-seo-slugs.json")).default;
+    const missed = animals.flatMap((slug) => {
+        if (drawnWrongly.has(slug) || resolveOwnArtworkFileInIndex(index, slug)) return [];
+        const name = getPublishedSpeciesForContent(slug)?.name ?? "";
+        const file = `${name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9 -]/g, "").trim().replace(/[ -]+/g, "-")}.webp`;
+        return files.has(file) && resolveArtworkFileInIndex(index, slug) !== file ? [`${slug} is drawn in ${file}`] : [];
+    });
+    assert.deepEqual(missed, []);
+});
+
+test("known drawings: a general name shows an animal of its own group, never one that only shares a word", async () => {
+    const index = buildArtworkIndex(snapshot.files);
+    for (const [slug, file] of Object.entries({wolf: "gray-wolf", raven: "common-raven", shark: "great-white-shark", dolphin: "common-bottlenose-dolphin", tiger: "bengal-tiger"})) {
+        assert.equal(resolveArtworkFileInIndex(index, slug), `${file}.webp`);
+    }
+    // The antelope is no marten.
+    assert.equal(resolveArtworkFileInIndex(index, "sable"), null);
+    // Any other page that borrows a drawing was looked at too: a new one has to be, then named here or in the two tables.
+    const {animals} = (await import("@/data/published-seo-slugs.json")).default;
+    const borrowed = animals.filter((slug) => !ARTWORK_ALIASES[slug] && !GROUP_ARTWORK[slug] && !resolveOwnArtworkFileInIndex(index, slug) && resolveArtworkFileInIndex(index, slug));
+    assert.deepEqual(borrowed, ["musk-deer"]);
 });
 
 test("known drawings: on the Ark, a kind its answer spoke for is asked for directly; any other goes through the listing", () => {

@@ -232,7 +232,7 @@ const answerPageData: AnswerPageEntry[] = [
         heroTitle: "Is there a Pokemon-like animal app for real species?",
         metaTitle: "Pokemon-Like Animal App for Real Species | AnimalDex",
         // The page answers the search; AnimalDex describes itself per the Nov 2026 positioning, never as a Pokemon-style game.
-        metaDescription: "Looking for a Pokemon-like app with real animals? AnimalDex is something else: take any idea to a real animal for a genuinely different take, and every animal you meet in the wild joins your collection.",
+        metaDescription: "A Pokemon-like app with real animals? AnimalDex is something else: take any idea to a real animal, and every animal you meet in the wild joins your collection.",
         intro: "Not quite, and that is the point: AnimalDex is where you take any idea to a real animal for a genuinely different take. The animals you meet and photograph join your collection, and each one adds a new way of seeing.",
         directAnswer: [
             "If you want collecting with real animals, AnimalDex lets you photograph the animals you meet and keep them. What makes it different is that every one of them talks.",
@@ -406,7 +406,7 @@ const answerPageData: AnswerPageEntry[] = [
         shortTitle: "Animal Identifier",
         heroTitle: "Identify an Animal From a Photo",
         metaTitle: "Animal Identifier — Identify Animals From a Photo | AnimalDex",
-        metaDescription: "Identify animals from photos with AI-assisted scanning and trait verification. AnimalDex turns each identification into a collectible entry with field-guide context for wildlife, pets, birds, reptiles, and insects.",
+        metaDescription: "Identify animals from a photo and check the traits yourself. Each one joins your collection with a field guide: wildlife, pets, birds, reptiles and insects.",
         intro: "AnimalDex helps you identify animals from photos, verify the result with traits and context, and keep each sighting in a collectible journal with field-guide information.",
         directAnswer: [
             "AnimalDex is built as an animal identifier for people who want more than a quick label. It supports AI-assisted identification, trait checks, and collection history in one workflow.",
@@ -486,7 +486,7 @@ const answerPageData: AnswerPageEntry[] = [
             },
             {
                 question: "Can one app identify different animal groups?",
-                answer: "Yes. AnimalDex is positioned for broad animal identification across wildlife, pets, birds, reptiles, insects, and other common sightings."
+                answer: "Yes. AnimalDex identifies animals of every kind: wildlife, pets, birds, reptiles, insects, and other common sightings."
             },
             {
                 question: "Why save identifications after scanning?",
@@ -538,7 +538,7 @@ const answerPageData: AnswerPageEntry[] = [
         shortTitle: "Talk to Animals",
         heroTitle: "Can you talk to animals with AI? How AnimalDex lets you speak to any animal",
         metaTitle: "Talk to Any Animal with AI | AnimalDex",
-        metaDescription: "AnimalDex lets you talk to any animal: scan or pick a species and it answers as itself, from its real biology, behaviour and survival strategy. Free to try, in the app and on every animal page.",
+        metaDescription: "Talk to any animal: scan or pick a species and it answers as itself, from its real biology and behaviour. Free to try, in the app and on every animal page.",
         intro: "AI cannot translate a bark or a birdsong. What it can do is answer as the animal, grounded in what is actually known about that species, so you understand how it lives and what its way of living can do for you.",
         directAnswer: [
             "No app can decode what an individual animal is saying, and anyone claiming to is selling a trick. Talking to animals with AI means something different and more useful: a conversation with an AI that speaks as a species, built from that species' real biology, behaviour, habitat, and survival strategy, so the answers are about how the animal actually lives.",
@@ -763,7 +763,7 @@ const answerPageData: AnswerPageEntry[] = [
         shortTitle: "Identify Insects",
         heroTitle: "How can you identify insects from a photo?",
         metaTitle: "Identify Insects from a Photo | AnimalDex",
-        metaDescription: "Learn how to identify insects with AnimalDex using AI scanning, visible traits, habitat clues, and collection records for beetles, butterflies, bees, moths, and more.",
+        metaDescription: "How to identify insects with AnimalDex: AI scanning, visible traits, habitat clues and collection records for beetles, butterflies, bees and moths.",
         intro: "Insect identification works best when a photo result is paired with careful checks for body shape, wings, legs, color, and habitat. **Note: Some visually similar insects may not be distinguishable to species level from photos alone.**",
         directAnswer: [
             "AnimalDex can help users identify insects by using AI-assisted photo scanning as the starting point, then encouraging trait verification before saving a result.",
@@ -946,7 +946,7 @@ const answerPageData: AnswerPageEntry[] = [
         shortTitle: "Identify Reptiles",
         heroTitle: "How can you identify reptiles from a photo?",
         metaTitle: "Identify Reptiles from a Photo | AnimalDex",
-        metaDescription: "Use AnimalDex to identify reptiles with AI scanning, body-shape clues, habitat context, and saved entries for lizards, snakes, turtles, tortoises, and crocodilians.",
+        metaDescription: "Use AnimalDex to identify reptiles: AI scanning, body-shape clues, habitat and saved entries for lizards, snakes, turtles and more.",
         intro: "Reptile identification depends on body shape, scale pattern, head shape, habitat, and behavior, not just color. **Important safety note: AI identification must not be used to decide whether a wild reptile is safe to approach or handle.**",
         directAnswer: [
             "AnimalDex can help users identify reptiles by combining AI-assisted suggestions with visible trait checks for lizards, snakes, turtles, tortoises, crocodilians, and geckos.",
@@ -1391,7 +1391,7 @@ const answerPageData: AnswerPageEntry[] = [
             },
             {
                 question: "Can AnimalDex certify a breed?",
-                answer: "No. Certification depends on official documentation and relevant breed organizations. AnimalDex should be positioned as a grading and evidence-support tool."
+                answer: "No. Certification depends on official documentation and relevant breed organizations. AnimalDex is a tool for grading and for collecting the evidence."
             },
             {
                 question: "Why does grading matter for pricing?",
@@ -1424,8 +1424,8 @@ const answerPageData: AnswerPageEntry[] = [
         intro: "Custom animal cards can become keepsakes, learning tools, photography products, or collectible decks when they are built with a clear theme and card structure.",
         directAnswer: [
             "Creators can sell custom animal cards by turning pets, sightings, or curated species lists into polished cards with names, visuals, stats, rarity, and short stories.",
-            "AnimalDex is a natural fit for this because its core product already treats animals as collectible entries rather than loose photos.",
-            "The clearest SEO position is creator-ready card and deck creation. Direct marketplace claims should wait until selling tools exist inside the product."
+            "AnimalDex is a natural fit for this because every animal in it is already a collectible card rather than a loose photo.",
+            "AnimalDex helps you prepare the cards and the deck. It does not sell custom cards for you: printing and selling them is up to you."
         ],
         howItWorks: [
             "Choose a deck theme, create or scan animal entries, add traits and stats, then group the cards into a set that feels complete.",
@@ -1475,7 +1475,7 @@ const answerPageData: AnswerPageEntry[] = [
         faq: [
             {
                 question: "Can I make custom animal trading cards?",
-                answer: "Yes. AnimalDex is well positioned for custom animal card workflows because animals are already represented as collectible profiles."
+                answer: "Yes. Every animal in AnimalDex is already a card with a picture, traits, and stats, so you start from something finished."
             },
             {
                 question: "What kinds of animal cards could creators sell?",
@@ -1483,7 +1483,7 @@ const answerPageData: AnswerPageEntry[] = [
             },
             {
                 question: "Does AnimalDex currently run a card marketplace?",
-                answer: "The site should avoid claiming a live marketplace unless that feature is available. The current SEO direction should focus on creator-ready card and deck creation."
+                answer: "No. AnimalDex does not sell custom cards on your behalf. Use it to prepare your cards and decks, then print and sell them yourself, with photos you have the rights to."
             }
         ],
         searchIntents: [
@@ -1606,7 +1606,7 @@ export function getAnswerPage(slug: string) {
  */
 const REDIRECTED_ANSWER_SLUGS = new Set(["ai-animal-scanner"]);
 
-const linkableAnswerPages = () => answerPages.filter((entry) => !REDIRECTED_ANSWER_SLUGS.has(entry.slug));
+export const linkableAnswerPages = () => answerPages.filter((entry) => !REDIRECTED_ANSWER_SLUGS.has(entry.slug));
 
 /** The og.png / placeholder seed a CMS copy of a guide inherits is not a real image. */
 export function isRealAnswerImage(image: Partial<ContentImage> | null | undefined): image is ContentImage {
