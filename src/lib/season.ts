@@ -28,7 +28,7 @@ export type SeasonChoice = typeof CHOICES[number];
 /** Where the photo it was caught with is opened: `small` in rows, `large` where it stands big. */
 export type SeasonPhoto = {small: string; large: string};
 
-/** One animal in a season, as anybody sees it. Never whose it is; its own name only on their own. */
+/** One animal in a season, as anybody sees it. Its own name only on their own. */
 export type SeasonAnimal = {
     /** Its number in this season. */
     n: number;
@@ -49,6 +49,8 @@ export type SeasonAnimal = {
     backAt: number | null;
     titles: SeasonTitle[];
     level: number | null;
+    /** Only in a story, and never on their own. */
+    who: SeasonPerson | null;
 };
 
 /** Something that happened to one animal, or between two. */
@@ -146,8 +148,10 @@ export type SeasonCard = {
     next: {season: number; startsAt: number; level: number; lesson: number} | null;
 };
 
-/** Whose it was. Only in the hall, and only somebody the server knows to be 18 or over: everybody else's animal stands alone. */
+/** Whose it is. Only in the hall and in an animal's story, and only somebody the server knows to be 18 or over: everybody else's animal stands alone. */
 export type SeasonPerson = {id: string; username: string; picture: string | null};
+/** "@wild_ann" */
+export const seasonHandle = ({username}: SeasonPerson): string => `@${username}`;
 export type SeasonChampion = {season: number; endsAt: number; entered: number; animal: SeasonAnimal; who: SeasonPerson | null};
 /** The Hall of Fame: whoever was the last one standing, the newest first. `more`: older ones stand behind the last one here. */
 export type SeasonHall = {winners: SeasonChampion[]; more: boolean};
@@ -215,7 +219,8 @@ function readAnimal(raw: unknown): SeasonAnimal | null {
     if (n === null || kind === null || species === null) return null;
     return {
         n, kind, species, slug: text(raw.slug), photo: readPhoto(raw), kg: amount(raw.kg) ?? 1, mine: raw.mine === true, captureId: uuid(raw.capture_id), name: text(raw.name),
-        hearts: whole(raw.hearts), place: whole(raw.place), backAt: readSeasonTime(raw.back_at), titles: known(raw.titles, readTitle), level: whole(raw.level)
+        hearts: whole(raw.hearts), place: whole(raw.place), backAt: readSeasonTime(raw.back_at), titles: known(raw.titles, readTitle), level: whole(raw.level),
+        who: readPerson(raw.who)
     };
 }
 
@@ -486,7 +491,7 @@ export const seasonCircle = {
 export function onTheCircle(ready: SeasonReady): SeasonAnimal {
     return {
         n: parseInt(ready.captureId.slice(0, 6), 16), kind: ready.kind, species: ready.species, slug: ready.slug, photo: ready.photo, kg: 1, mine: true, captureId: ready.captureId,
-        name: ready.name, hearts: null, place: null, backAt: null, titles: [], level: ready.level
+        name: ready.name, hearts: null, place: null, backAt: null, titles: [], level: ready.level, who: null
     };
 }
 
