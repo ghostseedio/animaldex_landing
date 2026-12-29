@@ -20,6 +20,9 @@ site.** A robot can only be asked to wait, and a person never waits for one.
 The numbers follow from what things cost the app (measured on the server): a page about 25 ms of processor, a drawing 4, a
 freshly resized picture 190 on average, and there are two processors.
 
+Installed on 29 December, 12:05 (Jakarta), and filled with every drawing right after. In the replayed wave 95 of
+100 pages for people came within 6.3 s without it, within 0.3 s with an empty store and within 0.1 s with a filled one.
+
 `X-Adx-Store: HIT` on a picture says that it came from the store. Undo: `sudo bash v.sh --undo` (see the script's head). The
 test replays the wave below on a throw-away machine: `.github/workflows/nginx-visitors-first.yml`.
 
@@ -136,9 +139,10 @@ Also:
 
 - Security → Bots → **Bot Fight Mode stays off** (and "Block AI bots" too): it
   challenges every robot it does not know, and the owner wants AI readers in.
-- Security → WAF → Rate limiting: `/account*` at 30 requests / 10 s per IP →
-  Managed Challenge for 1 hour (the same path is `no-store`, so every hit is an
-  origin render on the 2-vCPU VM).
+- Security → Security rules → rate limiting. The Free plan has one such rule: per address, ten seconds long. **The one that is on
+  turns real people away** (measured on 29 December 2026): after about 60 requests for pages or data within ten seconds, everything
+  but stored pictures answers `429`, "error code: 1015", for ten seconds. One scroll through `/animals` takes 44, and behind one
+  address there may be a school or a whole phone company. It should be 300. Of about 170 people in 29 hours it probably met a handful.
 - Never challenge `/api/cron/*` (the VM timers hit 127.0.0.1:3001 directly, but
   keep the exclusion), `/api/webhooks/*` (Zernio, Resend) or the OAuth
   callbacks under `/api/admin/social/callback/*`.
