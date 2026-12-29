@@ -1722,7 +1722,7 @@
       "latestCapturedAt": "2026-12-04T07:08:25.15631+00:00",
       "species": [
         {
-          "slug": "ardilla-de-palma-septentrional",
+          "slug": "northern-palm-squirrel",
           "name": "Northern Palm Squirrel",
           "count": 1
         },
@@ -1735,7 +1735,7 @@
       "featured": [
         {
           "captureId": "6bde6680-30c9-4e14-9e24-92e9e7bfa144",
-          "speciesSlug": "ardilla-de-palma-septentrional",
+          "speciesSlug": "northern-palm-squirrel",
           "animalName": "Northern Palm Squirrel",
           "capturedAt": "2026-12-04T07:08:25.15631+00:00",
           "setting": "wild",
@@ -3232,7 +3232,7 @@
           "count": 1
         },
         {
-          "slug": "asian-subterranean-termite",
+          "slug": "mound-building-termite",
           "name": "Mound-building Termite",
           "count": 1
         },
@@ -3378,7 +3378,7 @@
         },
         {
           "captureId": "df2d0655-e3d7-4c85-ac4b-975db0eab297",
-          "speciesSlug": "asian-subterranean-termite",
+          "speciesSlug": "mound-building-termite",
           "animalName": "Mound-building Termite",
           "capturedAt": "2026-07-20T07:11:52.054461+00:00",
           "setting": "unknown",
@@ -4374,7 +4374,7 @@
           "count": 2
         },
         {
-          "slug": "mediterranean-sand-smelt",
+          "slug": "big-scale-sand-smelt",
           "name": "Big-scale Sand Smelt",
           "count": 1
         },
@@ -4389,7 +4389,7 @@
           "count": 1
         },
         {
-          "slug": "thyme-plume",
+          "slug": "brown-plume",
           "name": "Brown Plume",
           "count": 1
         },
@@ -4489,12 +4489,12 @@
           "count": 1
         },
         {
-          "slug": "algerian-millipede",
+          "slug": "portuguese-millipede",
           "name": "Portuguese Millipede",
           "count": 1
         },
         {
-          "slug": "warty-crab",
+          "slug": "scaly-rock-crab",
           "name": "Scaly Rock Crab",
           "count": 1
         },
@@ -4563,7 +4563,7 @@
         },
         {
           "captureId": "2831743b-5aa8-44d6-86e2-1f681c16de0f",
-          "speciesSlug": "thyme-plume",
+          "speciesSlug": "brown-plume",
           "animalName": "Brown Plume",
           "capturedAt": "2026-11-08T12:24:42.135046+00:00",
           "setting": "wild",
@@ -4575,7 +4575,7 @@
         },
         {
           "captureId": "06ab3d7b-d38e-42b9-ad89-1ad7a7bf36ce",
-          "speciesSlug": "warty-crab",
+          "speciesSlug": "scaly-rock-crab",
           "animalName": "Scaly Rock Crab",
           "capturedAt": "2026-12-18T17:34:28.196+00:00",
           "setting": "wild",
@@ -4599,7 +4599,7 @@
         },
         {
           "captureId": "1469f75b-ec35-4499-b6fd-893006435765",
-          "speciesSlug": "algerian-millipede",
+          "speciesSlug": "portuguese-millipede",
           "animalName": "Portuguese Millipede",
           "capturedAt": "2026-11-09T14:59:08.409965+00:00",
           "setting": "wild",
@@ -5444,7 +5444,7 @@
         },
         {
           "captureId": "511c8575-bb43-410c-a85e-70602d1253c3",
-          "speciesSlug": "asian-subterranean-termite",
+          "speciesSlug": "mound-building-termite",
           "animalName": "Mound-building Termite",
           "capturedAt": "2026-12-16T11:35:30.14049+00:00",
           "setting": "wild",
@@ -7112,7 +7112,7 @@
           "count": 1
         },
         {
-          "slug": "asian-subterranean-termite",
+          "slug": "mound-building-termite",
           "name": "Mound-building Termite",
           "count": 1
         },
@@ -7142,7 +7142,7 @@
         },
         {
           "captureId": "511c8575-bb43-410c-a85e-70602d1253c3",
-          "speciesSlug": "asian-subterranean-termite",
+          "speciesSlug": "mound-building-termite",
           "animalName": "Mound-building Termite",
           "capturedAt": "2026-12-16T11:35:30.14049+00:00",
           "setting": "wild",
@@ -9669,7 +9669,7 @@
           "count": 1
         },
         {
-          "slug": "tinfoil-barb",
+          "slug": "red-tailed-tinfoil-barb",
           "name": "Red-tailed Tinfoil Barb",
           "count": 1
         },
@@ -11064,7 +11064,7 @@
           "count": 1
         },
         {
-          "slug": "milkweed-assassin-bug",
+          "slug": "red-assassin-bug",
           "name": "Red Assassin Bug",
           "count": 1
         },
@@ -11344,7 +11344,7 @@
           "count": 1
         },
         {
-          "slug": "milkweed-assassin-bug",
+          "slug": "red-assassin-bug",
           "name": "Red Assassin Bug",
           "count": 1
         },
@@ -11369,7 +11369,7 @@
         },
         {
           "captureId": "ac2ba0fc-efc4-40d4-a6b4-f99b3ec9105c",
-          "speciesSlug": "milkweed-assassin-bug",
+          "speciesSlug": "red-assassin-bug",
           "animalName": "Red Assassin Bug",
           "capturedAt": "2026-08-28T09:28:17.352514+00:00",
           "setting": "wild",
@@ -15283,7 +15283,7 @@
           "count": 1
         },
         {
-          "slug": "45-khz-pipistrelle",
+          "slug": "common-pipistrelle",
           "name": "Common Pipistrelle",
           "count": 1
         },
@@ -15356,7 +15356,7 @@
       "featured": [
         {
           "captureId": "9e94b2f4-e004-4cc0-9ee2-8beb12b8e1e2",
-          "speciesSlug": "45-khz-pipistrelle",
+          "speciesSlug": "common-pipistrelle",
           "animalName": "Common Pipistrelle",
           "capturedAt": "2026-11-25T12:38:15.958939+00:00",
           "setting": "wild",
@@ -17553,7 +17553,7 @@
           "count": 1
         },
         {
-          "slug": "orange-moth",
+          "slug": "coa-jewel-caterpillar-moth",
           "name": "Coa Jewel Caterpillar Moth",
           "count": 1
         },
@@ -18433,7 +18433,7 @@
           "count": 1
         },
         {
-          "slug": "malagasy-crocodile",
+          "slug": "nile-crocodile",
           "name": "Nile Crocodile",
           "count": 1
         },
@@ -18571,7 +18571,7 @@
         },
         {
           "captureId": "1ed8ed04-5bf7-4e10-92e4-7260ab2aefe3",
-          "speciesSlug": "malagasy-crocodile",
+          "speciesSlug": "nile-crocodile",
           "animalName": "Nile Crocodile",
           "capturedAt": "2026-11-26T05:25:45.295165+00:00",
           "setting": "zoo",
@@ -20042,7 +20042,7 @@
           "count": 1
         },
         {
-          "slug": "ruby-pyrausta-moth",
+          "slug": "variable-reddish-pyrausta-moth",
           "name": "Variable Reddish Pyrausta Moth",
           "count": 1
         },
@@ -22653,7 +22653,7 @@
           "count": 1
         },
         {
-          "slug": "hairy-shore-crab",
+          "slug": "hairy-handed-crab",
           "name": "Hairy-handed Crab",
           "count": 1
         },
@@ -23046,7 +23046,7 @@
           "count": 1
         },
         {
-          "slug": "algerian-millipede",
+          "slug": "portuguese-millipede",
           "name": "Portuguese Millipede",
           "count": 1
         },
@@ -23532,7 +23532,7 @@
       "latestCapturedAt": "2026-12-04T07:08:25.15631+00:00",
       "species": [
         {
-          "slug": "ardilla-de-palma-septentrional",
+          "slug": "northern-palm-squirrel",
           "name": "Northern Palm Squirrel",
           "count": 1
         }
@@ -23540,7 +23540,7 @@
       "featured": [
         {
           "captureId": "6bde6680-30c9-4e14-9e24-92e9e7bfa144",
-          "speciesSlug": "ardilla-de-palma-septentrional",
+          "speciesSlug": "northern-palm-squirrel",
           "animalName": "Northern Palm Squirrel",
           "capturedAt": "2026-12-04T07:08:25.15631+00:00",
           "setting": "wild",
@@ -24590,7 +24590,7 @@
       "latestCapturedAt": "2026-10-18T10:45:24.521224+00:00",
       "species": [
         {
-          "slug": "mediterranean-sand-smelt",
+          "slug": "big-scale-sand-smelt",
           "name": "Big-scale Sand Smelt",
           "count": 1
         },
@@ -24632,7 +24632,7 @@
         },
         {
           "captureId": "a6f0461c-5b51-45cb-a047-614e7aeb0a34",
-          "speciesSlug": "mediterranean-sand-smelt",
+          "speciesSlug": "big-scale-sand-smelt",
           "animalName": "Big-scale Sand Smelt",
           "capturedAt": "2026-10-18T10:30:42.488813+00:00",
           "setting": "wild",
@@ -24709,7 +24709,7 @@
           "count": 1
         },
         {
-          "slug": "warty-crab",
+          "slug": "scaly-rock-crab",
           "name": "Scaly Rock Crab",
           "count": 1
         }
@@ -24717,7 +24717,7 @@
       "featured": [
         {
           "captureId": "06ab3d7b-d38e-42b9-ad89-1ad7a7bf36ce",
-          "speciesSlug": "warty-crab",
+          "speciesSlug": "scaly-rock-crab",
           "animalName": "Scaly Rock Crab",
           "capturedAt": "2026-12-18T17:34:28.196+00:00",
           "setting": "wild",
@@ -24865,7 +24865,7 @@
           "count": 1
         },
         {
-          "slug": "warty-crab",
+          "slug": "scaly-rock-crab",
           "name": "Scaly Rock Crab",
           "count": 1
         }
@@ -24873,7 +24873,7 @@
       "featured": [
         {
           "captureId": "06ab3d7b-d38e-42b9-ad89-1ad7a7bf36ce",
-          "speciesSlug": "warty-crab",
+          "speciesSlug": "scaly-rock-crab",
           "animalName": "Scaly Rock Crab",
           "capturedAt": "2026-12-18T17:34:28.196+00:00",
           "setting": "wild",
@@ -28635,7 +28635,7 @@
           "count": 1
         },
         {
-          "slug": "orange-moth",
+          "slug": "coa-jewel-caterpillar-moth",
           "name": "Coa Jewel Caterpillar Moth",
           "count": 1
         }
@@ -30906,7 +30906,7 @@
           "count": 1
         },
         {
-          "slug": "hairy-shore-crab",
+          "slug": "hairy-handed-crab",
           "name": "Hairy-handed Crab",
           "count": 1
         },

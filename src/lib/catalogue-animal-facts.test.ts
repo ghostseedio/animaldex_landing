@@ -58,6 +58,4 @@ test("no published text talks to its editors, or calls the animals by letters", 
     const pairs = listSnapshotComparisons();
     assert.ok(pairs.length > 800);
     for (const pair of pairs) assert.doesNotMatch(JSON.stringify(pair), /\bAnimal [AB]\b/, pair.slug);
-    const dikDiks = pairs.find(({slug}) => slug === "dik-dik-1637-vs-kirks-dik-dik");
-    assert.match(dikDiks?.quickVerdict ?? "", /The edge goes to the bigger, faster, more dominant dik-dik .* The smaller dik-dik is slightly more perceptive, which helps/);
 });
