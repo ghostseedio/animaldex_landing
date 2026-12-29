@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
+import {getBlogPostsForSpecies} from "@/data/blog";
 import {locationPages} from "@/data/locations";
 import {getPlaceAnimals, placesWithAnimals} from "@/data/place-animals";
 import {getPlaceSightings, placesWithSightings} from "@/data/place-sightings";
@@ -73,6 +74,14 @@ test("neither page offers the same animal under its other name as a related one"
             assert.deepEqual(related.filter((other) => originalAnimalSlug(other) === original), [], `/animals/${slug}`);
         }
     }
+});
+
+test("an article about an animal is linked from both of its pages, whichever name it is tagged with", () => {
+    for (const [double, original] of Object.entries(SAME_ANIMAL_PAGES)) {
+        const [one, other] = [double, original].map((slug) => getBlogPostsForSpecies(slug, 50).map((post) => post.slug));
+        assert.deepEqual(other, one, original);
+    }
+    assert.deepEqual(getBlogPostsForSpecies("pit-trapping-antlion").map((post) => post.slug), ["antlion-symbolism"]);
 });
 
 test("a page that forwards does so with a real redirect, not in the browser", async () => {

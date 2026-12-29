@@ -32,6 +32,7 @@ export const OTHER_ANIMAL_NAMES: Record<string, string[]> = {
     "elk": ["Wapiti"],
     "european-herring-gull": ["Seagull"],
     "groundhog": ["Woodchuck"],
+    "guadalupe-murrelet": ["Xantus's Murrelet"],
     "indian-peafowl": ["Peacock"],
     "orca": ["Killer Whale"],
     "ornate-horned-frog": ["Argentine Horned Frog"],
