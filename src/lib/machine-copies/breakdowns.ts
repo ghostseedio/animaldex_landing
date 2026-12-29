@@ -31,6 +31,6 @@ export function articleBeliefsInText(data: LessonBreakdown): Piece[] {
     return [
         sourcedSection(beliefTable(data)),
         agreementInText(data),
-        link(`The ${data.name}'s lesson, and the body and behaviour behind it`, pageUrl(`/animal-powers/${data.slug}`))
+        link(`The ${data.name}'s lesson, and the body and behavior behind it`, pageUrl(`/animal-powers/${data.slug}`))
     ];
 }

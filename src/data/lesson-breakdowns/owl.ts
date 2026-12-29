@@ -59,7 +59,7 @@ export const owl: LessonBreakdown = {
         },
         {
             feature: "Hovering over snow",
-            does: "Snow bends the sound of a vole beneath it. The great grey owl hovers straight above before plunging, where the sound misleads it least.",
+            does: "Snow bends the sound of a vole beneath it. The great gray owl hovers straight above before plunging, where the sound misleads it least.",
             suggests: "Move until you are sure where it is coming from.",
             sources: [{name: "Clark and others 2022, Proceedings of the Royal Society B", url: "https://pubmed.ncbi.nlm.nih.gov/36416044/"}]
         },
@@ -75,7 +75,7 @@ export const owl: LessonBreakdown = {
         {
             feature: "A head that turns far",
             does: "Owls can turn the head as much as 270 degrees each way, so not quite all the way round. Their neck blood vessels are arranged to take it.",
-            suggests: "Turn towards what you want to take in.",
+            suggests: "Turn toward what you want to take in.",
             sources: [{name: "Johns Hopkins Medicine, reported by ScienceDaily, 2013", url: "https://www.sciencedaily.com/releases/2013/01/130131144102.htm"}]
         },
         {

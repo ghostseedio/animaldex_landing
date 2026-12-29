@@ -149,7 +149,7 @@ export const snake: LessonBreakdown = {
             sources: [{name: "Pucca and others 2020, Toxins", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7690386/"}]
         },
         {
-            text: "Snakes do not eat dust. They eat animals, and they flick the tongue to pick up chemicals. Studies show clever-looking behaviour, such as a boa judging its squeeze by a heartbeat, but that is not the cunning or wisdom of a story."
+            text: "Snakes do not eat dust. They eat animals, and they flick the tongue to pick up chemicals. Studies show clever-looking behavior, such as a boa judging its squeeze by a heartbeat, but that is not the cunning or wisdom of a story."
         },
         {
             text: "The cures at Epidaurus and the Ngatyi belong to religion and cannot be tested by watching snakes. We report them as what people hold, not as facts about the animal. And none of the beliefs here is about economy. That reading is our own."

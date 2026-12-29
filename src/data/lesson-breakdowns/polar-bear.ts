@@ -1,6 +1,6 @@
 import type {LessonBreakdown} from "@/data/lesson-breakdowns/types";
 
-const zooBehaviour = {name: "San Diego Zoo Wildlife Alliance, polar bear behaviour", url: "https://ielc.libguides.com/sdzg/factsheets/polarbear/behavior"};
+const zooBehaviour = {name: "San Diego Zoo Wildlife Alliance, polar bear behavior", url: "https://ielc.libguides.com/sdzg/factsheets/polarbear/behavior"};
 const zooDiet = {name: "San Diego Zoo Wildlife Alliance, polar bear diet", url: "https://ielc.libguides.com/sdzg/factsheets/polarbear/diet"};
 const zooBody = {name: "San Diego Zoo Wildlife Alliance, polar bear body", url: "https://ielc.libguides.com/sdzg/factsheets/polarbear/characteristics"};
 const nwf = {name: "National Wildlife Federation, polar bear", url: "https://www.nwf.org/Educational-Resources/Wildlife-Guide/Mammals/Polar-Bear"};
@@ -103,7 +103,7 @@ export const polarBear: LessonBreakdown = {
             people: "Chukchi and Yupik peoples",
             place: "Chukotka, north-east Russia",
             period: "Recorded from the 1890s to the 2000s",
-            belief: "A hunted bear is a great guest. It is offered water and food, asked to forgive the hunter, and its head and hide are given a place of honour for days.",
+            belief: "A hunted bear is a great guest. It is offered water and food, asked to forgive the hunter, and its head and hide are given a place of honor for days.",
             sources: [chukotka]
         },
         {

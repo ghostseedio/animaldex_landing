@@ -8,7 +8,7 @@ const begg = {
 };
 const zooBody = {name: "San Diego Zoo Wildlife Alliance, body", url: "https://ielc.libguides.com/sdzg/factsheets/ratel/characteristics"};
 const zooStory = {name: "San Diego Zoo Wildlife Alliance, history and myths", url: "https://ielc.libguides.com/sdzg/factsheets/ratel/taxonomy"};
-const zooBehaviour = {name: "San Diego Zoo Wildlife Alliance, behaviour", url: "https://ielc.libguides.com/sdzg/factsheets/ratel/behavior"};
+const zooBehaviour = {name: "San Diego Zoo Wildlife Alliance, behavior", url: "https://ielc.libguides.com/sdzg/factsheets/ratel/behavior"};
 const honeyguide = {name: "Van der Wal and others 2023, Journal of Zoology", url: "https://ueaeprints.uea.ac.uk/97629/1/vanderWal_etal_2023_JZoology.pdf"};
 const sparrman = {name: "Anders Sparrman, A Voyage to the Cape of Good Hope, 1785, volume 2", url: "https://archive.org/details/bim_eighteenth-century_a-voyage-to-the-cape-of-_sparrman-anders_1785_2"};
 const basra = {name: "BBC News, 12 July 2007", url: "https://news.bbc.co.uk/2/hi/middle_east/6295138.stm"};
@@ -126,7 +126,7 @@ export const honeyBadger: LessonBreakdown = {
             people: "Residents of Basra",
             place: "Iraq",
             period: "2007",
-            belief: "A rumour held that British troops had released strange man-eating beasts into the city. Several that farmers killed were identified as honey badgers.",
+            belief: "A rumor held that British troops had released strange man-eating beasts into the city. Several that farmers killed were identified as honey badgers.",
             sources: [basra]
         },
         {
@@ -152,7 +152,7 @@ export const honeyBadger: LessonBreakdown = {
             sources: [honeyguide]
         },
         {
-            text: "We found nothing that supports the idea about its bite, or the rumour in Basra. Honey badgers are native to Iraq, and a veterinary college official there suggested that flooded marshes had pushed them toward the city. We also found no study showing that they dig up the dead, though they do dig for much of their food.",
+            text: "We found nothing that supports the idea about its bite, or the rumor in Basra. Honey badgers are native to Iraq, and a veterinary college official there suggested that flooded marshes had pushed them toward the city. We also found no study showing that they dig up the dead, though they do dig for much of their food.",
             sources: [basra, begg.diet]
         }
     ],

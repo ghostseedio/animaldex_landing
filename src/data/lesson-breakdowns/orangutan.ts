@@ -123,7 +123,7 @@ export const orangutan: LessonBreakdown = {
             people: "Some villagers, in interview surveys",
             place: "Kalimantan, Indonesian Borneo",
             period: "Interviews in 2008 and 2009",
-            belief: "To some it was food and to others a danger. Of those who said they had killed one, more than half did it to eat it, and others out of fear or in self-defence. Most villagers had never killed one.",
+            belief: "To some it was food and to others a danger. Of those who said they had killed one, more than half did it to eat it, and others out of fear or in self-defense. Most villagers had never killed one.",
             sources: [whyKilled, killing]
         }
     ],

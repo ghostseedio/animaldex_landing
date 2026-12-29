@@ -65,7 +65,7 @@ export const wolf: LessonBreakdown = {
         },
         {
             feature: "Borders without a fight",
-            does: "Scent marks and howls tell neighbouring packs where a pack is. When these fail and packs meet, the fight is almost always fierce.",
+            does: "Scent marks and howls tell neighboring packs where a pack is. When these fail and packs meet, the fight is almost always fierce.",
             suggests: "A clear signal is cheaper than a clash.",
             sources: [npsTerritory]
         },
@@ -83,7 +83,7 @@ export const wolf: LessonBreakdown = {
         },
         {
             feature: "Leaving to start again",
-            does: "A young wolf often leaves at one or two years old. Some have travelled as far as 800 km (500 miles), and a pair that holds ground with enough food can start a new pack.",
+            does: "A young wolf often leaves at one or two years old. Some have traveled as far as 800 km (500 miles), and a pair that holds ground with enough food can start a new pack.",
             suggests: "Staying power can mean beginning somewhere else.",
             sources: [npsLife]
         },
@@ -99,7 +99,7 @@ export const wolf: LessonBreakdown = {
             people: "Mongols, in The Secret History",
             place: "Mongolia",
             period: "13th century chronicle",
-            belief: "The first ancestor of Genghis Khan's line was a blue-grey wolf, born by heaven's will, whose mate was a pale deer.",
+            belief: "The first ancestor of Genghis Khan's line was a blue-gray wolf, born by heaven's will, whose mate was a pale deer.",
             sources: [secretHistory]
         },
         {

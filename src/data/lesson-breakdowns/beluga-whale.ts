@@ -33,7 +33,7 @@ export const belugaWhale: LessonBreakdown = {
             sources: [ridgway]
         },
         {
-            feature: "Taking up the neighbours' whistles",
+            feature: "Taking up the neighbors' whistles",
             does: "A beluga moved in with bottlenose dolphins began copying their whistles within two months, and one of its own call types seemed to drop away.",
             suggests: "Join a new crowd and you start to speak its way.",
             sources: [panova]

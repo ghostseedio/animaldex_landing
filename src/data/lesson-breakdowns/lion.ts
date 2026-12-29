@@ -1,7 +1,7 @@
 import type {LessonBreakdown} from "@/data/lesson-breakdowns/types";
 
 const zoo = {name: "Smithsonian's National Zoo, lion", url: "https://nationalzoo.si.edu/animals/lion"};
-const sdzoo = {name: "San Diego Zoo Wildlife Alliance, lion behaviour", url: "https://ielc.libguides.com/sdzg/factsheets/lions/behavior"};
+const sdzoo = {name: "San Diego Zoo Wildlife Alliance, lion behavior", url: "https://ielc.libguides.com/sdzg/factsheets/lions/behavior"};
 const sutta = {name: "Sīha Sutta (AN 4:33), translated by Thanissaro Bhikkhu", url: "https://www.dhammatalks.org/suttas/AN/AN4_33.html"};
 const bestiary = {name: "The Aberdeen Bestiary, folio 7v, University of Aberdeen", url: "https://www.abdn.ac.uk/bestiary/ms24/f7v"};
 const bestiaryLions = {name: "The Aberdeen Bestiary, folio 7r, University of Aberdeen", url: "https://www.abdn.ac.uk/bestiary/ms24/f7r"};
@@ -78,7 +78,7 @@ export const lion: LessonBreakdown = {
             feature: "Males can hunt",
             does: "In the wooded savanna of Kruger National Park, South Africa, males got most of their food by hunting for themselves, often buffalo.",
             suggests: "Each partner has strength of its own to bring.",
-            sources: [{name: "Funston and others 1998, Animal Behaviour", url: "https://pubmed.ncbi.nlm.nih.gov/9933529/"}]
+            sources: [{name: "Funston and others 1998, Animal Behavior", url: "https://pubmed.ncbi.nlm.nih.gov/9933529/"}]
         },
         {
             feature: "The mane",
@@ -133,7 +133,7 @@ export const lion: LessonBreakdown = {
     ],
     agreement: [
         {
-            text: "The roar is the clearest meeting point. A Buddhist text makes it something every creature hears and heeds, and zoologists find that it really does carry for kilometres and tells others that the ground is held.",
+            text: "The roar is the clearest meeting point. A Buddhist text makes it something every creature hears and heeds, and zoologists find that it really does carry for kilometers and tells others that the ground is held.",
             sources: [sutta, sdzoo]
         },
         {
@@ -145,7 +145,7 @@ export const lion: LessonBreakdown = {
             sources: [bestiary, zoo]
         },
         {
-            text: "The animal so often used to stand for power is itself losing ground. A 2015 study found lions declining in much of Africa, though growing in Botswana, Namibia, South Africa and Zimbabwe. In Maasailand, two programmes, payment for lost livestock and Lion Guardians built on local knowledge and custom, went with far fewer lion killings.",
+            text: "The animal so often used to stand for power is itself losing ground. A 2015 study found lions declining in much of Africa, though growing in Botswana, Namibia, South Africa and Zimbabwe. In Maasailand, two programs, payment for lost livestock and Lion Guardians built on local knowledge and custom, went with far fewer lion killings.",
             sources: [
                 {name: "Bauer and others 2015, PNAS", url: "https://pubmed.ncbi.nlm.nih.gov/26504235/"},
                 {name: "Hazzah and others 2014, Conservation Biology", url: "https://pubmed.ncbi.nlm.nih.gov/24527992/"}

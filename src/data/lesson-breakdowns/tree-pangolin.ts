@@ -89,7 +89,7 @@ export const treePangolin: LessonBreakdown = {
         {
             feature: "Where the guard fails",
             does: "Curling up makes it easy for people to catch. In a study in Nigeria's Cross River forest, frequent hunters said the commonest way to catch one was to pick it up by hand.",
-            suggests: "A defence made for one threat may not work on another.",
+            suggests: "A defense made for one threat may not work on another.",
             sources: [cambridge]
         }
     ],

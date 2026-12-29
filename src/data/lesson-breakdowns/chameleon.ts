@@ -66,25 +66,25 @@ export const chameleon: LessonBreakdown = {
         },
         {
             feature: "A slow way of going",
-            does: "Chameleons are specialised climbers, and zoologists describe them as slow but tenacious.",
+            does: "Chameleons are specialized climbers, and zoologists describe them as slow but tenacious.",
             suggests: "Getting there is not where the speed is spent.",
             sources: [grip]
         },
         {
-            feature: "Colour that speaks",
-            does: "In southern African dwarf chameleons, the species that change colour most use it to stand out to rivals and mates, not to hide.",
+            feature: "Color that speaks",
+            does: "In southern African dwarf chameleons, the species that change color most use it to stand out to rivals and mates, not to hide.",
             suggests: "Show yourself when you mean to be read.",
             sources: [display]
         },
         {
-            feature: "Colour that also hides",
-            does: "One South African dwarf chameleon changed differently for two hunters: it matched the background better for birds, which see colour well, than for snakes.",
+            feature: "Color that also hides",
+            does: "One South African dwarf chameleon changed differently for two hunters: it matched the background better for birds, which see color well, than for snakes.",
             suggests: "Judge who is looking.",
             sources: [{name: "Stuart-Fox and others 2008, Biology Letters", url: "https://pubmed.ncbi.nlm.nih.gov/18492645/"}]
         },
         {
             feature: "Crystals in the skin",
-            does: "Panther chameleons, and many others, change colour quickly by retuning a mesh of tiny crystals in skin cells.",
+            does: "Panther chameleons, and many others, change color quickly by retuning a mesh of tiny crystals in skin cells.",
             suggests: "A change on the surface can be quick and deliberate.",
             sources: [{name: "Teyssier and others 2015, Nature Communications", url: "https://pubmed.ncbi.nlm.nih.gov/25757068/"}]
         }
@@ -94,14 +94,14 @@ export const chameleon: LessonBreakdown = {
             people: "Aristotle, a Greek philosopher",
             place: "Ancient Greece",
             period: "300s BCE",
-            belief: "It turns its eyes in every direction, moves very sluggishly, and changes colour when it is puffed up with air.",
+            belief: "It turns its eyes in every direction, moves very sluggishly, and changes color when it is puffed up with air.",
             sources: [aristotle]
         },
         {
             people: "Pliny the Elder, a Roman writer",
             place: "Rome",
             period: "77 CE",
-            belief: "It eats and drinks nothing and lives on air, and it takes the colour of whatever it touches, except red and white.",
+            belief: "It eats and drinks nothing and lives on air, and it takes the color of whatever it touches, except red and white.",
             sources: [pliny]
         },
         {
@@ -132,11 +132,11 @@ export const chameleon: LessonBreakdown = {
             sources: [aristotle, frazer, {name: "Ott 2001, Experimental Brain Research", url: "https://pubmed.ncbi.nlm.nih.gov/11497059/"}]
         },
         {
-            text: "Living on air is wrong: it catches insects with its tongue. Taking the colour of anything it touches is wrong too. Some dwarf chameleons do shift to hide from a particular hunter, but the big changes are mostly signals to other chameleons.",
+            text: "Living on air is wrong: it catches insects with its tongue. Taking the color of anything it touches is wrong too. Some dwarf chameleons do shift to hide from a particular hunter, but the big changes are mostly signals to other chameleons.",
             sources: [lens, display]
         },
         {
-            text: "The stories have had a price for the animal. Frazer reports that Zulu who blamed the chameleon hustled it, and that children of some neighbouring peoples killed it with tobacco. In Morocco, a study estimated that about 1,500 chameleons a year passed through market stalls. We found no evidence that any of those remedies works.",
+            text: "The stories have had a price for the animal. Frazer reports that Zulu who blamed the chameleon hustled it, and that children of some neighboring peoples killed it with tobacco. In Morocco, a study estimated that about 1,500 chameleons a year passed through market stalls. We found no evidence that any of those remedies works.",
             sources: [frazer, morocco]
         }
     ],
@@ -148,7 +148,7 @@ export const chameleon: LessonBreakdown = {
     },
     article: {
         slug: "chameleon-symbolism",
-        summary: "Greek and Roman writers watched its eyes and colours, and Pliny said it lived on air. Zulu and Akamba stories tell of a slow messenger who arrived too late. Science supports the eyes and the slow walk, not the air.",
+        summary: "Greek and Roman writers watched its eyes and colors, and Pliny said it lived on air. Zulu and Akamba stories tell of a slow messenger who arrived too late. Science supports the eyes and the slow walk, not the air.",
         linkText: "What people have believed about the chameleon, and how much holds up"
     },
     updatedAt: "2026-12-29"

@@ -36,8 +36,8 @@ export function getArticleBreakdown(articleSlug: string): LessonBreakdown | null
 
 export function featureTable(data: LessonBreakdown): SourcedTable {
     return {
-        id: "body-and-behaviour",
-        title: "How its body and behaviour show it",
+        id: "body-and-behavior",
+        title: "How its body and behavior show it",
         intro: `${data.species} The second column is what has been reported about the animal. The third is AnimalDex's reading of it.`,
         columns: ["Feature", "What it does", "What it suggests to us"],
         rows: data.features.map((row) => ({cells: [row.feature, row.does, row.suggests], sources: row.sources}))

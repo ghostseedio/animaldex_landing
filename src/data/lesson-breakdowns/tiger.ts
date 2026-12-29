@@ -1,6 +1,6 @@
 import type {LessonBreakdown} from "@/data/lesson-breakdowns/types";
 
-const sdzBehaviour = {name: "San Diego Zoo Wildlife Alliance, behaviour", url: "https://ielc.libguides.com/sdzg/factsheets/tiger/behavior"};
+const sdzBehaviour = {name: "San Diego Zoo Wildlife Alliance, behavior", url: "https://ielc.libguides.com/sdzg/factsheets/tiger/behavior"};
 const sdzBody = {name: "San Diego Zoo Wildlife Alliance, body", url: "https://ielc.libguides.com/sdzg/factsheets/tiger/characteristics"};
 const sdzDiet = {name: "San Diego Zoo Wildlife Alliance, diet", url: "https://ielc.libguides.com/sdzg/factsheets/tiger/diet"};
 const sdzYoung = {name: "San Diego Zoo Wildlife Alliance, young", url: "https://ielc.libguides.com/sdzg/factsheets/tiger/reproduction"};
@@ -23,7 +23,7 @@ export const tiger: LessonBreakdown = {
     features: [
         {
             feature: "Stripes and an orange coat",
-            does: "The stripes hide it in forest and grass. In a computer test of two-colour vision like a deer's, the orange works very well as camouflage.",
+            does: "The stripes hide it in forest and grass. In a computer test of two-color vision like a deer's, the orange works very well as camouflage.",
             suggests: "Look loud to yourself and still be quiet to the one that matters.",
             sources: [sdzBody, fennell]
         },

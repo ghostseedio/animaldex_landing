@@ -1,7 +1,7 @@
 import type {SourceLink} from "@/lib/sourced-content";
 
 /**
- * The full story behind one animal's lesson: what its body and behaviour show, what people have believed about it, where
+ * The full story behind one animal's lesson: what its body and behavior show, what people have believed about it, where
  * the two agree, and what AnimalDex reads into it. The lesson sentence itself is not here and is not changed by this.
  */
 

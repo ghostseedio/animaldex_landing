@@ -18,7 +18,7 @@ export default function ArticleBeliefs({slug, locale}: {slug: string; locale: st
                 <LessonAgreement slug={data.slug} />
                 <p className="text-base leading-7">
                     <Link href={`/animal-powers/${data.slug}`} className="font-semibold text-primary-200 underline underline-offset-2 hover:text-primary-100">
-                        {`The ${data.name}'s lesson, and the body and behaviour behind it`}
+                        {`The ${data.name}'s lesson, and the body and behavior behind it`}
                     </Link>
                 </p>
             </div>
