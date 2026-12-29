@@ -96,7 +96,7 @@ export const PlaceListPanel = forwardRef<HTMLHeadingElement, ListPanelProps>(fun
         <div className="grid gap-3 p-4">
             <div>
                 <PanelHeading ref={heading}>{words.listTitle}</PanelHeading>
-                <p className="mt-1 text-sm leading-6 text-ink-300">{words.listHint}</p>
+                <p className="mt-1 text-sm leading-6 text-ink-300">{photos ? words.listHintDots : words.listHint}</p>
             </div>
             <p className="text-xs text-ink-300">{places.length ? fill(line, {count: names.count(places.length)}) : words.listNone}</p>
             <PlaceRows places={places} value={value} names={names} onPick={onPick} words={words} />

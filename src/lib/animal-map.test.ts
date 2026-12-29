@@ -283,6 +283,16 @@ test("a part of the world is shown without its few far-off places", () => {
     assert.deepEqual(boxAroundMost([]), []);
 });
 
+test("a part of the world that goes across the date line is shown on one side of it: the map ends there", () => {
+    const oceania = file.places.filter((place) => place.region === "oceania").map((place): [number, number] => [place.lat, place.lng]);
+    const [[south, west], [north, east]] = boxAroundMost(oceania);
+    assert.ok(west > 90 && east <= 180, `from ${west} to ${east}`);
+    const inside = oceania.filter(([lat, lng]) => lat >= south && lat <= north && lng >= west && lng <= east);
+    assert.ok(inside.length > oceania.length * 0.8, `${inside.length} of ${oceania.length}`);
+    // Half of them on each side: then it takes the whole world to show them.
+    assert.deepEqual(boxAroundMost([[0, -170], [2, -100], [4, 100], [6, 170]]), [[0, -170], [6, 170]]);
+});
+
 test("the nearest places are really near, also across the date line", () => {
     const near = nearestPlaces(file.places, placeOf("bali"), 5).map((place) => place.country);
     assert.deepEqual(near, near.map(() => "id"));

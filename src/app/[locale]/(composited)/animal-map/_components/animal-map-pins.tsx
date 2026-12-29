@@ -4,8 +4,8 @@ import {forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState} f
 import "leaflet/dist/leaflet.css";
 import type {CircleMarker, Map as LeafletMap, Tooltip} from "leaflet";
 import {mapAnimals, type MapAnimal} from "@/app/[locale]/(composited)/animal-map/_components/animal-map-animals";
-import {animalMapKind, boxAroundMost, nearestPin, pinRadius, pinsAround, type AnimalMapKind, type AnimalMapPlace, type MapPoint} from "@/lib/animal-map";
-import {roomAtZooms, worldSpot} from "@/lib/animal-map-room";
+import {animalMapKind, boxAroundMost, pinRadius, type AnimalMapKind, type AnimalMapPlace, type MapPoint} from "@/lib/animal-map";
+import {meantAt, roomAtZooms, worldSpot} from "@/lib/animal-map-room";
 import {MAP_DARK_TILE_CLASS, MAP_TILE_ATTRIBUTION, MAP_TILE_URL} from "@/lib/map-tiles";
 
 /**
@@ -22,17 +22,15 @@ export const PIN_COLOR: Record<AnimalMapKind, string> = {
 };
 
 const EDGE = "#07100b";
-/** How far beside a pin a click still counts, in pixels. */
-const MOUSE_REACH = 5;
-const FINGER_REACH = 14;
-/** A finger on more pins than this comes closer first, until the map is this close. */
-const HEAP = 3;
+/** A finger on a heap of dots comes closer first, until the map is this close. */
 const CLOSE = 6;
 /** On a map with animals the dots are smaller: the animals come first. The one under an animal is no bigger than this. */
 const BESIDE_ANIMALS = 0.8;
 const UNDER_AN_ANIMAL = 4;
 /** The middle of the first view: from here both polar regions are in it. */
 const WORLD: [number, number] = [12, 8];
+/** What stays free around the places when the map moves to them, in pixels: above them there is an animal's height. */
+const FREE = {paddingTopLeft: [28, 56] as [number, number], paddingBottomRight: [28, 16] as [number, number]};
 
 export type AnimalMapPinsHandle = {
     /** Bring one place into view, close enough to tell it from its neighbours. */
@@ -151,17 +149,24 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
 
             const onTheMap = mapAnimals(leaflet, map);
 
-            /** The pins that can be chosen now, and where they are. Canvas pins have no elements of their own to click. */
-            const pinsNow = (): {places: AnimalMapPlace[]; points: MapPoint[]} => {
+            /** The dots that can be chosen now, and where they are. On a canvas they have no elements of their own to click. */
+            const dotsNow = (): (MapPoint & {place: string})[] => {
                 const {shown: now, lit: litNow, places: all} = latest.current;
-                const choices = all.filter((place) => now.has(place.slug) && (!litNow || litNow.has(place.slug)));
-                return {
-                    places: choices,
-                    points: choices.map((place) => {
-                        const {x, y} = map.latLngToContainerPoint([place.lat, place.lng]);
-                        return {x, y, radius: markers.current.get(place.slug)?.getRadius() ?? 4};
-                    })
-                };
+                return all.filter(({slug}) => now.has(slug) && (!litNow || litNow.has(slug))).map((place) => {
+                    const {x, y} = map.latLngToContainerPoint([place.lat, place.lng]);
+                    return {place: place.slug, x, y, radius: markers.current.get(place.slug)?.getRadius() ?? 4};
+                });
+            };
+
+            /**
+             * Somebody who takes hold of the map while it flies stops it between two zooms. There the dots would lie beside
+             * their places and most animals would be missing, so the map goes on to the nearest zoom.
+             */
+            const settle = (): boolean => {
+                const zoom = map.getZoom();
+                if (Number.isInteger(zoom)) return false;
+                map.setView(map.getCenter(), Math.round(zoom), {animate: false});
+                return true;
             };
 
             const tip: Tooltip = leaflet.tooltip({direction: "top", opacity: 1, className: "animal-map-tip"});
@@ -171,32 +176,38 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
                 tipFor = null;
                 element.style.cursor = "";
             };
+            /** The label stands above its animal or dot: below it where the map ends first, further in where it would stick out at a side. */
+            const showTip = (place: AnimalMapPlace, text: HTMLElement, height: number, radius: number) => {
+                const put = (direction: "top" | "bottom", aside: number) => {
+                    tip.options.direction = direction;
+                    tip.options.offset = leaflet.point(aside, direction === "top" ? -height : radius);
+                    tip.update();
+                };
+                map.openTooltip(tip.setLatLng([place.lat, place.lng]).setContent(text));
+                put("top", 0);
+                const box = element.getBoundingClientRect();
+                const label = tip.getElement()?.getBoundingClientRect();
+                if (!label) return;
+                const aside = Math.max(0, box.left + 4 - label.left) - Math.max(0, label.right + 4 - box.right);
+                if (label.top < box.top) put("bottom", aside);
+                else if (aside) put("top", aside);
+            };
             map.on("click", (event) => {
+                if (settle()) return;
                 const {pointerType} = event.originalEvent as unknown as {pointerType?: string};
                 const finger = pointerType ? pointerType !== "mouse" : window.matchMedia("(pointer: coarse)").matches;
                 const {x, y} = event.containerPoint;
-                const animalOf = onTheMap.at(x, y);
-                if (animalOf) {
-                    hideTip();
-                    latest.current.onPick(animalOf);
-                    return;
-                }
-                const {places: choices, points} = pinsNow();
                 const zoom = map.getZoom();
-                if (finger && zoom < CLOSE && pinsAround(points, x, y, FINGER_REACH) > HEAP) {
-                    map.flyTo(event.latlng, zoom + 2, calm() ? {animate: false} : {duration: 0.5});
-                    return;
-                }
-                const place = choices[nearestPin(points, x, y, finger ? FINGER_REACH : MOUSE_REACH)];
+                const {place, closer} = meantAt({x, y, finger, canComeCloser: zoom < CLOSE}, onTheMap.now(), dotsNow());
+                if (closer) map.flyTo(event.latlng, zoom + 2, calm() ? {animate: false} : {duration: 0.5});
                 if (!place) return;
                 hideTip();
-                latest.current.onPick(place.slug);
+                latest.current.onPick(place);
             });
             map.on("mousemove", (event) => {
                 const {x, y} = event.containerPoint;
-                const animalOf = onTheMap.at(x, y);
-                const {places: choices, points} = pinsNow();
-                const place = choices.find(({slug}) => slug === animalOf) ?? choices[nearestPin(points, x, y, MOUSE_REACH)];
+                const meant = meantAt({x, y, finger: false, canComeCloser: false}, onTheMap.now(), dotsNow());
+                const place = latest.current.places.find(({slug}) => slug === meant.place);
                 if (!place) return hideTip();
                 if (tipFor === place.slug) return;
                 const animal = onTheMap.of(place.slug);
@@ -205,9 +216,8 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
                 const strong = document.createElement("strong");
                 strong.textContent = name;
                 text.append(strong, document.createElement("br"), detail);
-                tip.setLatLng([place.lat, place.lng]).setContent(text);
-                tip.options.offset = leaflet.point(0, -(animal?.height ?? markers.current.get(place.slug)?.getRadius() ?? 4));
-                map.openTooltip(tip);
+                const radius = markers.current.get(place.slug)?.getRadius() ?? 4;
+                showTip(place, text, animal?.height ?? radius, radius);
                 tipFor = place.slug;
                 element.style.cursor = "pointer";
             });
@@ -218,6 +228,7 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
                 latest.current.onView(latest.current.places.filter((place) => bounds.contains([place.lat, place.lng])).map((place) => place.slug));
             };
             map.on("moveend", tellView);
+            map.on("moveend", settle);
 
             // A phone turned on its side, a window made wider: the middle of the map stays the middle, and whoever saw the
             // whole world still does.
@@ -323,8 +334,11 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
                 return;
             }
             const box = boxAroundMost(points);
-            const closer = most && map.getBoundsZoom(box) > map.getBoundsZoom(points);
-            map.flyToBounds(closer ? box : points, {...options, padding: [28, 28], maxZoom: 6});
+            const [left, top] = FREE.paddingTopLeft;
+            const [right, bottom] = FREE.paddingBottomRight;
+            const free = Object.assign(map.getSize(), {x: left + right, y: top + bottom});
+            const closer = most && map.getBoundsZoom(box, false, free) > map.getBoundsZoom(points, false, free);
+            map.flyToBounds(closer ? box : points, {...options, ...FREE, maxZoom: 6});
         }
     }), [bySlug]);
 

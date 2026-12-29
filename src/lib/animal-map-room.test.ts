@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {buildAnimalMap} from "@/lib/animal-map-data";
-import {animalUnder, mapAnimalSize, placesWithRoom, roomAtZooms, worldSpot, type WorldSpot} from "@/lib/animal-map-room";
+import {animalsAt, mapAnimalSize, meantAt, placesWithRoom, roomAtZooms, worldSpot, type AnimalBox, type WorldSpot} from "@/lib/animal-map-room";
 
 const spot = (slug: string, x: number, y = 0.5, animal = slug): WorldSpot => ({slug, x, y, animal});
 
@@ -59,11 +59,51 @@ test("closer in, more animals stand on the map, and none of them vanishes", () =
     assert.equal(at(1.6).size, at(2).size);
 });
 
-test("a click means the animal under it, and of two the one in front", () => {
-    const boxes = [{x: 100, y: 100, width: 40, height: 40}, {x: 110, y: 120, width: 40, height: 40}];
-    assert.equal(animalUnder(boxes, 85, 70), 0);
-    assert.equal(animalUnder(boxes, 105, 90), 1, "its feet are further down, so it stands in front");
-    assert.equal(animalUnder([...boxes].reverse(), 105, 90), 0);
-    assert.equal(animalUnder(boxes, 100, 125), -1);
-    assert.equal(animalUnder([], 1, 1), -1);
+/** An animal of 40 by 40 pixels that stands at (x, y). Its body fills the upper half of its picture; below are two legs, and nothing between them. */
+const animal = (place: string, x: number, y: number, chosen = false): AnimalBox & {place: string} =>
+    ({place, x, y, width: 40, height: 40, chosen, drawnAt: (across, down) => down < 0.5 || across < 0.25 || across > 0.75});
+const dot = (place: string, x: number, y: number, radius = 3) => ({place, x, y, radius});
+
+test("of two animals the one in front is meant: the one further down, but the chosen one before all others", () => {
+    const boxes = [animal("behind", 100, 100), animal("in front", 110, 120)];
+    assert.equal(animalsAt(boxes, 85, 70).drawn, 0);
+    assert.equal(animalsAt(boxes, 105, 90).drawn, 1);
+    assert.equal(animalsAt([...boxes].reverse(), 105, 90).drawn, 0);
+    assert.equal(animalsAt([animal("chosen", 100, 100, true), boxes[1]], 100, 90).drawn, 1, "between the legs of one there is the other");
+    assert.equal(animalsAt([animal("chosen", 100, 100, true), boxes[1]], 116, 95).drawn, 0, "its leg stands before the other's body");
+    assert.deepEqual(animalsAt(boxes, 100, 125), {drawn: -1, around: -1});
+    assert.deepEqual(animalsAt([], 1, 1), {drawn: -1, around: -1});
+});
+
+test("an animal is where its picture shows it, not everywhere in its picture", () => {
+    const giraffe = [animal("kenya", 100, 100)];
+    assert.deepEqual(animalsAt(giraffe, 100, 70), {drawn: 0, around: 0}, "its body");
+    assert.deepEqual(animalsAt(giraffe, 100, 95), {drawn: -1, around: 0}, "between its legs");
+    assert.deepEqual(animalsAt(giraffe, 88, 95, 4), {drawn: 0, around: 0}, "a leg");
+    assert.deepEqual(animalsAt(giraffe, 93, 95), {drawn: -1, around: 0});
+    assert.deepEqual(animalsAt(giraffe, 93, 95, 4), {drawn: 0, around: 0}, "three pixels beside a leg is near enough for a finger");
+});
+
+test("a dot in plain sight is its own place, also beside the legs of an animal", () => {
+    const mouse = (x: number, y: number) => ({x, y, finger: false, canComeCloser: false});
+    const animals = [animal("italy", 100, 100)];
+    const dots = [dot("italy", 100, 97), dot("germany", 104, 88), dot("hidden", 100, 70), dot("far", 200, 200)];
+    assert.equal(meantAt(mouse(104, 88), animals, dots).place, "germany");
+    assert.equal(meantAt(mouse(100, 70), animals, dots).place, "italy", "nobody sees the dot behind the animal");
+    assert.equal(meantAt(mouse(96, 86), animals, dots).place, "italy", "no dot at that spot, so it is the animal around it");
+    assert.equal(meantAt(mouse(207, 200), animals, dots).place, "far", "in the open a near miss counts");
+    assert.equal(meantAt(mouse(210, 200), animals, dots).place, null);
+    assert.equal(meantAt(mouse(100, 100), [animal("benin", 100, 100, true), animal("togo", 101, 130)], []).place, "togo");
+    assert.equal(meantAt(mouse(100, 70), [animal("benin", 100, 100, true), animal("togo", 101, 105)], []).place, "benin", "the chosen animal answers for itself");
+});
+
+test("a finger needs more room than a mouse, and a heap of dots comes closer first", () => {
+    const finger = (x: number, y: number, canComeCloser = true) => ({x, y, finger: true, canComeCloser});
+    const heap = [dot("a", 50, 50), dot("b", 54, 52), dot("c", 47, 55), dot("d", 52, 45)];
+    assert.deepEqual(meantAt(finger(50, 50), [], heap), {place: null, closer: true});
+    assert.deepEqual(meantAt(finger(50, 50, false), [], heap), {place: "a", closer: false});
+    assert.deepEqual(meantAt(finger(50, 62), [], heap.slice(0, 3)), {place: "c", closer: false});
+    assert.equal(meantAt({...finger(50, 64), finger: false}, [], heap.slice(0, 3)).place, null);
+    // On an animal it is the animal, however many dots lie behind it.
+    assert.deepEqual(meantAt(finger(50, 50), [animal("lion", 50, 75)], heap), {place: "lion", closer: false});
 });

@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {getSpeciesArtworkUrl} from "@/data/species-artwork";
 import {getSpeciesPictureFile} from "@/data/species-artwork-index";
+import {isOnlyRespelled} from "@/data/species-artwork-resolution";
 import {drawMapAnimal} from "@/lib/map-animal-picture";
 import {parseSpeciesImageFile} from "@/lib/species-image-path";
 
@@ -19,9 +20,9 @@ const finished = new Map<string, Buffer>();
 const KEPT = 800;
 
 export async function GET(_request: Request, {params}: {params: {file: string}}) {
-    const slug = parseSpeciesImageFile(decodeURIComponent(params.file));
+    const slug = parseSpeciesImageFile(params.file);
     const file = slug ? getSpeciesPictureFile(slug) : null;
-    if (!slug || !file) return new NextResponse(null, {status: 404, headers: {"Cache-Control": "public, max-age=3600"}});
+    if (!slug || !file || isOnlyRespelled(slug, file)) return new NextResponse(null, {status: 404, headers: {"Cache-Control": "public, max-age=3600"}});
 
     const picture = finished.get(file) ?? await draw(slug, file).catch(() => null);
     // The storage did not answer. The map shows a dot there, and the next visitor asks again.

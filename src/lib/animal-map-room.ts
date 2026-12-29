@@ -6,6 +6,8 @@
  * animal-map-room.test.ts.
  */
 
+import {nearestPin, pinsAround, type MapPoint} from "@/lib/animal-map";
+
 /** Where a place lies on a map that is one pixel wide (times the width of the world in pixels: its spot on any map), and its animal. */
 export type WorldSpot = {slug: string; x: number; y: number; animal: string};
 
@@ -57,14 +59,58 @@ export function roomAtZooms(spots: readonly WorldSpot[], smallest: number, world
 }
 
 /** An animal on the screen: the middle of its feet, and how much room its picture takes. */
-export type AnimalBox = {x: number; y: number; width: number; height: number};
+export type AnimalBox = {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    /** The animal of the chosen place stands in front of all others. */
+    chosen: boolean;
+    /** Whether the animal itself is at a spot of its picture (0 to 1 across and down), and not only the empty paper around it. */
+    drawnAt: (across: number, down: number) => boolean;
+};
 
-/** The animal under a spot; of two that overlap the one in front, which is the one further down. -1 when there is none. */
-export function animalUnder(boxes: readonly AnimalBox[], x: number, y: number): number {
-    let found = -1;
+/**
+ * The animals at a spot. `drawn`: the one that is seen there, or no more than `reach` pixels beside it. `around`: the one
+ * whose picture is there but empty at the spot, as between the legs of a giraffe. Of two the one in front: the chosen one, or
+ * else the one further down. -1 when there is none.
+ */
+export function animalsAt(boxes: readonly AnimalBox[], x: number, y: number, reach = 0): {drawn: number; around: number} {
+    const found = {drawn: -1, around: -1};
+    const front = (index: number) => index < 0 ? -Infinity : boxes[index].y + (boxes[index].chosen ? 1e6 : 0);
+    const spots = reach > 0 ? [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]] : [[0, 0]];
     boxes.forEach((box, index) => {
-        const inside = Math.abs(x - box.x) <= box.width / 2 && y <= box.y && y >= box.y - box.height;
-        if (inside && (found < 0 || box.y >= boxes[found].y)) found = index;
+        const drawn = spots.map(([right, down]) => {
+            const spot = {across: (x + right - box.x) / box.width + 0.5, down: (y + down - box.y) / box.height + 1};
+            const inside = spot.across >= 0 && spot.across < 1 && spot.down >= 0 && spot.down < 1;
+            return inside ? box.drawnAt(spot.across, spot.down) : null;
+        });
+        if (drawn.includes(true) && front(index) >= front(found.drawn)) found.drawn = index;
+        if (drawn[0] !== null && front(index) >= front(found.around)) found.around = index;
     });
     return found;
+}
+
+/** How far beside a dot or an animal a click still counts, in pixels. Next to an animal's legs a dot must be hit better. */
+const MOUSE = {dot: 5, dotAmongAnimals: 1, animal: 0};
+const FINGER = {dot: 14, dotAmongAnimals: 5, animal: 4};
+/** A finger cannot tell apart more dots than this. */
+const HEAP = 3;
+
+/**
+ * The place somebody means who points at a spot of the map: of the animal that is seen there, else of the dot, else of the
+ * animal whose picture is around the spot. So a dot in plain sight beside an animal is that dot's place. `closer`: a finger
+ * on a heap of dots, which has to come closer first (as long as the map `canComeCloser`).
+ */
+export function meantAt(
+    {x, y, finger, canComeCloser}: {x: number; y: number; finger: boolean; canComeCloser: boolean},
+    animals: readonly (AnimalBox & {place: string})[],
+    dots: readonly (MapPoint & {place: string})[]
+): {place: string | null; closer: boolean} {
+    const reach = finger ? FINGER : MOUSE;
+    const {drawn, around} = animalsAt(animals, x, y, reach.animal);
+    if (drawn >= 0) return {place: animals[drawn].place, closer: false};
+    if (finger && canComeCloser && pinsAround(dots, x, y, FINGER.dot) > HEAP) return {place: null, closer: true};
+    const dot = nearestPin(dots, x, y, around >= 0 ? reach.dotAmongAnimals : reach.dot);
+    return {place: dots[dot]?.place ?? animals[around]?.place ?? null, closer: false};
 }

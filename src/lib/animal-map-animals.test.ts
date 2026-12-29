@@ -7,7 +7,7 @@ import {getMapAnimal, inMapOrder} from "@/data/animal-map-animals";
 import {getLocationPage, locationPages} from "@/data/locations";
 import {getPlaceAnimals} from "@/data/place-animals";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
-import {buildArtworkIndex, resolvePictureFileInIndex} from "@/data/species-artwork-resolution";
+import {buildArtworkIndex, isOnlyRespelled, resolvePictureFileInIndex} from "@/data/species-artwork-resolution";
 import artworkSnapshot from "@/data/species-artwork-snapshot.json";
 import {buildAnimalMap} from "@/lib/animal-map-data";
 import {MAP_ANIMAL_BOX, mapAnimalPicture} from "@/lib/animal-map-paths";
@@ -39,6 +39,13 @@ test("each of them has its own page and a drawing", () => {
         assert.ok(resolvePictureFileInIndex(drawings, animal), `${animal} has no drawing`);
         assert.equal(parseSpeciesImageFile(mapAnimalPicture(animal).split("/").pop() ?? ""), animal, "an address its route can read");
     }
+});
+
+test("every animal of the map finds its drawing by its name, not by the mere letters of it", () => {
+    const drawings = buildArtworkIndex(artworkSnapshot.files);
+    const respelled = file.animals.map(([slug]) => slug).filter((slug) => isOnlyRespelled(slug, resolvePictureFileInIndex(drawings, slug) ?? `${slug}.webp`));
+    assert.deepEqual(respelled, [], "their pictures would be missing on the map (img/species/map/[file]/route.ts)");
+    assert.ok(isOnlyRespelled("lion1", "lion.webp") && isOnlyRespelled("l-i-o-n", "lion.webp"));
 });
 
 test("a place nobody has chosen for shows the first animal of its guide that lives there", () => {
@@ -110,7 +117,7 @@ test("the picture's address: found names only, kept for a month, and a storage t
     let answer: () => Promise<Response> = async () => { throw new Error("no answer"); };
     globalThis.fetch = (async (input: RequestInfo | URL) => { asked.push(String(input)); return answer(); }) as typeof fetch;
     try {
-        for (const name of ["no-such-animal.webp", "lion.png", "..%2Flion.webp", "lion"]) {
+        for (const name of ["no-such-animal.webp", "lion.png", "..%2Flion.webp", "lion", "%E0%A4%A.webp", "lion1.webp", "l-i-o-n.webp"]) {
             const response = await ask(name);
             assert.equal(response.status, 404, name);
         }

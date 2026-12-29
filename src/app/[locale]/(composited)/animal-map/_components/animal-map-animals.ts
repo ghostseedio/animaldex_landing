@@ -1,6 +1,6 @@
 import type {Map as LeafletMap, Marker} from "leaflet";
 import {MAP_ANIMAL_BOX, mapAnimalPicture} from "@/lib/animal-map-paths";
-import {animalUnder, mapAnimalSize, type AnimalBox} from "@/lib/animal-map-room";
+import {mapAnimalSize, type AnimalBox} from "@/lib/animal-map-room";
 
 /** An animal that has room on the map: which one, the place it stands for, and whether that place is the chosen one. */
 export type MapAnimal = {place: string; animal: string; lat: number; lng: number; chosen: boolean};
@@ -13,6 +13,8 @@ const STILL = 130;
 const CHOSEN = 1.35;
 /** So many pixels below the middle of its dot an animal has its feet: it stands on the dot, not behind it. */
 const FEET = 3;
+/** A spot of a picture belongs to the animal from this much colour on (of 255); below it is the empty paper or a soft edge. */
+const SOLID = 64;
 
 /**
  * The animals on the world animal map: small pictures, each with its feet on the dot of its place. Which of them have room
@@ -22,6 +24,7 @@ const FEET = 3;
 export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
     const standing = new Map<string, Standing>();
     const missing = new Set<string>();
+    const bodies = new Map<string, AnimalBox["drawnAt"]>();
     let wanted: readonly MapAnimal[] = [];
     let timer = 0;
 
@@ -41,6 +44,21 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
         Object.assign(animal.picture.style, {width: `${animal.width}px`, height: `${animal.height}px`, left: `${animal.aside}px`});
     };
 
+    /** Where in its picture an animal is, read from the picture itself: once, when somebody first points at it. */
+    const bodyOf = (animal: string, picture: HTMLImageElement): AnimalBox["drawnAt"] => {
+        const known = bodies.get(animal);
+        if (known) return known;
+        const paper = document.createElement("canvas");
+        const width = paper.width = Math.ceil(picture.naturalWidth / 2);
+        const height = paper.height = Math.ceil(picture.naturalHeight / 2);
+        const pen = paper.getContext("2d", {willReadFrequently: true});
+        pen?.drawImage(picture, 0, 0, width, height);
+        const solid = pen ? Uint8Array.from(pen.getImageData(0, 0, width, height).data.filter((_, index) => index % 4 === 3)) : null;
+        const body = (across: number, down: number) => !solid || solid[Math.floor(down * height) * width + Math.floor(across * width)] >= SOLID;
+        bodies.set(animal, body);
+        return body;
+    };
+
     const add = (entry: MapAnimal) => {
         const picture = document.createElement("img");
         picture.alt = "";
@@ -49,7 +67,8 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
         picture.style.bottom = `${-FEET}px`;
         const icon = leaflet.divIcon({className: "", html: picture, iconSize: [0, 0]});
         const marker = leaflet.marker([entry.lat, entry.lng], {icon, interactive: false, keyboard: false, zIndexOffset: entry.chosen ? 10_000 : 0});
-        const animal: Standing = {...entry, x: 0, y: 0, width: 0, height: 0, aside: 0, marker, picture};
+        const drawnAt = (across: number, down: number) => bodyOf(entry.animal, picture)(across, down);
+        const animal: Standing = {...entry, x: 0, y: 0, width: 0, height: 0, aside: 0, drawnAt, marker, picture};
         picture.onload = () => {
             measure(animal);
             picture.classList.remove("opacity-0");
@@ -77,11 +96,6 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
     };
     map.on("moveend", whenStill);
 
-    const boxes = (): Standing[] => Array.from(standing.values()).map((animal) => {
-        const {x, y} = map.latLngToContainerPoint([animal.lat, animal.lng]);
-        return Object.assign(animal, {x: x + animal.aside, y: y + FEET});
-    });
-
     return {
         /** From now on these animals stand on the map. The others leave at once: there is no room for both. */
         show(next: readonly MapAnimal[]) {
@@ -101,10 +115,12 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
             if (first) addMissingOnes();
             else whenStill();
         },
-        /** The place whose animal is under this spot of the map's box. */
-        at(x: number, y: number): string | null {
-            const all = boxes();
-            return all[animalUnder(all, x, y)]?.place ?? null;
+        /** The animals whose pictures are there, and where they stand in the map's box now. */
+        now(): (AnimalBox & {place: string})[] {
+            return Array.from(standing.values()).filter(({width}) => width > 0).map((animal) => {
+                const {x, y} = map.latLngToContainerPoint([animal.lat, animal.lng]);
+                return Object.assign(animal, {x: x + animal.aside, y: y + FEET});
+            });
         },
         /** The animal that stands for a place now, and how far it reaches above the dot. */
         of(place: string): {animal: string; height: number} | null {

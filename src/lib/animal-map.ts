@@ -200,13 +200,36 @@ export function pinsAround(points: readonly MapPoint[], x: number, y: number, re
 }
 
 /**
- * The corners of a box around most of these spots (latitude, longitude): without the outermost fiftieth on each side. Europe
- * has Svalbard, Siberia and the Canary Islands, and a map that shows all of them is mostly sea.
+ * The spots on one side of the date line, if nearly all of them are there. The map ends at that line: Tonga lies next to Fiji,
+ * but here at the other end of the world, and a view of both is a view of everything.
+ */
+function besideTheDateLine(spots: readonly [number, number][]): readonly [number, number][] {
+    const lngs = spots.map(([, lng]) => lng).sort((a, b) => a - b);
+    // The widest gap between them is where they do not go around the world. If that is not at the date line, they go across it.
+    let widest = 360 - (lngs[lngs.length - 1] - lngs[0]);
+    let gapEnd: number | null = null;
+    for (let index = 1; index < lngs.length; index++) {
+        if (lngs[index] - lngs[index - 1] <= widest) continue;
+        widest = lngs[index] - lngs[index - 1];
+        gapEnd = lngs[index];
+    }
+    if (gapEnd === null) return spots;
+    const line = gapEnd;
+    const [west, east] = [spots.filter(([, lng]) => lng < line), spots.filter(([, lng]) => lng >= line)];
+    const more = west.length > east.length ? west : east;
+    return more.length >= spots.length * 0.8 ? more : spots;
+}
+
+/**
+ * The corners of a box around most of these spots (latitude, longitude): without a few beyond the date line, and without the
+ * outermost fiftieth on each side. Europe has Svalbard, Siberia and the Canary Islands, and a map that shows all of them is
+ * mostly sea.
  */
 export function boxAroundMost(spots: readonly [number, number][]): [number, number][] {
-    const cut = Math.floor(spots.length / 50);
-    const [lats, lngs] = [0, 1].map((axis) => spots.map((spot) => spot[axis]).sort((a, b) => a - b).slice(cut, spots.length - cut));
-    return spots.length > 0 ? [[lats[0], lngs[0]], [lats[lats.length - 1], lngs[lngs.length - 1]]] : [];
+    const near = besideTheDateLine(spots);
+    const cut = Math.floor(near.length / 50);
+    const [lats, lngs] = [0, 1].map((axis) => near.map((spot) => spot[axis]).sort((a, b) => a - b).slice(cut, near.length - cut));
+    return near.length > 0 ? [[lats[0], lngs[0]], [lats[lats.length - 1], lngs[lngs.length - 1]]] : [];
 }
 
 /** Straight-line distance over the globe, in kilometres. */

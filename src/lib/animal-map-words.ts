@@ -60,6 +60,7 @@ const en = {
     listPhotos: "{count} places in view with photos by players, most animals photographed first",
     listNone: "No place in view. Zoom out or change the filters.",
     listHint: "Choose an animal, a dot or a name to see all the animals of that place. Zoom in, and more of them appear on the map.",
+    listHintDots: "Choose a dot or a name to see all the animals of that place.",
     showMore: "Show more",
     showAll: "Show all {count}",
 
@@ -146,6 +147,7 @@ const id: AnimalMapWords = {
     listPhotos: "{count} tempat terlihat dengan foto pemain, hewan terpotret terbanyak lebih dulu",
     listNone: "Tidak ada tempat yang terlihat. Perkecil peta atau ubah filter.",
     listHint: "Pilih hewan, titik, atau nama untuk melihat semua hewan di tempat itu. Perbesar peta, dan lebih banyak hewan akan muncul.",
+    listHintDots: "Pilih titik atau nama untuk melihat semua hewan di tempat itu.",
     showMore: "Tampilkan lebih banyak",
     showAll: "Tampilkan semua {count}",
 
