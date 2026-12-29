@@ -14,6 +14,8 @@ import {animalSystemsPosts2} from "@/data/blog/animal-systems-2";
 import {animalSystemsPosts3} from "@/data/blog/animal-systems-3";
 import {earnEconomyBlogPosts} from "@/data/blog/earn";
 import {petrifiedGiantsPost} from "@/data/blog/petrified-giants";
+import {fossilSitesPost} from "@/data/blog/fossil-sites-to-visit";
+import {rockAndBloodPost} from "@/data/blog/was-all-rock-once-alive";
 import {mosquitoesMalariaGermVsTerrainPost} from "@/data/blog/mosquitoes-malaria-germ-vs-terrain";
 import {superlativeBlogPosts} from "@/data/blog/superlatives";
 import {animalSimulationPosts} from "@/data/blog/animal-simulation-posts";
@@ -823,7 +825,7 @@ const blogPostsData: BlogPost[] = [
         title: "Snake Symbolism: Spine, DNA, Transformation, Occult Meaning & Hidden Sight",
         description: "Explore snake symbolism through biology, ancient occult imagery, staffs, the spine, DNA, kundalini energy, ball python coils, slit eyes, transformation, and the idea that snakes can sense the past and future.",
         publishedAt: "2026-06-14",
-        updatedAt: "2026-06-14",
+        updatedAt: "2026-12-29",
         featuredImage: snakeSymbolismImage(
             "snake-symbolism-hero-wide.webp",
             "A symbolic snake in a dark mystical naturalist scene, representing spine, DNA, transformation, and hidden sight",
@@ -4496,6 +4498,8 @@ export const blogPosts: BlogPost[] = [
     ...earnEconomyBlogPosts,
     howAnimalDexIndexesAnimalsPost,
     petrifiedGiantsPost,
+    rockAndBloodPost,
+    fossilSitesPost,
     mosquitoesMalariaGermVsTerrainPost,
     captureAnimalsAppPost,
     biomimicryInAnimalsPost,

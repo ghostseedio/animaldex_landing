@@ -3,6 +3,7 @@ import {createSymbolismPost} from "./_helpers";
 export const tigerSymbolism = createSymbolismPost({
         speciesSlug: "tiger",
         displayName: "Tiger",
+        updatedAt: "2026-12-29",
         principleCluster: "Stealth",
         title: "Tiger Symbolism: Solitary Power, Striped Stealth & Decisive Ambush",
         description: "Explore tiger symbolism through striped camouflage, solitary ambush hunting, forest leverage, and the archetype of lowering signal until the strike is inevitable.",

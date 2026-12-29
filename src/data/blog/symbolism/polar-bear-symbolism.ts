@@ -3,6 +3,7 @@ import {createSymbolismPost} from "./_helpers";
 export const polarBearSymbolism = createSymbolismPost({
         speciesSlug: "polar-bear",
         displayName: "Polar Bear",
+        updatedAt: "2026-12-29",
         principleCluster: "Adaptability",
         title: "Polar Bear Symbolism: Arctic Adaptation, Ice Endurance & Solitary Strength",
         description: "Explore polar bear symbolism through Arctic adaptation and ice-edge survival.",

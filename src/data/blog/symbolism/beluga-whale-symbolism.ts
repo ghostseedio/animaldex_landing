@@ -3,6 +3,7 @@ import {createSymbolismPost} from "./_helpers";
 export const belugaWhaleSymbolism = createSymbolismPost({
         speciesSlug: "beluga-whale",
         displayName: "Beluga Whale",
+        updatedAt: "2026-12-29",
         principleCluster: "Observation",
         title: "Beluga Whale Symbolism: Arctic Communication, White Wisdom & Vocal Observation",
         description: "Explore beluga whale symbolism through vocal complexity, Arctic white presence, and social observation.",

@@ -1199,6 +1199,11 @@ async function frontPage(locale = "en") {
     const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, {value: {back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {}}}, element));
     return {html, keywords, posts: [...new Set(Array.from(html.matchAll(/href="(?:\/id)?\/blog\/([a-z0-9-]+)"/g), (match) => match[1]))], count: Number(/>(\d+)(?:<!-- -->)? stories</.exec(html)?.[1])};
 }
+/** A day later than every post of the site's own, so that the admin's stay the newest whatever is added to the site. */
+const daysAfterOurs = (days: number) => {
+    const {blogPosts} = require("@/data/blog") as typeof import("@/data/blog");
+    return iso(Math.max(...blogPosts.map((post) => Date.parse(post.publishedAt))) + days * DAY).slice(0, 10);
+};
 const newestOfAll = async () => (await (require("@/lib/admin-content") as typeof import("@/lib/admin-content")).getManagedBlogPosts()).map((post) => post.slug);
 
 test("the blog's front page shows the newest posts, what the admin wrote among them, from a release's first request on", async () => {
@@ -1206,9 +1211,9 @@ test("the blog's front page shows the newest posts, what the admin wrote among t
     assert.deepEqual(generateStaticParams(), [], "a build has no key for the admin's posts: its copy missed them for a day, and Cloudflare kept it as long");
     const own = (await newestOfAll()).length;
     db.written = [
-        written("how-wolves-howl", {}, {publishedAt: "2026-12-20", title: "How \"wolves\" howl & why", readingMinutes: 7, searchIntents: ["why do wolves howl", 5], tags: ["wolves"]}),
-        written("an-older-one", {}, {publishedAt: "2026-03-01"}), written("the-day-before", {}, {publishedAt: "2026-12-19", tags: undefined, searchIntents: undefined, updatedAt: undefined}),
-        written("a-draft", {is_published: false}, {publishedAt: "2026-12-24"}), written("no-picture", {}, {publishedAt: "2026-12-24", featuredImage: {src: ""}})
+        written("how-wolves-howl", {}, {publishedAt: daysAfterOurs(3), title: "How \"wolves\" howl & why", readingMinutes: 7, searchIntents: ["why do wolves howl", 5], tags: ["wolves"]}),
+        written("an-older-one", {}, {publishedAt: "2026-03-01"}), written("the-day-before", {}, {publishedAt: daysAfterOurs(2), tags: undefined, searchIntents: undefined, updatedAt: undefined}),
+        written("a-draft", {is_published: false}, {publishedAt: daysAfterOurs(7)}), written("no-picture", {}, {publishedAt: daysAfterOurs(7), featuredImage: {src: ""}})
     ];
     for (const locale of ["en", "id"]) {
         const {html, keywords, posts, count} = await frontPage(locale);
@@ -1224,9 +1229,9 @@ test("the blog's front page shows the newest posts, what the admin wrote among t
 
 test("a post saved with something odd in it does not take the blog's front page down, nor the other posts off it", async () => {
     db.written = [
-        written("how-wolves-howl", {}, {publishedAt: "2026-12-20"}), written("no-day-at-all", {}, {publishedAt: undefined}), written("a-day-to-come", {}, {publishedAt: "soon"}),
-        written("odd-words", {}, {publishedAt: "2026-12-19", tags: null, searchIntents: [null, {}, "howling"], author: null, featuredImage: {src: "https://elsewhere.invalid/a.png"}}),
-        written("words-in-one", {}, {publishedAt: "2026-12-18", searchIntents: "why wolves howl"})
+        written("how-wolves-howl", {}, {publishedAt: daysAfterOurs(3)}), written("no-day-at-all", {}, {publishedAt: undefined}), written("a-day-to-come", {}, {publishedAt: "soon"}),
+        written("odd-words", {}, {publishedAt: daysAfterOurs(2), tags: null, searchIntents: [null, {}, "howling"], author: null, featuredImage: {src: "https://elsewhere.invalid/a.png"}}),
+        written("words-in-one", {}, {publishedAt: daysAfterOurs(1), searchIntents: "why wolves howl"})
     ];
     const {posts, keywords} = await frontPage();
     assert.deepEqual(posts.slice(0, 3), ["how-wolves-howl", "odd-words", "words-in-one"]);
@@ -1237,7 +1242,7 @@ test("a post saved with something odd in it does not take the blog's front page 
 });
 
 test("the blog's front page asks for what its cards show, never for the texts, and waits for nothing without end", async () => {
-    db.written = [written("how-wolves-howl", {}, {publishedAt: "2026-12-20"}), written("our-story", {content_type: "page"})];
+    db.written = [written("how-wolves-howl", {}, {publishedAt: daysAfterOurs(3)}), written("our-story", {content_type: "page"})];
     const answers: string[] = [];
     onCall = (call) => {
         const response = answer(call);
@@ -1361,7 +1366,7 @@ test("the blog's front page while the admin's posts cannot be read: as it was la
         for (const id of Object.keys(require.cache)) if (/admin-content|composited\)\/blog\/page/.test(id)) delete require.cache[id];
     };
     startAgain();
-    db.written = [written("how-wolves-howl", {}, {publishedAt: "2026-12-20"})];
+    db.written = [written("how-wolves-howl", {}, {publishedAt: daysAfterOurs(3)})];
     db.down.add("admin_content_entries");
     const {posts: own, count} = await frontPage();
     assert.ok(own.length === 12 && !own.includes("how-wolves-howl"), "a server that has just started");
@@ -1373,7 +1378,7 @@ test("the blog's front page while the admin's posts cannot be read: as it was la
     now += 3 * HOUR;
     assert.deepEqual((await frontPage()).posts, good.posts, "one that has shown them goes on with them");
     // And no longer than the outage: what has been written, or withdrawn, meanwhile counts at once.
-    db.written = [written("the-next-one", {}, {publishedAt: "2026-12-21"})];
+    db.written = [written("the-next-one", {}, {publishedAt: daysAfterOurs(4)})];
     db.down.clear();
     assert.deepEqual((await frontPage()).posts, ["the-next-one", ...own.slice(0, 11)]);
 });
@@ -1388,7 +1393,7 @@ test("a page behind the end of the short list, while the admin's posts cannot be
     for (const id of Object.keys(require.cache)) if (/admin-content|blog-index|composited\)\/blog\/page/.test(id)) delete require.cache[id];
     const last = Math.ceil((await newestOfAll()).length / 12);
     // The admin's posts make the blog two pages longer.
-    db.written = Array.from({length: 24}, (_, n) => written(`from-the-admin-${n}`, {}, {publishedAt: "2026-12-20"}));
+    db.written = Array.from({length: 24}, (_, n) => written(`from-the-admin-${n}`, {}, {publishedAt: daysAfterOurs(3)}));
     db.down.add("admin_content_entries");
     assert.deepEqual(await Promise.all([last, last + 2, last + 3].map(ask)), ["up", "error", "error"], "Next keeps the pages it has");
     db.down.clear();

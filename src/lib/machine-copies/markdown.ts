@@ -21,7 +21,9 @@ export function sentence(value: string | null | undefined): string {
 }
 
 export function link(label: string, url: string): string {
-    return `[${plain(label)}](${url})`;
+    // Some readers end the link at the first bracket of an address, as in older DOIs: "S0960-9822(99)80089-X".
+    const address = url.replace(/\(/g, "%28").replace(/\)/g, "%29");
+    return `[${plain(label)}](${address})`;
 }
 
 /** Bullets, one per line. */

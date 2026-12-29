@@ -50,7 +50,7 @@ export type RankingStatKey = keyof SpeciesStats;
 
 export type ResolvedRankingEntry = RankingEntry & {
     tier: RankingTier;
-    /** Ranks 11 to 100 once they are published: the row's number and its sources (see sourced-rankings.ts). */
+    /** Once the list's sourced rows are published: the row's number and its sources (see sourced-rankings.ts). */
     sourced?: SourcedRank;
 };
 
@@ -102,6 +102,8 @@ export type RankingPage = CanonicalContentMetadata & {
 };
 
 type RankingPageInput = Omit<RankingPage, "publishedAt" | "updatedAt" | "featuredImage"> & {
+    /** The day the page's content last changed; lists that say nothing keep their publishing day. */
+    updatedAt?: string;
     /** Explicit hero (e.g. a local tierListHeroImage); defaults to the AnimalDex CDN image named after the title. */
     featuredImage?: ContentImage;
 };
@@ -136,7 +138,7 @@ function createRankingPage(page: RankingPageInput): RankingPage {
     return {
         ...page,
         publishedAt: "2026-04-12",
-        updatedAt: "2026-04-12",
+        updatedAt: page.updatedAt ?? "2026-04-12",
         featuredImage: page.featuredImage ?? {
             src: `${RANKING_IMAGE_BASE_URL}/${getRankingImageSlug(page)}.webp`,
             alt: `${page.title} ranking page on AnimalDex`,
@@ -155,18 +157,19 @@ const rankingPagesData: RankingPage[] = [
             {
                 slug: "fastest-animal-in-the-world",
                 title: "Fastest Animal in the World: 15 Fastest Animals Ranked",
-                description: "Peregrine falcon, cheetah, sailfish and the rest, with the measured speeds and how they were recorded."
+                description: "Peregrine falcon, cheetah, sailfish and the rest, and how their speeds were recorded."
             }
         ],
         headline: "100 Fastest Animals in the World",
         seoTitle: "Fastest Animal? Not the Cheetah: Peregrine Falcon Leads 100",
+        updatedAt: "2026-12-29",
         immediateQuestion: "What is the fastest animal in the world?",
         rankingFactors: [
             "AnimalDex speed profile score",
-            "Air, land, and water movement treated as different questions",
-            "Peak performance context, not one interchangeable number"
+            "Measured and estimated speeds marked apart",
+            "Air, land and water compared in their own lists"
         ],
-        description: "The peregrine falcon dives at 240+ mph, three times the cheetah's 70 mph sprint. All 100 fastest animals ranked by real speed. Ask the #1 yourself.",
+        description: "The peregrine falcon dives at about 320 km/h, nearly three times a cheetah's sprint. 100 animals, each with a source. Ask the #1 yourself.",
         category: "speed",
         statRankingKey: "speed",
         statRankingLimit: MIN_RANKING_TABLE_ENTRIES,
@@ -179,44 +182,47 @@ const rankingPagesData: RankingPage[] = [
             "fastest bird in the world",
             "fastest sea animal"
         ],
-        quickAnswer: "The peregrine falcon is the fastest animal overall in a dive. On land, the cheetah is the clearest speed leader. In water, sailfish and bluefin tuna belong near the top. 'Fastest animal' can mean air, land, or water, and those are not the same measurement.",
+        quickAnswer: "A hunting dive is the fastest movement of any animal here. On land the cheetah leads, at up to about 112 km/h (70 mph). In the water the answer is less certain: the highest figure here is an estimate of about 80 km/h (50 mph) for the swordfish.",
         introduction: [
-            "A dive, a land sprint, and a swimming burst are three different records, not one misleading number.",
-            "The ranked table uses the AnimalDex speed profile so you can scan 100 species. The highlights below keep the three environments explicit, because that is what most people actually mean."
+            "Every animal is ranked by the highest speed a real source gives for it, whether it dives, flies, runs or swims. A speed timed or tracked with instruments is marked Measured. One that was only reported is marked Estimate."
         ],
         methodology: [
             "The table order uses the AnimalDex speed profile score from species stats, then rarity and name as stable tie-breakers.",
-            "Diving speed, running speed, and swimming speed are different performance questions. The page names the fastest flying, land, and marine examples instead of pretending those environments are interchangeable.",
-            "The goal is a useful ranked list of fast animals, not one universal winner for every kind of movement."
+            "A dive, a run and a swim are different tests, so the three short lists above the ranking compare like with like.",
+            "Where a source gives a range for the golden eagle, the lower end is used. The old 110 km/h figure for the sailfish is not used, because newer measurements found far less."
         ],
         entries: [
-            {rank: 1, speciesSlug: "peregrine-falcon", primaryMetric: "240+ mph dive", shortReason: "The peregrine falcon is the fastest animal overall because its hunting stoop reaches extraordinary aerial velocity."},
-            {rank: 2, speciesSlug: "cheetah", primaryMetric: "70 mph land sprint", shortReason: "Cheetah is still the clearest land-speed specialist thanks to explosive acceleration and top-end running on open ground."},
-            {rank: 3, speciesSlug: "sailfish", primaryMetric: "68 mph burst claim", shortReason: "Sailfish remains one of the strongest high-speed marine icons, especially in short open-water bursts."},
-            {rank: 4, speciesSlug: "ostrich", primaryMetric: "45+ mph run", shortReason: "Ostrich is not just fast for a bird. It is one of the best long-stride open-ground runners on Earth."},
-            {rank: 5, speciesSlug: "bluefin-tuna", primaryMetric: "43 mph swim", shortReason: "Bluefin tuna turns heat retention and red-muscle endurance into serious open-water speed."},
-            {rank: 6, speciesSlug: "eagle", primaryMetric: "100+ mph dive class", shortReason: "Large eagles are not peregrines, but they still turn gravity and striking posture into formidable aerial speed."},
-            {rank: 7, speciesSlug: "dolphin", primaryMetric: "25 mph swim", shortReason: "Dolphins are not the fastest swimmers overall, but they combine strong burst movement with highly effective maneuvering."},
-            {rank: 8, speciesSlug: "wolf", primaryMetric: "35-40 mph run", shortReason: "Wolf speed matters because it supports endurance pursuit and coordinated pack pressure, not just sprinting."},
-            {rank: 9, speciesSlug: "lion", primaryMetric: "50 mph short burst", shortReason: "Lions still generate impressive burst speed, especially when the chase window stays short and direct."},
-            {rank: 10, speciesSlug: "tiger", primaryMetric: "40 mph burst", shortReason: "Tiger is not a pure sprint specialist, but it combines strong burst speed with far more body mass than the dedicated runners above it."}
+            {rank: 1, speciesSlug: "peregrine-falcon", primaryMetric: "320 km/h dive", shortReason: "An estimate for a hunting dive. A trained bird dropped from a plane was reported at 389 km/h."},
+            {rank: 2, speciesSlug: "golden-eagle", primaryMetric: "240 km/h dive", shortReason: "A zoo library gives 240 to 320 km/h for a dive with wings closed. The lower figure is used."},
+            {rank: 3, speciesSlug: "red-tailed-hawk", primaryMetric: "193 km/h dive", shortReason: "Said to reach up to 120 mph when diving. Its level flight is far slower."},
+            {rank: 4, speciesSlug: "white-throated-needletail", primaryMetric: "170 km/h flight", shortReason: "Reported to be the fastest bird in flapping flight. We found no measurement behind the figure."},
+            {rank: 5, speciesSlug: "bald-eagle", primaryMetric: "160 km/h dive", shortReason: "Reaches almost 100 mph when diving for fish."},
+            {rank: 6, speciesSlug: "common-loon", primaryMetric: "113 km/h flight", shortReason: "The National Park Service says loons can fly up to 70 mph."},
+            {rank: 7, speciesSlug: "common-swift", primaryMetric: "112 km/h flight", shortReason: "Filmed with high-speed cameras while flocks raced around, calling."},
+            {rank: 8, speciesSlug: "cheetah", primaryMetric: "112 km/h run", shortReason: "The fastest runner on land. The best timed run was 102 km/h, and wild cheetahs have been recorded at 93 km/h."},
+            {rank: 9, speciesSlug: "alpine-swift", primaryMetric: "110 km/h flight", shortReason: "Its source calls it the fastest swift, but two others in this list have higher figures elsewhere."},
+            {rank: 10, speciesSlug: "blackbuck", primaryMetric: "105 km/h run", shortReason: "An antelope of the open plains of India, and the fastest hoofed animal here."}
         ],
         breakdown: [
-            "The answer has three parts. Overall fastest: peregrine falcon in a dive. Fastest land animal: cheetah. Fastest in the water: sailfish or bluefin tuna, depending on whether you count a short burst or speed that lasts.",
-            "People who ask for the 'fastest animal' often mean one of those three questions, even when they do not say so."
+            "The answer has three parts. Fastest of all: the peregrine falcon in a dive. Fastest on land: the cheetah. Fastest in the water: not settled. The swordfish has the highest figure here, but it is an estimate.",
+            "The three highest figures in this ranking are all dives, where gravity helps. In flapping flight the highest is a reported 170 km/h for the white-throated needletail."
         ],
         faq: [
             {
                 question: "What is the fastest animal in the world overall?",
-                answer: "The peregrine falcon gets the overall answer because its dive speed is unmatched in this ranking."
+                answer: "The peregrine falcon, at about 320 km/h (199 mph) in a hunting dive. This is an estimate."
             },
             {
                 question: "What is the fastest land animal?",
-                answer: "The cheetah is still the clearest land-speed leader."
+                answer: "The cheetah, at up to about 112 km/h (70 mph). The best timed run was 102 km/h (64 mph)."
             },
             {
                 question: "What is the fastest animal in the ocean?",
-                answer: "Sailfish and bluefin tuna belong near the top, with the exact phrasing depending on whether you emphasize burst claims or broader sustained performance."
+                answer: "It is not settled. The swordfish is given up to 80 km/h (50 mph), an estimate. The wahoo has been recorded at up to 75 km/h in short bursts."
+            },
+            {
+                question: "Can a sailfish really swim at 110 km/h?",
+                answer: "There is no good evidence for it. The figure comes from a line run off a fishing reel about a century ago. A 2015 study of hunting sailfish found bursts of about 25 km/h and nothing above 36 km/h."
             }
         ],
         relatedChallengeSlugs: [
@@ -238,14 +244,15 @@ const rankingPagesData: RankingPage[] = [
             }
         ],
         headline: "100 Strongest Animals in the World",
-        seoTitle: "Strongest Animal? Not the Elephant: Blue Whale Leads 100",
+        seoTitle: "Top 100 Strongest Animals, Ranked With Sources",
+        updatedAt: "2026-12-29",
         immediateQuestion: "What is the strongest animal in the world?",
         rankingFactors: [
-            "Total body power and mass",
-            "Ability to impose force on the environment or another large animal",
-            "AnimalDex size, dominance, and speed profiles for the rest of the top 100"
+            "Force seen or measured: pushing, pulling and biting",
+            "Adult body weight",
+            "Adult weight for ranks 11 to 100"
         ],
-        description: "The blue whale, not the elephant, is the strongest animal on Earth. Rhino, hippo, orca and gorilla follow in our 100 ranked by force. Ask the #1 yourself.",
+        description: "The blue whale overall, the African bush elephant on land: 100 strongest animals, each with a number and a source. Ask the #1 yourself.",
         category: "strength",
         searchIntents: [
             "strongest animals",
@@ -255,40 +262,47 @@ const rankingPagesData: RankingPage[] = [
             "most powerful animals",
             "strongest land animals"
         ],
-        quickAnswer: "Blue whale is the strongest animal in the world by total body scale. Elephant is the clearest strongest land animal. White rhinoceros, hippopotamus, orca, and the largest big cats stay in the conversation for heavy-contact power.",
+        quickAnswer: "Strength grows with muscle, so the largest animals have the most of it. Almost no wild animal has had its full strength tested, so there is no single measured winner. For their size, tiny mites and a horned dung beetle lead.",
         introduction: [
-            "Strength is not one gym number. Body mass, pushing force, and combat power do not always pick the same winner, so this page ranks strongest animals in the world with that split in view.",
-            "The editorial top of the list is pinned to the animals with the strongest real-world power case. The rest of the top 100 is filled from AnimalDex size, dominance, and speed profiles so it is a full ranked list and not only a top ten."
+            "The first ten are not a weight list. They are picked for the force they are known to use: whales, an elephant, a rhino, a hippo, an ape, two big cats, a shark and a crocodile. Ranks 11 to 100 go by adult weight. That is why a gorilla stands ahead of a bowhead whale that weighs hundreds of times more."
         ],
         methodology: [
-            "The top entries are editorial: total body power, the ability to impose force, and how reliably that force shows up in real conditions.",
-            "Mass matters, but this is not only a size list. Contact efficiency and how the animal uses force still affect order.",
-            "The remaining top 100 uses AnimalDex size, dominance, and speed profiles, with predator-related species-guide signals as a boost. Land and water strength are named separately because they are not the same answer."
+            "Ranks 1 to 10 are an AnimalDex choice, one or two animals of each body type that are known for using great force. Their order is our judgement, not a measurement.",
+            "A bite, a pull and a push are different tests and cannot be added up. Each row shows the number that was found: adult weight, or strength itself where a study measured it.",
+            "Ranks 11 to 100 are ordered by adult weight."
         ],
         entries: [
-            {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Largest body on Earth", shortReason: "Blue whale sits at the top of any total-body power conversation simply because its scale is unmatched."},
-            {rank: 2, speciesSlug: "elephant", primaryMetric: "Top land-mass strength", shortReason: "Elephant is the clearest land-strength answer because it combines immense bulk, pushing power, and space control."},
-            {rank: 3, speciesSlug: "white-rhinoceros", primaryMetric: "Massive horn-forward power", shortReason: "White rhinoceros turns heavy body scale and charge geometry into one of the strongest land conflict profiles."},
-            {rank: 4, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range force", shortReason: "Hippo is one of the nastiest short-range power animals alive, especially near water."},
-            {rank: 5, speciesSlug: "orca", primaryMetric: "Pod-scaled marine force", shortReason: "Orca couples strength with coordination, making it one of the most complete large-animal power systems."},
-            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Elite primate power", shortReason: "Gorilla is the most impressive concentrated primate-strength answer on this list."},
-            {rank: 7, speciesSlug: "tiger", primaryMetric: "Heavy solo combat force", shortReason: "Tiger keeps its place because it carries massive grappling and finishing strength into a predator body."},
-            {rank: 8, speciesSlug: "lion", primaryMetric: "Heavy close-contact power", shortReason: "Lion stays near the top because it combines large-cat force with dominance-oriented body design."},
-            {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "Apex aquatic strike power", shortReason: "Great white expresses strength through high-mass aquatic impact and bite-led finishing."},
-            {rank: 10, speciesSlug: "crocodile", primaryMetric: "Extreme crushing contact", shortReason: "Crocodile belongs in the top tier because its bite and ambush-force delivery remain brutally effective."}
+            {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Largest body on Earth", shortReason: "The largest animal that has ever lived. No one has measured its strength, but no animal has more muscle to use."},
+            {rank: 2, speciesSlug: "elephant", primaryMetric: "Largest land animal", shortReason: "The African bush elephant is the largest land animal alive, which makes it the strongest choice on land."},
+            {rank: 3, speciesSlug: "white-rhinoceros", primaryMetric: "Massive horn-forward power", shortReason: "A very heavy body behind a horn: it can put its whole weight into a charge."},
+            {rank: 4, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range force", shortReason: "Huge jaws on a body that can pass 3,000 kg, used in fights in and beside the water."},
+            {rank: 5, speciesSlug: "orca", primaryMetric: "Team-backed marine force", shortReason: "Several tonnes of hunter that also works in groups on prey larger than itself."},
+            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Great ape power", shortReason: "The largest living primate, with very strong arms. It is far lighter than most animals on this list."},
+            {rank: 7, speciesSlug: "tiger", primaryMetric: "Solo hunting force", shortReason: "It can pull down prey heavier than itself and hold on with its forelimbs while it kills."},
+            {rank: 8, speciesSlug: "lion", primaryMetric: "Close-contact power", shortReason: "A big cat built to grapple, hunting and fighting at close range."},
+            {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "Large marine hunter", shortReason: "A heavy fish that hits its prey at speed and has a very strong bite."},
+            {rank: 10, speciesSlug: "crocodile", primaryMetric: "Strongest measured bite", shortReason: "The saltwater crocodile holds the record for the strongest bite measured in any animal."}
         ],
         breakdown: [
-            "If the question is simply 'strongest animal in the world,' readers usually mean the strongest land animal or the strongest animal body overall. Those are not identical answers.",
-            "That is why this page highlights blue whale for total scale and elephant for land-based strength. Below them, the list becomes more about how efficiently other animals convert mass, weaponry, and structure into real outcomes."
+            "Strongest has three answers. Overall it is the blue whale. On land it is the African bush elephant. For its size it is a very small animal, such as a soil mite or a horned dung beetle. The three short lists under the ranking keep them apart.",
+            "Small animals win for their size because muscle force grows with the thickness of a muscle, while weight grows with the whole volume of the body."
         ],
         faq: [
             {
                 question: "What is the strongest animal in the world overall?",
-                answer: "Blue whale is the strongest overall scale answer, while elephant is the clearest strongest land-animal answer."
+                answer: "The blue whale. It is the largest animal that has ever lived, at more than 150,000 kg for the biggest, although nobody has been able to measure its full strength."
             },
             {
                 question: "What is the strongest land animal?",
-                answer: "Elephant is the strongest land-animal answer in this ranking."
+                answer: "The African bush elephant, the largest land animal alive. Males weigh up to about 6,100 kg."
+            },
+            {
+                question: "What is the strongest animal for its size?",
+                answer: "In lab tests a soil mite held on with 1,180 times its own weight, and a male horned dung beetle pulled 1,141 times its own weight."
+            },
+            {
+                question: "Which animal has the strongest bite?",
+                answer: "The strongest bite ever measured is 16,414 newtons, from a saltwater crocodile. A computer model gives a large great white shark more than 17,600 newtons."
             }
         ],
         relatedChallengeSlugs: [
@@ -368,10 +382,11 @@ const rankingPagesData: RankingPage[] = [
         immediateQuestion: "What are the smartest animals?",
         rankingFactors: [
             "AnimalDex intelligence profile score",
-            "Social learning and communication",
-            "Problem solving, memory, and tool-linked behavior"
+            "An ability counts only when a study showed it in that animal",
+            "An animal we have not checked is not called less able"
         ],
-        description: "The dolphin beats the chimpanzee as the smartest animal, with orca, octopus and raven close behind in 100 ranked by intelligence. Ask the #1 yourself.",
+        description: "The dolphin beats the chimpanzee: both show five abilities, and the dolphin has more brain cells. 100 animals ranked. Ask the #1 yourself.",
+        updatedAt: "2026-12-29",
         category: "intelligence",
         statRankingKey: "intelligence",
         statRankingLimit: MIN_RANKING_TABLE_ENTRIES,
@@ -384,40 +399,40 @@ const rankingPagesData: RankingPage[] = [
             "animal intelligence tier list",
             "most intelligent animals"
         ],
-        quickAnswer: "There is no single scientific intelligence score that covers every animal equally. Dolphins, chimpanzees, orcas, octopuses, ravens, and crows all belong in the top tier, depending on whether you mean social intelligence, tool use, communication, or solitary problem solving.",
+        quickAnswer: "There is no IQ for animals. We count how many of five abilities studies have shown in each one: tool use, problem solving, memory, self-recognition and communication. Dolphins, orangutans, chimpanzees, bonobos and elephants show all five.",
         introduction: [
-            "Animal intelligence is multidimensional. Social learning, memory, communication, tool use, and solitary puzzle solving are different capabilities, so this ranking does not pretend they collapse into one IQ.",
-            "The table is an AnimalDex intelligence ranking: 100 species ordered by the intelligence profile used across the catalog. The write-up explains which kind of smart each top animal is actually demonstrating."
+            "Being clever is several things, and an animal can be strong in one and untested in another. So this list counts what studies have shown, and shows each study.",
+            "Animals checked ability by ability come first, those with the most abilities on top. The others follow below them, ordered by nerve cells alone."
         ],
         methodology: [
             "Table order uses the AnimalDex intelligence profile score, not a published scientific IQ test and not a viral anecdote score.",
-            "The editorial notes weigh social intelligence, communication, problem solving, memory, tool-linked behavior, and adaptability so the ranking stays readable when those skills diverge.",
-            "That is why there is a top tier here rather than one fake absolute winner."
+            "Nerve cells show capacity, not skill. Counts for birds and mammals come from different studies and methods, so small gaps between them mean little.",
+            "A count of abilities also reflects how often an animal has been studied."
         ],
         entries: [
-            {rank: 1, speciesSlug: "dolphin", primaryMetric: "Elite social cognition", shortReason: "Dolphins combine communication, play, memory, and social learning at a very high level."},
-            {rank: 2, speciesSlug: "chimpanzee", primaryMetric: "Tool and social problem solving", shortReason: "Chimpanzees stay near the top because they pair hard-edged manipulation with sophisticated group behavior."},
-            {rank: 3, speciesSlug: "orca", primaryMetric: "Pod-scale strategic learning", shortReason: "Orcas convert shared memory and coordinated hunting into one of the ocean's strongest intelligence profiles."},
-            {rank: 4, speciesSlug: "octopus", primaryMetric: "Solitary puzzle intelligence", shortReason: "Octopus is one of the best solitary problem-solving animals in the world."},
-            {rank: 5, speciesSlug: "raven", primaryMetric: "High-level corvid problem solving", shortReason: "Ravens repeatedly appear in advanced puzzle and planning discussions for a reason."},
-            {rank: 6, speciesSlug: "crow", primaryMetric: "Urban and tool-linked intelligence", shortReason: "Crows are elite real-world adapters, especially in human-modified environments."},
-            {rank: 7, speciesSlug: "elephant", primaryMetric: "Memory and social awareness", shortReason: "Elephants keep a place near the top because memory, sociality, and environmental reading all run deep in the species."},
-            {rank: 8, speciesSlug: "gorilla", primaryMetric: "Calm strategic social intelligence", shortReason: "Gorilla intelligence is less flashy than some species above it, but still substantial and socially rich."},
-            {rank: 9, speciesSlug: "cuttlefish", primaryMetric: "Rapid adaptive signaling", shortReason: "Cuttlefish turns perception and body-display control into one of the most impressive adaptive systems in the sea."},
-            {rank: 10, speciesSlug: "wolf", primaryMetric: "Pack coordination intelligence", shortReason: "Wolf belongs because social hunting and pressure management still count as serious cognition."}
+            {rank: 1, speciesSlug: "dolphin", primaryMetric: "All five abilities", shortReason: "Bottlenose dolphins have been studied with sponges, mirrors, teamwork and old friends' whistles."},
+            {rank: 2, speciesSlug: "orangutan", primaryMetric: "All five abilities", shortReason: "Orangutans make and remember tools, and can mime what they want."},
+            {rank: 3, speciesSlug: "chimpanzee", primaryMetric: "All five abilities", shortReason: "Chimpanzees make tools, know themselves in mirrors and use gestures with set meanings."},
+            {rank: 4, speciesSlug: "bonobo", primaryMetric: "All five abilities", shortReason: "Bonobos combine calls, know old groupmates after many years apart and use a mirror to check their teeth."},
+            {rank: 5, speciesSlug: "elephant", primaryMetric: "All five abilities", shortReason: "The five findings come from both Asian and African elephants."},
+            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Four abilities", shortReason: "Gorillas use tools in the right order and many gestures; their mirror results are mixed."},
+            {rank: 7, speciesSlug: "tufted-capuchin", primaryMetric: "Four abilities", shortReason: "Capuchins share out tasks, use sticks and even give false alarms near food. They fail mirror tests."},
+            {rank: 8, speciesSlug: "domestic-horse", primaryMetric: "Four abilities", shortReason: "Horses have a long memory; their tool use is rare and their mirror result is disputed."},
+            {rank: 9, speciesSlug: "kea", primaryMetric: "Four abilities", shortReason: "Keas, parrots from New Zealand, open one box in several ways and spread a playful mood by calling."},
+            {rank: 10, speciesSlug: "raven", primaryMetric: "Four abilities", shortReason: "Ravens keep tools for later and remember old friends and rivals."}
         ],
         breakdown: [
-            "If the question were only social intelligence, dolphin and orca would rise quickly. If it were solitary puzzle solving, octopus would be much harder to displace. If it were avian intelligence, raven and crow would dominate the conversation.",
-            "That is why the answer is a top tier rather than one fake absolute. The ranking still helps, as long as you know what it measures."
+            "The order can change with new studies. An animal gains a place when someone tests it and it shows an ability.",
+            "For one kind of cleverness, read the table column by column instead of the rank."
         ],
         faq: [
             {
                 question: "What is the smartest animal in the world?",
-                answer: "There is no single clean answer across all kinds of intelligence, but dolphins, chimpanzees, orcas, and octopuses all belong in the top tier."
+                answer: "No science crowns one. On our count the dolphin leads, level with orangutans, chimpanzees, bonobos and elephants on abilities and ahead of them on nerve cells."
             },
             {
                 question: "What is the smartest bird?",
-                answer: "Ravens and crows are both among the smartest birds in the world."
+                answer: "On our count the kea, a parrot from New Zealand, just ahead of the raven. Both show four of the five abilities, and so does the New Caledonian crow. Grey parrots, carrion crows and rooks show three."
             }
         ],
         relatedChallengeSlugs: [
@@ -426,7 +441,7 @@ const rankingPagesData: RankingPage[] = [
             "raven-vs-crow"
         ],
         relatedRankingSlugs: ["most-adaptable-animals", "animals-with-best-teamwork"],
-        systemsSpeciesSlugs: ["dolphin", "orca", "octopus", "raven"]
+        systemsSpeciesSlugs: ["dolphin", "orangutan", "chimpanzee", "elephant"]
     }),
     createRankingPage({
         slug: "most-dangerous-animals",
@@ -442,12 +457,13 @@ const rankingPagesData: RankingPage[] = [
         seoTitle: "Most Dangerous Animal? Not the Shark: Crocodile Tops 100",
         immediateQuestion: "What are the most dangerous animals?",
         rankingFactors: [
-            "Lethal capability and encounter risk",
-            "Willingness to use force",
+            "Our own pick and order for the first ten",
+            "Recorded attacks, bites or stings, and how many killed",
             "AnimalDex dominance, size, and speed profiles, plus predator and venom signals"
         ],
-        description: "The crocodile, not the shark, is the most dangerous animal to meet; hippo, elephant and king cobra follow in 100 ranked by risk. Ask the #1 yourself.",
+        description: "Mosquitoes kill the most people. Face to face, crocodile, hippo and elephant lead 100 animals with their numbers. Ask the #1 yourself.",
         category: "danger",
+        updatedAt: "2026-12-29",
         searchIntents: [
             "dangerous animals list",
             "most dangerous animals",
@@ -457,40 +473,44 @@ const rankingPagesData: RankingPage[] = [
             "deadliest animals",
             "dangerous animals to humans"
         ],
-        quickAnswer: "In this ranking, dangerous means the chance of a wild encounter turning lethal or severely injuring: crocodile, hippopotamus, elephant, king cobra, black mamba, great white shark, lion, and tiger all sit in the top tier. Disease-vector lists are a different question and are not what this page ranks.",
+        quickAnswer: "Mosquitoes kill the most people, through disease. Face to face, our first ten are crocodile, hippopotamus, elephant, lion, tiger, polar bear, Indian rhinoceros, leopard, great white shark and king cobra.",
         introduction: [
-            "Danger is not the same as strength, and it is not the same as intelligence. Some animals are dangerous because they are huge and intolerant of close approach. Others because venom or a predator attack finishes the encounter quickly.",
-            "This dangerous animals list stays on large-animal and apex-animal threat. The editorial top is pinned, then the rest of the top 100 is filled from AnimalDex dominance, size, and speed profiles with predator and venom signals from species guides."
+            "Two questions hide in this one. Which animals kill the most people, and which are the most dangerous to meet? The table below answers the first; the ranking answers the second.",
+            "This dangerous animals list ranks how likely an attack, bite or sting on record was to kill."
         ],
         methodology: [
-            "Danger here means lethal capability, willingness to use force, and how hard the encounter is to survive once it turns bad — not a single official fatality statistic.",
-            "Exact human-fatality data is inconsistent across species and regions, so this is not a CDC-style death-count ranking.",
+            "Danger here means face to face. It does not count diseases an animal passes on, or how often people meet it.",
+            "The first ten are our own choice of animals that can kill an adult, in our own order; each shows its recorded numbers.",
             "After the editorial top entries, the remaining list uses AnimalDex dominance, size, and speed profiles, boosted when species-guide text points to predators, venom, or ambush hunting."
         ],
         entries: [
-            {rank: 1, speciesSlug: "crocodile", primaryMetric: "Ambush lethality", shortReason: "Crocodiles combine stealth, crushing force, and water-edge surprise into one of the harshest large-animal danger profiles."},
-            {rank: 2, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range danger", shortReason: "Hippos are not predators, but they remain one of the most dangerous large animals because of aggression and brute short-range violence."},
-            {rank: 3, speciesSlug: "elephant", primaryMetric: "Mass-based lethal force", shortReason: "Elephants are usually calm, but when a conflict turns serious, body scale alone makes the outcome terrifying."},
-            {rank: 4, speciesSlug: "king-cobra", primaryMetric: "Lethal venom and control", shortReason: "King cobra belongs near the top because one clean venom-delivery event can decide everything."},
-            {rank: 5, speciesSlug: "black-mamba", primaryMetric: "Fast venomous strike", shortReason: "Black mamba stays iconic for exactly the reason you would expect: speed plus extremely dangerous venom."},
-            {rank: 6, speciesSlug: "great-white-shark", primaryMetric: "Apex marine attack danger", shortReason: "Great white is not the most likely animal to encounter, but the danger profile is still severe once the attack occurs."},
-            {rank: 7, speciesSlug: "lion", primaryMetric: "Predatory finishing danger", shortReason: "Lion remains one of the clearest examples of a large predator that can turn opportunity into fatal force quickly."},
-            {rank: 8, speciesSlug: "tiger", primaryMetric: "Heavy ambush danger", shortReason: "Tiger is one of the most dangerous solitary predators on Earth because it combines stealth and finishing power."},
-            {rank: 9, speciesSlug: "white-rhinoceros", primaryMetric: "Charge and horn danger", shortReason: "Rhinoceros belongs because one bad encounter with a charging megaherbivore is catastrophically serious."},
-            {rank: 10, speciesSlug: "honey-badger", primaryMetric: "Small-body high-friction danger", shortReason: "Honey badger is not here for raw lethality alone, but because its fight tolerance and escalation profile make it extremely dangerous to underestimate."}
+            {rank: 1, speciesSlug: "crocodile", primaryMetric: "Waits unseen at the water's edge", shortReason: "A crocodile waits unseen at the water's edge, and more than half of recorded attacks kill."},
+            {rank: 2, speciesSlug: "hippopotamus", primaryMetric: "Defends its water and calves", shortReason: "Not a hunter, but it defends its water and its calves. In one country's records more than half of those attacked died."},
+            {rank: 3, speciesSlug: "elephant", primaryMetric: "Sheer size", shortReason: "Usually calm. When an attack does happen, its size alone makes it deadly."},
+            {rank: 4, speciesSlug: "lion", primaryMetric: "A hunter of large prey", shortReason: "A hunter that can treat a person as prey; most recorded attacks killed."},
+            {rank: 5, speciesSlug: "tiger", primaryMetric: "A solitary ambush hunter", shortReason: "It stalks and ambushes alone, and most recorded attacks ended in death."},
+            {rank: 6, speciesSlug: "polar-bear", primaryMetric: "Hunts large mammals", shortReason: "A hunter of large mammals. Attacks on people are rare, but half of those recorded killed."},
+            {rank: 7, speciesSlug: "indian-rhinoceros", primaryMetric: "Charges at close range", shortReason: "It charges at close range, often in tall grass."},
+            {rank: 8, speciesSlug: "leopard", primaryMetric: "A quiet ambush hunter", shortReason: "A quiet hunter strong enough to kill an adult."},
+            {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "The most recorded bites of any shark", shortReason: "The shark with the most unprovoked bites on record; most people survive them."},
+            {rank: 10, speciesSlug: "king-cobra", primaryMetric: "A very large venom dose", shortReason: "One bite can hold enough venom to kill, yet with hospital care most people survive."}
         ],
         breakdown: [
-            "The most important part is the definition. If you mean dangerous to humans in real-world encounters, crocodile and hippopotamus rise because both can turn ordinary proximity into disaster quickly. If you mean pure predator danger, lion, tiger, and great white shark rise. If you mean venom, king cobra and black mamba matter immediately.",
-            "That is why the page uses a blended danger model instead of pretending one single risk metric answers everything."
+            "The most important part is the definition. By deaths a year, mosquitoes come first, then people, snakes and dogs. Face to face, a large crocodile or an elephant is far more likely to kill than any of the small animals that bite most often.",
+            "A rank here is not a chance of meeting the animal. Most people will never meet a polar bear, and most dog bites do not kill."
         ],
         faq: [
             {
-                question: "What is the most dangerous animal in the world in this ranking?",
-                answer: "Crocodile gets the top spot here because stealth, crushing force, and real encounter danger combine unusually well."
+                question: "What is the most dangerous animal in the world?",
+                answer: "By deaths a year it is the mosquito, at about 760,000. Face to face we rank the crocodile first: of 4,429 recorded crocodile attacks in Africa, Asia and Oceania from 2015 to 2024, 2,434 killed."
             },
             {
                 question: "Why is hippopotamus ranked so high if it is not a predator?",
-                answer: "Because danger is about lethal encounter risk, not just hunting behavior."
+                answer: "Because danger here is about what an attack does, not about hunting. In Mozambique, 12 of 22 people attacked by hippos from 2006 to 2008 died."
+            },
+            {
+                question: "Are sharks among the most dangerous animals?",
+                answer: "Sharks kill about 6 to 9 people a year, far fewer than snakes or dogs. Of 351 unprovoked great white bites on record, 59 killed."
             }
         ],
         relatedChallengeSlugs: [
@@ -1531,8 +1551,9 @@ const rankingPagesData: RankingPage[] = [
         slug: "deadliest-animals-to-humans-in-the-wild",
         featuredImage: tierListHeroImage("deadliest-animals-to-humans-in-the-wild"),
         title: "Deadliest Animals to Humans in the Wild: Top 10 Ranked",
-        description: "A structured ranking of the deadliest animals to humans in the wild, focusing on direct encounter lethality rather than disease-vector statistics.",
+        description: "Which animals kill the most people each year, with sources, then 100 animals in our order of danger in a direct wild encounter.",
         category: "fatality",
+        updatedAt: "2026-12-29",
         searchIntents: [
             "animals with most human deaths",
             "deadliest animals to humans",
@@ -1540,15 +1561,15 @@ const rankingPagesData: RankingPage[] = [
             "most dangerous animals to humans",
             "animals with highest human fatality risk"
         ],
-        quickAnswer: "If you exclude disease vectors and focus on direct wild encounters, crocodiles and large venomous snakes are among the clearest top-tier answers. Hippopotamus, elephant, big cats, dangerous jellyfish, and large ambush reptiles also remain highly relevant depending on region and encounter context.",
+        quickAnswer: "Counting every death, mosquitoes come first, through disease. Among direct encounters snakes kill by far the most people; among large wild animals, elephants, big cats and crocodiles are high.",
         introduction: [
-            "This page answers a narrower and cleaner question than a generic 'deadliest animals' list. It focuses on direct contact danger in the wild instead of mixing in mosquito-borne disease or other indirect mortality categories.",
-            "That matters because the story changes fast once you remove vectors. The top of the ranking shifts toward crocodilians, venomous snakes, and large aggressive animals humans survive only inconsistently."
+            "This page answers two questions: which animals kill the most people in a year, shown in the table, and which are hardest to survive face to face, shown in the ranking.",
+            "The ranking leaves out diseases passed on by animals. It is our own order; our most dangerous animals list is the one with recorded numbers in every row."
         ],
         methodology: [
-            "Ranking balances documented fatality reputation, direct lethality in wild encounters, speed of outcome once an attack begins, and how difficult the encounter is to survive without immediate help.",
-            "This is not a precise annual death-count table. Global numbers vary by region, reporting quality, and whether indirect outcomes are included.",
-            "The ranking is best read as a biologically grounded danger order for direct human encounters, not as a legal or public-health database."
+            "The first ten are our own order, weighing how often an encounter kills, how fast it happens and how hard it is to survive without help.",
+            "The ranking is not a table of yearly deaths. Those are in the table above it, with a source in every row.",
+            "Ranks 11 to 100 come from AnimalDex species profiles, not from death records. Many of those animals have never been known to kill anyone."
         ],
         entries: [
             {rank: 1, speciesSlug: "crocodile", primaryMetric: "High direct-fatality encounter risk", shortReason: "Crocodile leads because ambush success, bite power, and water-edge surprise make a bad encounter extraordinarily hard to survive."},
@@ -1563,23 +1584,23 @@ const rankingPagesData: RankingPage[] = [
             {rank: 10, speciesSlug: "reticulated-python", primaryMetric: "Rare but extreme constrictor risk", shortReason: "Reticulated python closes the list because such attacks are less common, but the size ceiling makes the risk biologically real."}
         ],
         breakdown: [
-            "Crocodiles and large venomous snakes dominate because they combine lethal hardware with encounters that become catastrophic very quickly. Hippopotamus and elephant stay surprisingly high because raw aggression and body mass can rival predatory danger in the wrong place.",
-            "This ranking should not be confused with public-health death tables. It is about what happens when a human and a dangerous wild animal meet directly and the situation goes bad."
+            "Crocodiles and large venomous snakes lead the first ten because an encounter with them can turn deadly very quickly. Hippopotamus and elephant are high because of their size and how they defend themselves.",
+            "A high place is not the same as many deaths a year. Snakebite kills far more people than crocodiles, hippos and sharks together."
         ],
         faq: [
             {
                 question: "Which animal kills the most humans in direct wild encounters?",
-                answer: "In this animal-only, direct-encounter framing, crocodiles are among the clearest top answers."
+                answer: "Snakes, by a long way. The World Health Organization estimates 81,000 to 138,000 deaths a year from snakebite. Among large wild animals, elephants kill about 1,000 people a year and crocodiles about 150 to 240."
             },
             {
-                question: "Why are mosquitoes not on this page?",
-                answer: "Because this ranking is intentionally limited to direct wild-animal encounters rather than disease-vector mortality."
+                question: "Why are mosquitoes not in the ranking?",
+                answer: "They kill through the diseases they carry, not by force. They are at the top of the yearly table on this page, at about 760,000 deaths a year."
             }
         ],
         relatedRankingSlugs: ["most-dangerous-animals", "most-reviled-animals"],
         systemsSpeciesSlugs: ["crocodile", "king-cobra", "hippopotamus"]
     }),
-    createRankingPage({
+    {...createRankingPage({
         slug: "most-sacred-animals-in-history",
         featuredImage: tierListHeroImage("most-sacred-animals-in-history"),
         title: "Most Sacred Animals in History: Top 10 Ranked",
@@ -1590,11 +1611,15 @@ const rankingPagesData: RankingPage[] = [
             "most sacred animals in history",
             "animals worshipped by humans",
             "animals with religious significance",
-            "holy animals in ancient history"
+            "holy animals in ancient history",
+            "holy animals",
+            "religious animals",
+            "divine animals",
+            "animal worship"
         ],
         quickAnswer: "If you ask which animals people have held most sacred, elephant, cobra, lion, eagle, peafowl, crocodile, wolf, dolphin, scarab-like beetles, and tiger all belong near the top. The exact order depends on whether you prioritize direct worship, divine symbolism, or long-term ritual persistence.",
         introduction: [
-            "Human history did not only fear animals. In many cultures, animals carried divine power, protective symbolism, royal meaning, or direct ritual importance.",
+            "Human history did not only fear animals. In many cultures animals have carried divine power, protective symbolism, royal meaning or ritual importance, and in many they still do.",
             "This page ranks that sacred status instead of simple popularity. The key question is not whether the animal was admired, but how deeply it entered worship, myth, and long-lived symbolic systems."
         ],
         methodology: [
@@ -1630,7 +1655,7 @@ const rankingPagesData: RankingPage[] = [
         ],
         relatedRankingSlugs: ["smartest-animals", "most-communicative-animals-in-the-wild"],
         systemsSpeciesSlugs: ["elephant", "king-cobra", "lion"]
-    }),
+    }), updatedAt: "2026-12-29"},
     createRankingPage({
         slug: "most-communicative-animals-in-the-wild",
         featuredImage: tierListHeroImage("most-communicative-animals-in-the-wild"),
@@ -2081,10 +2106,16 @@ function getQualityRankingEntries(page: RankingPage, config: QualityRankingConfi
     return renumberRankingEntries([...pinned, ...generated].slice(0, limit));
 }
 
-/** The curated top ten, then the sourced rows in the order they are written. */
-export function getSourcedRankingEntries(page: RankingPage, ranks: SourcedRank[]): ResolvedRankingEntry[] {
+/** The curated top ten, each with its number and sources where `top` has them, then the sourced rows in the order they are written. */
+export function getSourcedRankingEntries(page: RankingPage, ranks: SourcedRank[], top: SourcedRank[] = []): ResolvedRankingEntry[] {
+    const topBySlug = new Map(top.map((sourced) => [sourced.speciesSlug, sourced]));
+
     return renumberRankingEntries([
-        ...page.entries.map((entry): ResolvedRankingEntry => ({...entry, tier: getCuratedRankingTier(entry.rank)})),
+        ...page.entries.map((entry): ResolvedRankingEntry => {
+            const sourced = topBySlug.get(entry.speciesSlug);
+
+            return {...entry, tier: getCuratedRankingTier(entry.rank), ...(sourced ? {primaryMetric: sourcedRankCopy(sourced, "en").metric, sourced} : {})};
+        }),
         ...ranks.map((sourced): ResolvedRankingEntry => {
             const copy = sourcedRankCopy(sourced, "en");
 
@@ -2117,7 +2148,7 @@ function expandRanking(page: RankingPage, minEntries: number, entries: SpeciesEn
     const sourced = getSourcedRanking(page.slug);
 
     if (sourced) {
-        return getSourcedRankingEntries(page, sourced.ranks);
+        return getSourcedRankingEntries(page, sourced.ranks, sourced.top);
     }
 
     if (page.statRankingKey) {

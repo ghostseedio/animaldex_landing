@@ -16,7 +16,6 @@ const DESCRIPTION_MAX = 154; // "under 155"
 const speciesNames = new Map(speciesEntries.map((entry) => [entry.slug, entry.name]));
 
 const rankingTitles: Record<string, string> = {
-    "strongest-animals": "Strongest Animal? Not the Elephant: Blue Whale Leads 100",
     "smartest-animals": "Smartest Animal? Not the Chimp: Dolphin Tops 100 Ranked",
     "fastest-animals": "Fastest Animal? Not the Cheetah: Peregrine Falcon Leads 100",
     "most-dangerous-animals": "Most Dangerous Animal? Not the Shark: Crocodile Tops 100",
@@ -57,6 +56,27 @@ for (const [slug, expectedTitle] of Object.entries(rankingTitles)) {
         const title = getRankingSeoTitle(page);
         assert.equal(title, expectedTitle);
         assertAnswerFirst(slug, title, page.description, topAnimalName(slug));
+    });
+}
+
+// Since 29 Dec 2026 two lists try the words that people who click already use ("Top 100 ...", "ranked") instead of the
+// surprise: every row has a source, and the title says so. The description still names the answer and ends the same way.
+const sourcedTitles: Record<string, {title: string; answer: RegExp}> = {
+    "strongest-animals": {title: "Top 100 Strongest Animals, Ranked With Sources", answer: /blue whale.*elephant/i}
+};
+
+for (const [slug, {title: expectedTitle, answer}] of Object.entries(sourcedTitles)) {
+    test(`tier list ${slug}: the title promises a sourced top 100 and every row keeps it`, () => {
+        const page = getRankingPage(slug)!;
+        const title = getRankingSeoTitle(page);
+        assert.equal(title, expectedTitle);
+        assert.ok(title.length <= TITLE_MAX, title);
+        assert.ok(page.description.length <= DESCRIPTION_MAX, `${page.description.length} chars`);
+        assert.ok(page.description.endsWith(CTA), page.description);
+        assert.match(page.description, answer);
+        const entries = getExpandedRankingEntries(page);
+        assert.equal(entries.length, 100);
+        assert.deepEqual(entries.filter((entry) => !entry.sourced).map((entry) => entry.speciesSlug), []);
     });
 }
 

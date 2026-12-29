@@ -28,6 +28,11 @@ test("the lists that rank well in search read the stat they are about", () => {
     }
 });
 
+test("a list that goes by measured numbers does not claim to lean on a stat, unless it measures that very thing", () => {
+    const lean = (slug: string) => statForRanking(getRankingPage(slug)!, true);
+    assert.deepEqual(["fastest-animals", "smartest-animals", "strongest-animals", "most-dangerous-animals"].map(lean), ["speed", "intelligence", null, null]);
+});
+
 test("every stat string exists in English and Indonesian", () => {
     for (const locale of ["en", "id"]) {
         const copy = JSON.parse(readFileSync(`src/data/locales/${locale}.json`, "utf8")).rankings.statLessons;

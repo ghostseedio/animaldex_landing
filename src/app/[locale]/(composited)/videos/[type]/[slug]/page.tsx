@@ -4,6 +4,9 @@ import {notFound} from "next/navigation";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import PageOffer from "@/components/store/page-offer";
+import {countdownFits} from "@/app/[locale]/(composited)/_components/page-video/page-video-copy";
+import {getExpandedRankingEntries, getRankingPage} from "@/data/rankings";
+import {getSpeciesBySlug} from "@/data/species";
 import {isVideoSourceType} from "@/lib/content-video/plan";
 import {SOURCE_LABELS, sourcePath} from "@/lib/content-video/source-paths";
 import {getPublishedVideoForWatch, listPublishedContentVideos} from "@/lib/content-video/store";
@@ -33,6 +36,12 @@ async function load(params: WatchPageProps["params"]) {
 function clock(seconds: number) {
     const whole = Math.max(0, Math.round(seconds));
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+/** Was this countdown's list put in a new order after the film was made? */
+function countsAnOldOrder(video: NonNullable<Awaited<ReturnType<typeof load>>>) {
+    const list = video.type === "ranking" ? getRankingPage(video.slug) : null;
+    return Boolean(list) && !countdownFits(video.timeline, getExpandedRankingEntries(list!).slice(0, 10).map(({speciesSlug}) => getSpeciesBySlug(speciesSlug)?.name ?? speciesSlug));
 }
 
 function describe(video: NonNullable<Awaited<ReturnType<typeof load>>>) {
@@ -123,7 +132,9 @@ export default async function VideoWatchPage({params}: WatchPageProps) {
                         <p className="text-lg leading-8 text-ink-200">
                             A short from AnimalDex, from{" "}
                             <Link href={articlePath} className="font-bold text-white underline decoration-primary-400 underline-offset-4">{video.sourceTitle}</Link>
-                            . Every claim in it comes from that page, which has the full detail and sources.
+                            {countsAnOldOrder(video)
+                                ? ". We have checked that list again since this film was made and put it in a new order. The page has the newer figures and their sources."
+                                : ". Every claim in it comes from that page, which has the full detail and sources."}
                         </p>
                     )}
                     <div className="flex flex-wrap gap-3">

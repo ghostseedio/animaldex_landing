@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {rankingLifeLessons, RankingLifeLessons} from "@/data/ranking-life-lessons";
-import {getRankingPage, rankingPages} from "@/data/rankings";
+import {getExpandedRankingEntries, getRankingPage, rankingPages} from "@/data/rankings";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 
 function allLessons(): Array<[string, RankingLifeLessons]> {
@@ -21,7 +21,8 @@ test("life-lesson cards link only to published animals from the same list", () =
     for (const [slug, lessons] of allLessons()) {
         const page = getRankingPage(slug);
         assert.ok(page, slug);
-        const listed = new Set(page.entries.map((entry) => entry.speciesSlug));
+        // The whole list a reader sees: the hand-picked first ten and the sourced ranks under them.
+        const listed = new Set(getExpandedRankingEntries(page).map((entry) => entry.speciesSlug));
         const handWritten = rankingLifeLessons[slug] === lessons;
 
         if (handWritten) {

@@ -26,6 +26,7 @@ import {COPY_FAMILIES, COPY_PAGES, copyTargetFor, markdownPathFor, publicPathOfC
 import {originalAnimalSlug, originalLessonSlug} from "@/lib/same-animal-pages";
 import {middleware} from "@/middleware";
 import addedByHand from "../../scripts/place-animals/also-here.json";
+import {lessonBreakdowns} from "@/data/lesson-breakdowns";
 
 // Every guide has a plain-text copy for AI assistants and scripts: "/animals/red-fox.md". These tests write the real
 // copies from the real data, so a guide that is added later is held to the same rules.
@@ -46,13 +47,15 @@ const FAMILIES: Record<CopyFamily, {slugs: readonly string[]; limit: number}> = 
     "animals": {slugs: published.animals, limit: 12 * KB},
     "locations": {slugs: locationPages.map((page) => page.slug), limit: 40 * KB},
     // (Each looks for its relatives among all the others, so one in ten.)
-    "animal-powers": {slugs: published.lessons.filter((_, index) => index % 10 === 0), limit: 4 * KB},
+    "animal-powers": {slugs: [...published.lessons.filter((_, index) => index % 10 === 0), ...lessonBreakdowns.map((data) => data.slug)], limit: 4 * KB},
     "comparisons": {slugs: closedSlugs.comparisons, limit: 12 * KB},
     "animal-hybrids": {slugs: closedSlugs.hybrids, limit: 6 * KB},
     "pokemon-animals": {slugs: closedSlugs.pokemon, limit: 20 * KB},
-    "tier-list": {slugs: rankingPages.map((page) => page.slug), limit: 12 * KB},
+    // (A list with a source in every row carries a hundred rows and their links.)
+    "tier-list": {slugs: rankingPages.map((page) => page.slug), limit: 48 * KB},
     "qualities": {slugs: closedSlugs.powers, limit: 20 * KB},
-    "blog": {slugs: blogPosts.map((post) => post.slug).filter((slug) => markdownPathFor(`/blog/${slug}`)), limit: 40 * KB}
+    // (48: the petrified giants article carries a table of 25 places, each row with its sources.)
+    "blog": {slugs: blogPosts.map((post) => post.slug).filter((slug) => markdownPathFor(`/blog/${slug}`)), limit: 48 * KB}
 };
 
 /** What a copy must never carry: signs of a missing value, and anything that belongs to a person. */
@@ -98,7 +101,11 @@ for (const family of COPY_FAMILIES) {
             const text = await renderCopy({family, slug});
             checkCopy(path, text);
             assert.match(text, new RegExp(`You may quote this guide, with a link to ${SITE}${pageOf(path)}\\.`), path);
-            assert.ok(Buffer.byteLength(text) <= limit, `${path}: ${Buffer.byteLength(text)} bytes, at most ${limit}`);
+            // A lesson with the story behind it (features, beliefs, their sources) is longer, and may be. So is the smartest list:
+            // it links the study behind every ability.
+            const most = family === "animal-powers" && lessonBreakdowns.some((data) => data.slug === slug) ? 12 * KB
+                : family === "tier-list" && slug === "smartest-animals" ? 64 * KB : limit;
+            assert.ok(Buffer.byteLength(text) <= most, `${path}: ${Buffer.byteLength(text)} bytes, at most ${most}`);
         }
         assert.equal(await renderCopy({family, slug: "no-such-guide-here"}), null, "an unknown guide has no copy");
     });

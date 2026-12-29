@@ -5,11 +5,14 @@ import Image from "next/image";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {EarnContentLink} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
+import MatchupGuideSections from "@/app/[locale]/(composited)/comparisons/_components/matchup-guide";
+import {articleUnderGuide, getArticleMatchupGuide} from "@/data/matchup-guides";
 import ArticleHero from "@/app/[locale]/(composited)/blog/_components/article-hero";
 import ArticleFigure, {ArticleFigurePair} from "@/app/[locale]/(composited)/blog/_components/article-figure";
 import {ArticleTocInline, ArticleTocRail} from "@/app/[locale]/(composited)/blog/_components/article-toc";
 import {MINIMUM_TOC_SECTIONS} from "@/app/[locale]/(composited)/blog/_components/article-toc-config";
 import ArticleAppCta from "@/app/[locale]/(composited)/blog/_components/article-app-cta";
+import ArticleBeliefs from "@/app/[locale]/(composited)/blog/_components/article-beliefs";
 import {buildNarrationText, isReadFromPage, SAY, SAY_CELLS, SAY_FAQ, sayInstead} from "@/app/[locale]/(composited)/blog/_components/article-narration";
 import EditorialCard, {EditorialRows, EditorialSectionHeading} from "@/app/[locale]/(composited)/blog/_components/editorial-card";
 import SystemsIntelligenceSection from "@/app/[locale]/(composited)/_components/systems-intelligence-section";
@@ -25,6 +28,8 @@ import BlogListenControl from "@/app/[locale]/(composited)/blog/_components/blog
 import {getManagedBlogPost} from "@/lib/admin-content";
 import {canRenderCodeBlock, getRenderedCodeDocument} from "@/lib/rendered-code-block";
 import RenderedCodeFrame from "@/app/_components/rendered-code-frame";
+import ArticleBlocks from "@/app/[locale]/(composited)/blog/_components/article-blocks";
+import {toAnchorId} from "@/lib/article-blocks";
 import ArticleVideoBrief from "@/app/[locale]/(composited)/blog/_components/article-video-brief";
 import {getPublishedContentVideo} from "@/lib/content-video/store";
 
@@ -185,14 +190,6 @@ function buildPluralPhrase(text: string) {
 
     const lastWord = words[words.length - 1];
     return [...words.slice(0, -1), pluralizeWord(lastWord)].join(" ");
-}
-
-function toAnchorId(text: string) {
-    return text
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, "")
-        .trim()
-        .replace(/\s+/g, "-");
 }
 
 function renderTableOfContents(items: string[], variant: "mobile" | "desktop") {
@@ -450,7 +447,8 @@ function renderTextWithLinks(text: string, links: BlogLink[]) {
 
 export async function generateMetadata({params}: BlogPostPageProps): Promise<Metadata> {
     const {locale, slug} = params;
-    const post = await getManagedBlogPost(slug);
+    const saved = await getManagedBlogPost(slug);
+    const post = locale === "en" ? articleUnderGuide(saved) : saved;
 
     if (!post) {
         return {};
@@ -473,7 +471,8 @@ export async function generateMetadata({params}: BlogPostPageProps): Promise<Met
 export default async function BlogPostPage({params}: BlogPostPageProps) {
     const {locale, slug} = params;
     const t = await getScopedTranslator(locale, "blog");
-    const post = await getManagedBlogPost(slug);
+    const saved = await getManagedBlogPost(slug);
+    const post = locale === "en" ? articleUnderGuide(saved) : saved;
 
     if (!post) {
         notFound();
@@ -481,6 +480,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
 
     // The short video is English: only the English article carries it.
     const video = locale === "en" ? await getPublishedContentVideo(post.slug) : null;
+    const matchupGuide = locale === "en" ? getArticleMatchupGuide(post.slug) : undefined;
     const relatedPosts = getRelatedBlogPosts(post.slug, 3);
     const relatedChallenges = getRelatedChallengesForBlogPost(post.slug, 4);
     const relatedAnswerPages = getAnswerPagesForIntents(post.searchIntents, 3);
@@ -658,6 +658,13 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                         </div>
                     </div>
 
+                    {matchupGuide ? (
+                        <div className="mx-auto mt-10 w-full max-w-[72rem] px-4 md:mt-14 md:px-8">
+                            <MatchupGuideSections guide={matchupGuide} />
+                        </div>
+                    ) : null}
+                    <ArticleBeliefs slug={post.slug} locale={locale} />
+
                     <div className="editorial-grid editorial-prose mt-10 md:mt-14">
                         {post.sections.map((section, sectionIndex) => {
                             if (section.html !== undefined) {
@@ -715,6 +722,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                     {section.pullQuote ? renderPullQuote(section.pullQuote) : null}
                                     {renderCodeBlocks(section.codeBlocks)}
                                     {section.media ? renderSectionMedia(section.media) : null}
+                                    {section.blocks ? <ArticleBlocks blocks={section.blocks} /> : null}
 
                                     {section.subsections ? section.subsections.map((subsection, subsectionIndex) => (
                                         <Fragment key={subsectionIndex}>

@@ -17,7 +17,7 @@ import {
 import {resolveSpeciesStats} from "@/data/species-stats";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getLegendaryCaptureRequirementMessage} from "@/lib/legendary-earth-beast-capture";
-import {getAbsoluteUrl} from "@/lib/site";
+import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
 import {TITLE_MAX} from "@/lib/brand-title";
@@ -104,7 +104,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
             author: {"@type": "Organization", name: "AnimalDex"},
             publisher: {"@type": "Organization", name: "AnimalDex"},
             keywords: entry.searchIntents.join(", "),
-            image: getAbsoluteUrl(locale, entry.featuredImage.src)
+            image: getAbsoluteAssetUrl(entry.featuredImage.src)
         },
         {
             "@context": "https://schema.org",

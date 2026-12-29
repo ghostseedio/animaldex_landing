@@ -21,6 +21,7 @@ import {execFileSync} from "node:child_process";
 import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {collectOldAnimalNames} from "../src/lib/old-animal-names";
 
 type AnimalPage = {slug: string; speciesProfileId?: string | null; normalizedIdentityKey?: string | null};
 
@@ -101,6 +102,15 @@ writeFileSync(OUTPUT, `${JSON.stringify({
     redirects: sorted,
     removed: [...removed].filter((slug) => !published.has(slug)).sort((a, b) => a.localeCompare(b))
 }, null, 2)}\n`);
+
+// And the addresses made of the catalogue's own names (python_regius), which no snapshot ever held under the new one.
+const lessonPages = current<{entries: AnimalPage[]}>("src/data/published-seo-lesson-pages.json").entries;
+const names = collectOldAnimalNames([...after, ...lessonPages], new Set([...published, ...Object.keys(sorted), ...removed]));
+writeFileSync(join(root, "src/data/old-animal-names.json"), `${JSON.stringify({
+    note: "The catalogue's own names of animals whose page has a common-name address: /animals/<old> and /animal-powers/<old> lead to the page (src/lib/old-animal-names.ts). Written by scripts/refreshRenamedSpeciesSlugs.mts.",
+    names
+}, null, 2)}\n`);
+console.log(`old animal names: ${Object.keys(names).length}`);
 
 console.log(`renamed species slugs: ${Object.keys(sorted).length} (${added.length} new)`);
 for (const line of added) console.log(`  + ${line}`);

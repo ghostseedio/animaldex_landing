@@ -24,6 +24,7 @@ import {articleAuthorship, ogCardImageUrl} from "@/lib/seo/structured-data";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {STORY_MEDIA_REVALIDATE_SECONDS} from "@/lib/species-story-media";
+import LessonBreakdownSections from "./_components/lesson-breakdown";
 
 export const revalidate = false;
 export const dynamicParams = false;
@@ -326,6 +327,8 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                     <p className="mt-6 border-l-2 border-primary-400/35 pl-4 text-sm leading-6 text-ink-300">{t("biologyNote")}</p>
                 </div>
             </section>
+
+            {params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
 
             {lesson.bestUseCases.length > 0 ? (
                 <section>

@@ -196,8 +196,8 @@ export const rankingLifeLessons: Record<string, RankingLifeLessons> = {
         apply: [
             {
                 title: "Build tools you can reuse",
-                body: "Some crows shape twigs and leaves into tools and keep using them. Turn repeated tasks into reusable tools: checklists, templates, scripts and saved searches that make the next round faster.",
-                speciesSlug: "crow"
+                body: "New Caledonian crows shape twigs and leaves into tools and keep using them. Turn repeated tasks into reusable tools: checklists, templates, scripts and saved searches that make the next round faster.",
+                speciesSlug: "new-caledonian-crow"
             },
             {
                 title: "Plan for tomorrow's problem",
@@ -257,13 +257,13 @@ export const rankingLifeLessons: Record<string, RankingLifeLessons> = {
             },
             {
                 title: "Make yourself costly to push around",
-                body: "The honey badger's thick, loose skin and stubborn defense make it a poor target even for larger predators. Preparation, written records and clear agreements make it harder for others to take advantage of you.",
-                speciesSlug: "honey-badger"
+                body: "A reef stonefish chases nobody. It lies still, and the thirteen venomous spines on its back make it a bad thing to step on. Preparation, written records and clear agreements make it harder for others to take advantage of you.",
+                speciesSlug: "reef-stonefish"
             },
             {
                 title: "Retreat is a strategy, not a failure",
-                body: "Black mambas usually flee when they have a clear escape route and strike mainly when cornered. Leaving a situation before it escalates is often the strongest move available.",
-                speciesSlug: "black-mamba"
+                body: "Most bears that hear people coming move away before anyone sees them. Leaving a situation before it escalates is often the strongest move available.",
+                speciesSlug: "brown-bear"
             },
             {
                 title: "Read the early warning signs",

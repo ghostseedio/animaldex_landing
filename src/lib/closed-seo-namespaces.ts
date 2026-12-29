@@ -10,6 +10,7 @@ import {
     isPublishedLessonSlug,
     normalizePublishedSeoSlug
 } from "@/lib/published-seo-slugs";
+import {currentAnimalAddress} from "@/lib/old-animal-names";
 import {splitLocalePath} from "@/lib/request-routing";
 
 // Keep aligned with getSiteUrl() in site.ts, but do not import that module
@@ -132,7 +133,9 @@ export function resolveClosedSeoNamespacePath(pathname: string): ClosedSeoNamesp
  * of a 404 (Oct 2026 Search Console: 1,322 404s, mostly these):
  * - /qualities/<retired or catalog-only quality> → the /qualities hub;
  * - /animals/<slug>-<catalog number> and /animal-powers/<slug>-<number> → the
- *   published base slug (old lesson URLs carried the catalog number).
+ *   published base slug (old lesson URLs carried the catalog number);
+ * - /animals/<old name> and /animal-powers/<old name>, with or without a number
+ *   → the page the same animal has now (Dec 2026; src/lib/old-animal-names.ts).
  * Null when the URL should stay a 404.
  */
 export function closedSeoRedirectPath(pathname: string): string | null {
@@ -144,6 +147,11 @@ export function closedSeoRedirectPath(pathname: string): string | null {
     if (resolution.family === "animals" || resolution.family === "animal-powers") {
         const base = resolution.slug.replace(/-\d+$/, "");
         if (base !== resolution.slug && isPublishedClosedSeoSlug(resolution.family, base)) return `/${resolution.family}/${base}`;
+        const now = currentAnimalAddress(resolution.slug) ?? currentAnimalAddress(base);
+        // The animal's guide and its lesson: the one that was asked for, else the other.
+        const other = resolution.family === "animals" ? "animal-powers" : "animals";
+        const family = ([resolution.family, other] as const).find((one) => now && isPublishedClosedSeoSlug(one, now));
+        if (family) return `/${family}/${now}`;
     }
     return null;
 }

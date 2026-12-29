@@ -1,8 +1,10 @@
 /** The plain-text copy of an animal's lesson (/animal-powers/<slug>.md): what people take from how it lives. */
 import {getBlogPost} from "@/data/blog";
+import {getLessonBreakdown} from "@/data/lesson-breakdowns";
 import {getBehaviorLessonBySlug, getLocalRelatedBehaviorLessons, getSharedQuality} from "@/data/species-behavior-lessons";
 import {animalLink, isLegendary, isPublishedAnimal} from "@/lib/machine-copies/catalogue";
 import {distinct, facts, link, markdownDocument, plain, section, sentence} from "@/lib/machine-copies/markdown";
+import {breakdownInText} from "@/lib/machine-copies/breakdowns";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {picture} from "@/lib/machine-copies/species";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
@@ -23,6 +25,7 @@ export async function lessonCopy(slug: string): Promise<string | null> {
     });
     const related = getLocalRelatedBehaviorLessons(slug, 3, lesson).filter((other) => isPublishedLessonSlug(other.slug));
     const symbolism = getBlogPost(`${lesson.slug}-symbolism`);
+    const breakdown = getLessonBreakdown(lesson.slug);
 
     return markdownDocument(
         {title, url, type: "animal lesson", animal: lesson.displayName, lesson: lesson.principleName},
@@ -30,6 +33,7 @@ export async function lessonCopy(slug: string): Promise<string | null> {
         `The ${animal}'s lesson is ${sentence(lesson.principleName)} ${sentence(lesson.coreLesson)}`,
         picture(slug, lesson.displayName),
         section("The behaviour behind it", sentence(lesson.biologicalBasis)),
+        ...(breakdown ? breakdownInText(breakdown) : []),
         section("The lesson in use", facts([
             ["In a few words", sentence(motto)],
             ["Said another way", sentence(expression)],

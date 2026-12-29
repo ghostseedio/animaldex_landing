@@ -96,8 +96,10 @@ const CATEGORY_STAT: Partial<Record<string, StatLessonKey>> = {
     rarity: "rarity"
 };
 
-export function statForRanking(ranking: {category: string; statRankingKey?: string}): StatLessonKey | null {
+/** `measured`: the list goes by counted or measured numbers. It then leans on a stat only when it measures that very thing: speed, intelligence. */
+export function statForRanking(ranking: {category: string; statRankingKey?: string}, measured = false): StatLessonKey | null {
     const direct = ranking.statRankingKey;
     if (direct && STAT_LESSONS.some((lesson) => lesson.key === direct)) return direct as StatLessonKey;
-    return CATEGORY_STAT[ranking.category] ?? null;
+    const stat = CATEGORY_STAT[ranking.category] ?? null;
+    return measured && stat !== ranking.category ? null : stat;
 }
