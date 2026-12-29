@@ -866,17 +866,17 @@ export const rankingLifeLessons: Record<string, RankingLifeLessons> = {
     "rarest-animals": {
         whyTitle: "Why are some animals so rare?",
         why: [
-            "Animals become rare through small ranges, narrow habitat needs, low population density or slow reproduction, and often a combination. Large, slow-breeding species are especially vulnerable: orangutans have one of the longest gaps between births of any mammal, often seven to eight years, and harpy eagles raise one chick every two to three years. Specialists like the giant panda depend on a narrow food source.",
-            "Today the main drivers of rarity are habitat loss, poaching and disease. Rhinos are hunted for their horns, pangolins are among the most trafficked mammals in the world, and Tasmanian devils have been hit hard by a transmissible facial tumor disease. Small populations also lose genetic diversity, which makes them more vulnerable to the next threat.",
-            "Rarity is not always permanent. The giant panda was moved from Endangered to Vulnerable on the IUCN Red List in 2016, and black rhino numbers have more than doubled since the mid-1990s thanks to protection."
+            "Some animals have only one small home. The Bawean deer lives on one island and the Saimaa ringed seal in one lake. A single fire, disease or storm can reach a large share of them.",
+            "Others were common and were pushed down by people: shot, caught in nets, poached, or left without habitat. Slow breeders take longest to climb back, because each female adds few young in her life.",
+            "Rarity is not always permanent. New Zealand's kakapo grew from 51 birds in 1995 to 325 in 2026, and the Iberian lynx from fewer than 100 in the early 2000s to at least 2,663 in 2025."
         ],
         applyTitle: "What the rarest animals teach about protecting what matters",
-        applyIntro: "Rare animals show what happens when a life depends on too few things, and what protection can achieve. Those lessons apply to your health, relationships, money and skills.",
+        applyIntro: "Rare animals show what happens when a life depends on too few things, and what patient protection can do. Those lessons apply to your health, relationships, money and skills.",
         apply: [
             {
-                title: "Invest deeply in few things",
-                body: "Orangutan mothers raise one young at a time for many years. Choose a few relationships and skills that deserve that level of investment and protect the time they need.",
-                speciesSlug: "orangutan"
+                title: "Don't keep everything in one place",
+                body: "The Bawean deer has one island to live on. Keep a backup for what you cannot afford to lose: a second copy, a second skill, a second person you can call.",
+                speciesSlug: "bawean-deer"
             },
             {
                 title: "Don't depend on a single source",
@@ -884,19 +884,14 @@ export const rankingLifeLessons: Record<string, RankingLifeLessons> = {
                 speciesSlug: "giant-panda"
             },
             {
-                title: "Diversity is protection",
-                body: "Tasmanian devils have low genetic diversity, which is one reason a single disease has spread so widely among them. Diverse teams, friendships and sources of information make you harder to knock over with one problem.",
-                speciesSlug: "tasmanian-devil"
+                title: "Slow work still adds up",
+                body: "The kakapo breeds only in some years, yet years of care have multiplied its numbers. Keep going with what pays back slowly.",
+                speciesSlug: "kakapo"
             },
             {
                 title: "Recovery is possible with protection",
                 body: "Black rhino numbers have grown since the 1990s because they were protected. When rebuilding a habit or recovering from a setback, put guardrails around it until it can stand on its own.",
                 speciesSlug: "black-rhinoceros"
-            },
-            {
-                title: "A rare skill creates its own niche",
-                body: "The aye-aye taps on wood with a long, thin finger and listens for grubs underneath, a feeding strategy few other animals in Madagascar use. An uncommon combination of skills can give you a niche with little competition.",
-                speciesSlug: "aye-aye"
             }
         ],
         faq: [

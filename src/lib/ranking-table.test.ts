@@ -48,7 +48,8 @@ const fox: RankingTableItem = {rank: 1, tier: "S", speciesSlug: "red-fox", speci
 const goose: RankingTableItem = {rank: 2, tier: "A", speciesSlug: "canada-goose", speciesName: "Canada Goose", iconSrc: "/api/species-artwork/canada-goose", primaryMetric: "88 km/h", shortReason: "It flies in turns.", domain: "Air"};
 const pallas: RankingTableItem = {rank: 3, tier: "A", speciesSlug: "pallas-cat", speciesName: "Pallas's Cat", iconSrc: "/img/species/pallas-cat.webp", primaryMetric: "Thick fur", shortReason: "It sits out the wind.", domain: ""};
 
-for (const [slug, many] of [["strongest-animals", 100], ["rarest-animals", 250]] as const) {
+// A row of the rarest list says what was counted and links two sources, so it may weigh more.
+for (const [slug, many, perRow, perRowSent] of [["strongest-animals", 100, 700, 300], ["rarest-animals", 60, 900, 450]] as const) {
     test(`${slug}: ${many} animals, each of them once in the page, with all it had`, async () => {
         const {default: RankingPage} = require("@/app/[locale]/(composited)/rankings/[slug]/page") as unknown as Page;
         const table = findElement(await RankingPage({params: {locale: "en", slug}}), RankingTable)!;
@@ -79,9 +80,9 @@ for (const [slug, many] of [["strongest-animals", 100], ["rarest-animals", 250]]
         assert.deepEqual(list.itemListElement, items.map((item) => ({"@type": "ListItem", position: item.rank, name: item.speciesName, url: `${getSiteUrl()}/animals/${item.speciesSlug}`})));
 
         // Measured: 620 characters an animal in the HTML (it was 4,000) and 240 in what the browser is sent for them.
-        assert.ok(html.length < 15_000 + many * 700, `${html.length} characters`);
+        assert.ok(html.length < 15_000 + many * perRow, `${html.length} characters`);
         const sent = JSON.stringify(packRankingRows(items, "en")).length;
-        assert.ok(sent < many * 300, `${sent} characters sent again`);
+        assert.ok(sent < many * perRowSent, `${sent} characters sent again`);
     });
 }
 

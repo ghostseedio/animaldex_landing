@@ -1496,56 +1496,57 @@ const rankingPagesData: RankingPage[] = [
         slug: "rarest-animals",
         featuredImage: tierListHeroImage("rarest-animals"),
         title: "Rarest Animals in the World: Top 10 Ranked",
-        seoTitle: "Rarest Animal? Not the Panda: Black Rhino Tops 250 Ranked",
-        description: "The black rhinoceros, not the giant panda, is the rarest animal in our 250 ranked; Sunda pangolin and aye-aye follow. Ask the #1 yourself.",
+        seoTitle: "Rarest Animals in the World: 60 Ranked by How Many Are Left",
+        description: "Only 2 northern white rhinos are left (2024). 60 animals ranked with sources, first the Hawaiian crow: 5 wild (2026). Ask the #1 yourself.",
         category: "rarity",
-        statRankingKey: "rarity",
-        statRankingLimit: STAT_RANKING_TABLE_ENTRIES,
+        updatedAt: "2026-12-29",
         searchIntents: [
             "rarest animals in the world",
+            "rarest animal in the world",
             "most endangered animals in the world",
-            "rarest endangered animals",
             "animals closest to extinction",
-            "most rare animals"
+            "how many are left of rare animals"
         ],
-        quickAnswer: "Black rhinoceros, Sunda pangolin, aye-aye, bonobo, harpy eagle, orangutan, snow leopard, giant panda, Tasmanian devil, and other highly pressured species belong near the top. The exact order depends on whether you prioritize tiny range, low numbers, or broader extinction risk.",
+        quickAnswer: "Ranked by how many are left, the Hawaiian crow comes first with 5 birds in the wild in 2026, then the vaquita porpoise, with 7 to 10 seen in 2025, and the red wolf, with 22 to 23 in the wild in 2026.",
         introduction: [
-            "Rarity and endangerment overlap heavily, but they are not identical. Some animals are rare because they naturally occupy narrow ranges. Others are rare because human pressure has forced populations down.",
-            "This page combines both ideas because that is what most people mean when they ask for the rarest animals in the world."
+            "The animals here are ordered by one thing: how many are left in the wild, fewest first. Each row gives the number, the year it was counted, what was counted and who counted it."
+        ],
+        rankingFactors: [
+            "Animals left, by the newest count we could open"
         ],
         methodology: [
-            "Ranking emphasizes small or pressured populations, range restriction, long-term decline, and how exposed the species is to extinction risk under current conditions.",
-            "This is not a formal IUCN list. It is a structured rarity ranking of the animals on AnimalDex, so it balances practical recognition with conservation seriousness.",
-            "The result is best read as a high-signal rarity page rather than a literal countdown of the ten lowest surviving population estimates on Earth."
+            "Numbers come from the people who counted: a study, a government service or a recovery programme. A few come from a news page that reports their count.",
+            "The list holds animals in our catalogue that somebody has counted. Animals nobody could count are left out, and rarer animals outside our catalogue can exist.",
+            "Fewest first. A range is placed by its middle, and a breeding pair counts as two animals."
         ],
         entries: [
-            {rank: 1, speciesSlug: "black-rhinoceros", primaryMetric: "Extreme poaching-driven rarity", shortReason: "Black rhinoceros leads because intense historical poaching and slow recovery make it one of the clearest globally recognized rare-animal answers."},
-            {rank: 2, speciesSlug: "sunda-pangolin", primaryMetric: "Heavy trafficking pressure", shortReason: "Sunda pangolin belongs near the top because illegal trade has pushed it into one of the harshest pressure profiles on this list."},
-            {rank: 3, speciesSlug: "aye-aye", primaryMetric: "Restricted and persecuted range", shortReason: "Aye-aye ranks highly because it combines limited range with habitat loss and long-standing human persecution."},
-            {rank: 4, speciesSlug: "bonobo", primaryMetric: "Narrow range and strong pressure", shortReason: "Bonobo stays in the top tier because it is geographically restricted and vulnerable to habitat disruption and hunting."},
-            {rank: 5, speciesSlug: "harpy-eagle", primaryMetric: "Large-range habitat dependence", shortReason: "Harpy eagle earns a high slot because it needs expansive intact forest, making fragmentation especially costly."},
-            {rank: 6, speciesSlug: "orangutan", primaryMetric: "Forest-loss vulnerability", shortReason: "Orangutan remains one of the strongest rare-and-endangered icons because habitat loss keeps shrinking safe strongholds."},
-            {rank: 7, speciesSlug: "snow-leopard", primaryMetric: "Low-density mountain rarity", shortReason: "Snow leopard belongs here because naturally low densities and hard terrain combine with ongoing human pressure."},
-            {rank: 8, speciesSlug: "giant-panda", primaryMetric: "Range-limited specialist dependence", shortReason: "Giant panda still fits the list because recovery progress does not erase how range-limited and habitat-specific the species remains."},
-            {rank: 9, speciesSlug: "tasmanian-devil", primaryMetric: "Disease-driven decline", shortReason: "Tasmanian devil stays high because disease pressure has made the species rarer and more fragile than its fierce image suggests."},
-            {rank: 10, speciesSlug: "chimpanzee", primaryMetric: "Broad decline across fragmented range", shortReason: "Chimpanzee rounds out the ranking because even a well-known species can become genuinely scarce once fragmentation and hunting accumulate long enough."}
+            {rank: 1, speciesSlug: "hawaiian-crow", primaryMetric: "5 in the wild (2026)", shortReason: "The crow died out in the wild. Birds raised in breeding centres have been released on Maui, and five were living there nearly two years later."},
+            {rank: 2, speciesSlug: "vaquita", primaryMetric: "7 to 10 seen (2025)", shortReason: "This small porpoise drowns in gillnets. Keeping those nets out of the part of the Gulf of California where it lives is what can save it."},
+            {rank: 3, speciesSlug: "red-wolf", primaryMetric: "22 to 23 in the wild (2026)", shortReason: "Shootings and vehicle strikes have been the main killers. Wolves born in captivity are released, and their pups are placed into wild litters, in North Carolina."},
+            {rank: 4, speciesSlug: "sumatran-rhinoceros", primaryMetric: "34 to 47 (2025)", shortReason: "So few rhinos are left that breeding is a main hope. A sanctuary in Way Kambas National Park, Indonesia, has bred calves."},
+            {rank: 5, speciesSlug: "javan-rhinoceros", primaryMetric: "About 50 (2025)", shortReason: "A poaching gang killed as many as 26 of them between 2019 and 2023, so guarding the ones that remain comes first."},
+            {rank: 6, speciesSlug: "red-handfish", primaryMetric: "About 101 adults (2020)", shortReason: "It lives on small patches of reef in Tasmania, where grazing sea urchins strip its habitat. Young fish are raised in captivity and released."},
+            {rank: 7, speciesSlug: "amur-leopard", primaryMetric: "At least 223 (2026)", shortReason: "There were only about 35 in the wild in the early 2000s. Russia and China now protect a shared reserve for it."},
+            {rank: 8, speciesSlug: "hirola", primaryMetric: "245 (2025)", shortReason: "This Kenyan antelope was about twice as numerous at the national count before, which found 497."},
+            {rank: 9, speciesSlug: "dusky-gopher-frog", primaryMetric: "At least 249 adults (2021)", shortReason: "Only one natural wild population is known. Frogs raised in captivity have been used to start others."},
+            {rank: 10, speciesSlug: "bawean-deer", primaryMetric: "About 250 (2023)", shortReason: "It lives on one small Indonesian island and nowhere else in the wild, so one bad event could reach all of them."}
         ],
         breakdown: [
-            "Black rhinoceros and Sunda pangolin are the clearest answers here because both rarity and human pressure are central to their story. Aye-aye, bonobo, and harpy eagle rise because restriction and habitat dependence make them unusually vulnerable even before a species disappears completely.",
-            "That is why a rarity page needs more than one metric. Tiny numbers, shrinking range, and high pressure each tell a different part of the conservation story."
+            "The first ten have about 250 animals or fewer. Some are confined to one island, one reef or one park. Others were shot, netted or poached down to these numbers.",
+            "A small number is not the whole story. The IUCN category, shown in every row, also weighs how fast an animal is declining and how much room it has left, so it does not follow this order."
         ],
         faq: [
             {
-                question: "What is the rarest animal in the world?",
-                answer: "There is no single permanent answer, but black rhinoceros and Sunda pangolin are among the clearest high-profile rare-animal examples on this list."
+                question: "Why is the giant panda so far down the list?",
+                answer: "Nearly 1,900 wild pandas were reported in 2024, far more than the animals at the top. The IUCN lists the giant panda as Vulnerable."
             },
             {
-                question: "Are the rarest animals always the most endangered?",
-                answer: "Often, but not always. Some species are naturally restricted, while others become rare because modern pressure drives them downward."
+                question: "Why do some rows say Estimate?",
+                answer: "Few wild animals can be counted one by one. Estimate marks a number worked out from a sample, or given as a rounded or open figure."
             }
         ],
         relatedRankingSlugs: ["most-adaptable-animals", "smartest-animals"],
-        systemsSpeciesSlugs: ["black-rhinoceros", "sunda-pangolin", "orangutan"]
+        systemsSpeciesSlugs: ["vaquita", "kakapo", "black-rhinoceros"]
     }),
     createRankingPage({
         slug: "deadliest-animals-to-humans-in-the-wild",

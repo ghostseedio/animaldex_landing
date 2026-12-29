@@ -20,7 +20,6 @@ const rankingTitles: Record<string, string> = {
     "fastest-animals": "Fastest Animal? Not the Cheetah: Peregrine Falcon Leads 100",
     "most-dangerous-animals": "Most Dangerous Animal? Not the Shark: Crocodile Tops 100",
     "most-loyal-animals": "Most Loyal Animal? Not the Dog: Gray Wolf Leads the Top 10",
-    "rarest-animals": "Rarest Animal? Not the Panda: Black Rhino Tops 250 Ranked",
     "animals-with-best-eyesight": "Best Eyesight in Animals? Eagle Beats the Owl: 100 Ranked",
     "most-gentle-animals": "Most Gentle Animal? Not the Sloth: Manatee Leads the Top 10",
     "most-patient-animals": "Most Patient Animal? Not the Tortoise: Crocodile Tops 10"
@@ -108,4 +107,18 @@ test("the scenario counts in the comparison copy are the pages' own", () => {
     assert.equal(wins("gorilla-vs-orangutan", "animalB"), 1);
     assert.equal(getChallenge("gorilla-vs-orangutan")!.scenarioBreakdown.length, 3);
     assert.equal(wins("great-white-shark-vs-bull-shark", "animalB"), 1);
+});
+
+// The rarest list is ordered by counted numbers since 29 Dec 2026, so its title says how many are ranked and by what.
+test("tier list rarest-animals: the title says how many are ranked, the description names the #1", () => {
+    const page = getRankingPage("rarest-animals")!;
+    const entries = getExpandedRankingEntries(page);
+    const title = getRankingSeoTitle(page);
+
+    assert.equal(title, `Rarest Animals in the World: ${entries.length} Ranked by How Many Are Left`);
+    assert.ok(title.length <= TITLE_MAX, title);
+    assert.ok(page.description.length <= DESCRIPTION_MAX, `${page.description.length} chars`);
+    assert.ok(page.description.endsWith(CTA), page.description);
+    assert.match(page.description, /Hawaiian crow/);
+    assert.ok(page.description.includes(`${entries.length} animals`), page.description);
 });
