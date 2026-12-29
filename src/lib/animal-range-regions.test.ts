@@ -71,6 +71,8 @@ test("the names in a range text are read as a reader would", () => {
     assert.deepEqual(placesLeftOut("Africa", ["north_africa_middle_east"]), ["Africa"]);
     assert.deepEqual(placesLeftOut("Southeast Asia", ["east_asia"]), ["Southeast Asia"]);
     assert.deepEqual(placesLeftOut("Borneo and Sumatra", ["sumatra"]), ["Borneo"]);
+    // Hawaii is drawn with the United States.
+    assert.deepEqual(placesLeftOut("Hawaii", ["australia_oceania"]), ["Hawaii"]);
     assert.deepEqual(placesLeftOut("Northern South America", ["south_america"]), []);
     // The middle of South America, or Central America: the words do not say, so either of the two will do.
     assert.deepEqual(placesLeftOut("Central and eastern South America", ["south_america"]), []);

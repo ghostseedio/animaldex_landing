@@ -1,7 +1,7 @@
 {
  "note": "The regions an animal's map shows, for animals whose map left out a part of the world that their own range text names. They win over the catalogue's keys and over the guess from the words (src/data/native-range.ts). A region stands here when the text names it and a public source (Wikipedia, GBIF records, the zones in scripts/place-animals/species.json) has the animal living there; thin edges, strays and places it was brought to are left out. leftOut holds the animals whose text names a place that the map rightly leaves out, and why. scripts/checkRangeMaps.mts compares every map with its text.",
  "ranges": {
-  "north_america": ["antlion", "bairds-tapir", "mossy-leaf-tailed-stick-insect", "stone-shark-fin", "tiger-salamander", "zebra-swallowtail"],
+  "north_america": ["antlion", "bairds-tapir", "happy-face-spider", "kikiki-huna-fairyfly", "mossy-leaf-tailed-stick-insect", "stone-shark-fin", "tiger-salamander", "zebra-swallowtail"],
   "north_america, south_america": ["agouti", "black-vulture", "blue-morpho", "boa-constrictor", "boat-billed-heron", "bullet-ant", "bush-dog", "bushmaster", "cane-toad", "coati", "common-potoo", "cougar", "elephant-beetle", "emerald-toucanet", "eyelash-viper", "giant-anteater", "glass-frog", "glasswing-butterfly", "gray-four-eyed-opossum", "great-blue-heron", "great-curassow", "great-potoo", "greater-bulldog-bat", "greater-grison", "green-iguana", "harpy-eagle", "hercules-beetle", "jabiru", "jaguar", "jaguarundi", "keel-billed-toucan", "king-vulture", "kinkajou", "leafcutter-ant", "mantled-howler-monkey", "margay", "mississippi-kite", "nine-banded-armadillo", "northern-tamandua", "ocelot", "olingo", "owl-butterfly", "paca", "poison-dart-frog", "red-capped-manakin", "red-eyed-tree-frog", "red-legged-honeycreeper", "roseate-spoonbill", "rufous-tailed-jacamar", "scarlet-ibis", "scarlet-macaw", "silky-anteater", "spectacled-owl", "squirrel-monkey", "sunbittern", "swallow-tailed-kite", "tayra", "three-toed-sloth", "turkey-vulture", "white-faced-capuchin", "zebra-longwing"],
   "north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia": ["bombardier-beetle", "otter"],
   "north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania": ["dung-beetle", "termite"],
@@ -23,7 +23,6 @@
   "north_america, central_asia, south_asia, east_asia": ["pika"],
   "north_america, central_asia, east_asia": ["elk"],
   "north_america, central_asia, north_pacific": ["sea-otter"],
-  "north_america, australia_oceania": ["kikiki-huna-fairyfly"],
   "north_america, arctic_antarctic": ["musk-ox"],
   "north_america, arctic_ocean": ["narwhal"],
   "south_america": ["degu", "galapagos-sea-lion", "golden-headed-lion-tamarin", "golden-lion-tamarin", "maned-wolf", "sleeping-sea-lion"],
@@ -66,9 +65,9 @@
   "south_asia, southeast_asia, east_asia": ["hoolock-gibbon", "king-cobra"],
   "south_asia, southeast_asia, australia_oceania": ["archerfish", "sarus-crane", "white-bellied-sea-eagle"],
   "south_asia, east_asia": ["himalayan-goral", "red-panda", "takin", "yellow-throated-marten"],
-  "southeast_asia": ["clown-loach", "rhinoceros-hornbill", "siamang", "silvery-lutung", "sumatran-rhinoceros", "wallaces-flying-frog"],
+  "southeast_asia": ["clown-loach", "red-bird-of-paradise", "rhinoceros-hornbill", "siamang", "silvery-lutung", "sumatran-rhinoceros", "wallaces-flying-frog"],
   "southeast_asia, east_asia": ["black-breasted-leaf-turtle", "chinese-cobra", "chinese-crocodile-lizard", "francois-langur", "mossy-frog", "northern-white-cheeked-gibbon", "rhinoceros-rat-snake", "tufted-deer"],
-  "southeast_asia, australia_oceania": ["emerald-tree-skink", "rainbow-bee-eater", "red-bird-of-paradise", "sacred-kingfisher", "zebra-finch"],
+  "southeast_asia, australia_oceania": ["emerald-tree-skink", "rainbow-bee-eater", "sacred-kingfisher", "zebra-finch"],
   "southeast_asia, australia_oceania, indian_ocean": ["nicobar-pigeon"],
   "east_asia": ["chiru", "joro-spider", "kiang", "mandarin-duck", "raccoon-dog", "wild-yak", "zokor"],
   "australia_oceania": ["australian-green-tree-frog", "blobfish", "frilled-lizard", "gouldian-finch", "green-tree-python", "long-nosed-potoroo", "monkey-tailed-skink", "palm-cockatoo", "platypus", "southern-cassowary", "tawny-frogmouth"],

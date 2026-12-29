@@ -20,7 +20,6 @@ const ASIA: NativeRangeRegionKey[] = ["north_africa_middle_east", "central_asia"
 /** Any one of the regions shows the place. The first name that fits is taken, so a name inside another one comes later. */
 const PLACES: Array<[string, NativeRangeRegionKey[]]> = [
     // Names that hold the name of another place.
-    ["Hawai[iʻ']*i", ["north_america", "australia_oceania"]],
     ["Papua New Guinea|New Guinea|New Zealand|New Caledonia|Solomon Islands|Lord Howe Island|Pacific islands", ["australia_oceania", "coral_triangle"]],
     ["Bali(?:, Indonesia)?", [...SOUTHEAST_ASIA, "bali"]],
     ["Java(?:, Indonesia)?", [...SOUTHEAST_ASIA, "java", "west_java", "east_java"]],
@@ -47,7 +46,7 @@ const PLACES: Array<[string, NativeRangeRegionKey[]]> = [
     ["(?:sub-?)?Antarctica?", POLAR],
     ["(?<!sub-?)Arctic", POLAR],
     // Countries, by the region of the map that draws them (scripts/generateNativeRangeWebAssets.mjs).
-    ["Belize|Bermuda|Canada|Costa Rica|Cuba|Dominican Republic|El Salvador|Greenland|Guatemala|Haiti|Hispaniola|Honduras|Jamaica|Mexico|Nicaragua|Panama|Puerto Rico|Bahamas|Trinidad|Virgin Islands|United States|USA|Alaska|California|Florida|Texas", ["north_america"]],
+    ["Belize|Bermuda|Canada|Costa Rica|Cuba|Dominican Republic|El Salvador|Greenland|Guatemala|Haiti|Hispaniola|Honduras|Jamaica|Mexico|Nicaragua|Panama|Puerto Rico|Bahamas|Trinidad|Virgin Islands|United States|USA|Alaska|Hawai[iʻ']*i|California|Florida|Texas", ["north_america"]],
     ["Argentina|Bolivia|Brazil|Chile|Colombia|Ecuador|Falkland Islands|French Guiana|Guyana|Paraguay|Peru|Suriname|Uruguay|Venezuela", ["south_america"]],
     ["Albania|Austria|Belarus|Belgium|Bosnia|Bulgaria|Croatia|Czech Republic|Denmark|Estonia|Finland|France|Germany|Greece|Hungary|Iceland|Ireland|Italy|Kosovo|Latvia|Lithuania|Luxembourg|Macedonia|Malta|Moldova|Montenegro|Netherlands|Norway|Poland|Portugal|Romania|Slovakia|Slovenia|Spain|Sweden|Switzerland|Ukraine|United Kingdom", EUROPE],
     ["Algeria|Armenia|Azerbaijan|Cyprus|Egypt|Iran|Iraq|Israel|Jordan|Kuwait|Lebanon|Libya|Mauritania|Morocco|Oman|Qatar|Sudan|Syria|Tunisia|Turkey|United Arab Emirates|Western Sahara|Yemen", ["north_africa_middle_east"]],
