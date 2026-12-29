@@ -23,6 +23,7 @@ test("rarest animals: the page shows every counted animal, fewest first, each on
 
     const left = counts.map((rank) => rank.animalsLeft);
     assert.deepEqual(left, [...left].sort((first, second) => first - second));
+    assert.ok(left.every((count) => count <= 25_000), "a list of rare animals holds no numerous ones");
 });
 
 test("rarest animals: every row has a year, a count nobody took from IUCN or BirdLife, and its IUCN page", () => {
