@@ -3,6 +3,7 @@ import {createSymbolismPost} from "./_helpers";
 export const owlSymbolism = createSymbolismPost({
         speciesSlug: "owl",
         displayName: "Owl",
+        updatedAt: "2026-12-29",
         principleCluster: "Observation",
         title: "Owl Symbolism: Night Vision, Silent Wisdom & Hidden Sight",
         description: "Explore owl symbolism through silent flight, nocturnal observation, facial disk hearing, and the archetype of seeing what moves in the dark.",
