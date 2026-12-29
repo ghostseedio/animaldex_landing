@@ -19,6 +19,7 @@ import {
     parseComparisonSlug,
     reversedComparisonSlug
 } from "@/lib/comparison-slug";
+import {sameAnimalSlugs} from "@/lib/same-animal-pages";
 import {
     getSupabaseHeaders,
     getSupabasePublicKey,
@@ -553,14 +554,16 @@ async function resolveComparisonPageDataOnce(slug: string): Promise<ComparisonPa
 
 /**
  * Where a link to "A vs B" should point: the published static page when there
- * is one (either order), else the on-demand /compare route, which
- * shows a generated comparison or generates it.
+ * is one (either order, and under either name of an animal with two pages),
+ * else the on-demand /compare route, which shows a generated comparison or
+ * generates it.
  */
 export function comparisonPairHref(animalASlug: string, animalBSlug: string): {href: string; published: boolean} {
+    const ready = sameAnimalSlugs(animalASlug)
+        .flatMap((a) => sameAnimalSlugs(animalBSlug).flatMap((b) => [buildComparisonSlug(a, b), buildComparisonSlug(b, a)]))
+        .find((pair) => getLocalReadyChallenge(pair));
+    if (ready) return {href: `/comparisons/${ready}`, published: true};
     const slug = buildComparisonSlug(animalASlug, animalBSlug);
-    if (getLocalReadyChallenge(slug)) return {href: `/comparisons/${slug}`, published: true};
-    const reversed = buildComparisonSlug(animalBSlug, animalASlug);
-    if (getLocalReadyChallenge(reversed)) return {href: `/comparisons/${reversed}`, published: true};
     return {href: `/compare/${canonicalUnpublishedComparisonSlug(slug) ?? slug}`, published: false};
 }
 

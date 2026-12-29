@@ -64,13 +64,13 @@ import {getSpeciesImageAltText} from "@/data/species-images";
 import {getMiniSystemsBySpeciesSlug} from "@/data/species-mini-systems";
 import {getSpeciesSpottingContent} from "@/data/species-spotting";
 import {resolveLocalSpeciesStats} from "@/data/species-stats";
-import {getRelatedSpecies, getSpeciesBySlug, rarityLabel, speciesEntries} from "@/data/species";
+import {getSpeciesBySlug, rarityLabel, speciesEntries} from "@/data/species";
 import type {SpeciesEntry} from "@/data/species";
-import {getQualityPageNeighbours, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
+import {resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {buildAnimalDreamReading, isKeptAnimal} from "@/lib/animal-dream-reading";
 import {buildAnimalMeaningSections} from "@/lib/animal-meaning-sections";
+import {getAnimalPageCards} from "@/lib/animal-page-cards";
 import {getSystemsIntelligenceBySpeciesSlug} from "@/data/species-systems-intelligence";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {qualityPageSlug} from "@/lib/quality-pages";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {createEmptyPublicSpeciesGrowthContext} from "@/data/species-growth";
@@ -81,13 +81,12 @@ import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {
     getLegendaryEarthBeast,
-    getRelatedLegendaryEarthBeasts,
     LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH
 } from "@/data/legendary-earth-beasts";
 import {getLegendaryCatalogSeedByBeastSlug} from "@/data/legendary-earth-beasts-catalog-seed";
 import {getLegendaryCaptureRequirementMessage} from "@/lib/legendary-earth-beast-capture";
 import {getScopedTranslator} from "@/loaders/translation";
-import {getPublishedEnglishAnimalStaticParams, getSnapshotSpeciesBySlug} from "@/lib/published-seo-page-data";
+import {getPublishedEnglishAnimalStaticParams} from "@/lib/published-seo-page-data";
 import {getAbsoluteUrl, getLocalePath} from "@/lib/site";
 import {jsonLdHtml, ogCardImageUrl} from "@/lib/seo/structured-data";
 import {speciesGbifUrl} from "@/lib/seo/species-gbif";
@@ -268,21 +267,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
     // Catalog lessons name qualities that have no /qualities page: the first of the animal's that has one.
     const primaryQuality = principleProfile?.bestFor.find((name) => qualityPageSlug(name)) ?? null;
     const primaryQualitySlug = primaryQuality ? qualityPageSlug(primaryQuality) : null;
-    const relatedSlugs = Array.from(new Set(
-        legendaryBeast
-            ? getRelatedLegendaryEarthBeasts(entry.slug, 3).map((beast) => beast.slug)
-            : getRelatedSpecies(entry.slug, 3).map((item) => item.slug)
-    )).filter((relatedSlug) => relatedSlug !== entry.slug).slice(0, 3);
-    const related = relatedSlugs
-        .map((relatedSlug) => getSpeciesBySlug(relatedSlug))
-        .filter((item): item is SpeciesEntry => Boolean(item));
-    // Animals of the quality's own page, minus the ones the section above already
-    // showed; the catalog's animals too, which few other pages lead to.
-    const relatedPowerSpecies = (primaryQualitySlug ? getQualityPageNeighbours(primaryQualitySlug, entry.slug) : [])
-        .filter((powerSlug) => isPublishedAnimalSlug(powerSlug) && !relatedSlugs.includes(powerSlug))
-        .slice(0, 3)
-        .map((powerSlug) => getSpeciesBySlug(powerSlug) ?? getSnapshotSpeciesBySlug(powerSlug))
-        .filter((item): item is SpeciesEntry => Boolean(item));
+    const {related, sameQuality: relatedPowerSpecies} = getAnimalPageCards(entry.slug, primaryQualitySlug);
     const dietContent = getSpeciesDietContent(entry);
     const databaseFieldGuide = entry.databaseSource?.fieldGuide;
     const dietSummary = databaseFieldGuide?.dietSummary ?? dietContent.summary;

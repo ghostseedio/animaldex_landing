@@ -2,17 +2,24 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
 import {getBlogPostsForSpecies} from "@/data/blog";
+import closedSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {locationPages} from "@/data/locations";
 import {getPlaceAnimals, placesWithAnimals} from "@/data/place-animals";
 import {getPlaceSightings, placesWithSightings} from "@/data/place-sightings";
 import publishedSlugs from "@/data/published-seo-slugs.json";
 import {getRelatedSpecies} from "@/data/species";
 import {getBehaviorLessonBySlug, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
+import {getAnimalPageCards} from "@/lib/animal-page-cards";
+import {parseComparisonSlug} from "@/lib/comparison-slug";
 import {animalCatalogue, catalogueAnimal} from "@/lib/machine-copies/catalogue";
 import {getNextPublishedLessonSlug} from "@/lib/published-seo-slugs";
+import {qualityPageSlug} from "@/lib/quality-pages";
 import {originalAnimalSlug, originalLessonSlug, SAME_ANIMAL_PAGES} from "@/lib/same-animal-pages";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
+
+const load = createRequire(import.meta.url);
+load.cache[load.resolve("server-only")] = {id: "server-only", loaded: true, exports: {}} as unknown as NodeModule;
 
 const animals = publishedSlugs.animals as string[];
 const page = (slug: string) => {
@@ -77,6 +84,25 @@ test("neither page offers the same animal under its other name as a related one"
     }
 });
 
+test("the cards on an animal's page show every animal once, on its original page, and never the page's own", () => {
+    for (const slug of animals) {
+        const quality = resolveSpeciesBehaviorProfileForPage(slug)?.bestFor.map(qualityPageSlug).find(Boolean) ?? null;
+        const {related, sameQuality} = getAnimalPageCards(slug, quality);
+        const shown = [...related, ...sameQuality].map((entry) => entry.slug);
+        assert.deepEqual(shown, shown.map(originalAnimalSlug), `/animals/${slug}`);
+        assert.equal(new Set([originalAnimalSlug(slug), ...shown]).size, shown.length + 1, `/animals/${slug}: ${shown.join(", ")}`);
+    }
+});
+
+test("a finished comparison is linked whichever of an animal's names it was written under", async () => {
+    const {comparisonPairHref} = await import("@/data/species-comparisons");
+    for (const slug of closedSlugs.comparisons) {
+        const pair = parseComparisonSlug(slug);
+        if (pair?.comparisonType !== "battle") continue;
+        assert.ok(comparisonPairHref(originalAnimalSlug(pair.animalASlug), originalAnimalSlug(pair.animalBSlug)).published, slug);
+    }
+});
+
 test("the next lesson is always another animal's, on its original page, and no original is left out", () => {
     const lessons = publishedSlugs.lessons as string[];
     const offered = new Map(lessons.map((slug) => [slug, getNextPublishedLessonSlug(slug)]));
@@ -98,7 +124,7 @@ test("an article about an animal is linked from both of its pages, whichever nam
 });
 
 test("a page that forwards does so with a real redirect, not in the browser", async () => {
-    const config = createRequire(import.meta.url)("../../next.config.js") as {redirects: () => Promise<Array<{source: string; destination: string; permanent: boolean}>>};
+    const config = load("../../next.config.js") as {redirects: () => Promise<Array<{source: string; destination: string; permanent: boolean}>>};
     const rule = (await config.redirects()).find((entry) => entry.source === "/animals/grizzly-bear");
     assert.deepEqual(rule && [rule.destination, rule.permanent], ["/animals/brown-bear", true]);
     assert.equal(originalLessonSlug("grizzly-bear"), "grizzly-bear", "its lesson page is its own");
