@@ -12,9 +12,9 @@ site.** A robot can only be asked to wait, and a person never waits for one.
 | --- | --- | --- |
 | Picture store | Drawings, resized page pictures and `/_next/static` lie on the server's disk. Asked for again, they cost the app nothing, also right after a release or while the app is away | `scripts/install-nginx-visitors-first.sh` |
 | The line | A picture the store does not have waits in a line of its own. People stand at the front and are not counted. Whoever shows no sign of a person (no cookie, not on one of our pages) shares the back: 40 at once, then 25 a second (freshly resized: 4, then 2 a second), then `429` with `Retry-After` | the same |
-| Releases | Nobody waits for one: the new version warms up beside the old one, and visitors are only sent to a warm copy | `scripts/deploy-selfhost.sh`, tested by `deploy-selfhost-test.yml` |
 | Break-in robots | Whoever asks for `/.env`, `/wp-login.php`, `/credentials.json` and the like gets a 404 from the web server. The app's "Page not found" costs as much as five to ten real pages, and up to 109 of these came in a minute | the same |
 | Named robots | All together 20 pages at once, then 12 a second, 280 may wait. The busiest ten seconds of a normal day had 106 | the same |
+| Releases | Nobody waits for one: the new version warms up beside the old one, visitors are only sent to a warm copy, and the copy that serves them gets the processor first. The first release done this way (29 December, 12:22): no errors, the slowest page 3.9 s; the two before it made people wait 42 s and 70 s | `scripts/deploy-selfhost.sh`, tested by `deploy-selfhost-test.yml` |
 | Copies at Cloudflare | Pages for people who are not signed in, and one shared copy for all of Cloudflare's places | `scripts/edge-cache.sh on`; needs a key only the owner can make |
 | Statistics | Robots are not counted as visitors | `src/lib/analytics-bot-gate.ts`, section 1 |
 
