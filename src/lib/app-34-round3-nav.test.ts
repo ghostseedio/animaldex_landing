@@ -17,7 +17,7 @@ test("R15: every page sits under its tab, and the bar stays off composers and th
     assert.equal(appTabFor("/app/companions"), "talk");
     assert.equal(appTabFor("/app/collection"), "collection");
     assert.equal(appTabFor("/app/capture/123"), "collection");
-    for (const path of ["/app/profile", "/app/settings/language", "/app/messages", "/app/notifications", "/app/missions"]) {
+    for (const path of ["/app/profile", "/app/settings/language", "/app/messages", "/app/notifications", "/app/missions", "/app/season"]) {
         assert.equal(appTabFor(path), "profile", path);
     }
     assert.equal(appTabFor("/app/capture"), null);

@@ -14,6 +14,7 @@ import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {
     animalNotes,
     appendNotificationPage,
+    isSeasonNotice,
     isSystemCategory,
     NOTIFICATION_FILTERS,
     notificationDebateId,
@@ -34,12 +35,14 @@ import {ArkUpkeepNotice} from "@/app/[locale]/(composited)/ark/ark-upkeep";
 // The upkeep sheet's Pro offer is counted here too (it counts through the gate; this hands the gate the counter).
 import "@/app/[locale]/(composited)/ark/ark-pro-offer-counted";
 import {arkUpkeepNoticeKind} from "@/lib/ark-upkeep";
+import {SEASON_CROWN_PATH} from "@/components/season/season-crown";
+import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 
 const NEON = "#A7F432";
 /** iOS `AnimalDexTheme.violet`: messages from AnimalDex stand apart from the social rows. */
 const VIOLET = "#9454FA";
 
-type Glyph = "ark" | "heart" | "thumbsUp" | "gift" | "swap" | "bolt" | "personPlus" | "people" | "camera" | "sparkles" | "debate" | "flag" | "play" | "star" | "binoculars";
+type Glyph = "ark" | "heart" | "thumbsUp" | "gift" | "swap" | "bolt" | "personPlus" | "people" | "camera" | "sparkles" | "debate" | "flag" | "play" | "star" | "binoculars" | "crown";
 
 const GLYPHS: Record<Glyph, ReactNode> = {
     ark: <><path d="M3 14h18l-2.2 4.2a2 2 0 0 1-1.8 1.1H7a2 2 0 0 1-1.8-1.1L3 14Z" /><path d="M7 14V9.5h10V14M12 9.5V5.5M10 5.5h4" /></>,
@@ -56,13 +59,15 @@ const GLYPHS: Record<Glyph, ReactNode> = {
     flag: <path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="currentColor" />,
     play: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9 5 3-5 3Z" fill="currentColor" /></>,
     star: <path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8Z" fill="currentColor" />,
-    binoculars: <><circle cx="7" cy="15" r="3.5" /><circle cx="17" cy="15" r="3.5" /><path d="M10.5 15h3M5 12l2-7h3l1 6M19 12l-2-7h-3l-1 6" /></>
+    binoculars: <><circle cx="7" cy="15" r="3.5" /><circle cx="17" cy="15" r="3.5" /><path d="M10.5 15h3M5 12l2-7h3l1 6M19 12l-2-7h-3l-1 6" /></>,
+    crown: <path d={SEASON_CROWN_PATH} fill="currentColor" stroke="none" />
 };
 
 /** iOS `UserNotification.iconSystemName`, as SVG. */
 function glyphFor(item: AppNotification): Glyph {
     if (item.sourceKey?.startsWith("guide-seller-approved:")) return "binoculars";
     if (item.sourceKey?.startsWith("ark-upkeep-") || item.sourceKey?.startsWith("ark-heart-")) return "ark";
+    if (isSeasonNotice(item)) return "crown";
     switch (item.eventType) {
         case "first_like_on_capture": case "like_milestone_5": case "like_milestone_10": case "like_milestone_25": return "heart";
         case "capture_endorsed": return "thumbsUp";
@@ -116,6 +121,8 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
     const [followingBack, setFollowingBack] = useState<Set<string>>(() => new Set());
     const [menu, setMenu] = useState<{items: DmMenuItem[]; x: number; y: number} | null>(null);
     const [now, setNow] = useState(() => new Date());
+    // Old rows about a season lead nowhere once its switch is off.
+    const seasonOn = useAppFeatureFlag("season", true, items.some(isSeasonNotice));
     const loadingMoreRef = useRef(false);
     const requestRef = useRef(0);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -307,7 +314,7 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
         const system = isSystemCategory(item);
         const accent = system ? VIOLET : NEON;
         const actor = actorFor(item);
-        const href = notificationHref(item);
+        const href = seasonOn || !isSeasonNotice(item) ? notificationHref(item) : null;
         const animalName = item.captureId ? animalNames[item.captureId] ?? null : null;
         const text = notificationText(item, words, animalName);
         const glyph = glyphFor(item);

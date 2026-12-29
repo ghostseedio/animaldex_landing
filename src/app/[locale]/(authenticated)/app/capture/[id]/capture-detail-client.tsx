@@ -43,6 +43,7 @@ import HeartsBand from "@/components/debates/hearts-band";
 import {useMyDebates} from "@/components/debates/use-debates";
 import CaptureMediaManager, {Pill} from "@/components/animal-detail/capture-media/capture-media-manager";
 import {CaptureRevealFlow, NewSpeciesCard, RewardShowcase} from "@/components/animal-detail/capture-reveal/capture-reveal";
+import SeasonPlace from "@/components/season/season-gate";
 import {CaptureCardOptions, CaptureModerationMenu, CaptureShareButton, shareCaptureCard} from "@/components/animal-detail/capture-card-actions";
 import {AppearsInBinders, CaptureValidityBand} from "@/components/animal-detail/capture-card-bands";
 import type {SpeciesBinderLink} from "@/data/collection-binder-types";
@@ -802,6 +803,8 @@ export default function CaptureDetailClient({
                             <HeartsBand captureId={capture.id} hearts={capture.challengeHealth} powerEarned={powerEarned} name={companionName} words={words} mine={myDebates} />
                         </div>
                     ) : null}
+
+                    {viewer.isOwner ? <SeasonPlace at="card" captureId={capture.id} /> : null}
 
                     <div className="px-5 pt-5">
                         <AnimalDetailTabBar value={tab} onChange={setTab} tabs={cardTabs} labels={{about: words.card.about, bond: words.card.bond, battle: words.card.stats}} />

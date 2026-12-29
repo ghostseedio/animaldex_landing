@@ -11,7 +11,7 @@ export function appTabFor(path: string): AppTab | null {
     if (path === "/app/companions" || path.startsWith("/app/companions/")) return "talk";
     if (path === "/app/collection" || path.startsWith("/app/collection/") || path.startsWith("/app/capture/")) return "collection";
     // What lived in the side menu lives under Profile now (R8): Messages, notifications, Missions, settings.
-    if (["/app/profile", "/app/settings", "/app/messages", "/app/notifications", "/app/missions", "/app/credits", "/app/billing"]
+    if (["/app/profile", "/app/settings", "/app/messages", "/app/notifications", "/app/missions", "/app/season", "/app/credits", "/app/billing"]
         .some((root) => path === root || path.startsWith(`${root}/`))) return "profile";
     return null;
 }

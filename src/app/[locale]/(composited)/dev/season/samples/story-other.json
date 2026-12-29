@@ -1,0 +1,19 @@
+{
+ "n": 734,
+ "kind": "African Lion",
+ "species": "0c6a384e-0000-4000-8000-000000000002",
+ "slug": "african-lion",
+ "kg": 190,
+ "hearts": 2,
+ "season": 3,
+ "entered": 4000,
+ "level": 7,
+ "starts_at": "2026-12-21T12:00:00+00:00",
+ "next_at": "2026-12-28T12:00:00+00:00",
+ "left": 1086,
+ "hurts": [],
+ "fed": [],
+ "tale": [],
+ "away": 0,
+ "friends": 0
+}

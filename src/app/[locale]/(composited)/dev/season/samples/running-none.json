@@ -1,0 +1,162 @@
+{
+ "now": "2026-12-23T21:36:00.92+00:00",
+ "quiet": false,
+ "next": {
+  "season": 4,
+  "starts_at": "2026-12-28T12:00:00+00:00",
+  "mine_all": 0,
+  "mine": []
+ },
+ "state": "running",
+ "season": 3,
+ "starts_at": "2026-12-21T12:00:00+00:00",
+ "final_at": "2026-12-27T12:00:00+00:00",
+ "ends_at": "2026-12-27T18:00:00+00:00",
+ "entered": 4000,
+ "left": 1086,
+ "mine_in": 0,
+ "mine_all": 0,
+ "mine": [],
+ "tale": [],
+ "moments": [
+  {
+   "e": 20,
+   "at": "2026-12-23T19:36:00+00:00",
+   "what": "away",
+   "a": {
+    "n": 417,
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "kg": 4
+   },
+   "b": {
+    "n": 734,
+    "kind": "African Lion",
+    "species": "0c6a384e-0000-4000-8000-000000000002",
+    "slug": "african-lion",
+    "kg": 190
+   }
+  },
+  {
+   "e": 19,
+   "at": "2026-12-23T15:36:00+00:00",
+   "what": "upset",
+   "why": "cornered",
+   "a": {
+    "n": 2319,
+    "kind": "Honey Badger",
+    "species": "2b73c511-0000-4000-8000-000000000007",
+    "slug": "honey-badger",
+    "kg": 9
+   },
+   "b": {
+    "n": 734,
+    "kind": "African Lion",
+    "species": "0c6a384e-0000-4000-8000-000000000002",
+    "slug": "african-lion",
+    "kg": 190
+   }
+  },
+  {
+   "e": 18,
+   "at": "2026-12-23T12:36:00+00:00",
+   "what": "saved",
+   "a": {
+    "n": 1368,
+    "kind": "Rock Pigeon",
+    "species": "18d4709c-0000-4000-8000-000000000004",
+    "slug": "rock-pigeon",
+    "kg": 0.3
+   },
+   "b": {
+    "n": 1051,
+    "kind": "Great Blue Heron",
+    "species": "129f5475-0000-4000-8000-000000000003",
+    "slug": "great-blue-heron",
+    "kg": 2.4
+   }
+  },
+  {
+   "e": 17,
+   "at": "2026-12-23T10:36:00+00:00",
+   "what": "title",
+   "title": "cat",
+   "place": 1204,
+   "a": {
+    "n": 417,
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "kg": 4
+   }
+  },
+  {
+   "e": 16,
+   "at": "2026-12-23T09:36:00+00:00",
+   "what": "young",
+   "young": 3,
+   "a": {
+    "n": 2636,
+    "kind": "Snowy Owl",
+    "species": "31a8e138-0000-4000-8000-000000000008",
+    "slug": "snowy-owl",
+    "kg": 2
+   },
+   "b": {
+    "n": 6757,
+    "kind": "Snowy Owl",
+    "species": "31a8e138-0000-4000-8000-000000000008",
+    "slug": "snowy-owl",
+    "kg": 2
+   }
+  }
+ ],
+ "titles": [
+  {
+   "title": "cat",
+   "holder": {
+    "n": 417,
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "kg": 4,
+    "place": 1204
+   }
+  },
+  {
+   "title": "bird",
+   "left": 248
+  },
+  {
+   "title": "water",
+   "left": 61
+  }
+ ],
+ "hall": [
+  {
+   "season": 2,
+   "ends_at": "2026-12-20T18:00:00+00:00",
+   "animal": {
+    "n": 1685,
+    "kind": "Burmese Python",
+    "species": "1f098cc3-0000-4000-8000-000000000005",
+    "slug": "burmese-python",
+    "kg": 28,
+    "place": 1
+   }
+  },
+  {
+   "season": 1,
+   "ends_at": "2026-12-13T18:00:00+00:00",
+   "animal": {
+    "n": 1051,
+    "kind": "Great Blue Heron",
+    "species": "129f5475-0000-4000-8000-000000000003",
+    "slug": "great-blue-heron",
+    "kg": 2.4,
+    "place": 1
+   }
+  }
+ ]
+}

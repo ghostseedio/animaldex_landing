@@ -1,0 +1,66 @@
+{
+ "now": "2026-12-19T09:00:00+00:00",
+ "quiet": false,
+ "next": {
+  "season": 3,
+  "starts_at": "2026-12-21T12:00:00+00:00",
+  "mine_all": 3,
+  "mine": [
+   {
+    "capture_id": "365f7f9e-0000-4000-8000-000000000050",
+    "kind": "Red Fox",
+    "species": "00000000-0000-4000-8000-000000000000",
+    "slug": "red-fox",
+    "level": 3,
+    "lesson": 0,
+    "step": "story"
+   },
+   {
+    "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "level": 7,
+    "name": "Biscuit",
+    "lesson": 2,
+    "step": "trial_1"
+   },
+   {
+    "capture_id": "680860d6-0000-4000-8000-000000000058",
+    "kind": "Snowy Owl",
+    "species": "31a8e138-0000-4000-8000-000000000008",
+    "slug": "snowy-owl",
+    "level": 35,
+    "lesson": 5
+   }
+  ]
+ },
+ "state": "before",
+ "entered": 4000,
+ "hall": [
+  {
+   "season": 2,
+   "ends_at": "2026-12-20T18:00:00+00:00",
+   "animal": {
+    "n": 1685,
+    "kind": "Burmese Python",
+    "species": "1f098cc3-0000-4000-8000-000000000005",
+    "slug": "burmese-python",
+    "kg": 28,
+    "place": 1
+   }
+  },
+  {
+   "season": 1,
+   "ends_at": "2026-12-13T18:00:00+00:00",
+   "animal": {
+    "n": 1051,
+    "kind": "Great Blue Heron",
+    "species": "129f5475-0000-4000-8000-000000000003",
+    "slug": "great-blue-heron",
+    "kg": 2.4,
+    "place": 1
+   }
+  }
+ ]
+}

@@ -12,6 +12,7 @@ import {useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as R
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import SeasonPlace from "@/components/season/season-gate";
 import {APP_NAV_WORDS_EN, type AppNavWords} from "@/lib/app-nav-words";
 import {fillPluralWords} from "@/lib/plural-words";
 import {PROFILE_34_WORDS_EN, type Profile34Words} from "@/lib/profile-34";
@@ -144,6 +145,7 @@ export default function ProfileOwnTopBar({localePrefix, words = APP_NAV_WORDS_EN
                         <MenuRow href={`${localePrefix}/app/settings`} icon={<SettingsIcon />} title={settingsLabel} testId="profile-row-settings" onNavigate={() => close()} />
                         <MenuRow href={`${localePrefix}/app/notifications`} icon={<AppIcon name="bell" className="h-[18px] w-[18px]" />} title={words.notifications} value={unreadCount > 0 ? String(unreadCount > 99 ? "99+" : unreadCount) : null} testId="profile-row-notifications" onNavigate={() => close()} />
                         <MenuRow href={`${localePrefix}/app/missions`} icon={<AppIcon name="mission" className="h-[18px] w-[18px]" />} title={words.missions} testId="profile-row-missions" onNavigate={() => close()} />
+                        <SeasonPlace at="profile" row={({href, title, left, crown}) => <MenuRow href={`${localePrefix}${href}`} icon={crown(18)} title={title} value={left} testId="profile-row-season" onNavigate={() => close()} />} />
                         <MenuRow href={`${localePrefix}/app/shop`} icon={<ShopIcon />} title={profileWords.rowShop} value={earnings} testId="profile-row-shop" onNavigate={() => close()} />
                     </div>
                 ) : null}

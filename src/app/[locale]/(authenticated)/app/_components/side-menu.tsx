@@ -26,6 +26,7 @@ import {RecentChatRow} from "@/app/[locale]/(authenticated)/app/companions/recen
 import ShowMoreChats from "@/app/[locale]/(authenticated)/app/companions/show-more-chats";
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
 import {COMPANIONS_SWITCH_EVENT, useCompanionRoster} from "@/components/companions/use-companion-roster";
+import SeasonPlace from "@/components/season/season-gate";
 import {CHAT_LIST_LIMIT, chatListShown, newestSaidFirst, splitChatList} from "@/lib/chat-list-order";
 import type {AppShellWords} from "@/lib/app-shell-words";
 import type {CompanionWords} from "@/lib/companion-bond";
@@ -118,6 +119,16 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                         {isAuthenticated && place.badge ? <span className="min-w-[1.05rem] rounded-full bg-primary-400 px-1 text-center text-[0.55rem] font-black leading-4 text-black">{place.badge}</span> : null}
                     </Link>
                 ))}
+                {isAuthenticated ? <SeasonPlace at="menu" row={({href, title, left, crown}) => (
+                    <Link href={href} aria-current={here === "/app/season" ? "page" : undefined} className={`flex h-[52px] items-center gap-3.5 rounded-card px-3.5 text-[17px] text-white transition-colors hover:bg-white/[0.06] ${here === "/app/season" ? "bg-white/[0.07]" : ""}`} data-testid="side-menu-season">
+                        <span className="grid h-[22px] w-[22px] shrink-0 place-items-center">{crown(20)}</span>
+                        {/* The name always stands in full: a number that has no room beside it falls onto a second line, out of sight. */}
+                        <span className="flex h-6 min-w-0 flex-1 flex-wrap items-center overflow-hidden leading-6">
+                            <span className="whitespace-nowrap [margin-inline-end:8px]">{title}</span>
+                            {left ? <span className="text-[13px] tabular-nums text-white/55 [margin-inline-start:auto]" data-testid="side-menu-season-left">{left}</span> : null}
+                        </span>
+                    </Link>
+                )} /> : null}
             </div>
             {/* Recents: ten of their animals, ten more with each Show more (the owner, 2026-12-26). The list runs under the floating foot. */}
             {/* Room for the floating foot plus the phone's bottom inset, so the last row and Show more scroll clear of the face and Capture (the owner's phone, 2026-11-07). */}

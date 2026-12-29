@@ -167,6 +167,11 @@ export function notificationDebateId(item: Pick<AppNotification, "sourceKey">): 
     return match ? match[1].toLowerCase() : null;
 }
 
+/** `season-start:<id>`, `season-out:<id>`, `season-choice:<id>` or `season-final:<id>`: the weekly season. (`seasonal-greeting:` is not.) */
+export function isSeasonNotice(item: Pick<AppNotification, "sourceKey">): boolean {
+    return item.sourceKey?.trim().startsWith("season-") ?? false;
+}
+
 /**
  * Where tapping a row leads, in iOS's order (`UserNotification.destination`):
  * the offer before the capture it names, the capture before the person who
@@ -182,6 +187,7 @@ export function notificationHref(item: Row): string | null {
     if (item.tradeOfferId || item.creditOfferId) return "/app/trades";
     const debateId = notificationDebateId(item);
     if (debateId) return `/app/debates/${encodeURIComponent(debateId)}`;
+    if (isSeasonNotice(item)) return "/app/season?from=bell";
     if (item.captureId) return `/app/capture/${encodeURIComponent(item.captureId)}`;
     if (item.campaignId) return "/app/missions";
     const slug = item.comparisonSlug?.trim();

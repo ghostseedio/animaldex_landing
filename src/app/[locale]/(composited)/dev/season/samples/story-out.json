@@ -1,0 +1,139 @@
+{
+ "n": 417,
+ "kind": "Domestic Cat",
+ "species": "06351c27-0000-4000-8000-000000000001",
+ "slug": "domestic-cat",
+ "kg": 4,
+ "mine": true,
+ "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+ "name": "Biscuit",
+ "level": 7,
+ "hearts": 0,
+ "place": 1204,
+ "titles": [
+  "cat"
+ ],
+ "season": 3,
+ "entered": 4000,
+ "starts_at": "2026-12-21T12:00:00+00:00",
+ "next_at": "2026-12-28T12:00:00+00:00",
+ "left": 1086,
+ "hurts": [
+  {
+   "at": "2026-12-22T12:36:00+00:00",
+   "why": "caught",
+   "by": {
+    "n": 1685,
+    "kind": "Burmese Python",
+    "species": "1f098cc3-0000-4000-8000-000000000005",
+    "slug": "burmese-python",
+    "kg": 28
+   }
+  },
+  {
+   "at": "2026-12-23T01:36:00+00:00",
+   "why": "thirst"
+  },
+  {
+   "at": "2026-12-23T12:36:00+00:00",
+   "why": "caught",
+   "by": {
+    "n": 734,
+    "kind": "African Lion",
+    "species": "0c6a384e-0000-4000-8000-000000000002",
+    "slug": "african-lion",
+    "kg": 190
+   }
+  }
+ ],
+ "fed": [
+  {
+   "n": 734,
+   "kind": "African Lion",
+   "species": "0c6a384e-0000-4000-8000-000000000002",
+   "slug": "african-lion",
+   "kg": 190,
+   "hearts": 0,
+   "place": 14
+  },
+  {
+   "n": 1685,
+   "kind": "Burmese Python",
+   "species": "1f098cc3-0000-4000-8000-000000000005",
+   "slug": "burmese-python",
+   "kg": 28,
+   "hearts": 2
+  }
+ ],
+ "tale": [
+  {
+   "e": 9,
+   "at": "2026-12-23T18:36:00+00:00",
+   "what": "away",
+   "a": {
+    "n": 417,
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "kg": 4,
+    "mine": true,
+    "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+    "name": "Biscuit"
+   },
+   "b": {
+    "n": 100,
+    "kind": "Red Fox",
+    "species": "00000000-0000-4000-8000-000000000000",
+    "slug": "red-fox",
+    "kg": 6
+   }
+  },
+  {
+   "e": 8,
+   "at": "2026-12-23T07:36:00+00:00",
+   "what": "lost",
+   "why": "caught",
+   "a": {
+    "n": 417,
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "kg": 4,
+    "mine": true,
+    "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+    "name": "Biscuit"
+   },
+   "b": {
+    "n": 1685,
+    "kind": "Burmese Python",
+    "species": "1f098cc3-0000-4000-8000-000000000005",
+    "slug": "burmese-python",
+    "kg": 28
+   }
+  },
+  {
+   "e": 7,
+   "at": "2026-12-22T05:36:00+00:00",
+   "what": "friends",
+   "a": {
+    "n": 417,
+    "kind": "Domestic Cat",
+    "species": "06351c27-0000-4000-8000-000000000001",
+    "slug": "domestic-cat",
+    "kg": 4,
+    "mine": true,
+    "capture_id": "3c949bc5-0000-4000-8000-000000000051",
+    "name": "Biscuit"
+   },
+   "b": {
+    "n": 2953,
+    "kind": "Domestic Dog",
+    "species": "37ddfd5f-0000-4000-8000-000000000009",
+    "slug": "domestic-dog",
+    "kg": 18
+   }
+  }
+ ],
+ "away": 4,
+ "friends": 1
+}

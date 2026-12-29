@@ -98,6 +98,8 @@ test("a row leads to the most specific thing it is about, the person last", () =
     assert.equal(notificationHref(row({eventType: "following_new_capture", captureId: CAPTURE, actorUserId: ANA, actorUsername: "ana_r"})), `/app/capture/${CAPTURE}`);
     assert.equal(notificationHref(row({eventType: "user_followed", actorUserId: ANA, actorUsername: "@ana_r"})), "/u/ana_r");
     assert.equal(notificationHref(row({eventType: "system_message", sourceKey: `debate-result:${DEBATE}`})), `/app/debates/${DEBATE}`);
+    assert.equal(notificationHref(row({eventType: "system_message", sourceKey: "season-out:41"})), "/app/season?from=bell");
+    assert.equal(notificationHref(row({eventType: "system_message", sourceKey: "seasonal-greeting:4"})), null);
     assert.equal(notificationHref(row({eventType: "story_video_ready", sourceKey: `story-video:${CAPTURE}#en#public`})), `/app/capture/${CAPTURE}`);
     assert.equal(notificationHref(row({eventType: "credit_bonus"})), "/app/credits");
     assert.equal(notificationHref(row({eventType: "system_message"})), null);
