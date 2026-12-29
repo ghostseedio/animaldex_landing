@@ -10,7 +10,7 @@
  */
 
 import {useCallback, useEffect, useState} from "react";
-import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {SHOWS_BATTLE_POWER} from "@/lib/battle-visibility";
 import CaptureGiftSheet, {GiftGlyph, GiftImage} from "@/app/[locale]/(authenticated)/app/_components/capture-gift-sheet";
 import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {
@@ -72,7 +72,7 @@ export default function CaptureGiftsPanel({captureId, canSend = false}: CaptureG
                     <GiftGlyph className="h-4 w-4 shrink-0 text-white/80" />
                     <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-white">{words.giftSend}</span>
-                        <span className="mt-0.5 block text-xs text-white/55">{SHOWS_BATTLE_TIER_AND_POWER ? words.giftPanelNoteBattle : words.giftPanelNote}</span>
+                        <span className="mt-0.5 block text-xs text-white/55">{SHOWS_BATTLE_POWER ? words.giftPanelNoteBattle : words.giftPanelNote}</span>
                     </span>
                     <span className="flex shrink-0 -space-x-2" aria-hidden="true">
                         {offered.slice(0, 3).map((definition) => (

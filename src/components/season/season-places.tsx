@@ -12,7 +12,7 @@ import type {SeasonMenuRow, SeasonPlaceProps} from "@/components/season/season-g
 import {seasonKnown, useSeason} from "@/components/season/season-known";
 import {SeasonDots, SeasonHearts, SeasonRow, seasonWriting, TYPE, type SeasonSay} from "@/components/season/season-parts";
 import {SeasonCrown} from "@/components/season/season-signs";
-import {seasonCardFor, seasonLessonMoved, useSeasonComingUp} from "@/components/season/season-store";
+import {SEASON_LOOK_MS, seasonCardFor, seasonLessonMoved, useSeasonComingUp} from "@/components/season/season-store";
 import {isSeasonShowing, seasonCardRow, seasonNumber, seasonWeekday} from "@/lib/season";
 
 /** "Next season · Monday" */
@@ -48,9 +48,16 @@ function AfterACatch({captureId, say}: {captureId: string; say: SeasonSay}) {
 /** On its card: how far it is with getting ready, then how it is doing, then where it ended. It opens that animal's story, or the page. */
 function OnItsCard({captureId, say}: {captureId: string; say: SeasonSay}) {
     const card = useSeason().cards[captureId.toLowerCase()];
+    // (While it is still in, again and again: it may lose a heart at any minute.)
+    const isIn = card?.standing === "in";
     useEffect(() => {
         void seasonCardFor(captureId);
-    }, [captureId]);
+        if (!isIn) return;
+        const timer = window.setInterval(() => {
+            if (document.visibilityState === "visible") void seasonCardFor(captureId);
+        }, SEASON_LOOK_MS);
+        return () => window.clearInterval(timer);
+    }, [captureId, isIn]);
     const row = seasonCardRow(card ?? null, say.words, say.locale);
     // (Not asked yet: its room, so that the page does not move.)
     if (!row) return card === undefined ? <div aria-hidden="true" className="min-h-[59px] border-b border-white/[0.08]" /> : null;

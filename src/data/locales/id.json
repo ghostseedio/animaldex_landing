@@ -1437,6 +1437,8 @@
     "rankingsEmpty": "Belum ada tangkapan komunitas berperingkat untuk spesies ini.",
     "rankingsRankLabel": "#{rank}",
     "rankingsScoreLabel": "Skor {score}",
+    "rankingsTier": "Tingkat",
+    "rankingsUnrated": "Belum dinilai",
     "rankingsByPhotographer": "Kolektor",
     "growthTitle": "Pertumbuhan",
     "growthDescription": "Gunakan prinsip hewan ini di jalurmu sendiri, lacak tangkapanmu di web, dan buka tantangan Apex Insight di aplikasi.",
@@ -8047,6 +8049,8 @@
   },
   "appHome": {
     "uncertain": "Belum pasti",
+    "tier": "Tingkat",
+    "unrated": "Belum dinilai",
     "alsoCapturedByOne": "Juga ditangkap oleh {name}",
     "alsoCapturedByMany": "Juga ditangkap oleh {count} kolektor lain",
     "videoBadge": "Video",
@@ -9074,6 +9078,9 @@
     "yourAnimal": "Hewanmu",
     "yourAnimals": "Hewanmu",
     "hallOfFame": "Balai Juara",
+    "leaderboard": "Papan peringkat",
+    "season": "Musim {n}",
+    "you": "Kamu",
     "nextSeason": "Musim berikutnya",
     "inTheNextSeason": "Ikut musim berikutnya",
     "getItReady": "Siapkan dia",
@@ -9127,7 +9134,8 @@
     "ruleFree": "Gratis. Bintang dan Kredit tidak dihitung.",
     "ruleHow": "Jenis hewan, levelnya, dan keberuntungan yang menentukan. Komputer kami memainkan musim itu saat mulai dan menampilkannya jam demi jam.",
     "ruleFriends": "Jika dua yang terakhir berteman, pemiliknya memilih bagaimana akhirnya.",
-    "rulePrize": "Hadiahnya mahkota di aplikasi. Tidak punya nilai uang."
+    "rulePrize": "Hadiahnya mahkota di aplikasi. Tidak punya nilai uang.",
+    "ruleHall": "Pemenangnya berdiri di Balai Juara. Nama pemiliknya hanya ditampilkan di sana jika berusia 18 tahun ke atas."
   },
   "pageAnswers": {
     "bestEyebrow": "Dari pembuat AnimalDex · Diperbarui 25 Desember 2026",

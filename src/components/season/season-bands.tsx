@@ -10,7 +10,7 @@ import {
 } from "@/components/season/season-parts";
 import SeasonSign, {GOLD, LESSON, SeasonCrown} from "@/components/season/season-signs";
 import {
-    called, drawingSize, eventSign, eventWord, isOut, nobodyDidIt, otherIn, seasonDate, seasonPlace, seasonShortWeekday, seasonWeekday, titleWord,
+    called, eventSign, eventWord, isOut, nobodyDidIt, otherIn, seasonDate, seasonPlace, seasonShortWeekday, seasonWeekday, titleWord,
     withNumber, type SeasonAnimal, type SeasonCrown as Crown, type SeasonEvent, type SeasonNext, type SeasonPrize, type SeasonReady
 } from "@/lib/season";
 
@@ -25,7 +25,7 @@ export function SeasonMineStrip({animals, say, onOpen, className = "py-4"}: Band
         <SeasonStrip className={className}>
             {animals.map((animal) => (
                 <SeasonOpener key={animal.n} animal={animal} onOpen={onOpen} name={called(animal)} className={CELL}>
-                    <SeasonArt animal={animal} size={72} grey={isOut(animal)} />
+                    <SeasonArt animal={animal} size={68} grey={isOut(animal)} />
                     <SeasonFate animal={animal} say={say} />
                     <SeasonBackAt animal={animal} say={say} />
                 </SeasonOpener>
@@ -38,7 +38,7 @@ export function SeasonMineStrip({animals, say, onOpen, className = "py-4"}: Band
 export function SeasonOnlyOne({animal, say, onOpen}: Band & {animal: SeasonAnimal}) {
     return (
         <SeasonOpener animal={animal} onOpen={onOpen} className="flex w-full items-center gap-6 px-4 py-4 text-start xl:px-6">
-            <span className="flex flex-1 justify-end"><SeasonArt animal={animal} size={120} grey={isOut(animal)} stands={false} /></span>
+            <span className="flex flex-1 justify-end"><SeasonArt animal={animal} size={132} frame="free" grey={isOut(animal)} /></span>
             <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
                 <span className={`max-w-full break-words line-clamp-2 ${TYPE.large}`}>{called(animal)}</span>
                 <SeasonFate animal={animal} size={24} say={say} className={TYPE.title} />
@@ -58,7 +58,7 @@ export function SeasonTaleStrip({events, n, say, onOpen}: Band & {events: Season
                     <SeasonOpener key={event.id} animal={other} onOpen={onOpen} name={other?.kind} className={CELL}>
                         {other || nobody ? (
                             <>
-                                <span className={`flex h-[52px] items-center ${tint}`}>{other ? <SeasonArt animal={other} size={60} /> : nobody ? <SeasonSign name={nobody.sign} size={30} /> : null}</span>
+                                <span className={`flex h-[52px] items-center ${tint}`}>{other ? <SeasonArt animal={other} size={52} /> : nobody ? <SeasonSign name={nobody.sign} size={30} /> : null}</span>
                                 <SeasonSign name={eventSign(event)} size={20} className={tint} />
                             </>
                         ) : (
@@ -76,18 +76,18 @@ export function SeasonTaleStrip({events, n, say, onOpen}: Band & {events: Season
     );
 }
 
-/** The biggest thing of the day as a picture: the two, as big beside each other as they are, and what happened in three words. */
+/** The biggest thing of the day as a picture: the two beside each other, and what happened in three words. */
 function SeasonMoment({moment, say, onOpen}: Band & {moment: SeasonEvent}) {
     const {a, b} = moment, sign = eventSign(moment), tint = eventTint(moment);
-    const animal = (one: SeasonAnimal) => <SeasonOpener animal={one} onOpen={onOpen} name={one.kind}><SeasonArt animal={one} size={drawingSize(one.kg)} /></SeasonOpener>;
+    const animal = (one: SeasonAnimal) => <SeasonOpener animal={one} onOpen={onOpen} name={one.kind}><SeasonArt animal={one} size={104} /></SeasonOpener>;
     return (
         <div className="px-4 text-center xl:px-6">
-            <div className="flex h-[108px] items-end gap-6">
+            <div className="flex items-center justify-center gap-5">
                 <span className={`flex min-w-0 flex-1 ${b ? "justify-end" : "justify-center"}`}>{animal(a)}</span>
                 {b ? (
                     <>
                         {/* It runs from the other one, so the arrow points away from it. */}
-                        <SeasonSign name={sign} size={32} className={`mb-4 ${tint} ${sign === "away" ? "-scale-x-100 rtl:scale-x-100" : ""}`} />
+                        <SeasonSign name={sign} size={32} className={`shrink-0 ${tint} ${sign === "away" ? "-scale-x-100 rtl:scale-x-100" : ""}`} />
                         <span className="flex min-w-0 flex-1 justify-start">{animal(b)}</span>
                     </>
                 ) : null}
@@ -145,7 +145,7 @@ export function SeasonPrizesBand({prizes, say, onOpen, isWide}: Band & {prizes: 
             <SeasonStrip className="py-6">
                 {prizes.map((prize) => (
                     <SeasonOpener key={prize.title} animal={prize.holder} onOpen={onOpen} name={prize.holder?.kind} className={CELL}>
-                        <span className="flex h-11 items-end">{prize.holder ? <SeasonArt animal={prize.holder} size={52} /> : <SeasonSign name="medal" size={36} className="text-[#FFC83D]/45" />}</span>
+                        <span className="flex h-11 items-end">{prize.holder ? <SeasonArt animal={prize.holder} size={44} /> : <SeasonSign name="medal" size={36} className="text-[#FFC83D]/45" />}</span>
                         <Caption>{say.words[titleWord(prize.title)]}</Caption>
                         <span className={`-mt-1 tabular-nums ${TYPE.label} ${SECOND}`}>{placeOf(prize.holder) || leftOf(prize)}</span>
                     </SeasonOpener>
@@ -166,7 +166,7 @@ export function SeasonPrizesBand({prizes, say, onOpen, isWide}: Band & {prizes: 
                         end={holder ? (
                             <span className="flex items-center gap-3">
                                 <span className="sr-only">{holder.kind}</span>
-                                <SeasonArt animal={holder} size={40} stands={false} />
+                                <SeasonArt animal={holder} size={36} />
                                 <span className={`tabular-nums text-[16px] font-medium leading-[22px] ${SECOND}`}>{placeOf(holder)}</span>
                             </span>
                         ) : null}
@@ -185,7 +185,7 @@ export function SeasonHoldersBand({prizes, say, onOpen}: Band & {prizes: SeasonP
         <SeasonStrip className="py-4">
             {held.map((prize) => (
                 <SeasonOpener key={prize.title} animal={prize.holder} onOpen={onOpen} name={prize.holder?.kind} className={CELL}>
-                    {prize.holder ? <SeasonArt animal={prize.holder} size={64} /> : null}
+                    {prize.holder ? <SeasonArt animal={prize.holder} size={60} /> : null}
                     <span className="flex max-w-full items-center gap-1 [&>:last-child]:min-w-0">
                         <SeasonSign name="medal" size={16} className={GOLD} />
                         <Caption>{say.words[titleWord(prize.title)]}</Caption>
@@ -211,7 +211,7 @@ export function SeasonCountsBand({own, say: {words}}: {own: Pick<SeasonAnimal, "
     );
     return (
         <ul className="flex gap-2 px-4 py-4 xl:px-6" data-testid="season-counts">
-            {item(words.itsKind, true, own ? <SeasonArt animal={own} size={36} stands={false} /> : <SeasonCrown size={26} />)}
+            {item(words.itsKind, true, own ? <SeasonArt animal={{slug: own.slug, photo: null}} size={36} frame="free" /> : <SeasonCrown size={26} />)}
             {item(words.itsLesson, true, <SeasonSign name="lesson" size={26} className={LESSON} />)}
             {item(words.itsStars, false, <SeasonSign name="star" size={25} />)}
             {item(words.credits, false, <SeasonSign name="credits" size={27} />)}
@@ -242,7 +242,7 @@ export function SeasonReadyStrip({next, say, onTeach}: {next: SeasonNext; say: S
             {next.mine.map((ready) => (
                 <button key={ready.captureId} type="button" onClick={() => onTeach(ready)} className={`${CELL} ${PRESS}`}>
                     <span className="sr-only">{called(ready)}</span>
-                    <SeasonArt animal={ready} size={72} />
+                    <SeasonArt animal={ready} size={68} />
                     <SeasonDots done={ready.lesson} words={say.words} />
                     <span className={`${TYPE.label} ${SECOND}`}>{withNumber(say.words.level, ready.level, say.locale)}</span>
                 </button>
@@ -254,27 +254,22 @@ export function SeasonReadyStrip({next, say, onTeach}: {next: SeasonNext; say: S
 export function SeasonReadyButton({ready, say, onTeach}: {ready: SeasonReady; say: SeasonSay; onTeach: Teach}) {
     return (
         <button type="button" onClick={() => onTeach(ready)} className={`${MAIN_BUTTON} gap-3 py-2`} title={called(ready)} data-testid="season-ready">
-            <SeasonArt animal={ready} size={32} stands={false} />
+            <SeasonArt animal={ready} size={32} />
             {say.words.getItReady}
         </button>
     );
 }
 
-/** Who won before. */
-export function SeasonHallBand({hall, say}: {hall: Crown[]; say: SeasonSay}) {
+/** The way into the Hall of Fame (season-hall.tsx), with the last ones that got there. */
+export function SeasonHallRow({hall, say, onOpen}: {hall: Crown[]; say: SeasonSay; onOpen: () => void}) {
     return (
-        <section className="pb-2">
-            <BandHeader>{say.words.hallOfFame}</BandHeader>
-            {hall.map(({season, endsAt, animal}) => (
-                <SeasonRow
-                    key={season}
-                    picture={<SeasonArt animal={animal} size={48} stands={false} />}
-                    title={animal.kind}
-                    detail={withNumber(say.words.entry, animal.n, say.locale)}
-                    value={seasonDate(endsAt, say.locale)}
-                    end={<SeasonCrown size={18} />}
-                />
-            ))}
-        </section>
+        <SeasonRow
+            picture={<SeasonCrown size={24} />}
+            title={say.words.hallOfFame}
+            end={<span className="flex shrink-0 items-center gap-1">{hall.slice(0, 3).map(({season, animal}) => <SeasonArt key={season} animal={animal} size={30} />)}</span>}
+            onOpen={onOpen}
+            opensPage
+            testId="season-to-hall"
+        />
     );
 }

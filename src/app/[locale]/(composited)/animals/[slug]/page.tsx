@@ -1,5 +1,5 @@
 import {Metadata} from "next";
-import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 import {notFound, permanentRedirect} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import AnimalDexNumberBadge from "@/app/[locale]/(composited)/animals/animaldex-number-badge";
@@ -693,7 +693,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
 
             {legendaryBeast ? (
                 <section className=" border border-amber-400/25 bg-amber-400/[0.06] p-6 md:p-8">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200">Legendary Earth Beast{SHOWS_BATTLE_TIER_AND_POWER ? ` · Tier ${legendaryBeast.tier}` : ""}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200">Legendary Earth Beast{SHOWS_BATTLE_TIER ? ` · Tier ${legendaryBeast.tier}` : ""}</p>
                     <h2 className="mt-2 font-display text-3xl font-bold text-white">
                         {legendaryCatalogSeed?.captureSite ?? legendaryBeast.captureSite}
                     </h2>
@@ -820,7 +820,9 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                                 empty: t("rankingsEmpty"),
                                 rankLabel: t("rankingsRankLabel"),
                                 scoreLabel: t("rankingsScoreLabel"),
-                                byPhotographer: t("rankingsByPhotographer")
+                                byPhotographer: t("rankingsByPhotographer"),
+                                tier: t("rankingsTier"),
+                                unrated: t("rankingsUnrated")
                             }}
                         />
                     </div>

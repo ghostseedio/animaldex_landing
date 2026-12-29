@@ -24,13 +24,14 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
     // iOS opens every card in the same ScanResultView: an owned entry
     // (`isSavedEntry`) or a public one with a `spotter`. Try the owner read
     // first, then the public Discover row.
-    const [owned, context, companionWords, captureWords, {words: arkWords}, messages] = await Promise.all([
+    const [owned, context, companionWords, captureWords, {words: arkWords}, messages, t] = await Promise.all([
         getAppCaptureDetail(params.id),
         getAuthenticatedAppContext(),
         getCompanionWords(params.locale),
         getCaptureWords(params.locale),
         getArkWords(params.locale),
-        loadLocaleMessages(params.locale).catch(() => null)
+        loadLocaleMessages(params.locale).catch(() => null),
+        getScopedTranslator(params.locale, "animals")
     ]);
     const [publicDetail, ownedMediaAssets, isMarkedAsPet, addedMedia] = await Promise.all([
         owned ? null : getPublicCaptureDetail(params.id),
@@ -79,12 +80,12 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
                 companionWords={companionWords}
                 captureWords={captureWords}
                 arkWords={arkWords}
+                unratedLabel={t("rankingsUnrated")}
             />
         );
     }
 
-    const [t, subtitle, principle, powerProfile, rankingItems, growth, binders] = await Promise.all([
-        getScopedTranslator(params.locale, "animals"),
+    const [subtitle, principle, powerProfile, rankingItems, growth, binders] = await Promise.all([
         getSpeciesSubtitle(entry.slug, params.locale),
         resolveSpeciesBehaviorProfile(entry.slug),
         // Read for everyone: the Power, its explanation and its earning action
@@ -115,7 +116,9 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
                 empty: t("rankingsEmpty"),
                 rankLabel: t("rankingsRankLabel"),
                 scoreLabel: t("rankingsScoreLabel"),
-                byPhotographer: t("rankingsByPhotographer")
+                byPhotographer: t("rankingsByPhotographer"),
+                tier: t("rankingsTier"),
+                unrated: t("rankingsUnrated")
             }}
         />
     );
@@ -209,6 +212,7 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
             companionWords={companionWords}
             captureWords={captureWords}
             arkWords={arkWords}
+            unratedLabel={t("rankingsUnrated")}
             animalDexNumber={entry.databaseSource?.animalDexNumber ?? publicDetail?.animalDexNumber ?? null}
             binders={binders}
         />

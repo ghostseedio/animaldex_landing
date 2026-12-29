@@ -7,7 +7,7 @@ import {useEffect, useMemo, useState, useTransition, createContext, useContext} 
 import {useRouter} from "next/navigation";
 import type {TrainAnimalPack, TrainPackCapture} from "@/data/train-modules";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
-import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {SHOWS_BATTLE_POWER, SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 
 type PackReveal = {
     pack: TrainAnimalPack;
@@ -675,7 +675,7 @@ function BuilderCaptureRow({capture, selected, onToggle}: {capture: TrainPackCap
                 <div className="mt-1 flex gap-2 text-[0.68rem] font-semibold text-white/35">
                     <span className="text-primary-200">{fillAppMarketWords(words.packsValue, {value: capture.tradeValue})}</span>
                     <span>{fillAppMarketWords(words.packsRarity, {rarity: capture.rarity})}</span>
-                    {SHOWS_BATTLE_TIER_AND_POWER ? <span>{fillAppMarketWords(words.packsPower, {power: capture.battlePower})}</span> : null}
+                    {SHOWS_BATTLE_POWER ? <span>{fillAppMarketWords(words.packsPower, {power: capture.battlePower})}</span> : null}
                 </div>
             </div>
         </button>
@@ -775,8 +775,8 @@ function RevealHero({capture, final}: {capture: TrainPackCapture; final: boolean
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
                 <Chip>{words.packsLevelOne}</Chip>
-                {SHOWS_BATTLE_TIER_AND_POWER ? <TierChip capture={capture} /> : null}
-                {SHOWS_BATTLE_TIER_AND_POWER ? <Chip>{fillAppMarketWords(words.packsPower, {power: capture.battlePower})}</Chip> : null}
+                {SHOWS_BATTLE_TIER ? <TierChip capture={capture} /> : null}
+                {SHOWS_BATTLE_POWER ? <Chip>{fillAppMarketWords(words.packsPower, {power: capture.battlePower})}</Chip> : null}
                 {capture.speciesSlug ? <Chip>#{capture.speciesSlug.slice(0, 6).toUpperCase()}</Chip> : null}
             </div>
             <div className={`mt-4 grid gap-2 ${capture.contextLabel ? "grid-cols-3" : "grid-cols-2"}`}>
@@ -796,7 +796,7 @@ function MiniRevealCard({capture, final}: {capture: TrainPackCapture; final: boo
             <img src={capture.imageSrc} alt="" className="aspect-square w-full object-cover" />
             <h4 className="mt-2 line-clamp-2 text-sm font-bold text-white">{capture.animalName}</h4>
             <div className="mt-2 flex flex-wrap gap-1">
-                {SHOWS_BATTLE_TIER_AND_POWER ? <TierChip capture={capture} small /> : null}
+                {SHOWS_BATTLE_TIER ? <TierChip capture={capture} small /> : null}
                 <Chip small>{fillAppMarketWords(words.packsRarity, {rarity: capture.rarity})}</Chip>
             </div>
         </article>

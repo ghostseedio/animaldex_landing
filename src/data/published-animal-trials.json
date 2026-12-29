@@ -15519,7 +15519,7 @@
       }
     },
     {
-      "slug": "algerian-millipede",
+      "slug": "portuguese-millipede",
       "species": "Portuguese Millipede",
       "title": "A Paper Chain of Days",
       "objective": "A young Portuguese millipede is short and has only a few legs. Each time it grows out of its old skin, it gets a few new rings at the back, and new legs with them. It takes about two years until it is long. Its principle is Segmented Resilience. The metaphor? One ring a day. Let it get long.",
@@ -34113,7 +34113,7 @@
       }
     },
     {
-      "slug": "green-blotched-moth",
+      "slug": "green-fruit-piercing-moth",
       "species": "Green Fruit-piercing Moth",
       "title": "And Before That?",
       "objective": "In the morning a farmer finds holes in the oranges. A green fruit-piercing moth made them during the night. But its caterpillars are nowhere in the orchard. They grow up on wild vines outside, and that is where the trouble begins. Its principle is Night Navigation Strategy. The metaphor? The hole is in the orange. The beginning is somewhere else.",
@@ -48502,7 +48502,7 @@
       }
     },
     {
-      "slug": "chambered-limpet",
+      "slug": "rough-keyhole-limpet",
       "species": "Rough Keyhole Limpet",
       "title": "Be Back Before the Tide",
       "objective": "When the sea is calm, a rough keyhole limpet creeps over the rock and feeds. But when the big waves come back, it has to sit tight again, with its strong foot pressed onto the stone. A limpet that is still wandering around then gets washed away. Its principle is Tide-Grip Routine. The metaphor? Far out is fine. Late is not.",
@@ -182194,7 +182194,7 @@
       }
     },
     {
-      "slug": "tinfoil-barb",
+      "slug": "red-tailed-tinfoil-barb",
       "species": "Red-tailed Tinfoil Barb",
       "title": "I Don't Get It. Who Else?",
       "objective": "The sides of a tinfoil barb shine like a mirror. A single fish flashes at every turn, and everyone can see it. But in a school, all the mirrors flash at the same time, and it is hard to pick out just one. Its principle is Shoal Cover. The metaphor? A lonely mirror gives you away. A hundred mirrors hide you.",
@@ -211374,7 +211374,7 @@
       }
     },
     {
-      "slug": "asian-subterranean-termite",
+      "slug": "mound-building-termite",
       "species": "Mound-building Termite",
       "title": "Let the Air Finish the Job",
       "objective": "Mound-building termites cannot get much out of tough plants by themselves. So they chew them up, carry them into the nest and leave them to a fungus that grows there. Later they come back and eat what the fungus has made soft. Its principle is Synchronized Launch. The metaphor? Your part, the air's part, your part.",
@@ -217678,7 +217678,7 @@
       }
     },
     {
-      "slug": "lake-sturgeon",
+      "slug": "sturgeon",
       "species": "Sturgeon",
       "title": "Let Your Hands Find It",
       "objective": "Sturgeons look for food on the river bottom, where the water is often too muddy to see anything. Four whiskers hang in front of their mouths. They swim slowly and feel their way along until they touch something good. Its principle is River Armor Continuance. The metaphor? When you cannot see, slow down and feel.",
@@ -238167,7 +238167,7 @@
       }
     },
     {
-      "slug": "algerian-millipede",
+      "slug": "portuguese-millipede",
       "species": "Portuguese Millipede",
       "title": "More Tomorrow, Same Time",
       "objective": "No Portuguese millipede gets long in one day. Each time it sheds its skin, a few new rings are added at the back. Then it has to wait for the next time. Ring by ring, a tiny animal becomes a long one. Its principle is Segmented Resilience. The metaphor? Three sentences are one ring.",
@@ -253127,7 +253127,7 @@
       }
     },
     {
-      "slug": "mirrorwing-flyingfish",
+      "slug": "giant-hatchetfish",
       "species": "Giant Hatchetfish",
       "title": "One Calm Answer, Then Lights Out",
       "objective": "The sides of a giant hatchetfish are like mirrors. Whoever looks at it sees only the blue of the sea and swims on. Small lights on its belly even hide its shadow. Its principle is Mirror Escape. The metaphor? Hold up the mirror once. Then vanish.",
@@ -305833,7 +305833,7 @@
       }
     },
     {
-      "slug": "thorn-bug",
+      "slug": "treehopper",
       "species": "Treehopper",
       "title": "Put It in Your Status",
       "objective": "Some treehoppers look like a thorn, and others carry a whole helmet of horns and spikes on their backs. You see it before you touch it. Nobody has to find out by biting that this insect is no fun to swallow. Its principle is Thorned Silhouette. The metaphor? Put it on the outside, and nobody runs into it.",
@@ -311816,7 +311816,7 @@
       }
     },
     {
-      "slug": "tiger-wolf-spider",
+      "slug": "wetland-giant-wolf-spider",
       "species": "Wetland Giant Wolf Spider",
       "title": "Put Your Hand Out the Window",
       "objective": "A wetland giant wolf spider does not wait at home until a web brings the news. At night it walks right over the ground. The fine hairs on its legs feel the air, and its feet feel the earth tremble. Its principle is Nocturnal Pursuit. The metaphor? The news is right outside. Go and feel it.",
@@ -319379,7 +319379,7 @@
       }
     },
     {
-      "slug": "milkweed-assassin-bug",
+      "slug": "red-assassin-bug",
       "species": "Red Assassin Bug",
       "title": "Rehearse Your Weakest Moment",
       "objective": "A red assassin bug is not fast. It sits on a stem and holds its strong front legs open, ready to grab. When a caterpillar walks up, the bug has nothing left to think about. Its legs already know what to do. Its principle is Sticky Patience. The metaphor? The hard moment will come. Your hands will be ready.",
@@ -337884,7 +337884,7 @@
       }
     },
     {
-      "slug": "xantuss-murrelet",
+      "slug": "guadalupe-murrelet",
       "species": "Guadalupe Murrelet",
       "title": "Say It Without an Audience",
       "objective": "On its nesting island, a Guadalupe murrelet has to watch out for gulls and falcons. So it leaves the bright daylight to them. It makes the same trip after dark, when hardly anyone can see it come home. Its principle is Night Timing. The metaphor? Same words, fewer eyes.",
@@ -346788,7 +346788,7 @@
       }
     },
     {
-      "slug": "spotted-winged-antlion",
+      "slug": "pit-trapping-antlion",
       "species": "Pit-trapping Antlion",
       "title": "Set the Trap Before They Are Hungry",
       "objective": "An antlion larva cannot chase anyone. So it digs a small funnel in loose sand and waits at the bottom. When an ant steps over the edge, the sand starts to slide, and down it comes. The trap was ready long before dinner. Its principle is Entrapment. The metaphor? A good trap works while you sit there with a book.",
@@ -356227,7 +356227,7 @@
       }
     },
     {
-      "slug": "tiger-wolf-spider",
+      "slug": "wetland-giant-wolf-spider",
       "species": "Wetland Giant Wolf Spider",
       "title": "Sit In for Fifteen Minutes",
       "objective": "Many spiders build a web and wait until it shakes. A wetland giant wolf spider has no web. It sits right on the ground with its legs spread out and feels every little step around it. Its principle is Nocturnal Pursuit. The metaphor? No web between you and the real thing.",
@@ -413959,7 +413959,7 @@
       }
     },
     {
-      "slug": "ring-necked-dove",
+      "slug": "barbary-dove",
       "species": "Barbary Dove",
       "title": "The Rest in One Long Sip",
       "objective": "Most birds take a little water, tip their heads back and swallow, again and again. A Barbary dove puts its beak in and drinks in one long pull, like you with a straw. It does not look up until it has had enough. Its principle is Soft Collar Calm. The metaphor? Beak in, and stay in.",
@@ -425903,7 +425903,7 @@
       }
     },
     {
-      "slug": "orange-moth",
+      "slug": "coa-jewel-caterpillar-moth",
       "species": "Coa Jewel Caterpillar Moth",
       "title": "Three Minutes Earlier",
       "objective": "The caterpillar of this moth looks as if it were made of clear jelly drops. It eats and creeps across its leaf without a sound. One day it wraps itself in silk. Later a small, furry moth crawls out, and hardly anyone has noticed a thing. Its principle is Quiet Change. The metaphor? Quiet steps arrive too.",
@@ -467393,7 +467393,7 @@
       }
     },
     {
-      "slug": "euse",
+      "slug": "european-serin",
       "species": "European Serin",
       "title": "Weave a Nest for One Orange",
       "objective": "A female serin builds a nest that would fit into your hand. She takes fine stems, roots, moss and hair from close by and works them into a tight little cup. There is no glue in it, and still it holds her eggs in the wind. Its principle is Twisted Nest. The metaphor? Loose ends hold when they hold each other.",

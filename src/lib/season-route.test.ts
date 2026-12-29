@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {askSeason, seasonCardGet, seasonChoosePost, seasonGet, seasonQuietPost, seasonStoryGet, type SeasonDeps} from "./season-route";
+import {askSeason, seasonCardGet, seasonChoosePost, seasonGet, seasonHallGet, seasonPhotoFile, seasonQuietPost, seasonStoryGet, type SeasonDeps} from "./season-route";
 import {SEASON_WORDS_EN} from "./season-words";
 
 /** `/api/season/*`: null for everybody who may not see it, nothing asked while the switch is off, and no change made for another site. */
@@ -58,6 +58,7 @@ test("signed out, switched off or without a database nothing is asked, and the a
         assert.deepEqual(await seasonGet(query("full=1&words=en"), all, words), {status: 200, body: {season: null}});
         assert.deepEqual(await seasonStoryGet(query("season=1&n=2"), all), {status: 200, body: {story: null}});
         assert.deepEqual(await seasonCardGet(query(`capture=${CAPTURE}`), all), {status: 200, body: {card: null}});
+        assert.deepEqual(await seasonHallGet(query(""), all), {status: 200, body: {hall: null}});
         assert.deepEqual(asked, []);
     }
 });
@@ -78,6 +79,24 @@ test("a story and a card are asked for by number and by id, nothing else", async
     for (const text of ["", "season=4", "season=4&n=-1", "season=4&n=1e3", "season=x&n=1"]) assert.deepEqual(await seasonStoryGet(query(text), all), {status: 200, body: {story: null}});
     assert.deepEqual(await seasonCardGet(query("capture=417"), all), {status: 200, body: {card: null}});
     assert.equal(asked.length, 2);
+});
+
+test("the hall is asked for from its newest winner on, or from a time on", async () => {
+    const {asked, all} = deps({data: {winners: [], more: false}});
+    assert.deepEqual(await seasonHallGet(query(""), all), {status: 200, body: {hall: {winners: [], more: false}}});
+    await seasonHallGet(query("before=2027-02-28T18:00:00.500Z"), all);
+    assert.deepEqual(await seasonHallGet(query("before=yesterday"), all), {status: 200, body: {hall: null}});
+    assert.deepEqual(asked, [{name: "season_hall_v1", args: {p_before: null}}, {name: "season_hall_v1", args: {p_before: "2027-02-28T18:00:00.500Z"}}]);
+    await quietly(async () => assert.equal((await seasonHallGet(query(""), deps(new Error("offline")).all)).status, 502));
+});
+
+test("a photo's key opens one of the two copies the server made, and no other file", () => {
+    const folder = `${CAPTURE}/${CAPTURE}/derived/${CAPTURE}`, answer = {bucket: "captures", large: `${folder}/card_640.jpg`, small: `${folder}/thumb_320.jpg`};
+    assert.deepEqual(seasonPhotoFile(answer, "small"), {bucket: "captures", path: answer.small});
+    assert.deepEqual(seasonPhotoFile(answer, "large"), {bucket: "captures", path: answer.large});
+    for (const size of ["", "bucket", "original", "constructor"]) assert.equal(seasonPhotoFile(answer, size), null, size);
+    const others: unknown[] = [null, "captures", {}, {...answer, bucket: "avatars"}, {...answer, large: `${CAPTURE}/${CAPTURE}/1.jpg`}, {...answer, large: `${folder}/feed_1200.jpg`}, {...answer, large: `${folder}/../card_640.jpg`}, {...answer, large: 4}];
+    for (const other of others) assert.equal(seasonPhotoFile(other, "large"), null, JSON.stringify(other));
 });
 
 test("another site cannot choose or switch anything, nor can nobody", async () => {

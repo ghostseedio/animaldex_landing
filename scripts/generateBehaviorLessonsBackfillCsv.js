@@ -10,7 +10,7 @@ const FLAGSHIP_SLUGS = new Set([
     "cheetah", "white-rhinoceros", "black-rhinoceros", "octopus", "wandering-albatross", "pigeon",
     "goose", "dolphin", "gorilla", "shark", "elephant", "african-bush-elephant", "axolotl", "kookaburra",
     "lion", "tiger", "wolf", "crow", "blue-ringed-octopus", "beluga-whale", "indus-river-dolphin",
-    "lionfish", "spotted-winged-antlion", "tiger-salamander", "chameleon", "crocodile", "jellyfish",
+    "lionfish", "pit-trapping-antlion", "tiger-salamander", "chameleon", "crocodile", "jellyfish",
     "firefly", "eagle", "fox", "cat", "snake", "raven", "dragonfly", "sea-turtle", "giant-tortoise",
     "carp", "otter", "leopard", "rhino"
 ]);

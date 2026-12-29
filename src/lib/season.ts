@@ -2,8 +2,8 @@ import type {SeasonWords} from "@/lib/season-words";
 
 /**
  * The weekly season: the pure part. Each week a copy of every captured animal goes in, and at the end one is left.
- * The server answers only what has happened so far (`season_v1`, `season_entry_v1`, `season_card_v1`), and `null` when there is nothing
- * to show this reader, not even its name. Here are the answers, the closing circle, the week, and which words and signs belong to what
+ * The server answers only what has happened so far (`season_v1`, `season_entry_v1`, `season_card_v1`, `season_hall_v1`), and `null` when
+ * there is nothing to show this reader, not even its name. Here are the answers, the closing circle, the week, and which words and signs belong to what
  * happened: the same as in the apps (iOS `Season.swift`), number for number. Times are milliseconds.
  */
 
@@ -25,6 +25,9 @@ export type SeasonWhat = typeof WHATS[number];
 export type SeasonWhy = typeof WHYS[number];
 export type SeasonChoice = typeof CHOICES[number];
 
+/** Where the photo it was caught with is opened: `small` in rows, `large` where it stands big. */
+export type SeasonPhoto = {small: string; large: string};
+
 /** One animal in a season, as anybody sees it. Never whose it is; its own name only on their own. */
 export type SeasonAnimal = {
     /** Its number in this season. */
@@ -33,6 +36,8 @@ export type SeasonAnimal = {
     species: string;
     /** The name its drawing is filed under. */
     slug: string | null;
+    /** Null where not everybody may see it: then its drawing stands there. */
+    photo: SeasonPhoto | null;
     kg: number;
     mine: boolean;
     captureId: string | null;
@@ -65,6 +70,7 @@ export type SeasonReady = {
     kind: string;
     species: string;
     slug: string | null;
+    photo: SeasonPhoto | null;
     level: number;
     name: string | null;
     lesson: number;
@@ -140,6 +146,12 @@ export type SeasonCard = {
     next: {season: number; startsAt: number; level: number; lesson: number} | null;
 };
 
+/** Whose it was. Only in the hall, and only somebody the server knows to be 18 or over: everybody else's animal stands alone. */
+export type SeasonPerson = {id: string; username: string; picture: string | null};
+export type SeasonChampion = {season: number; endsAt: number; entered: number; animal: SeasonAnimal; who: SeasonPerson | null};
+/** The Hall of Fame: whoever was the last one standing, the newest first. `more`: older ones stand behind the last one here. */
+export type SeasonHall = {winners: SeasonChampion[]; more: boolean};
+
 export const LESSON_PARTS = 5;
 
 // Reading them ----------------------------------------------------------------------------------------------------------------------
@@ -186,12 +198,23 @@ export function readSeasonTime(value: unknown): number | null {
     return base + Number(parts[2] ?? 0) * 1000 - ahead * 60_000;
 }
 
+/** Of theirs the file itself, which only they may open; of everybody else's a key that says nothing (`/api/season/photo`). */
+function readPhoto(raw: Record<string, unknown>): SeasonPhoto | null {
+    const own = isRecord(raw.own_photo) ? raw.own_photo : null, capture = uuid(raw.capture_id), key = uuid(raw.photo);
+    if (own && capture) {
+        const bucket = text(own.bucket), small = text(own.small), large = text(own.large);
+        const file = (path: string) => `/api/capture-images/${capture}?${new URLSearchParams({bucket: bucket ?? "", path})}`;
+        if (bucket && small && large) return {small: file(small), large: file(large)};
+    }
+    return key ? {small: `/api/season/photo/${key}/small`, large: `/api/season/photo/${key}/large`} : null;
+}
+
 function readAnimal(raw: unknown): SeasonAnimal | null {
     if (!isRecord(raw)) return null;
     const n = whole(raw.n), kind = text(raw.kind), species = uuid(raw.species);
     if (n === null || kind === null || species === null) return null;
     return {
-        n, kind, species, slug: text(raw.slug), kg: amount(raw.kg) ?? 1, mine: raw.mine === true, captureId: uuid(raw.capture_id), name: text(raw.name),
+        n, kind, species, slug: text(raw.slug), photo: readPhoto(raw), kg: amount(raw.kg) ?? 1, mine: raw.mine === true, captureId: uuid(raw.capture_id), name: text(raw.name),
         hearts: whole(raw.hearts), place: whole(raw.place), backAt: readSeasonTime(raw.back_at), titles: known(raw.titles, readTitle), level: whole(raw.level)
     };
 }
@@ -208,7 +231,7 @@ function readReady(raw: unknown): SeasonReady | null {
     const captureId = uuid(raw.capture_id), kind = text(raw.kind), species = uuid(raw.species);
     if (captureId === null || kind === null || species === null) return null;
     return {
-        captureId, kind, species, slug: text(raw.slug), level: whole(raw.level) ?? 1, name: text(raw.name),
+        captureId, kind, species, slug: text(raw.slug), photo: readPhoto(raw), level: whole(raw.level) ?? 1, name: text(raw.name),
         lesson: Math.min(Math.max(whole(raw.lesson) ?? 0, 0), LESSON_PARTS), waitUntil: readSeasonTime(raw.wait_until)
     };
 }
@@ -247,6 +270,16 @@ function readAsks(raw: unknown): SeasonAsks | null {
 function readWinner(raw: unknown): SeasonWinner | null {
     const animal = readAnimal(raw);
     return animal && isRecord(raw) ? {animal, away: whole(raw.away) ?? 0, friends: whole(raw.friends) ?? 0} : null;
+}
+
+/**
+ * How long an answer stands, in milliseconds. While the week runs, theirs may lose or win a heart at any minute; before and after it hardly
+ * anything moves, and where there is nothing for them that seldom changes. The same as in the apps.
+ */
+export function seasonStands(known: Pick<Season, "state"> | null, onPage = false): number {
+    if (!known) return 3_600_000;
+    if (known.state === "before" || known.state === "over") return 300_000;
+    return onPage ? 30_000 : 60_000;
 }
 
 /** Null for the server's `null`, for a state this build does not know, and for anything that is not an answer. */
@@ -291,6 +324,28 @@ export function readSeasonCard(raw: unknown): SeasonCard | null {
     };
 }
 
+function readPerson(raw: unknown): SeasonPerson | null {
+    if (!isRecord(raw)) return null;
+    const id = uuid(raw.id), username = text(raw.username)?.replace(/^@/, "") ?? "";
+    return id && username ? {id, username, picture: text(raw.avatar_url)} : null;
+}
+
+export function readSeasonHall(raw: unknown): SeasonHall | null {
+    if (!isRecord(raw) || !Array.isArray(raw.winners)) return null;
+    const champion = (item: unknown): SeasonChampion | null => {
+        const crown = readCrown(item);
+        return crown && isRecord(item) ? {...crown, entered: whole(item.entered) ?? 0, who: readPerson(item.who)} : null;
+    };
+    return {winners: known(raw.winners, champion), more: raw.more === true};
+}
+
+/** A fresh answer. Whoever has scrolled on keeps the older ones, unless somebody new stands in front of them. */
+export const renewedHall = (hall: SeasonHall | null, answer: SeasonHall): SeasonHall =>
+    hall && answer.more && JSON.stringify(hall.winners.slice(0, answer.winners.length)) === JSON.stringify(answer.winners) ? hall : answer;
+
+export const followedHall = ({winners}: SeasonHall, older: SeasonHall): SeasonHall =>
+    ({winners: [...winners, ...older.winners.filter((one) => !winners.some(({season}) => season === one.season))], more: older.more});
+
 // What follows from them ------------------------------------------------------------------------------------------------------------
 
 export const isOut = (animal: SeasonAnimal): boolean => (animal.place ?? 1) > 1;
@@ -319,7 +374,7 @@ export const otherIn = (event: SeasonEvent, n: number): SeasonAnimal | null => (
 export const readSeasonWords = (raw: unknown): SeasonWords | null => (raw && typeof raw === "object" && typeof (raw as Partial<SeasonWords>).title === "string" ? raw as SeasonWords : null);
 
 /** The sentences of the official rules, in their order. */
-export const SEASON_RULES: ReadonlyArray<keyof SeasonWords> = ["ruleWeekly", "ruleWho", "ruleFree", "ruleHow", "ruleFriends", "rulePrize"];
+export const SEASON_RULES: ReadonlyArray<keyof SeasonWords> = ["ruleWeekly", "ruleWho", "ruleFree", "ruleHow", "ruleFriends", "rulePrize", "ruleHall"];
 
 const TITLE_WORDS: Record<SeasonTitle, keyof SeasonWords> = {cat: "lastCat", bird: "lastBird", water: "lastSwimmer", kind: "lastOfItsKind"};
 export const titleWord = (title: SeasonTitle | null): keyof SeasonWords => TITLE_WORDS[title ?? "kind"];
@@ -352,9 +407,6 @@ const NOBODY: Partial<Record<SeasonWhy, {sign: SeasonSignName; word: keyof Seaso
     hunger: {sign: "hunger", word: "hunger"}, thirst: {sign: "water", word: "thirst"}, accident: {sign: "accident", word: "accident"}
 };
 export const nobodyDidIt = (why: SeasonWhy | null): {sign: SeasonSignName; word: keyof SeasonWords} | null => (why && NOBODY[why]) || null;
-
-/** As big beside the other as it really is, without a fly vanishing beside an elephant. */
-export const drawingSize = (kg: number, most = 104): number => Math.min(Math.max(44 + 13 * Math.log10(Math.max(kg, 0.02) / 0.02), 44), most);
 
 // The closing circle ----------------------------------------------------------------------------------------------------------------
 
@@ -433,7 +485,7 @@ export const seasonCircle = {
 /** Before the start they have no number yet: each stands where its own id puts it, so that it does not move between two visits. */
 export function onTheCircle(ready: SeasonReady): SeasonAnimal {
     return {
-        n: parseInt(ready.captureId.slice(0, 6), 16), kind: ready.kind, species: ready.species, slug: ready.slug, kg: 1, mine: true, captureId: ready.captureId,
+        n: parseInt(ready.captureId.slice(0, 6), 16), kind: ready.kind, species: ready.species, slug: ready.slug, photo: ready.photo, kg: 1, mine: true, captureId: ready.captureId,
         name: ready.name, hearts: null, place: null, backAt: null, titles: [], level: ready.level
     };
 }
@@ -457,8 +509,8 @@ export function finalStand(final: SeasonFinal, now: number, upTo: number | null 
     return {left: Math.max(1, final.ten.length - out), places, step: upTo === null ? null : steps[steps.length - 1] ?? null};
 }
 
-/** The room around the water, and what one of them takes there at most: its drawing, and under it its number, the crown or "Your animal". */
-export const FINAL_ROOM = {height: 424, widest: 88, under: 30} as const;
+/** The room around the water, and what one of them takes there at most: its picture, and under it its number, the crown or "Your animal". */
+export const FINAL_ROOM = {height: 424, widest: 88, mark: 58, under: 30} as const;
 
 /**
  * Where ten of them stand, on the right side from above to below: two above, two below and three on each side. (Evenly around a ring, a

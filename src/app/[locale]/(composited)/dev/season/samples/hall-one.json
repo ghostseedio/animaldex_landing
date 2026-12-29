@@ -1,0 +1,22 @@
+{
+ "winners": [
+  {
+   "season": 1,
+   "ends_at": "2026-12-13T18:00:00+00:00",
+   "entered": 2728,
+   "animal": {
+    "n": 1051,
+    "kind": "Great Blue Heron",
+    "species": "129f5475-0000-4000-8000-000000000003",
+    "slug": "great-blue-heron",
+    "kg": 2.4,
+    "photo": "0bd84f19-0000-4000-8000-000000000703"
+   },
+   "who": {
+    "id": "58ec1543-0000-4000-8000-000000000901",
+    "username": "wild_ann"
+   }
+  }
+ ],
+ "more": false
+}

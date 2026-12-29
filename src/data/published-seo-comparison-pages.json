@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28",
+  "generatedAt": "2026-12-29",
   "source": "local challengeEntries plus ready species_comparisons rows not already editorial",
   "note": "Used for English comparison SSG. Refresh with yarn refresh:published-seo. Do not add to prebuild.",
   "entries": [
@@ -11304,7 +11304,7 @@
     },
     {
       "slug": "anglerfish-1453-vs-chambered-nautilus",
-      "animalASlug": "anglerfish-1453",
+      "animalASlug": "humpback-anglerfish",
       "animalBSlug": "chambered-nautilus",
       "animalADisplayName": "Black Seadevil",
       "animalBDisplayName": "Chambered Nautilus",
@@ -11437,11 +11437,11 @@
         "melanocetus johnsonii vs nautilus pompilius"
       ],
       "speciesSlugs": [
-        "anglerfish-1453",
+        "humpback-anglerfish",
         "chambered-nautilus"
       ],
       "systemsSpeciesSlugs": [
-        "anglerfish-1453",
+        "humpback-anglerfish",
         "chambered-nautilus"
       ],
       "relatedChallengeSlugs": [
@@ -11449,7 +11449,7 @@
       ],
       "systemsIntelligenceEntries": [
         {
-          "slug": "anglerfish-1453",
+          "slug": "humpback-anglerfish",
           "entry": {
             "roleTitle": "The Lantern-Lit Energy Miser",
             "specializedHardware": "Bacterial bioluminescent lure (esca) on a modified fin ray, hinged depressible needle teeth, a vast gape and distensible stomach, and a low-energy watery body. Tiny free-living males find females by scent.",
@@ -11468,7 +11468,7 @@
         }
       ],
       "publishedAt": "2026-10-10T17:23:11.08+00:00",
-      "updatedAt": "2026-10-10T17:23:11.135003+00:00",
+      "updatedAt": "2026-12-29T03:54:39.961795+00:00",
       "featuredImage": {
         "src": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/comparisons/anglerfish-1453-vs-chambered-nautilus.webp",
         "alt": "anglerfish-1453-vs-chambered-nautilus comparison image on AnimalDex",
@@ -11479,7 +11479,7 @@
     },
     {
       "slug": "anglerfish-1453-vs-coelacanth",
-      "animalASlug": "anglerfish-1453",
+      "animalASlug": "humpback-anglerfish",
       "animalBSlug": "coelacanth",
       "animalADisplayName": "Black Seadevil",
       "animalBDisplayName": "Coelacanth",
@@ -11612,11 +11612,11 @@
         "black seadevil vs coelacanth size comparison"
       ],
       "speciesSlugs": [
-        "anglerfish-1453",
+        "humpback-anglerfish",
         "coelacanth"
       ],
       "systemsSpeciesSlugs": [
-        "anglerfish-1453",
+        "humpback-anglerfish",
         "coelacanth"
       ],
       "relatedChallengeSlugs": [
@@ -11624,7 +11624,7 @@
       ],
       "systemsIntelligenceEntries": [
         {
-          "slug": "anglerfish-1453",
+          "slug": "humpback-anglerfish",
           "entry": {
             "roleTitle": "The Lantern-Lure Gulp Engineer",
             "specializedHardware": "A bacterial bioluminescent esca on a modified dorsal spine, inward-hinging fangs, a distensible stomach and jaw, and a low-energy gelatinous body.",
@@ -11643,7 +11643,7 @@
         }
       ],
       "publishedAt": "2026-10-19T00:09:33.387+00:00",
-      "updatedAt": "2026-10-19T00:09:33.428336+00:00",
+      "updatedAt": "2026-12-29T03:54:39.961795+00:00",
       "featuredImage": {
         "src": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/comparisons/anglerfish-1453-vs-coelacanth.webp",
         "alt": "anglerfish-1453-vs-coelacanth comparison image on AnimalDex",
@@ -19087,8 +19087,7 @@
       "relatedChallengeSlugs": [
         "bald-uakari-vs-woolly-monkey",
         "black-and-white-colobus-vs-emperor-tamarin",
-        "emperor-tamarin-vs-woolly-monkey",
-        "bald-uakari-vs-uakari-1752"
+        "emperor-tamarin-vs-woolly-monkey"
       ],
       "systemsIntelligenceEntries": [
         {
@@ -19111,175 +19110,10 @@
         }
       ],
       "publishedAt": "2026-10-20T00:59:01.193+00:00",
-      "updatedAt": "2026-10-20T00:59:01.233789+00:00",
+      "updatedAt": "2026-12-29T03:54:39.961795+00:00",
       "featuredImage": {
         "src": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/comparisons/bald-uakari-vs-emperor-tamarin.webp",
         "alt": "bald-uakari-vs-emperor-tamarin comparison image on AnimalDex",
-        "width": 1672,
-        "height": 941,
-        "caption": "Comparison image source: AnimalDex CDN."
-      }
-    },
-    {
-      "slug": "bald-uakari-vs-uakari-1752",
-      "animalASlug": "bald-uakari",
-      "animalBSlug": "uakari-1752",
-      "animalADisplayName": "Bald Uakari",
-      "animalBDisplayName": "Bald Uakari",
-      "comparisonType": "battle",
-      "title": "Bald Uakari vs Bald Uakari: Who Actually Wins When a Species Meets Itself?",
-      "description": "Two Bald Uakari profiles (Cacajao calvus) go head to head. See why the bigger, more dominant uakari usually wins a rival contest, and where the smarter, lighter profile can still steal a result.",
-      "quickVerdict": "This is an unusual matchup: both profiles are the same species, the Bald Uakari (Cacajao calvus), the red-faced, short-tailed seed-cracker of the Amazon's flooded várzea forests. So the real question is which kind of uakari wins a rival contest. The answer is the uakari-1752 profile, which leads in dominance (64 vs 38), size (45 vs 24), and speed by a hair (53 vs 51). Among uakaris, as in most primates, disputes over fruiting trees, mates, and position in a big foraging group are mostly settled by display, mass, and status long before anything turns physical. The heavier, higher-status individual tends to win the stare-down, keep the best branch, and push the other aside. The bald-uakari profile is cleverer (64 vs 38 intelligence) and can win by timing, sneaking, and slipping into gaps in a crowded canopy, but brains rarely beat a confident heavier rival at a contested food source.",
-      "shortAnswer": [
-        "Winner: uakari-1752. Higher dominance and nearly double the size score decide most rival contests within the species.",
-        "It's the same species, Cacajao calvus, so this is really a rival-versus-rival face-off, not a predator clash.",
-        "The bald-uakari profile's intelligence edge helps it avoid fights and grab food opportunistically, but it rarely holds a prized spot.",
-        "Most real uakari conflicts end in displays, chases, and repositioning, not injury."
-      ],
-      "whyThisMatchupIsInteresting": [
-        "Same species, different scores. Some readers think an identical species pairing should be a draw, but individual differences in size and status decide real primate contests.",
-        "Brains vs brawn. The 64-intelligence profile looks like an upset candidate, but in a canopy squabble over a fruiting tree, status usually beats strategy.",
-        "Uakaris are not fighters. Big, loose groups and fission-fusion splitting mean many 'fights' are just one animal moving away, so people disagree on what counts as winning."
-      ],
-      "statCategories": [
-        {
-          "key": "social_dominance",
-          "label": "Social clout",
-          "animalAValue": "38: low-status, yields often",
-          "animalBValue": "64: assertive, holds position",
-          "advantage": "animalB",
-          "takeaway": "In large uakari troops, status decides who feeds first and who backs off. Most contests are won here."
-        },
-        {
-          "key": "body_mass",
-          "label": "Body mass and reach",
-          "animalAValue": "24: lighter, smaller frame",
-          "animalBValue": "45: heavier, more imposing",
-          "advantage": "animalB",
-          "takeaway": "Uakari males are noticeably larger than females, and extra mass makes displays more convincing and shoves more effective on a branch."
-        },
-        {
-          "key": "canopy_speed",
-          "label": "Canopy mobility",
-          "animalAValue": "51: quick, agile",
-          "animalBValue": "53: marginally quicker",
-          "advantage": "animalB",
-          "takeaway": "The speed gap is almost nil, so neither can simply outrun the other through the treetops. That pushes the contest back toward size and status."
-        },
-        {
-          "key": "problem_solving",
-          "label": "Tactical smarts",
-          "animalAValue": "64: reads openings, times moves",
-          "animalBValue": "38: relies on presence",
-          "advantage": "animalA",
-          "takeaway": "Cleverness lets a subordinate uakari wait out a rival, find unguarded fruit, or exploit chaos when a group splits."
-        },
-        {
-          "key": "seed_cracking_jaws",
-          "label": "Seed-cracking bite",
-          "animalAValue": "Strong canines, smaller skull",
-          "animalBValue": "Strong canines, bigger skull",
-          "advantage": "animalB",
-          "takeaway": "Uakaris open hard, unripe seeds with powerful jaws. A bigger head means more leverage and a more intimidating gape display."
-        }
-      ],
-      "scenarioBreakdown": [
-        {
-          "slug": "one-on-one-cover",
-          "title": "Dense canopy duel",
-          "winner": "animalB",
-          "verdict": "The heavier, higher-status uakari holds the branch.",
-          "explanation": "In tangled várzea canopy, there's little room to maneuver, so the contest comes down to presence. The uakari-1752 profile's mass and confidence let it hold position through threat displays and lunges, while the lighter animal usually retreats instead of escalating."
-        },
-        {
-          "slug": "contested-resource",
-          "title": "Fruiting tree showdown",
-          "winner": "animalB",
-          "verdict": "Dominance claims the best seeds.",
-          "explanation": "Uakaris concentrate on seeds, and a productive tree is worth defending. The dominant profile monopolizes the richest crown. The smarter profile still eats, picking the edges or returning when the rival moves on, but the prime spot goes to status."
-        },
-        {
-          "slug": "group-fission",
-          "title": "Troop split chaos",
-          "winner": "animalA",
-          "verdict": "Brains exploit the scramble.",
-          "explanation": "Big uakari groups break into smaller parties and regroup as they forage. During the shuffle, attention is divided, and the higher-intelligence profile can slip into an unguarded feeding spot or follow the subgroup that leaves its rival behind. It's a win by avoidance, not confrontation."
-        },
-        {
-          "slug": "flooded-forest-ground",
-          "title": "Low branches over flood water",
-          "winner": "animalB",
-          "verdict": "Steady mass wins the shaky perch.",
-          "explanation": "Near the water, footing is limited and retreat routes are few. Extra weight and a slight speed edge help the dominant uakari push the lighter one off a favored low perch without any real fight."
-        }
-      ],
-      "finalTake": [
-        "Even within a single species, outcomes aren't coin flips. Between these two Bald Uakari profiles, the uakari-1752 individual wins most real-world contests because primate rivalry runs on size and status. Win the display and you get the branch.",
-        "The bald-uakari profile is no pushover. Its intelligence makes it an expert at not losing: dodging escalation, timing its feeding, and using the constant reshuffling of big troops to its advantage. Over a lifetime, that strategy keeps it fed and safe. In a direct contest, though, the bigger, bolder uakari takes it."
-      ],
-      "faq": [
-        {
-          "question": "Who would win, Bald Uakari vs Bald Uakari?",
-          "answer": "The uakari-1752 profile wins most contests. Its higher dominance and larger size let it out-display and displace the smaller, lower-status uakari."
-        },
-        {
-          "question": "Which uakari is stronger?",
-          "answer": "The uakari-1752 profile. With a size score of 45 versus 24, it carries more mass and jaw leverage, which matters in pushing contests and threat displays."
-        },
-        {
-          "question": "Would they actually fight to injury?",
-          "answer": "Rarely. Uakari disputes are mostly settled with displays, chases, and one animal moving away. Serious fights are costly, so status and posture usually resolve things first."
-        },
-        {
-          "question": "Why does the losing uakari stay dangerous?",
-          "answer": "The bald-uakari profile is smarter and nearly as fast, and it has the same seed-cracking canines. It can exploit distractions, steal food during troop splits, and bite hard if cornered."
-        },
-        {
-          "question": "Why does the Bald Uakari have a red face?",
-          "answer": "Its bare face is red because blood vessels show through the skin. A vivid face is thought to signal good health, which may influence mate choice and how rivals size each other up."
-        }
-      ],
-      "searchIntents": [
-        "bald uakari vs bald uakari who wins",
-        "bald uakari fight",
-        "bald uakari strength",
-        "are bald uakaris aggressive",
-        "uakari dominance behavior",
-        "cacajao calvus rivalry"
-      ],
-      "speciesSlugs": [
-        "bald-uakari",
-        "uakari-1752"
-      ],
-      "systemsSpeciesSlugs": [
-        "bald-uakari",
-        "uakari-1752"
-      ],
-      "systemsIntelligenceEntries": [
-        {
-          "slug": "bald-uakari",
-          "entry": {
-            "roleTitle": "The Canopy Gap Opportunist",
-            "specializedHardware": "Light, agile frame, seed-cracking canines, and above-average problem-solving for timing moves inside crowded troops.",
-            "systemsScript": "Forages across flooded várzea forest as a seed predator. It slips into feeding gaps and rides fission-fusion group shifts to stay fed without confrontation.",
-            "strategicInsight": "When you can't out-muscle the incumbent, watch for the moment attention splits. Timing can beat raw position."
-          }
-        },
-        {
-          "slug": "uakari-1752",
-          "entry": {
-            "roleTitle": "The Fruiting-Crown Gatekeeper",
-            "specializedHardware": "Heavier build, larger skull and jaw leverage, and high social dominance that makes displays convincing.",
-            "systemsScript": "Anchors access to the richest seed crops in the flooded forest. It shapes who feeds where and influences how big uakari troops spread through the canopy.",
-            "strategicInsight": "Credible presence settles most disputes before they start. Status, once earned, is the cheapest way to hold a valuable position."
-          }
-        }
-      ],
-      "publishedAt": "2026-10-15T03:04:53.68+00:00",
-      "updatedAt": "2026-10-15T03:04:53.743188+00:00",
-      "featuredImage": {
-        "src": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/comparisons/bald-uakari-vs-uakari-1752.webp",
-        "alt": "bald-uakari-vs-uakari-1752 comparison image on AnimalDex",
         "width": 1672,
         "height": 941,
         "caption": "Comparison image source: AnimalDex CDN."
@@ -19429,8 +19263,7 @@
       ],
       "relatedChallengeSlugs": [
         "western-lowland-gorilla-vs-woolly-monkey",
-        "emperor-tamarin-vs-woolly-monkey",
-        "bald-uakari-vs-uakari-1752"
+        "emperor-tamarin-vs-woolly-monkey"
       ],
       "systemsIntelligenceEntries": [
         {
@@ -19453,7 +19286,7 @@
         }
       ],
       "publishedAt": "2026-10-20T00:14:22.624+00:00",
-      "updatedAt": "2026-10-20T00:14:22.701137+00:00",
+      "updatedAt": "2026-12-29T03:54:39.961795+00:00",
       "featuredImage": {
         "src": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/comparisons/bald-uakari-vs-woolly-monkey.webp",
         "alt": "bald-uakari-vs-woolly-monkey comparison image on AnimalDex",
@@ -75237,7 +75070,7 @@
     },
     {
       "slug": "dik-dik-1637-vs-greater-kudu",
-      "animalASlug": "dik-dik-1637",
+      "animalASlug": "kirks-dik-dik",
       "animalBSlug": "greater-kudu",
       "animalADisplayName": "Kirk's Dik-dik",
       "animalBDisplayName": "Greater Kudu",
@@ -75370,20 +75203,19 @@
         "dik-dik vs kudu size comparison"
       ],
       "speciesSlugs": [
-        "dik-dik-1637",
+        "kirks-dik-dik",
         "greater-kudu"
       ],
       "systemsSpeciesSlugs": [
-        "dik-dik-1637",
+        "kirks-dik-dik",
         "greater-kudu"
       ],
       "relatedChallengeSlugs": [
-        "dik-dik-1637-vs-steenbok",
-        "dik-dik-1637-vs-kirks-dik-dik"
+        "dik-dik-1637-vs-steenbok"
       ],
       "systemsIntelligenceEntries": [
         {
-          "slug": "dik-dik-1637",
+          "slug": "kirks-dik-dik",
           "entry": {
             "roleTitle": "The Thornbush Vanishing Specialist",
             "specializedHardware": "Tiny 3–7 kg frame, large dark eyes, glands near the eyes for scent-marking, a short mobile snout that helps shed heat, and fast zigzag escape bursts.",
@@ -75402,7 +75234,7 @@
         }
       ],
       "publishedAt": "2026-10-20T06:35:19.447+00:00",
-      "updatedAt": "2026-10-20T06:35:19.492525+00:00",
+      "updatedAt": "2026-12-29T03:54:39.961795+00:00",
       "featuredImage": {
         "src": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/comparisons/dik-dik-1637-vs-greater-kudu.webp",
         "alt": "dik-dik-1637-vs-greater-kudu comparison image on AnimalDex",
@@ -75412,172 +75244,8 @@
       }
     },
     {
-      "slug": "dik-dik-1637-vs-kirks-dik-dik",
-      "animalASlug": "dik-dik-1637",
-      "animalBSlug": "kirks-dik-dik",
-      "animalADisplayName": "Kirk's Dik-dik",
-      "animalBDisplayName": "Kirk's Dik-dik",
-      "comparisonType": "battle",
-      "title": "Kirk's Dik-dik vs Kirk's Dik-dik: Who Wins a Same-Species Showdown?",
-      "description": "Two Kirk's dik-diks, one species. Here's who wins when a larger, faster territorial dik-dik meets a smaller, sharper rival, and why size and speed decide the contest.",
-      "quickVerdict": "This is a mirror match: both entries are Kirk's dik-dik (Madoqua kirkii), so it plays out the way these tiny antelopes actually settle disputes, as a contest between two individuals. The edge goes to Animal A, the bigger, faster, more dominant dik-dik (dominance 47 vs 34, speed 59 vs 52, size 28 vs 24). Dik-dik fights are mostly ritual. Rivals raise their crests, dash at each other, posture and sometimes jab with short horns. In that kind of contest, a few extra percent of body mass and acceleration usually decide who holds ground and who retreats. Animal B is slightly more perceptive and a little rarer in the data, which helps it read situations and slip away. But it lacks the physical surplus to evict a confident territory holder. Expect Animal A to win most encounters by pushing its rival back, not by injuring it.",
-      "shortAnswer": [
-        "Animal A wins: it is larger, faster and higher in dominance.",
-        "Both are the same species, so this is a rival-vs-rival territorial contest, not predator vs prey.",
-        "Animal B's slight intelligence edge helps it avoid losing badly, but not to win.",
-        "Real dik-dik disputes end in retreat far more often than in injury."
-      ],
-      "whyThisMatchupIsInteresting": [
-        "Because both are the same species, some readers think the matchup should be a coin flip. Small stat gaps still matter in ritualized contests.",
-        "Animal B scores higher on intelligence, and people overrate how much awareness helps in a shoving-and-posturing duel.",
-        "Dik-dik 'fights' look like bluffing, so people argue whether a winner exists at all. In practice, the one who keeps the territory wins."
-      ],
-      "statCategories": [
-        {
-          "key": "explosive_power",
-          "label": "Explosive power",
-          "animalAValue": "Sharper burst, speed 59",
-          "animalBValue": "Solid burst, speed 52",
-          "advantage": "animalA",
-          "takeaway": "Dik-dik clashes open with short charges, and the quicker launch claims space first."
-        },
-        {
-          "key": "body_mass_leverage",
-          "label": "Body mass leverage",
-          "animalAValue": "Slightly heavier frame, size 28",
-          "animalBValue": "Lighter build, size 24",
-          "advantage": "animalA",
-          "takeaway": "In head-to-head pushing, even a small mass advantage shifts the rival backward."
-        },
-        {
-          "key": "territorial_presence",
-          "label": "Territorial presence",
-          "animalAValue": "Assertive, dominance 47",
-          "animalBValue": "More yielding, dominance 34",
-          "advantage": "animalA",
-          "takeaway": "Dominance predicts who holds ground during crest-raising and display before contact."
-        },
-        {
-          "key": "situational_awareness",
-          "label": "Situational awareness",
-          "animalAValue": "Adequate, intelligence 37",
-          "animalBValue": "Keener, intelligence 42",
-          "advantage": "animalB",
-          "takeaway": "Better awareness helps a dik-dik spot exits and avoid escalation, which limits losses."
-        },
-        {
-          "key": "cover_navigation",
-          "label": "Thicket navigation",
-          "animalAValue": "Fast but more committed",
-          "animalBValue": "Nimble, reads escape routes",
-          "advantage": "animalB",
-          "takeaway": "In dense bush, finding the gap can matter more than raw speed."
-        }
-      ],
-      "scenarioBreakdown": [
-        {
-          "slug": "one-on-one-cover",
-          "title": "Cover duel in dense thicket",
-          "winner": "animalB",
-          "verdict": "The smaller dik-dik uses the bush to avoid a decisive clash.",
-          "explanation": "Dense scrub limits charging runs and rewards spatial reading. Animal B's sharper awareness lets it slip through gaps and deny Animal A a clean push. It doesn't defeat Animal A here, but it avoids being displaced, which counts as a draw-leaning win in cover."
-        },
-        {
-          "slug": "open-ground",
-          "title": "Open ground display",
-          "winner": "animalA",
-          "verdict": "Open space favors the bigger, faster dik-dik.",
-          "explanation": "With room to charge, Animal A's acceleration and mass turn every approach into pressure. Posture and charge sequences favor the individual that can close distance fastest and hold its stance, and that is Animal A."
-        },
-        {
-          "slug": "contested-resource",
-          "title": "Contested territory or browse patch",
-          "winner": "animalA",
-          "verdict": "The more dominant animal keeps the patch.",
-          "explanation": "Dik-diks are strongly territorial and mark boundaries with dung piles and scent from glands near the eyes. When a rival intrudes, motivation and dominance usually decide the outcome. Animal A's higher dominance and physical surplus make it the likely holder."
-        },
-        {
-          "slug": "predator-alarm",
-          "title": "Under predator pressure",
-          "winner": "animalA",
-          "verdict": "Raw speed wins the escape, and with it the post-alarm standoff.",
-          "explanation": "When a jackal or eagle appears, both bolt with zig-zag runs and the familiar 'zik-zik' alarm whistle. Animal A's higher speed gives a better escape margin, leaving it in a stronger position when the rivals reconvene."
-        }
-      ],
-      "finalTake": [
-        "Animal A takes this same-species matchup. Dik-dik contests are decided by display, charge and push, and Animal A wins all three on speed, size and dominance.",
-        "Animal B is not a pushover. Its sharper awareness makes it hard to corner in thick bush, and it will rarely be hurt. Still, holding territory is what counts in dik-dik life, and the stronger individual usually keeps it."
-      ],
-      "faq": [
-        {
-          "question": "Would Kirk's dik-dik A beat Kirk's dik-dik B?",
-          "answer": "Yes, most of the time. Animal A is larger, faster and more dominant, which decides ritualized dik-dik contests."
-        },
-        {
-          "question": "Which dik-dik is stronger?",
-          "answer": "Animal A. It has a higher size score and a higher dominance score, giving it more leverage in head-to-head pushing."
-        },
-        {
-          "question": "Do dik-diks actually fight each other?",
-          "answer": "Yes, but mostly ritually. Males raise their crests, charge and sometimes clash horns, and the contest usually ends when one retreats."
-        },
-        {
-          "question": "Why does the losing dik-dik stay dangerous?",
-          "answer": "Animal B is more aware and agile in cover. It can avoid being cornered, return to contest boundaries, and use short, sharp horns if pressed."
-        },
-        {
-          "question": "Is this a fair comparison if both are the same species?",
-          "answer": "It works as a rival-vs-rival matchup. Small differences between individuals are exactly what settle real territorial disputes."
-        }
-      ],
-      "searchIntents": [
-        "kirk's dik-dik vs kirk's dik-dik who wins",
-        "do dik-diks fight each other",
-        "dik-dik territorial fight",
-        "who would win dik-dik fight",
-        "how strong is a dik-dik"
-      ],
-      "speciesSlugs": [
-        "dik-dik-1637",
-        "kirks-dik-dik"
-      ],
-      "systemsSpeciesSlugs": [
-        "dik-dik-1637",
-        "kirks-dik-dik"
-      ],
-      "systemsIntelligenceEntries": [
-        {
-          "slug": "dik-dik-1637",
-          "entry": {
-            "roleTitle": "The Boundary-Holding Sprint Sentinel",
-            "specializedHardware": "Compact, springy legs for explosive bursts, short ridged horns (males), and gland-marked scent signaling near the eyes. Its crest raises during displays.",
-            "systemsScript": "Holds a small, fixed territory with a mate. It marks borders with scent and dung middens, browses selectively on leaves and shoots, and sounds alarms that alert other species nearby.",
-            "strategicInsight": "A small edge, applied consistently at clear boundaries, beats bigger ambitions spread thin."
-          }
-        },
-        {
-          "slug": "kirks-dik-dik",
-          "entry": {
-            "roleTitle": "The Thicket-Reading Escape Analyst",
-            "specializedHardware": "An elongated, mobile snout that helps with heat regulation, large eyes for spotting threats, and a light frame built for darting through dense scrub.",
-            "systemsScript": "Thrives in thornbush by reading cover and exits. It gets most of its water from browse, and its whistled alarm calls act as an early-warning system for the community.",
-            "strategicInsight": "When you can't overpower a rival, master the terrain. Knowing where to slip away keeps you in the game."
-          }
-        }
-      ],
-      "publishedAt": "2026-10-19T22:27:28.152+00:00",
-      "updatedAt": "2026-10-19T22:27:28.211921+00:00",
-      "featuredImage": {
-        "src": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/comparisons/dik-dik-1637-vs-kirks-dik-dik.webp",
-        "alt": "dik-dik-1637-vs-kirks-dik-dik comparison image on AnimalDex",
-        "width": 1672,
-        "height": 941,
-        "caption": "Comparison image source: AnimalDex CDN."
-      }
-    },
-    {
       "slug": "dik-dik-1637-vs-steenbok",
-      "animalASlug": "dik-dik-1637",
+      "animalASlug": "kirks-dik-dik",
       "animalBSlug": "steenbok",
       "animalADisplayName": "Kirk's Dik-dik",
       "animalBDisplayName": "Steenbok",
@@ -75710,20 +75378,19 @@
         "smallest antelope fight comparison"
       ],
       "speciesSlugs": [
-        "dik-dik-1637",
+        "kirks-dik-dik",
         "steenbok"
       ],
       "systemsSpeciesSlugs": [
-        "dik-dik-1637",
+        "kirks-dik-dik",
         "steenbok"
       ],
       "relatedChallengeSlugs": [
-        "dik-dik-1637-vs-kirks-dik-dik",
         "bat-eared-fox-vs-steenbok"
       ],
       "systemsIntelligenceEntries": [
         {
-          "slug": "dik-dik-1637",
+          "slug": "kirks-dik-dik",
           "entry": {
             "roleTitle": "The Thicket Border Patrol",
             "specializedHardware": "Tiny, agile frame; short horn spikes on males; large preorbital scent glands; an elongated nose used in heat regulation; a sharp alarm whistle.",
@@ -75742,7 +75409,7 @@
         }
       ],
       "publishedAt": "2026-10-20T03:25:02.286+00:00",
-      "updatedAt": "2026-10-20T03:25:02.328148+00:00",
+      "updatedAt": "2026-12-29T03:54:39.961795+00:00",
       "featuredImage": {
         "src": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/comparisons/dik-dik-1637-vs-steenbok.webp",
         "alt": "dik-dik-1637-vs-steenbok comparison image on AnimalDex",

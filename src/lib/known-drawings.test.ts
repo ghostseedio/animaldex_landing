@@ -24,7 +24,7 @@ const NAMES_WITHOUT_A_FILE = [
     "elephant", "fox", "dolphin", "snake", "deer", "cormorant", "finch", "yak",
     "black-skirt-tetra", "eastern-spiny-lizard", "eurasian-elk", "giant-oceanic-manta-ray", "jewel-beetle", "common-molly",
     "goffins-cockatoo", "giant-moray", "german-yellowjacket", "blue-discus", "common-toad", "freshwater-angelfish", "herring-gull",
-    "red-tailed-tinfoil-barb", "banded-archerfish", "mound-building-termite", "two-spotted-cricket", "red-assassin-bug",
+    "banded-archerfish", "two-spotted-cricket",
     "common-green-lacewing", "asian-arowana", "nile-tilapia", "southern-platyfish", "western-fence-lizard", "philippine-leaf-insect"
 ];
 
