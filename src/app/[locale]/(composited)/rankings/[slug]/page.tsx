@@ -21,6 +21,7 @@ import {
 } from "@/app/[locale]/(composited)/rankings/_components/ranking-life-lessons-sections";
 import {getChallenge, getChallengesForSpecies} from "@/data/challenges";
 import {getListExtras, listBlocks} from "@/data/list-extras";
+import {listPhotoSchemas} from "@/lib/list-photo-schema";
 import {rankingLifeLessons} from "@/data/ranking-life-lessons";
 import {resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
@@ -315,7 +316,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         ]
     };
     // (The list itself, as an ItemList, is printed by the table: itemListOrigin.)
-    const schemas = faqSchema ? [articleSchema, faqSchema, breadcrumbSchema] : [articleSchema, breadcrumbSchema];
+    const schemas = [...(faqSchema ? [articleSchema, faqSchema, breadcrumbSchema] : [articleSchema, breadcrumbSchema]), ...listPhotoSchemas(extras)];
     const readingMinutes = estimateReadingMinutes(entries.length, [
         ranking.quickAnswer,
         ...introduction,
@@ -349,6 +350,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 methodologyHref="#methodology"
                 methodologyLabel={t("methodologyLink")}
             />
+
+            <ListExtraBlocks blocks={extras.first} />
 
             {/* The #1 animal first, the app offer and the matchups right under it. */}
             <TierListSummary

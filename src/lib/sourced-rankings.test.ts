@@ -49,7 +49,7 @@ for (const slug of LISTS) {
                 assert.doesNotMatch(copy.metric + copy.reason, /\{|undefined/);
             }
 
-            const measured = "speedKmh" in rank ? rank.measured : "neuronsMillion" in rank ? rank.neuronBasis === "count" : "deaths" in rank ? rank.dangerBasis === "count" : Boolean(rank.test);
+            const measured = "speedKmh" in rank ? rank.measured : "neuronsMillion" in rank ? rank.neuronBasis === "count" : "deaths" in rank ? rank.dangerBasis === "count" : Boolean("test" in rank && rank.test);
             assert.equal(sourcedRankCopy(rank, "en").status, measured ? "Measured" : "Estimate");
             assert.notEqual(sourcedRankCopy(rank, "en").metric, sourcedRankCopy(rank, "id").metric, rank.speciesSlug);
         }

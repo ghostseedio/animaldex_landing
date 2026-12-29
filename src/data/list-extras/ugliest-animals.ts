@@ -1,4 +1,8 @@
-import type {ListExtras} from "@/data/list-extras/types";
+import type {ListExtras, PhotoItem} from "@/data/list-extras/types";
+import publishedPages from "@/data/published-seo-animal-pages.json";
+import {getSpeciesBySlug} from "@/data/species";
+import {ugliestPhotos} from "@/data/ugliest-photos";
+import {ugliestRanks, ugliestTop} from "@/data/ugliest-ranking";
 import type {SourcedRow} from "@/lib/sourced-content";
 
 const birdPaper = {name: "Scientific Data, 2023 (the iratebirds study)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10198970/"};
@@ -16,6 +20,15 @@ const birdRow = ([name, latin, score, ratings, speciesSlug]: readonly [string, s
 
 const mammalRow = ([family, animals]: readonly [string, string]): SourcedRow => ({cells: [family, animals], sources: [mammalPaper]});
 
+const publishedNames = new Map((publishedPages as unknown as {entries: {slug: string; name: string}[]}).entries.map((entry) => [entry.slug, entry.name]));
+const sourceOf = new Map([...ugliestTop, ...ugliestRanks].map((row) => [row.speciesSlug, row.source]));
+
+const photoItems: PhotoItem[] = ugliestPhotos.map((item) => ({
+    ...item,
+    heading: getSpeciesBySlug(item.speciesSlug)?.name ?? publishedNames.get(item.speciesSlug) ?? item.speciesSlug,
+    sources: [sourceOf.get(item.speciesSlug)!]
+}));
+
 export const ugliestAnimalsExtras: ListExtras = {
     answer: "The blobfish is the best-known answer to \u201cugliest animal\u201d: it won a public vote in 2013. The droopy face appears out of the water, though. In the deep sea its gel body keeps its shape and it looks more like a big tadpole.",
     tierGuide: {
@@ -24,6 +37,9 @@ export const ugliestAnimalsExtras: ListExtras = {
         B: "the rest of our first ten",
         C: "ninety more animals with a look people remark on"
     },
+    first: [
+        {kind: "photos", id: "ugly-photos", title: "The first 25, in pictures", intro: "In the order of our list.", items: photoItems}
+    ],
     after: [
         {
             kind: "table",

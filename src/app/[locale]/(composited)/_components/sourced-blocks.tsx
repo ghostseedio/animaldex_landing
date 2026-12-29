@@ -115,11 +115,12 @@ export function SourcedTableSection({table}: {table: SourcedTable}) {
 }
 
 /** A photo with who made it and under which licence. Marks are drawn over it, so the file itself stays as it was. */
-export function CreditedFigure({photo, sizes, priority = false}: {photo: CreditedPhoto; sizes: string; priority?: boolean}) {
+/** `eager` loads a picture at once without giving it the first place that `priority` does. */
+export function CreditedFigure({photo, sizes, priority = false, eager = false}: {photo: CreditedPhoto; sizes: string; priority?: boolean; eager?: boolean}) {
     return (
         <figure className="min-w-0">
             <div className="relative">
-                <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes={sizes} priority={priority} className="h-auto w-full rounded-lg" />
+                <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes={sizes} priority={priority} loading={eager && !priority ? "eager" : undefined} className="h-auto w-full rounded-lg" />
                 {photo.marks?.map((mark, index) => (
                     <span
                         key={mark.text}

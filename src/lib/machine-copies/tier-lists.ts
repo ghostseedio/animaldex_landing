@@ -13,8 +13,8 @@ import {getSourcedRanking, sourcedRankCopy} from "@/data/sourced-rankings";
 import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
 import {animalLink, animalName} from "@/lib/machine-copies/catalogue";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
-import {day, facts, link, list, markdownDocument, plain, section, sentence, table} from "@/lib/machine-copies/markdown";
-import {shortAnswers, sourcedSection} from "@/lib/machine-copies/sourced";
+import {blocks, day, facts, link, list, markdownDocument, plain, section, sentence, table} from "@/lib/machine-copies/markdown";
+import {photoInText, shortAnswers, sourcedSection} from "@/lib/machine-copies/sourced";
 
 export function tierListCopy(slug: string): string | null {
     const ranking = getRankingPage(slug);
@@ -34,6 +34,7 @@ export function tierListCopy(slug: string): string | null {
         title,
         extras.answer ? sentence(extras.answer) : lead && `Number one is the ${plain(animalName(lead.speciesSlug))}: ${sentence(lead.shortReason)}`,
         plain(ranking.quickAnswer),
+        ...(extras.first ?? []).map(blockCopy),
         ...(extras.before ?? []).map(blockCopy),
         section(left > 0 ? `The first ${rows.length}` : "The ranking", table(["Rank", "Animal", "Measure", "Why"], rows)),
         left > 0 && `The table on the page goes on for ${left} more animals. ${ranking.qualityRanking
@@ -53,9 +54,19 @@ export function tierListCopy(slug: string): string | null {
 }
 
 function blockCopy(block: ListBlock): string | null {
+    if (block.kind === "photos") return photoSection(block);
     if (block.kind !== "table") return shortAnswers(block.title, block.items, block.intro);
     const more = block.more && link(block.more.text, pageUrl(block.more.href));
     return [sourcedSection(block.table), more].filter(Boolean).join("\n\n");
+}
+
+/** The photos of a list, each under its animal: the address, what it shows, who took it and under which licence. */
+function photoSection(block: Extract<ListBlock, {kind: "photos"}>): string | null {
+    return section(block.title, block.intro && sentence(block.intro), ...block.items.map((item, index) => blocks(
+        `### ${index + 1}. ${link(item.heading, pageUrl(`/animals/${item.speciesSlug}`))}`,
+        `${sentence(item.text)} Source: ${item.sources.map((source) => link(source.name, source.url)).join(", ")}.`,
+        photoInText(item.photo)
+    )));
 }
 
 /** The studies an animal's row links cell by cell in a table above the ranking. */
