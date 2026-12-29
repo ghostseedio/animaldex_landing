@@ -12,6 +12,7 @@
     "dev:clean": "node scripts/dev-clean.js",
     "prebuild": "node scripts/generatePublicImageAssets.js && node scripts/build-ark-bundle.mjs",
     "build": "next build",
+    "postbuild": "node scripts/shorten-middleware-page-list.mjs",
     "postinstall": "rm -rf node_modules/solar-icon-set/node_modules/@types",
     "assets:manifest": "node scripts/generatePublicImageAssets.js",
     "maps:locations": "tsx scripts/generateLocationHabitatMaps.ts",

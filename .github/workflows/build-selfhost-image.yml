@@ -407,6 +407,13 @@ jobs:
             echo "::error::a page that is out of date is stored without its content or under a left-over code"
             exit 1
           fi
+          # The middleware parses its page list for every page view: it must be the short one (scripts/shorten-middleware-page-list.mjs).
+          list="$(docker exec "$NAME" node -e 'process.stdout.write(String(require("fs").statSync("/app/.next/prerender-manifest.js").size))')"
+          echo "the middleware's page list: ${list} bytes"
+          if [ "$list" -gt 10000 ]; then
+            echo "::error::the middleware parses the list of all pages (${list} bytes) for every page view"
+            exit 1
+          fi
           # Trial Loops: the hub names a file with its drawings and paints them in the browser. Next 13.5's minifier
           # once blanked them silently (the painter catches and returns null), so check the file, then count what a real
           # browser paints from this image's own scripts.
