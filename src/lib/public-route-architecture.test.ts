@@ -163,7 +163,7 @@ test("known disaster paths stay bounded and cacheable", () => {
     assert.doesNotMatch(layout, /generateStaticParams/);
     assert.match(readFileSync(join(root, "app/[locale]/(composited)/pokemon-animals/page.tsx"), "utf8"), /generateStaticParams/);
     assert.doesNotMatch(readFileSync(join(root, "app/[locale]/(composited)/pokemon-animals/page.tsx"), "utf8"), /searchParams/);
-    assert.doesNotMatch(readFileSync(join(root, "app/[locale]/(composited)/blog/page.tsx"), "utf8"), /searchParams/);
+    assert.doesNotMatch(readFileSync(join(root, "app/[locale]/(composited)/blog/(list)/page.tsx"), "utf8"), /searchParams/);
     assert.doesNotMatch(readFileSync(join(root, "app/[locale]/(composited)/comparisons/page.tsx"), "utf8"), /searchParams/);
     assert.doesNotMatch(readFileSync(join(root, "app/[locale]/(composited)/(answers)/best-animal-identification-app/page.tsx"), "utf8"), /searchParams/);
     assert.doesNotMatch(post, /getAuthenticatedAppShellData|getDiscoverTimelineBundle/);

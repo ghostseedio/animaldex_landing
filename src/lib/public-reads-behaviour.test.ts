@@ -1195,7 +1195,7 @@ test("a slip while the sitemap is made is not a failure: it is asked again", asy
 
 /** The page as a visitor gets it: its posts in order, how many it says there are, and its search words. */
 async function frontPage(locale = "en") {
-    const page = require("@/app/[locale]/(composited)/blog/page") as {default(at: {params: {locale: string}}): Promise<ReactElement>; generateMetadata(at: {params: {locale: string}}): Promise<{keywords?: string[]}>; generateStaticParams(): unknown[]};
+    const page = require("@/app/[locale]/(composited)/blog/(list)/page") as {default(at: {params: {locale: string}}): Promise<ReactElement>; generateMetadata(at: {params: {locale: string}}): Promise<{keywords?: string[]}>; generateStaticParams(): unknown[]};
     const [element, {keywords = []}] = await Promise.all([page.default({params: {locale}}), page.generateMetadata({params: {locale}})]);
     const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, {value: {back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {}}}, element));
     return {html, keywords, posts: [...new Set(Array.from(html.matchAll(/href="(?:\/id)?\/blog\/([a-z0-9-]+)"/g), (match) => match[1]))], count: Number(/>(\d+)(?:<!-- -->)? stories</.exec(html)?.[1])};
@@ -1208,7 +1208,7 @@ const daysAfterOurs = (days: number) => {
 const newestOfAll = async () => (await (require("@/lib/admin-content") as typeof import("@/lib/admin-content")).getManagedBlogPosts()).map((post) => post.slug);
 
 test("the blog's front page shows the newest posts, what the admin wrote among them, from a release's first request on", async () => {
-    const {generateStaticParams} = require("@/app/[locale]/(composited)/blog/page") as {generateStaticParams(): unknown[]};
+    const {generateStaticParams} = require("@/app/[locale]/(composited)/blog/(list)/page") as {generateStaticParams(): unknown[]};
     assert.deepEqual(generateStaticParams(), [], "a build has no key for the admin's posts: its copy missed them for a day, and Cloudflare kept it as long");
     const own = (await newestOfAll()).length;
     db.written = [
