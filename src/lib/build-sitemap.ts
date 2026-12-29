@@ -224,7 +224,10 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             // Translated hub pages (pt/es/fr) — not site locales, so they sit in
             // the default-locale branch at their literal paths.
             ...getTranslatedTierListHubPaths().map((path) => ({url: getAbsoluteUrl(locale, path)})),
-            ...translatedListPages().map(({slug, path}) => ({url: getAbsoluteUrl(locale, path), lastModified: new Date(getRankingPage(slug)!.updatedAt)})),
+            ...translatedListPages().map(({slug, path}) => {
+                const page = getRankingPage(slug)!;
+                return {url: getAbsoluteUrl(locale, path), lastModified: new Date(page.updatedAt || page.publishedAt)};
+            }),
             {url: getAbsoluteUrl(locale, "/locations")},
             // Every location and its animals on one map: as new as the sighting records it is made from.
             {url: getAbsoluteUrl(locale, "/animal-map"), lastModified: new Date(placeAnimalsSource.generatedAt)},

@@ -53,7 +53,7 @@ function esc(value: unknown) {
         .replace(/'/g, "&#39;");
 }
 
-function formatNumber(value: number) {
+export function formatNumber(value: number) {
     if (!Number.isFinite(value)) return "0";
     const abs = Math.abs(value);
     if (abs >= 100) return Math.round(value).toLocaleString("en-US");

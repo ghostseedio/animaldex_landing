@@ -31,6 +31,7 @@ import RenderedCodeFrame from "@/app/_components/rendered-code-frame";
 import ArticleBlocks from "@/app/[locale]/(composited)/blog/_components/article-blocks";
 import {toAnchorId} from "@/lib/article-blocks";
 import ArticleVideoBrief from "@/app/[locale]/(composited)/blog/_components/article-video-brief";
+import HtmlPartWords from "@/app/[locale]/(composited)/blog/_components/html-part-words";
 import {getPublishedContentVideo} from "@/lib/content-video/store";
 
 export const revalidate = 86400;
@@ -672,6 +673,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                                     // The frame is transparent and defaults its text to white, so the backdrop must stay dark.
                                     <section key={sectionIndex} id={toAnchorId(section.title) || undefined} className="span-wide my-10 scroll-mt-28 overflow-hidden rounded-sm bg-[color:var(--paper-950)]">
                                         <RenderedCodeFrame title={section.title || "Custom page section"} documentHtml={getRenderedCodeDocument({language: "html+css+js", code: section.html})} minHeight={320} />
+                                        <HtmlPartWords title={section.title} html={section.html} />
                                     </section>
                                 );
                             }
