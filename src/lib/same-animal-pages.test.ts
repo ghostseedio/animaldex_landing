@@ -9,6 +9,7 @@ import publishedSlugs from "@/data/published-seo-slugs.json";
 import {getRelatedSpecies} from "@/data/species";
 import {getBehaviorLessonBySlug, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {animalCatalogue, catalogueAnimal} from "@/lib/machine-copies/catalogue";
+import {getNextPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {originalAnimalSlug, originalLessonSlug, SAME_ANIMAL_PAGES} from "@/lib/same-animal-pages";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
@@ -74,6 +75,18 @@ test("neither page offers the same animal under its other name as a related one"
             assert.deepEqual(related.filter((other) => originalAnimalSlug(other) === original), [], `/animals/${slug}`);
         }
     }
+});
+
+test("the next lesson is always another animal's, on its original page, and no original is left out", () => {
+    const lessons = publishedSlugs.lessons as string[];
+    const offered = new Map(lessons.map((slug) => [slug, getNextPublishedLessonSlug(slug)]));
+    assert.deepEqual(lessons.filter((slug) => {
+        const next = offered.get(slug);
+        return !next || originalLessonSlug(next) !== next || next === originalLessonSlug(slug);
+    }), []);
+    const reached = new Set(offered.values());
+    assert.deepEqual(lessons.filter((slug) => originalLessonSlug(slug) === slug && !reached.has(slug)), []);
+    assert.equal(offered.get("drill"), offered.get("drill-monkey"));
 });
 
 test("an article about an animal is linked from both of its pages, whichever name it is tagged with", () => {
