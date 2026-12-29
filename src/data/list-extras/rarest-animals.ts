@@ -37,16 +37,17 @@ export const rarestAnimalsExtras: ListExtras = {
                     {cells: ["Yangtze giant softshell turtle", "2 or 3 known", "2025", "Critically Endangered"], sources: [turtle, redList("39621/2931537")]},
                     counted("hawaiian-crow", "Hawaiian crow"),
                     counted("vaquita", "Vaquita"),
+                    counted("lord-howe-island-stick-insect", "Lord Howe Island stick insect"),
                     counted("red-wolf", "Red wolf"),
                     counted("sumatran-rhinoceros", "Sumatran rhinoceros"),
                     {cells: ["Hainan gibbon", "About 42", "2024", "Critically Endangered"], sources: [gibbon, redList("41643/17969392")]},
                     counted("javan-rhinoceros", "Javan rhinoceros"),
                     counted("red-handfish", "Red handfish"),
                     {cells: ["Amsterdam albatross", "66 breeding pairs", "2023", "Endangered"], sources: [albatrosses, redList("22698310/132397831")]},
+                    counted("madagascar-pochard", "Madagascar pochard"),
                     counted("amur-leopard", "Amur leopard"),
                     counted("hirola", "Hirola"),
-                    counted("dusky-gopher-frog", "Dusky gopher frog"),
-                    counted("bawean-deer", "Bawean deer")
+                    counted("dusky-gopher-frog", "Dusky gopher frog")
                 ],
                 note: "The counts do not all measure the same thing: some are of adults, one park or breeding pairs. The full ranking says which."
             }
@@ -58,7 +59,7 @@ export const rarestAnimalsExtras: ListExtras = {
             table: {
                 id: "nobody-could-count",
                 title: "Perhaps rarer still, but nobody could count them",
-                intro: "These animals are not ranked, because there is no count to rank them by.",
+                intro: "These animals are not ranked, because there is no count of the whole species to rank them by.",
                 columns: ["Animal", "What is known", "IUCN category"],
                 rows: [
                     {
@@ -68,6 +69,34 @@ export const rarestAnimalsExtras: ListExtras = {
                     {
                         cells: ["Night parrot", "An Australian night bird, missing for more than a century until 2013. Known groups hold tens of birds; the total is not known.", "Critically Endangered"],
                         sources: [{name: "University of Western Australia, 2024", url: "https://www.uwa.edu.au/news/article/2024/september/breakthrough-discovery-indigenous-rangers-in-outback-wa-find-up-to-50-night-parrots-one-of-australias-most-elusive-birds"}, redList("22685237/211825128")]
+                    },
+                    {
+                        cells: ["Dama gazelle", "A large gazelle of the Sahara. Surely under 200 are left in the wild in Chad and Niger, says Sahara Conservation. That is a judgement, not a count.", "Critically Endangered"],
+                        sources: [{name: "Sahara Conservation", url: "https://saharaconservation.org/sahel-and-sahara-fauna/dama-gazelle/"}, redList("8968/12940888")]
+                    },
+                    {
+                        cells: ["Addax", "A desert antelope. A released herd in Chad numbers more than 140, but the few that never left the wild have not been counted.", "Critically Endangered"],
+                        sources: [{name: "Sahara Conservation", url: "https://saharaconservation.org/sahel-and-sahara-fauna/addax/"}, redList("512/50180603")]
+                    },
+                    {
+                        cells: ["Ploughshare tortoise", "A Madagascar tortoise taken for the pet trade. A study guessed 500 older animals in 2015; poaching since has left an unknown, very low number.", "Critically Endangered"],
+                        sources: [{name: "Oryx study of the illegal trade", url: "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/C1DA78BBC0307B96B1C3A75C723BA54E/S0030605317001880a.pdf/illegal_pet_trade_is_driving_madagascars_ploughshare_tortoise_to_extinction.pdf"}, redList("9016/12950950")]
+                    },
+                    {
+                        cells: ["Axolotl", "Its canals in Mexico City held an estimated 6,000 per square kilometre in 1998 and 36 in 2014. Those are densities, not a total.", "Critically Endangered"],
+                        sources: [{name: "Conservation International", url: "https://www.conservation.org/blog/axolotls-are-on-the-brink-can-we-bring-them-back"}, redList("1095/53947343")]
+                    },
+                    {
+                        cells: ["Tooth-billed pigeon", "Samoa's manumea. A 2025 search saw it five times, perhaps the same birds again. Nobody knows how many are left.", "Critically Endangered"],
+                        sources: [{name: "Smithsonian Magazine", url: "https://www.smithsonianmag.com/smart-news/elusive-critically-endangered-bird-and-one-of-the-closest-living-relatives-of-dodos-was-spotted-for-the-first-time-in-five-years-180987933/"}, redList("22691890/266433917")]
+                    },
+                    {
+                        cells: ["Pygmy three-toed sloth", "It lives on one island off Panama. A 2012 count found 79 in the mangroves, but it also lives inland, where the total is only guessed.", "Critically Endangered"],
+                        sources: [{name: "ScienceDaily, on the 2015 study", url: "https://www.sciencedaily.com/releases/2015/06/150626083921.htm"}, redList("61925/210445926")]
+                    },
+                    {
+                        cells: ["Siamese crocodile", "No one knows how many are left in the wild. The latest estimate for Cambodia, its main stronghold, is about 400.", "Critically Endangered"],
+                        sources: [{name: "Fauna & Flora", url: "https://www.fauna-flora.org/siamese-crocodile/"}, redList("5671/3048087")]
                     }
                 ]
             }
@@ -85,7 +114,7 @@ export const rarestAnimalsExtras: ListExtras = {
                 {
                     question: "Is the rarest animal the most endangered?",
                     answer: "Not always. The IUCN category also weighs how fast an animal is declining and how much room it has. The giant panda had nearly 1,900 wild animals in 2024 and is listed as Vulnerable. The western lowland gorilla had about 361,919 weaned animals in 2013 and is listed as Critically Endangered.",
-                    sources: [redList("712/121745669"), redList("9406/115563928")]
+                    sources: [{name: "People's Daily, 2024", url: "https://en.people.cn/n3/2024/0126/c90000-20127094.html"}, {name: "Western gorilla study, 2018", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5916511/"}, redList("712/121745669"), redList("9406/115563928")]
                 },
                 {
                     question: "What animal has only two left?",

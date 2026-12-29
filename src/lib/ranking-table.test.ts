@@ -49,7 +49,7 @@ const goose: RankingTableItem = {rank: 2, tier: "A", speciesSlug: "canada-goose"
 const pallas: RankingTableItem = {rank: 3, tier: "A", speciesSlug: "pallas-cat", speciesName: "Pallas's Cat", iconSrc: "/img/species/pallas-cat.webp", primaryMetric: "Thick fur", shortReason: "It sits out the wind.", domain: ""};
 
 // A row of the rarest list says what was counted and links two sources, so it may weigh more.
-for (const [slug, many, perRow, perRowSent] of [["strongest-animals", 100, 700, 300], ["rarest-animals", 60, 900, 450]] as const) {
+for (const [slug, many, perRow, perRowSent] of [["strongest-animals", 100, 700, 300], ["rarest-animals", 64, 900, 450]] as const) {
     test(`${slug}: ${many} animals, each of them once in the page, with all it had`, async () => {
         const {default: RankingPage} = require("@/app/[locale]/(composited)/rankings/[slug]/page") as unknown as Page;
         const table = findElement(await RankingPage({params: {locale: "en", slug}}), RankingTable)!;

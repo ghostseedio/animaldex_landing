@@ -1495,8 +1495,8 @@ const rankingPagesData: RankingPage[] = [
         slug: "rarest-animals",
         featuredImage: tierListHeroImage("rarest-animals"),
         title: "Rarest Animals in the World: Top 10 Ranked",
-        seoTitle: "Rarest Animals in the World: 60 Ranked by How Many Are Left",
-        description: "Only 2 northern white rhinos are left (2024). 60 animals ranked with sources, first the Hawaiian crow: 5 wild (2026). Ask the #1 yourself.",
+        seoTitle: "Rarest Animals in the World: 64 Ranked by How Many Are Left",
+        description: "Only 2 northern white rhinos are left (2024). 64 animals ranked with sources, first the Hawaiian crow: 5 wild (2026). Ask the #1 yourself.",
         category: "rarity",
         updatedAt: "2026-12-29",
         searchIntents: [
@@ -1516,19 +1516,20 @@ const rankingPagesData: RankingPage[] = [
         methodology: [
             "Numbers come from the people who counted: a study, a government service or a recovery programme. A few come from a news page that reports their count.",
             "The list holds animals in our catalogue that somebody has counted. Animals nobody could count are left out, and rarer animals outside our catalogue can exist.",
+            "Rare here means 25,000 animals or fewer, so more numerous animals are not listed.",
             "Fewest first. A range is placed by its middle, and a breeding pair counts as two animals."
         ],
         entries: [
             {rank: 1, speciesSlug: "hawaiian-crow", primaryMetric: "5 in the wild (2026)", shortReason: "The crow died out in the wild. Birds raised in breeding centres have been released on Maui, and five were living there nearly two years later."},
             {rank: 2, speciesSlug: "vaquita", primaryMetric: "7 to 10 seen (2025)", shortReason: "This small porpoise drowns in gillnets. Keeping those nets out of the part of the Gulf of California where it lives is what can save it."},
-            {rank: 3, speciesSlug: "red-wolf", primaryMetric: "22 to 23 in the wild (2026)", shortReason: "Shootings and vehicle strikes have been the main killers. Wolves born in captivity are released, and their pups are placed into wild litters, in North Carolina."},
-            {rank: 4, speciesSlug: "sumatran-rhinoceros", primaryMetric: "34 to 47 (2025)", shortReason: "So few rhinos are left that breeding is a main hope. A sanctuary in Way Kambas National Park, Indonesia, has bred calves."},
-            {rank: 5, speciesSlug: "javan-rhinoceros", primaryMetric: "About 50 (2025)", shortReason: "A poaching gang killed as many as 26 of them between 2019 and 2023, so guarding the ones that remain comes first."},
-            {rank: 6, speciesSlug: "red-handfish", primaryMetric: "About 101 adults (2020)", shortReason: "It lives on small patches of reef in Tasmania, where grazing sea urchins strip its habitat. Young fish are raised in captivity and released."},
-            {rank: 7, speciesSlug: "amur-leopard", primaryMetric: "At least 223 (2026)", shortReason: "There were only about 35 in the wild in the early 2000s. Russia and China now protect a shared reserve for it."},
-            {rank: 8, speciesSlug: "hirola", primaryMetric: "245 (2025)", shortReason: "This Kenyan antelope was about twice as numerous at the national count before, which found 497."},
-            {rank: 9, speciesSlug: "dusky-gopher-frog", primaryMetric: "At least 249 adults (2021)", shortReason: "Only one natural wild population is known. Frogs raised in captivity have been used to start others."},
-            {rank: 10, speciesSlug: "bawean-deer", primaryMetric: "About 250 (2023)", shortReason: "It lives on one small Indonesian island and nowhere else in the wild, so one bad event could reach all of them."}
+            {rank: 3, speciesSlug: "lord-howe-island-stick-insect", primaryMetric: "17 seen (2017)", shortReason: "Ship rats wiped it out on Lord Howe Island. It was found again on a sea stack in 2001, and zoos breed it so it can go home once the rats are gone."},
+            {rank: 4, speciesSlug: "red-wolf", primaryMetric: "22 to 23 in the wild (2026)", shortReason: "Shootings and vehicle strikes have been the main killers. Wolves born in captivity are released, and their pups are placed into wild litters, in North Carolina."},
+            {rank: 5, speciesSlug: "sumatran-rhinoceros", primaryMetric: "34 to 47 (2025)", shortReason: "So few rhinos are left that breeding is a main hope. A sanctuary in Way Kambas National Park, Indonesia, has bred calves."},
+            {rank: 6, speciesSlug: "javan-rhinoceros", primaryMetric: "About 50 (2025)", shortReason: "A poaching gang killed as many as 26 of them between 2019 and 2023, so guarding the ones that remain comes first."},
+            {rank: 7, speciesSlug: "red-handfish", primaryMetric: "About 101 adults (2020)", shortReason: "It lives on small patches of reef in Tasmania, where grazing sea urchins strip its habitat. Young fish are raised in captivity and released."},
+            {rank: 8, speciesSlug: "madagascar-pochard", primaryMetric: "156 (2026)", shortReason: "This duck was left on one poor lake in Madagascar. Birds raised in captivity have been released at a second lake."},
+            {rank: 9, speciesSlug: "amur-leopard", primaryMetric: "At least 223 (2026)", shortReason: "There were only about 35 in the wild in the early 2000s. Russia and China now protect a shared reserve for it."},
+            {rank: 10, speciesSlug: "hirola", primaryMetric: "245 (2025)", shortReason: "This Kenyan antelope was about twice as numerous at the national count before, which found 497."}
         ],
         breakdown: [
             "The first ten have about 250 animals or fewer. Some are confined to one island, one reef or one park. Others were shot, netted or poached down to these numbers.",
