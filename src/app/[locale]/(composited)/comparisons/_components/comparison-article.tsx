@@ -31,6 +31,8 @@ import PageOffer from "@/components/store/page-offer";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {comparisonAskTarget} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
+import MatchupGuideSections from "@/app/[locale]/(composited)/comparisons/_components/matchup-guide";
+import {getMatchupGuide} from "@/data/matchup-guides";
 
 // The full comparison article, shared by the static /comparisons/[slug] pages
 // and the on-demand /compare/[slug] route (pairs generated since the
@@ -69,6 +71,8 @@ type ComparisonArticleProps = {
 /** Async render function (not a JSX component): this repo's React types reject async components in JSX. */
 export async function renderComparisonArticle({locale, challenge}: ComparisonArticleProps) {
     const t = await getScopedTranslator(locale, "comparisons");
+    // A rebuilt page says all of this with sources, so the older, vaguer blocks stay off it (English only).
+    const guide = locale === "en" ? getMatchupGuide(challenge.slug) : undefined;
     const [animalA, animalB] = await Promise.all([
         resolveComparisonSpecies(challenge.animalASlug, challenge.animalADisplayName),
         resolveComparisonSpecies(challenge.animalBSlug, challenge.animalBDisplayName)
@@ -198,6 +202,8 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
 
             <ChallengeHero challenge={challenge} title={sideBySideTitle} comparisonTypeLabel={t(`comparisonTypes.${challenge.comparisonType}`)} animalAName={animalA.name} animalBName={animalB.name} updatedLabel={t("updated")} updatedValue={formatDate(locale, challenge.updatedAt || challenge.publishedAt)} readTimeLabel={t("minuteRead", {minutes: readMinutes})} quickVerdictLabel={t("twoWaysEyebrow")} />
 
+            {guide ? <MatchupGuideSections guide={guide} /> : null}
+
             <InlineAskBox
                 slug={askTarget.target.slug}
                 name={askTarget.target.name}
@@ -224,7 +230,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
 
             <ComparisonPageNavigation title={sideBySideTitle} labels={{compareAnother: t("compareAnother"), meetAnimals: t("meetAnimalsAction"), jumpStats: t("jumpStats"), share: t("share"), overview: t("navOverview"), winner: t("navWinner"), stats: t("navStats"), scenarios: t("navScenarios"), faq: t("navFaq"), related: t("navRelated")}} />
 
-            <ChallengeVerdictCard id="winner" title={t("quickVerdictTitle")} description={t("quickVerdictDescription")} summary={challenge.quickVerdict} paragraphs={challenge.shortAnswer} fullAnalysisLabel={t("fullAnalysis")} />
+            {guide ? null : <ChallengeVerdictCard id="winner" title={t("quickVerdictTitle")} description={t("quickVerdictDescription")} summary={challenge.quickVerdict} paragraphs={challenge.shortAnswer} fullAnalysisLabel={t("fullAnalysis")} />}
 
             {/* The answer first, the page's one app offer right under it. */}
             <PageOffer placement="page_comparisons" utmContent="matchup" uiSource="matchup_offer" language={locale} />
@@ -251,7 +257,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
                 }}
             />
 
-            <section className="grid gap-6 border-y border-line-300 py-9 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
+            {guide ? null : <section className="grid gap-6 border-y border-line-300 py-9 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
                 <div><p className="text-xs font-black uppercase tracking-[0.22em] text-amber-300">{t("editorialNote")}</p><h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("whyDisagreeTitle")}</h2><p className="mt-4 text-base leading-7 text-ink-200">{challenge.whyThisMatchupIsInteresting[0]}</p></div>
                 <div className="grid gap-3 sm:grid-cols-3">
                     {challenge.statCategories.slice(0, 3).map((item, index) => (
@@ -259,13 +265,14 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
                     ))}
                 </div>
                 {challenge.whyThisMatchupIsInteresting.length > 1 ? <details className="lg:col-start-2"><summary className="cursor-pointer font-semibold text-primary-200">{t("fullAnalysis")} +</summary><div className="mt-4 space-y-3">{challenge.whyThisMatchupIsInteresting.slice(1).map((paragraph) => <p key={paragraph} className="text-base leading-7 text-ink-200">{paragraph}</p>)}</div></details> : null}
-            </section>
+            </section>}
 
             <section id="faq" className="scroll-mt-28 grid gap-6 lg:grid-cols-[0.65fr_1.35fr]">
                 <div><h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("faqTitle")}</h2><p className="mt-3 text-ink-200">{t("faqDescription")}</p></div>
                 <div className="divide-y divide-line-300  border border-line-300 bg-surface-900/55 px-5 md:px-7">{challenge.faq.map((item) => <details key={item.question} className="group py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-white marker:hidden">{item.question}<span className="text-primary-300 transition group-open:rotate-45">+</span></summary><p className="mt-3 max-w-3xl text-base leading-7 text-ink-200">{item.answer}</p></details>)}</div>
             </section>
 
+            {guide ? null : <>
             <ChallengeSpeciesStatsComparison title={t("speciesStatsTitle")} description={t("speciesStatsDescription")} animalAName={animalA.name} animalBName={animalB.name} animalAResult={animalAStatsResult} animalBResult={animalBStatsResult} labels={{advantage: t("advantageLabel"), even: t("winnerLabels.even"), dominance: t("dominanceStat"), speed: t("speedStat"), size: t("sizeStat"), intelligence: t("intelligenceStat"), rarity: t("rarityStat")}} />
 
             <AnimalVsStatTable title={t("statsTitle")} description={t("statsDescription")} animalAName={animalA.name} animalBName={animalB.name} items={challenge.statCategories} labels={{advantage: t("advantageLabel"), takeaway: t("takeawayLabel"), animalAAdvantage: animalA.name, animalBAdvantage: animalB.name, even: t("winnerLabels.even"), depends: t("winnerLabels.depends")}} />
@@ -276,6 +283,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
             </section>
 
             <ScenarioBreakdown title={t("scenarioTitle")} description={t("scenarioDescription")} items={challenge.scenarioBreakdown} labels={{winner: t("scenarioWinnerLabel"), animalA: animalA.name, animalB: animalB.name, draw: t("winnerLabels.draw"), depends: t("winnerLabels.depends"), confidence: t("confidence"), select: t("selectScenario")}} />
+            </>}
 
             <section id="meet-animals" className="scroll-mt-28 space-y-6">
                 <div><p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{t("fieldProfiles")}</p><h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("exploreAnimalsTitle")}</h2></div>
@@ -298,11 +306,11 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
                                 </div>
                             </div>
                             <p className="line-clamp-2 text-sm leading-6 text-ink-200">{species.analysis.habitat}</p>
-                            <div className="grid grid-cols-3 gap-2 border-y border-line-300 py-4 text-center">
+                            {guide ? null : <div className="grid grid-cols-3 gap-2 border-y border-line-300 py-4 text-center">
                                 <div><span className="block text-xs text-ink-300">{t("animalCategory")}</span><strong className="text-sm text-white">{species.analysis.category}</strong></div>
                                 <div><span className="block text-xs text-ink-300">{t("speedStat")}</span><strong className="text-lg text-white">{stats?.speed ?? "—"}</strong></div>
                                 <div><span className="block text-xs text-ink-300">{t("sizeStat")}</span><strong className="text-lg text-white">{stats?.size ?? "—"}</strong></div>
-                            </div>
+                            </div>}
                             {species.hasCatalogPage ? (
                                 <Link href={`/animals/${species.slug}`} className="inline-flex whitespace-nowrap font-bold text-primary-200 hover:text-primary-100" underline>{t("readSpecies")}</Link>
                             ) : (
@@ -315,7 +323,7 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
 
             <SystemsIntelligenceSection items={systemsItems} labels={{title: t("systemsIntelligenceTitle"), description: t("systemsIntelligenceDescription"), systemRole: t("systemRoleLabel"), specializedHardware: t("specializedHardwareLabel"), systemsScript: t("systemsScriptLabel"), strategicInsight: t("strategicInsightLabel"), readSpeciesGuide: t("readSpeciesGuide")}} />
 
-            <ChallengeVerdictCard title={t("finalTakeTitle")} summary={challenge.finalTake[0]} paragraphs={challenge.finalTake.slice(1)} fullAnalysisLabel={t("fullAnalysis")} />
+            {guide ? null : <ChallengeVerdictCard title={t("finalTakeTitle")} summary={challenge.finalTake[0]} paragraphs={challenge.finalTake.slice(1)} fullAnalysisLabel={t("fullAnalysis")} />}
 
             {/* Ask them both (WEB-9): the same problem to each animal, and they won't agree. */}
             <IntentCtaCard

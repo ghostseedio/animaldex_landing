@@ -72,7 +72,7 @@ export type ChallengeDirectoryPage = {
     animal: string | "all";
 };
 
-type ChallengeEntryInput = Omit<ChallengeEntry, "publishedAt" | "updatedAt" | "featuredImage" | "speciesSlugs">;
+type ChallengeEntryInput = Omit<ChallengeEntry, "publishedAt" | "updatedAt" | "featuredImage" | "speciesSlugs"> & {updatedAt?: string};
 type ChallengeDirectoryPageInput = {
     query?: string;
     comparisonType?: ChallengeComparisonType | "all";
@@ -113,7 +113,7 @@ function createChallengeEntry(entry: ChallengeEntryInput): ChallengeEntry {
     return {
         ...entry,
         publishedAt: "2026-04-12",
-        updatedAt: "2026-04-12",
+        updatedAt: entry.updatedAt ?? "2026-04-12",
         featuredImage: {
             src: `${CHALLENGE_IMAGE_BASE_URL}/${getChallengeImageSlug(entry)}.webp`,
             alt: `${entry.title} comparison image on AnimalDex`,
@@ -182,6 +182,9 @@ function createExtremeBattleChallengeEntry({
         systemsSpeciesSlugs
     });
 }
+
+// Two sentences each, the same as the top of the page's guide (matchup-guides.ts; a test compares them).
+const leopardJaguarAnswer = "Look inside the rosettes: a jaguar's often have small black spots in the middle, a leopard's do not. In a fight the jaguar would usually win, because it is generally the heavier cat and a skull study put its bite at more than twice the leopard's.";
 
 const challengeData: ChallengeEntry[] = [
     createChallengeEntry({
@@ -2921,86 +2924,88 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "leopard-vs-jaguar",
+        updatedAt: "2026-12-29",
         animalASlug: "leopard",
         animalBSlug: "jaguar",
         comparisonType: "battle",
         title: "Jaguar vs Leopard: Differences and Who Would Win",
-        description: "A biology-first leopard vs jaguar comparison covering body build, bite mechanics, terrain, and why these similar-looking cats fight very differently.",
-        quickVerdict: "A jaguar would usually beat a leopard: it is stockier and more muscular, with the strongest bite for its size of any big cat. Tell them apart by the jaguar's rosettes, which have spots inside.",
+        description: leopardJaguarAnswer,
+        seoDescription: "How to tell a jaguar from a leopard: look for black dots inside the rosettes. The jaguar would usually win. Photos, sizes and sources.",
+        quickVerdict: leopardJaguarAnswer,
         shortAnswer: [
-            "Jaguars and leopards look alike, but they are easy to tell apart once you know where to look. Jaguar rosettes are larger and often have one or more dark spots in the centre; leopard rosettes are smaller, more tightly packed and have no central spot. Jaguars are stockier, with a broader head, deeper chest and shorter tail, and they live only in the Americas, while leopards live in Africa and Asia. In a fight, the heavier jaguar, which has the strongest bite relative to its size of any big cat, would usually win."
+            "A jaguar's rosettes are larger, with broken edges, and often hold small black spots. A leopard's are smaller, closer together and have no black spot inside. The jaguar also has an unusually large head and a shorter tail. Leopards live in Africa and Asia and jaguars in the Americas, so the two never meet in the wild."
         ],
         whyThisMatchupIsInteresting: [
-            "Two cats that look alike turn out to be built for different kinds of killing."
+            "Two cats on different continents look so alike that their coats are the quickest way to tell them apart."
         ],
         statCategories: [
             {
                 key: "power",
-                label: "Close-range power",
-                animalAValue: "Strong for size and very efficient",
-                animalBValue: "Heavier body with more finishing force",
+                label: "Weight",
+                animalAValue: "17 to 90 kg",
+                animalBValue: "36 to 148 kg",
                 advantage: "animalB",
-                takeaway: "Jaguar carries the stronger direct-contact answer."
+                takeaway: "The jaguar is generally the heavier cat, though the two ranges overlap."
             },
             {
                 key: "agility",
-                label: "Agility and climbing",
-                animalAValue: "Excellent climbing and escape flexibility",
-                animalBValue: "Strong climber, but less defined by vertical retreat",
+                label: "Trees",
+                animalAValue: "Climbs very well and caches prey in trees",
+                animalBValue: "An excellent swimmer, often near water",
                 advantage: "animalA",
-                takeaway: "Leopard is better at turning trees into tactical advantage."
+                takeaway: "Trees give the leopard a way out."
             },
             {
                 key: "terrain",
-                label: "Wet broken terrain",
-                animalAValue: "Good generalist use of edges and cover",
-                animalBValue: "Especially dangerous in wet river-linked habitat",
+                label: "Bite, estimated from a skull",
+                animalAValue: "467 newtons at the canines",
+                animalBValue: "1,014 newtons at the canines",
                 advantage: "animalB",
-                takeaway: "Jaguar's preferred habitat strengthens its style even more."
+                takeaway: "The jaguar's bite came out more than twice as strong."
             }
         ],
         scenarioBreakdown: [
             {
                 slug: "dry-ground-duel",
-                title: "Dry-ground duel",
+                title: "Open ground",
                 winner: "animalB",
                 verdict: "Jaguar edge",
-                explanation: "This rewards the heavier stronger spotted cat."
+                explanation: "Weight and bite favour the jaguar."
             },
             {
                 slug: "tree-rich-cover",
-                title: "Tree-rich cover",
+                title: "Among trees",
                 winner: "animalA",
                 verdict: "Leopard improves",
-                explanation: "Vertical movement gives leopard a more meaningful answer."
+                explanation: "The leopard climbs very well and could get away."
             },
             {
                 slug: "river-edge-fight",
-                title: "River-edge fight",
+                title: "At the water",
                 winner: "animalB",
-                verdict: "Jaguar strongly",
-                explanation: "This is the jaguar's preferred operating zone."
+                verdict: "Jaguar edge",
+                explanation: "The jaguar swims well and hunts in water."
             }
         ],
         finalTake: [
-            "Jaguar wins the cleaner fight question. Leopard remains the more evasive and tree-smart side of the comparison."
+            "The jaguar would usually win. A big male leopard against a small jaguar is the case where it might not."
         ],
         faq: [
             {
                 question: "What is the difference between a jaguar and a leopard?",
-                answer: "Look at the spots and the build. Jaguar rosettes are larger, with dark spots inside them, while leopard rosettes are smaller, closer together and empty in the middle. Jaguars are stockier and more muscular, with a broader head and shorter tail; leopards are slimmer and longer-limbed. Range settles it too: jaguars live in the Americas, leopards in Africa and Asia, so the two never meet in the wild."
+                answer: "Look inside the rosettes. A jaguar's are larger and often hold small black spots, while a leopard's are smaller, closer together and have none. The jaguar has an unusually large head, a stocky body and a shorter tail. Jaguars live in the Americas and leopards in Africa and Asia."
             },
             {
                 question: "Who would win, a jaguar or a leopard?",
-                answer: "The jaguar, in most cases. Jaguars are generally heavier and more muscular than leopards, and they have the strongest bite relative to body size of any big cat, strong enough to pierce turtle shells and the skulls of their prey. Leopards are agile, superb climbers and very strong for their weight, but in a close fight the jaguar's extra mass and bite would usually decide it."
+                answer: "Usually the jaguar. It is generally heavier, and a study of skulls estimated its canine bite at 1,014 newtons against 467 for the leopard. Nobody has tested a fight, and a large leopard could outweigh a small jaguar."
             },
             {
                 question: "Is a black panther a jaguar or a leopard?",
-                answer: "It can be either. \"Black panther\" is not a separate species but a name for melanistic, all-black jaguars in the Americas or leopards in Africa and Asia. Their rosettes are still there and can often be seen in good light. So a black panther in South America is a jaguar, while one in India or Africa is a leopard."
+                answer: "It can be either. A black panther is not a separate species but a very dark jaguar or leopard. In South America it is a jaguar, and in Africa or Asia it is a leopard."
             },
             {
-                question: "Why do people confuse jaguars and leopards?",
-                answer: "Because both are spotted big cats, even though jaguars are more compact and power-heavy while leopards are more flexible and tree-oriented."
+                question: "Do jaguars and leopards live in the same place?",
+                answer: "No. Leopards live in Africa and Asia and jaguars in the Americas, so they never meet in the wild."
             }
         ],
         searchIntents: [
