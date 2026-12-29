@@ -6,17 +6,21 @@
 import {getArticleMatchupGuide} from "@/data/matchup-guides";
 import {matchupGuideInText} from "@/lib/machine-copies/comparisons";
 import type {BlogLink, BlogPost, BlogSection, BlogSectionCard} from "@/data/blog/types";
+import {getArticleBreakdown} from "@/data/lesson-breakdowns";
+import {articleBeliefsInText} from "@/lib/machine-copies/breakdowns";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
 
 export function articleCopy(post: BlogPost): string {
     const url = pageUrl(`/blog/${post.slug}`);
     const guide = getArticleMatchupGuide(post.slug);
+    const breakdown = getArticleBreakdown(post.slug);
     return markdownDocument(
         {title: post.title, url, type: "article", published: day(post.publishedAt), updated: day(post.updatedAt)},
         post.title,
         plain(post.description),
         ...(guide ? [guide.answer.join(" "), ...matchupGuideInText(guide)] : []),
+        ...(breakdown ? articleBeliefsInText(breakdown) : []),
         ...post.sections.map((part) => sectionCopy(part, url)),
         section("Questions and answers", ...(post.faq ?? []).map((item) => `**${plain(item.question)}** ${sentence(item.answer)}`)),
         section("Related guides", list(guidesNamedIn(post))),
