@@ -187,6 +187,7 @@ function createExtremeBattleChallengeEntry({
 const tigerJaguarAnswer = "A tiger has stripes, while a jaguar has rosettes, often with small black spots inside them. In a fight the tiger would usually win, because it is much the bigger cat and a skull study put its bite about half as strong again as the jaguar's.";
 const lionGorillaAnswer = "Nobody mixes them up: a lion is a hunter built to kill large animals, and a gorilla is a plant-eating ape with great arm strength. In a fight a grown male lion would usually win, because it kills large prey for a living and is often the heavier of the two.";
 const gorillaOrangutanAnswer = "A gorilla is black and lives mostly on the ground, while an orangutan is orange-red and lives mostly in the trees. In a fight on the ground the gorilla would usually win, because a wild adult male weighs roughly one and a half to two times as much as a male orangutan.";
+const tigerCheetahAnswer = "A tiger has stripes and is far bigger, while a cheetah has round black spots, a black line from each eye to the mouth and a much slimmer body. The cheetah is much faster, but in a fight the tiger would usually win, because it is several times heavier and the cheetah has small teeth.";
 const leopardJaguarAnswer = "Look inside the rosettes: a jaguar's often have small black spots in the middle, a leopard's do not. In a fight the jaguar would usually win, because it is generally the heavier cat and a skull study put its bite at more than twice the leopard's.";
 
 const challengeData: ChallengeEntry[] = [
@@ -308,6 +309,7 @@ const challengeData: ChallengeEntry[] = [
     }),
     createChallengeEntry({
         slug: "tiger-vs-cheetah-speed",
+        updatedAt: "2026-12-29",
         relatedArticles: [
             {
                 slug: "tiger-vs-cheetah",
@@ -319,104 +321,79 @@ const challengeData: ChallengeEntry[] = [
         animalBSlug: "cheetah",
         comparisonType: "speed",
         title: "Tiger vs Cheetah: Which Is Faster?",
-        description: "A speed-first tiger vs cheetah comparison looking at acceleration, top-end running, terrain fit, endurance limits, and what 'faster' really means in biology.",
-        quickVerdict: "Cheetah is the faster cat when the question is raw land speed. Tiger is more powerful and more dangerous in a fight, but speed is the cheetah's clear domain.",
+        seoDescription: "Stripes or spots, sizes and speed with sources, whether tigers and cheetahs ever meet, and why the faster cat would still usually lose a fight.",
+        description: tigerCheetahAnswer,
+        quickVerdict: tigerCheetahAnswer,
         shortAnswer: [
-            "'Who wins' and 'who is faster' are two different questions, and this pair shows why: the answer changes with the question.",
-            "Cheetah is built for high-value short sprints on open ground, with lightweight structure, huge respiratory throughput, and steering hardware designed around fast pursuit. Tiger can move quickly in bursts, but it is not a top-speed specialist in the same way."
+            "The cheetah is the faster cat. The tiger is the far bigger and stronger one."
         ],
         whyThisMatchupIsInteresting: [
-            "Both animals are famous cats, but they solve hunting through different physics. Cheetah trades brute force for acceleration and open-ground pursuit. Tiger trades top-end running for strength, stealth, and close-range finishing.",
-            "The short answer is the cheetah. The longer one is what each body is built to do."
+            "'Who is faster' and 'who would win' have different answers for this pair."
         ],
         statCategories: [
             {
                 key: "top-speed",
-                label: "Top-end land speed",
-                animalAValue: "Fast for a heavy ambush predator, but not a sprint specialist",
-                animalBValue: "Elite top-end runner built for brief open-ground pursuit",
+                label: "Top speed",
+                animalAValue: "No measured figure found",
+                animalBValue: "93 km/h measured",
                 advantage: "animalB",
-                takeaway: "If the question is pure speed, cheetah gets the answer quickly."
+                takeaway: "The cheetah is much faster."
             },
             {
-                key: "acceleration",
-                label: "Acceleration",
-                animalAValue: "Explosive short-burst launch from cover",
-                animalBValue: "Exceptional acceleration across flat open terrain",
-                advantage: "animalB",
-                takeaway: "Tiger launches hard, but cheetah turns acceleration into a central design feature."
-            },
-            {
-                key: "maneuvering",
-                label: "High-speed maneuvering",
-                animalAValue: "Strong close-range body control, less built for extended sprint turning",
-                animalBValue: "Long tail steering and light frame for fast directional corrections",
-                advantage: "animalB",
-                takeaway: "Cheetah is engineered to stay stable while moving at far higher speed."
-            },
-            {
-                key: "burst-power",
-                label: "Burst power in contact range",
-                animalAValue: "Massive strength and finishing force once distance closes",
-                animalBValue: "Lower emphasis on wrestling power",
+                key: "size",
+                label: "Weight",
+                animalAValue: "75 to 325 kg",
+                animalBValue: "23 to 65 kg",
                 advantage: "animalA",
-                takeaway: "Tiger dominates the force question, but that is different from winning the speed question."
+                takeaway: "The tiger is several times heavier."
             },
             {
-                key: "terrain-fit",
-                label: "Best terrain fit",
-                animalAValue: "Cover, forest edge, broken ground",
-                animalBValue: "Open plains and cleaner sprint lanes",
-                advantage: "depends",
-                takeaway: "Speed expression depends on whether the terrain allows a true sprint."
+                key: "bite",
+                label: "Bite estimate from a skull",
+                animalAValue: "1,525 newtons",
+                animalBValue: "472 newtons",
+                advantage: "animalA",
+                takeaway: "The tiger bites far harder."
             }
         ],
         scenarioBreakdown: [
             {
                 slug: "flat-open-run",
-                title: "Flat open run",
+                title: "A race",
                 winner: "animalB",
-                verdict: "Cheetah clearly",
-                explanation: "Open ground gives the cheetah the exact lane its body is designed to exploit."
+                verdict: "Cheetah",
+                explanation: "It is the fastest land mammal."
             },
             {
-                slug: "short-ambush-burst",
-                title: "Short ambush burst from cover",
+                slug: "close-fight",
+                title: "A fight at close range",
                 winner: "animalA",
-                verdict: "Tiger first-step edge",
-                explanation: "Tiger can explode out of concealment with heavy force, but that is not the same as sustaining a faster run."
+                verdict: "Tiger",
+                explanation: "Far more weight and a far stronger bite."
             },
             {
-                slug: "rough-terrain",
-                title: "Broken terrain or dense cover",
+                slug: "open-ground",
+                title: "Open ground with warning",
                 winner: "depends",
-                verdict: "Depends on footing",
-                explanation: "The cheetah loses some of its main advantage when the sprint lane disappears or footing becomes irregular."
-            },
-            {
-                slug: "extended-pursuit",
-                title: "Extended pursuit after the sprint window",
-                winner: "depends",
-                verdict: "Depends on what 'extended' means",
-                explanation: "Cheetah is unmatched at brief speed, but it also pays a high recovery cost. Once the burst window closes, the comparison stops being about pure top speed."
+                verdict: "No fight",
+                explanation: "The cheetah would most likely leave."
             }
         ],
         finalTake: [
-            "Cheetah is the faster cat, and by a wide margin.",
-            "Tiger remains the more powerful and dangerous animal overall in a combat sense, but those are separate categories. On speed alone, cheetah wins."
+            "The cheetah wins the race and the tiger would usually win the fight. This is a comparison, not a recorded fight."
         ],
         faq: [
             {
                 question: "Is a tiger faster than a cheetah?",
-                answer: "No. A tiger can burst quickly, but the cheetah is the clear specialist in top-end land speed and sprint acceleration."
+                answer: "No. The cheetah is the fastest land mammal. We found no measured top speed for a tiger."
             },
             {
-                question: "Can a tiger run fast enough to catch prey?",
-                answer: "Yes, but it usually relies on stealth and short-range explosive commitment rather than extended open-ground sprinting."
+                question: "Who would win, a tiger or a cheetah?",
+                answer: "Usually the tiger, because it is several times heavier and the cheetah has small teeth. Nobody has tested it."
             },
             {
-                question: "Why is the cheetah so much faster?",
-                answer: "Its lightweight frame, long limbs, large respiratory capacity, traction-focused claws, and steering tail all push the design toward brief, extreme speed."
+                question: "Do tigers and cheetahs meet in the wild?",
+                answer: "Hardly ever. Tigers live in Asia and most cheetahs in Africa. In 2023 a tiger walked into India's Kuno National Park, where African cheetahs have been introduced."
             }
         ],
         searchIntents: [

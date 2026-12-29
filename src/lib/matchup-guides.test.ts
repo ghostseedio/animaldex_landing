@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
 import {join} from "node:path";
 import test from "node:test";
+import type {BlogPost} from "@/data/blog/types";
 import {getChallenge} from "@/data/challenges";
-import {MATCHUP_GUIDES} from "@/data/matchup-guides";
+import {getArticleMatchupGuide, MATCHUP_GUIDES} from "@/data/matchup-guides";
+import {articleCopy} from "@/lib/machine-copies/articles";
 import {comparisonCopy} from "@/lib/machine-copies/comparisons";
 import {answerProblems, photoProblems, tableProblems} from "@/lib/sourced-content";
 
@@ -42,3 +44,14 @@ for (const guide of MATCHUP_GUIDES) {
         assert.ok(!copy.includes("## Trait by trait"), "the older blocks stay off a rebuilt page");
     });
 }
+
+test("the tiger and cheetah article shows the matchup's guide, on the page and in its text copy", () => {
+    const guide = getArticleMatchupGuide("tiger-vs-cheetah");
+    assert.ok(guide);
+    assert.equal(guide.slug, "tiger-vs-cheetah-speed");
+    // The article's text is in the database; a stand-in with no sections is enough here.
+    const post = {slug: "tiger-vs-cheetah", title: "Tiger vs Cheetah", description: "", publishedAt: "2026-10-07", sections: []} as unknown as BlogPost;
+    const copy = articleCopy(post);
+    assert.ok(copy.includes(guide.photosTitle));
+    assert.ok(copy.includes(guide.answer[0]));
+});

@@ -496,7 +496,150 @@ const gorillaVsOrangutan: MatchupGuide = {
     ]
 };
 
-export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVsJaguar, lionVsGorilla, gorillaVsOrangutan];
+const CATSG_CHEETAH = {name: "IUCN Cat Specialist Group: cheetah", url: "https://www.catsg.org/living-species-cheetah"};
+const ADW_CHEETAH = {name: "Animal Diversity Web: cheetah", url: "https://animaldiversity.org/accounts/Acinonyx_jubatus/"};
+const NZ_CHEETAH = {name: "Smithsonian's National Zoo: cheetah", url: "https://nationalzoo.si.edu/animals/cheetah"};
+const WILSON_2013 = {name: "Wilson and others 2013, Nature: collar measurements of wild cheetahs", url: "https://pubmed.ncbi.nlm.nih.gov/23765495/"};
+const TRIBUNE_KUNO = {name: "The Tribune, 27 November 2023: a tiger in Kuno National Park", url: "https://www.tribuneindia.com/news/madhya-pradesh/tiger-from-rajasthan-enters-mps-kuno-national-park-no-threat-to-cheetahs-says-official-566190/"};
+
+const tigerVsCheetah: MatchupGuide = {
+    slug: "tiger-vs-cheetah-speed",
+    answer: [
+        "A tiger has stripes and is far bigger, while a cheetah has round black spots, a black line from each eye to the mouth and a much slimmer body.",
+        "The cheetah is much faster, but in a fight the tiger would usually win, because it is several times heavier and the cheetah has small teeth."
+    ],
+    photosTitle: "How to tell a tiger from a cheetah",
+    photosIntro: "Stripes or spots settles it. The numbers on each photo match the lines under it. The two photos are not to the same scale.",
+    photos: [
+        {
+            ...tigerVsJaguar.photos[0],
+            marks: [
+                {x: 69, y: 38, text: "Stripes: long black stripes down the body. No other cat has them."},
+                {x: 20, y: 45, text: "Head: large, with canine teeth of 7.5 to 10 cm (3 to 4 in)."},
+                {x: 50, y: 62, text: "Build: broad shoulders and massive forelegs, made for grappling."}
+            ]
+        },
+        {
+            src: "/images/matchups/cheetah-walking.webp",
+            alt: "A cheetah walking over grass, seen from the side, its face turned to the camera",
+            width: 1200,
+            height: 800,
+            caption: "Cheetah, walking on grass.",
+            author: "Joselodos",
+            licence: "CC0",
+            licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+            sourceUrl: "https://commons.wikimedia.org/wiki/File:Cheetah_walking_and_looking_at_the_camera.jpg",
+            changes: "Cropped.",
+            marks: [
+                {x: 43, y: 36, text: "Spots: solid round black spots, not stripes."},
+                {x: 87, y: 31, text: "Tear lines: a heavy black line from the inner corner of each eye to the mouth."},
+                {x: 74, y: 68, text: "Build: a slim body on long legs, made for speed."}
+            ]
+        }
+    ],
+    closeUps: {
+        title: "The faces up close",
+        photos: [
+            {
+                src: "/images/matchups/tiger-face-close.webp",
+                alt: "Close view of a tiger's head from the side, with white patches and black bars",
+                width: 720,
+                height: 480,
+                caption: "Tiger: black bars and white patches, and no tear line.",
+                author: "Rushil2u",
+                licence: "CC BY-SA 3.0",
+                licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+                sourceUrl: "https://commons.wikimedia.org/wiki/File:T-19.jpg",
+                changes: "Cropped."
+            },
+            {
+                src: "/images/matchups/cheetah-face-close.webp",
+                alt: "Close view of a cheetah's face with a black line running from each eye to the mouth",
+                width: 720,
+                height: 480,
+                caption: "Cheetah: the black tear line runs from the eye to the mouth.",
+                author: "Joselodos",
+                licence: "CC0",
+                licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+                sourceUrl: "https://commons.wikimedia.org/wiki/File:Cheetah_walking_and_looking_at_the_camera.jpg",
+                changes: "Cropped."
+            }
+        ]
+    },
+    table: {
+        id: "stats",
+        title: "Tiger and cheetah in numbers",
+        intro: "Weights and lengths cover both sexes across the whole range of each cat. Males are the larger sex.",
+        columns: ["", "Tiger", "Cheetah"],
+        rows: [
+            {cells: ["Weight", cell("75 to 325 kg (165 to 717 lb)", CATSG_TIGER), cell("23 to 65 kg (51 to 143 lb)", CATSG_CHEETAH)]},
+            {cells: ["Head and body length", cell("150 to 230 cm (59 to 91 in)", CATSG_TIGER), cell("113 to 140 cm (44 to 55 in)", CATSG_CHEETAH)]},
+            {cells: ["Tail length", cell("90 to 110 cm (35 to 43 in)", CATSG_TIGER), cell("60 to 84 cm (24 to 33 in)", CATSG_CHEETAH)]},
+            {cells: ["Shoulder height", cell("80 to 100 cm (31 to 39 in)", SDZ_TIGER), cell("67 to 94 cm (26 to 37 in)", ADW_CHEETAH)]},
+            {cells: ["Top speed", cell("We found no measured figure.", CATSG_TIGER, NZ_TIGER), cell("93 km/h (58 mph) was the fastest of 367 measured runs by five wild cheetahs. Up to 103 km/h (64 mph) is also cited.", WILSON_2013, CATSG_CHEETAH)]},
+            {cells: ["Bite force at the canine teeth, estimated from a skull", cell("1,525 newtons, for an animal of about 187 kg", WROE_2005), cell("472 newtons, for an animal of about 30 kg", WROE_2005)]},
+            {cells: ["Prey", cell("Mostly large hoofed animals: deer, wild pigs and gaur", CATSG_TIGER), cell("Mostly animals of 10 to 56 kg (22 to 123 lb), such as gazelles and impalas", CATSG_CHEETAH)]},
+            {cells: ["Habitat", cell("From tropical rainforest and mangrove swamp to cold forest and grassland", NZ_TIGER, SDZ_TIGER), cell("Open grassland and savanna, also dry forest and semi-desert", CATSG_CHEETAH)]},
+            {cells: ["Where it lives", cell("Asia", CATSG_TIGER), cell("Mainly Africa, with a very small population in Iran", CATSG_CHEETAH)]},
+            {cells: ["Status on the IUCN Red List", cell("Endangered", CATSG_TIGER), cell("Vulnerable", CATSG_CHEETAH)]}
+        ],
+        note: "The bite figures are estimates made from skull shape, not measurements on living cats. Use them to compare the two with each other, not with figures from other methods."
+    },
+    meetingTitle: "Do tigers and cheetahs meet in the wild?",
+    meeting: [
+        {
+            question: "Hardly ever",
+            answer: "Tigers live in Asia and most cheetahs in Africa. India is the exception to watch: African cheetahs have been brought to Kuno National Park there, and in November 2023 park officials reported that a wild tiger had walked into the park. They said the cheetahs were in enclosures.",
+            sources: [CATSG_TIGER, CATSG_CHEETAH, TRIBUNE_KUNO]
+        },
+        {
+            question: "Has a fight ever been recorded?",
+            answer: "We found no record of a fight between a wild tiger and a cheetah.",
+            sources: [TRIBUNE_KUNO]
+        }
+    ],
+    fightTitle: "Who would win, a tiger or a cheetah?",
+    fight: [
+        {
+            question: "Usually the tiger",
+            answer: "Nobody has tested this, so it is a comparison and not a result. A tiger is several times heavier and bites far harder. A cheetah's teeth are small, its fighting ability is limited, and faced with a larger cat it tends to run rather than fight.",
+            sources: [CATSG_TIGER, WROE_2005, NZ_CHEETAH]
+        },
+        {
+            question: "And who is faster?",
+            answer: "The cheetah, by a long way. It is the fastest land mammal. We found no measured top speed for a tiger, so we give no number for the gap.",
+            sources: [NZ_CHEETAH, WILSON_2013]
+        }
+    ],
+    changesTitle: "What would change the result",
+    changes: [
+        {
+            question: "Room to run",
+            answer: "With open ground and warning, the cheetah would most likely just leave.",
+            sources: [NZ_CHEETAH]
+        },
+        {
+            question: "Cover and surprise",
+            answer: "A tiger ambushes its prey. A cheetah surprised at close range in thick cover would have much less chance to get away. This is our reasoning, not an observation.",
+            sources: [CATSG_TIGER, CATSG_CHEETAH]
+        },
+        {
+            question: "Numbers",
+            answer: "Some male cheetahs live in small groups. Even so, a group of cheetahs is built for speed and not for fighting a much larger cat.",
+            sources: [CATSG_CHEETAH, NZ_CHEETAH]
+        }
+    ]
+};
+
+export const MATCHUP_GUIDES: readonly MatchupGuide[] = [leopardVsJaguar, tigerVsJaguar, lionVsGorilla, gorillaVsOrangutan, tigerVsCheetah];
+
+/** Articles with readers that show a matchup's guide above their own text, in English: article slug to matchup slug. */
+const ARTICLE_GUIDES: Readonly<Record<string, string>> = {"tiger-vs-cheetah": "tiger-vs-cheetah-speed"};
+
+export function getArticleMatchupGuide(articleSlug: string): MatchupGuide | undefined {
+    const matchup = ARTICLE_GUIDES[articleSlug];
+    return matchup ? getMatchupGuide(matchup) : undefined;
+}
 
 export function getMatchupGuide(slug: string): MatchupGuide | undefined {
     return MATCHUP_GUIDES.find((guide) => guide.slug === slug);

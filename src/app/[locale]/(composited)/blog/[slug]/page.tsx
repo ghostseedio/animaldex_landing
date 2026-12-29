@@ -5,6 +5,8 @@ import Image from "next/image";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {EarnContentLink} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
+import MatchupGuideSections from "@/app/[locale]/(composited)/comparisons/_components/matchup-guide";
+import {getArticleMatchupGuide} from "@/data/matchup-guides";
 import ArticleHero from "@/app/[locale]/(composited)/blog/_components/article-hero";
 import ArticleFigure, {ArticleFigurePair} from "@/app/[locale]/(composited)/blog/_components/article-figure";
 import {ArticleTocInline, ArticleTocRail} from "@/app/[locale]/(composited)/blog/_components/article-toc";
@@ -481,6 +483,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
 
     // The short video is English: only the English article carries it.
     const video = locale === "en" ? await getPublishedContentVideo(post.slug) : null;
+    const matchupGuide = locale === "en" ? getArticleMatchupGuide(post.slug) : undefined;
     const relatedPosts = getRelatedBlogPosts(post.slug, 3);
     const relatedChallenges = getRelatedChallengesForBlogPost(post.slug, 4);
     const relatedAnswerPages = getAnswerPagesForIntents(post.searchIntents, 3);
@@ -657,6 +660,12 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                             <ArticleTocInline items={tocItems} label={t("contentsLabel")} />
                         </div>
                     </div>
+
+                    {matchupGuide ? (
+                        <div className="mx-auto mt-10 w-full max-w-[72rem] px-4 md:mt-14 md:px-8">
+                            <MatchupGuideSections guide={matchupGuide} />
+                        </div>
+                    ) : null}
 
                     <div className="editorial-grid editorial-prose mt-10 md:mt-14">
                         {post.sections.map((section, sectionIndex) => {
