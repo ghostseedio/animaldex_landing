@@ -123,7 +123,7 @@ export const orangutan: LessonBreakdown = {
             people: "Some villagers, in interview surveys",
             place: "Kalimantan, Indonesian Borneo",
             period: "Interviews in 2008 and 2009",
-            belief: "Most never killed an orangutan. Of those who said they had, many did it to eat the meat, and others out of fear or in self-defence.",
+            belief: "To some it was food and to others a danger. Of those who said they had killed one, more than half did it to eat it, and others out of fear or in self-defence. Most villagers had never killed one.",
             sources: [whyKilled, killing]
         }
     ],
@@ -137,7 +137,7 @@ export const orangutan: LessonBreakdown = {
             sources: [pontzer, wound, rubis]
         },
         {
-            text: "The strength the Dayak chiefs described fits a large, hardy animal: in Sumatra, orangutans die at lower rates than wild chimpanzees. Strength does not protect it from people.",
+            text: "We found no study of fights with crocodiles or pythons. What is known is that the animal is hardy: in Sumatra, wild orangutans die at lower rates than wild chimpanzees of the same age. Its strength does not protect it from people.",
             sources: [wich, killing]
         },
         {

@@ -40,7 +40,7 @@ export const belugaWhale: LessonBreakdown = {
         },
         {
             feature: "A call of its own",
-            does: "In five belugas in human care, one call type differed enough from whale to whale to tell them apart when a whale was alone.",
+            does: "In five belugas in human care, the call they made most when alone differed from whale to whale, enough to match it to the right animal about four times out of five.",
             suggests: "Adapting does not mean losing your own voice.",
             sources: [mishima]
         },
