@@ -70,25 +70,47 @@ export type AnimalBox = {
     drawnAt: (across: number, down: number) => boolean;
 };
 
-/**
- * The animals at a spot. `drawn`: the one that is seen there, or no more than `reach` pixels beside it. `around`: the one
- * whose picture is there but empty at the spot, as between the legs of a giraffe. Of two the one in front: the chosen one, or
- * else the one further down. -1 when there is none.
- */
-export function animalsAt(boxes: readonly AnimalBox[], x: number, y: number, reach = 0): {drawn: number; around: number} {
-    const found = {drawn: -1, around: -1};
-    const front = (index: number) => index < 0 ? -Infinity : boxes[index].y + (boxes[index].chosen ? 1e6 : 0);
-    const spots = reach > 0 ? [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]] : [[0, 0]];
+/** Where a spot of the map lies in an animal's picture (0 to 1 across and down), or null when it is outside. */
+function inPicture(box: AnimalBox, x: number, y: number): [across: number, down: number] | null {
+    const across = (x - box.x) / box.width + 0.5;
+    const down = (y - box.y) / box.height + 1;
+    return across >= 0 && across < 1 && down >= 0 && down < 1 ? [across, down] : null;
+}
+
+/** Of the animals that fit the one in front: the chosen one, or else the one further down. -1 when none fits. */
+function inFront(boxes: readonly AnimalBox[], fits: (box: AnimalBox) => boolean): number {
+    const nearness = ({y, chosen}: AnimalBox) => chosen ? Infinity : y;
+    let front = -1;
     boxes.forEach((box, index) => {
-        const drawn = spots.map(([right, down]) => {
-            const spot = {across: (x + right - box.x) / box.width + 0.5, down: (y + down - box.y) / box.height + 1};
-            const inside = spot.across >= 0 && spot.across < 1 && spot.down >= 0 && spot.down < 1;
-            return inside ? box.drawnAt(spot.across, spot.down) : null;
-        });
-        if (drawn.includes(true) && front(index) >= front(found.drawn)) found.drawn = index;
-        if (drawn[0] !== null && front(index) >= front(found.around)) found.around = index;
+        if (fits(box) && (front < 0 || nearness(box) >= nearness(boxes[front]))) front = index;
     });
-    return found;
+    return front;
+}
+
+/** The animal that is seen at a spot. -1 when there is none. */
+export function animalAt(boxes: readonly AnimalBox[], x: number, y: number): number {
+    return inFront(boxes, (box) => {
+        const spot = inPicture(box, x, y);
+        return spot !== null && box.drawnAt(...spot);
+    });
+}
+
+/** The animal whose picture is at a spot, even if it is empty there, as between the legs of a giraffe. -1 when there is none. */
+export function pictureAt(boxes: readonly AnimalBox[], x: number, y: number): number {
+    return inFront(boxes, (box) => inPicture(box, x, y) !== null);
+}
+
+const DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+
+/** The animal that is seen nearest to a spot, at most `reach` pixels beside it, and how far that is. */
+export function animalBeside(boxes: readonly AnimalBox[], x: number, y: number, reach: number): {animal: number; away: number} | null {
+    for (let away = 1; away <= reach; away++) {
+        for (const [right, down] of DIRECTIONS) {
+            const animal = animalAt(boxes, x + right * away, y + down * away);
+            if (animal >= 0) return {animal, away};
+        }
+    }
+    return null;
 }
 
 /** How far beside a dot or an animal a click still counts, in pixels. Next to an animal's legs a dot must be hit better. */
@@ -98,19 +120,24 @@ const FINGER = {dot: 14, dotAmongAnimals: 5, animal: 4};
 const HEAP = 3;
 
 /**
- * The place somebody means who points at a spot of the map: of the animal that is seen there, else of the dot, else of the
- * animal whose picture is around the spot. So a dot in plain sight beside an animal is that dot's place. `closer`: a finger
- * on a heap of dots, which has to come closer first (as long as the map `canComeCloser`).
+ * The place somebody means who points at a spot of the map: of the animal that is seen there, else of the dot or the animal
+ * that is nearest, else of the animal whose picture is around the spot. So a dot in plain sight beside an animal is that
+ * dot's place. `closer`: a finger on a heap of dots, which has to come closer first (as long as the map `canComeCloser`).
  */
 export function meantAt(
     {x, y, finger, canComeCloser}: {x: number; y: number; finger: boolean; canComeCloser: boolean},
     animals: readonly (AnimalBox & {place: string})[],
     dots: readonly (MapPoint & {place: string})[]
 ): {place: string | null; closer: boolean} {
+    const seen = animalAt(animals, x, y);
+    if (seen >= 0) return {place: animals[seen].place, closer: false};
+
     const reach = finger ? FINGER : MOUSE;
-    const {drawn, around} = animalsAt(animals, x, y, reach.animal);
-    if (drawn >= 0) return {place: animals[drawn].place, closer: false};
-    if (finger && canComeCloser && pinsAround(dots, x, y, FINGER.dot) > HEAP) return {place: null, closer: true};
-    const dot = nearestPin(dots, x, y, around >= 0 ? reach.dotAmongAnimals : reach.dot);
-    return {place: dots[dot]?.place ?? animals[around]?.place ?? null, closer: false};
+    const picture = pictureAt(animals, x, y);
+    const nearest = nearestPin(dots, x, y, picture >= 0 ? reach.dotAmongAnimals : reach.dot);
+    const toDot = nearest >= 0 ? Math.hypot(dots[nearest].x - x, dots[nearest].y - y) - dots[nearest].radius : Infinity;
+    const beside = animalBeside(animals, x, y, reach.animal);
+    if (beside && beside.away < toDot) return {place: animals[beside.animal].place, closer: false};
+    if (finger && canComeCloser && pinsAround(dots, x, y, reach.dot) > HEAP) return {place: null, closer: true};
+    return {place: dots[nearest]?.place ?? animals[picture]?.place ?? null, closer: false};
 }

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {buildAnimalMap} from "@/lib/animal-map-data";
-import {animalsAt, mapAnimalSize, meantAt, placesWithRoom, roomAtZooms, worldSpot, type AnimalBox, type WorldSpot} from "@/lib/animal-map-room";
+import {animalAt, animalBeside, mapAnimalSize, meantAt, pictureAt, placesWithRoom, roomAtZooms, worldSpot, type AnimalBox, type WorldSpot} from "@/lib/animal-map-room";
 
 const spot = (slug: string, x: number, y = 0.5, animal = slug): WorldSpot => ({slug, x, y, animal});
 
@@ -66,22 +66,25 @@ const dot = (place: string, x: number, y: number, radius = 3) => ({place, x, y, 
 
 test("of two animals the one in front is meant: the one further down, but the chosen one before all others", () => {
     const boxes = [animal("behind", 100, 100), animal("in front", 110, 120)];
-    assert.equal(animalsAt(boxes, 85, 70).drawn, 0);
-    assert.equal(animalsAt(boxes, 105, 90).drawn, 1);
-    assert.equal(animalsAt([...boxes].reverse(), 105, 90).drawn, 0);
-    assert.equal(animalsAt([animal("chosen", 100, 100, true), boxes[1]], 100, 90).drawn, 1, "between the legs of one there is the other");
-    assert.equal(animalsAt([animal("chosen", 100, 100, true), boxes[1]], 116, 95).drawn, 0, "its leg stands before the other's body");
-    assert.deepEqual(animalsAt(boxes, 100, 125), {drawn: -1, around: -1});
-    assert.deepEqual(animalsAt([], 1, 1), {drawn: -1, around: -1});
+    assert.equal(animalAt(boxes, 85, 70), 0);
+    assert.equal(animalAt(boxes, 105, 90), 1);
+    assert.equal(animalAt([...boxes].reverse(), 105, 90), 0);
+    assert.equal(animalAt([animal("chosen", 100, 100, true), boxes[1]], 100, 90), 1, "between the legs of one there is the other");
+    assert.equal(animalAt([animal("chosen", 100, 100, true), boxes[1]], 116, 95), 0, "its leg stands before the other's body");
+    assert.equal(animalAt(boxes, 100, 125), -1);
+    assert.equal(animalAt([], 1, 1), -1);
 });
 
 test("an animal is where its picture shows it, not everywhere in its picture", () => {
     const giraffe = [animal("kenya", 100, 100)];
-    assert.deepEqual(animalsAt(giraffe, 100, 70), {drawn: 0, around: 0}, "its body");
-    assert.deepEqual(animalsAt(giraffe, 100, 95), {drawn: -1, around: 0}, "between its legs");
-    assert.deepEqual(animalsAt(giraffe, 88, 95, 4), {drawn: 0, around: 0}, "a leg");
-    assert.deepEqual(animalsAt(giraffe, 93, 95), {drawn: -1, around: 0});
-    assert.deepEqual(animalsAt(giraffe, 93, 95, 4), {drawn: 0, around: 0}, "three pixels beside a leg is near enough for a finger");
+    assert.deepEqual([animalAt(giraffe, 100, 70), pictureAt(giraffe, 100, 70)], [0, 0], "its body");
+    assert.deepEqual([animalAt(giraffe, 88, 95), pictureAt(giraffe, 88, 95)], [0, 0], "a leg");
+    assert.deepEqual([animalAt(giraffe, 100, 95), pictureAt(giraffe, 100, 95)], [-1, 0], "between its legs");
+    assert.deepEqual([animalAt(giraffe, 100, 101), pictureAt(giraffe, 100, 101)], [-1, -1], "below its feet");
+    assert.deepEqual(animalBeside(giraffe, 92, 95, 4), {animal: 0, away: 3});
+    assert.deepEqual(animalBeside(giraffe, 77, 95, 4), {animal: 0, away: 3}, "also from outside its picture");
+    assert.equal(animalBeside(giraffe, 100, 95, 4), null);
+    assert.equal(animalBeside(giraffe, 92, 95, 0), null, "a mouse needs no help");
 });
 
 test("a dot in plain sight is its own place, also beside the legs of an animal", () => {
@@ -104,6 +107,12 @@ test("a finger needs more room than a mouse, and a heap of dots comes closer fir
     assert.deepEqual(meantAt(finger(50, 50, false), [], heap), {place: "a", closer: false});
     assert.deepEqual(meantAt(finger(50, 62), [], heap.slice(0, 3)), {place: "c", closer: false});
     assert.equal(meantAt({...finger(50, 64), finger: false}, [], heap.slice(0, 3)).place, null);
+    // Beside an animal it is what is nearest: a dot in plain sight, or else the animal that the finger only just missed.
+    const chile = [animal("argentina", 100, 100)];
+    assert.equal(meantAt(finger(77, 70), chile, [dot("chile", 77, 70), dot("argentina", 100, 97)]).place, "chile");
+    assert.equal(meantAt(finger(77, 70), chile, [dot("chile", 65, 70)]).place, "argentina");
+    assert.equal(meantAt(finger(77, 70), chile, [dot("chile", 72, 70)]).place, "chile");
+    assert.deepEqual(meantAt(finger(77, 70), chile, heap.map((one) => ({...one, x: one.x + 25, y: one.y + 20}))), {place: null, closer: true});
     // On an animal it is the animal, however many dots lie behind it.
     assert.deepEqual(meantAt(finger(50, 50), [animal("lion", 50, 75)], heap), {place: "lion", closer: false});
 });

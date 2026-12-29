@@ -232,6 +232,25 @@ export function boxAroundMost(spots: readonly [number, number][]): [number, numb
     return near.length > 0 ? [[lats[0], lngs[0]], [lats[lats.length - 1], lngs[lngs.length - 1]]] : [];
 }
 
+/**
+ * Of these spots as many as fit together into a box of this size: all of them, if they do. A phone cannot show both sides of
+ * the Pacific at once, and the middle between them is Africa.
+ */
+export function mostInOneBox<Spot extends {x: number; y: number}>(spots: readonly Spot[], width: number, height: number): Spot[] {
+    let most: Spot[] = [];
+    for (const {x: left} of spots) {
+        const column = spots.filter(({x}) => x >= left && x <= left + width);
+        if (column.length <= most.length) continue;
+        column.sort((a, b) => a.y - b.y);
+        let first = 0;
+        column.forEach(({y}, last) => {
+            while (y - column[first].y > height) first++;
+            if (last - first >= most.length) most = column.slice(first, last + 1);
+        });
+    }
+    return most;
+}
+
 /** Straight-line distance over the globe, in kilometres. */
 export function distanceKm(a: {lat: number; lng: number}, b: {lat: number; lng: number}): number {
     const radians = Math.PI / 180;
