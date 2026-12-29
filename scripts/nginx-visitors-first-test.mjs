@@ -481,6 +481,20 @@ server {
     const sent = await ask("/api/capture-images/abc", {ua: CHROME, referer: HOME, headers: {"X-Line-Place": "front"}});
     check("nobody can put themselves elsewhere in the line", sent.status === 307 && (await seen((r) => "x-line-place" in r.headers)).length === 0);
 
+    title("break-in robots");
+    await control("reset");
+    const tried = ["/.env", "/.aws/credentials", "/backend/.npmrc", "/.ssh/id_rsa", "/phpinfo.php", "/wp-login.php", "/id/index.php?a=1", "/wp-admin/css/", "/wp-sitemap-users-1.xml",
+        "/config.json", "/credentials.json", "/appsettings.json", "/graphql", "/console/api/setup", "/aws/credentials", "/config/database.yml", "/dump.sql", "/Dockerfile", "/api/v1/credentials"];
+    const turned = await Promise.all(tried.map((p) => ask(p, {ua: CHROME})));
+    check("get their answer from the web server, the app never hears of it", turned.every((r) => r.status === 404) && (await seen(() => true)).length === 0,
+        turned.map((r, i) => r.status === 404 ? "" : `${tried[i]} ${r.status}`).filter(Boolean).join(", ") || `${tried.length} tried`);
+    const real = ["/.well-known/assetlinks.json", "/.well-known/apple-app-site-association", "/data/animals.json", "/ark/engine/atlas-v3.97a144d2f0d5.json.gz", "/ark/embed.html", "/animals/lion.md",
+        "/llms.txt", "/sitemap.xml", "/managed-content/a", "/blog/leopard-symbolism.", "/animals/snow-leopard", "/api/v1x", "/site.webmanifest", "/id/animals",
+        "/u/.maria", "/id/u/anna.sh", "/u/max.db", "/p/old.log", "/api/og/profile/.maria.png"];
+    await Promise.all(real.map((p) => ask(p, {ua: CHROME, referer: PAGE})));
+    const heard = (await seen(() => true)).map((r) => r.url.split("?")[0]);
+    check("everything real still reaches the app", real.every((p) => heard.includes(p)), real.filter((p) => !heard.includes(p)).join(", ") || `${real.length} asked`);
+
     title("robots that give their name");
     await restart();
     const readers = await Promise.all(Array.from({length: 100}, (_, i) => ask(`/animals/read-${i}.md`, {ua: i % 2 ? CLAUDE : GOOGLE})));

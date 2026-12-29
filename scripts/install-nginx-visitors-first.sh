@@ -239,6 +239,15 @@ EOF
     headers_body; store_body
     cat <<'EOF'
 }
+# Break-in robots ask for files this site never had, up to a hundred a minute. The app's "Page not found" costs it as much as
+# five to ten real pages, so they get their answer here. Never where an address carries a person's name (/u/..., and
+# /api/og/profile/...): a name may start with a dot or end like a file.
+location ~* "^(?!(/[a-z][a-z])?/(u|p)/|/api/)(.*/)?(\.(?!well-known(/|$))[^/]*|[^/]*\.(php[0-9]?|phtml|aspx?|jsp|cgi|env|sql|bak|old|ya?ml|ini|conf|log|py|rb|sh|pem|key|tar|tgz|toml|lock|properties|cfg|swp|sqlite|db))(/|$)" {
+    return 404;
+}
+location ~* "^/(wp-[^/]*|wordpress|cgi-bin|phpmyadmin|pma|actuator|graphql|aws|_ignition|telescope|server-status|solr|console|manage|credentials|dockerfile|api/v1/credentials|(config|credentials|secrets|settings|appsettings|package|swagger|openapi)\.json)(/|$)" {
+    return 404;
+}
 # People's photos: who may see one is decided each time, so they are never stored. They only stand in the line.
 location ~ ^/api/(species-images|capture-images)/ {
     proxy_pass http://127.0.0.1:3010;
