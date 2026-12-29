@@ -581,8 +581,10 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
             </div>
 
             {/* The map is always on screen so the tool reads as map-based before
-                anything is typed; it fills in once an origin exists. */}
-            <div className="relative mt-7">
+                anything is typed; it fills in once an origin exists. `isolate`
+                keeps the map's own layers (up to 1000) and the card on it below
+                the menu, the header and the suggestion lists. */}
+            <div className="relative isolate mt-7">
                 <NearbyRouteMap
                     origin={place ? {latitude: place.latitude, longitude: place.longitude, label: place.label} : null}
                     destination={result ? {

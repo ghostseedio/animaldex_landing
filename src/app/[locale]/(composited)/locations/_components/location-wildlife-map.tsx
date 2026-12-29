@@ -147,7 +147,7 @@ export default function LocationWildlifeMap({center, zoom, places, sightings, ca
 
     return (
         <div>
-            <div className={`h-[24rem] w-full overflow-hidden border border-white/12 bg-surface-900 md:h-[30rem] ${MAP_DARK_TILE_CLASS}`}>
+            <div className={`isolate h-[24rem] w-full overflow-hidden border border-white/12 bg-surface-900 md:h-[30rem] ${MAP_DARK_TILE_CLASS}`}>
                 <div ref={containerRef} className="h-full w-full" />
             </div>
             {legend.length ? (
