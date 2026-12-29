@@ -35,13 +35,13 @@ export function SourcedSection({id, title, intro, children}: {id?: string; title
 
 /** Said once for the whole table. On a phone every row is a block of lines, each with the name of its column before it. */
 const TABLE = [
-    "block w-full border-collapse text-base leading-7 text-ink-200 md:table",
+    "sourced-table block w-full border-collapse text-base leading-7 text-ink-200 md:table",
     "[&_thead]:sr-only md:[&_thead]:not-sr-only [&_tbody]:block md:[&_tbody]:table-row-group [&_th]:[text-align:start]",
     "[&_thead_th]:px-3 [&_thead_th]:py-3 [&_thead_th]:text-sm [&_thead_th]:font-semibold [&_thead_th]:text-ink-300",
     "[&_tr]:border-b [&_tr]:border-line-400 [&_tbody_tr]:block [&_tbody_tr]:py-4 md:[&_tbody_tr]:table-row md:[&_tbody_tr]:py-0",
     "[&_tbody_th]:block [&_tbody_th]:font-semibold [&_tbody_th]:text-white md:[&_tbody_th]:table-cell md:[&_tbody_th]:px-3 md:[&_tbody_th]:py-3 md:[&_tbody_th]:align-top",
     "[&_td]:mt-1 [&_td]:block md:[&_td]:mt-0 md:[&_td]:table-cell md:[&_td]:px-3 md:[&_td]:py-3 md:[&_td]:align-top",
-    "before:[&_td]:block before:[&_td]:text-sm before:[&_td]:font-semibold before:[&_td]:text-ink-300 before:[&_td]:content-[attr(data-label)] md:before:[&_td]:hidden"
+    "before:[&_td]:text-sm before:[&_td]:font-semibold before:[&_td]:text-ink-300 before:[&_td]:content-[attr(data-label)_':_'] md:before:[&_td]:hidden"
 ].join(" ");
 
 function Cell({cell}: {cell: SourcedCell}) {

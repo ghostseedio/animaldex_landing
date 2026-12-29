@@ -11,6 +11,21 @@ export function pageVideoChapters(timeline: TimelineEntry[]) {
         .map((entry) => ({start: entry.start, label: entry.overlay}));
 }
 
+const words = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Does a countdown ("#3 SAILFISH") still name the animal on each place it counts down? A list can be put in a new order
+ * after its film was made, and a film must not say something else than the page it stands on.
+ */
+export function countdownFits(timeline: TimelineEntry[], order: readonly string[]) {
+    return timeline.every(({overlay}) => {
+        const [, place, said] = overlay?.match(/^#(\d+)\s+(.+)$/) ?? [];
+        if (!place) return true;
+        const now = words(order[Number(place) - 1] ?? ""), then = words(said);
+        return now !== "" && (now.includes(then) || then.includes(now));
+    });
+}
+
 export type PageVideoPage = {pageTitle: string; pageDescription: string; pageUrl: string};
 
 /** schema.org VideoObject for a page video, shared by the build snapshot and the browser fallback. */

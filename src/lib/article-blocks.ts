@@ -6,6 +6,15 @@
  */
 import type {CreditedPhoto, CreditedVideo, ShortAnswer, SourcedTable} from "@/lib/sourced-content";
 
+/** The address of a part of an article: what its contents list and the map under it jump to. */
+export function toAnchorId(text: string) {
+    return text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .trim()
+        .replace(/\s+/g, "-");
+}
+
 /** A photo of one named place, with where a reader can go for more. */
 export type PlacePhoto = {
     /** Also where the map's point jumps to. */

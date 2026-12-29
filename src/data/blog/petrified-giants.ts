@@ -34,9 +34,14 @@ const cardiffGypsum = sourceOf("JSTOR Daily: the Cardiff Giant", "https://daily.
 
 const placeSource = (id: string, match: string): SourceLink => petrifiedGiantPlaces.find((place) => place.id === id)!.sources.find((source) => source.name.includes(match))!;
 
-const photos: PlacePhoto[] = petrifiedGiantPlaces.flatMap(({id, name, href, photo}) => (photo ? [{id, name, href, photo}] : []));
+const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-const rockTableTitle = "Where Are the Petrified Giants? Map and Table";
+/** Every photo says where it was taken and what people see in the rock, so the pictures can be read on their own. */
+const photos: PlacePhoto[] = petrifiedGiantPlaces.flatMap(({id, name, href, country, looksLike, photo}) => (photo
+    ? [{id, name, href, photo: {...photo, caption: `${country}: ${small(looksLike)}. ${photo.caption ?? ""}`.trim()}}]
+    : []));
+
+const placesTitle = "Petrified Giants, Place by Place";
 
 const placesTable: SourcedTable = {
     id: "petrified-giant-places",
@@ -132,8 +137,9 @@ export const petrifiedGiantsPost: BlogPost = {
     tableOfContents: [
         "Quick Answer: Are Petrified Giants Real?",
         "Petrified Animal or Animal-Shaped Rock?",
-        rockTableTitle,
+        "Where Are the Petrified Giants? A Map",
         "Petrified Giant Pictures: The Real Places",
+        placesTitle,
         "Rocks That Look Like Animals, and Why We See Them",
         "What the Legends Say, Place by Place",
         "Naka Cave: Thailand’s Petrified Snake",
@@ -209,13 +215,12 @@ export const petrifiedGiantsPost: BlogPost = {
         },
         {
             kicker: "Real places",
-            title: rockTableTitle,
+            title: "Where Are the Petrified Giants? A Map",
             paragraphs: [
-                "Here are 25 real places, with the kind of rock at each one, how it formed, and whether you can go. The map shows where they are. Each name in the list under it jumps to the photo of that place, or to this table if we have no photo."
+                "Here are 25 real places. Most belong to the beasts in our field guide below; six more are rocks that people often share as petrified giants. Each name in the list under the map jumps to the photo of that place, or to the table if we have no photo."
             ],
             blocks: [
-                {kind: "map", label: "Map of animal-shaped rocks around the world", places: petrifiedGiantPlaces.map(({id, name, lat, lng, photo}) => ({id, name, lat, lng, to: photo ? undefined : "where-are-the-petrified-giants-map-and-table"}))},
-                {kind: "table", table: placesTable}
+                {kind: "map", label: "Map of animal-shaped rocks around the world", places: petrifiedGiantPlaces.map(({id, name, lat, lng, photo}) => ({id, name, lat, lng, to: photo ? undefined : "petrified-giants-place-by-place"}))}
             ]
         },
         {
@@ -224,6 +229,13 @@ export const petrifiedGiantsPost: BlogPost = {
                 "These are photographs of the places themselves, not paintings or computer pictures. Each one names its maker and licence. We found no photo we may use for Naka Cave or Frog Rock, so they have none."
             ],
             blocks: [{kind: "photos", photos}]
+        },
+        {
+            title: placesTitle,
+            paragraphs: [
+                "The same 25 places, with the kind of rock at each one, how it formed, and whether you can go."
+            ],
+            blocks: [{kind: "table", table: placesTable}]
         },
         {
             title: "Rocks That Look Like Animals, and Why We See Them",
@@ -335,8 +347,8 @@ export const petrifiedGiantsPost: BlogPost = {
                                 alt: "An old black and white photograph of the Cardiff Giant, a carved stone figure of a man lying down",
                                 width: 1400,
                                 height: 1036,
-                                caption: "Photographed about 1910. The figure is now shown at The Farmers’ Museum in Cooperstown, New York.",
-                                author: "Bain News Service",
+                                caption: "The picture itself is marked “Copyright secured 1869 by C. O. Gott”, the year the figure was dug up. The figure is now shown at The Farmers’ Museum in Cooperstown, New York.",
+                                author: "C. O. Gott, copied by Bain News Service, Library of Congress",
                                 licence: "Public domain",
                                 sourceUrl: "https://commons.wikimedia.org/wiki/File:Cardiff_Giant_LCCN2014693762.jpg",
                                 changes: "Resized."

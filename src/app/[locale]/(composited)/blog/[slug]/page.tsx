@@ -29,6 +29,7 @@ import {getManagedBlogPost} from "@/lib/admin-content";
 import {canRenderCodeBlock, getRenderedCodeDocument} from "@/lib/rendered-code-block";
 import RenderedCodeFrame from "@/app/_components/rendered-code-frame";
 import ArticleBlocks from "@/app/[locale]/(composited)/blog/_components/article-blocks";
+import {toAnchorId} from "@/lib/article-blocks";
 import ArticleVideoBrief from "@/app/[locale]/(composited)/blog/_components/article-video-brief";
 import {getPublishedContentVideo} from "@/lib/content-video/store";
 
@@ -189,14 +190,6 @@ function buildPluralPhrase(text: string) {
 
     const lastWord = words[words.length - 1];
     return [...words.slice(0, -1), pluralizeWord(lastWord)].join(" ");
-}
-
-function toAnchorId(text: string) {
-    return text
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, "")
-        .trim()
-        .replace(/\s+/g, "-");
 }
 
 function renderTableOfContents(items: string[], variant: "mobile" | "desktop") {

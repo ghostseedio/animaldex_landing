@@ -6,7 +6,7 @@ import {petrifiedGiantsPost} from "@/data/blog/petrified-giants";
 import {petrifiedGiantPlaces} from "@/data/blog/petrified-giants-places";
 import type {BlogPost} from "@/data/blog/types";
 import {rockAndBloodPost} from "@/data/blog/was-all-rock-once-alive";
-import {mapMarkers, worldPoint, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock} from "@/lib/article-blocks";
+import {mapMarkers, toAnchorId, worldPoint, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock, type MapPlace} from "@/lib/article-blocks";
 import {answerProblems, photoProblems, tableProblems, videoProblems} from "@/lib/sourced-content";
 
 const isThere = (src: string) => existsSync(path.join(process.cwd(), "public", src));
@@ -24,7 +24,7 @@ test("every table, short answer, photo and film in the articles can be shown and
         });
         assert.deepEqual(problems, [], post.slug);
         assert.equal(post.updatedAt, "2026-12-29", post.slug);
-        for (const title of post.tableOfContents) {
+        for (const title of post.tableOfContents ?? []) {
             assert.ok(post.sections.some((section) => section.title === title), `${post.slug}: ${title}`);
         }
     }
@@ -44,11 +44,14 @@ test("every place has a page that says so, a spot on the map and, where it has a
         assert.ok(place.sources.length > 0, place.id);
         const point = worldPoint(place);
         assert.ok(point.x > 0 && point.x < WORLD_WIDTH && point.y > 0 && point.y < WORLD_HEIGHT, place.id);
-        const onMap = map.places.find((item) => item.id === place.id);
+        const onMap: MapPlace | undefined = map.places.find((item) => item.id === place.id);
         assert.equal(onMap?.to === undefined, photos.some((item) => item.id === place.id), `${place.id}: its name must jump somewhere`);
+        if (onMap?.to) assert.ok(petrifiedGiantsPost.sections.some((section) => toAnchorId(section.title) === onMap.to), `${place.id}: ${onMap.to} is no part of the article`);
     }
 
     assert.equal(mapMarkers(map.places).flatMap((marker) => marker.places).length, map.places.length);
+    // On a phone the table is long: the pictures people look for stand before it.
+    assert.ok(blocks.findIndex((block) => block.kind === "photos") < blocks.indexOf(table));
     // No photo stands for two places.
     assert.equal(new Set(photos.map((item) => item.photo.src)).size, photos.length);
 });

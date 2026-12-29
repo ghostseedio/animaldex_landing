@@ -392,6 +392,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                     <PageVideo
                         type="ranking"
                         slug={ranking.slug}
+                        order={entries.slice(0, 10).map((entry) => entry.species.name)}
                         pageTitle={title}
                         pageDescription={ranking.description}
                         pageUrl={pageUrl}
@@ -490,7 +491,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
 
             {/* The list's stat read as a lesson: the AnimalDex lens on the
                 ranking, after the ranking content itself. */}
-            <RankingStatLessonSection t={t} stat={statForRanking(ranking)} subject={rankingSubject} />
+            <RankingStatLessonSection t={t} stat={statForRanking(ranking, Boolean(sourcedRanking))} subject={rankingSubject} />
 
             {lifeLessons ? <RankingWhySection lessons={lifeLessons} /> : null}
 

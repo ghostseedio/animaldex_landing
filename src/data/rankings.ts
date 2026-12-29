@@ -106,8 +106,6 @@ type RankingPageInput = Omit<RankingPage, "publishedAt" | "updatedAt" | "feature
     updatedAt?: string;
     /** Explicit hero (e.g. a local tierListHeroImage); defaults to the AnimalDex CDN image named after the title. */
     featuredImage?: ContentImage;
-    /** Set when a page's words or numbers changed after it was first published. */
-    updatedAt?: string;
 };
 
 const RANKING_IMAGE_BASE_URL = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals";
