@@ -1,4 +1,5 @@
 import {ABILITIES, ABILITY_NAMES, ANIMAL_ABILITIES, type Findings} from "@/data/animal-abilities";
+import {rarestRanks, rarestTop} from "@/data/rarest-animal-counts";
 import type {SourceLink} from "@/lib/sourced-content";
 
 /**
@@ -11,7 +12,8 @@ export const SOURCED_LISTS_PUBLISHED: Readonly<Record<string, boolean>> = {
     "strongest-animals": true,
     "fastest-animals": true,
     "smartest-animals": true,
-    "most-dangerous-animals": true
+    "most-dangerous-animals": true,
+    "rarest-animals": true
 };
 
 /** The languages the tier lists are published in; every text below has both, so the pages stay in step. */
@@ -89,7 +91,28 @@ export type DangerRank = {
     casesSource?: SourceLink;
 };
 
-export type SourcedRank = StrengthRank | SpeedRank | BrainRank | DangerRank;
+/** An IUCN category is a name the Red List lets anyone quote; its numbers are not used here. */
+export type RedListCategory = "Extinct in the Wild" | "Critically Endangered" | "Endangered" | "Vulnerable" | "Near Threatened" | "Least Concern";
+
+export type CountRank = {
+    speciesSlug: string;
+    /** The number that orders the list: the middle of a range, and two for every breeding pair. */
+    animalsLeft: number;
+    /** The number as the row prints it. */
+    printed: string;
+    /** The year the animals were counted, or the year of the count's report where it gives none. */
+    year: number;
+    /** What was counted, and what was not. */
+    counted: string;
+    /** Worked out from a sample, or a rounded or open number, and not every animal counted. */
+    estimate: boolean;
+    /** Whoever made the count, or the closest thing to it that can be opened. Never IUCN's own numbers. */
+    countSource: SourceLink;
+    category: RedListCategory;
+    iucnUrl: string;
+};
+
+export type SourcedRank = StrengthRank | SpeedRank | BrainRank | DangerRank | CountRank;
 
 export type SourcedRanking = {
     /** The line of the page's methodology and factors that `method` and `factor` replace, counted from the end. */
@@ -615,6 +638,19 @@ const sourcedRankings: Record<string, SourcedRanking> = {
         },
         top: mostDangerousTop,
         ranks: mostDangerous
+    },
+    "rarest-animals": {
+        replacesFromEnd: 1,
+        method: {
+            en: "Fewest first. A range is placed by its middle, and a breeding pair counts as two animals. A row says when its number covers only adults, one country or one park.",
+            id: "Fewest first. A range is placed by its middle, and a breeding pair counts as two animals. A row says when its number covers only adults, one country or one park."
+        },
+        factor: {
+            en: "Animals left, by the newest count we could open",
+            id: "Animals left, by the newest count we could open"
+        },
+        top: rarestTop,
+        ranks: rarestRanks
     }
 };
 
@@ -674,11 +710,22 @@ export function getSourcedRanking(slug: string, published = SOURCED_LISTS_PUBLIS
 
 /** What a row says, in the page's language: the number first, then what else is known, and its sources. */
 export function sourcedRankCopy(rank: SourcedRank, language: SourcedLanguage) {
+    if ("animalsLeft" in rank) return countCopy(rank);
     if ("speedKmh" in rank) return speedCopy(rank, language);
     if ("neuronsMillion" in rank) return brainCopy(rank, language);
     if ("deaths" in rank) return dangerCopy(rank, language);
 
     return strengthCopy(rank, language);
+}
+
+/** English only: the other languages of these pages forward to the English list. */
+function countCopy(rank: CountRank) {
+    return {
+        metric: `${rank.printed} (${rank.year})`,
+        reason: `${rank.counted} IUCN category: ${rank.category}.`,
+        status: rank.estimate ? "Estimate" : "Counted",
+        sources: [rank.countSource, {name: "IUCN Red List page", url: rank.iucnUrl}]
+    };
 }
 
 /** The share of recorded attacks that killed, in percent. */

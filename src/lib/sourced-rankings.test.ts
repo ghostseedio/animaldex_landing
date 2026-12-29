@@ -9,11 +9,13 @@ import publishedPages from "@/data/published-seo-animal-pages.json";
 
 const published = new Set((publishedPages as unknown as {entries: {slug: string}[]}).entries.map((entry) => entry.slug));
 const LISTS = ["strongest-animals", "fastest-animals", "smartest-animals", "most-dangerous-animals"];
+// The rarest list holds only animals somebody has counted, so it is not a list of 100; see rarest-animals.test.ts.
+const ALL_LISTS = [...LISTS, "rarest-animals"];
 
 test("every list is switched on by itself: a list that is on has a source in every row, one that is off in none", () => {
-    assert.deepEqual(Object.keys(SOURCED_LISTS_PUBLISHED), LISTS);
+    assert.deepEqual(Object.keys(SOURCED_LISTS_PUBLISHED), ALL_LISTS);
 
-    for (const slug of LISTS) {
+    for (const slug of ALL_LISTS) {
         const on = SOURCED_LISTS_PUBLISHED[slug];
         const without = getExpandedRankingEntries(getRankingPage(slug)!).filter((entry) => Boolean(entry.sourced) !== on);
 
