@@ -175,6 +175,22 @@ export const footerExploreLinks: PublicNavLink[] = [
     {href: "/animal-hybrids", labelKey: "animalHybrids"}
 ];
 
+/**
+ * The phone menu's second group, under the header's own four links (owner 2026-12-29): a few of the footer's pages, not
+ * all of them. The animal map is the way to the location guides.
+ */
+export const drawerExploreLinks: PublicNavLink[] = [
+    {href: ANIMAL_MAP_HREF, labelKey: "animalMap"},
+    {href: "/comparisons", labelKey: "compareAnimals"},
+    {href: "/animal-powers", labelKey: "animalPowers"},
+    {href: "/tier-list", labelKey: "animalTierLists"}
+];
+
+/** Its heading. Indonesian has one phrase for "Browse animals", the link above it, and "Explore animals". */
+export function drawerExploreTitleKey(locale: string) {
+    return locale === "id" ? "discover" : "footerGroups.explore";
+}
+
 export const footerHelpLinks: PublicNavLink[] = [
     {href: "/support", labelKey: "support"},
     {href: "/contact", labelKey: "contact"},

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-10-28",
+ "generatedAt": "2026-12-29",
  "source": "species_profiles + species_behavior_principles + species_principle_fusion_recipes",
  "note": "Build-time fusion snapshot. Pairs fused after this date render from the DB as noindex until the next `npm run refresh:published-seo`.",
  "species": {
@@ -172,11 +172,6 @@
    "id": "b16f647d-4e9b-41ea-bae4-a83af80ebd11",
    "name": "Alderfly",
    "principle": "Quiet Strategy Pattern"
-  },
-  "algerian-millipede": {
-   "id": "4616e774-d1a4-486c-abfa-f382feec4765",
-   "name": "Portuguese Millipede",
-   "principle": "Segmented Resilience"
   },
   "alligator-gar": {
    "id": "677c2d28-8cab-47c0-bb8c-4f7a5ff9b899",
@@ -613,11 +608,6 @@
    "name": "Asian Small-clawed Otter",
    "principle": "Playful Dexterity"
   },
-  "asian-subterranean-termite": {
-   "id": "18ae6cd9-7b78-41ab-bf53-ec3a20fda15f",
-   "name": "Mound-building Termite",
-   "principle": "Synchronized Launch"
-  },
   "asian-swamp-eel": {
    "id": "3a0789c0-aa83-418c-a651-885044594648",
    "name": "Asian Swamp Eel",
@@ -662,11 +652,6 @@
    "id": "b1879049-aa49-40ae-b6a0-afef43d6acd4",
    "name": "Assassin Spider",
    "principle": "Precision Ambush"
-  },
-  "atherina-boyeri": {
-   "id": "17bd0482-e66b-423a-acb3-943cfeef7d9f",
-   "name": "Mediterranean Sand Smelt",
-   "principle": "Schooling Shift"
   },
   "atlantic-blue-marlin": {
    "id": "ce225b5b-6053-41b3-bbce-e08321f8c6de",
@@ -938,6 +923,11 @@
    "name": "Bar-tailed Godwit",
    "principle": "Unbroken Migration"
   },
+  "barbary-dove": {
+   "id": "bc211f06-2be3-4d7c-b726-667999840d2f",
+   "name": "Barbary Dove",
+   "principle": "Soft Collar Calm"
+  },
   "barbary-macaque": {
    "id": "490e7f82-eb6a-4eff-adad-cb34cbb18ac9",
    "name": "Barbary Macaque",
@@ -1107,6 +1097,11 @@
    "id": "b2cbfb3a-8e7b-49a5-8027-e9afcfe8aa88",
    "name": "Big-headed Ant",
    "principle": "Major-minor Split"
+  },
+  "big-scale-sand-smelt": {
+   "id": "17bd0482-e66b-423a-acb3-943cfeef7d9f",
+   "name": "Big-scale Sand Smelt",
+   "principle": "Schooling Shift"
   },
   "bigfin-squid": {
    "id": "85181c8d-3610-4764-83b0-ef3f50139548",
@@ -1598,6 +1593,11 @@
    "name": "Bluestreak Cleaner Wrasse",
    "principle": "Trust Station"
   },
+  "blunt-tailed-snake-millipede": {
+   "id": "cfeac11f-080c-4e63-93a6-5a472850fbac",
+   "name": "Blunt-tailed Snake Millipede",
+   "principle": "Coiled Defense"
+  },
   "boa-constrictor": {
    "id": "a3dd5533-899f-4563-95c5-a4fe25728be7",
    "name": "Boa Constrictor",
@@ -1837,6 +1837,11 @@
    "id": "1a167ad8-c13d-4f3d-b4ca-4e41fac90732",
    "name": "Brown Pelican",
    "principle": "Plunge"
+  },
+  "brown-plume": {
+   "id": "de42d060-a123-473d-964f-9803bdfad219",
+   "name": "Brown Plume",
+   "principle": "Feathered Disguise"
   },
   "brown-rat": {
    "id": "218bb4e8-4ec6-4098-a6dc-b9fa44e9d95e",
@@ -2278,11 +2283,6 @@
    "name": "Chain Pickerel",
    "principle": "Ambush Strategy"
   },
-  "chambered-limpet": {
-   "id": "ebe7163c-4a61-44b8-833c-ded69b0564b0",
-   "name": "Rough Keyhole Limpet",
-   "principle": "Tide-Grip Routine"
-  },
   "chambered-nautilus": {
    "id": "8067878f-d448-452b-9161-86631e451619",
    "name": "Chambered Nautilus",
@@ -2492,6 +2492,11 @@
    "id": "4b6ae26c-9273-4788-84b9-b22bcfb6343c",
    "name": "Clownfish",
    "principle": "Symbiosis"
+  },
+  "coa-jewel-caterpillar-moth": {
+   "id": "53d32218-087f-4de2-8e6e-142d2fa10a6a",
+   "name": "Coa Jewel Caterpillar Moth",
+   "principle": "Quiet Change"
   },
   "coal-tit": {
    "id": "fe586960-c29e-4b25-8d7e-b5135732ebc2",
@@ -2887,6 +2892,11 @@
    "id": "89950403-4a81-4fcc-8aa9-d2e57d906519",
    "name": "Common Pill Woodlouse",
    "principle": "Roll-up Defense"
+  },
+  "common-pipistrelle": {
+   "id": "c19d6044-b021-4bf5-af43-e6ce386675e4",
+   "name": "Common Pipistrelle",
+   "principle": "Echo Navigation"
   },
   "common-poorwill": {
    "id": "7acb63b9-ccad-4cc2-97f5-8893f8fbf769",
@@ -4233,6 +4243,11 @@
    "name": "European Roller",
    "principle": "Rolling Display"
   },
+  "european-serin": {
+   "id": "f6aa58fc-be4d-4b76-815a-0a16d2e89e4e",
+   "name": "European Serin",
+   "principle": "Twisted Nest"
+  },
   "european-spiny-lobster": {
    "id": "93f127ef-95f4-41eb-91c7-182d98202c82",
    "name": "European Spiny Lobster",
@@ -4272,11 +4287,6 @@
    "id": "346e2005-802c-4000-bf9b-722c66506084",
    "name": "European Wildcat",
    "principle": "Unmixed Line"
-  },
-  "euse": {
-   "id": "f6aa58fc-be4d-4b76-815a-0a16d2e89e4e",
-   "name": "European Serin",
-   "principle": "Twisted Nest"
   },
   "evergreen-bagworm-moth": {
    "id": "b85681d4-5a8a-4e9a-b536-c5b244144827",
@@ -4842,6 +4852,11 @@
    "id": "41bfc1fc-baf7-402c-a173-b985969745e4",
    "name": "Giant Grouper",
    "principle": "Quiet Mass"
+  },
+  "giant-hatchetfish": {
+   "id": "b02d65ad-2ddc-47c7-945b-be6cbb20cb4d",
+   "name": "Giant Hatchetfish",
+   "principle": "Mirror Escape"
   },
   "giant-huntsman-spider": {
    "id": "b4ec0be7-16b8-4e9a-8f06-f1021781e76a",
@@ -5483,11 +5498,6 @@
    "name": "Green Basilisk",
    "principle": "Waterline Sprint"
   },
-  "green-blotched-moth": {
-   "id": "f823aa7d-9879-4225-9261-acd9bd7176e1",
-   "name": "Green Fruit-piercing Moth",
-   "principle": "Night Navigation Strategy"
-  },
   "green-chafer-beetle": {
    "id": "4d0b2535-f5a2-4bab-af49-ea466e3f16e9",
    "name": "Green Chafer Beetle",
@@ -5497,6 +5507,11 @@
    "id": "7ea52f37-e349-432b-a12c-f9dc83e06687",
    "name": "Green-cheeked Conure",
    "principle": "Tumble-Play Flock"
+  },
+  "green-fruit-piercing-moth": {
+   "id": "f823aa7d-9879-4225-9261-acd9bd7176e1",
+   "name": "Green Fruit-piercing Moth",
+   "principle": "Night Navigation Strategy"
   },
   "green-huntsman-spider": {
    "id": "76cbab9e-f733-4ca6-ab21-1f312d30c1aa",
@@ -5638,6 +5653,11 @@
    "name": "Grovesnail",
    "principle": "Shell Retreat"
   },
+  "guadalupe-murrelet": {
+   "id": "ee119243-2870-441c-bd93-d1a69e6ad3d9",
+   "name": "Guadalupe Murrelet",
+   "principle": "Night Timing"
+  },
   "guanaco": {
    "id": "96d60ddf-9baf-409f-a8ec-156cc31b67ab",
    "name": "Guanaco",
@@ -5672,6 +5692,11 @@
    "id": "146be1cb-6d7d-4532-bb6e-85cee8718f0d",
    "name": "Hairy Frogfish",
    "principle": "Lure-Shaped Oddity"
+  },
+  "hairy-handed-crab": {
+   "id": "9d407a80-ab86-408b-aed8-eb22b341fac4",
+   "name": "Hairy-handed Crab",
+   "principle": "Tidal Timing"
   },
   "hamadryas-baboon": {
    "id": "6ed69858-7efc-458e-9dba-ee0d8d2b0249",
@@ -6578,11 +6603,6 @@
    "name": "Lake Oku Clawed Frog",
    "principle": "Lake World"
   },
-  "lake-sturgeon": {
-   "id": "21d2439f-161e-4ce9-b897-566d5746ee59",
-   "name": "Sturgeon",
-   "principle": "River Armor Continuance"
-  },
   "lamprey": {
    "id": "d3e1d97c-7be8-4eb3-b385-127a15a698f3",
    "name": "Sea Lamprey",
@@ -6607,6 +6627,11 @@
    "id": "b4cc55f6-a237-4578-96db-267844168da4",
    "name": "Large Flying Fox",
    "principle": "Strategic Foraging"
+  },
+  "large-maple-spanworm-moth": {
+   "id": "a5c0a007-4678-41fd-af1b-7e94f9659350",
+   "name": "Large Maple Spanworm Moth",
+   "principle": "Winged Silence"
   },
   "largehead-hairtail": {
    "id": "2f1b2a75-f360-4d13-bc13-cabbb06bd8f3",
@@ -7438,11 +7463,6 @@
    "name": "Milk Snake",
    "principle": "False Warning"
   },
-  "milkweed-assassin-bug": {
-   "id": "d65333b8-6e4e-42a0-b207-f6aef424b98a",
-   "name": "Red Assassin Bug",
-   "principle": "Sticky Patience"
-  },
   "millipede": {
    "id": "fb0ab993-5017-4448-ad23-0687a060439e",
    "name": "Yellow-spotted Millipede",
@@ -7467,11 +7487,6 @@
    "id": "a5795b47-f766-4305-94a1-83e90b9b521d",
    "name": "Mirror Spider",
    "principle": "Reflective Adaptation"
-  },
-  "mirrorwing-flyingfish": {
-   "id": "b02d65ad-2ddc-47c7-945b-be6cbb20cb4d",
-   "name": "Giant Hatchetfish",
-   "principle": "Mirror Escape"
   },
   "mississippi-kite": {
    "id": "4d2dde4a-7ec5-4a82-ada8-618bed2e43a8",
@@ -7602,6 +7617,11 @@
    "id": "1db2ad71-ef3d-43dc-b7a2-f341f9dff8c7",
    "name": "Mouflon",
    "principle": "Horn Boundary"
+  },
+  "mound-building-termite": {
+   "id": "18ae6cd9-7b78-41ab-bf53-ec3a20fda15f",
+   "name": "Mound-building Termite",
+   "principle": "Synchronized Launch"
   },
   "mountain-beaver": {
    "id": "f9f7cd2a-763d-4694-9269-d675700c0bd5",
@@ -7773,6 +7793,11 @@
    "name": "Night Parrot",
    "principle": "Spinifex Tunnel Roost"
   },
+  "nile-crocodile": {
+   "id": "6e6fc8f3-eebc-402a-b471-7933ffc99903",
+   "name": "Nile Crocodile",
+   "principle": "Death Roll"
+  },
   "nile-lechwe": {
    "id": "8821719e-a4f4-4c30-ae2a-468f010e0597",
    "name": "Nile Lechwe",
@@ -7892,6 +7917,11 @@
    "id": "59aa8155-f4b9-45dd-8947-842a918ef052",
    "name": "Northern Mockingbird",
    "principle": "Vocal Adaptability"
+  },
+  "northern-palm-squirrel": {
+   "id": "60f14a66-e891-452a-ba22-ef8d89929fa3",
+   "name": "Northern Palm Squirrel",
+   "principle": "Elevated Watch"
   },
   "northern-pig-tailed-macaque": {
    "id": "b3e8c59c-16b9-4b6e-b4d4-a0c6de442802",
@@ -8067,11 +8097,6 @@
    "id": "d064edd2-8c81-4d92-9c36-c3682823ea4a",
    "name": "Orange-headed Thrush",
    "principle": "Quiet Observation"
-  },
-  "orange-moth": {
-   "id": "53d32218-087f-4de2-8e6e-142d2fa10a6a",
-   "name": "Coa Jewel Caterpillar Moth",
-   "principle": "Quiet Change"
   },
   "orange-oakleaf-butterfly": {
    "id": "e2759200-73f1-4136-9aec-868736bd6f48",
@@ -8703,6 +8728,11 @@
    "name": "Bigclaw Snapping Shrimp",
    "principle": "Snap Shock"
   },
+  "pit-trapping-antlion": {
+   "id": "d1fb8966-d66e-4604-b9f1-77a54a7a8db7",
+   "name": "Pit-trapping Antlion",
+   "principle": "Entrapment"
+  },
   "plains-vizcacha": {
    "id": "076ea250-b429-4e5c-bca1-9b1222af2c2e",
    "name": "Plains Vizcacha",
@@ -8812,6 +8842,11 @@
    "id": "b90ca8bb-4327-4a4f-8bda-b353517cb33d",
    "name": "Portuguese Man o' War",
    "principle": "Collective Drift"
+  },
+  "portuguese-millipede": {
+   "id": "4616e774-d1a4-486c-abfa-f382feec4765",
+   "name": "Portuguese Millipede",
+   "principle": "Segmented Resilience"
   },
   "postman-butterfly": {
    "id": "68f93338-0f38-4d78-9428-d961b505310e",
@@ -9067,6 +9102,11 @@
    "id": "b2c3d4e5-f6a7-4890-b123-456789abcdef",
    "name": "Red Ant",
    "principle": "Colony Signal Heat"
+  },
+  "red-assassin-bug": {
+   "id": "d65333b8-6e4e-42a0-b207-f6aef424b98a",
+   "name": "Red Assassin Bug",
+   "principle": "Sticky Patience"
   },
   "red-backed-fairywren": {
    "id": "598a9ef7-cc00-4416-8fc2-fae2e3633f33",
@@ -9353,6 +9393,11 @@
    "name": "Red-tailed Hawk",
    "principle": "Perspective"
   },
+  "red-tailed-tinfoil-barb": {
+   "id": "b712ed04-7bfc-4da3-bf57-56713fb76ace",
+   "name": "Red-tailed Tinfoil Barb",
+   "principle": "Shoal Cover"
+  },
   "red-tailed-tropicbird": {
    "id": "cf855a94-fa62-4015-9af4-37eb03d525da",
    "name": "Red-tailed Tropicbird",
@@ -9508,11 +9553,6 @@
    "name": "Ring-billed Gull",
    "principle": "Opportunistic Foraging"
   },
-  "ring-necked-dove": {
-   "id": "bc211f06-2be3-4d7c-b726-667999840d2f",
-   "name": "Barbary Dove",
-   "principle": "Soft Collar Calm"
-  },
   "ring-tailed-coati": {
    "id": "b89af5e8-9a36-4d23-9a13-590e9f064eb1",
    "name": "South American Coati",
@@ -9628,6 +9668,11 @@
    "name": "Rosy Tetra",
    "principle": "Synchronized Movement"
   },
+  "rough-keyhole-limpet": {
+   "id": "ebe7163c-4a61-44b8-833c-ded69b0564b0",
+   "name": "Rough Keyhole Limpet",
+   "principle": "Tide-Grip Routine"
+  },
   "rougheye-rockfish": {
    "id": "fc50500f-2914-4db7-b8bd-850a671bc57b",
    "name": "Rougheye Rockfish",
@@ -9647,11 +9692,6 @@
    "id": "9ac5a34d-c3c4-4e50-9e56-45302f2e0402",
    "name": "Royal Flycatcher",
    "principle": "Sudden Crown"
-  },
-  "ruby-pyrausta-moth": {
-   "id": "f02f0373-6b1f-4ca4-a315-499ab6223df7",
-   "name": "Variable Reddish Pyrausta Moth",
-   "principle": "Scent Trail Navigation"
   },
   "ruby-throated-hummingbird": {
    "id": "1d80086f-d739-4f1a-bbaa-963f037aeb1c",
@@ -9907,6 +9947,11 @@
    "id": "310e8909-feaa-4290-b562-b526a80cf43d",
    "name": "Scaly-foot Snail",
    "principle": "Armor"
+  },
+  "scaly-rock-crab": {
+   "id": "d2dca14a-8abf-4bcd-a821-ddd07806b548",
+   "name": "Scaly Rock Crab",
+   "principle": "Rocky Grip"
   },
   "scarlet-cleaner-shrimp": {
    "id": "4cabfb04-fa66-4716-abdf-bf61e2f85bcb",
@@ -10753,11 +10798,6 @@
    "name": "Spotted Turtle",
    "principle": "Small Signatures"
   },
-  "spotted-winged-antlion": {
-   "id": "d1fb8966-d66e-4604-b9f1-77a54a7a8db7",
-   "name": "Pit-trapping Antlion",
-   "principle": "Entrapment"
-  },
   "spotted-wobbegong": {
    "id": "52ddb512-f39a-4a61-8a36-1868d08ec637",
    "name": "Spotted Wobbegong",
@@ -10957,6 +10997,11 @@
    "id": "4d4640e6-a545-42af-a9c8-c9cb68748adb",
    "name": "Stump-tailed Macaque",
    "principle": "Forest Forager"
+  },
+  "sturgeon": {
+   "id": "21d2439f-161e-4ce9-b897-566d5746ee59",
+   "name": "Sturgeon",
+   "principle": "River Armor Continuance"
   },
   "sugar-glider": {
    "id": "0272f88c-d14c-45ec-8351-2c60ba4dedeb",
@@ -11268,11 +11313,6 @@
    "name": "Thick-billed Murre",
    "principle": "Deepdive"
   },
-  "thorn-bug": {
-   "id": "8ad7ba3b-2597-40f7-b273-b6fa60a59166",
-   "name": "Treehopper",
-   "principle": "Thorned Silhouette"
-  },
   "thorny-devil": {
    "id": "7fd42ebb-8cf9-4c66-8eb0-d672083e6cac",
    "name": "Thorny Devil",
@@ -11343,11 +11383,6 @@
    "name": "Tiger Shark",
    "principle": "Range"
   },
-  "tiger-wolf-spider": {
-   "id": "3c32b4d1-4cc1-4348-bd32-47149d62e64e",
-   "name": "Wetland Giant Wolf Spider",
-   "principle": "Nocturnal Pursuit"
-  },
   "tilapia": {
    "id": "f17b4330-317e-46ae-9441-c1eb92048b05",
    "name": "Nile Tilapia",
@@ -11357,11 +11392,6 @@
    "id": "1fd5c5ac-38d0-4c57-8635-8e0ad4c147cb",
    "name": "Timneh Parrot",
    "principle": "Measured Parrot Bond"
-  },
-  "tinfoil-barb": {
-   "id": "b712ed04-7bfc-4da3-bf57-56713fb76ace",
-   "name": "Red-tailed Tinfoil Barb",
-   "principle": "Shoal Cover"
   },
   "titicaca-water-frog": {
    "id": "1407e26d-aa17-4af3-864d-7a69f66a5587",
@@ -11432,6 +11462,11 @@
    "id": "3301d4de-795b-4d11-a629-48dfce41540e",
    "name": "Tree Pangolin",
    "principle": "Arboreal Armor"
+  },
+  "treehopper": {
+   "id": "8ad7ba3b-2597-40f7-b273-b6fa60a59166",
+   "name": "Treehopper",
+   "principle": "Thorned Silhouette"
   },
   "triangulate-combfoot": {
    "id": "095fa090-478d-496a-aa8a-81402d4ddf19",
@@ -11622,6 +11657,11 @@
    "id": "d97cc3c8-d70c-4f67-8bc9-c9816701a8b1",
    "name": "Variable Hawk",
    "principle": "Range Over Specialism"
+  },
+  "variable-reddish-pyrausta-moth": {
+   "id": "f02f0373-6b1f-4ca4-a315-499ab6223df7",
+   "name": "Variable Reddish Pyrausta Moth",
+   "principle": "Scent Trail Navigation"
   },
   "varied-carpet-beetle": {
    "id": "7932a45b-38e1-4ef0-a400-cf769d98022c",
@@ -11963,6 +12003,11 @@
    "name": "Western Yellow Wagtail",
    "principle": "Trans-Sahara Stopover"
   },
+  "wetland-giant-wolf-spider": {
+   "id": "3c32b4d1-4cc1-4348-bd32-47149d62e64e",
+   "name": "Wetland Giant Wolf Spider",
+   "principle": "Nocturnal Pursuit"
+  },
   "whale-shark": {
    "id": "4031b3f1-b319-4ac0-9fec-35c4276f4b9f",
    "name": "Whale Shark",
@@ -12078,6 +12123,11 @@
    "name": "White Stork",
    "principle": "Return"
   },
+  "white-striped-longhorn-beetle": {
+   "id": "23110afb-2f81-4603-9949-e51f6c227d63",
+   "name": "White-striped Longhorn Beetle",
+   "principle": "Wood-boring Path"
+  },
   "white-tailed-deer": {
    "id": "ab7ac66b-7770-479f-a7c6-cc7599fb6d1c",
    "name": "White-tailed Deer",
@@ -12097,6 +12147,11 @@
    "id": "eaa827aa-e7f3-43f1-83d7-e9d8cd99bf16",
    "name": "White-throated Kingfisher",
    "principle": "Precision Dive"
+  },
+  "white-throated-magpie-jay": {
+   "id": "b6b8490e-ae88-4b7e-8060-6edc2e0a3030",
+   "name": "White-throated Magpie-Jay",
+   "principle": "Vigilant Chorus"
   },
   "white-throated-needletail": {
    "id": "32f42c8e-4c18-4923-8bfc-8c6314f255ba",
@@ -12267,11 +12322,6 @@
    "id": "5c5e4013-e0a3-4661-a7cf-d84a7d6c3363",
    "name": "Xantus's Hummingbird",
    "principle": "Darting Purpose"
-  },
-  "xantuss-murrelet": {
-   "id": "ee119243-2870-441c-bd93-d1a69e6ad3d9",
-   "name": "Guadalupe Murrelet",
-   "principle": "Night Timing"
   },
   "xeme": {
    "id": "8619be9f-a893-40a8-8fd1-e4cd7774bff5",

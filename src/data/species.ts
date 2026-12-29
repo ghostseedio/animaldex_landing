@@ -20,6 +20,7 @@ import {NativeRangeRegionKey, speciesMatchesNativeRangeRegion} from "@/data/nati
 import {getLocationAnimalSpeciesSlugs} from "@/data/locations";
 import {getLegendaryEarthBeast} from "@/data/legendary-earth-beasts";
 import {getBattleTier, type AnimalBattleTier, type SpeciesStats} from "@/lib/battle-tier";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {speciesDirectoryMatchesQuery} from "@/lib/species-life-stage-policy";
 
 export type SpeciesAnalysis = {
@@ -4266,16 +4267,21 @@ export function getRelatedSpecies(slug: string, limit = 3) {
         return [];
     }
 
+    // Not the animal itself under its other name: the mudpuppy's page offered to compare it with the common mudpuppy.
+    const original = originalAnimalSlug(current.slug);
+    const isAnotherAnimal = (entry: SpeciesEntry) => originalAnimalSlug(entry.slug) !== original;
+
     const explicit = current.relatedSpecies
         .map((relatedSlug) => getSpeciesBySlug(relatedSlug))
-        .filter((entry): entry is SpeciesEntry => Boolean(entry));
+        .filter((entry): entry is SpeciesEntry => Boolean(entry))
+        .filter(isAnotherAnimal);
 
     // The backfill used to be `speciesEntries.slice(0, limit)` — the alphabetically
     // first entries in the catalogue. Every species without explicit relations showed
     // the same three animals ("Aardvark, Aardwolf, Abyssinian Ground Hornbill"), which
     // is worse than showing nothing. Score by what the entries actually share instead.
     const backfill = speciesEntries
-        .filter((entry) => entry.slug !== slug && !current.relatedSpecies.includes(entry.slug))
+        .filter((entry) => isAnotherAnimal(entry) && !current.relatedSpecies.includes(entry.slug))
         .map((entry) => ({entry, score: relatednessScore(current, entry)}))
         .filter((candidate) => candidate.score > 0)
         .sort((left, right) => right.score - left.score || left.entry.name.localeCompare(right.entry.name))

@@ -1371,7 +1371,7 @@ export const asiaPacificLocationPages: LocationPageInput[] = [
             {speciesSlug: "himalayan-monal", whyItFits: "Nepal's national bird, an iridescent pheasant, forages on the slopes above Ghorepani, in Langtang and around Everest's Tengboche in the early morning.", rarityHint: "Regular on the Annapurna and Everest trails between 3,000 and 4,000 metres."},
             {speciesSlug: "himalayan-tahr", whyItFits: "Shaggy mountain goats stand on cliffs above the Everest trail at Namche and in the Langtang valley, often close to the path.", rarityHint: "Regular on the Everest trek between Namche and Tengboche."},
             {speciesSlug: "bharal", whyItFits: "Blue sheep graze the slopes above Manang, Dolpo and Everest's upper valleys, the snow leopard's main prey and easy to watch through binoculars.", rarityHint: "Common above 3,500 metres in Annapurna, Dolpo and Everest."},
-            {speciesSlug: "lammergeier", whyItFits: "The bone-dropping vulture patrols every high valley in Nepal on a three-metre wingspan, from Annapurna to the Khumbu.", rarityHint: "Regular overhead on any high trek."}
+            {speciesSlug: "bearded-vulture", whyItFits: "The bone-dropping vulture patrols every high valley in Nepal on a three-metre wingspan, from Annapurna to the Khumbu.", rarityHint: "Regular overhead on any high trek."}
         ],
         bestFor: [
             "First-time safari-goers who want a near-certain wild rhino",

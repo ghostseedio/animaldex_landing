@@ -39,7 +39,7 @@ export async function renderCopy(target: CopyTarget): Promise<string | null> {
 const renamedSlugs = (renamedSpecies as {redirects: Record<string, string>}).redirects;
 const MOVED: Partial<Record<CopyFamily, Readonly<Record<string, string>>>> = {
     "animals": {...renamedSlugs, ...movedGuides.animals},
-    "animal-powers": renamedSlugs,
+    "animal-powers": {...renamedSlugs, ...movedGuides["animal-powers"]},
     "comparisons": movedGuides.comparisons,
     "tier-list": movedGuides["tier-list"]
 };
@@ -48,7 +48,10 @@ const MOVED: Partial<Record<CopyFamily, Readonly<Record<string, string>>>> = {
 export function movedGuidePath(target: CopyTarget): string | null {
     if ("page" in target) return null;
     const moved = MOVED[target.family];
-    if (moved && Object.prototype.hasOwnProperty.call(moved, target.slug)) return `/${target.family}/${moved[target.slug]}`;
+    if (moved && Object.prototype.hasOwnProperty.call(moved, target.slug)) {
+        const to = moved[target.slug];
+        return to.startsWith("/") ? to : `/${target.family}/${to}`;
+    }
     if (target.family !== "comparisons" || isPublishedClosedSeoSlug("comparisons", target.slug)) return null;
     // "cheetah-vs-leopard" is the page of "leopard-vs-cheetah".
     const reversed = reversedComparisonSlug(target.slug);

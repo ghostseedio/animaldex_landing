@@ -162,41 +162,23 @@ export function StoryPlayer({src, poster, label, fallback = null}: StoryPlayerPr
     );
 }
 
-function StoryStill({src, label}: {src: string; label: string}) {
-    const [failed, setFailed] = useState(false);
-    if (failed) return null;
-    return (
-        <div className="relative aspect-[9/16] w-40 shrink-0 snap-start overflow-hidden border border-white/10 bg-black sm:w-48">
-            <Image
-                src={src}
-                alt={label}
-                fill
-                unoptimized
-                loading="lazy"
-                sizes="192px"
-                onError={() => setFailed(true)}
-                className="object-cover"
-            />
-        </div>
-    );
-}
-
 type SpeciesStoryMediaSectionProps = {
     /** The Trial, acted out. */
     scene: string | null;
-    stills: string[];
     labels: {
         eyebrow: string;
         title: string;
         description: string;
         trialScene: string;
-        still: string;
     };
 };
 
-/** Trial scenes and stills; the hook itself leads in the hero. */
-export default function SpeciesStoryMediaSection({scene, stills, labels}: SpeciesStoryMediaSectionProps) {
-    if (!scene && stills.length === 0) return null;
+/**
+ * The Trial scene; the hook itself leads in the hero. The story's stills are not shown: they are backgrounds of its
+ * video (a mountain, a desk), not pictures of the animal.
+ */
+export default function SpeciesStoryMediaSection({scene, labels}: SpeciesStoryMediaSectionProps) {
+    if (!scene) return null;
 
     return (
         <section aria-label={labels.title} className="flex flex-col gap-5 border border-white/10 bg-surface-900/55 p-5 md:p-8">
@@ -205,13 +187,8 @@ export default function SpeciesStoryMediaSection({scene, stills, labels}: Specie
                 <h2 className="font-display text-3xl font-bold text-white">{labels.title}</h2>
                 <p className="text-base leading-7 text-ink-200">{labels.description}</p>
             </div>
-            <div className="flex snap-x gap-3 overflow-x-auto pb-2">
-                {scene ? (
-                    <div className="w-40 shrink-0 snap-start overflow-hidden border border-white/10 sm:w-48">
-                        <StoryVideo src={scene} poster={stills[0]} label={labels.trialScene} />
-                    </div>
-                ) : null}
-                {stills.map((still) => <StoryStill key={still} src={still} label={labels.still} />)}
+            <div className="w-40 overflow-hidden border border-white/10 sm:w-48">
+                <StoryVideo src={scene} label={labels.trialScene} />
             </div>
         </section>
     );

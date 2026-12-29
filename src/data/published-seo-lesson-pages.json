@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25",
+  "generatedAt": "2026-12-29",
   "source": "operator refresh from production catalog; local species/lessons stay in source files",
   "note": "Newly published DB content does not become an SEO page until this snapshot is refreshed and deployed. The production build consumes this file only and never fetches Supabase.",
   "entries": [
@@ -322,25 +322,6 @@
         "Preparation"
       ],
       "applicationExample": "Before breakfast, a nurse picks three things for her day off: sleep, her mother, and the garden.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
-      "slug": "algerian-millipede",
-      "displayName": "Portuguese Millipede",
-      "normalizedIdentityKey": "ommatoiulus_moreleti",
-      "principleName": "Segmented Resilience",
-      "principleExpression": "Build resilience by layering small, consistent efforts.",
-      "coreLesson": "Do the same small thing again tomorrow. Long stories are made that way.",
-      "biologicalBasis": "This millipede grows by adding new body rings at each moult, most rings bearing two pairs of legs, so its armoured, flexible body is built up a little at a time over about two years.",
-      "shortMotto": "Layer for Strength.",
-      "bestUseCases": [
-        "Discipline",
-        "Self-Defense",
-        "Toughness"
-      ],
-      "applicationExample": "He writes three lines to his grandson every evening, and by Christmas it is a whole book.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
@@ -1637,25 +1618,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "asian-subterranean-termite",
-      "displayName": "Mound-building Termite",
-      "normalizedIdentityKey": "macrotermes_gilvus",
-      "principleName": "Synchronized Launch",
-      "principleExpression": "Coordinate actions with environmental cues for optimal success.",
-      "coreLesson": "Do your part, pass it on at the right moment, and come back when it is ready.",
-      "biologicalBasis": "These termites synchronize their swarming with specific weather conditions to maximize survival and colonization success.",
-      "shortMotto": "Fly with the weather.",
-      "bestUseCases": [
-        "Right Timing",
-        "Coordination",
-        "Full Commitment"
-      ],
-      "applicationExample": "A baker mixes the dough at night, leaves it to the yeast, and shapes the loaves at dawn.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "asian-swamp-eel",
       "displayName": "Asian Swamp Eel",
       "normalizedIdentityKey": "asian_swamp_eel",
@@ -2623,6 +2585,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "barbary-dove",
+      "displayName": "Barbary Dove",
+      "normalizedIdentityKey": "ring_necked_dove",
+      "principleName": "Soft Collar Calm",
+      "principleExpression": "Keep company gently and the path stays open.",
+      "coreLesson": "Some things go down best in one long sip, without looking up in between.",
+      "biologicalBasis": "Barbary Doves move in pale, steady pairs, mark space with a thin nape collar and soft coos, and settle near people without needing a hard fight for the ground.",
+      "shortMotto": "Coo, then stay.",
+      "bestUseCases": [
+        "Quiet Confidence",
+        "Gentleness",
+        "Holding Ground"
+      ],
+      "applicationExample": "A boy reads the last fifty pages on the stairs, shoes still on, without checking his phone once.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "barbary-sheep",
@@ -6329,25 +6310,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "chambered-limpet",
-      "displayName": "Rough Keyhole Limpet",
-      "normalizedIdentityKey": "chambered_limpet",
-      "principleName": "Tide-Grip Routine",
-      "principleExpression": "Tighten your hold before the water changes.",
-      "coreLesson": "Go out as far as you like, as long as you can be back before the tide.",
-      "biologicalBasis": "Limpets clamp tightly to rocks with strong muscular feet and graze algae along shorelines exposed to waves and tides.",
-      "shortMotto": "Grip the tide.",
-      "bestUseCases": [
-        "Healthy Routine",
-        "Holding Ground",
-        "Memory"
-      ],
-      "applicationExample": "A father takes any shift he is offered, as long as he is home for the bedtime story.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "charolais-cattle",
       "displayName": "Charolais Cattle",
       "normalizedIdentityKey": "charolais_cattle",
@@ -6878,6 +6840,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "coa-jewel-caterpillar-moth",
+      "displayName": "Coa Jewel Caterpillar Moth",
+      "normalizedIdentityKey": "orange_moth",
+      "principleName": "Quiet Change",
+      "principleExpression": "Transform slowly, follow the light, and trust small shifts.",
+      "coreLesson": "Change does not need to be loud to be real.",
+      "biologicalBasis": "Moths develop through metamorphosis and often use night movement, camouflage, and light cues to navigate.",
+      "shortMotto": "Change softly.",
+      "bestUseCases": [
+        "Transformation",
+        "Quiet Confidence",
+        "Letting Go"
+      ],
+      "applicationExample": "A man quietly stops finishing other people's sentences, and a month later his daughter tells him more.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "coal-tit",
@@ -10262,25 +10243,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "domestic-donkey-legacy-corrupt",
-      "displayName": "Domestic Donkey",
-      "normalizedIdentityKey": "domestic_donkey_legacy_corrupt",
-      "principleName": "Steady Burden",
-      "principleExpression": "Carry what matters, patiently.",
-      "coreLesson": "Endurance and sure judgment beat flashy speed when the load is real.",
-      "biologicalBasis": "Donkeys and their African Wild Ass ancestors are sure-footed desert equids selected for load-carrying and cautious decision-making.",
-      "shortMotto": "Carry steadily.",
-      "bestUseCases": [
-        "Long-Term Endurance",
-        "Caution",
-        "Pacing"
-      ],
-      "applicationExample": "People want flash, but you keep being the person they can rely on.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "domestic-duck",
       "displayName": "Domestic Duck",
       "normalizedIdentityKey": "domestic_duck",
@@ -12086,6 +12048,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "european-serin",
+      "displayName": "European Serin",
+      "normalizedIdentityKey": "euse",
+      "principleName": "Twisted Nest",
+      "principleExpression": "Build a secure foundation using available resources.",
+      "coreLesson": "Look close by first. Odds and ends can hold a lot when you weave them together.",
+      "biologicalBasis": "European Serins construct their nests by intricately weaving twigs, grass, and other available materials to create a sturdy structure.",
+      "shortMotto": "Weave with what's near.",
+      "bestUseCases": [
+        "Resourcefulness",
+        "Craftsmanship",
+        "Community"
+      ],
+      "applicationExample": "She needs a present by evening, so she braids wool scraps from her own drawer into a bright bookmark.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
+    },
+    {
       "slug": "european-spiny-lobster",
       "displayName": "European Spiny Lobster",
       "normalizedIdentityKey": "european_spiny_lobster",
@@ -12233,25 +12214,6 @@
         "Self-Reliance"
       ],
       "applicationExample": "Your work is drifting toward everyone else's, so you protect the part of it that is only yours.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
-      "slug": "euse",
-      "displayName": "European Serin",
-      "normalizedIdentityKey": "euse",
-      "principleName": "Twisted Nest",
-      "principleExpression": "Build a secure foundation using available resources.",
-      "coreLesson": "Look close by first. Odds and ends can hold a lot when you weave them together.",
-      "biologicalBasis": "European Serins construct their nests by intricately weaving twigs, grass, and other available materials to create a sturdy structure.",
-      "shortMotto": "Weave with what's near.",
-      "bestUseCases": [
-        "Resourcefulness",
-        "Craftsmanship",
-        "Community"
-      ],
-      "applicationExample": "She needs a present by evening, so she braids wool scraps from her own drawer into a bright bookmark.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
@@ -13910,6 +13872,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "giant-hatchetfish",
+      "displayName": "Giant Hatchetfish",
+      "normalizedIdentityKey": "argyropelecus_gigas",
+      "principleName": "Mirror Escape",
+      "principleExpression": "Use reflection to break the eye before danger locks on.",
+      "coreLesson": "Give an angry message one calm answer, then turn off the light.",
+      "biologicalBasis": "Giant hatchetfish have blade-thin bodies with mirror-like silvered flanks that reflect the surrounding water sideways, and belly light organs matched to the light from above that hide their silhouette.",
+      "shortMotto": "Reflect and vanish.",
+      "bestUseCases": [
+        "Knowing When to Leave",
+        "Self-Defense",
+        "Element of Surprise"
+      ],
+      "applicationExample": "You leave an online argument by reflecting the main point once, then exiting before it consumes your night.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
+    },
+    {
       "slug": "giant-huntsman-spider",
       "displayName": "Giant Huntsman Spider",
       "normalizedIdentityKey": "giant_huntsman_spider",
@@ -15145,25 +15126,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "green-blotched-moth",
-      "displayName": "Green Fruit-piercing Moth",
-      "normalizedIdentityKey": "green_blotched_moth",
-      "principleName": "Night Navigation Strategy",
-      "principleExpression": "Embrace the night to find your way with clarity.",
-      "coreLesson": "Use a quiet hour to trace a nagging problem back to where it really starts.",
-      "biologicalBasis": "Green fruit-piercing moths are nocturnal, using their keen senses to navigate and forage under the cover of darkness.",
-      "shortMotto": "Navigate the night.",
-      "bestUseCases": [
-        "Sense of Direction",
-        "Right Timing",
-        "Solitude"
-      ],
-      "applicationExample": "One quiet evening, a tired woman works out that her bad mornings begin with the phone beside her bed.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "green-chafer-beetle",
       "displayName": "Green Chafer Beetle",
       "normalizedIdentityKey": "green_chafer_beetle",
@@ -15200,6 +15162,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "green-fruit-piercing-moth",
+      "displayName": "Green Fruit-piercing Moth",
+      "normalizedIdentityKey": "green_blotched_moth",
+      "principleName": "Night Navigation Strategy",
+      "principleExpression": "Embrace the night to find your way with clarity.",
+      "coreLesson": "Use a quiet hour to trace a nagging problem back to where it really starts.",
+      "biologicalBasis": "Green fruit-piercing moths are nocturnal, using their keen senses to navigate and forage under the cover of darkness.",
+      "shortMotto": "Navigate the night.",
+      "bestUseCases": [
+        "Sense of Direction",
+        "Right Timing",
+        "Solitude"
+      ],
+      "applicationExample": "One quiet evening, a tired woman works out that her bad mornings begin with the phone beside her bed.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "green-huntsman-spider",
@@ -15580,6 +15561,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "guadalupe-murrelet",
+      "displayName": "Guadalupe Murrelet",
+      "normalizedIdentityKey": "xantus_murrelet",
+      "principleName": "Night Timing",
+      "principleExpression": "Nocturnal Island Return",
+      "coreLesson": "The same journey becomes safer when taken under the right darkness.",
+      "biologicalBasis": "Guadalupe Murrelets are small seabirds that visit nesting islands at night, reducing predation risk while commuting between sea and nest sites.",
+      "shortMotto": "Return after dark.",
+      "bestUseCases": [
+        "Right Timing",
+        "Caution",
+        "Rhythm"
+      ],
+      "applicationExample": "A difficult talk goes better after dinner, not during the rush.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "guernsey-cattle",
@@ -17956,25 +17956,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "lake-sturgeon",
-      "displayName": "Sturgeon",
-      "normalizedIdentityKey": "lake_sturgeon",
-      "principleName": "River Armor Continuance",
-      "principleExpression": "Keep the old shape moving through changed water.",
-      "coreLesson": "When things get murky, slow down and trust what your hands already know.",
-      "biologicalBasis": "Lake Sturgeons are ancient-looking freshwater fish with armored plates, bottom feeding habits, and long lifespans.",
-      "shortMotto": "Carry the old armor.",
-      "bestUseCases": [
-        "Long-Term Endurance",
-        "Resilience",
-        "Toughness"
-      ],
-      "applicationExample": "The lights go out, and a grandmother finds the candles, the matches and the cups by feel.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "lamancha-goat",
       "displayName": "LaMancha Goat",
       "normalizedIdentityKey": "lamancha_goat",
@@ -20255,25 +20236,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "milkweed-assassin-bug",
-      "displayName": "Red Assassin Bug",
-      "normalizedIdentityKey": "assassin_bug",
-      "principleName": "Sticky Patience",
-      "principleExpression": "Long-Leg Stem Ambush",
-      "coreLesson": "Preparation holds the moment before the strike ever begins.",
-      "biologicalBasis": "Red Assassin Bugs are predatory insects that use strong forelegs and piercing mouthparts to seize prey from stems, flowers, and vegetation.",
-      "shortMotto": "Hold the stem.",
-      "bestUseCases": [
-        "Preparation",
-        "Readiness",
-        "Using the Right Tool"
-      ],
-      "applicationExample": "You prepare healthy snacks before cravings hit so eating less sugar does not depend on willpower at night.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "millipede",
       "displayName": "Yellow-spotted Millipede",
       "normalizedIdentityKey": "millipede",
@@ -20400,25 +20362,6 @@
         "Self-Regulation"
       ],
       "applicationExample": "On a tired Monday a cheerful teacher tells her class she will be quieter today, and nobody has to wonder.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
-      "slug": "mirrorwing-flyingfish",
-      "displayName": "Giant Hatchetfish",
-      "normalizedIdentityKey": "argyropelecus_gigas",
-      "principleName": "Mirror Escape",
-      "principleExpression": "Use reflection to break the eye before danger locks on.",
-      "coreLesson": "Give an angry message one calm answer, then turn off the light.",
-      "biologicalBasis": "Giant hatchetfish have blade-thin bodies with mirror-like silvered flanks that reflect the surrounding water sideways, and belly light organs matched to the light from above that hide their silhouette.",
-      "shortMotto": "Reflect and vanish.",
-      "bestUseCases": [
-        "Knowing When to Leave",
-        "Self-Defense",
-        "Element of Surprise"
-      ],
-      "applicationExample": "You leave an online argument by reflecting the main point once, then exiting before it consumes your night.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
@@ -20707,6 +20650,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "mound-building-termite",
+      "displayName": "Mound-building Termite",
+      "normalizedIdentityKey": "macrotermes_gilvus",
+      "principleName": "Synchronized Launch",
+      "principleExpression": "Coordinate actions with environmental cues for optimal success.",
+      "coreLesson": "Do your part, pass it on at the right moment, and come back when it is ready.",
+      "biologicalBasis": "These termites synchronize their swarming with specific weather conditions to maximize survival and colonization success.",
+      "shortMotto": "Fly with the weather.",
+      "bestUseCases": [
+        "Right Timing",
+        "Coordination",
+        "Full Commitment"
+      ],
+      "applicationExample": "A baker mixes the dough at night, leaves it to the yeast, and shapes the loaves at dawn.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "mountain-gorilla",
@@ -21768,25 +21730,6 @@
         "Stillness"
       ],
       "applicationExample": "A new parent at the school gate listens for a week before joining the committee debate.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
-      "slug": "orange-moth",
-      "displayName": "Coa Jewel Caterpillar Moth",
-      "normalizedIdentityKey": "orange_moth",
-      "principleName": "Quiet Change",
-      "principleExpression": "Transform slowly, follow the light, and trust small shifts.",
-      "coreLesson": "Change does not need to be loud to be real.",
-      "biologicalBasis": "Moths develop through metamorphosis and often use night movement, camouflage, and light cues to navigate.",
-      "shortMotto": "Change softly.",
-      "bestUseCases": [
-        "Transformation",
-        "Quiet Confidence",
-        "Letting Go"
-      ],
-      "applicationExample": "A man quietly stops finishing other people's sentences, and a month later his daughter tells him more.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
@@ -23502,6 +23445,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "pit-trapping-antlion",
+      "displayName": "Pit-trapping Antlion",
+      "normalizedIdentityKey": "antlion",
+      "principleName": "Entrapment",
+      "principleExpression": "Sand-Pit Ambush",
+      "coreLesson": "The best trap is built before hunger arrives.",
+      "biologicalBasis": "Antlion larvae dig conical pits in loose sand and wait at the bottom for small insects to slide down into their jaws.",
+      "shortMotto": "Build the pit.",
+      "bestUseCases": [
+        "Preparation",
+        "Planning",
+        "Strategy"
+      ],
+      "applicationExample": "A father sets the breakfast table at night, and in the morning the sleepy family walks right into it.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
+    },
+    {
       "slug": "planarian",
       "displayName": "Planarian",
       "normalizedIdentityKey": "planarian",
@@ -23823,6 +23785,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "portuguese-millipede",
+      "displayName": "Portuguese Millipede",
+      "normalizedIdentityKey": "ommatoiulus_moreleti",
+      "principleName": "Segmented Resilience",
+      "principleExpression": "Build resilience by layering small, consistent efforts.",
+      "coreLesson": "Do the same small thing again tomorrow. Long stories are made that way.",
+      "biologicalBasis": "This millipede grows by adding new body rings at each moult, most rings bearing two pairs of legs, so its armoured, flexible body is built up a little at a time over about two years.",
+      "shortMotto": "Layer for Strength.",
+      "bestUseCases": [
+        "Discipline",
+        "Self-Defense",
+        "Toughness"
+      ],
+      "applicationExample": "He writes three lines to his grandson every evening, and by Christmas it is a whole book.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "postman-butterfly",
@@ -24509,6 +24490,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "red-assassin-bug",
+      "displayName": "Red Assassin Bug",
+      "normalizedIdentityKey": "assassin_bug",
+      "principleName": "Sticky Patience",
+      "principleExpression": "Long-Leg Stem Ambush",
+      "coreLesson": "Preparation holds the moment before the strike ever begins.",
+      "biologicalBasis": "Red Assassin Bugs are predatory insects that use strong forelegs and piercing mouthparts to seize prey from stems, flowers, and vegetation.",
+      "shortMotto": "Hold the stem.",
+      "bestUseCases": [
+        "Preparation",
+        "Readiness",
+        "Using the Right Tool"
+      ],
+      "applicationExample": "You prepare healthy snacks before cravings hit so eating less sugar does not depend on willpower at night.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
+    },
+    {
       "slug": "red-backed-fairywren",
       "displayName": "Red-backed Fairywren",
       "normalizedIdentityKey": "red_backed_fairywren",
@@ -25136,6 +25136,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "red-tailed-tinfoil-barb",
+      "displayName": "Red-tailed Tinfoil Barb",
+      "normalizedIdentityKey": "tinfoil_barb",
+      "principleName": "Shoal Cover",
+      "principleExpression": "Stand with enough others and being obvious stops being a risk.",
+      "coreLesson": "What exposes you alone can protect you together.",
+      "biologicalBasis": "Tinfoil Barb has highly reflective silver flanks and lives permanently in shoals; a shoal turning together throws a sheet of reflected light that prevents a predator fixing on any single fish, so the same brightness that would betray one fish protects all of them.",
+      "shortMotto": "Be a mirror among mirrors.",
+      "bestUseCases": [
+        "Safety in Numbers",
+        "Belonging",
+        "Coordination"
+      ],
+      "applicationExample": "One employee asking for fair pay feels exposed, but the whole team asking together is heard.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
+    },
+    {
       "slug": "red-tailed-tropicbird",
       "displayName": "Red-tailed Tropicbird",
       "normalizedIdentityKey": "tropicbird",
@@ -25573,25 +25592,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "ring-necked-dove",
-      "displayName": "Barbary Dove",
-      "normalizedIdentityKey": "ring_necked_dove",
-      "principleName": "Soft Collar Calm",
-      "principleExpression": "Keep company gently and the path stays open.",
-      "coreLesson": "Some things go down best in one long sip, without looking up in between.",
-      "biologicalBasis": "Barbary Doves move in pale, steady pairs, mark space with a thin nape collar and soft coos, and settle near people without needing a hard fight for the ground.",
-      "shortMotto": "Coo, then stay.",
-      "bestUseCases": [
-        "Quiet Confidence",
-        "Gentleness",
-        "Holding Ground"
-      ],
-      "applicationExample": "A boy reads the last fifty pages on the stairs, shoes still on, without checking his phone once.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "ring-tailed-coati",
       "displayName": "South American Coati",
       "normalizedIdentityKey": "ring_tailed_coati",
@@ -25858,6 +25858,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "rough-keyhole-limpet",
+      "displayName": "Rough Keyhole Limpet",
+      "normalizedIdentityKey": "chambered_limpet",
+      "principleName": "Tide-Grip Routine",
+      "principleExpression": "Tighten your hold before the water changes.",
+      "coreLesson": "Go out as far as you like, as long as you can be back before the tide.",
+      "biologicalBasis": "Limpets clamp tightly to rocks with strong muscular feet and graze algae along shorelines exposed to waves and tides.",
+      "shortMotto": "Grip the tide.",
+      "bestUseCases": [
+        "Healthy Routine",
+        "Holding Ground",
+        "Memory"
+      ],
+      "applicationExample": "A father takes any shift he is offered, as long as he is home for the bedtime story.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
+    },
+    {
       "slug": "rougheye-rockfish",
       "displayName": "Rougheye Rockfish",
       "normalizedIdentityKey": "rougheye_rockfish",
@@ -25910,25 +25929,6 @@
         "Speaking Up"
       ],
       "applicationExample": "A quiet uncle never mentions his singing, and then the birthday cake comes in and the whole room goes still.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
-      "slug": "ruby-pyrausta-moth",
-      "displayName": "Variable Reddish Pyrausta Moth",
-      "normalizedIdentityKey": "ruby_pyrausta_moth",
-      "principleName": "Scent Trail Navigation",
-      "principleExpression": "Follow subtle cues to find your path through complexity.",
-      "coreLesson": "When you lose the thread, go back to where you last felt sure and start from there.",
-      "biologicalBasis": "Like other moths whose mate-finding has been studied, male Variable Reddish Pyrausta Moths are thought to find females by following the broken plume of scent a female releases, flying upwind while they detect it and sweeping across the wind when they lose it.",
-      "shortMotto": "Follow the scent.",
-      "bestUseCases": [
-        "Sensitivity",
-        "Trusting Instinct",
-        "Sense of Direction"
-      ],
-      "applicationExample": "Stuck in the middle of his essay, he rereads the last paragraph he liked, and the next sentence comes.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
@@ -28934,25 +28934,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "spotted-winged-antlion",
-      "displayName": "Pit-trapping Antlion",
-      "normalizedIdentityKey": "antlion",
-      "principleName": "Entrapment",
-      "principleExpression": "Sand-Pit Ambush",
-      "coreLesson": "The best trap is built before hunger arrives.",
-      "biologicalBasis": "Antlion larvae dig conical pits in loose sand and wait at the bottom for small insects to slide down into their jaws.",
-      "shortMotto": "Build the pit.",
-      "bestUseCases": [
-        "Preparation",
-        "Planning",
-        "Strategy"
-      ],
-      "applicationExample": "A father sets the breakfast table at night, and in the morning the sleepy family walks right into it.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "spotted-wobbegong",
       "displayName": "Spotted Wobbegong",
       "normalizedIdentityKey": "wobbegong_shark",
@@ -29445,6 +29426,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "sturgeon",
+      "displayName": "Sturgeon",
+      "normalizedIdentityKey": "lake_sturgeon",
+      "principleName": "River Armor Continuance",
+      "principleExpression": "Keep the old shape moving through changed water.",
+      "coreLesson": "When things get murky, slow down and trust what your hands already know.",
+      "biologicalBasis": "Sturgeons are ancient-looking fish with armored plates, bottom feeding habits, and long lifespans.",
+      "shortMotto": "Carry the old armor.",
+      "bestUseCases": [
+        "Long-Term Endurance",
+        "Resilience",
+        "Toughness"
+      ],
+      "applicationExample": "The lights go out, and a grandmother finds the candles, the matches and the cups by feel.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "suffolk-sheep",
@@ -30112,25 +30112,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "thorn-bug",
-      "displayName": "Treehopper",
-      "normalizedIdentityKey": "treehopper",
-      "principleName": "Thorned Silhouette",
-      "principleExpression": "Let body shape become a warning before touch.",
-      "coreLesson": "Wear your limit on the outside, so nobody has to find it by accident.",
-      "biologicalBasis": "Treehoppers often have enlarged pronotal shapes resembling thorns, leaves, or odd structures that help with camouflage or deterrence.",
-      "shortMotto": "Shape the warning.",
-      "bestUseCases": [
-        "Conflict Prevention",
-        "Early Warning",
-        "Boundaries"
-      ],
-      "applicationExample": "You set up your workspace so the boundary is visible before anyone interrupts.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "thorny-oyster",
       "displayName": "Thorny Oyster",
       "normalizedIdentityKey": "thorny_oyster",
@@ -30302,25 +30283,6 @@
       "updatedAt": "2026-12-25"
     },
     {
-      "slug": "tiger-wolf-spider",
-      "displayName": "Wetland Giant Wolf Spider",
-      "normalizedIdentityKey": "tiger_wolf_spider",
-      "principleName": "Nocturnal Pursuit",
-      "principleExpression": "Use your senses to navigate and seize opportunities in the dark.",
-      "coreLesson": "To know how things really are, go and sit in the room instead of waiting for a report.",
-      "biologicalBasis": "The Wetland Giant Wolf Spider is a ground-dwelling predator that uses its excellent night vision and sensitive hairs to detect vibrations, allowing it to effectively hunt at night without a web.",
-      "shortMotto": "Sense and seize.",
-      "bestUseCases": [
-        "Sensitivity",
-        "Seizing Opportunity",
-        "Agility"
-      ],
-      "applicationExample": "A store owner puts the weekly numbers away and spends one busy hour behind the counter.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
       "slug": "tilapia",
       "displayName": "Nile Tilapia",
       "normalizedIdentityKey": "tilapia",
@@ -30354,25 +30316,6 @@
         "Memory"
       ],
       "applicationExample": "A brother has the perfect joke about his sister's cake, swallows it, and asks for a second slice.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
-      "slug": "tinfoil-barb",
-      "displayName": "Red-tailed Tinfoil Barb",
-      "normalizedIdentityKey": "tinfoil_barb",
-      "principleName": "Shoal Cover",
-      "principleExpression": "Stand with enough others and being obvious stops being a risk.",
-      "coreLesson": "What exposes you alone can protect you together.",
-      "biologicalBasis": "Tinfoil Barb has highly reflective silver flanks and lives permanently in shoals; a shoal turning together throws a sheet of reflected light that prevents a predator fixing on any single fish, so the same brightness that would betray one fish protects all of them.",
-      "shortMotto": "Be a mirror among mirrors.",
-      "bestUseCases": [
-        "Safety in Numbers",
-        "Belonging",
-        "Coordination"
-      ],
-      "applicationExample": "One employee asking for fair pay feels exposed, but the whole team asking together is heard.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
@@ -30509,6 +30452,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "treehopper",
+      "displayName": "Treehopper",
+      "normalizedIdentityKey": "treehopper",
+      "principleName": "Thorned Silhouette",
+      "principleExpression": "Let body shape become a warning before touch.",
+      "coreLesson": "Wear your limit on the outside, so nobody has to find it by accident.",
+      "biologicalBasis": "Treehoppers often have enlarged pronotal shapes resembling thorns, leaves, or odd structures that help with camouflage or deterrence.",
+      "shortMotto": "Shape the warning.",
+      "bestUseCases": [
+        "Conflict Prevention",
+        "Early Warning",
+        "Boundaries"
+      ],
+      "applicationExample": "You set up your workspace so the boundary is visible before anyone interrupts.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "triangulate-combfoot",
@@ -30965,6 +30927,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "variable-reddish-pyrausta-moth",
+      "displayName": "Variable Reddish Pyrausta Moth",
+      "normalizedIdentityKey": "ruby_pyrausta_moth",
+      "principleName": "Scent Trail Navigation",
+      "principleExpression": "Follow subtle cues to find your path through complexity.",
+      "coreLesson": "When you lose the thread, go back to where you last felt sure and start from there.",
+      "biologicalBasis": "Like other moths whose mate-finding has been studied, male Variable Reddish Pyrausta Moths are thought to find females by following the broken plume of scent a female releases, flying upwind while they detect it and sweeping across the wind when they lose it.",
+      "shortMotto": "Follow the scent.",
+      "bestUseCases": [
+        "Sensitivity",
+        "Trusting Instinct",
+        "Sense of Direction"
+      ],
+      "applicationExample": "Stuck in the middle of his essay, he rereads the last paragraph he liked, and the next sentence comes.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
     },
     {
       "slug": "varied-carpet-beetle",
@@ -31898,6 +31879,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "wetland-giant-wolf-spider",
+      "displayName": "Wetland Giant Wolf Spider",
+      "normalizedIdentityKey": "tiger_wolf_spider",
+      "principleName": "Nocturnal Pursuit",
+      "principleExpression": "Use your senses to navigate and seize opportunities in the dark.",
+      "coreLesson": "To know how things really are, go and sit in the room instead of waiting for a report.",
+      "biologicalBasis": "The Wetland Giant Wolf Spider is a ground-dwelling predator that uses its excellent night vision and sensitive hairs to detect vibrations, allowing it to effectively hunt at night without a web.",
+      "shortMotto": "Sense and seize.",
+      "bestUseCases": [
+        "Sensitivity",
+        "Seizing Opportunity",
+        "Agility"
+      ],
+      "applicationExample": "A store owner puts the weekly numbers away and spends one busy hour behind the counter.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-29"
+    },
+    {
       "slug": "whinchat",
       "displayName": "Whinchat",
       "normalizedIdentityKey": "whinchat",
@@ -32634,25 +32634,6 @@
         "Self-Regulation"
       ],
       "applicationExample": "A tiny errand matters when it is done quickly and on purpose.",
-      "imageFile": null,
-      "source": "catalog",
-      "updatedAt": "2026-12-25"
-    },
-    {
-      "slug": "xantuss-murrelet",
-      "displayName": "Guadalupe Murrelet",
-      "normalizedIdentityKey": "xantus_murrelet",
-      "principleName": "Night Timing",
-      "principleExpression": "Nocturnal Island Return",
-      "coreLesson": "The same journey becomes safer when taken under the right darkness.",
-      "biologicalBasis": "Guadalupe Murrelets are small seabirds that visit nesting islands at night, reducing predation risk while commuting between sea and nest sites.",
-      "shortMotto": "Return after dark.",
-      "bestUseCases": [
-        "Right Timing",
-        "Caution",
-        "Rhythm"
-      ],
-      "applicationExample": "A difficult talk goes better after dinner, not during the rush.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"

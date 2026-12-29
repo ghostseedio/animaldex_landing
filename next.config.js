@@ -1,6 +1,7 @@
 const path = require("path");
 const withNextIntl = require('next-intl/plugin')();
 const closedSeoNamespaceSlugs = require("./src/data/closed-seo-namespace-slugs.json");
+const publishedSlugs = require("./src/data/published-seo-slugs.json");
 const renamedSpeciesSlugs = require("./src/data/renamed-species-slugs.json");
 const movedGuides = require("./src/data/moved-guides.json");
 const edgeCache = require("./src/data/edge-cache.json");
@@ -168,12 +169,18 @@ module.exports = withNextIntl({
             // or merged in a snapshot refresh (lutra-lutra → european-otter),
             // kept by scripts/refreshRenamedSpeciesSlugs.mts.
             ...[
-                ...["comparisons", "animals", "tier-list"].flatMap((family) =>
+                ...["comparisons", "animals", "animal-powers", "tier-list"].flatMap((family) =>
                     Object.entries(movedGuides[family]).map(([from, to]) => [family, from, to])),
-                ...Object.entries(renamedSpeciesSlugs.redirects ?? {}).map(([from, to]) => ["animals", from, to])
+                ...Object.entries(renamedSpeciesSlugs.redirects ?? {}).flatMap(([from, to]) => [
+                    ["animals", from, to],
+                    ["talk", from, to],
+                    // Its lesson moves with it too (a species without one has no page to lead to).
+                    ...(publishedSlugs.lessons.includes(to) ? [["animal-powers", from, to]] : [])
+                ])
             ].flatMap(([family, from, to]) => ["", "/id"].map((prefix) => ({
                 source: `${prefix}/${family}/${from}`,
-                destination: `/${family}/${to}`,
+                // Guides are English only; a chat is there in both languages.
+                destination: to.startsWith("/") ? to : `${family === "talk" ? prefix : ""}/${family}/${to}`,
                 permanent: true
             }))),
             // Entries taken out of the dex because they are no animals (Venus

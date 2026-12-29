@@ -14,6 +14,7 @@ import {dedupeCatalogSpeciesEntries, speciesCatalogIdentityKey} from "@/lib/cata
 import {resolveCollectionIdentityToken, setRuntimeSpeciesIdentityAliases} from "@/lib/collection-identity-aliases";
 import {isNonCanonicalLifeStageCatalogIdentity, resolveCanonicalSlugFromIdentity} from "@/lib/species-life-stage-policy";
 import {logDevPerfEvent} from "@/lib/dev-request-timing";
+import renamedSpeciesSlugs from "@/data/renamed-species-slugs.json";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotSpeciesBySlug} from "@/lib/published-seo-page-data";
 import {readableTraits} from "@/lib/species-field-guide";
@@ -1065,34 +1066,61 @@ async function fetchSingleSpeciesFromCatalog(slug: string): Promise<SpeciesEntry
             return null;
         }
 
-        const profileResponse = await fetch(
-            `${url}/rest/v1/species_profiles?id=eq.${postgrestUuidValue(row.species_profile_id)}&select=${PROFILE_OWNED_CATALOG_SELECT}&limit=1`,
+        return await completeCatalogEntry(row, url, key);
+    } catch {
+        return null;
+    }
+}
+
+/** What an animal's profile owns and its field guide, read after its catalogue row. No page for one without a number. */
+async function completeCatalogEntry(row: CatalogRow, url: string, key: string, needsNumber = true): Promise<SpeciesEntry | null> {
+    const profileResponse = await fetch(
+        `${url}/rest/v1/species_profiles?id=eq.${postgrestUuidValue(row.species_profile_id)}&select=${PROFILE_OWNED_CATALOG_SELECT}&limit=1`,
+        {headers: getSupabaseHeaders(key), next: {revalidate: 86400}}
+    );
+    const profileRows = profileResponse.ok ? await profileResponse.json() as IndexedProfileRow[] : [];
+    const profile = profileRows[0];
+    if (profile?.catalog_status === "hidden") {
+        return null;
+    }
+
+    const animalDexNumber = typeof profile?.animaldex_number === "number" && profile.animaldex_number >= 1
+        ? profile.animaldex_number
+        : row.animaldex_number;
+    if (needsNumber && (typeof animalDexNumber !== "number" || animalDexNumber < 1)) {
+        return null;
+    }
+
+    const guideResponse = await fetch(
+        `${url}/rest/v1/species_field_guide?species_profile_id=eq.${postgrestUuidValue(row.species_profile_id)}&select=${SINGLE_SPECIES_GUIDE_SELECT}&limit=1`,
+        {headers: getSupabaseHeaders(key), next: {revalidate: 86400}}
+    );
+    const guideRows = guideResponse.ok ? await guideResponse.json() as FieldGuideRow[] : [];
+    const guide = guideRows[0] ?? null;
+
+    return mapDatabaseSpecies(
+        attachProfileOwnedCatalogFields({...row, animaldex_number: animalDexNumber}, profile),
+        guide
+    );
+}
+
+/**
+ * One animal by its species id, page or no page: a breed on the Ark has a catalogue entry and nothing published
+ * (`ark-chat-species.ts`). Kept for a day, as the read by name is.
+ */
+export async function getCatalogSpeciesById(speciesProfileId: string): Promise<SpeciesEntry | null> {
+    assertNoRemoteDuringSeoSsg(`species_catalog_v1:${speciesProfileId}`);
+    const url = getSupabaseUrl();
+    const key = getSupabaseServerReadKey();
+    if (!url || !key) return null;
+
+    try {
+        const response = await fetch(
+            `${url}/rest/v1/species_catalog_v1?species_profile_id=eq.${postgrestUuidValue(speciesProfileId)}&select=${SINGLE_SPECIES_CATALOG_SELECT}&limit=1`,
             {headers: getSupabaseHeaders(key), next: {revalidate: 86400}}
         );
-        const profileRows = profileResponse.ok ? await profileResponse.json() as IndexedProfileRow[] : [];
-        const profile = profileRows[0];
-        if (profile?.catalog_status === "hidden") {
-            return null;
-        }
-
-        const animalDexNumber = typeof profile?.animaldex_number === "number" && profile.animaldex_number >= 1
-            ? profile.animaldex_number
-            : row.animaldex_number;
-        if (typeof animalDexNumber !== "number" || animalDexNumber < 1) {
-            return null;
-        }
-
-        const guideResponse = await fetch(
-            `${url}/rest/v1/species_field_guide?species_profile_id=eq.${postgrestUuidValue(row.species_profile_id)}&select=${SINGLE_SPECIES_GUIDE_SELECT}&limit=1`,
-            {headers: getSupabaseHeaders(key), next: {revalidate: 86400}}
-        );
-        const guideRows = guideResponse.ok ? await guideResponse.json() as FieldGuideRow[] : [];
-        const guide = guideRows[0] ?? null;
-
-        return mapDatabaseSpecies(
-            attachProfileOwnedCatalogFields({...row, animaldex_number: animalDexNumber}, profile),
-            guide
-        );
+        const rows = response.ok ? await response.json() as CatalogRow[] : [];
+        return rows[0] ? await completeCatalogEntry(rows[0], url, key, false) : null;
     } catch {
         return null;
     }
@@ -1186,7 +1214,14 @@ async function withCatalogIdentity(staticEntry: SpeciesEntry): Promise<SpeciesEn
     }
 }
 
-async function resolveSpeciesBySlugOnce(normalized: string): Promise<SpeciesEntry | null> {
+/**
+ * Names a species page had before. next.config.js forwards the page; a chat link, a guide or an Ark model that still has
+ * the old name finds the animal here.
+ */
+const RENAMED_SLUGS = new Map(Object.entries((renamedSpeciesSlugs as {redirects: Record<string, string>}).redirects));
+
+async function resolveSpeciesBySlugOnce(requested: string): Promise<SpeciesEntry | null> {
+    const normalized = RENAMED_SLUGS.get(requested) ?? requested;
     const identityKey = normalized.replace(/-/g, "_");
     const staticCanonical = resolveCollectionIdentityToken(identityKey);
     const staticCanonicalSlug = resolveCanonicalSlugFromIdentity(staticCanonical) ?? staticCanonical.replace(/_/g, "-");

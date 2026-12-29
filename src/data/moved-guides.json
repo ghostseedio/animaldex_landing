@@ -1,12 +1,17 @@
 {
-  "note": "Guides whose old address leads to another guide for good: next.config.js forwards the page, src/lib/machine-copies/families.ts its text copy. Animals: species the collection folds into a parent species, so that they share its page. Comparisons: tiger vs cheetah has no battle page, the speed matchup is the closest one. Tier lists: misspellings that Google had indexed (Oct 2026). Species renamed or merged in a snapshot refresh are in renamed-species-slugs.json.",
+  "note": "Guides whose old address leads to another guide for good: next.config.js forwards the page, src/lib/machine-copies/families.ts its text copy. Animals: species the collection folds into a parent species, so that they share its page. Comparisons: tiger vs cheetah has no battle page, the speed matchup is the closest one. Two comparisons of an animal with itself lead to that animal (a value that starts with / is a whole address). Animal powers: a second lesson page of the donkey. Tier lists: misspellings that Google had indexed (Oct 2026). Species renamed or merged in a snapshot refresh are in renamed-species-slugs.json.",
   "animals": {
     "african-lion": "lion",
     "grizzly-bear": "brown-bear",
     "egyptian-spiny-tailed-lizard": "spiny-tailed-lizard"
   },
   "comparisons": {
-    "tiger-vs-cheetah": "tiger-vs-cheetah-speed"
+    "tiger-vs-cheetah": "tiger-vs-cheetah-speed",
+    "bald-uakari-vs-uakari-1752": "/animals/bald-uakari",
+    "dik-dik-1637-vs-kirks-dik-dik": "/animals/kirks-dik-dik"
+  },
+  "animal-powers": {
+    "domestic-donkey-legacy-corrupt": "donkey"
   },
   "tier-list": {
     "animals-highest-mating-drive": "animals-with-highest-mating-drive",
