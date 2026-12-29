@@ -32,7 +32,7 @@ test("an answer in time is the answer, and leaves nothing behind; without a limi
     assert.equal(await endsWithItsSignal(async () => plain)("https://x.test"), plain);
     assert.ok(!Object.hasOwn(plain, "json"));
     const {signal} = new AbortController();
-    const response = await endsWithItsSignal(async () => Response.json({n: 1}, {status: 201, headers: {"x-kept": "yes"}}))("https://x.test", {signal});
+    const response = await endsWithItsSignal(async () => new Response("{\"n\":1}", {status: 201, headers: {"x-kept": "yes"}}))("https://x.test", {signal});
     assert.deepEqual([response.status, response.headers.get("x-kept"), await response.clone().text(), await response.json()], [201, "yes", "{\"n\":1}", {n: 1}]);
     await new Promise((done) => setImmediate(done));
     assert.equal(getEventListeners(signal, "abort").length, 0);
@@ -67,7 +67,10 @@ test("the case Node 22.13 loses: everything has arrived, and the limit falls whi
         const response = await ask(address, {signal: stop.signal});
         const from = performance.now();
         const read = response.arrayBuffer().then(() => ended++, () => ended++);
-        const tick = () => performance.now() - from < whole * share ? setImmediate(tick) : stop.abort();
+        const tick = (): void => {
+            if (performance.now() - from < whole * share) setImmediate(tick);
+            else stop.abort();
+        };
         tick();
         await read;
     }
