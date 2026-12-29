@@ -11,6 +11,8 @@ import {
     animalWisdomLinks,
     blogNavLink,
     ANIMAL_TRIALS_HREF,
+    drawerExploreLinks,
+    drawerExploreTitleKey,
     ARK_HREF,
     EARN_ON_ANIMALDEX_HREF,
     exploreAnimalLinks,
@@ -192,7 +194,7 @@ test("nav labels match the published category names", () => {
 
 test("the mobile drawer shows every link exactly once", () => {
     // Find your animals at the top; Talk to an animal, then Get the app beside the account, pinned at the foot.
-    const drawerHrefs = [...headerNavLinks.map((link) => link.href), ...PINNED_DRAWER_HREFS];
+    const drawerHrefs = [...[...headerNavLinks, ...drawerExploreLinks].map((link) => link.href), ...PINNED_DRAWER_HREFS];
     assert.deepEqual(PINNED_DRAWER_HREFS, [WEB_APP_HREF, START_COLLECTION_HREF]);
     assert.equal(new Set(drawerHrefs).size, drawerHrefs.length);
     assert.ok(productLinks.some((link) => link.href === START_COLLECTION_HREF));
@@ -204,6 +206,22 @@ test("the mobile drawer shows every link exactly once", () => {
     const header = readRepo("src/app/[locale]/(composited)/_components/header.tsx");
     assert.match(header, /topLinks=\{navLinks\}/);
     assert.match(header, /moreGroups=\{\[\]\}/);
+    // Under them, quieter, four of the footer's pages by the same names (owner 2026-12-29: a few of them, not all).
+    assert.deepEqual(drawerExploreLinks.map((link) => link.href), [ANIMAL_MAP_HREF, "/comparisons", "/animal-powers", "/tier-list"]);
+    const footerLinks = footerColumns.flatMap((column) => column.links ?? []);
+    for (const link of drawerExploreLinks) {
+        assert.equal(footerLinks.find((other) => other.href === link.href)?.labelKey, link.labelKey, `${link.href} has one name`);
+    }
+    assert.ok(header.indexOf("translateLinks(t, drawerExploreLinks)") > header.indexOf("topLinks={navLinks}"));
+    // In every language the heading and the links are all different words.
+    assert.match(header, /t\(drawerExploreTitleKey\(locale\)\)/);
+    for (const locale of ["en", "id"]) {
+        const {nav} = JSON.parse(readRepo(`src/data/locales/${locale}.json`));
+        const word = (key: string): string => key.split(".").reduce((node, part) => node[part], nav);
+        const words = [drawerExploreTitleKey(locale), ...[...headerNavLinks, ...drawerExploreLinks].map((link) => link.labelKey)].map(word);
+        assert.ok(words.every(Boolean), `${locale}: ${words}`);
+        assert.equal(new Set(words.map((text) => text.toLowerCase())).size, words.length, `${locale}: ${words}`);
+    }
 });
 
 test("mobile drawer uses an accessible accordion and pins Talk, then Get the app beside the account", () => {
