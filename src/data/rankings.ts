@@ -1497,7 +1497,7 @@ const rankingPagesData: RankingPage[] = [
         featuredImage: tierListHeroImage("rarest-animals"),
         title: "Rarest Animals in the World: Top 10 Ranked",
         seoTitle: "Rarest Animals in the World: 60 Ranked by How Many Are Left",
-        description: "The Hawaiian crow has 5 birds in the wild (2026). 60 animals ranked by how many are left, each with a year and a source. Ask the #1 yourself.",
+        description: "Only 2 northern white rhinos are left (2024). 60 animals ranked with sources, first the Hawaiian crow: 5 wild (2026). Ask the #1 yourself.",
         category: "rarity",
         updatedAt: "2026-12-29",
         searchIntents: [

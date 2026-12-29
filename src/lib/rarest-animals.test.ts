@@ -4,6 +4,8 @@ import {getExpandedRankingEntries, getRankingPage} from "@/data/rankings";
 import {rarestRanks, rarestTop} from "@/data/rarest-animal-counts";
 import {sourcedRankCopy} from "@/data/sourced-rankings";
 import {getSpeciesBySlug} from "@/data/species";
+import {getListExtras} from "@/data/list-extras";
+import {answerProblems, tableProblems} from "@/lib/sourced-content";
 import publishedPages from "@/data/published-seo-animal-pages.json";
 
 const published = new Set((publishedPages as unknown as {entries: {slug: string}[]}).entries.map((entry) => entry.slug));
@@ -36,4 +38,17 @@ test("rarest animals: every row has a year, a count nobody took from IUCN or Bir
         assert.ok(copy.reason.includes(rank.category), rank.speciesSlug);
         assert.deepEqual(copy.sources.map((source) => source.url), [rank.countSource.url, rank.iucnUrl]);
     }
+});
+
+test("rarest animals: the tables above and below are sound, and the first sentence carries numbers and years", () => {
+    const extras = getListExtras("rarest-animals");
+
+    assert.match(extras.answer!, /\b2\b.*2024.*Hawaiian crow.*5 birds.*2026/);
+
+    for (const block of [...extras.before ?? [], ...extras.after ?? []]) {
+        assert.deepEqual(block.kind === "table" ? tableProblems(block.table) : block.items.flatMap(answerProblems), []);
+    }
+
+    const [table] = extras.before!;
+    assert.ok(table.kind === "table" && table.table.rows.length >= 12 && table.table.rows.length <= 15);
 });

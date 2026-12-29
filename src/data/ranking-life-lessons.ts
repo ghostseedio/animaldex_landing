@@ -868,7 +868,7 @@ export const rankingLifeLessons: Record<string, RankingLifeLessons> = {
         why: [
             "Some animals have only one small home. The Bawean deer lives on one island and the Saimaa ringed seal in one lake. A single fire, disease or storm can reach a large share of them.",
             "Others were common and were pushed down by people: shot, caught in nets, poached, or left without habitat. Slow breeders take longest to climb back, because each female adds few young in her life.",
-            "Rarity is not always permanent. New Zealand's kakapo grew from 51 birds in 1995 to 325 in 2026, and the Iberian lynx from fewer than 100 in 2002 to at least 2,663 in 2025."
+            "Rarity is not always permanent. New Zealand's kakapo grew from 51 birds in 1995 to 325 in 2026, and the Iberian lynx from fewer than 100 in the early 2000s to at least 2,663 in 2025."
         ],
         applyTitle: "What the rarest animals teach about protecting what matters",
         applyIntro: "Rare animals show what happens when a life depends on too few things, and what patient protection can do. Those lessons apply to your health, relationships, money and skills.",
