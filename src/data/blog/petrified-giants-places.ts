@@ -373,7 +373,7 @@ export const petrifiedGiantPlaces: GiantPlace[] = [
         "name": "Jialeshui coast",
         "href": "/legendary-earth-beasts/coastal-seal-stone",
         "country": "Taiwan",
-        "looksLike": "Seals, rabbits and toads",
+        "looksLike": "Rounded animal shapes",
         "rock": "Sandstone and shale from the deep sea, late Miocene",
         "formed": "Salt weathering pits and carves the sandstone",
         "visit": "Yes, a coastal scenic area",
