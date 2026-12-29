@@ -1,4 +1,5 @@
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
+import {originalLessonSlug} from "@/lib/same-animal-pages";
 
 // Refresh with `yarn refresh:published-seo` (slugs + page snapshots) before
 // publishing newly catalogued species. `yarn refresh:published-seo-slugs` still
@@ -23,14 +24,20 @@ export function isPublishedLessonSlug(slug: string) {
     return Boolean(normalized) && publishedLessonSlugs.has(normalized);
 }
 
+/**
+ * The lesson a page offers next: the one that follows in the alphabet. An animal with two pages is offered by its
+ * original only, and never to somebody who has just read about it: the drill's page went on to the drill monkey's.
+ */
 export function getNextPublishedLessonSlug(slug: string) {
     const normalized = normalizePublishedSeoSlug(slug);
     const slugs = publishedSeoSlugs.lessons;
     const index = slugs.indexOf(normalized);
 
-    if (index < 0 || slugs.length < 2) {
+    if (index < 0) {
         return null;
     }
 
-    return slugs[(index + 1) % slugs.length] ?? null;
+    const own = originalLessonSlug(normalized);
+    const isAnotherAnimal = (next: string) => next !== own && originalLessonSlug(next) === next;
+    return slugs.slice(index + 1).find(isAnotherAnimal) ?? slugs.find(isAnotherAnimal) ?? null;
 }
