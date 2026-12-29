@@ -88,3 +88,17 @@ export function markerLabel(marker: MapMarker): string {
     const inARow = numbers.every((number, at) => at === 0 || number === numbers[at - 1] + 1);
     return numbers.length > 2 && inARow ? `${numbers[0]}-${numbers[numbers.length - 1]}` : numbers.join(", ");
 }
+
+/** The middle and the baseline of a marker's number: above its pin, or at the first other side where nothing is in the way. */
+export function numberSpots(markers: readonly MapMarker[]): {x: number; y: number}[] {
+    const placed: {x: number; y: number; half: number}[] = [];
+    for (const marker of markers) {
+        const half = markerLabel(marker).length * 4.5;
+        const spots = [[0, -15], [0, 27], [16 + half, 5], [-16 - half, 5]].map(([dx, dy]) => ({x: marker.x + dx, y: marker.y + dy, half}));
+        const isFree = (spot: {x: number; y: number}) =>
+            markers.every((pin) => Math.hypot(Math.max(Math.abs(pin.x - spot.x) - half, 0), Math.max(spot.y - 11 - pin.y, pin.y - spot.y, 0)) >= 12)
+            && placed.every((other) => Math.abs(other.x - spot.x) >= half + other.half || Math.abs(other.y - spot.y) >= 13);
+        placed.push(spots.find(isFree) ?? spots[0]);
+    }
+    return placed.map(({x, y}) => ({x, y}));
+}

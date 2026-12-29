@@ -7,7 +7,7 @@ import {petrifiedGiantPlaces} from "@/data/blog/petrified-giants-places";
 import type {BlogPost} from "@/data/blog/types";
 import {fossilSitesPost} from "@/data/blog/fossil-sites-to-visit";
 import {rockAndBloodPost} from "@/data/blog/was-all-rock-once-alive";
-import {mapMarkers, toAnchorId, worldPoint, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock, type MapPlace} from "@/lib/article-blocks";
+import {mapMarkers, markerLabel, numberSpots, toAnchorId, worldPoint, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock, type MapPlace} from "@/lib/article-blocks";
 import {answerProblems, photoProblems, tableProblems, videoProblems} from "@/lib/sourced-content";
 
 const isThere = (src: string) => existsSync(path.join(process.cwd(), "public", src));
@@ -55,6 +55,22 @@ test("every place has a page that says so, a spot on the map and, where it has a
     assert.ok(blocks.findIndex((block) => block.kind === "photos") < blocks.indexOf(table));
     // No photo stands for two places.
     assert.equal(new Set(photos.map((item) => item.photo.src)).size, photos.length);
+});
+
+test("on a map no pin and no other number covers a pin's number", () => {
+    for (const block of posts.flatMap(blocksOf)) {
+        if (block.kind !== "map") continue;
+        const markers = mapMarkers(block.places);
+        const numbers = numberSpots(markers).map((spot, at) => ({...spot, text: markerLabel(markers[at]), half: markerLabel(markers[at]).length * 4.5}));
+        for (const {x, y, text, half} of numbers) {
+            for (const pin of markers) {
+                const gap = Math.hypot(Math.max(Math.abs(pin.x - x) - half, 0), Math.max(y - 11 - pin.y, pin.y - y, 0));
+                assert.ok(gap >= 11, `${block.label}: pin ${markerLabel(pin)} over number ${text}`);
+            }
+            const covered = numbers.find((other) => other.text !== text && Math.abs(other.x - x) < half + other.half && Math.abs(other.y - y) < 12);
+            assert.equal(covered?.text, undefined, `${block.label}: number ${covered?.text} over number ${text}`);
+        }
+    }
 });
 
 test("the share picture is a real photo of a place in the article", () => {
