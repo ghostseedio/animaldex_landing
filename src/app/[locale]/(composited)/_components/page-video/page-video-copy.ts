@@ -11,7 +11,7 @@ export function pageVideoChapters(timeline: TimelineEntry[]) {
         .map((entry) => ({start: entry.start, label: entry.overlay}));
 }
 
-const words = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const plainWords = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
  * Does a countdown ("#3 SAILFISH") still name the animal on each place it counts down? A list can be put in a new order
@@ -21,7 +21,7 @@ export function countdownFits(timeline: TimelineEntry[], order: readonly string[
     return timeline.every(({overlay}) => {
         const [, place, said] = overlay?.match(/^#(\d+)\s+(.+)$/) ?? [];
         if (!place) return true;
-        const now = words(order[Number(place) - 1] ?? ""), then = words(said);
+        const now = plainWords(order[Number(place) - 1] ?? ""), then = plainWords(said);
         return now !== "" && (now.includes(then) || then.includes(now));
     });
 }

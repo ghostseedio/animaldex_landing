@@ -22,9 +22,9 @@ export function tierListCopy(slug: string): string | null {
 
     const url = pageUrl(`/tier-list/${ranking.slug}`);
     const title = getRankingHeadline(ranking);
-    const {rows, left} = writtenRows(ranking);
-    const lead = ranking.entries.find((entry) => entry.rank === 1);
     const extras = getListExtras(ranking.slug);
+    const {rows, left} = writtenRows(ranking, extras.before);
+    const lead = ranking.entries.find((entry) => entry.rank === 1);
     const questions = [...ranking.faq ?? [], ...(ranking.lifeLessons ?? rankingLifeLessons[ranking.slug])?.faq ?? []]
         .filter((item, index, all) => all.findIndex((other) => other.question.toLowerCase() === item.question.toLowerCase()) === index);
     const matchups = (ranking.relatedChallengeSlugs ?? []).filter((other) => isPublishedClosedSeoSlug("comparisons", other)).flatMap((other) => getChallenge(other) ?? []);
@@ -58,14 +58,21 @@ function blockCopy(block: ListBlock): string | null {
     return [sourcedSection(block.table), more].filter(Boolean).join("\n\n");
 }
 
-/** The rows with a reason of their own, and how many more the page shows. */
-function writtenRows(ranking: RankingPage): {rows: string[][]; left: number} {
+/** The studies an animal's row links cell by cell in a table above the ranking. */
+function linkedAbove(blocks: ListBlock[], speciesSlug: string) {
+    const rows = blocks.flatMap((block) => (block.kind === "table" ? block.table.rows : [])).filter((row) => row.speciesSlug === speciesSlug);
+    return new Set(rows.flatMap((row) => row.cells.flatMap((cell) => (typeof cell === "string" ? [] : cell.href ?? []))));
+}
+
+/** The rows with a reason of their own, and how many more the page shows. A study linked above is not linked again. */
+function writtenRows(ranking: RankingPage, above: ListBlock[] = []): {rows: string[][]; left: number} {
     const all = getExpandedRankingEntries(ranking);
     const curated = new Map(ranking.entries.map((entry) => [entry.speciesSlug, entry.shortReason]));
     const written = all.filter((entry) => entry.sourced || curated.has(entry.speciesSlug));
     const rows = written.map((entry) => {
         const sourced = entry.sourced && sourcedRankCopy(entry.sourced, "en");
-        const sources = (sourced ? sourced.sources : []).map((source) => link(source.name, source.url));
+        const linked = linkedAbove(above, entry.speciesSlug);
+        const sources = (sourced ? sourced.sources : []).filter((source) => !linked.has(source.url)).map((source) => link(source.name, source.url));
         const reason = sourced
             ? [curated.get(entry.speciesSlug), sourced.reason].filter(Boolean).map(sentence).join(" ")
             : sentence(entry.shortReason);

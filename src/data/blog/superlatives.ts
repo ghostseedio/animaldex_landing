@@ -699,9 +699,9 @@ const smartestPost: BlogPost = {
     slug: "what-is-the-smartest-animal",
     canonicalUrl: "https://animaldex.app/blog/what-is-the-smartest-animal",
     title: "What Is the Smartest Animal? The 10 Smartest Animals",
-    description: "Chimpanzees and dolphins are the smartest animals after humans, with orcas, octopuses and crows close behind. The evidence, the rankings and the myths.",
+    description: "Dolphins and great apes are the smartest animals after humans, with elephants, capuchins, keas and crows close behind. The evidence, the rankings and the myths.",
     publishedAt: DATE,
-    updatedAt: DATE,
+    updatedAt: "2026-12-29",
     author: "AnimalDex",
     featuredImage: {
         src: "/images/blog/what-is-the-smartest-animal/chimpanzee.webp",
@@ -717,7 +717,7 @@ const smartestPost: BlogPost = {
     relatedSlugs: ["what-is-the-most-adaptable-animal", "what-is-the-most-agile-animal", "what-is-the-most-resilient-animal"],
     tableOfContents: [
         "Quick answer: the smartest animal",
-        "The 10 smartest animals by kind of intelligence",
+        "The 10 smartest animals by tested abilities",
         "The evidence behind the top picks",
         "Beyond the top ten: the next smartest animals",
         "Smartest animals by category",
@@ -728,7 +728,7 @@ const smartestPost: BlogPost = {
             title: "Quick answer: the smartest animal",
             paragraphs: [
                 "Chimpanzees and bottlenose dolphins are the smartest animals after humans, and the evidence for each is strong enough that scientists rarely try to separate them. Chimpanzees make and use tools, pass local traditions between generations and outperform people on some short-term memory tests. Dolphins recognise themselves in mirrors, use signature whistles that work like names, and learn hunting techniques from their mothers.",
-                `Orcas, octopuses, ravens, crows and elephants complete the top tier. The editorial ranking on the AnimalDex smartest animals tier list puts the ${nameList(smartestCurated)} first, ordered by kind of intelligence rather than a single score.`,
+                `The AnimalDex smartest animals tier list counts how many of five abilities studies have shown in each animal: tool use, problem solving, memory, self-recognition and communication. The ${nameList(smartestCurated, 5)} show all five. Equal numbers are ordered by nerve cells in the front of the brain.`,
                 "There is no IQ test that works across species. A crow, an octopus and a chimpanzee solve different problems with very different brains, so the most useful answer names the leader for each kind of intelligence: social reasoning, tool use, memory, communication and solitary problem solving."
             ],
             inlineLinks: [
@@ -739,11 +739,11 @@ const smartestPost: BlogPost = {
             ]
         },
         {
-            title: "The 10 smartest animals by kind of intelligence",
+            title: "The 10 smartest animals by tested abilities",
             paragraphs: [
-                "This is the editorial top ten from the AnimalDex smartest animals tier list, in the same order. It mixes mammals, birds and molluscs because intelligence evolved several times independently: in primates, in whales and dolphins, in corvids and parrots, and in octopuses and cuttlefish, whose last common ancestor with us was a simple worm-like animal more than 500 million years ago."
+                "This is the top ten of the AnimalDex smartest animals tier list, in the same order. It mixes mammals and birds because intelligence evolved several times independently: in primates, in whales and dolphins, in elephants, and in crows and parrots. It evolved in octopuses too, whose last common ancestor with us was a simple worm-like animal more than 500 million years ago."
             ],
-            table: rankingTable(smartestCurated, "Kind of intelligence"),
+            table: rankingTable(smartestCurated, "Abilities shown"),
             speciesSlugs: slugsOf(smartestCurated),
             inlineLinks: [tierLink("smartest-animals", "See the full smartest animals tier list")]
         },
@@ -808,10 +808,10 @@ const smartestPost: BlogPost = {
         {
             title: "Beyond the top ten: the next smartest animals",
             paragraphs: [
-                `The tier list opens with the editorial top ten above. Below them, the table continues by the AnimalDex intelligence stat, a catalog profile score used across every species in the app. It is not a published IQ test. Because that score weighs social group life, problem solving and grasping hands heavily, primates dominate the next rows: the ${nameList(smartestTable)} come right after the top ten.`,
-                "Monkeys such as capuchins really are strong problem solvers, and some capuchin populations crack nuts and shellfish with stones in the wild. Read the lower rows as the catalog's intelligence stat, and the editorial top ten as the answer to the everyday question of which animal is smartest."
+                `The same rule orders the next ten: the more of the five abilities a study has shown, the higher the animal stands. The ${nameList(smartestTable)} come right after the top ten.`,
+                "A lower place is not proof of a duller animal. An ability counts only when a study tested it, and many animals have been tested on two or three of the five. On the tier list each ability links to its study."
             ],
-            table: rankingTable(smartestTable, "Intelligence stat"),
+            table: rankingTable(smartestTable, "Abilities shown"),
             speciesSlugs: slugsOf(smartestTable),
             inlineLinks: [
                 tierLink("smartest-animals", "Smartest animals tier list"),
@@ -849,21 +849,21 @@ const smartestPost: BlogPost = {
         {
             title: "How animal intelligence is measured, and the common myths",
             paragraphs: [
-                "Researchers test pieces of intelligence rather than the whole. The mirror test, introduced by Gordon Gallup in 1970, checks whether an animal uses a mirror to investigate a mark on its own body; great apes, bottlenose dolphins, Asian elephants and Eurasian magpies have passed versions of it. Other tests look at tool use, causal reasoning (such as dropping stones into a tube to raise the water level), planning, delayed gratification, numbers, and social learning.",
+                "Researchers test pieces of intelligence rather than the whole. The mirror test, introduced by Gordon Gallup in 1970, checks whether an animal uses a mirror to investigate a mark on its own body; great apes, bottlenose dolphins and an Asian elephant have passed versions of it. A magpie study reported the same, but a larger repeat in 2020 did not find it. Other tests look at tool use, causal reasoning (such as dropping stones into a tube to raise the water level), planning, delayed gratification, numbers, and social learning.",
                 "Brain measures help but do not decide the question. The encephalisation quotient compares brain size with what would be expected for an animal's body size; neuron counts, especially in the forebrain, turn out to predict ability better than brain weight alone."
             ],
             cards: [
                 {label: "Myth: the biggest brain is the smartest", body: "The sperm whale has the largest brain of any animal, about 8 kg, but body size, brain structure and neuron density matter more than raw weight. A raven's brain weighs around 15 grams."},
                 {label: "Myth: dogs are the smartest animals", body: "Dogs are specialists at reading human gestures, better than chimpanzees at following a pointing finger, but they do not lead on tool use, planning or self-recognition."},
                 {label: "Myth: goldfish have a three-second memory", body: "Goldfish can be trained to respond to cues and remember them for months."},
-                {label: "Myth: one ranking can settle it", body: "Different tests favour different animals. That is why the tier list gives a top tier and explains which kind of intelligence each animal shows."}
+                {label: "Myth: one ranking can settle it", body: "Different tests favour different animals. That is why the tier list shows ability by ability what studies found, and links each study."}
             ]
         }
     ],
     faq: [
         {
             question: "What is the smartest animal in the world?",
-            answer: "After humans, chimpanzees and bottlenose dolphins are the smartest animals. Chimpanzees make tools and keep cultural traditions; dolphins recognise themselves in mirrors and use whistles like names. Orcas, octopuses, ravens, crows and elephants complete the top tier, each excelling at a different kind of intelligence."
+            answer: "After humans, chimpanzees and bottlenose dolphins are the smartest animals. Chimpanzees make tools and keep cultural traditions; dolphins recognise themselves in mirrors and use whistles like names. Orangutans, bonobos and elephants have passed tests of the same five abilities."
         },
         {
             question: "What is the second smartest animal?",
@@ -875,11 +875,11 @@ const smartestPost: BlogPost = {
         },
         {
             question: "Are dolphins smarter than chimpanzees?",
-            answer: "Neither is clearly smarter; they lead in different areas. Chimpanzees are stronger at tool use and manipulating objects, which their hands allow. Dolphins match them on mirror self-recognition and social learning and have complex vocal communication. The AnimalDex editorial ranking places the dolphin first and the chimpanzee second."
+            answer: "Neither is clearly smarter; they lead in different areas. Chimpanzees are stronger at tool use and manipulating objects, which their hands allow. Dolphins match them on mirror self-recognition and social learning and have complex vocal communication. On the AnimalDex list both show all five abilities, and the dolphin stands higher because of its nerve cells, a figure scientists still dispute."
         },
         {
             question: "Is an octopus smarter than a dog?",
-            answer: "They are smart in different ways. Octopuses are better solitary problem solvers: they open jars, escape tanks and use coconut shells as shelters. Dogs are better at social cognition with people, reading gestures and cues that octopuses never encounter. On the AnimalDex editorial ranking the octopus is in the top tier."
+            answer: "They are smart in different ways. Octopuses are better solitary problem solvers: they open jars, escape tanks and use coconut shells as shelters. Dogs are better at social cognition with people, reading gestures and cues that octopuses never encounter. On the AnimalDex list studies show four of five abilities in octopuses and three in dogs."
         },
         {
             question: "What is the smartest pet?",

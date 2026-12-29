@@ -196,8 +196,8 @@ export const rankingLifeLessons: Record<string, RankingLifeLessons> = {
         apply: [
             {
                 title: "Build tools you can reuse",
-                body: "Some crows shape twigs and leaves into tools and keep using them. Turn repeated tasks into reusable tools: checklists, templates, scripts and saved searches that make the next round faster.",
-                speciesSlug: "crow"
+                body: "New Caledonian crows shape twigs and leaves into tools and keep using them. Turn repeated tasks into reusable tools: checklists, templates, scripts and saved searches that make the next round faster.",
+                speciesSlug: "new-caledonian-crow"
             },
             {
                 title: "Plan for tomorrow's problem",
