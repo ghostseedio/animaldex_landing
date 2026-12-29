@@ -9,6 +9,7 @@ import type {RankingLessonCardRow} from "@/app/[locale]/(composited)/rankings/_c
 import RankingEntryCards from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-cards";
 import RankingMethodology from "@/app/[locale]/(composited)/rankings/_components/ranking-methodology";
 import RelatedRankingsSection from "@/app/[locale]/(composited)/rankings/_components/related-rankings-section";
+import ListExtraBlocks, {ListJumpLinks} from "@/app/[locale]/(composited)/rankings/_components/list-extra-blocks";
 import ListOffer from "@/app/[locale]/(composited)/rankings/_components/list-offer";
 import MatchupLinks from "@/app/[locale]/(composited)/rankings/_components/matchup-links";
 import TierLegend from "@/app/[locale]/(composited)/rankings/_components/tier-legend";
@@ -19,6 +20,7 @@ import {
     RankingWhySection
 } from "@/app/[locale]/(composited)/rankings/_components/ranking-life-lessons-sections";
 import {getChallenge, getChallengesForSpecies} from "@/data/challenges";
+import {getListExtras, listBlocks} from "@/data/list-extras";
 import {rankingLifeLessons} from "@/data/ranking-life-lessons";
 import {resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
@@ -61,9 +63,9 @@ function formatDate(locale: string, date: string) {
     return new Intl.DateTimeFormat(locale, {dateStyle: "long"}).format(new Date(date));
 }
 
-/** A sourced row reads in the page's language and shows how sure it is and where it comes from. */
-function sourcedRowItem(copy: ReturnType<typeof sourcedRankCopy>) {
-    return {primaryMetric: copy.metric, shortReason: copy.reason, status: copy.status, sources: copy.sources};
+/** A sourced row reads in the page's language and shows how sure it is and where it comes from. One of the first ten keeps the sentence written for it. */
+function sourcedRowItem(copy: ReturnType<typeof sourcedRankCopy>, written: string) {
+    return {primaryMetric: copy.metric, shortReason: [written, copy.reason].filter(Boolean).join(" "), status: copy.status, sources: copy.sources};
 }
 
 /** The page's own lines, with the one about how ranks are filled replaced. */
@@ -161,6 +163,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
     const rankingFactors = sourcedRanking
         ? withSourcedLine(ranking.rankingFactors || [], sourcedRanking.factor[language], sourcedRanking.replacesFromEnd)
         : ranking.rankingFactors;
+    const writtenSentences = new Map(ranking.entries.map((entry) => [entry.speciesSlug, entry.shortReason]));
     const tableItems = entries.map((entry) => ({
         rank: entry.rank,
         tier: entry.tier,
@@ -170,7 +173,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         primaryMetric: entry.primaryMetric,
         shortReason: entry.shortReason,
         domain: domainLabels[movementDomain(entry.species)],
-        ...(entry.sourced ? sourcedRowItem(sourcedRankCopy(entry.sourced, language)) : {})
+        ...(entry.sourced ? sourcedRowItem(sourcedRankCopy(entry.sourced, language), writtenSentences.get(entry.speciesSlug) ?? "") : {})
     }));
     // The list's own matchups; a list with none offers its #1 animal's.
     const ownMatchups = (ranking.relatedChallengeSlugs || []).map((challengeSlug) => getChallenge(challengeSlug))
@@ -195,9 +198,11 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         ...(arkRelated && arkRankingWords ? [arkRelatedCard(arkRelated, arkRankingWords)] : [])
     ];
     const leader = entries[0];
-    const immediateAnswer = leader
+    // The list's own short tables and answers, with a source for every row (English so far).
+    const extras = getListExtras(ranking.slug, locale);
+    const immediateAnswer = extras.answer ?? (leader
         ? `${leader.species.name} ranks #1 in this AnimalDex list. ${leader.shortReason}`
-        : ranking.quickAnswer;
+        : ranking.quickAnswer);
     // The inline Ask box (CC 2): the twelve biggest lists speak to their #1
     // animal, with one question built from the list's own headline. Its
     // quota and openers load in the browser; the page stays static.
@@ -208,25 +213,16 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         avatarUrl: speciesPictureSrc(leader.species.slug),
         words: await getInlineAskWords(locale)
     } : null;
-    const fastestHighlights = ranking.slug === "fastest-animals"
+    // English has a top ten for air, land and water above the ranking (list-extras); other languages keep these three.
+    const fastestHighlights = ranking.slug === "fastest-animals" && locale !== "en"
         ? [
             {label: t("fastestFlyingAnimal"), speciesSlug: "peregrine-falcon"},
             {label: t("fastestLandAnimal"), speciesSlug: "cheetah"},
-            {label: t("fastestMarineAnimal"), speciesSlug: "sailfish"}
+            {label: t("fastestMarineAnimal"), speciesSlug: "swordfish"}
         ].flatMap((item) => {
-            const species = getSpeciesBySlug(item.speciesSlug);
-            const entry = ranking.entries.find((ranked) => ranked.speciesSlug === item.speciesSlug);
+            const row = tableItems.find((ranked) => ranked.speciesSlug === item.speciesSlug);
 
-            if (!species || !entry) {
-                return [];
-            }
-
-            return [{
-                ...item,
-                speciesName: species.name,
-                metric: entry.primaryMetric,
-                href: `/animals/${species.slug}`
-            }];
+            return row ? [{...item, speciesName: row.speciesName, metric: row.primaryMetric, href: `/animals/${row.speciesSlug}`}] : [];
         })
         : [];
     const pageUrl = getAbsoluteUrl(locale, `${RANKING_CANONICAL_BASE_PATH}/${ranking.slug}`);
@@ -367,6 +363,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 </>}
             />
 
+            <ListJumpLinks blocks={listBlocks(extras)} />
+
             {askBox ? (
                 <>
                     <AskSubjectBridge
@@ -430,6 +428,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 </section>
             ) : null}
 
+            <ListExtraBlocks blocks={extras.before} />
+
             <RankingTable
                 title={t("tableTitle")}
                 description={t("tableDescription", {count: entries.length})}
@@ -452,6 +452,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 items={tableItems}
                 itemListOrigin={getSiteUrl()}
             />
+
+            <ListExtraBlocks blocks={extras.after} />
 
             <TierLegend tiers={entries.map((entry) => entry.tier)} />
 

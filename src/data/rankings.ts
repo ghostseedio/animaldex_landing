@@ -50,7 +50,7 @@ export type RankingStatKey = keyof SpeciesStats;
 
 export type ResolvedRankingEntry = RankingEntry & {
     tier: RankingTier;
-    /** Ranks 11 to 100 once they are published: the row's number and its sources (see sourced-rankings.ts). */
+    /** Once the list's sourced rows are published: the row's number and its sources (see sourced-rankings.ts). */
     sourced?: SourcedRank;
 };
 
@@ -102,6 +102,8 @@ export type RankingPage = CanonicalContentMetadata & {
 };
 
 type RankingPageInput = Omit<RankingPage, "publishedAt" | "updatedAt" | "featuredImage"> & {
+    /** The day the page's content last changed; lists that say nothing keep their publishing day. */
+    updatedAt?: string;
     /** Explicit hero (e.g. a local tierListHeroImage); defaults to the AnimalDex CDN image named after the title. */
     featuredImage?: ContentImage;
 };
@@ -136,7 +138,7 @@ function createRankingPage(page: RankingPageInput): RankingPage {
     return {
         ...page,
         publishedAt: "2026-04-12",
-        updatedAt: "2026-04-12",
+        updatedAt: page.updatedAt ?? "2026-04-12",
         featuredImage: page.featuredImage ?? {
             src: `${RANKING_IMAGE_BASE_URL}/${getRankingImageSlug(page)}.webp`,
             alt: `${page.title} ranking page on AnimalDex`,
@@ -155,18 +157,19 @@ const rankingPagesData: RankingPage[] = [
             {
                 slug: "fastest-animal-in-the-world",
                 title: "Fastest Animal in the World: 15 Fastest Animals Ranked",
-                description: "Peregrine falcon, cheetah, sailfish and the rest, with the measured speeds and how they were recorded."
+                description: "Peregrine falcon, cheetah, sailfish and the rest, and how their speeds were recorded."
             }
         ],
         headline: "100 Fastest Animals in the World",
         seoTitle: "Fastest Animal? Not the Cheetah: Peregrine Falcon Leads 100",
+        updatedAt: "2026-12-29",
         immediateQuestion: "What is the fastest animal in the world?",
         rankingFactors: [
             "AnimalDex speed profile score",
-            "Air, land, and water movement treated as different questions",
-            "Peak performance context, not one interchangeable number"
+            "Measured and estimated speeds marked apart",
+            "Air, land and water compared in their own lists"
         ],
-        description: "The peregrine falcon dives at 240+ mph, three times the cheetah's 70 mph sprint. All 100 fastest animals ranked by real speed. Ask the #1 yourself.",
+        description: "The peregrine falcon dives at about 320 km/h, nearly three times a cheetah's sprint. 100 animals, each with a source. Ask the #1 yourself.",
         category: "speed",
         statRankingKey: "speed",
         statRankingLimit: MIN_RANKING_TABLE_ENTRIES,
@@ -179,44 +182,47 @@ const rankingPagesData: RankingPage[] = [
             "fastest bird in the world",
             "fastest sea animal"
         ],
-        quickAnswer: "The peregrine falcon is the fastest animal overall in a dive. On land, the cheetah is the clearest speed leader. In water, sailfish and bluefin tuna belong near the top. 'Fastest animal' can mean air, land, or water, and those are not the same measurement.",
+        quickAnswer: "A hunting dive is the fastest movement of any animal here. On land the cheetah leads, at up to about 112 km/h (70 mph). In the water the answer is less certain: the highest figure here is an estimate of about 80 km/h (50 mph) for the swordfish.",
         introduction: [
-            "A dive, a land sprint, and a swimming burst are three different records, not one misleading number.",
-            "The ranked table uses the AnimalDex speed profile so you can scan 100 species. The highlights below keep the three environments explicit, because that is what most people actually mean."
+            "Every animal is ranked by the highest speed a real source gives for it, whether it dives, flies, runs or swims. A speed timed or tracked with instruments is marked Measured. One that was only reported is marked Estimate."
         ],
         methodology: [
             "The table order uses the AnimalDex speed profile score from species stats, then rarity and name as stable tie-breakers.",
-            "Diving speed, running speed, and swimming speed are different performance questions. The page names the fastest flying, land, and marine examples instead of pretending those environments are interchangeable.",
-            "The goal is a useful ranked list of fast animals, not one universal winner for every kind of movement."
+            "A dive, a run and a swim are different tests, so the three short lists above the ranking compare like with like.",
+            "Where a source gives a range for the golden eagle, the lower end is used. The old 110 km/h figure for the sailfish is not used, because newer measurements found far less."
         ],
         entries: [
-            {rank: 1, speciesSlug: "peregrine-falcon", primaryMetric: "240+ mph dive", shortReason: "The peregrine falcon is the fastest animal overall because its hunting stoop reaches extraordinary aerial velocity."},
-            {rank: 2, speciesSlug: "cheetah", primaryMetric: "70 mph land sprint", shortReason: "Cheetah is still the clearest land-speed specialist thanks to explosive acceleration and top-end running on open ground."},
-            {rank: 3, speciesSlug: "sailfish", primaryMetric: "68 mph burst claim", shortReason: "Sailfish remains one of the strongest high-speed marine icons, especially in short open-water bursts."},
-            {rank: 4, speciesSlug: "ostrich", primaryMetric: "45+ mph run", shortReason: "Ostrich is not just fast for a bird. It is one of the best long-stride open-ground runners on Earth."},
-            {rank: 5, speciesSlug: "bluefin-tuna", primaryMetric: "43 mph swim", shortReason: "Bluefin tuna turns heat retention and red-muscle endurance into serious open-water speed."},
-            {rank: 6, speciesSlug: "eagle", primaryMetric: "100+ mph dive class", shortReason: "Large eagles are not peregrines, but they still turn gravity and striking posture into formidable aerial speed."},
-            {rank: 7, speciesSlug: "dolphin", primaryMetric: "25 mph swim", shortReason: "Dolphins are not the fastest swimmers overall, but they combine strong burst movement with highly effective maneuvering."},
-            {rank: 8, speciesSlug: "wolf", primaryMetric: "35-40 mph run", shortReason: "Wolf speed matters because it supports endurance pursuit and coordinated pack pressure, not just sprinting."},
-            {rank: 9, speciesSlug: "lion", primaryMetric: "50 mph short burst", shortReason: "Lions still generate impressive burst speed, especially when the chase window stays short and direct."},
-            {rank: 10, speciesSlug: "tiger", primaryMetric: "40 mph burst", shortReason: "Tiger is not a pure sprint specialist, but it combines strong burst speed with far more body mass than the dedicated runners above it."}
+            {rank: 1, speciesSlug: "peregrine-falcon", primaryMetric: "320 km/h dive", shortReason: "An estimate for a hunting dive. A trained bird dropped from a plane was reported at 389 km/h."},
+            {rank: 2, speciesSlug: "golden-eagle", primaryMetric: "240 km/h dive", shortReason: "A zoo library gives 240 to 320 km/h for a dive with wings closed. The lower figure is used."},
+            {rank: 3, speciesSlug: "red-tailed-hawk", primaryMetric: "193 km/h dive", shortReason: "Said to reach up to 120 mph when diving. Its level flight is far slower."},
+            {rank: 4, speciesSlug: "white-throated-needletail", primaryMetric: "170 km/h flight", shortReason: "Reported to be the fastest bird in flapping flight. We found no measurement behind the figure."},
+            {rank: 5, speciesSlug: "bald-eagle", primaryMetric: "160 km/h dive", shortReason: "Reaches almost 100 mph when diving for fish."},
+            {rank: 6, speciesSlug: "common-loon", primaryMetric: "113 km/h flight", shortReason: "The National Park Service says loons can fly up to 70 mph."},
+            {rank: 7, speciesSlug: "common-swift", primaryMetric: "112 km/h flight", shortReason: "Filmed with high-speed cameras while flocks raced around, calling."},
+            {rank: 8, speciesSlug: "cheetah", primaryMetric: "112 km/h run", shortReason: "The fastest runner on land. The best timed run was 102 km/h, and wild cheetahs have been recorded at 93 km/h."},
+            {rank: 9, speciesSlug: "alpine-swift", primaryMetric: "110 km/h flight", shortReason: "Its source calls it the fastest swift, but two others in this list have higher figures elsewhere."},
+            {rank: 10, speciesSlug: "blackbuck", primaryMetric: "105 km/h run", shortReason: "An antelope of the open plains of India, and the fastest hoofed animal here."}
         ],
         breakdown: [
-            "The answer has three parts. Overall fastest: peregrine falcon in a dive. Fastest land animal: cheetah. Fastest in the water: sailfish or bluefin tuna, depending on whether you count a short burst or speed that lasts.",
-            "People who ask for the 'fastest animal' often mean one of those three questions, even when they do not say so."
+            "The answer has three parts. Fastest of all: the peregrine falcon in a dive. Fastest on land: the cheetah. Fastest in the water: not settled. The swordfish has the highest figure here, but it is an estimate.",
+            "The three highest figures in this ranking are all dives, where gravity helps. In flapping flight the highest is a reported 170 km/h for the white-throated needletail."
         ],
         faq: [
             {
                 question: "What is the fastest animal in the world overall?",
-                answer: "The peregrine falcon gets the overall answer because its dive speed is unmatched in this ranking."
+                answer: "The peregrine falcon, at about 320 km/h (199 mph) in a hunting dive. This is an estimate."
             },
             {
                 question: "What is the fastest land animal?",
-                answer: "The cheetah is still the clearest land-speed leader."
+                answer: "The cheetah, at up to about 112 km/h (70 mph). The best timed run was 102 km/h (64 mph)."
             },
             {
                 question: "What is the fastest animal in the ocean?",
-                answer: "Sailfish and bluefin tuna belong near the top, with the exact phrasing depending on whether you emphasize burst claims or broader sustained performance."
+                answer: "It is not settled. The swordfish is given up to 80 km/h (50 mph), an estimate. The wahoo has been recorded at up to 75 km/h in short bursts."
+            },
+            {
+                question: "Can a sailfish really swim at 110 km/h?",
+                answer: "There is no good evidence for it. The figure comes from a line run off a fishing reel about a century ago. A 2015 study of hunting sailfish found bursts of about 25 km/h and nothing above 36 km/h."
             }
         ],
         relatedChallengeSlugs: [
@@ -238,14 +244,15 @@ const rankingPagesData: RankingPage[] = [
             }
         ],
         headline: "100 Strongest Animals in the World",
-        seoTitle: "Strongest Animal? Not the Elephant: Blue Whale Leads 100",
+        seoTitle: "Top 100 Strongest Animals, Ranked With Sources",
+        updatedAt: "2026-12-29",
         immediateQuestion: "What is the strongest animal in the world?",
         rankingFactors: [
-            "Total body power and mass",
-            "Ability to impose force on the environment or another large animal",
-            "AnimalDex size, dominance, and speed profiles for the rest of the top 100"
+            "Force seen or measured: pushing, pulling and biting",
+            "Adult body weight",
+            "Adult weight for ranks 11 to 100"
         ],
-        description: "The blue whale, not the elephant, is the strongest animal on Earth. Rhino, hippo, orca and gorilla follow in our 100 ranked by force. Ask the #1 yourself.",
+        description: "The blue whale overall, the African bush elephant on land: 100 strongest animals, each with a number and a source. Ask the #1 yourself.",
         category: "strength",
         searchIntents: [
             "strongest animals",
@@ -255,40 +262,47 @@ const rankingPagesData: RankingPage[] = [
             "most powerful animals",
             "strongest land animals"
         ],
-        quickAnswer: "Blue whale is the strongest animal in the world by total body scale. Elephant is the clearest strongest land animal. White rhinoceros, hippopotamus, orca, and the largest big cats stay in the conversation for heavy-contact power.",
+        quickAnswer: "Strength grows with muscle, so the largest animals have the most of it. Almost no wild animal has had its full strength tested, so there is no single measured winner. For their size, tiny mites and a horned dung beetle lead.",
         introduction: [
-            "Strength is not one gym number. Body mass, pushing force, and combat power do not always pick the same winner, so this page ranks strongest animals in the world with that split in view.",
-            "The editorial top of the list is pinned to the animals with the strongest real-world power case. The rest of the top 100 is filled from AnimalDex size, dominance, and speed profiles so it is a full ranked list and not only a top ten."
+            "The first ten are not a weight list. They are picked for the force they are known to use: whales, an elephant, a rhino, a hippo, an ape, two big cats, a shark and a crocodile. Ranks 11 to 100 go by adult weight. That is why a gorilla stands ahead of a bowhead whale that weighs hundreds of times more."
         ],
         methodology: [
-            "The top entries are editorial: total body power, the ability to impose force, and how reliably that force shows up in real conditions.",
-            "Mass matters, but this is not only a size list. Contact efficiency and how the animal uses force still affect order.",
-            "The remaining top 100 uses AnimalDex size, dominance, and speed profiles, with predator-related species-guide signals as a boost. Land and water strength are named separately because they are not the same answer."
+            "Ranks 1 to 10 are an AnimalDex choice, one or two animals of each body type that are known for using great force. Their order is our judgement, not a measurement.",
+            "A bite, a pull and a push are different tests and cannot be added up. Each row shows the number that was found: adult weight, or strength itself where a study measured it.",
+            "Ranks 11 to 100 are ordered by adult weight."
         ],
         entries: [
-            {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Largest body on Earth", shortReason: "Blue whale sits at the top of any total-body power conversation simply because its scale is unmatched."},
-            {rank: 2, speciesSlug: "elephant", primaryMetric: "Top land-mass strength", shortReason: "Elephant is the clearest land-strength answer because it combines immense bulk, pushing power, and space control."},
-            {rank: 3, speciesSlug: "white-rhinoceros", primaryMetric: "Massive horn-forward power", shortReason: "White rhinoceros turns heavy body scale and charge geometry into one of the strongest land conflict profiles."},
-            {rank: 4, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range force", shortReason: "Hippo is one of the nastiest short-range power animals alive, especially near water."},
-            {rank: 5, speciesSlug: "orca", primaryMetric: "Pod-scaled marine force", shortReason: "Orca couples strength with coordination, making it one of the most complete large-animal power systems."},
-            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Elite primate power", shortReason: "Gorilla is the most impressive concentrated primate-strength answer on this list."},
-            {rank: 7, speciesSlug: "tiger", primaryMetric: "Heavy solo combat force", shortReason: "Tiger keeps its place because it carries massive grappling and finishing strength into a predator body."},
-            {rank: 8, speciesSlug: "lion", primaryMetric: "Heavy close-contact power", shortReason: "Lion stays near the top because it combines large-cat force with dominance-oriented body design."},
-            {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "Apex aquatic strike power", shortReason: "Great white expresses strength through high-mass aquatic impact and bite-led finishing."},
-            {rank: 10, speciesSlug: "crocodile", primaryMetric: "Extreme crushing contact", shortReason: "Crocodile belongs in the top tier because its bite and ambush-force delivery remain brutally effective."}
+            {rank: 1, speciesSlug: "blue-whale", primaryMetric: "Largest body on Earth", shortReason: "The largest animal that has ever lived. No one has measured its strength, but no animal has more muscle to use."},
+            {rank: 2, speciesSlug: "elephant", primaryMetric: "Largest land animal", shortReason: "The African bush elephant is the largest land animal alive, which makes it the strongest choice on land."},
+            {rank: 3, speciesSlug: "white-rhinoceros", primaryMetric: "Massive horn-forward power", shortReason: "A very heavy body behind a horn: it can put its whole weight into a charge."},
+            {rank: 4, speciesSlug: "hippopotamus", primaryMetric: "Extreme close-range force", shortReason: "Huge jaws on a body that can pass 3,000 kg, used in fights in and beside the water."},
+            {rank: 5, speciesSlug: "orca", primaryMetric: "Team-backed marine force", shortReason: "Several tonnes of hunter that also works in groups on prey larger than itself."},
+            {rank: 6, speciesSlug: "gorilla", primaryMetric: "Great ape power", shortReason: "The largest living primate, with very strong arms. It is far lighter than most animals on this list."},
+            {rank: 7, speciesSlug: "tiger", primaryMetric: "Solo hunting force", shortReason: "It can pull down prey heavier than itself and hold on with its forelimbs while it kills."},
+            {rank: 8, speciesSlug: "lion", primaryMetric: "Close-contact power", shortReason: "A big cat built to grapple, hunting and fighting at close range."},
+            {rank: 9, speciesSlug: "great-white-shark", primaryMetric: "Large marine hunter", shortReason: "A heavy fish that hits its prey at speed and has a very strong bite."},
+            {rank: 10, speciesSlug: "crocodile", primaryMetric: "Strongest measured bite", shortReason: "The saltwater crocodile holds the record for the strongest bite measured in any animal."}
         ],
         breakdown: [
-            "If the question is simply 'strongest animal in the world,' readers usually mean the strongest land animal or the strongest animal body overall. Those are not identical answers.",
-            "That is why this page highlights blue whale for total scale and elephant for land-based strength. Below them, the list becomes more about how efficiently other animals convert mass, weaponry, and structure into real outcomes."
+            "Strongest has three answers. Overall it is the blue whale. On land it is the African bush elephant. For its size it is a very small animal, such as a soil mite or a horned dung beetle. The three short lists under the ranking keep them apart.",
+            "Small animals win for their size because muscle force grows with the thickness of a muscle, while weight grows with the whole volume of the body."
         ],
         faq: [
             {
                 question: "What is the strongest animal in the world overall?",
-                answer: "Blue whale is the strongest overall scale answer, while elephant is the clearest strongest land-animal answer."
+                answer: "The blue whale. It is the largest animal that has ever lived, at more than 150,000 kg for the biggest, although nobody has been able to measure its full strength."
             },
             {
                 question: "What is the strongest land animal?",
-                answer: "Elephant is the strongest land-animal answer in this ranking."
+                answer: "The African bush elephant, the largest land animal alive. Males weigh up to about 6,100 kg."
+            },
+            {
+                question: "What is the strongest animal for its size?",
+                answer: "In lab tests a soil mite held on with 1,180 times its own weight, and a male horned dung beetle pulled 1,141 times its own weight."
+            },
+            {
+                question: "Which animal has the strongest bite?",
+                answer: "The strongest bite ever measured is 16,414 newtons, from a saltwater crocodile. A computer model gives a large great white shark more than 17,600 newtons."
             }
         ],
         relatedChallengeSlugs: [
@@ -2081,10 +2095,16 @@ function getQualityRankingEntries(page: RankingPage, config: QualityRankingConfi
     return renumberRankingEntries([...pinned, ...generated].slice(0, limit));
 }
 
-/** The curated top ten, then the sourced rows in the order they are written. */
-export function getSourcedRankingEntries(page: RankingPage, ranks: SourcedRank[]): ResolvedRankingEntry[] {
+/** The curated top ten, each with its number and sources where `top` has them, then the sourced rows in the order they are written. */
+export function getSourcedRankingEntries(page: RankingPage, ranks: SourcedRank[], top: SourcedRank[] = []): ResolvedRankingEntry[] {
+    const topBySlug = new Map(top.map((sourced) => [sourced.speciesSlug, sourced]));
+
     return renumberRankingEntries([
-        ...page.entries.map((entry): ResolvedRankingEntry => ({...entry, tier: getCuratedRankingTier(entry.rank)})),
+        ...page.entries.map((entry): ResolvedRankingEntry => {
+            const sourced = topBySlug.get(entry.speciesSlug);
+
+            return {...entry, tier: getCuratedRankingTier(entry.rank), ...(sourced ? {primaryMetric: sourcedRankCopy(sourced, "en").metric, sourced} : {})};
+        }),
         ...ranks.map((sourced): ResolvedRankingEntry => {
             const copy = sourcedRankCopy(sourced, "en");
 
@@ -2117,7 +2137,7 @@ function expandRanking(page: RankingPage, minEntries: number, entries: SpeciesEn
     const sourced = getSourcedRanking(page.slug);
 
     if (sourced) {
-        return getSourcedRankingEntries(page, sourced.ranks);
+        return getSourcedRankingEntries(page, sourced.ranks, sourced.top);
     }
 
     if (page.statRankingKey) {

@@ -1,19 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {getExpandedRankingEntries, getRankingPage, getSourcedRankingEntries} from "@/data/rankings";
-import {dangerShare, getSourcedRanking, SOURCED_RANKS_PUBLISHED, sourcedRankCopy, type BrainRank, type DangerRank, type SpeedRank} from "@/data/sourced-rankings";
+import {dangerShare, getSourcedRanking, SOURCED_LISTS_PUBLISHED, sourcedRankCopy, type BrainRank, type DangerRank, type SpeedRank} from "@/data/sourced-rankings";
 import {getSpeciesBySlug} from "@/data/species";
 import publishedPages from "@/data/published-seo-animal-pages.json";
 
 const published = new Set((publishedPages as unknown as {entries: {slug: string}[]}).entries.map((entry) => entry.slug));
 const LISTS = ["strongest-animals", "fastest-animals", "smartest-animals", "most-dangerous-animals"];
 
-test("ranks 11 to 100 are not published until the owner has seen them", () => {
-    assert.equal(SOURCED_RANKS_PUBLISHED, false);
+test("every list is switched on by itself: a list that is on has a source in every row, one that is off in none", () => {
+    assert.deepEqual(Object.keys(SOURCED_LISTS_PUBLISHED), LISTS);
 
     for (const slug of LISTS) {
-        assert.equal(getSourcedRanking(slug), null);
-        assert.ok(getExpandedRankingEntries(getRankingPage(slug)!).every((entry) => !entry.sourced));
+        const on = SOURCED_LISTS_PUBLISHED[slug];
+        const without = getExpandedRankingEntries(getRankingPage(slug)!).filter((entry) => Boolean(entry.sourced) !== on);
+
+        assert.equal(Boolean(getSourcedRanking(slug)), on, slug);
+        assert.deepEqual(without.map((entry) => entry.speciesSlug), [], slug);
     }
 });
 
@@ -22,7 +25,7 @@ for (const slug of LISTS) {
     const list = getSourcedRanking(slug, true)!;
 
     test(`${slug}: the top ten is untouched and ranks 11 to 100 follow, each animal once and in our catalogue`, () => {
-        const entries = getSourcedRankingEntries(page, list.ranks);
+        const entries = getSourcedRankingEntries(page, list.ranks, list.top);
 
         assert.equal(entries.length, 100);
         assert.deepEqual(entries.map((entry) => entry.rank), Array.from({length: 100}, (_, index) => index + 1));
@@ -35,7 +38,7 @@ for (const slug of LISTS) {
     });
 
     test(`${slug}: every row has a number and a linked source, in both languages`, () => {
-        for (const rank of list.ranks) {
+        for (const rank of [...list.top ?? [], ...list.ranks]) {
             for (const language of ["en", "id"] as const) {
                 const copy = sourcedRankCopy(rank, language);
 
@@ -57,20 +60,14 @@ test("strongest-animals: ordered by weight alone, so an untested animal is never
     assert.deepEqual(weights, [...weights].sort((left, right) => right - left));
 });
 
-test("fastest-animals: ordered by speed alone, and a speed worked out from weight follows the study's formula", () => {
+test("fastest-animals: ordered by speed alone, and every animal has a speed on record", () => {
     const ranks = getSourcedRanking("fastest-animals", true)!.ranks.filter((rank): rank is SpeedRank => "speedKmh" in rank);
     const speeds = ranks.map((rank) => rank.speedKmh);
 
     assert.equal(ranks.length, 90);
     assert.deepEqual(speeds, [...speeds].sort((left, right) => right - left));
 
-    for (const rank of ranks.filter((entry) => entry.speedBasis === "weight")) {
-        const mass = rank.weightKg!;
-
-        assert.equal(rank.measured, false, rank.speciesSlug);
-        assert.ok(rank.weightSource, rank.speciesSlug);
-        assert.ok(Math.abs(25.5 * mass ** 0.26 * (1 - Math.exp(-22 * mass ** -0.6)) - rank.speedKmh) <= 0.51, rank.speciesSlug);
-    }
+    for (const rank of ranks) assert.doesNotMatch(sourcedRankCopy(rank, "en").reason, /no speed on record|wind behind it/i, rank.speciesSlug);
 });
 
 test("the page's line about how ranks are filled is the one the sourced sentence replaces", () => {

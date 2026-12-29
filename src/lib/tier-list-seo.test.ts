@@ -37,7 +37,7 @@ test("optimized ranking pages have answer-first Top 100 SEO titles, headlines, a
     const rankings = readRepo("src/data/rankings.ts");
     const expected: Array<[string, string, string]> = [
         ["most-dangerous-animals", "Most Dangerous Animal? Not the Shark: Crocodile Tops 100", "100 Most Dangerous Animals in the World"],
-        ["strongest-animals", "Strongest Animal? Not the Elephant: Blue Whale Leads 100", "100 Strongest Animals in the World"],
+        ["strongest-animals", "Top 100 Strongest Animals, Ranked With Sources", "100 Strongest Animals in the World"],
         ["smartest-animals", "Smartest Animal? Not the Chimp: Dolphin Tops 100 Ranked", "100 Smartest Animals Ranked"],
         ["most-adaptable-animals", "Most Adaptable Animals in the World: Top 100 Ranked", "100 Most Adaptable Animals"],
         ["most-agile-animals", "Most Agile Animals in the World: Top 100 Ranked", "100 Most Agile Animals"],

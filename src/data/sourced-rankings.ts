@@ -1,23 +1,31 @@
+import type {SourceLink} from "@/lib/sourced-content";
+
 /**
- * Ranks 11 to 100 with a source for every row. Each row carries its number, what was measured, where it comes from and
- * how sure it is; ranks 1 to 10 stay in rankings.ts.
+ * The full rankings with a source for every row. Each row carries its number, what was measured, where it comes from and
+ * how sure it is. Who the first ten are, and the sentence on each, stays in rankings.ts; `top` holds their numbers.
  *
- * SOURCED_RANKS_PUBLISHED is the one switch. While it is false the pages show what they showed before.
+ * Every list has a switch of its own. While it is false the page shows what it showed before.
  */
-export const SOURCED_RANKS_PUBLISHED: boolean = false;
+export const SOURCED_LISTS_PUBLISHED: Readonly<Record<string, boolean>> = {
+    "strongest-animals": true,
+    "fastest-animals": true,
+    "smartest-animals": false,
+    "most-dangerous-animals": false
+};
 
 /** The languages the tier lists are published in; every text below has both, so the pages stay in step. */
 export type SourcedLanguage = "en" | "id";
 type Words = Record<SourcedLanguage, string>;
 
-export type SourceLink = {name: string; url: string};
-
 export type StrengthRank = {
     speciesSlug: string;
     /** The weight that orders the list. */
     weightKg: number;
-    /** adult: top of the adult range; record: the source gives only its heaviest animal; average: only a mean. */
-    weightBasis: "adult" | "record" | "average";
+    /**
+     * adult: top of the adult range; record: the source gives only its heaviest animal; average: only a mean; male: what a
+     * male typically weighs; over: the source says "over" this.
+     */
+    weightBasis: "adult" | "record" | "average" | "male" | "over";
     weightSource: SourceLink;
     /** Strength itself, measured on this animal. A row without it is an estimate. */
     test?: {text: Words; source: SourceLink};
@@ -30,15 +38,16 @@ export type SpeedRank = {
     /** The speed that orders the list, in whole km/h. */
     speedKmh: number;
     /**
-     * run, hop, fly, dive, swim: the top speed the source gives. steady: cruising on migration, tracked by radar. wind:
-     * over the ground, the wind behind it. weight: no speed on record, worked out from its weight.
+     * run, hop, fly, dive, swim: the top speed the source gives. steady: cruising on migration, tracked by radar. A
+     * speed over the ground with a strong wind behind the bird does not count, and an animal without a speed on record
+     * is not in the list.
      */
-    speedBasis: "run" | "hop" | "fly" | "dive" | "swim" | "steady" | "wind" | "weight";
-    /** Timed or tracked with instruments; a reported or worked-out speed is an estimate. */
+    speedBasis: "run" | "hop" | "fly" | "dive" | "swim" | "steady";
+    /** Timed or tracked with instruments; a speed that was only reported is an estimate. */
     measured: boolean;
     speedSource: SourceLink;
-    weightKg?: number;
-    weightSource?: SourceLink;
+    /** What a reader should know about this number, where another one is better known. */
+    speedNote?: Words;
 };
 
 export type BrainRank = {
@@ -83,8 +92,24 @@ export type SourcedRanking = {
     /** The one sentence that says how the estimate is made. */
     method: Words;
     factor: Words;
+    /** The numbers and sources of the first ten, by animal; their order and their sentences are in rankings.ts. */
+    top?: SourcedRank[];
     ranks: SourcedRank[];
 };
+
+// Ranks 1 to 10 in rankings.ts are picked by hand; these are their numbers.
+const strongestTop: StrengthRank[] = [
+    {speciesSlug: "blue-whale", weightKg: 150000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/blue-whale"}},
+    {speciesSlug: "elephant", weightKg: 6100, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Loxodonta_africana/"}},
+    {speciesSlug: "white-rhinoceros", weightKg: 3600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ceratotherium_simum/"}},
+    {speciesSlug: "hippopotamus", weightKg: 3200, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Hippopotamus_amphibius/"}},
+    {speciesSlug: "orca", weightKg: 10000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/killer-whale"}},
+    {speciesSlug: "gorilla", weightKg: 180, weightBasis: "male", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Gorilla_gorilla/"}},
+    {speciesSlug: "tiger", weightKg: 300, weightBasis: "adult", weightSource: {name: "Smithsonian National Zoo", url: "https://nationalzoo.si.edu/animals/tiger"}, feat: {text: {en: "One was recorded dragging a gaur bull of 700 kg.", id: "Seekor harimau pernah tercatat menyeret gaur jantan seberat 700 kg."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Panthera_tigris/"}}},
+    {speciesSlug: "lion", weightKg: 189, weightBasis: "male", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Panthera_leo/"}},
+    {speciesSlug: "great-white-shark", weightKg: 2000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/white-shark"}, feat: {text: {en: "A computer model puts a large one's bite at more than 17,600 newtons.", id: "Model komputer memperkirakan gigitan hiu yang besar lebih dari 17.600 newton."}, source: {name: "University of New England repository", url: "https://rune.une.edu.au/web/handle/1959.11/14841"}}},
+    {speciesSlug: "crocodile", weightKg: 1200, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Crocodylus_porosus/"}, test: {text: {en: "16,414 newtons of bite in a saltwater crocodile, the highest ever measured", id: "Gigitan 16.414 newton pada buaya muara, yang tertinggi yang pernah diukur"}, source: {name: "PLOS ONE, 2012", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0031781"}}}
+];
 
 // Heaviest first, equal weights by name. Left out because rank 10 "Crocodile" stands for them: the true crocodiles.
 // Left out as the same species as another row: western and mountain gorilla, domestic yak, zebu, watusi, forest buffalo
@@ -93,39 +118,39 @@ export type SourcedRanking = {
 const strongest: StrengthRank[] = [
     {speciesSlug: "bowhead-whale", weightKg: 100000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Balaena_mysticetus/"}, feat: {text: {en: "Breaks sea ice 8 inches (20 cm) thick with its skull.", id: "Memecahkan es laut setebal 20 cm dengan tengkoraknya."}, source: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/bowhead-whale"}}},
     {speciesSlug: "southern-right-whale", weightKg: 73000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Eubalaena_australis/"}},
-    {speciesSlug: "fin-whale", weightKg: 72575, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/fin-whale"}},
-    {speciesSlug: "sei-whale", weightKg: 45359, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/sei-whale"}},
-    {speciesSlug: "gray-whale", weightKg: 40823, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/gray-whale"}},
-    {speciesSlug: "sperm-whale", weightKg: 40823, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/sperm-whale"}},
-    {speciesSlug: "humpback-whale", weightKg: 36287, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/humpback-whale"}, test: {text: {en: "300 kW of power through an 8.5-second breach", id: "Daya 300 kW selama lompatan 8,5 detik"}, source: {name: "eLife, 2020", url: "https://elifesciences.org/articles/51760"}}},
+    {speciesSlug: "fin-whale", weightKg: 73000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/fin-whale"}},
+    {speciesSlug: "sei-whale", weightKg: 45000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/sei-whale"}},
+    {speciesSlug: "gray-whale", weightKg: 41000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/gray-whale"}},
+    {speciesSlug: "sperm-whale", weightKg: 41000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/sperm-whale"}},
+    {speciesSlug: "humpback-whale", weightKg: 36000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/humpback-whale"}, test: {text: {en: "300 kW of power through an 8.5-second breach, about what 25 draft horses manage at their hardest pull", id: "Daya 300 kW selama lompatan 8,5 detik, kira-kira setara tarikan terkuat 25 kuda beban"}, source: {name: "eLife, 2020", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7065846/"}}},
     {speciesSlug: "whale-shark", weightKg: 14000, weightBasis: "average", weightSource: {name: "IFAW", url: "https://www.ifaw.org/uk/animals/whale-sharks"}},
     {speciesSlug: "common-minke-whale", weightKg: 9000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Balaenoptera_acutorostrata/"}},
     {speciesSlug: "african-forest-elephant", weightKg: 6000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Loxodonta_cyclotis/"}},
     {speciesSlug: "asian-elephant", weightKg: 6000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Elephas_maximus/"}, feat: {text: {en: "Working elephants haul logs of up to 2 tonnes.", id: "Gajah pekerja menarik kayu gelondongan hingga 2 ton."}, source: {name: "FAO", url: "https://www.fao.org/4/v9570e/v9570e02.htm"}}},
-    {speciesSlug: "basking-shark", weightKg: 4536, weightBasis: "adult", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/basking-shark/"}},
+    {speciesSlug: "basking-shark", weightKg: 4500, weightBasis: "over", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/basking-shark/"}},
     {speciesSlug: "southern-elephant-seal", weightKg: 3700, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Mirounga_leonina/"}},
     {speciesSlug: "beluga-sturgeon", weightKg: 3200, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Huso-huso.html"}},
-    {speciesSlug: "short-finned-pilot-whale", weightKg: 2994, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/short-finned-pilot-whale"}},
-    {speciesSlug: "manta-ray", weightKg: 2404, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/giant-manta-ray"}},
+    {speciesSlug: "short-finned-pilot-whale", weightKg: 3000, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/short-finned-pilot-whale"}},
+    {speciesSlug: "manta-ray", weightKg: 2400, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/giant-manta-ray"}},
     {speciesSlug: "indian-rhinoceros", weightKg: 2400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rhinoceros_unicornis/"}, feat: {text: {en: "Tamed animals are reported to have pulled ploughs.", id: "Badak yang dijinakkan dilaporkan pernah menarik bajak."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rhinoceros_unicornis/"}}},
     {speciesSlug: "northern-elephant-seal", weightKg: 2300, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Mirounga_angustirostris/"}},
     {speciesSlug: "javan-rhinoceros", weightKg: 2000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rhinoceros_sondaicus/"}},
     {speciesSlug: "giraffe", weightKg: 1930, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Giraffa_camelopardalis/"}},
     {speciesSlug: "false-killer-whale", weightKg: 1842, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Pseudorca_crassidens/"}},
-    {speciesSlug: "walrus", weightKg: 1814, weightBasis: "adult", weightSource: {name: "Alaska Department of Fish and Game", url: "https://www.adfg.alaska.gov/index.cfm?adfg=walrus.main"}},
     {speciesSlug: "beluga-whale", weightKg: 1600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Delphinapterus_leucas/"}, feat: {text: {en: "Breaks ice 10 cm thick with its head to breathe.", id: "Memecahkan es setebal 10 cm dengan kepalanya untuk bernapas."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Delphinapterus_leucas/"}}},
     {speciesSlug: "narwhal", weightKg: 1600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Monodon_monoceros/"}},
     {speciesSlug: "manatee", weightKg: 1500, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Trichechus_manatus/"}},
+    {speciesSlug: "walrus", weightKg: 1500, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Odobenus_rosmarus/"}},
     {speciesSlug: "black-rhinoceros", weightKg: 1400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Diceros_bicornis/"}},
     {speciesSlug: "domestic-cattle", weightKg: 1363, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bos_taurus/"}, feat: {text: {en: "Can keep up a pull of 10 to 12 percent of its body weight.", id: "Mampu terus menarik dengan gaya 10 sampai 12 persen berat tubuhnya."}, source: {name: "FAO", url: "https://www.fao.org/4/W0613T/w0613T0g.htm"}}},
     {speciesSlug: "ocean-sunfish", weightKg: 1300, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Mola-mola.html"}},
     {speciesSlug: "water-buffalo", weightKg: 1200, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bubalus_bubalis/"}, feat: {text: {en: "Can keep up a pull of 10 to 12 percent of its body weight.", id: "Mampu terus menarik dengan gaya 10 sampai 12 persen berat tubuhnya."}, source: {name: "FAO", url: "https://www.fao.org/4/W0613T/w0613T0g.htm"}}},
     {speciesSlug: "common-eland", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Taurotragus_oryx/"}},
     {speciesSlug: "gaur", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bos_frontalis/"}},
-    {speciesSlug: "giant-eland", weightKg: 1000, weightBasis: "record", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Taurotragus_derbianus/"}},
+    {speciesSlug: "giant-eland", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Taurotragus_derbianus/"}},
     {speciesSlug: "greenland-shark", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Somniosus_microcephalus/"}},
     {speciesSlug: "sumatran-rhinoceros", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Dicerorhinus_sumatrensis/"}},
-    {speciesSlug: "wild-yak", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Handbook of the Mammals of the World (Zenodo)", url: "https://zenodo.org/records/6584287"}},
+    {speciesSlug: "wild-yak", weightKg: 1000, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bos_grunniens/"}},
     {speciesSlug: "american-bison", weightKg: 900, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bison_bison/"}},
     {speciesSlug: "domestic-horse", weightKg: 900, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Equus_caballus/"}, test: {text: {en: "2,300 lb (1,043 kg) of pull from a pair of draft horses", id: "Gaya tarik 2.300 lb (1.043 kg) dari sepasang kuda penarik"}, source: {name: "TIME, on the Iowa State Fair test", url: "https://content.time.com/time/magazine/article/0,9171,727416,00.html"}}},
     {speciesSlug: "leatherback-sea-turtle", weightKg: 900, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Dermochelys_coriacea/"}},
@@ -137,16 +162,16 @@ const strongest: StrengthRank[] = [
     {speciesSlug: "atlantic-blue-marlin", weightKg: 748, weightBasis: "record", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Makaira_nigricans/"}},
     {speciesSlug: "bactrian-camel", weightKg: 690, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Camelus_bactrianus/"}, feat: {text: {en: "Camels carry an extra 90 kg while walking 32 km a day.", id: "Unta membawa beban tambahan 90 kg sambil berjalan 32 km sehari."}, source: {name: "San Diego Zoo", url: "https://animals.sandiegozoo.org/animals/camel"}}},
     {speciesSlug: "bluefin-tuna", weightKg: 680, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Thunnus_thynnus/"}},
-    {speciesSlug: "dolphin", weightKg: 635, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin"}, test: {text: {en: "1,468 newtons of thrust from a bottlenose dolphin at the start", id: "Gaya dorong 1.468 newton dari lumba-lumba hidung botol saat mulai berenang"}, source: {name: "Journal of Experimental Biology, 2014", url: "https://doi.org/10.1242/jeb.087924"}}},
+    {speciesSlug: "dolphin", weightKg: 640, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin"}, test: {text: {en: "1,468 newtons of thrust from a bottlenose dolphin at the start", id: "Gaya dorong 1.468 newton dari lumba-lumba hidung botol saat mulai berenang"}, source: {name: "Journal of Experimental Biology, 2014", url: "https://doi.org/10.1242/jeb.087924"}}},
     {speciesSlug: "tiger-shark", weightKg: 635, weightBasis: "adult", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/tiger-shark/"}},
     {speciesSlug: "brown-bear", weightKg: 600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ursus_arctos/"}, feat: {text: {en: "Can drag a dead elk uphill.", id: "Mampu menyeret bangkai rusa elk menanjak."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ursus_arctos/"}}},
     {speciesSlug: "dromedary-camel", weightKg: 600, weightBasis: "adult", weightSource: {name: "San Diego Zoo", url: "https://animals.sandiegozoo.org/animals/camel"}, feat: {text: {en: "Camels carry an extra 90 kg while walking 32 km a day.", id: "Unta membawa beban tambahan 90 kg sambil berjalan 32 km sehari."}, source: {name: "San Diego Zoo", url: "https://animals.sandiegozoo.org/animals/camel"}}},
     {speciesSlug: "giant-freshwater-stingray", weightKg: 600, weightBasis: "record", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Himantura_chaophraya/"}},
     {speciesSlug: "largetooth-sawfish", weightKg: 600, weightBasis: "record", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/largetooth-sawfish/"}},
     {speciesSlug: "weddell-seal", weightKg: 600, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Leptonychotes_weddellii/"}},
-    {speciesSlug: "elk", weightKg: 590, weightBasis: "adult", weightSource: {name: "Alaska Department of Fish and Game", url: "https://www.adfg.alaska.gov/index.cfm?adfg=elk.main"}},
     {speciesSlug: "malayan-tapir", weightKg: 540, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tapirus_indicus/"}, feat: {text: {en: "Pushes over saplings up to 6.5 cm thick to feed.", id: "Merobohkan pohon muda setebal 6,5 cm untuk makan."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tapirus_indicus/"}}},
-    {speciesSlug: "swordfish", weightKg: 528, weightBasis: "record", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/north-atlantic-swordfish"}},
+    {speciesSlug: "swordfish", weightKg: 530, weightBasis: "record", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/north-atlantic-swordfish"}},
+    {speciesSlug: "elk", weightKg: 500, weightBasis: "adult", weightSource: {name: "National Park Service, Olympic", url: "https://www.nps.gov/olym/learn/nature/roosevelt-elk.htm"}},
     {speciesSlug: "leopard-seal", weightKg: 500, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Hydrurga_leptonyx/"}},
     {speciesSlug: "amazonian-manatee", weightKg: 480, weightBasis: "average", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Trichechus_inunguis/"}},
     {speciesSlug: "shortfin-mako", weightKg: 470, weightBasis: "record", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/shortfin-mako/"}},
@@ -157,16 +182,16 @@ const strongest: StrengthRank[] = [
     {speciesSlug: "dugong", weightKg: 400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Dugong_dugon/"}},
     {speciesSlug: "european-sturgeon", weightKg: 400, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Acipenser-sturio.html"}},
     {speciesSlug: "giant-grouper", weightKg: 400, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Epinephelus-lanceolatus.html"}},
-    {speciesSlug: "musk-ox", weightKg: 400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ovibos_moschatus/"}, feat: {text: {en: "Two bulls clash with the force of a car hitting a wall at 27 km/h.", id: "Dua jantan beradu dengan gaya setara mobil menabrak tembok pada 27 km/jam."}, source: {name: "Alaska Department of Fish and Game", url: "https://adfg.alaska.gov/static/education/wns/muskox.pdf"}}},
+    {speciesSlug: "musk-ox", weightKg: 400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ovibos_moschatus/"}},
     {speciesSlug: "takin", weightKg: 400, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Budorcas_taxicolor/"}, feat: {text: {en: "Topples saplings up to 10 cm thick to reach the leaves.", id: "Merobohkan pohon muda setebal 10 cm untuk meraih daunnya."}, source: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Budorcas_taxicolor/"}}},
     {speciesSlug: "california-sea-lion", weightKg: 390, weightBasis: "record", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Zalophus_californianus/"}},
     {speciesSlug: "mountain-zebra", weightKg: 372, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Equus_zebra/"}},
-    {speciesSlug: "bearded-seal", weightKg: 363, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/bearded-seal"}},
+    {speciesSlug: "bearded-seal", weightKg: 360, weightBasis: "adult", weightSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/bearded-seal"}},
     {speciesSlug: "american-alligator", weightKg: 360, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Alligator_mississippiensis/"}, test: {text: {en: "9,452 newtons of bite force, the strongest of 15 tested", id: "Gaya gigit 9.452 newton, terkuat dari 15 ekor yang diuji"}, source: {name: "PLOS ONE, 2012", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0031781"}}},
     {speciesSlug: "okapi", weightKg: 350, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Okapia_johnstoni/"}},
     {speciesSlug: "smalltooth-sawfish", weightKg: 350, weightBasis: "record", weightSource: {name: "FishBase", url: "https://www.fishbase.se/summary/Pristis-pectinata.html"}},
     {speciesSlug: "thresher-shark", weightKg: 340, weightBasis: "record", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/thresher-shark/"}},
-    {speciesSlug: "reindeer", weightKg: 318, weightBasis: "record", weightSource: {name: "Alaska Department of Fish and Game", url: "https://www.adfg.alaska.gov/index.cfm?adfg=caribou.main"}},
+    {speciesSlug: "reindeer", weightKg: 318, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rangifer_tarandus/"}},
     {speciesSlug: "bull-shark", weightKg: 317, weightBasis: "record", weightSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bull-shark/"}},
     {speciesSlug: "greater-kudu", weightKg: 315, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_strepsiceros/"}},
     {speciesSlug: "australian-sea-lion", weightKg: 300, weightBasis: "adult", weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Neophoca_cinerea/"}},
@@ -189,97 +214,111 @@ const strongest: StrengthRank[] = [
 // has none on record; it is not used for other animals, whose recorded relatives it overshoots. Left out because a top
 // ten row stands for them: the other eagles, the gray wolf and the Atlantic sailfish. Left out for want of a speed we
 // can cite: most other birds and fish.
-const fastest: SpeedRank[] = [
-    {speciesSlug: "red-tailed-hawk", speedKmh: 193, speedBasis: "dive", measured: false, speedSource: {name: "University of California Agriculture and Natural Resources", url: "https://ucanr.edu/node/170339"}},
+// Ranks 1 to 10, in the order of rankings.ts.
+const fastestTop: SpeedRank[] = [
+    {speciesSlug: "peregrine-falcon", speedKmh: 320, speedBasis: "dive", measured: false, speedSource: {name: "Guinness World Records", url: "https://guinnessworldrecords.com/world-records/70929-fastest-bird-diving"}},
+    {speciesSlug: "golden-eagle", speedKmh: 240, speedBasis: "dive", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/goldeneagle/behavior"}},
+    {speciesSlug: "red-tailed-hawk", speedKmh: 193, speedBasis: "dive", measured: false, speedSource: {name: "Syracuse University", url: "https://artsandsciences.syracuse.edu/alumni/nest-cam/top-10-facts-about-red-tailed-and-other-hawks/"}},
     {speciesSlug: "white-throated-needletail", speedKmh: 170, speedBasis: "fly", measured: false, speedSource: {name: "New Zealand Birds Online", url: "https://www.nzbirdsonline.org.nz/species/white-throated-needletail"}},
-    {speciesSlug: "wandering-albatross", speedKmh: 127, speedBasis: "wind", measured: true, speedSource: {name: "PLOS ONE, 2012", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0041449"}},
-    {speciesSlug: "common-loon", speedKmh: 113, speedBasis: "fly", measured: false, speedSource: {name: "Cornell Lab of Ornithology", url: "https://www.allaboutbirds.org/guide/Common_Loon/overview"}},
+    {speciesSlug: "bald-eagle", speedKmh: 160, speedBasis: "dive", measured: false, speedSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/science/bald-eagle-specimen/"}},
+    {speciesSlug: "common-loon", speedKmh: 113, speedBasis: "fly", measured: false, speedSource: {name: "National Park Service, Acadia", url: "https://www.nps.gov/acad/learn/nature/loons.htm"}},
     {speciesSlug: "common-swift", speedKmh: 112, speedBasis: "fly", measured: true, speedSource: {name: "Journal of Avian Biology, 2010", url: "https://lup.lub.lu.se/record/1568547"}},
+    {speciesSlug: "cheetah", speedKmh: 112, speedBasis: "run", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/cheetah/behavior"}},
     {speciesSlug: "alpine-swift", speedKmh: 110, speedBasis: "fly", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tachymarptis_melba/"}},
-    {speciesSlug: "blackbuck", speedKmh: 105, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "blackbuck", speedKmh: 105, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}}
+];
+
+const fastest: SpeedRank[] = [
     {speciesSlug: "wilsons-snipe", speedKmh: 105, speedBasis: "fly", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Gallinago_delicata/"}},
     {speciesSlug: "pronghorn", speedKmh: 98, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Antilocapra_americana/"}},
-    {speciesSlug: "goitered-gazelle", speedKmh: 97, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "goitered-gazelle", speedKmh: 97, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
     {speciesSlug: "mallard", speedKmh: 97, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
     {speciesSlug: "mourning-dove", speedKmh: 97, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
     {speciesSlug: "ruby-throated-hummingbird", speedKmh: 97, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
-    {speciesSlug: "springbok", speedKmh: 97, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "pigeon", speedKmh: 96, speedBasis: "fly", measured: false, speedSource: {name: "Guinness World Records", url: "https://www.guinnessworldrecords.com/world-records/63785-fastest-pigeon-race"}},
+    {speciesSlug: "springbok", speedKmh: 97, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "pigeon", speedKmh: 96, speedBasis: "fly", measured: false, speedSource: {name: "Guinness World Records", url: "https://www.guinnessworldrecords.com/world-records/63785-fastest-pigeon-race"}, speedNote: {en: "In still air. With a strong wind behind them, race pigeons once averaged 177\u00a0km/h.", id: "Tanpa angin. Dengan angin kencang dari belakang, merpati balap pernah mencapai rata-rata 177\u00a0km/jam."}},
     {speciesSlug: "california-condor", speedKmh: 89, speedBasis: "fly", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Gymnogyps_californianus/"}},
     {speciesSlug: "wild-turkey", speedKmh: 89, speedBasis: "fly", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Meleagris_gallopavo/"}},
-    {speciesSlug: "northern-gannet", speedKmh: 86, speedBasis: "dive", measured: false, speedSource: {name: "PNAS, 2016", url: "https://doi.org/10.1073/pnas.1608628113"}},
-    {speciesSlug: "blue-wildebeest", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "northern-gannet", speedKmh: 86, speedBasis: "dive", measured: false, speedSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5087068/"}},
+    {speciesSlug: "blue-wildebeest", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
     {speciesSlug: "european-starling", speedKmh: 80, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
-    {speciesSlug: "hartebeest", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "reindeer", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "saiga-antelope", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "hartebeest", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Alcelaphus_buselaphus/"}},
+    {speciesSlug: "reindeer", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rangifer_tarandus/"}},
+    {speciesSlug: "saiga-antelope", speedKmh: 80, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
     {speciesSlug: "swordfish", speedKmh: 80, speedBasis: "swim", measured: false, speedSource: {name: "NOAA Fisheries", url: "https://www.fisheries.noaa.gov/species/north-atlantic-swordfish"}},
-    {speciesSlug: "wahoo", speedKmh: 77, speedBasis: "swim", measured: true, speedSource: {name: "Nature, 1964 and 1980", url: "https://www.nature.com/articles/284445a0"}},
-    {speciesSlug: "impala", speedKmh: 75, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "wahoo", speedKmh: 75, speedBasis: "swim", measured: true, speedSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/wahoo/"}},
     {speciesSlug: "american-crow", speedKmh: 72, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
     {speciesSlug: "black-tailed-jackrabbit", speedKmh: 72, speedBasis: "run", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
+    {speciesSlug: "bluefin-tuna", speedKmh: 72, speedBasis: "swim", measured: false, speedSource: {name: "Florida Museum of Natural History", url: "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bluefin-tuna/"}},
     {speciesSlug: "elk", speedKmh: 72, speedBasis: "run", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
-    {speciesSlug: "red-deer", speedKmh: 72, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "bontebok", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "common-eland", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "red-deer", speedKmh: 72, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "red-fox", speedKmh: 72, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "african-wild-dog", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "common-eland", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
     {speciesSlug: "domestic-horse", speedKmh: 70, speedBasis: "run", measured: true, speedSource: {name: "Guinness World Records", url: "https://guinnessworldrecords.com/world-records/fastest-speed-for-a-race-horse"}},
-    {speciesSlug: "giant-eland", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "hirola", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "plains-zebra", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "red-fox", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "topi", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "african-wild-dog", speedKmh: 68, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "ostrich", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Live Science, citing San Diego Zoo", url: "https://www.livescience.com/59822-fastest-animals.html"}},
+    {speciesSlug: "plains-zebra", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "topi", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "wolf", speedKmh: 70, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Canis_lupus/"}},
+    {speciesSlug: "onager", speedKmh: 69, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Equus_hemionus/"}},
     {speciesSlug: "gray-fox", speedKmh: 68, speedBasis: "run", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
-    {speciesSlug: "onager", speedKmh: 68, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "domestic-dog", speedKmh: 67, speedBasis: "run", measured: true, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}, speedNote: {en: "Timed. Few dogs are this fast.", id: "Diukur waktunya. Hanya sedikit anjing secepat ini."}},
     {speciesSlug: "bar-tailed-godwit", speedKmh: 66, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
-    {speciesSlug: "fallow-deer", speedKmh: 65, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "bactrian-camel", speedKmh: 65, speedBasis: "run", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/extantcamels/behavior"}, speedNote: {en: "In short bursts, given for living camels in general.", id: "Hanya sebentar, disebut untuk unta masa kini secara umum."}},
+    {speciesSlug: "coyote", speedKmh: 65, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Canis_latrans/"}},
+    {speciesSlug: "fallow-deer", speedKmh: 65, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
     {speciesSlug: "red-kangaroo", speedKmh: 65, speedBasis: "hop", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance", url: "https://ielc.libguides.com/sdzg/factsheets/redkangaroo/behavior"}},
+    {speciesSlug: "spotted-hyena", speedKmh: 65, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "arctic-hare", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
     {speciesSlug: "common-pheasant", speedKmh: 64, speedBasis: "fly", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
     {speciesSlug: "grevys-zebra", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Equus_grevyi/"}},
-    {speciesSlug: "moose", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Texas Parks & Wildlife", url: "https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/animal_speeds/"}},
-    {speciesSlug: "mountain-zebra", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "mule-deer", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "white-tailed-deer", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "addax", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 125, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Addax_nasomaculatus/"}},
-    {speciesSlug: "bushbuck", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 80, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_scriptus/"}},
-    {speciesSlug: "common-wood-pigeon", speedKmh: 63, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
-    {speciesSlug: "coyote", speedKmh: 63, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "dama-gazelle", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 75, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Nanger_dama/"}},
-    {speciesSlug: "gerenuk", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 58, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Litocranius_walleri/"}},
-    {speciesSlug: "lesser-kudu", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 105, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_imberbis/"}},
-    {speciesSlug: "marsh-deer", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 125, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Blastocerus_dichotomus/"}},
-    {speciesSlug: "nile-lechwe", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 120, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Kobus_megaceros/"}},
-    {speciesSlug: "nyala", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 126, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_angasii/"}},
-    {speciesSlug: "puku", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 92, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Kobus_vardonii/"}},
-    {speciesSlug: "saola", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 100, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Pseudoryx_nghetinhensis/"}},
-    {speciesSlug: "sika-deer", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 80, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Cervus_nippon/"}},
-    {speciesSlug: "sitatunga", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 125, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_spekii/"}},
-    {speciesSlug: "southern-lechwe", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 128, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Kobus_leche/"}},
-    {speciesSlug: "spotted-hyena", speedKmh: 63, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "ugandan-kob", speedKmh: 63, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 120, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Kobus_kob/"}},
-    {speciesSlug: "arctic-hare", speedKmh: 62, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "guanaco", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/guanaco/behavior"}},
+    {speciesSlug: "mountain-zebra", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "white-tailed-deer", speedKmh: 64, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "ruff", speedKmh: 63, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "american-bison", speedKmh: 62, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Bison_bison/"}},
     {speciesSlug: "greylag-goose", speedKmh: 62, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
-    {speciesSlug: "hog-deer", speedKmh: 62, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 50, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Axis_porcinus/"}},
-    {speciesSlug: "javan-rusa-deer", speedKmh: 62, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 160, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rusa_timorensis/"}},
     {speciesSlug: "whooper-swan", speedKmh: 62, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
     {speciesSlug: "barnacle-goose", speedKmh: 61, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
-    {speciesSlug: "chiru", speedKmh: 61, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 40, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Pantholops_hodgsonii/"}},
-    {speciesSlug: "chital", speedKmh: 61, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 45, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Axis_axis/"}},
-    {speciesSlug: "scimitar-horned-oryx", speedKmh: 61, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 200, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Oryx_dammah/"}},
-    {speciesSlug: "arabian-oryx", speedKmh: 60, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 210, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Oryx_leucoryx/"}},
-    {speciesSlug: "argali", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "bactrian-camel", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
+    {speciesSlug: "mule-deer", speedKmh: 61, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "american-flamingo", speedKmh: 60, speedBasis: "fly", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/americanflamingo/behavior"}},
+    {speciesSlug: "argali", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
     {speciesSlug: "canada-goose", speedKmh: 60, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
-    {speciesSlug: "dibatag", speedKmh: 60, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 35, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Ammodorcas_clarkei/"}},
-    {speciesSlug: "giraffe", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "leopard", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "pere-davids-deer", speedKmh: 60, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 214, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Elaphurus_davidianus/"}},
-    {speciesSlug: "roe-deer", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}},
-    {speciesSlug: "gemsbok", speedKmh: 59, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 240, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Oryx_gazella/"}},
-    {speciesSlug: "sambar-deer", speedKmh: 59, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 260, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rusa_unicolor/"}},
+    {speciesSlug: "dolphin", speedKmh: 60, speedBasis: "swim", measured: false, speedSource: {name: "IFAW", url: "https://www.ifaw.org/international/journal/fastest-whales-dolphins-ocean"}},
+    {speciesSlug: "giraffe", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "leopard", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "lion", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/lions/behavior"}, speedNote: {en: "In short bursts. Popular articles often give 80\u00a0km/h.", id: "Hanya sebentar. Artikel populer sering menyebut 80\u00a0km/jam."}},
+    {speciesSlug: "roe-deer", speedKmh: 60, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "common-wood-pigeon", speedKmh: 59, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
     {speciesSlug: "king-eider", speedKmh: 58, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
-    {speciesSlug: "mountain-nyala", speedKmh: 58, speedBasis: "weight", measured: false, speedSource: {name: "Nature Ecology & Evolution, 2017", url: "https://www.nature.com/articles/s41559-017-0241-4"}, weightKg: 300, weightSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Tragelaphus_buxtoni/"}},
-    {speciesSlug: "mute-swan", speedKmh: 58, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}}
+    {speciesSlug: "mute-swan", speedKmh: 58, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "white-stork", speedKmh: 58, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "cape-buffalo", speedKmh: 57, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "brown-bear", speedKmh: 56, speedBasis: "run", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/brownbear/behavior"}, speedNote: {en: "It can keep this up for 3\u00a0km.", id: "Bisa bertahan sejauh 3\u00a0km."}},
+    {speciesSlug: "european-rabbit", speedKmh: 56, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "golden-jackal", speedKmh: 56, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "great-white-pelican", speedKmh: 56, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "moose", speedKmh: 56, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Alces_alces/"}},
+    {speciesSlug: "okapi", speedKmh: 56, speedBasis: "run", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/okapi/behavior"}},
+    {speciesSlug: "orca", speedKmh: 56, speedBasis: "swim", measured: false, speedSource: {name: "IFAW", url: "https://www.ifaw.org/international/journal/fastest-whales-dolphins-ocean"}, speedNote: {en: "The fastest one on record.", id: "Orca tercepat yang pernah tercatat."}},
+    {speciesSlug: "roan-antelope", speedKmh: 56, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "tiger", speedKmh: 56, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "common-warthog", speedKmh: 55, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "dunlin", speedKmh: 55, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "great-cormorant", speedKmh: 55, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "sei-whale", speedKmh: 55, speedBasis: "swim", measured: false, speedSource: {name: "IFAW", url: "https://www.ifaw.org/international/journal/fastest-whales-dolphins-ocean"}},
+    {speciesSlug: "bank-swallow", speedKmh: 51, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "common-raven", speedKmh: 51, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}},
+    {speciesSlug: "chamois", speedKmh: 50, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Rupicapra_rupicapra/"}},
+    {speciesSlug: "equus-africanus-somaliensis", speedKmh: 50, speedBasis: "run", measured: false, speedSource: {name: "San Diego Zoo Wildlife Alliance Library", url: "https://ielc.libguides.com/sdzg/factsheets/africanwildass/behavior"}},
+    {speciesSlug: "snowshoe-hare", speedKmh: 50, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "southern-cassowary", speedKmh: 50, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Casuarius_casuarius/"}},
+    {speciesSlug: "striped-hyena", speedKmh: 50, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "swift-fox", speedKmh: 50, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Vulpes_velox/"}},
+    {speciesSlug: "american-black-bear", speedKmh: 48, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "bighorn-sheep", speedKmh: 48, speedBasis: "run", measured: false, speedSource: {name: "Journal of Zoology, 1983", url: "https://biologyfiles.ucr.edu/people/faculty/Garland/Garl1983_JZL.pdf"}},
+    {speciesSlug: "eastern-gray-kangaroo", speedKmh: 48, speedBasis: "hop", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Macropus_giganteus/"}},
+    {speciesSlug: "emu", speedKmh: 48, speedBasis: "run", measured: false, speedSource: {name: "Animal Diversity Web, University of Michigan", url: "https://animaldiversity.org/accounts/Dromaius_novaehollandiae/"}}
 ];
 
 // Most nerve cells in the front brain first; equal counts by name. Birds: the whole front brain; mammals: the cortex,
@@ -493,18 +532,20 @@ const sourcedRankings: Record<string, SourcedRanking> = {
             en: "Sourced adult weight for ranks 11 to 100",
             id: "Berat dewasa bersumber untuk peringkat 11 sampai 100"
         },
+        top: strongestTop,
         ranks: strongest
     },
     "fastest-animals": {
         replacesFromEnd: 3,
         method: {
-            en: "Ranks 11 to 100 go by the highest speed a source gives, whether the animal dives, flies, runs or swims, marked \"Measured\" when it was timed or tracked with instruments and \"Estimate\" when it was only reported or worked out from body weight.",
-            id: "Peringkat 11 sampai 100 diurutkan menurut kecepatan tertinggi yang disebut sumbernya, baik saat menukik, terbang, berlari, maupun berenang, dan ditandai \"Terukur\" jika dicatat dengan alat serta \"Perkiraan\" jika hanya dilaporkan atau dihitung dari berat tubuh."
+            en: "Every rank goes by the highest speed a source gives, whether the animal dives, flies, runs or swims, marked \"Measured\" when it was timed or tracked with instruments and \"Estimate\" when it was only reported. A speed reached with a strong wind behind the bird does not count, and an animal without a speed on record is left out.",
+            id: "Setiap peringkat diurutkan menurut kecepatan tertinggi yang disebut sumbernya, baik saat menukik, terbang, berlari, maupun berenang, dan ditandai \"Terukur\" jika dicatat dengan alat serta \"Perkiraan\" jika hanya dilaporkan. Kecepatan yang dicapai dengan angin kencang dari belakang tidak dihitung, dan hewan tanpa catatan kecepatan tidak dimasukkan."
         },
         factor: {
-            en: "Highest sourced speed for ranks 11 to 100",
-            id: "Kecepatan tertinggi yang bersumber untuk peringkat 11 sampai 100"
+            en: "Highest sourced speed, in any medium",
+            id: "Kecepatan tertinggi yang bersumber, di medium apa pun"
         },
+        top: fastestTop,
         ranks: fastest
     },
     "smartest-animals": {
@@ -536,7 +577,9 @@ const sourcedRankings: Record<string, SourcedRanking> = {
 const WEIGHT_WORDS: Record<StrengthRank["weightBasis"], Words> = {
     adult: {en: "Adults weigh up to {kg}\u00a0kg", id: "Berat dewasa hingga {kg}\u00a0kg"},
     record: {en: "Heaviest on record: {kg}\u00a0kg", id: "Rekor terberat: {kg}\u00a0kg"},
-    average: {en: "Average weight: {kg}\u00a0kg", id: "Berat rata-rata: {kg}\u00a0kg"}
+    average: {en: "Average weight: {kg}\u00a0kg", id: "Berat rata-rata: {kg}\u00a0kg"},
+    male: {en: "Males typically weigh {kg}\u00a0kg", id: "Berat jantan umumnya {kg}\u00a0kg"},
+    over: {en: "Weighs over {kg}\u00a0kg", id: "Beratnya lebih dari {kg}\u00a0kg"}
 };
 
 const SPEED_WORDS: Record<SpeedRank["speedBasis"], Words> = {
@@ -545,15 +588,11 @@ const SPEED_WORDS: Record<SpeedRank["speedBasis"], Words> = {
     fly: {en: "{speed} in flight", id: "{speed} saat terbang"},
     dive: {en: "{speed} in a dive", id: "{speed} saat menukik"},
     swim: {en: "{speed} swimming", id: "{speed} saat berenang"},
-    steady: {en: "{speed} in steady flight", id: "{speed} saat terbang stabil"},
-    wind: {en: "{speed} over the ground", id: "{speed} terhadap daratan"},
-    weight: {en: "About {speed} running", id: "Sekitar {speed} saat berlari"}
+    steady: {en: "{speed} in steady flight", id: "{speed} saat terbang stabil"}
 };
 
 const SPEED_NOTES: Partial<Record<SpeedRank["speedBasis"], Words>> = {
-    steady: {en: "Tracked by radar on migration, so it can sprint faster.", id: "Dilacak radar saat bermigrasi, jadi bisa melesat lebih cepat."},
-    wind: {en: "With strong wind behind it.", id: "Dengan angin kencang dari belakang."},
-    weight: {en: "No speed on record. Adults weigh up to {kg}\u00a0kg.", id: "Belum ada catatan kecepatan. Berat dewasa hingga {kg}\u00a0kg."}
+    steady: {en: "Tracked by radar on migration, so it can sprint faster.", id: "Dilacak radar saat bermigrasi, jadi bisa melesat lebih cepat."}
 };
 
 const NEURON_NOTES: Partial<Record<BrainRank["neuronBasis"], Words>> = {
@@ -585,7 +624,7 @@ export function sourcedLanguage(locale: string): SourcedLanguage {
 }
 
 /** The sourced rows of a list, or null while they are not published (or not written yet). */
-export function getSourcedRanking(slug: string, published = SOURCED_RANKS_PUBLISHED): SourcedRanking | null {
+export function getSourcedRanking(slug: string, published = SOURCED_LISTS_PUBLISHED[slug] ?? false): SourcedRanking | null {
     return published ? sourcedRankings[slug] ?? null : null;
 }
 
@@ -638,9 +677,9 @@ function speedCopy(rank: SpeedRank, language: SourcedLanguage) {
 
     return {
         metric: SPEED_WORDS[rank.speedBasis][language].replace("{speed}", speed),
-        reason: (SPEED_NOTES[rank.speedBasis]?.[language] ?? "").replace("{kg}", String(rank.weightKg)),
+        reason: [SPEED_NOTES[rank.speedBasis]?.[language], rank.speedNote?.[language]].filter(Boolean).join(" "),
         status: STATUS_WORDS[rank.measured ? "measured" : "estimate"][language],
-        sources: [rank.speedSource, rank.weightSource].filter((source): source is SourceLink => Boolean(source))
+        sources: [rank.speedSource]
     };
 }
 
