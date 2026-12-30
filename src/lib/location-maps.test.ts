@@ -123,7 +123,7 @@ test("the drawings are those of the zones, names and animals written down", () =
     assert.deepEqual(Object.keys(locationMapZones).filter((slug) => !locationPages.some((page) => page.slug === slug)), [], "a map without a guide");
 });
 
-test("nothing hides an animal on a drawn map, nor a name or a number, on a computer and on a phone", () => {
+test("nothing hides an animal on a drawn map, nor a name, a number or the end of a line, on a computer and on a phone", () => {
     const between = (a: HabitatPoint, b: HabitatPoint) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     // Places are whole numbers in the file: each may be half a unit off.
     const least = (distance: number, wanted: number) => distance >= wanted - 1.5;
@@ -152,6 +152,11 @@ test("nothing hides an animal on a drawn map, nor a name or a number, on a compu
                 const apart = Math.abs(other.label[0] - x) >= (other.label[2] + chip) / 2 || Math.abs(other.label[1] - y) >= HABITAT_LABEL_HEIGHT;
                 assert.ok(apart, `${slug}: the names "${name}" and "${other.name}" cover each other`);
                 assert.ok(least(between(other.number, at), 2 * number), `${slug}: on a phone the numbers of "${name}" and "${other.name}" cover each other`);
+            }
+            for (const {name: from, line} of zones) {
+                if (!line) continue;
+                assert.ok(least(distanceToLabel(line[1], [x, y, chip]), HABITAT_DOT_RADIUS), `${slug}: the name "${name}" covers the end of the line from "${from}"`);
+                assert.ok(least(between(line[1], at), number + HABITAT_PHONE_DOT_RADIUS), `${slug}: on a phone the number of "${name}" covers the end of the line from "${from}"`);
             }
         });
     }

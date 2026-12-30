@@ -72,7 +72,7 @@ export type DrawnMap = {
 const HEIGHT = HABITAT_VIEW_HEIGHT;
 const MARGIN = 26;
 /** Up to this far off, a zone still stands at its place: a line that short would look like a stray dot. */
-const NEAR = 20;
+const NEAR = 26;
 /** Zones are weighed against each other and against the land on a raster of this width, animals are placed on a finer one. */
 const CELL = 14;
 const FINE_CELL = 5;

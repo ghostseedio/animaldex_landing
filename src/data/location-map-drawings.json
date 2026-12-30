@@ -205,14 +205,14 @@
             "M40 267 95 256 66 199 83 181 111 182 177 94 152 74 151 43 185 47 225 26 247 51 252 88 236 88 243 112 287 136 269 164 320 191 421 215 424 182 437 181 443 206 498 205 491 186 549 154 576 151 580 173 600 177 596 200 558 210 539 267 524 263 516 306 503 271 491 285 482 273 507 245 456 237 453 218 428 211 423 225 439 238 422 251 435 258 441 313 433 303 423 313 420 298 397 341 368 352 311 418 273 436 264 547 247 563 256 571 219 594 201 577 139 420 126 351 135 311 117 300 114 323 84 330 55 300 84 283 60 288 40 267Z"
         ],
         "zones": [
-            {"id":"western-ghats","area":[[161,400],[272,400],[272,601],[161,601]],"name":[216,400,240],"number":[190,399],"animals":{"tiger":[190,440],"indian-peafowl":[225,435],"king-cobra":[215,470],"sloth-bear":[250,460],"atlas-moth":[180,485],"great-hornbill":[215,505],"giant-malabar-squirrel":[250,495],"tree-frog":[185,525],"asian-palm-civet":[215,540],"lion-tailed-macaque":[250,530],"purple-frog":[200,570],"asian-elephant":[240,570]}},
+            {"id":"western-ghats","area":[[130,410],[275,410],[275,562],[130,562]],"name":[202,418,240],"number":[154,415],"animals":{"tiger":[150,465],"indian-peafowl":[180,450],"king-cobra":[200,480],"sloth-bear":[215,450],"atlas-moth":[235,480],"great-hornbill":[250,450],"giant-malabar-squirrel":[155,520],"tree-frog":[170,490],"asian-palm-civet":[215,510],"lion-tailed-macaque":[250,510],"purple-frog":[190,540],"asian-elephant":[230,540]}},
             {"id":"thar-desert","area":[[86,137],[154,137],[154,211],[86,211]],"name":[139,137,267],"number":[102,133],"animals":{"indian-star-tortoise":[120,180]}},
             {"id":"terai-grassland","area":[[217,175],[357,175],[357,240],[217,240]],"name":[297,175,276],"number":[268,169],"animals":{"leopard":[240,210],"indian-rock-python":[285,220],"indian-rhinoceros":[335,210]}},
-            {"id":"ganges-wetlands","area":[[365,257],[434,257],[434,327],[365,327]],"name":[399,257,213],"number":[381,253],"animals":{"gharial":[385,290],"common-kingfisher":[415,300]}},
-            {"id":"cities-and-farmland","area":[[134,297],[285,297],[285,374],[134,374]],"name":[230,297,258],"number":[171,294],"animals":{"common-myna":[155,330],"house-crow":[185,350],"oriental-magpie-robin":[215,330],"common-house-gecko":[240,350],"northern-palm-squirrel":[265,330]}},
+            {"id":"ganges-wetlands","area":[[348,254],[423,254],[423,331],[348,331]],"name":[385,254,213],"number":[366,249],"animals":{"gharial":[370,305],"common-kingfisher":[405,290]}},
+            {"id":"cities-and-farmland","area":[[154,300],[265,300],[265,399],[154,399]],"name":[210,308,258],"number":[182,297],"animals":{"common-myna":[175,345],"house-crow":[210,345],"oriental-magpie-robin":[245,345],"common-house-gecko":[190,375],"northern-palm-squirrel":[225,375]}},
             {"id":"high-himalaya","area":[[172,38],[235,38],[235,92],[172,92]],"name":[203,38,141],"number":[186,33],"animals":{"snow-leopard":[205,70]}},
-            {"id":"gir-forest","area":[[41,243],[84,243],[84,301],[41,301]],"name":[76,243,141],"number":[50,238],"line":[[75,297],[90,314]],"animals":{"lion":[60,275]}},
-            {"id":"odisha-coast","area":[[384,346],[433,346],[433,405],[384,405]],"name":[408,346,231],"number":[385,348],"animals":{"olive-ridley-sea-turtle":[405,380]}}
+            {"id":"gir-forest","area":[[41,243],[84,243],[84,301],[41,301]],"name":[76,243,141],"number":[50,238],"animals":{"lion":[60,275]}},
+            {"id":"odisha-coast","area":[[370,360],[419,360],[419,419],[370,419]],"name":[394,360,231],"number":[381,355],"animals":{"olive-ridley-sea-turtle":[395,395]}}
         ]
     },
     "japan": {
@@ -249,7 +249,7 @@
             {"id":"top-end-wetlands","area":[[293,45],[372,45],[372,100],[293,100]],"name":[332,45,168],"number":[311,40],"animals":{"saltwater-crocodile":[330,80]}},
             {"id":"southeast-cities","area":[[452,436],[553,436],[553,518],[452,518]],"name":[503,436,276],"number":[477,431],"animals":{"common-house-gecko":[475,475],"sulphur-crested-cockatoo":[530,470],"blue-tongued-skink":[505,495]}},
             {"id":"wet-tropics","area":[[406,117],[450,117],[450,181],[406,181]],"name":[378,117,240],"number":[416,111],"line":[[449,141],[512,135]],"animals":{"southern-cassowary":[430,150]}},
-            {"id":"south-west","area":[[100,398],[160,398],[160,459],[100,459]],"name":[161,398,312],"number":[114,393],"animals":{"quokka":[130,435]}}
+            {"id":"south-west","area":[[103,401],[157,401],[157,456],[103,456]],"name":[161,401,312],"number":[115,395],"animals":{"quokka":[130,435]}}
         ]
     },
     "brazil": {
@@ -649,10 +649,10 @@
             {"id":"siberian-taiga","area":[[304,211],[592,211],[592,353],[304,353]],"name":[448,211,150],"number":[409,202],"animals":{"moose":[340,260],"european-robin":[390,260],"eurasian-jay":[455,245],"red-squirrel":[525,245],"brown-bear":[350,310],"pine-marten":[435,290],"eurasian-lynx":[490,280],"tree-frog":[565,275],"siberian-musk-deer":[400,325],"gray-wolf":[470,325],"sable":[530,315]}},
             {"id":"arctic-coast","area":[[335,78],[686,78],[686,162],[335,162]],"name":[511,78,213],"number":[461,70],"animals":{"reindeer":[440,135],"wolverine":[510,115],"polar-bear":[370,120],"walrus":[650,120],"northern-hawk-owl":[580,135]}},
             {"id":"altai-mountains","area":[[395,379],[469,379],[469,463],[395,463]],"name":[432,379,258],"number":[410,385],"animals":{"common-raven":[440,435]}},
-            {"id":"southern-steppe","area":[[156,250],[294,250],[294,454],[156,454]],"name":[225,258,159],"number":[191,246],"line":[[160,397],[141,408]],"animals":{"european-goldfinch":[190,305],"common-buzzard":[240,295],"western-honey-bee":[215,350],"field-cricket":[265,340],"crane-fly":[185,395],"roe-deer":[265,395],"saiga-antelope":[225,430]}},
+            {"id":"southern-steppe","area":[[156,250],[294,250],[294,454],[156,454]],"name":[225,258,159],"number":[191,246],"animals":{"european-goldfinch":[190,305],"common-buzzard":[240,295],"western-honey-bee":[215,350],"field-cricket":[265,340],"crane-fly":[185,395],"roe-deer":[265,395],"saiga-antelope":[225,430]}},
             {"id":"volga-wetlands","area":[[88,477],[184,477],[184,593],[88,593]],"name":[136,477,222],"number":[150,466],"animals":{"damselfly":[115,515],"mosquito":[150,565]}},
-            {"id":"white-sea","area":[[51,114],[156,114],[156,205],[51,205]],"name":[134,114,258],"number":[75,107],"line":[[103,205],[103,230]],"animals":{"beluga-whale":[130,150],"arctic-tern":[80,170]}},
-            {"id":"western-cities","area":[[9,224],[148,224],[148,457],[9,457]],"name":[121,224,231],"number":[45,221],"animals":{"european-starling":[95,260],"common-blackbird":[45,280],"paper-wasp":[35,330],"european-hedgehog":[90,315],"common-house-spider":[70,370],"common-frog":[120,360],"european-badger":[55,420],"hooded-crow":[110,415]}},
+            {"id":"white-sea","area":[[51,114],[156,114],[156,205],[51,205]],"name":[134,114,258],"number":[75,107],"animals":{"beluga-whale":[130,150],"arctic-tern":[80,170]}},
+            {"id":"western-cities","area":[[9,224],[148,224],[148,457],[9,457]],"name":[121,224,231],"number":[45,221],"animals":{"european-starling":[105,260],"common-blackbird":[55,280],"paper-wasp":[35,330],"european-hedgehog":[85,355],"common-house-spider":[120,315],"common-frog":[40,385],"european-badger":[70,430],"hooded-crow":[115,400]}},
             {"id":"primorye","area":[[643,380],[726,380],[726,494],[643,494]],"name":[684,380,186],"number":[663,372],"animals":{"tiger":[700,420],"leopard":[675,465]}},
             {"id":"pacific-coast","area":[[780,310],[893,310],[893,421],[780,421]],"name":[834,310,321],"number":[807,303],"animals":{"gray-whale":[805,365],"sea-otter":[850,395],"stellers-sea-eagle":[860,345]}}
         ]
