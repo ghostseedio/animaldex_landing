@@ -654,5 +654,123 @@
     "zanzibar": "powder-blue-tang",
     "zimbabwe": "sable-antelope",
     "zion-national-park": "bighorn-sheep"
+  },
+  "more": {
+    "russia": [
+      {"animal": "eurasian-lynx", "lat": 58.5, "lng": 50, "near": "the forests of Kirov"},
+      {"animal": "beluga-whale", "lat": 53.9, "lng": 140.9, "near": "Sakhalin Bay"},
+      {"animal": "tiger", "lat": 46.7, "lng": 136, "near": "the Sikhote-Alin mountains"}
+    ],
+    "siberia": [
+      {"animal": "whooper-swan", "lat": 61, "lng": 74, "near": "the Ob near Surgut"},
+      {"animal": "red-breasted-goose", "lat": 73, "lng": 95, "near": "the Taymyr peninsula"},
+      {"animal": "siberian-crane", "lat": 70.8, "lng": 147, "near": "the Indigirka lowlands"},
+      {"animal": "mountain-hare", "lat": 59.4, "lng": 123.6, "near": "the Olyokma, south of the Lena"},
+      {"animal": "argali", "lat": 49.8, "lng": 88.5, "near": "the Altai mountains"}
+    ],
+    "kamchatka": [
+      {"animal": "sea-otter", "lat": 55, "lng": 166.3, "near": "the Commander Islands"}
+    ],
+    "arctic": [
+      {"animal": "polar-bear", "lat": 71.1, "lng": 179.3, "near": "Wrangel Island"}
+    ],
+    "alaska": [
+      {"animal": "snowy-owl", "lat": 71.1, "lng": -156.6, "near": "Utqiagvik"}
+    ],
+    "northwest-territories": [
+      {"animal": "beluga-whale", "lat": 69.6, "lng": -136.3, "near": "the Mackenzie Delta"}
+    ],
+    "nunavut": [
+      {"animal": "arctic-hare", "lat": 72.9, "lng": -78.5, "near": "Pond Inlet"},
+      {"animal": "bowhead-whale", "lat": 68.6, "lng": -66.2, "near": "Baffin Bay, off Home Bay"}
+    ],
+    "canada": [
+      {"animal": "king-eider", "lat": 70.8, "lng": -111.5, "near": "Victoria Island"},
+      {"animal": "canada-lynx", "lat": 58.7, "lng": -122.7, "near": "Fort Nelson"}
+    ],
+    "greenland": [
+      {"animal": "arctic-fox", "lat": 74.5, "lng": -21, "near": "Zackenberg"},
+      {"animal": "reindeer", "lat": 66.9, "lng": -50.7, "near": "Kangerlussuaq"}
+    ],
+    "china": [
+      {"animal": "goitered-gazelle", "lat": 44, "lng": 87.5, "near": "Dzungaria"},
+      {"animal": "azure-winged-magpie", "lat": 45.8, "lng": 126.7, "near": "Harbin"},
+      {"animal": "pere-davids-deer", "lat": 33, "lng": 120.8, "near": "Dafeng"}
+    ],
+    "kazakhstan": [
+      {"animal": "corsac-fox", "lat": 43.8, "lng": 53.2, "near": "Mangystau"},
+      {"animal": "winter-white-dwarf-hamster", "lat": 50.8, "lng": 78.3, "near": "the steppe west of Semey"}
+    ],
+    "mongolia": [
+      {"animal": "mongolian-gerbil", "lat": 46.4, "lng": 114.6, "near": "the eastern steppe"}
+    ],
+    "iran": [
+      {"animal": "mugger-crocodile", "lat": 26, "lng": 61.4, "near": "Bahu Kalat"}
+    ],
+    "saudi-arabia": [
+      {"animal": "desert-hedgehog", "lat": 26.6, "lng": 37.9, "near": "AlUla"}
+    ],
+    "egypt": [
+      {"animal": "spinner-dolphin", "lat": 24.8, "lng": 35.3, "near": "Marsa Alam"}
+    ],
+    "ethiopia": [
+      {"animal": "ethiopian-wolf", "lat": 6.9, "lng": 39.8, "near": "the Bale Mountains"},
+      {"animal": "de-brazzas-monkey", "lat": 7.6, "lng": 35.4, "near": "the forests of the southwest"}
+    ],
+    "sudan": [
+      {"animal": "carmine-bee-eater", "lat": 13, "lng": 34.8, "near": "Dinder"}
+    ],
+    "chad": [
+      {"animal": "patas-monkey", "lat": 10.9, "lng": 19.7, "near": "Zakouma"}
+    ],
+    "niger": [
+      {"animal": "dama-gazelle", "lat": 15.9, "lng": 11.5, "near": "the Termit massif"}
+    ],
+    "mali": [
+      {"animal": "egyptian-plover", "lat": 13.2, "lng": -6.5, "near": "the Niger near Ségou"}
+    ],
+    "mauritania": [
+      {"animal": "great-white-pelican", "lat": 19.8, "lng": -16.3, "near": "the Banc d'Arguin"}
+    ],
+    "algeria": [
+      {"animal": "cheetah", "lat": 23.4, "lng": 4.8, "near": "the Ahaggar"}
+    ],
+    "libya": [
+      {"animal": "greek-tortoise", "lat": 32.6, "lng": 21.6, "near": "the Jebel Akhdar"}
+    ],
+    "democratic-republic-of-the-congo": [
+      {"animal": "lilac-breasted-roller", "lat": -10.3, "lng": 26.3, "near": "Katanga"}
+    ],
+    "angola": [
+      {"animal": "ostrich", "lat": -16.6, "lng": 12.6, "near": "Iona"}
+    ],
+    "brazil": [
+      {"animal": "blue-and-yellow-macaw", "lat": -9.6, "lng": -47.8, "near": "Tocantins"},
+      {"animal": "lowland-tapir", "lat": -3.2, "lng": -47.2, "near": "Paragominas"},
+      {"animal": "giant-armadillo", "lat": -15.2, "lng": -48.2, "near": "Goiás"}
+    ],
+    "amazon-rainforest": [
+      {"animal": "emperor-tamarin", "lat": -9.8, "lng": -68, "near": "Acre"}
+    ],
+    "colombia": [
+      {"animal": "amazon-river-dolphin", "lat": -3.8, "lng": -70.3, "near": "Puerto Nariño"}
+    ],
+    "bolivia": [
+      {"animal": "bolivian-squirrel-monkey", "lat": -14.4, "lng": -67, "near": "Rurrenabaque"}
+    ],
+    "argentina": [
+      {"animal": "southern-three-banded-armadillo", "lat": -27.4, "lng": -62.9, "near": "Santiago del Estero"}
+    ],
+    "western-australia": [
+      {"animal": "greater-bilby", "lat": -18.5, "lng": 125, "near": "the Fitzroy River, Kimberley"},
+      {"animal": "splendid-fairywren", "lat": -29.5, "lng": 125.5, "near": "the Great Victoria Desert"}
+    ],
+    "queensland": [
+      {"animal": "budgerigar", "lat": -25.3, "lng": 140.5, "near": "the Channel Country"}
+    ],
+    "antarctica": [
+      {"animal": "adelie-penguin", "lat": -71.3, "lng": 170.2, "near": "Cape Adare"},
+      {"animal": "weddell-seal", "lat": -66, "lng": -65, "near": "the Antarctic Peninsula"}
+    ]
   }
 }

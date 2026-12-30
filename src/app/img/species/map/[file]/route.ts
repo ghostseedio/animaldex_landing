@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * Cloudflare holds each picture for a month, but every one of its cities asks once; the finished ones are kept here too.
  */
 const finished = new Map<string, Buffer>();
-/** 427 animals stand on the map; the others are only asked for when somebody searches for one. Three megabytes at most. */
+/** 464 animals stand on the map; the others are only asked for when somebody searches for one. Three megabytes at most. */
 const KEPT = 800;
 
 export async function GET(_request: Request, {params}: {params: {file: string}}) {

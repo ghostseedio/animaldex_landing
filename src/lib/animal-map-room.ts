@@ -6,14 +6,28 @@
  * animal-map-room.test.ts.
  */
 
-import {nearestPin, pinsAround, type MapPoint} from "@/lib/animal-map";
+import {nearestPin, pinsAround, type AnimalMapPlace, type MapPoint} from "@/lib/animal-map";
 
-/** Where a place lies on a map that is one pixel wide (times the width of the world in pixels: its spot on any map), and its animal. */
-export type WorldSpot = {slug: string; x: number; y: number; animal: string};
+/**
+ * An animal that may stand on the map, where, and for which place. Its `id` is the slug of the place: one animal stands on
+ * the dot of every place. A very big place has `more`, each where it lives: with an id of its own, and no dot.
+ */
+export type AnimalSpot = {id: string; place: string; animal: string; lat: number; lng: number; more: boolean};
 
-export function worldSpot({slug, lat, lng}: {slug: string; lat: number; lng: number}, animal: string): WorldSpot {
+/** All animals of these places, in the order in which they get room: one for every place, then the others of the very big ones. */
+export function animalSpots(places: readonly Pick<AnimalMapPlace, "slug" | "lat" | "lng" | "animal" | "more">[]): AnimalSpot[] {
+    return [
+        ...places.flatMap(({slug, animal, lat, lng}) => animal ? {id: slug, place: slug, animal, lat, lng, more: false} : []),
+        ...places.flatMap(({slug, more = []}) => more.map((spot) => ({...spot, id: `${slug}:${spot.animal}`, place: slug, more: true})))
+    ];
+}
+
+/** Where an animal stands on a map that is one pixel wide (times the width of the world in pixels: its spot on any map). */
+export type WorldSpot = Pick<AnimalSpot, "id" | "animal" | "more"> & {x: number; y: number};
+
+export function worldSpot({id, animal, more, lat, lng}: Omit<AnimalSpot, "place">): WorldSpot {
     const sine = Math.sin(lat * Math.PI / 180);
-    return {slug, x: (lng + 180) / 360, y: 0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI), animal};
+    return {id, animal, more, x: (lng + 180) / 360, y: 0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI)};
 }
 
 /** The size of an animal in pixels, on a world this many pixels wide: smaller on a map of the whole world, where they share it. */
@@ -24,38 +38,45 @@ export function mapAnimalSize(world: number): number {
 /** A second brown bear stands this many sizes away from the first: nobody needs three of them side by side. */
 const SAME_ANIMAL = 5;
 
-/** How far apart two places are on such a map, in pixels. Animals side by side need a little more room than one above the other. */
-function apart(a: WorldSpot, b: WorldSpot, world: number): number {
-    return Math.hypot((a.x - b.x) * world, (a.y - b.y) * world * 1.12);
+/**
+ * Whether an animal is in nobody's way there. Side by side they need a little more room than one above the other. `same`: how
+ * many sizes away the next one of its own kind must be.
+ */
+function isFree(spot: WorldSpot, standing: readonly WorldSpot[], world: number, same: number): boolean {
+    const size = mapAnimalSize(world) / world;
+    return standing.every((other) => {
+        const right = spot.x - other.x;
+        const down = (spot.y - other.y) * 1.12;
+        const apart = size * (other.animal === spot.animal ? same : 1);
+        return right * right + down * down >= apart * apart;
+    });
 }
 
 /**
- * The places whose animals have room, earlier ones before later ones. Those in `kept` stand in any case: they had room on the
- * smaller map, so on a bigger one they have it too, and nobody who comes closer sees an animal vanish.
+ * The animals that stand on the map at a zoom, by their ids: earlier ones before later ones. Who has room on a small map has
+ * it on every bigger one too, so nobody who comes closer sees an animal vanish.
  */
-export function placesWithRoom(spots: readonly WorldSpot[], world: number, size: number, kept?: ReadonlySet<string>): Set<string> {
+export function roomAtZooms(spots: readonly WorldSpot[], smallest: number, closest: number, worldAt: (zoom: number) => number): (zoom: number) => ReadonlySet<string> {
     // Somebody who looks for one animal wants to see all of its places.
-    const onlyOne = spots.every((spot) => spot.animal === spots[0].animal);
-    const standing = spots.filter((spot) => kept?.has(spot.slug));
-    for (const spot of spots) {
-        if (kept?.has(spot.slug)) continue;
-        const free = standing.every((other) => apart(spot, other, world) >= size * (!onlyOne && other.animal === spot.animal ? SAME_ANIMAL : 1));
-        if (free) standing.push(spot);
+    const same = spots.every((spot) => spot.animal === spots[0].animal) ? 1 : SAME_ANIMAL;
+    const maps: {world: number; standing: WorldSpot[]}[] = [];
+    for (let zoom = smallest; zoom <= closest; zoom++) {
+        const world = worldAt(zoom);
+        const standing = [...maps[maps.length - 1]?.standing ?? []];
+        const already = new Set(standing);
+        for (const spot of spots) if (!spot.more && !already.has(spot) && isFree(spot, standing, world, same)) standing.push(spot);
+        maps.push({world, standing});
     }
-    return new Set(standing.map((spot) => spot.slug));
-}
-
-/** The places whose animals stand on the map at a zoom, worked out from the map's smallest zoom on and remembered. */
-export function roomAtZooms(spots: readonly WorldSpot[], smallest: number, worldAt: (zoom: number) => number): (zoom: number) => ReadonlySet<string> {
-    const sets: Set<string>[] = [];
-    return (zoom) => {
-        const steps = Math.max(0, Math.round(zoom) - smallest);
-        for (let step = sets.length; step <= steps; step++) {
-            const world = worldAt(smallest + step);
-            sets.push(placesWithRoom(spots, world, mapAnimalSize(world), sets[step - 1]));
+    // The other animals of a very big place only fill what is empty. From the closest map outwards, each stands there until
+    // it would be in somebody's way: then no place waits longer for its own animal.
+    for (const spot of spots.filter(({more}) => more)) {
+        for (const {world, standing} of [...maps].reverse()) {
+            if (!isFree(spot, standing, world, same)) break;
+            standing.push(spot);
         }
-        return sets[steps];
-    };
+    }
+    const sets = maps.map(({standing}) => new Set(standing.map(({id}) => id)));
+    return (zoom) => sets[Math.min(sets.length - 1, Math.max(0, Math.round(zoom) - smallest))];
 }
 
 /** An animal on the screen: the middle of its feet, and how much room its picture takes. */
@@ -64,7 +85,7 @@ export type AnimalBox = {
     y: number;
     width: number;
     height: number;
-    /** The animal of the chosen place stands in front of all others. */
+    /** The animals of the chosen place stand in front of all others. */
     chosen: boolean;
     /** Whether the animal itself is at a spot of its picture (0 to 1 across and down), and not only the empty paper around it. */
     drawnAt: (across: number, down: number) => boolean;
@@ -79,7 +100,7 @@ function inPicture(box: AnimalBox, x: number, y: number): [across: number, down:
 
 /** Of the animals that fit the one in front: the chosen one, or else the one further down. -1 when none fits. */
 function inFront(boxes: readonly AnimalBox[], fits: (box: AnimalBox) => boolean): number {
-    const nearness = ({y, chosen}: AnimalBox) => chosen ? Infinity : y;
+    const nearness = ({y, chosen}: AnimalBox) => chosen ? y + 1e6 : y;
     let front = -1;
     boxes.forEach((box, index) => {
         if (fits(box) && (front < 0 || nearness(box) >= nearness(boxes[front]))) front = index;
@@ -120,24 +141,27 @@ const FINGER = {dot: 14, dotAmongAnimals: 5, animal: 4};
 const HEAP = 3;
 
 /**
- * The place somebody means who points at a spot of the map: of the animal that is seen there, else of the dot or the animal
- * that is nearest, else of the animal whose picture is around the spot. So a dot in plain sight beside an animal is that
- * dot's place. `closer`: a finger on a heap of dots, which has to come closer first (as long as the map `canComeCloser`).
+ * What somebody means who points at a spot of the map: the animal that is seen there, else the dot or the animal that is
+ * nearest, else the animal whose picture is around the spot. So a dot in plain sight beside an animal is that dot's place.
+ * `animal`: its id, null for a dot. `closer`: a finger on a heap of dots, which has to come closer first (as long as the map
+ * `canComeCloser`).
  */
 export function meantAt(
     {x, y, finger, canComeCloser}: {x: number; y: number; finger: boolean; canComeCloser: boolean},
-    animals: readonly (AnimalBox & {place: string})[],
+    animals: readonly (AnimalBox & {id: string; place: string})[],
     dots: readonly (MapPoint & {place: string})[]
-): {place: string | null; closer: boolean} {
+): {place: string | null; animal: string | null; closer: boolean} {
+    const theAnimal = (index: number) => ({place: animals[index].place, animal: animals[index].id, closer: false});
     const seen = animalAt(animals, x, y);
-    if (seen >= 0) return {place: animals[seen].place, closer: false};
+    if (seen >= 0) return theAnimal(seen);
 
     const reach = finger ? FINGER : MOUSE;
     const picture = pictureAt(animals, x, y);
     const nearest = nearestPin(dots, x, y, picture >= 0 ? reach.dotAmongAnimals : reach.dot);
     const toDot = nearest >= 0 ? Math.hypot(dots[nearest].x - x, dots[nearest].y - y) - dots[nearest].radius : Infinity;
     const beside = animalBeside(animals, x, y, reach.animal);
-    if (beside && beside.away < toDot) return {place: animals[beside.animal].place, closer: false};
-    if (finger && canComeCloser && pinsAround(dots, x, y, reach.dot) > HEAP) return {place: null, closer: true};
-    return {place: dots[nearest]?.place ?? animals[picture]?.place ?? null, closer: false};
+    if (beside && beside.away < toDot) return theAnimal(beside.animal);
+    if (finger && canComeCloser && pinsAround(dots, x, y, reach.dot) > HEAP) return {place: null, animal: null, closer: true};
+    if (nearest >= 0) return {place: dots[nearest].place, animal: null, closer: false};
+    return picture >= 0 ? theAnimal(picture) : {place: null, animal: null, closer: false};
 }

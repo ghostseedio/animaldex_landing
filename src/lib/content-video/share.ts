@@ -111,7 +111,8 @@ export async function blogShareCopy(id: string, regenerate: boolean): Promise<Bl
     try {
         // An Ark clip has no page behind it: its own captions (stored data and live counts) are the source.
         const source = isRecordedSourceType(row.source_type) ? null : await loadPageSource(row.source_type, row.source_slug);
-        const client = anthropicClient({apiKey: key});
+        // An article about animals holds nothing of a person; an Ark clip can.
+        const client = anthropicClient({apiKey: key, publicContent: !isRecordedSourceType(row.source_type)});
         const response = await client.beta.messages.create({
             model: process.env.CLAUDE_SOCIAL_COPY_MODEL?.trim() || "claude-opus-5-5",
             max_tokens: 4000,

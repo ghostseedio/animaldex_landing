@@ -43,6 +43,16 @@ export const OUTDATED_NUMBER_TEXTS: Record<string, ReadonlyArray<readonly [saved
     "pacarana-vs-southern-viscacha": [
         ["AnimalDex speed and dominance scores favor the viscacha, but those indexes reward agility", "The AnimalDex speed score favors the viscacha, but it rewards agility"]
     ],
+    "poison-dart-frog-vs-red-eyed-tree-frog": [
+        ["The red-eyed tree frog is larger but relies on", "The red-eyed tree frog is longer but relies on"],
+        ["the red-eyed tree frog is noticeably bigger and longer-limbed, so", "the red-eyed tree frog looks bigger with its long body and limbs, so"],
+        ["Body size and reach", "Body length and reach"],
+        ["Its extra mass and reach could let", "Its extra length and reach could let"],
+        ["the tree frog's size helps it push", "the tree frog's long legs help it push"],
+        ["Size loses to chemistry.", "Reach loses to chemistry."],
+        ["even though it is smaller.", "even though its body is shorter."],
+        ["The red-eyed tree frog is physically bigger and has", "The red-eyed tree frog is longer and has"]
+    ],
     "siberian-musk-deer-vs-sable": [
         ["rate the sable higher for dominance and size presence, but", "rate the sable higher for dominance, but"]
     ],

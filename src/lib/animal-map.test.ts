@@ -68,10 +68,12 @@ test("the data files carry counts of players' photos and nothing else about anyb
     assert.deepEqual(Object.keys(mapFile).sort(), ["about", "animalPages", "animals", "lists", "page", "placePages", "places", "recordsRead", "source", "version"]);
     assert.deepEqual(Object.keys(listsFile).sort(), ["about", "addedByHand", "animalsFile", "lists", "version"]);
 
-    const allowed = ["slug", "name", "type", "region", "country", "lat", "lng", "picture", "animal", "animals", "photographed", "englishOnly"];
+    const allowed = ["slug", "name", "type", "region", "country", "lat", "lng", "picture", "animal", "more", "animals", "photographed", "englishOnly"];
     for (const place of mapFile.places) {
         assert.deepEqual(Object.keys(place).filter((key) => !allowed.includes(key)), [], String(place.slug));
         assert.equal(place.picture, getLocationPage(String(place.slug))?.featuredImage?.src, "a guide's own picture, never a player's photo");
+        // The further animals of a very big place: chosen by hand, where their kind lives (animal-map-animals.json).
+        for (const spot of place.more as object[] ?? []) assert.deepEqual(Object.keys(spot), ["animal", "lat", "lng"], String(place.slug));
     }
     const photographed = Object.values(captureSnapshot.locations) as Array<{featured?: Array<{captureId: string}>}>;
     const captures = photographed.flatMap((entry) => entry.featured ?? []);
@@ -305,7 +307,7 @@ test("a phone that cannot show all places of an animal at once shows as many as 
     for (const slug of ["swamp-harrier", "mandarinfish", "sea-otter", "yellow-tang"]) {
         const places = placesWithAnimal(lists, file.animals.findIndex((animal) => animal[0] === slug)).map(placeOf);
         assert.ok(places.length > 3, `${slug}: ${places.length} places`);
-        const inOneView = mostInOneBox(places.map((place) => worldSpot(place, slug)), 340 / 512, 326 / 512);
+        const inOneView = mostInOneBox(places.map((place) => worldSpot({...place, id: place.slug, animal: slug, more: false})), 340 / 512, 326 / 512);
         assert.ok(inOneView.length >= places.length / 2, `${slug}: ${inOneView.length} of ${places.length}`);
     }
 });

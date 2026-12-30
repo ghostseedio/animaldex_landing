@@ -1,15 +1,15 @@
 import type {Map as LeafletMap, Marker} from "leaflet";
 import {MAP_ANIMAL_BOX, mapAnimalPicture} from "@/lib/animal-map-paths";
-import {mapAnimalSize, type AnimalBox} from "@/lib/animal-map-room";
+import {mapAnimalSize, type AnimalBox, type AnimalSpot} from "@/lib/animal-map-room";
 
-/** An animal that has room on the map: which one, the place it stands for, and whether that place is the chosen one. */
-export type MapAnimal = {place: string; animal: string; lat: number; lng: number; chosen: boolean};
+/** An animal that has room on the map, and whether the place it stands for is the chosen one. */
+export type MapAnimal = AnimalSpot & {chosen: boolean};
 
 type Standing = MapAnimal & AnimalBox & {marker: Marker; picture: HTMLImageElement; aside: number};
 
 /** So long must the map lie still before new pictures are asked for: who zooms in by three steps only wants to see the last. */
 const STILL = 130;
-/** So much bigger is the animal of the chosen place. */
+/** So much bigger are the animals of the chosen place. */
 const CHOSEN = 1.35;
 /** So many pixels below the middle of its dot an animal has its feet: it stands on the dot, not behind it. */
 const FEET = 3;
@@ -17,9 +17,10 @@ const FEET = 3;
 const SOLID = 64;
 
 /**
- * The animals on the world animal map: small pictures, each with its feet on the dot of its place. Which of them have room
- * is for others to say (animal-map-room.ts); here they are drawn. Only the ones in view are part of the page, and only
- * those are asked for. A picture that does not come leaves its dot, which can be chosen just as well.
+ * The animals on the world animal map: small pictures, each with its feet on the dot of its place, or where a further animal
+ * of a very big place lives. Which of them have room is for others to say (animal-map-room.ts); here they are drawn. Only
+ * the ones in view are part of the page, and only those are asked for. A picture that does not come leaves its dot, which
+ * can be chosen just as well.
  */
 export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
     const standing = new Map<string, Standing>();
@@ -28,9 +29,9 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
     let wanted: readonly MapAnimal[] = [];
     let timer = 0;
 
-    const remove = (place: string) => {
-        standing.get(place)?.marker.remove();
-        standing.delete(place);
+    const remove = (id: string) => {
+        standing.get(id)?.marker.remove();
+        standing.delete(id);
     };
 
     const measure = (animal: Standing) => {
@@ -75,9 +76,9 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
         };
         picture.onerror = () => {
             missing.add(entry.animal);
-            if (standing.get(entry.place) === animal) remove(entry.place);
+            if (standing.get(entry.id) === animal) remove(entry.id);
         };
-        standing.set(entry.place, animal);
+        standing.set(entry.id, animal);
         marker.addTo(map);
         picture.src = mapAnimalPicture(entry.animal);
     };
@@ -85,9 +86,9 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
     const addMissingOnes = () => {
         const view = map.getBounds().pad(0.1);
         for (const entry of wanted) {
-            if (!standing.has(entry.place) && !missing.has(entry.animal) && view.contains([entry.lat, entry.lng])) add(entry);
+            if (!standing.has(entry.id) && !missing.has(entry.animal) && view.contains([entry.lat, entry.lng])) add(entry);
         }
-        for (const {place, lat, lng} of Array.from(standing.values())) if (!view.contains([lat, lng])) remove(place);
+        for (const {id, lat, lng} of Array.from(standing.values())) if (!view.contains([lat, lng])) remove(id);
     };
 
     const whenStill = () => {
@@ -101,11 +102,11 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
         show(next: readonly MapAnimal[]) {
             const first = wanted.length === 0;
             wanted = next;
-            const byPlace = new Map(next.map((entry) => [entry.place, entry]));
+            const byId = new Map(next.map((entry) => [entry.id, entry]));
             for (const animal of Array.from(standing.values())) {
-                const entry = byPlace.get(animal.place);
+                const entry = byId.get(animal.id);
                 if (!entry || entry.animal !== animal.animal) {
-                    remove(animal.place);
+                    remove(animal.id);
                     continue;
                 }
                 animal.chosen = entry.chosen;
@@ -116,16 +117,16 @@ export function mapAnimals(leaflet: typeof import("leaflet"), map: LeafletMap) {
             else whenStill();
         },
         /** The animals whose pictures are there, and where they stand in the map's box now. */
-        now(): (AnimalBox & {place: string})[] {
+        now(): (AnimalBox & {id: string; place: string})[] {
             return Array.from(standing.values()).filter(({width}) => width > 0).map((animal) => {
                 const {x, y} = map.latLngToContainerPoint([animal.lat, animal.lng]);
                 return Object.assign(animal, {x: x + animal.aside, y: y + FEET});
             });
         },
-        /** The animal that stands for a place now, and how far it reaches above the dot. */
-        of(place: string): {animal: string; height: number} | null {
-            const animal = standing.get(place);
-            return animal?.width ? {animal: animal.animal, height: animal.height - FEET} : null;
+        /** The animal with this id, if it stands on the map now: which one, where, and how far it reaches above that spot. */
+        of(id: string): {animal: string; height: number; lat: number; lng: number} | null {
+            const animal = standing.get(id);
+            return animal?.width ? {animal: animal.animal, height: animal.height - FEET, lat: animal.lat, lng: animal.lng} : null;
         },
         leave() {
             window.clearTimeout(timer);

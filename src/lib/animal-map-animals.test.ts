@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import sharp from "sharp";
 import mapAnimals from "@/data/animal-map-animals.json";
-import {getMapAnimal, inMapOrder} from "@/data/animal-map-animals";
+import {getMapAnimal, getMoreMapAnimals, inMapOrder} from "@/data/animal-map-animals";
 import {getLocationPage, locationPages} from "@/data/locations";
 import {getPlaceAnimals} from "@/data/place-animals";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
@@ -16,6 +16,7 @@ import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {parseSpeciesImageFile} from "@/lib/species-image-path";
 
 const chosen: Record<string, string> = mapAnimals.animals;
+const more = Object.entries(mapAnimals.more).flatMap(([place, animals]) => animals.map((entry) => ({place, ...entry})));
 const {file} = buildAnimalMap();
 
 test("every place has an animal, and it lives there", () => {
@@ -30,10 +31,26 @@ test("every place has an animal, and it lives there", () => {
     for (const place of file.places) if (chosen[place.slug]) assert.equal(place.animal, chosen[place.slug], place.slug);
 });
 
+test("a very big place has further animals, each where it lives", () => {
+    const wrong = more.filter(({place, animal}) => !getPlaceAnimals(place)?.animals.some((entry) => entry.slug === animal));
+    assert.deepEqual(wrong, [], "not on the place's list: choose another one of it in animal-map-animals.json");
+    const names = more.map(({place, animal}) => `${place}: ${animal}`);
+    assert.equal(new Set(names).size, names.length, "twice in one place");
+    assert.deepEqual(more.filter(({place, animal}) => file.places.find(({slug}) => slug === place)?.animal === animal), [], "the place's own animal already");
+    for (const {place, animal, lat, lng, near} of more) {
+        const entry = file.places.find(({slug}) => slug === place);
+        assert.ok(entry && near, `${place}: ${animal}`);
+        assert.ok(Math.abs(lat) < 85 && Math.abs(lng) <= 180, `${place}: ${animal} is not on the map`);
+        assert.deepEqual(entry.more?.find((spot) => spot.animal === animal), {animal, lat, lng}, "the map gets the animal and its spot, no more");
+    }
+    assert.deepEqual(getMoreMapAnimals("bali"), []);
+    assert.equal(file.places.find(({slug}) => slug === "bali")?.more, undefined);
+});
+
 test("each of them has its own page and a drawing", () => {
     const published = new Set(publishedSeoSlugs.animals);
     const drawings = buildArtworkIndex(artworkSnapshot.files);
-    for (const animal of Array.from(new Set(Object.values(chosen)))) {
+    for (const animal of Array.from(new Set([...Object.values(chosen), ...more.map((entry) => entry.animal)]))) {
         assert.ok(published.has(animal), `${animal} has no page`);
         assert.equal(originalAnimalSlug(animal), animal, "the second page of an animal");
         assert.ok(resolvePictureFileInIndex(drawings, animal), `${animal} has no drawing`);

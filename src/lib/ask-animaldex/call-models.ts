@@ -1,3 +1,5 @@
+import {llmProvider} from "@/lib/gemini-bridge";
+
 /** The models of a live voice call (pure: the stream route's call turn and its tests read it). */
 export const DEFAULT_CLAUDE_CALL_ANSWER_MODEL = "claude-haiku-5-5";
 export const DEFAULT_GEMINI_CALL_MODEL = "gemini-3.5-flash";
@@ -11,6 +13,5 @@ export const DEFAULT_GEMINI_CALL_MODEL = "gemini-3.5-flash";
 export function callAnswerModel(env: Record<string, string | undefined> = process.env): string {
     const set = env.CLAUDE_ANIMAL_CALL_MODEL?.trim();
     if (set) return set;
-    const provider = env.LLM_PROVIDER?.trim().toLowerCase();
-    return provider === "anthropic" || provider === "claude" ? DEFAULT_CLAUDE_CALL_ANSWER_MODEL : env.ANIMAL_CALL_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_CALL_MODEL;
+    return llmProvider((name) => env[name]) === "anthropic" ? DEFAULT_CLAUDE_CALL_ANSWER_MODEL : env.ANIMAL_CALL_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_CALL_MODEL;
 }

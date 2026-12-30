@@ -1,5 +1,5 @@
 ## AnimalDex Privacy Policy
-#### Effective December 28, 2026
+#### Effective December 30, 2026
 
 AnimalDex ("AnimalDex," "we," "our," or "the app") is operated by GHOSTSEED LTD for the AnimalDex mobile app and related services. For privacy questions, contact `support@animaldex.app`.
 
@@ -40,9 +40,10 @@ AnimalDex works with the companies below. Each line says what a company does for
 
 1. **Supabase**: Our database, file storage, sign-in and server functions. It holds everything you save in AnimalDex: your account, photos and videos with their places, chats, messages, Credits and purchases.
 2. **Google (Gemini) and OpenAI**: Our AI providers. They get your photos and videos, with the exact place and time if we have them, to identify the animal and check the photo. They also get what you write or say to an animal, a note your animal carries to someone else, the notes about you, your journal, Wild Profile answers and Wildlife Guides, what you search for, your position when you look for animals near you, photos you send as proof or in a direct message, and the words of a post or direct message when someone taps Translate. They write the animals' replies and the short notes and summaries described below, read each message to an animal for signs of a crisis, note one word about what a chat was for, and check public text (public debates and Ark stories) and direct message photos before others see them. This always goes through AnimalDex's servers, never straight from the app.
-3. **ElevenLabs**: The voice when you play an animal's reply. It gets the words of that reply. On the website, in browsers that cannot turn speech into text, it also gets the sound of what you say on a call or dictate, and writes it down.
-4. **Apple**: Sign in with Apple, App Store purchases and subscriptions, and, on the iPhone, notifications, maps and place names. It gets what you buy, the text of each notification, and the place of a photo or a place you look up. It gives us your Apple sign-in identifier, your name and email address if you share them, and tells us whether an Apple advert brought you.
-5. **Google** (its other services):
+3. **Anthropic (Claude)**: Our AI provider for many of the animals' written replies. When you write to an animal, or it writes to you by itself, it gets what that animal needs for its answer: your message, the conversation so far, the notes about you, a short summary of your Wild Profile if you made one, your steps and Trials with it, your other animals and what happens to them on the Ark, notes it carries between you and other people, whether you are under 18, how many messages and Credits you have left, and about your photo the name of the place, the time, the weather and your own note. It never gets the photo itself. If it cannot answer, Google (Gemini) does. It also writes texts about animals, with nothing about you in them. This too always goes through AnimalDex's servers.
+4. **ElevenLabs**: The voice when you play an animal's reply. It gets the words of that reply. On the website, in browsers that cannot turn speech into text, it also gets the sound of what you say on a call or dictate, and writes it down.
+5. **Apple**: Sign in with Apple, App Store purchases and subscriptions, and, on the iPhone, notifications, maps and place names. It gets what you buy, the text of each notification, and the place of a photo or a place you look up. It gives us your Apple sign-in identifier, your name and email address if you share them, and tells us whether an Apple advert brought you.
+6. **Google** (its other services):
    - Sign-in with Google: gives us your Google identifier, name and email address.
    - Google Play: purchases and subscriptions on Android. It gets what you buy.
    - Firebase: delivers notifications on Android. It gets their text and a code for your phone.
@@ -51,14 +52,14 @@ AnimalDex works with the companies below. Each line says what a company does for
    - Google's voices: speak on calls and read cards aloud. They get the words to speak.
    - Google Cloud: the computers our website and the Ark run on. Everything you do on the website passes through them.
    - YouTube: films in some articles on the website. It gets your internet address when you open such an article.
-6. **The maker of your phone or browser** (for example Google, Apple or Microsoft): Turns what you say into text, with the speech recognition built into the phone or browser. Depending on the device and the language, the sound of what you say is sent to that company.
-7. **Cloudflare**: Stands in front of our website, keeps attacks and bots away and makes pages faster. It gets your internet address, your kind of browser, the pages you open and what you send there.
-8. **Paddle**: Sells Credits, AnimalDex Pro and Wildlife Guides on our website and takes care of payment and tax. It gets your email address, your AnimalDex account number, what you buy and the payment details you type in.
-9. **Resend**: Delivers our emails and receives the ones you send us. It gets your email address and what the email says.
-10. **Wise**: Pays out earnings to people who ask for it. It gets their name, address, bank details and, where the bank's country asks for it, email address or date of birth.
-11. **Higgsfield**: Makes the moving pictures when an AnimalDex Pro member creates a story video. It gets the photo of the animal and, if there is one, the member's own Trial photo.
-12. **Open-Meteo**: Tells us the weather at the time of a photo. It gets the day and a rough place, to about 11 km, but not the photo, your name or your account.
-13. **OpenStreetMap**: Maps and place names on our website. Your browser loads the maps itself, so OpenStreetMap gets your internet address and the part of the map you open. When you look up a place, use your position or add a photo on the website, our server sends it that place to find its name.
+7. **The maker of your phone or browser** (for example Google, Apple or Microsoft): Turns what you say into text, with the speech recognition built into the phone or browser. Depending on the device and the language, the sound of what you say is sent to that company.
+8. **Cloudflare**: Stands in front of our website, keeps attacks and bots away and makes pages faster. It gets your internet address, your kind of browser, the pages you open and what you send there.
+9. **Paddle**: Sells Credits, AnimalDex Pro and Wildlife Guides on our website and takes care of payment and tax. It gets your email address, your AnimalDex account number, what you buy and the payment details you type in.
+10. **Resend**: Delivers our emails and receives the ones you send us. It gets your email address and what the email says.
+11. **Wise**: Pays out earnings to people who ask for it. It gets their name, address, bank details and, where the bank's country asks for it, email address or date of birth.
+12. **Higgsfield**: Makes the moving pictures when an AnimalDex Pro member creates a story video. It gets the photo of the animal and, if there is one, the member's own Trial photo.
+13. **Open-Meteo**: Tells us the weather at the time of a photo. It gets the day and a rough place, to about 11 km, but not the photo, your name or your account.
+14. **OpenStreetMap**: Maps and place names on our website. Your browser loads the maps itself, so OpenStreetMap gets your internet address and the part of the map you open. When you look up a place, use your position or add a photo on the website, our server sends it that place to find its name.
 
 ## Public Content and Community Disclosure
 Some AnimalDex features are public or shared by design. Public captures, shared animal photos or videos, profile fields, usernames, avatars, bios, Instagram URLs, pack activity, trade activity, challenge activity, reactions, and related community activity may be visible to other users, and on our website to anyone, without an account. With a public photo others can see the town or the zoo, never the exact place. With pets and farm animals they see no place. Users choose who sees the place in Settings, under "Location privacy". The Diary on a profile is public by default. Others then see the user's public debates, the bars that show how the user is doing on the Ark, and sentences about what worked, but only those the user approved. What someone tells an animal is never shown there. The switch is on the Diary page of the profile on our website: [animaldex.app/app/profile?tab=diary](https://animaldex.app/app/profile?tab=diary).

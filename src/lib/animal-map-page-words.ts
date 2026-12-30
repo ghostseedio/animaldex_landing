@@ -53,7 +53,7 @@ const en = {
         },
         {
             question: "How was the animal that stands for a place chosen?",
-            answer: "By hand, from the place's own list: an animal the place is known for, or one that lives in few other places. It is not always the most common animal there. A zoo has no list of wild animals, so its animal comes from its guide. Open the place to see all the others."
+            answer: "By hand, from the place's own list: an animal the place is known for, or one that lives in few other places. It is not always the most common animal there. A very big place, such as Russia or Brazil, has a few of them, each drawn in a part of it where the animal lives. A zoo has no list of wild animals, so its animal comes from its guide. Open the place to see all the others."
         },
         {
             question: "Does an animal on a list live there in the wild?",
@@ -128,7 +128,7 @@ const id: AnimalMapPageWords = {
         },
         {
             question: "Bagaimana hewan untuk setiap tempat dipilih?",
-            answer: "Kami memilihnya satu per satu dari daftar tempat itu sendiri: hewan yang membuat tempat itu dikenal, atau yang hidup di sedikit tempat lain. Hewan itu tidak selalu yang paling umum di sana. Kebun binatang tidak punya daftar hewan liar, jadi hewannya diambil dari panduannya. Buka tempatnya untuk melihat semua hewan lainnya."
+            answer: "Kami memilihnya satu per satu dari daftar tempat itu sendiri: hewan yang membuat tempat itu dikenal, atau yang hidup di sedikit tempat lain. Hewan itu tidak selalu yang paling umum di sana. Tempat yang sangat luas, seperti Rusia atau Brasil, punya beberapa hewan, masing-masing digambar di bagian yang menjadi tempat hidupnya. Kebun binatang tidak punya daftar hewan liar, jadi hewannya diambil dari panduannya. Buka tempatnya untuk melihat semua hewan lainnya."
         },
         {
             question: "Apakah hewan di daftar benar-benar hidup liar di sana?",

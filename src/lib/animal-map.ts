@@ -32,6 +32,8 @@ export type AnimalMapPlace = {
     picture?: string;
     /** The animal that stands for it on the map, one of its list (chosen by hand: data/animal-map-animals.ts). */
     animal?: string;
+    /** More animals of its list, for a very big place: each stands where it lives, and leads to this place. */
+    more?: {animal: string; lat: number; lng: number}[];
     /** How many animals are on its list. 0: there is no list (a zoo). */
     animals: number;
     /** How many different animals AnimalDex players have photographed there. Left out when none. */

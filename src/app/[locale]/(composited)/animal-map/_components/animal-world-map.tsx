@@ -10,6 +10,7 @@ import {
     readAnimalMapSelection,
     type AnimalMapAnimal, type AnimalMapFile, type AnimalMapKind, type AnimalMapLists, type AnimalMapPlace, type AnimalMapSelection
 } from "@/lib/animal-map";
+import {animalSpots} from "@/lib/animal-map-room";
 import {animalMapWords} from "@/lib/animal-map-words";
 
 const NEARBY = 5;
@@ -101,20 +102,21 @@ export default function AnimalWorldMap({locale}: {locale: string}) {
     const animalPlaces = useMemo(() => lists && animalIndex !== undefined ? placesWithAnimal(lists, animalIndex) : null, [animalIndex, lists]);
     const lit = useMemo(() => animalPlaces ? new Set(animalPlaces) : null, [animalPlaces]);
 
-    // Which animal may stand for which place. A chosen animal stands for every place where it lives, the most typical first.
+    // The animals that may stand on the map. A chosen animal stands for every place where it lives, the most typical first.
     // The photo switch compares numbers, and those are the sizes of the dots.
     const mapAnimals = useMemo(() => {
         const chosen = selection.animal;
         if (photos) return [];
-        if (chosen && animalPlaces) return animalPlaces.filter((slug) => shown.has(slug)).map((slug) => ({place: slug, animal: chosen}));
-        return (file?.places ?? []).flatMap((entry) => entry.animal && shown.has(entry.slug) ? {place: entry.slug, animal: entry.animal} : []);
-    }, [animalPlaces, file, photos, selection.animal, shown]);
+        const places: AnimalMapPlace[] = chosen && animalPlaces
+            ? animalPlaces.flatMap((slug) => bySlug.get(slug) ?? []).map((entry) => ({...entry, animal: chosen, more: []}))
+            : file?.places ?? [];
+        return animalSpots(places.filter(({slug}) => shown.has(slug)));
+    }, [animalPlaces, bySlug, file, photos, selection.animal, shown]);
 
-    const standing = useMemo(() => {
-        const slug = place ? mapAnimals.find((entry) => entry.place === place.slug)?.animal : undefined;
+    const standing = useMemo(() => mapAnimals.filter((spot) => spot.place === place?.slug).flatMap(({animal: slug}) => {
         const name = nameOf(slug);
-        return slug && name ? {slug, name} : null;
-    }, [mapAnimals, nameOf, place]);
+        return name ? {slug, name} : [];
+    }), [mapAnimals, nameOf, place]);
 
     const listed = useMemo(() => {
         const size = photos ? photographedOf : animalsOf;
@@ -250,7 +252,7 @@ export default function AnimalWorldMap({locale}: {locale: string}) {
             {photos ? <p className="text-[0.9375rem] text-ink-300">{words.photosOn}</p> : null}
 
             <div className="grid gap-6 [@media(min-width:900px)]:h-[42rem] [@media(min-width:900px)]:grid-cols-[minmax(0,1fr)_24rem]">
-                <div className="h-[24rem] min-w-0 [@media(min-width:900px)]:h-full">
+                <div className="h-[24rem] min-w-0 [@media(min-width:640px)_and_(max-width:899px)_and_(min-height:700px)]:h-[32rem] [@media(min-width:900px)]:h-full">
                     <p id={helpId} className="sr-only">{words.mapHelp}</p>
                     <AnimalMapPins
                         key={file.version}
