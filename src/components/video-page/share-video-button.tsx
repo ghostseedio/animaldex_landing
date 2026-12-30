@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from "react";
 import {VIDEO_SECONDARY_ACTION} from "@/components/video-page/styles";
 
 /** Share a link: the device's share sheet where there is one, else the link copied (and said so). */
-export default function ShareVideoButton({url, title, label, copiedLabel}: {url: string; title: string; label: string; copiedLabel: string}) {
+export default function ShareVideoButton({url, title, label, copiedLabel, className = VIDEO_SECONDARY_ACTION}: {url: string; title: string; label: string; copiedLabel: string; className?: string}) {
     const [copied, setCopied] = useState(false);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     useEffect(() => () => {
@@ -33,7 +33,7 @@ export default function ShareVideoButton({url, title, label, copiedLabel}: {url:
 
     return (
         <>
-            <button type="button" onClick={share} className={VIDEO_SECONDARY_ACTION}>
+            <button type="button" onClick={share} className={className}>
                 {copied ? copiedLabel : label}
             </button>
             <span role="status" aria-live="polite" className="sr-only">{copied ? copiedLabel : ""}</span>

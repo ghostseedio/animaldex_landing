@@ -7,9 +7,9 @@ const root = join(process.cwd(), "src");
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 const home = read("app/[locale]/(composited)/(home)/page.tsx");
 
-test("the landing page opens on the live Ark under the motto, then the clock, then people's photographs, in order (owner 12-11)", () => {
+test("the landing page opens on the live Ark under the motto, then the app's loop: photograph, its lesson, watch (owner 12-11; the order of the app since 12-29)", () => {
     assert.match(home, /<h1[^>]*>\{t\("hero\.slogan"\)\}<\/h1>/);
-    const order = ["<HomeArkHero", "<StoreBadges locale={locale} placement=\"home_hero\"", "<HomeArkDay", "<HomePhotoWall", 'id="home-lesson-title"', 'id="home-talk-title"', "<HomeRobloxBand", 'id="home-app-title"'];
+    const order = ["<HomeArkHero", "<StoreBadges locale={locale} placement=\"home_hero\"", "<HomePhotoWall", 'id="home-lesson-title"', "<HomeArkDay", 'id="home-talk-title"', "<HomeRobloxBand", 'id="home-app-title"'];
     let at = -1;
     for (const marker of order) {
         const next = home.indexOf(marker);

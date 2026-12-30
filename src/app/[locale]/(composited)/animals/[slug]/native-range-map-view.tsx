@@ -17,7 +17,7 @@ export type NativeRangeFacts = {
 
 export type NativeRangeMapViewProps = {
     facts: NativeRangeFacts;
-    labels: {title: string; description: string; missingAssets: string};
+    labels: {title: string; missingAssets: string};
     variant?: "default" | "animal-card";
     layout?: "compact" | "wide";
     wildHint?: boolean;
@@ -28,8 +28,10 @@ export type NativeRangeMapViewProps = {
  * once here for all of them: an animal of the whole world has ten.
  *
  * The shape is drawn by the layer's own `::before`, because the mask would cut off a shadow on the same element.
+ * Its colours also stay in the system's high-contrast mode, which would leave an empty map.
  */
 const MAP_CLASS = [
+    "[forced-color-adjust:none]",
     "[&>i]:absolute [&>i]:inset-0",
     "[&>i]:before:absolute [&>i]:before:inset-0 [&>i]:before:bg-[color:var(--c)] [&>i]:before:content-['']",
     "[&>i]:before:[mask:var(--m)_center/contain_no-repeat]"
@@ -45,7 +47,7 @@ function MapLayers({facts}: {facts: NativeRangeFacts}) {
     );
 }
 
-const PILL_CLASS = "w-fit rounded-full px-[10px] py-[6px] text-[11px] font-semibold leading-[14px]";
+const PILL_CLASS = "w-fit rounded-tag px-[10px] py-[6px] text-[11px] font-semibold leading-[14px]";
 
 const color = (region: NativeRangeRegion) => ({"--c": region.color}) as Record<string, string>;
 
@@ -61,7 +63,7 @@ function AnimalCard({facts, wide, wildHint}: {facts: NativeRangeFacts; wide: boo
                 </svg>
                 <div className="min-w-0">
                     <h3 className="text-[12px] font-medium leading-[15px] text-white">Native range</h3>
-                    <p className="text-[11px] font-semibold leading-[14px] text-white/[0.42]">Natural range, not this capture location</p>
+                    <p className="text-[11px] font-semibold leading-[14px] text-white/60">Natural range, not this capture location</p>
                 </div>
             </div>
 
@@ -85,13 +87,13 @@ function AnimalCard({facts, wide, wildHint}: {facts: NativeRangeFacts; wide: boo
             {facts.habitat ? <p className="text-[15px] font-medium leading-[20px] text-white/[0.62]">{facts.habitat}</p> : null}
             {wildHint ? (
                 <div className="border border-white/[0.08] bg-white/[0.03] p-3">
-                    <p className="text-[11px] font-semibold text-white/[0.42]">Wild reward hint</p>
+                    <p className="text-[11px] font-semibold text-white/60">Wild reward hint</p>
                     <p className="mt-1.5 text-[15px] font-medium leading-5 text-primary-400/90">First-time wild species earn bonus rewards, including 1 free credit.</p>
                 </div>
             ) : null}
             <Link
                 href="/locations"
-                className="mt-1 flex w-full items-center gap-2 rounded-full bg-primary-400 px-3.5 py-3 text-[13px] font-extrabold text-black/[0.86]"
+                className="btn btn-main btn-sm flex mt-1 w-full"
             >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[13px] w-[13px]" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <circle cx="10" cy="10" r="5.5" />
@@ -106,37 +108,26 @@ function AnimalCard({facts, wide, wildHint}: {facts: NativeRangeFacts; wide: boo
     );
 }
 
-/** The same facts inside the field guide, in the page's own larger type. */
-function GuideCard({facts, labels}: {facts: NativeRangeFacts; labels: NativeRangeMapViewProps["labels"]}) {
+/** On the animal's page: the map and its regions, flat on the page. Without a map there is nothing to add to the words. */
+function GuideMap({facts, labels}: {facts: NativeRangeFacts; labels: NativeRangeMapViewProps["labels"]}) {
+    if (!facts.world) return null;
     return (
-        <div className="flex flex-col gap-4 border border-line-300 bg-surface-950/60 p-5 md:p-6">
-            <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-semibold uppercase tracking-[0.08em] text-white">{labels.title}</h3>
-                <p className="text-sm text-ink-300">{labels.description}</p>
-            </div>
-            <div className="flex flex-wrap gap-2 [&>span]:rounded-full [&>span]:border [&>span]:px-3 [&>span]:py-1 [&>span]:text-sm">
-                {facts.kind ? <span className="border-white/10 bg-white/5 text-ink-100">{facts.kind}</span> : null}
-                {facts.place ? <span className="border-primary-400/25 bg-primary-500/15 text-primary-100">{facts.place}</span> : null}
-            </div>
-            {facts.world ? (
-                <div className={`relative h-44 overflow-hidden border border-white/8 bg-gradient-to-br from-white/[0.04] to-black/[0.14] md:h-48 ${MAP_CLASS} [&>i+i]:[filter:drop-shadow(0_8px_18px_rgba(0,0,0,0.25))]`}>
-                    <MapLayers facts={facts} />
-                </div>
-            ) : null}
-            {facts.regions.length > 0 ? (
-                // Light pages darken the region's colour for its name, as the Trial frequencies do (WEB-20).
-                <div className="flex flex-wrap gap-2 [&>span]:rounded-full [&>span]:border [&>span]:border-[color:var(--c)] [&>span]:bg-[rgba(255,255,255,0.03)] [&>span]:px-3 [&>span]:py-1 [&>span]:text-sm [&>span]:[color:color-mix(in_srgb,var(--c),black_var(--accent-ink-mix,0%))] [&>[data-off]]:border-white/[0.08] [&>[data-off]]:[color:rgb(var(--range-muted-text,214_223_238)/0.75)]">
-                    {facts.regions.map((region) => <span key={region.name} style={color(region)} data-off={region.shape ? undefined : ""}>{region.name}</span>)}
-                </div>
-            ) : null}
-            {facts.regions.some((region) => !region.shape) ? <p className="text-sm text-ink-300">{labels.missingAssets}</p> : null}
-            {facts.habitat ? <p className="text-base leading-7 text-ink-200 md:text-lg">{facts.habitat}</p> : null}
-        </div>
+        <figure>
+            <figcaption>
+                <h3 className="part-title-sm">{labels.title}</h3>
+                {facts.kind ? <p className="mt-1 text-ink-300">{facts.kind}</p> : null}
+            </figcaption>
+            <div aria-hidden="true" className={`relative mt-3 aspect-[2/1] ${MAP_CLASS}`}><MapLayers facts={facts} /></div>
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-ink-200 [&>li]:flex [&>li]:items-center [&>li]:gap-2 [&>li]:before:h-2.5 [&>li]:before:w-2.5 [&>li]:before:rounded-full [&>li]:before:bg-[color:var(--c)] [&>li]:before:content-[''] [&>li]:before:[forced-color-adjust:none] [&>[data-off]]:before:bg-ink-400">
+                {facts.regions.map((region) => <li key={region.name} style={color(region)} data-off={region.shape ? undefined : ""}>{region.name}</li>)}
+            </ul>
+            {facts.regions.some((region) => !region.shape) ? <p className="mt-2 text-sm text-ink-300">{labels.missingAssets}</p> : null}
+        </figure>
     );
 }
 
 export default function NativeRangeMapView({facts, labels, variant = "default", layout = "compact", wildHint = false}: NativeRangeMapViewProps) {
     return variant === "animal-card"
         ? <AnimalCard facts={facts} wide={layout === "wide"} wildHint={wildHint} />
-        : <GuideCard facts={facts} labels={labels} />;
+        : <GuideMap facts={facts} labels={labels} />;
 }

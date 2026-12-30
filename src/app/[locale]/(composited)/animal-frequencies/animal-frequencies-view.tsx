@@ -10,33 +10,35 @@ import {
     type BehaviourSignature
 } from "@/data/animal-behaviours";
 import {animalFrequenciesPagination as pagination} from "@/data/hub-pagination";
-import {getSpeciesArtworkRoute, getSpeciesArtworkThumbnailUrl} from "@/data/species-artwork";
-import {resolveSpeciesArtworkFiles} from "@/data/species-artwork-index";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
+import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import type {PageHubPaginationWords} from "@/lib/page-hub-pagination-words";
 import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {withOgCard} from "@/lib/og/og-image";
-import FrequencyExplainer, {type FrequencyExplainerItem} from "@/components/explainers/frequency-explainer";
 import {FREQUENCY_LESSONS, type FrequencyLessonKey} from "@/lib/frequency-lessons";
+import {domainDisplayTitle} from "@/lib/system-dynamics";
 import {fillTrials, PAGE_TRIALS_WORDS_EN, type PageTrialsWords} from "@/lib/page-trials-words";
 
 export const animalFrequenciesPageCount = pagination.pageCount(behaviourSignatures.length);
 
-/** First letter → the page that starts that letter, for the A–Z jump row. */
+/**
+ * A letter's page: where three of its animals first follow each other. A renamed animal keeps its old place in the list,
+ * so the first name with a letter can stand far from the others.
+ */
 const letterPages: Array<{letter: string; page: number}> = (() => {
-    const seen = new Map<string, number>();
-    behaviourSignatures.forEach((entry, index) => {
-        const letter = entry.name.normalize("NFD").charAt(0).toUpperCase();
-        if (/[A-Z]/.test(letter) && !seen.has(letter)) seen.set(letter, Math.floor(index / pagination.perPage) + 1);
+    const letters = behaviourSignatures.map((entry) => entry.name.normalize("NFD").charAt(0).toUpperCase());
+    return Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ").flatMap((letter) => {
+        const together = letters.findIndex((_, index) => [0, 1, 2].every((step) => letters[index + step] === letter));
+        const start = together < 0 ? letters.indexOf(letter) : together;
+        return start < 0 ? [] : [{letter, page: Math.floor(start / pagination.perPage) + 1}];
     });
-    return Array.from(seen, ([letter, page]) => ({letter, page}));
 })();
 
-const ICON_SIZE = 96;
-
-/** One lesson's words: tab sublabel, headline and body (the data's FREQUENCY_LESSONS English is in the words). */
+/** One lesson's words: the frequency's name, headline and body (the data's FREQUENCY_LESSONS English is in the words). */
 function lessonWords(words: PageTrialsWords, key: FrequencyLessonKey) {
     switch (key) {
         case "LOW": return {sublabel: words.freqLessonLowSublabel, title: words.freqLessonLowTitle, lesson: words.freqLessonLowBody};
@@ -60,24 +62,6 @@ function frequencyWords(words: PageTrialsWords, frequency: BehaviourFrequency) {
     if (frequency === "MID") return {title: words.freqMidTitle, tempo: words.freqMidTempo, meaning: words.freqMidMeaning};
     if (frequency === "HIGH") return {title: words.freqHighTitle, tempo: words.freqHighTempo, meaning: words.freqHighMeaning};
     return FREQUENCY_COPY[frequency];
-}
-
-/** The explainer's four examples with their real snapshot rows (archetype, waveform). */
-function buildExplainerItems(words: PageTrialsWords): FrequencyExplainerItem[] {
-    return FREQUENCY_LESSONS.flatMap((lesson) => {
-        const entry = behaviourSignatures.find((signature) => signature.slug === lesson.slug);
-        if (!entry) return [];
-        return [{
-            ...lesson,
-            ...lessonWords(words, lesson.key),
-            ...(lesson.seenIn ? {seenIn: lesson.seenIn.map((line) => ({...line, text: seenInText(words, line.domain, line.text)}))} : {}),
-            name: entry.name,
-            archetype: entry.archetype,
-            pathD: entry.waveform?.pathD ?? null,
-            viewBox: entry.waveform?.viewBox ?? "0 0 100 50",
-            waveDescription: entry.waveform?.description ?? null
-        }];
-    });
 }
 
 const FAQ_NUMBERS = [1, 2, 3, 4, 5, 6] as const;
@@ -140,31 +124,70 @@ export function buildAnimalFrequenciesMetadata(locale: string, page: number, wor
     }, words.freqOgAlt, "page", "animal-frequencies");
 }
 
-/** Page 1 is the full hub; later pages carry only the paged signature grid. */
-/**
- * Icon per species on a page: a direct thumbnail for files the bucket holds,
- * the artwork route for the rest (a species with no artwork lands on the
- * placeholder). Loaded by the route so the view can stay synchronous.
- */
-export async function loadAnimalFrequenciesIcons(page: number): Promise<Record<string, string>> {
-    const slugs = pagination.slice(behaviourSignatures, page).map((entry) => entry.slug);
-    const files = await resolveSpeciesArtworkFiles(slugs).catch(() => new Map<string, string | null>());
-    return Object.fromEntries(slugs.map((slug) => {
-        const file = files.get(slug);
-        return [slug, file ? getSpeciesArtworkThumbnailUrl(slug, file, ICON_SIZE) : getSpeciesArtworkRoute(slug, ICON_SIZE)];
-    }));
-}
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export default function AnimalFrequenciesView({locale, page, icons, words, pagingWords}: {locale: string; page: number; icons: Record<string, string>; words: PageTrialsWords; pagingWords?: PageHubPaginationWords}) {
-    const params = {locale};
+/** Page 1 is the full hub; later pages carry only the paged list. */
+export default function AnimalFrequenciesView({locale, page, words, pagingWords}: {locale: string; page: number; words: PageTrialsWords; pagingWords?: PageHubPaginationWords}) {
     const isFirstPage = page === 1;
-    const totals = countByFrequency(behaviourSignatures);
     const pageEntries = pagination.slice(behaviourSignatures, page);
     const rangeStart = (page - 1) * pagination.perPage + 1;
-    const rangeEnd = rangeStart + pageEntries.length - 1;
+    const count = behaviourSignatures.length.toLocaleString(locale);
+
+    const list = (
+        <section id={pagination.anchor} className="scroll-mt-24">
+            <h2 className="part-title">{words.freqSigTitle}</h2>
+            <p className="part-intro">
+                {words.freqSigIntro}{" "}
+                {fillTrials(words.freqSigCount, {
+                    count,
+                    from: rangeStart.toLocaleString(locale),
+                    to: (rangeStart + pageEntries.length - 1).toLocaleString(locale)
+                })}
+            </p>
+            <nav aria-label={words.freqJumpLabel} className="mt-5 flex flex-wrap gap-2">
+                {letterPages.map(({letter, page: letterPage}) => (
+                    <Link
+                        key={letter}
+                        href={`${pagination.pagePath(letterPage)}#${pagination.anchor}`}
+                        aria-label={fillTrials(words.freqJumpLetter, {letter, page: letterPage})}
+                        className="chip chip-link min-w-[2.25rem] justify-center"
+                    >
+                        {letter}
+                    </Link>
+                ))}
+            </nav>
+            <ul className="picks mt-6">
+                {pageEntries.map((entry) => <SignatureRow key={entry.slug} entry={entry} words={words} />)}
+            </ul>
+            <HubPaginationNav
+                pagination={pagination}
+                page={page}
+                totalPages={animalFrequenciesPageCount}
+                locale={locale}
+                label={words.freqPaginationLabel}
+                words={pagingWords}
+            />
+        </section>
+    );
+
+    if (!isFirstPage) {
+        return (
+            <div className="page flex flex-col gap-10">
+                <header className="page-head">
+                    <nav aria-label="Breadcrumb" className="flex text-sm text-ink-300 [&_a:hover]:text-white [&_a]:py-1">
+                        <Link href={pagination.pagePath(1)}>{words.freqEyebrow}</Link>
+                    </nav>
+                    <h1>{fillTrials(words.freqPagedTitle, {first: pageEntries[0]?.name, last: pageEntries[pageEntries.length - 1]?.name})}</h1>
+                    <p>{words.freqPagedLead}</p>
+                </header>
+                {list}
+            </div>
+        );
+    }
 
     const faq = animalFrequenciesFaq(words);
-    const frequencyExplainerItems = buildExplainerItems(words);
+    const totals = countByFrequency(behaviourSignatures);
+    const seenIn = FREQUENCY_LESSONS.flatMap((lesson) => lesson.seenIn ?? []);
     const faqSchema = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
@@ -176,243 +199,130 @@ export default function AnimalFrequenciesView({locale, page, icons, words, pagin
     };
 
     return (
-        <>
-            {isFirstPage ? (
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{__html: JSON.stringify(faqSchema).replace(/</g, "\\u003c")}}
-                />
-            ) : null}
+        <div className="page flex flex-col gap-12 md:gap-16">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{__html: JSON.stringify(faqSchema).replace(/</g, "\\u003c")}}
+            />
 
-            {isFirstPage ? (
-            <>
-            <section className="border-b border-line-300 px-5 pb-16 pt-12 sm:px-8">
-                <div className="mx-auto max-w-5xl">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-300">
-                        {words.freqEyebrow}
-                    </p>
-                    <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.08] text-white sm:text-6xl">
-                        {words.freqHeroTitle}
-                    </h1>
-                    <p className="mt-6 max-w-3xl text-lg leading-8 text-ink-200">
-                        {words.freqHeroLeadOne}
-                    </p>
-                    <p className="mt-4 max-w-3xl text-lg leading-8 text-ink-200">
-                        {fillTrials(words.freqHeroLeadTwo, {count: behaviourSignatures.length.toLocaleString(params.locale)})}
-                    </p>
-                    <p className="mt-4 max-w-3xl text-lg leading-8 text-ink-200">
-                        {words.freqHeroLeadThree}
-                    </p>
-                </div>
-            </section>
+            <header className="page-head">
+                <h1>{words.freqHeroTitle}</h1>
+                <p>{words.freqHeroLeadThree}</p>
+            </header>
 
-            <section className="border-b border-line-300 px-5 py-12 sm:px-8">
-                <div className="mx-auto max-w-5xl">
-                    <FrequencyExplainer items={frequencyExplainerItems} words={{freqExplainerEyebrow: words.freqExplainerEyebrow, freqExplainerTitle: words.freqExplainerTitle, freqExplainerDescription: words.freqExplainerDescription, freqExplainerPause: words.freqExplainerPause, freqExplainerPlay: words.freqExplainerPlay, freqExplainerSeenIn: words.freqExplainerSeenIn, freqCardWaveLabel: words.freqCardWaveLabel}} />
-                </div>
-            </section>
-
-            <section className="border-b border-line-300 px-5 py-16 sm:px-8">
-                <div className="mx-auto max-w-5xl">
-                    <h2 className="font-display text-3xl text-white">{words.freqMeansTitle}</h2>
-                    <p className="mt-4 max-w-3xl leading-7 text-ink-200">
-                        {words.freqMeansBody}{" "}
-                        <Link href="/animal-symbolism" className="text-primary-200 underline-offset-4 hover:underline">
-                            {words.freqMeansLink}
-                        </Link>{" "}
-                        {words.freqMeansBodyEnd}
-                    </p>
-
-                    <dl className="mt-10 grid gap-px border border-line-300 bg-line-300 sm:grid-cols-3">
-                        {BEHAVIOUR_FREQUENCIES.map((frequency) => {
-                            const copy = frequencyWords(words, frequency);
-                            return (
-                            <div key={frequency} className="bg-canvas-950 p-6">
-                                <dt className="flex items-baseline justify-between gap-3">
-                                    <span className="font-display text-xl text-white">
-                                        {copy.title}
-                                    </span>
-                                    <span className="font-mono text-sm tabular-nums text-primary-300">
-                                        {totals[frequency].toLocaleString(params.locale)}
-                                    </span>
-                                </dt>
-                                <dd className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">
-                                    {copy.tempo}
-                                </dd>
-                                <dd className="mt-3 text-sm leading-6 text-ink-200">
-                                    {copy.meaning}
-                                </dd>
-                            </div>
-                            );
-                        })}
-                    </dl>
-                </div>
-            </section>
-
-            <section className="border-b border-line-300 px-5 py-16 sm:px-8">
-                <div className="mx-auto max-w-5xl">
-                    <h2 className="font-display text-3xl text-white">{words.freqLessonsTitle}</h2>
-                    <p className="mt-4 max-w-3xl leading-7 text-ink-200">
-                        {words.freqLessonsBody}
-                    </p>
-                    <div className="mt-8 grid gap-px border border-line-300 bg-line-300 sm:grid-cols-2">
-                        {frequencyExplainerItems.map((item) => (
-                            <div key={item.key} className="flex flex-col gap-2 bg-canvas-950 p-6">
-                                <p className="font-mono text-[11px] font-bold tracking-wide text-primary-300">{item.label}</p>
-                                <h3 className="font-display text-xl text-white">{item.title}</h3>
-                                <p className="text-sm leading-6 text-ink-200">{item.lesson}</p>
-                                <Link href={`/animals/${item.slug}`} className="mt-auto pt-2 text-sm font-semibold text-primary-200 underline-offset-4 hover:underline">
-                                    {fillTrials(words.freqLessonSee, {name: item.name})}
+            <section>
+                <h2 className="part-title">{words.freqExplainerTitle}</h2>
+                <p className="part-intro">{words.freqExplainerDescription}</p>
+                <ul className="picks mt-4 md:!grid-cols-2 [&_a]:!items-start [&_img]:!h-24 [&_img]:!w-24">
+                    {FREQUENCY_LESSONS.map(({key, slug}) => {
+                        const entry = behaviourSignatures.find((signature) => signature.slug === slug);
+                        const {sublabel, title, lesson} = lessonWords(words, key);
+                        return entry ? (
+                            <li key={key}>
+                                <Link href={`/animals/${originalAnimalSlug(slug)}`}>
+                                    <Picture slug={slug} size={96} />
+                                    <div className="min-w-0 flex-1">
+                                        <h3>{title}</h3>
+                                        <p>{sublabel}</p>
+                                        <Wave entry={entry} words={words} className="my-2 h-12" />
+                                        <p>{lesson}</p>
+                                        <p className="mt-1 !text-ink-100">{fillTrials(words.freqLessonSee, {name: entry.name})}</p>
+                                    </div>
                                 </Link>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            </>
-            ) : (
-                <section className="border-b border-line-300 px-5 pb-10 pt-12 sm:px-8">
-                    <div className="mx-auto max-w-6xl">
-                        <Link
-                            href={pagination.pagePath(1)}
-                            className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-300 underline-offset-4 hover:underline"
-                        >
-                            {words.freqEyebrow}
-                        </Link>
-                        <h1 className="mt-4 font-display text-4xl leading-[1.08] text-white sm:text-5xl">
-                            {fillTrials(words.freqPagedTitle, {first: pageEntries[0]?.name, last: pageEntries[pageEntries.length - 1]?.name})}
-                        </h1>
-                        <p className="mt-4 max-w-3xl text-lg leading-8 text-ink-200">
-                            {words.freqPagedLead}
+                            </li>
+                        ) : null;
+                    })}
+                </ul>
+                <details className="fold border-t border-white/10">
+                    <summary><h2>{words.freqMeansTitle}</h2></summary>
+                    <div className="flex flex-col gap-3">
+                        <p>{words.freqHeroLeadOne}</p>
+                        <p>{fillTrials(words.freqHeroLeadTwo, {count})}</p>
+                        <p>
+                            {words.freqMeansBody}{" "}
+                            <Link href="/animal-symbolism" className="link">{words.freqMeansLink}</Link>{" "}
+                            {words.freqMeansBodyEnd}
                         </p>
+                        <dl className="divide-y divide-white/10 [&>div]:py-3">
+                            {BEHAVIOUR_FREQUENCIES.map((frequency) => {
+                                const copy = frequencyWords(words, frequency);
+                                return (
+                                    <div key={frequency}>
+                                        <dt className="font-semibold text-white">{copy.title} <span className="font-normal text-ink-300">{totals[frequency].toLocaleString(locale)}</span></dt>
+                                        <dd className="text-ink-300">{copy.tempo}</dd>
+                                        <dd>{copy.meaning}</dd>
+                                    </div>
+                                );
+                            })}
+                        </dl>
                     </div>
-                </section>
-            )}
-
-            <section id={pagination.anchor} className="scroll-mt-24 border-b border-line-300 px-5 py-16 sm:px-8">
-                <div className="mx-auto max-w-6xl">
-                    <h2 className="font-display text-3xl text-white">{words.freqSigTitle}</h2>
-                    <p className="mt-3 max-w-3xl leading-7 text-ink-200">
-                        {words.freqSigIntro}{" "}
-                        {fillTrials(words.freqSigCount, {
-                            count: behaviourSignatures.length.toLocaleString(params.locale),
-                            from: rangeStart.toLocaleString(params.locale),
-                            to: rangeEnd.toLocaleString(params.locale)
-                        })}
-                    </p>
-
-                    <nav aria-label={words.freqJumpLabel} className="mt-6 flex flex-wrap gap-1">
-                        {letterPages.map(({letter, page: letterPage}) => (
-                            <Link
-                                key={letter}
-                                href={`${pagination.pagePath(letterPage)}#${pagination.anchor}`}
-                                aria-label={fillTrials(words.freqJumpLetter, {letter, page: letterPage})}
-                                className="flex h-9 w-9 items-center justify-center border border-line-300 font-mono text-sm text-ink-300 transition-colors hover:border-primary-300 hover:text-white"
-                            >
-                                {letter}
-                            </Link>
-                        ))}
-                    </nav>
-
-                    <div className="mt-8 grid gap-px border border-line-300 bg-line-300 sm:grid-cols-2 lg:grid-cols-3">
-                        {pageEntries.map((entry) => (
-                            <SignatureCard key={entry.slug} entry={entry} iconSrc={icons[entry.slug] ?? getSpeciesArtworkRoute(entry.slug, ICON_SIZE)} words={words} />
-                        ))}
+                </details>
+                <details className="fold">
+                    <summary><h2>{words.freqLessonsTitle}</h2></summary>
+                    <div className="flex flex-col gap-3">
+                        <p>{words.freqLessonsBody}</p>
+                        <dl className="[&_dd]:mb-2 [&_dt]:font-semibold [&_dt]:text-white">
+                            {seenIn.map(({domain, text}) => (
+                                <div key={domain}>
+                                    <dt>{fillTrials(words.freqExplainerSeenIn, {domain: domainDisplayTitle(domain)})}</dt>
+                                    <dd>{seenInText(words, domain, text)}</dd>
+                                </div>
+                            ))}
+                        </dl>
                     </div>
-
-                    <HubPaginationNav
-                        pagination={pagination}
-                        page={page}
-                        totalPages={animalFrequenciesPageCount}
-                        locale={params.locale}
-                        label={words.freqPaginationLabel}
-                        words={pagingWords}
-                    />
-                </div>
+                </details>
             </section>
 
-            {isFirstPage ? (
-            <section className="px-5 py-16 sm:px-8">
-                <div className="mx-auto max-w-4xl">
-                    <h2 className="font-display text-3xl text-white">{words.faqTitle}</h2>
-                    <div className="mt-8 flex flex-col gap-px border border-line-300 bg-line-300">
-                        {faq.map((item) => (
-                            <div key={item.question} className="bg-canvas-950 p-6">
-                                <h3 className="font-display text-lg text-white">{item.question}</h3>
-                                <p className="mt-3 leading-7 text-ink-200">{item.answer}</p>
-                            </div>
-                        ))}
-                    </div>
+            {list}
 
-                    <p className="mt-10 leading-7 text-ink-300">
-                        {words.freqNextLead}{" "}
-                        <Link href="/animal-trials" className="text-primary-200 underline-offset-4 hover:underline">
-                            {words.freqNextTrials}
-                        </Link>
-                        {words.freqNextSep}{" "}
-                        <Link href="/animal-powers" className="text-primary-200 underline-offset-4 hover:underline">
-                            {words.nextPowers}
-                        </Link>
-                        {words.nextOr}{" "}
-                        <Link href="/animals" className="text-primary-200 underline-offset-4 hover:underline">
-                            {words.nextEncyclopedia}
-                        </Link>{words.nextEnd}
-                    </p>
-                </div>
-            </section>
-            ) : null}
-        </>
+            <FaqList title={words.faqTitle} items={faq} />
+
+            <NextLinks
+                title={words.freqNextLead.replace(":", "")}
+                links={[
+                    {href: "/animal-trials", label: capital(words.freqNextTrials)},
+                    {href: "/animal-powers", label: capital(words.nextPowers)},
+                    {href: "/animals", label: capital(words.nextEncyclopedia)}
+                ]}
+            />
+        </div>
     );
 }
 
-function SignatureCard({entry, iconSrc, words}: {entry: BehaviourSignature; iconSrc: string; words: PageTrialsWords}) {
-    const frequency = frequencyOf(entry.frequency);
-    const mode = entry.modes[0]?.label;
+function Picture({slug, size}: {slug: string; size: number}) {
+    // Decorative: the words beside it name the animal.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={speciesPictureSrc(slug)} alt="" width={size} height={size} loading="lazy" decoding="async" />;
+}
 
-    return (
-        <Link
-            href={`/animals/${originalAnimalSlug(entry.slug)}`}
-            className="group flex flex-col gap-4 bg-canvas-950 p-6 transition-colors hover:bg-canvas-900"
+/** The animal's rhythm, drawn. */
+function Wave({entry, words, className}: {entry: BehaviourSignature; words: PageTrialsWords; className: string}) {
+    return entry.waveform?.pathD ? (
+        <svg
+            viewBox={entry.waveform.viewBox}
+            preserveAspectRatio="none"
+            className={`w-full text-primary-400 ${className}`}
+            role="img"
+            aria-label={entry.waveform.description ?? fillTrials(words.freqCardWaveLabel, {name: entry.name})}
         >
-            <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                    {/* Decorative: the species name sits right beside it. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        src={iconSrc}
-                        alt=""
-                        width={44}
-                        height={44}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-11 w-11 shrink-0 rounded-md border border-line-300 bg-surface-800/60 object-contain p-0.5"
-                    />
-                    <h3 className="font-display text-xl leading-tight text-white group-hover:text-primary-200">
-                        {entry.name}
-                    </h3>
+            <path d={entry.waveform.pathD} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        </svg>
+    ) : null;
+}
+
+function SignatureRow({entry, words}: {entry: BehaviourSignature; words: PageTrialsWords}) {
+    return (
+        <li>
+            <Link href={`/animals/${originalAnimalSlug(entry.slug)}`}>
+                <Picture slug={entry.slug} size={64} />
+                <div className="min-w-0 flex-1">
+                    <h3>{entry.name}</h3>
+                    <p><b className="font-semibold text-ink-100">{frequencyWords(words, frequencyOf(entry.frequency)).title}</b> {entry.archetype}</p>
+                    <Wave entry={entry} words={words} className="my-1 h-7" />
+                    {entry.modes[0]?.label ? <p className="line-clamp-1 md:line-clamp-2">{entry.modes[0].label}</p> : null}
+                    {entry.closingLine ? <p className="hidden md:mt-1 md:line-clamp-3">{entry.closingLine}</p> : null}
                 </div>
-                <span className="shrink-0 border border-primary-500/30 bg-primary-400/10 px-2 py-0.5 font-mono text-[11px] font-bold tracking-wide text-primary-200">
-                    {frequency}
-                </span>
-            </div>
-
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">{entry.archetype}</p>
-
-            {entry.waveform?.pathD ? (
-                <svg
-                    viewBox={entry.waveform.viewBox}
-                    preserveAspectRatio="none"
-                    className="h-14 w-full text-primary-400"
-                    role="img"
-                    aria-label={entry.waveform.description ?? fillTrials(words.freqCardWaveLabel, {name: entry.name})}
-                >
-                    <path d={entry.waveform.pathD} fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-                </svg>
-            ) : null}
-
-            {mode ? <p className="line-clamp-2 text-sm text-ink-300">{mode}</p> : null}
-            {entry.closingLine ? <p className="line-clamp-3 text-sm leading-6 text-ink-200">{entry.closingLine}</p> : null}
-        </Link>
+            </Link>
+        </li>
     );
 }

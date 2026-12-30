@@ -38,10 +38,10 @@ export default function SpeciesPlaces({locale, slug, animal, places, shown, tota
 
     return (
         // The line height keeps a finger's width between two links on a phone.
-        <div className="mt-5 max-w-4xl text-base leading-8 text-ink-200 [&_a]:font-semibold [&_a]:text-primary-200 [&_a]:underline-offset-4 [&_a:hover]:underline [&_b]:text-white">
+        <div className="mt-4 max-w-[52rem] leading-8 text-ink-200 [&_a]:text-ink-100 [&_a]:underline [&_a]:decoration-white/30 [&_a]:underline-offset-4 [&_a:hover]:decoration-current [&_b]:text-ink-100">
             {total > 0 ? (
                 <>
-                    <h3 className="font-display text-xl font-bold text-white">{fill(recorded > 0 ? words.title : words.titleByHand)}</h3>
+                    <h3 className="part-title-sm">{fill(recorded > 0 ? words.title : words.titleByHand)}</h3>
                     <p className="mt-1">
                         {fill(recorded === 0 ? words.introByHand : recorded === 1 ? words.introOne : words.intro)}
                         {recorded > 0 && byHand > 0 ? ` ${fill(byHand === 1 ? words.byHandOne : words.byHand)}` : null}

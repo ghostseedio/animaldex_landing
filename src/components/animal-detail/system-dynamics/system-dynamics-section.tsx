@@ -1,8 +1,9 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useEffect, useRef} from "react";
 import Link from "@/app/[locale]/_components/link";
 import type {SpeciesSystemDynamics} from "@/lib/system-dynamics";
+import {useAnswer} from "@/lib/use-answer";
 import SystemDynamicsPanel from "@/components/animal-detail/system-dynamics/system-dynamics-panel";
 import SdInTheArk from "@/components/ark/sd-in-the-ark";
 
@@ -26,31 +27,22 @@ export default function SystemDynamicsSection({
     /** Set where an Animal Power band sits directly above and already prints the principle name. */
     defersHeadlineToAnimalPower?: boolean;
 }) {
-    const [dynamics, setDynamics] = useState<SpeciesSystemDynamics | null>(null);
-    const [isLocked, setIsLocked] = useState(false);
+    // A failed load leaves the section blank rather than asserting that this species has no System Dynamics.
+    const answer = useAnswer<{dynamics?: SpeciesSystemDynamics | null; locked?: boolean}>(
+        speciesProfileId ? `/api/app/system-dynamics?speciesProfileId=${encodeURIComponent(speciesProfileId)}` : null
+    );
+    const dynamics = answer?.dynamics ?? null;
+    const isLocked = Boolean(answer?.locked);
 
+    // The Ark's card links here (`#system-dynamics`). A browser looks for the place at once, and it is drawn with the answer. (A
+    // reader who has gone on by then, or was further down before a reload, stays where they are.)
+    const place = useRef<HTMLDivElement>(null);
+    const awaited = useRef(!answer);
     useEffect(() => {
-        if (!speciesProfileId) return undefined;
-        const controller = new AbortController();
-
-        void (async () => {
-            try {
-                const response = await fetch(
-                    `/api/app/system-dynamics?speciesProfileId=${encodeURIComponent(speciesProfileId)}`,
-                    {headers: {Accept: "application/json"}, signal: controller.signal}
-                );
-                if (!response.ok) return;
-                const payload = await response.json();
-                setDynamics(payload.dynamics ?? null);
-                setIsLocked(Boolean(payload.locked));
-            } catch {
-                // A failed load leaves the section blank rather than asserting
-                // that this species has no System Dynamics.
-            }
-        })();
-
-        return () => controller.abort();
-    }, [speciesProfileId]);
+        if (!dynamics || !awaited.current) return;
+        awaited.current = false;
+        if (window.location.hash === "#system-dynamics" && window.scrollY < window.innerHeight) place.current?.scrollIntoView();
+    }, [dynamics]);
 
     if (!speciesProfileId) return null;
 
@@ -63,20 +55,14 @@ export default function SystemDynamicsSection({
         // profile, waveform and closing line — the interpretation is withheld
         // server-side, so nothing gated is in the page.
         return (
-            <div id="system-dynamics" className="scroll-mt-24">
+            <div ref={place} id="system-dynamics" className="scroll-mt-24">
                 <SystemDynamicsPanel
                     dynamics={dynamics}
                     animalName={animalName}
                     defersHeadlineToAnimalPower={defersHeadlineToAnimalPower}
                     locked
                     lockedAction={(
-                        <Link
-                            href="/app/billing"
-                            className="inline-flex min-h-11 w-fit items-center gap-2 bg-primary-400 px-5 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300"
-                        >
-                            Unlock with Pro
-                            <span aria-hidden="true">→</span>
-                        </Link>
+                        <Link href="/app/billing" className="btn btn-second btn-sm w-fit">Unlock with Pro</Link>
                     )}
                 />
                 {inTheArk}
@@ -87,7 +73,7 @@ export default function SystemDynamicsSection({
     if (!dynamics) return null;
 
     return (
-        <div id="system-dynamics" className="scroll-mt-24">
+        <div ref={place} id="system-dynamics" className="scroll-mt-24">
             <SystemDynamicsPanel
                 dynamics={dynamics}
                 animalName={animalName}

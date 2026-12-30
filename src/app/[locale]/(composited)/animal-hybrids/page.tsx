@@ -3,19 +3,19 @@ import {notFound, redirect} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import AnimalFuseTool from "@/app/[locale]/(composited)/animal-hybrids/animal-fuse-tool";
 import AnimalHybridGrid from "@/app/[locale]/(composited)/animal-hybrids/animal-hybrid-grid";
-import {withParentPictures} from "@/app/[locale]/(composited)/animal-hybrids/hybrid-card-pictures";
+import HybridCardList from "@/app/[locale]/(composited)/animal-hybrids/hybrid-card-list";
+import {hybridCardsOf, withParentPictures} from "@/app/[locale]/(composited)/animal-hybrids/hybrid-card-pictures";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
-import FusionExplainer, {type FusionExplainerItem} from "@/components/explainers/fusion-explainer";
-import {getFusableSpecies, publishedAnimalFusions} from "@/data/animal-fusions";
 import {getAnimalHybridCards} from "@/data/animal-hybrid-cards";
 import {ANIMAL_HYBRID_CANONICAL_BASE_PATH} from "@/data/animal-hybrids";
 import {animalHybridsPagination as pagination, parsePageParam} from "@/data/hub-pagination";
 import {localeConfig} from "@/i18n";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {pageHubPaginationWords} from "@/lib/page-hub-pagination-words";
-import {fillHybrids, hybridsStatLabel, pageHybridsWords, type PageHybridsWords} from "@/lib/page-hybrids-words";
+import {fillHybrids, pageHybridsWords} from "@/lib/page-hybrids-words";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 
 export const revalidate = 86400;
 
@@ -31,33 +31,12 @@ type AnimalHybridsIndexPageProps = {
     };
 };
 
-/** Real published fusions for the explainer, in the order they play. */
-const EXPLAINER_FUSION_SLUGS = [
+/** Real published fusions that show how a fusion works. */
+const EXAMPLE_FUSION_SLUGS = [
     "burmese-python-learns-from-eurasian-tree-sparrow",
     "ostrich-learns-from-african-pygmy-hedgehog",
     "domestic-dog-learns-from-american-crow"
 ];
-
-function buildExplainerItems(words: PageHybridsWords): FusionExplainerItem[] {
-    return EXPLAINER_FUSION_SLUGS.flatMap((slug) => {
-        const fusion = publishedAnimalFusions.find((item) => item.slug === slug);
-        const receiver = fusion ? getFusableSpecies(fusion.receiverSlug) : null;
-        const donor = fusion ? getFusableSpecies(fusion.donorSlug) : null;
-        if (!fusion || !receiver || !donor) return [];
-        return [{
-            slug,
-            href: `${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${slug}`,
-            receiver: {slug: receiver.slug, name: receiver.name, principle: fusion.receiverPrinciple},
-            donor: {slug: donor.slug, name: donor.name, principle: fusion.donorPrinciple},
-            name: fusion.name,
-            expression: fusion.expression,
-            boosts: [
-                fusion.primaryStat && fusion.boostPrimary > 0 ? `+${fusion.boostPrimary} ${hybridsStatLabel(words, fusion.primaryStat)}` : null,
-                fusion.secondaryStat && fusion.boostSecondary > 0 ? `+${fusion.boostSecondary} ${hybridsStatLabel(words, fusion.secondaryStat)}` : null
-            ].filter((boost): boost is string => Boolean(boost))
-        }];
-    });
-}
 
 /**
  * The hub page from the route: /animal-hybrids is page 1; /animal-hybrids/page/<n>
@@ -109,7 +88,8 @@ export async function generateMetadata({params}: AnimalHybridsIndexPageProps): P
                 return acc;
             }, {
                 "x-default": getLocalePath(localeConfig.defaultLocale, ANIMAL_HYBRID_CANONICAL_BASE_PATH)
-            } as Record<string, string>)
+            } as Record<string, string>),
+            types: locale === localeConfig.defaultLocale ? markdownAlternateTypes(ANIMAL_HYBRID_CANONICAL_BASE_PATH) : undefined
         },
         openGraph: {
             type: "website",
@@ -132,7 +112,6 @@ export default async function AnimalHybridsIndexPage({params}: AnimalHybridsInde
     const messages = await loadLocaleMessages(locale);
     const words = pageHybridsWords(messages.pageHybrids);
     const {title, description} = words;
-    const fusionExplainerItems = buildExplainerItems(words);
     const allCards = getAnimalHybridCards();
     const cards = pagination.slice(allCards, hubPage);
     const totalPages = pagination.pageCount(allCards.length);
@@ -160,6 +139,12 @@ export default async function AnimalHybridsIndexPage({params}: AnimalHybridsInde
     const grid = (
         <AnimalHybridGrid
             id={pagination.anchor}
+            title={(
+                <>
+                    <h2 className="part-title">{words.gridTitle}</h2>
+                    {hubPage > 1 ? null : <p className="part-intro">{words.gridLead}</p>}
+                </>
+            )}
             words={words}
             cards={withParentPictures(cards)}
             total={allCards.length}
@@ -168,18 +153,18 @@ export default async function AnimalHybridsIndexPage({params}: AnimalHybridsInde
         />
     );
 
+    const schemas = <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema])}} />;
+
     if (hubPage > 1) {
         return (
-            <article className="w-full max-w-[88rem] mx-auto px-4 md:px-8 py-16 md:py-20 flex flex-col gap-10">
-                <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema])}} />
-                <header className="flex flex-col gap-4 border-b border-line-300 pb-8">
-                    <Link href={ANIMAL_HYBRID_CANONICAL_BASE_PATH} className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm underline-offset-4 hover:underline">
-                        {title}
-                    </Link>
-                    <h1 className="font-display font-bold text-4xl md:text-5xl text-white">{fillHybrids(words.pageTitle, {title, page: hubPage})}</h1>
-                    <p className="text-lg text-ink-200 max-w-3xl">
-                        {fillHybrids(words.pageIntro, {from: rangeStart, to: rangeStart + cards.length - 1, total: allCards.length})}
-                    </p>
+            <article className="page flex flex-col gap-10">
+                {schemas}
+                <header className="page-head">
+                    <nav aria-label="Breadcrumb" className="flex text-sm text-ink-300 [&_a:hover]:text-white [&_a]:py-1">
+                        <Link href={ANIMAL_HYBRID_CANONICAL_BASE_PATH}>{title}</Link>
+                    </nav>
+                    <h1>{fillHybrids(words.pageTitle, {title, page: hubPage})}</h1>
+                    <p>{fillHybrids(words.pageIntro, {from: rangeStart, to: rangeStart + cards.length - 1, total: allCards.length})}</p>
                 </header>
                 {grid}
             </article>
@@ -187,49 +172,41 @@ export default async function AnimalHybridsIndexPage({params}: AnimalHybridsInde
     }
 
     return (
-        <article className="w-full max-w-[88rem] mx-auto px-4 md:px-8 py-16 md:py-24 flex flex-col gap-10">
-            <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema])}} />
+        <article className="page flex flex-col gap-12 md:gap-16">
+            {schemas}
 
-            <section className="flex flex-col gap-5 text-center items-center">
-                <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">{words.eyebrow}</p>
-                <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white max-w-5xl">{title}</h1>
-                <p className="text-lg md:text-xl xl:text-2xl text-ink-200 max-w-4xl">{description}</p>
-            </section>
+            <div className="flex flex-col gap-6 md:gap-8">
+                <header className="page-head">
+                    <h1>{title}</h1>
+                    <p>{description}</p>
+                </header>
+                <AnimalFuseTool words={words} />
+            </div>
 
-            <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.introTitle}</h2>
-                <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    {words.introBody}
-                </p>
-            </section>
-
-            <FusionExplainer items={fusionExplainerItems} words={words} />
-
-            <section className="flex flex-col gap-5" aria-labelledby="hybrids-fusions-explained">
-                <h2 id="hybrids-fusions-explained" className="font-display font-bold text-3xl md:text-4xl text-white">{words.explainedTitle}</h2>
-                <div className="grid gap-px border border-line-300 bg-line-300 md:grid-cols-2">
-                    <div className="flex flex-col gap-3 bg-canvas-950 p-6">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-300">{words.explainedHybridTag}</p>
-                        <p className="text-ink-200 leading-7">
-                            {words.explainedHybridBody}
-                        </p>
-                    </div>
-                    <div className="flex flex-col gap-3 bg-canvas-950 p-6">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-300">{words.explainedFusionTag}</p>
-                        <p className="text-ink-200 leading-7">
-                            {words.explainedFusionBody}
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <AnimalFuseTool words={words} />
-
-            <section className="flex flex-col gap-2">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.gridTitle}</h2>
-                <p className="text-ink-200 text-lg">{words.gridLead}</p>
-            </section>
             {grid}
+
+            <div className="border-t border-white/10">
+                <details className="fold">
+                    <summary><h2>{words.introTitle}</h2></summary>
+                    <p>{words.introBody}</p>
+                </details>
+                <details className="fold">
+                    <summary><h2>{words.explainerTitle}</h2></summary>
+                    <div className="!max-w-none">
+                        <p className="max-w-[44rem]">{words.explainerDescription}</p>
+                        <HybridCardList cards={hybridCardsOf(EXAMPLE_FUSION_SLUGS)} words={words} long="always" />
+                    </div>
+                </details>
+                <details className="fold">
+                    <summary><h2>{words.explainedTitle}</h2></summary>
+                    <dl className="[&_dd+dt]:mt-4 [&_dt]:font-semibold [&_dt]:text-white">
+                        <dt>{words.explainedHybridTag}</dt>
+                        <dd>{words.explainedHybridBody}</dd>
+                        <dt>{words.explainedFusionTag}</dt>
+                        <dd>{words.explainedFusionBody}</dd>
+                    </dl>
+                </details>
+            </div>
         </article>
     );
 }

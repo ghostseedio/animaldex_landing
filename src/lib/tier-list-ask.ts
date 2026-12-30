@@ -114,9 +114,6 @@ export function comparisonAskTarget(input: {
 
 /** The box's words, in English; `inlineAsk` in the locale files overrides them (loaders/inline-ask-words). */
 export const INLINE_ASK_WORDS_EN = {
-    eyebrowTierList: "Ask the #1 animal",
-    eyebrowComparison: "Ask the animal with the edge",
-    eyebrowHub: "Ask the animal from one of our matchups",
     title: "Ask the {animal}",
     hint: "It answers as itself, from how it lives.",
     quota: "{limit} free messages a day. More in the app.",

@@ -97,7 +97,7 @@ export default function SeasonSheet({label, title, closeWord, onClose, back, end
                 aria-modal="true"
                 aria-label={label}
                 tabIndex={-1}
-                className={`flex max-h-[calc(100dvh-env(safe-area-inset-top,0px)-10px)] w-full flex-col overflow-hidden rounded-t-panel bg-canvas-950 outline-none [animation:askPanelInBottom_240ms_var(--ease-spring)] motion-reduce:[animation:none] sm:max-h-[min(92vh,860px)] sm:w-[560px] sm:rounded-panel sm:border sm:border-white/10 ${isTall ? `h-full ${isTall === "phone" ? "sm:h-auto" : ""}` : ""}`}
+                className={`flex max-h-[calc(100dvh-env(safe-area-inset-top,0px)-10px)] w-full flex-col overflow-hidden rounded-t-sheet bg-canvas-950 outline-none [animation:askPanelInBottom_240ms_var(--ease-spring)] motion-reduce:[animation:none] sm:max-h-[min(92vh,860px)] sm:w-[560px] sm:rounded-panel sm:border sm:border-white/10 ${isTall ? `h-full ${isTall === "phone" ? "sm:h-auto" : ""}` : ""}`}
                 data-testid={testId}
             >
                 <div className="grid shrink-0 grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-3 px-4 pb-2 pt-3">

@@ -21,7 +21,6 @@ export type ArkRankingsWords = {
     unavailable: string;
     relatedTitle: string;
     relatedDescription: string;
-    readRanking: string;
     faqTitle: string;
     /** The hub card's "Method" line. */
     cardMethod: string;

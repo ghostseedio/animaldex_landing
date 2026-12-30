@@ -27,25 +27,17 @@ import {
 export {SPECIES_ASK_EVENT, askAboutAnimal};
 
 /**
- * An inline "Why?" beside a claim elsewhere on the page.
+ * The question after a part of the field guide ("Why does the lion live in savannas?"), which opens the chat with it.
  *
  * Still an anchor to `#ask`, so it works before hydration and reads as a link to
- * a section rather than a button that might do nothing. The field guide closes
- * every section with one, so it takes its look from the guide, once for all.
+ * a section rather than a button that might do nothing.
  */
-export function AskWhyButton({
-    question,
-    label,
-    slug
-}: {
-    question: string;
-    label: string;
-    slug: string;
-}) {
+export function AskWhyButton({question, slug}: {question: string; slug: string}) {
     return (
         <a
             href="#ask"
             data-ask-open=""
+            className="link"
             onClick={() => {
                 trackEvent(SPECIES_ASK_FUNNEL_EVENTS.whyClicked, {
                     species_slug: slug,
@@ -54,7 +46,7 @@ export function AskWhyButton({
                 askAboutAnimal(question);
             }}
         >
-            {label}
+            {question}
         </a>
     );
 }
@@ -64,12 +56,10 @@ type SpeciesAskAnimalDexProps = {
     animalName: string;
     suggestions: SpeciesAskSuggestion[];
     labels: {
-        eyebrow: string;
         title: string;
         description: string;
         placeholder: string;
         submit: string;
-        quota: string;
         noscript: string;
         layers: Record<SpeciesAskLayerKind, {title: string; caption: string}>;
     };
@@ -92,26 +82,21 @@ export default function SpeciesAskAnimalDex({
     };
 
     return (
-        <section
-            id="ask"
-            className="scroll-mt-28 overflow-hidden border border-white/10 light:border-line-200 light:bg-none light:bg-surface-900 bg-[radial-gradient(circle_at_12%_0%,rgba(167,244,50,0.12),transparent_36%),linear-gradient(180deg,rgba(18,22,19,0.96),rgba(10,13,11,0.98))] p-5 md:p-8"
-        >
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200/90">{labels.eyebrow}</p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">
+        <section id="ask" className="max-w-[52rem] scroll-mt-24">
+            <h2 className="part-title">
                 {labels.title.replace("{animal}", animalName)}
             </h2>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-ink-200 md:text-lg">{labels.description}</p>
-            <p className="mt-3 text-sm text-ink-400">{labels.quota}</p>
+            <p className="part-intro">{labels.description}</p>
 
             <noscript>
-                <div className="mt-4 border border-white/10 bg-black/30 light:bg-canvas-950 p-4">
-                    <p className="text-sm leading-6 text-ink-200">{labels.noscript}</p>
+                <div className="box mt-4">
+                    <p className="text-ink-200">{labels.noscript}</p>
                     <dl className="mt-3 flex flex-col gap-2">
                         {(Object.keys(labels.layers) as SpeciesAskLayerKind[]).map((kind) => {
                             const meta = labels.layers[kind] ?? SPECIES_ASK_LAYER_META[kind];
                             return (
                                 <div key={kind}>
-                                    <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-white">
+                                    <dt className="label-sm">
                                         {meta.title}
                                     </dt>
                                     <dd className="text-sm leading-6 text-ink-300">{meta.caption}</dd>
@@ -127,13 +112,13 @@ export default function SpeciesAskAnimalDex({
                 type="button"
                 data-ask-open=""
                 onClick={() => openConversation(undefined, "form")}
-                className="mt-6 flex w-full items-center gap-3 rounded-[1.75rem] border border-white/12 bg-black/30 light:bg-canvas-950 py-3 pl-4 pr-2 text-left transition-colors hover:border-primary-300/50"
+                className="field mt-5 flex items-center gap-3 !py-1.5 !pr-2 text-left"
             >
                 {/* The accessible name starts with the visible words (WCAG 2.5.3), then says what the button does. */}
-                <span className="flex-1 text-base text-ink-400">{placeholder}<span className="sr-only">. {labels.submit.replace("{animal}", animalName)}</span></span>
+                <span className="flex-1 text-ink-400">{placeholder}<span className="sr-only">. {labels.submit.replace("{animal}", animalName)}</span></span>
                 <span
                     aria-hidden="true"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary-400 text-canvas-950"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-400 text-canvas-950"
                 >
                     <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M10 16V5m0 0-4.5 4.5M10 5l4.5 4.5" />
@@ -141,14 +126,14 @@ export default function SpeciesAskAnimalDex({
                 </span>
             </button>
 
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
                 {suggestions.map((suggestion) => (
                     <button
                         key={suggestion.prompt}
                         type="button"
                         data-ask-open=""
                         onClick={() => openConversation(suggestion.prompt, "chip")}
-                        className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-semibold text-ink-100 transition-colors hover:border-primary-300/40 hover:text-white"
+                        className="chip chip-link text-left"
                     >
                         {suggestion.label}
                     </button>

@@ -668,7 +668,8 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     function header(model: ArkLiteModel): HTMLElement {
         const head = el("header", "arkl-head");
         const titleRow = el("div", "arkl-titlerow");
-        titleRow.appendChild(el("h1", "arkl-title", lite.title));
+        // (/ark has its own h1 over this; in the apps this page stands alone.)
+        titleRow.appendChild(el(document.querySelector("h1:not(.arkl-title)") ? "h2" : "h1", "arkl-title", lite.title));
         const help = el("button", "arkl-help");
         help.type = "button";
         help.dataset.arkLiteHelpOpen = "1";

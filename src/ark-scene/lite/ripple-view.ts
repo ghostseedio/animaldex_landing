@@ -93,11 +93,11 @@ const CSS = `
 .arkr-gh{display:flex;align-items:center;gap:6px;margin:0 0 4px;font:700 11px/1.2 ${FONT};letter-spacing:.05em;text-transform:uppercase;color:rgba(255,252,244,.7)}
 .arkr-gh i{width:8px;height:8px;border-radius:4px;flex:none}
 .arkr-g ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.arkr-g li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;line-height:1.3}
+.arkr-g li{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.3}
 .arkr-g li+li{border-top:1px solid rgba(255,255,255,.06)}
 .arkr-g li .arkr-i{width:26px;height:26px}
 .arkr-g li .arkr-i img{width:22px;height:22px}
-.arkr-g li button{all:unset;cursor:pointer;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.arkr-g li button{all:unset;cursor:pointer;min-width:0;flex:1;padding:9px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .arkr-g li button:focus-visible{outline:2px solid #a7f432;outline-offset:2px}
 .arkr-g li .d{flex:none;color:rgba(255,252,244,.6);font-size:11.5px;font-variant-numeric:tabular-nums;text-align:end}
 .arkr-facts{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -376,7 +376,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
             if (!list.length) continue;
             const group = el("div", "arkr-g");
             group.dataset.rel = rel;
-            const head = el("h4", "arkr-gh");
+            const head = el("h3", "arkr-gh");
             const dot = el("i");
             dot.style.background = REL_COLOR[rel];
             head.append(dot, el("span", undefined, titles[rel]));

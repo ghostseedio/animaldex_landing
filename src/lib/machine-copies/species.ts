@@ -3,7 +3,7 @@
  * from; the page's live parts (people's captures, sightings, the Ark) are not in it.
  */
 import {getBlogPostsForSpecies} from "@/data/blog";
-import {getChallengesForSpecies} from "@/data/challenges";
+import {comparisonAnimalNames, getComparisonsOfAnimal} from "@/data/comparison-library";
 import {getLegendaryCatalogSeedByBeastSlug} from "@/data/legendary-earth-beasts-catalog-seed";
 import {legendaryEarthBeastEntries} from "@/data/legendary-earth-beasts";
 import {LOCATION_HUB_REGIONS, type LocationPage} from "@/data/location-types";
@@ -202,7 +202,6 @@ function relatedGuides(entry: SpeciesEntry): string | null {
         shown.add(original);
         return [{slug: original, name}];
     }).slice(0, 4);
-    const comparisons = getChallengesForSpecies(entry.slug, 4);
     const rankings = getRankingsForSpecies(entry.slug, 3);
     // Posts are tagged with every animal they mention: only the ones that name this one in their title are about it.
     const word = entry.name.split(" ").pop()?.toLowerCase() ?? entry.slug;
@@ -210,11 +209,7 @@ function relatedGuides(entry: SpeciesEntry): string | null {
     return section("Related guides", facts([
         [`Same genus (${relatives?.genus})`, relatives?.animals.map((animal) => animalLink(animal.slug, animal.name)).join(", ")],
         ["Related animals", related.map((animal) => animalLink(animal.slug, animal.name)).join(", ")],
-        ["Compared with", comparisons.map((comparison) => {
-            const other = comparison.animalASlug === entry.slug ? comparison.animalBSlug : comparison.animalASlug;
-            const name = catalogueAnimal(other)?.name;
-            return name && link(name, pageUrl(`/comparisons/${comparison.slug}`));
-        }).filter(Boolean).join(", ")],
+        ["Side by side", getComparisonsOfAnimal(entry.slug).map((pair) => link(comparisonAnimalNames(pair).join(" and "), pageUrl(`/comparisons/${pair.slug}`))).join(", ")],
         ["Rankings it is in", rankings.map((ranking) => link(ranking.title, pageUrl(`/tier-list/${ranking.slug}`))).join(", ")],
         ["Articles", posts.map((post) => link(post.title, pageUrl(`/blog/${post.slug}`))).join(", ")]
     ]));

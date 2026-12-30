@@ -20,11 +20,13 @@ import {
  */
 
 export const GUIDE_NEON = "#A7F432";
+/** The same lime as words: a dark green on a light page. */
+export const GUIDE_NEON_TEXT = "rgb(var(--c-primary-text-400))";
 export const GUIDE_BAND = "relative w-full border-b border-white/10 bg-[#1F1F1F] light:bg-surface-900";
 
 export const STATUS_TONE_COLORS: Record<GuideStatusTone, string> = {
     neutral: "rgba(255,255,255,0.62)",
-    muted: "rgba(255,255,255,0.42)",
+    muted: "rgba(255,255,255,0.6)",
     caution: "#FFCC00",
     live: GUIDE_NEON
 };
@@ -32,9 +34,9 @@ export const STATUS_TONE_COLORS: Record<GuideStatusTone, string> = {
 /** iOS `AnimalDexBandHeader`: a small caps label between bands. */
 export function GuideBandHeader({title, trailing, id}: {title: string; trailing?: React.ReactNode; id?: string}) {
     return (
-        <div id={id} className="flex scroll-mt-28 items-end justify-between gap-3 border-b border-white/10 px-[18px] pb-2 pt-6">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.09em] text-white/70">{title}</h2>
-            {trailing ? <div className="min-w-0 shrink-0">{trailing}</div> : null}
+        <div id={id} className="flex scroll-mt-28 flex-wrap items-end justify-between gap-3 border-b border-white/10 px-[18px] pb-2 pt-6">
+            <h2 className="label">{title}</h2>
+            {trailing ? <div className="min-w-0">{trailing}</div> : null}
         </div>
     );
 }
@@ -148,18 +150,18 @@ export function GuideRow({card, href, status, locale = "en", speciesLine, traili
         <Link href={href} className={`${GUIDE_BAND} flex items-start gap-3.5 py-3.5 pl-[18px] transition hover:bg-[#262626] ${trailingSpace ? "pr-12" : "pr-[18px]"}`}>
             <GuideCoverTiles media={card.coverMedia} banner={card.banner} />
             <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 block text-sm font-semibold text-white">{card.title}</span>
-                <span className="mt-1 block truncate text-xs text-white/60">{card.areaLabel}</span>
+                <span className="line-clamp-2 block text-[0.9375rem] font-semibold leading-5 text-white">{card.title}</span>
+                <span className="mt-1 block truncate text-[0.8125rem] text-white/60">{card.areaLabel}</span>
                 <span className="mt-1.5 flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-white/45">
+                    <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-white/60">
                         {speciesLine ?? guideSpeciesLine(card.speciesCount, card.rareSpeciesCount)}
                     </span>
                     {status ? (
-                        <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.06em]" style={{color: STATUS_TONE_COLORS[status.tone]}}>
+                        <span className="label-sm shrink-0" style={{color: STATUS_TONE_COLORS[status.tone]}}>
                             {status.label}
                         </span>
                     ) : null}
-                    <span className="shrink-0 text-xs font-bold text-white">{formatGuidePrice(card.amountMinor, card.currencyCode, locale)}</span>
+                    <span className="shrink-0 text-[0.8125rem] font-bold text-white">{formatGuidePrice(card.amountMinor, card.currencyCode, locale)}</span>
                 </span>
             </span>
         </Link>
@@ -168,7 +170,7 @@ export function GuideRow({card, href, status, locale = "en", speciesLine, traili
 
 export function RarityLabel({rarity, label}: {rarity: GuideRarity; label?: string}) {
     return (
-        <span className="text-[10px] font-extrabold uppercase tracking-[0.06em]" style={{color: RARITY_COLORS[rarity] ?? RARITY_COLORS.common}}>
+        <span className="label-sm" style={{color: RARITY_COLORS[rarity] ?? RARITY_COLORS.common}}>
             {label ?? RARITY_LABELS[rarity] ?? "Common"}
         </span>
     );
@@ -187,7 +189,7 @@ export function GuideMonthBars({counts}: {counts: number[]}) {
                         className="block w-full"
                         style={{height: count > 0 ? Math.max(6, (40 * count) / peak) : 3, backgroundColor: count > 0 ? GUIDE_NEON : "rgba(255,255,255,0.12)"}}
                     />
-                    <span className="text-[10px] text-white/40">{MONTH_LETTERS[index]}</span>
+                    <span className="text-xs text-white/60">{MONTH_LETTERS[index]}</span>
                 </div>
             ))}
         </div>

@@ -1,11 +1,11 @@
 import {Metadata} from "next";
 import Link from "@/app/[locale]/_components/link";
 import PokemonAnimalIndex from "@/app/[locale]/(composited)/pokemon-animals/pokemon-animal-index";
+import {pokemonTableProps} from "@/app/[locale]/(composited)/pokemon-animals/pokemon-table-props";
 import {
     POKEMON_ANIMAL_CANONICAL_BASE_PATH,
     getPokemonAnimalEntriesByGeneration,
     getPokemonAnimalSummary,
-    getPokemonIconSrc,
     pokemonAnimalGenerations
 } from "@/data/pokemon-animal-counterparts";
 import {localeConfig} from "@/i18n";
@@ -16,6 +16,7 @@ import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 
 export const revalidate = 86400;
 
@@ -49,7 +50,8 @@ export async function generateMetadata({params}: PokemonAnimalsIndexPageProps): 
                 return acc;
             }, {
                 "x-default": getLocalePath(localeConfig.defaultLocale, POKEMON_ANIMAL_CANONICAL_BASE_PATH)
-            } as Record<string, string>)
+            } as Record<string, string>),
+            types: locale === localeConfig.defaultLocale ? markdownAlternateTypes(POKEMON_ANIMAL_CANONICAL_BASE_PATH) : undefined
         },
         openGraph: {
             type: "website",
@@ -94,95 +96,54 @@ export default async function PokemonAnimalsIndexPage({params}: PokemonAnimalsIn
     };
 
     return (
-        <article className="w-full max-w-[88rem] mx-auto px-4 md:px-8 py-16 md:py-24 flex flex-col gap-10">
+        <article className="page flex flex-col gap-8 md:gap-10">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema])}} />
 
-            <section className="flex flex-col gap-5 text-center items-center">
-                <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">{words.pokemonEyebrow}</p>
-                <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white max-w-5xl">{title}</h1>
-                <p className="text-lg md:text-xl xl:text-2xl text-ink-200 max-w-4xl">{description}</p>
-                {/* The positioning, in one line, and the way in (DECISIONS §8). */}
-                <p className="max-w-3xl text-lg font-semibold leading-8 text-white">{t("positioningLine")}</p>
-                <Link href="/talk" className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary-400 px-6 font-bold text-canvas-950 transition-colors hover:bg-primary-300">
-                    {t("talkButton")}
-                </Link>
-            </section>
+            <header className="page-head">
+                <h1>{title}</h1>
+                <p>{description}</p>
+            </header>
 
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label={words.pokemonSummaryLabel}>
-                <div className="  border border-line-300 bg-surface-900/80 px-5 py-5">
-                    <p className="text-sm uppercase tracking-[0.2em] text-ink-400">{words.pokemonTotal}</p>
-                    <p className="font-display text-4xl text-white">{summary.total}</p>
-                </div>
-                <div className="  border border-line-300 bg-surface-900/80 px-5 py-5">
-                    <p className="text-sm uppercase tracking-[0.2em] text-ink-400">{words.pokemonStrong}</p>
-                    <p className="font-display text-4xl text-white">{summary.strongCount}</p>
-                </div>
-                <div className="  border border-line-300 bg-surface-900/80 px-5 py-5">
-                    <p className="text-sm uppercase tracking-[0.2em] text-ink-400">{words.pokemonMedium}</p>
-                    <p className="font-display text-4xl text-white">{summary.mediumCount}</p>
-                </div>
-                <div className="  border border-line-300 bg-surface-900/80 px-5 py-5">
-                    <p className="text-sm uppercase tracking-[0.2em] text-ink-400">{words.pokemonBroad}</p>
-                    <p className="font-display text-4xl text-white">{summary.broadCount}</p>
-                </div>
-            </section>
-
-            <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.pokemonHowTitle}</h2>
-                <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    {words.pokemonHowBodyOne}
-                </p>
-                <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    {words.pokemonHowBodyTwo}
-                </p>
-            </section>
-
-            <nav className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label={words.pokemonGenerationsLabel}>
-                {pokemonAnimalGenerations.map((generation) => {
-                    const entries = getPokemonAnimalEntriesByGeneration(generation.id);
-                    return (
-                        <Link
-                            key={generation.slug}
-                            href={`${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${generation.slug}`}
-                            className="rounded-3xl border border-line-300 bg-surface-900/80 px-5 py-5 hover:border-primary-500/60 transition-colors"
-                        >
-                            <span className="block text-primary-200 text-sm uppercase tracking-[0.2em]">{generation.region}</span>
-                            <span className="block font-display text-3xl font-bold text-white">{generation.label}</span>
-                            <span className="block text-ink-300 mt-2">{fillTopics(words.pokemonGenerationCount, {count: entries.length})}</span>
-                        </Link>
-                    );
-                })}
-            </nav>
-
-            <section className="flex flex-col gap-8">
-                <div className="flex flex-col gap-3">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.pokemonAllTitle}</h2>
-                    <p className="text-ink-200 text-lg md:text-xl">
-                        {words.pokemonAllNote}
-                    </p>
-                </div>
+            <div>
                 <PokemonAnimalIndex
-                    generations={pokemonAnimalGenerations.map((generation) => ({
-                        slug: generation.slug,
-                        region: generation.region,
-                        label: generation.label,
-                        ...packPokemonIndex(getPokemonAnimalEntriesByGeneration(generation.id).map((entry) => ({...entry, pageSlug: originalAnimalSlug(entry.speciesSlug)})))
-                    }))}
-                    basePath={POKEMON_ANIMAL_CANONICAL_BASE_PATH}
-                    iconPattern={getPokemonIconSrc("*")}
-                    words={{
-                        number: words.pokemonColNumber,
-                        pokemon: words.pokemonColPokemon,
-                        animal: words.pokemonColAnimal,
-                        basis: words.pokemonColBasis,
-                        basisLabels: {
-                            strong: words.pokemonBasisStrong,
-                            medium: words.pokemonBasisMedium,
-                            broad: words.pokemonBasisBroad
-                        },
-                        openGeneration: words.pokemonOpenGeneration
-                    }}
+                    generations={pokemonAnimalGenerations.map((generation) => {
+                        const entries = getPokemonAnimalEntriesByGeneration(generation.id);
+                        return {
+                            slug: generation.slug,
+                            label: generation.label,
+                            note: `${generation.region} · ${fillTopics(words.pokemonGenerationCount, {count: entries.length})}`,
+                            ...packPokemonIndex(entries.map((entry) => ({...entry, pageSlug: originalAnimalSlug(entry.speciesSlug)})))
+                        };
+                    })}
+                    title={(
+                        <>
+                            <h2 className="part-title">{words.pokemonAllTitle}</h2>
+                            <p className="part-intro">{words.pokemonAllNote}</p>
+                        </>
+                    )}
+                    openGeneration={words.pokemonOpenGeneration}
+                    count={words.pokemonGenerationCount}
+                    {...pokemonTableProps(words)}
                 />
+                <details className="fold mt-8 border-t border-white/10">
+                    <summary><h2>{words.pokemonHowTitle}</h2></summary>
+                    <div>
+                        <p>{words.pokemonHowBodyOne}</p>
+                        <p className="mt-3">{words.pokemonHowBodyTwo}</p>
+                        <dl className="mt-3 flex flex-wrap gap-x-6 [&>div]:flex [&>div]:gap-2 [&_dd]:font-semibold [&_dd]:text-white">
+                            <div><dt>{words.pokemonTotal}</dt><dd>{summary.total}</dd></div>
+                            <div><dt>{words.pokemonStrong}</dt><dd>{summary.strongCount}</dd></div>
+                            <div><dt>{words.pokemonMedium}</dt><dd>{summary.mediumCount}</dd></div>
+                            <div><dt>{words.pokemonBroad}</dt><dd>{summary.broadCount}</dd></div>
+                        </dl>
+                    </div>
+                </details>
+            </div>
+
+            {/* The positioning, in one line, and the way in (DECISIONS §8). */}
+            <section>
+                <p className="mb-4 max-w-[44rem] text-[1.0625rem] leading-7 text-ink-200">{t("positioningLine")}</p>
+                <Link href="/talk" className="btn btn-main">{t("talkButton")}</Link>
             </section>
         </article>
     );

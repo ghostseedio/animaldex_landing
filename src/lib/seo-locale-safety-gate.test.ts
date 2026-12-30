@@ -40,8 +40,8 @@ test("comparison detail articles are English DB bodies, so /id twins may consoli
     // The page's own headline is "{A} and {B}, side by side" (WEB-9): the
     // searchers' "who would win" stays in the meta title, not the JSON-LD.
     assert.match(article, /headline: sideBySideTitle/);
-    assert.match(article, /summary=\{challenge\.quickVerdict\}/);
-    assert.match(article, /paragraphs=\{challenge\.shortAnswer\}/);
+    assert.match(article, /splitVerdict\(challenge\.quickVerdict\)/);
+    assert.match(article, /\[verdictRest, \.\.\.challenge\.shortAnswer\]/);
     assert.match(article, /challenge\.faq\.map/);
     assert.equal(isCollapsedEnglishDetailPath("/comparisons/tiger-vs-lion"), true);
     assert.deepEqual(matchCollapsedIdDetailPath("/id/comparisons/tiger-vs-lion"), {

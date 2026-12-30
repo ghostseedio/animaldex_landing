@@ -14,12 +14,12 @@ import {
     PERSPECTIVE_FLOW_WIDTHS,
     type AnimalsWorkPoint
 } from "@/data/animal-perspective";
-import {getHowItWorksContent, HOW_IT_WORKS_PATH, HOW_IT_WORKS_UPDATED, type HowItWorksDetail} from "@/data/how-it-works";
+import {getHowItWorksContent, HOW_IT_WORKS_PATH, HOW_IT_WORKS_UPDATED, type HowItWorksDetail, type HowItWorksStep} from "@/data/how-it-works";
 import {ADVICE_FATIGUE_HREF, ANIMAL_TRIALS_HREF, TALK_HREF} from "@/data/public-navigation";
 import {localeConfig} from "@/i18n";
 import {getScopedTranslator} from "@/loaders/translation";
 import {getAbsoluteAssetUrl, getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
-import {parseInlineMarkup} from "@/lib/inline-markup";
+import {plainInlineText} from "@/lib/inline-markup";
 import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {ogImagePath, withOgCard} from "@/lib/og/og-image";
 import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
@@ -95,31 +95,45 @@ function PointIcon({id}: {id: AnimalsWorkPoint["id"]}) {
     );
 }
 
-function SectionHeader({eyebrow, title, description, id}: {eyebrow: string; title: string; description?: string; id: string}) {
+/** One of the three steps: its picture, its number and name, what happens, and the rest of it folded away. */
+function Step({number, step, picture, more, moreLabel, flip = false}: {number: number; step: HowItWorksStep; picture: ReactNode; more: ReactNode; moreLabel: string; flip?: boolean}) {
     return (
-        <div className="flex max-w-3xl flex-col gap-3">
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-primary-200">{eyebrow}</p>
-            <h2 id={id} className="font-display text-4xl font-black uppercase leading-[0.94] tracking-[0.03em] text-white md:text-5xl">{title}</h2>
-            {description ? <p className="text-lg leading-8 text-ink-200">{description}</p> : null}
-        </div>
+        <li id={`step-${number}`} className="grid scroll-mt-24 grid-cols-1 items-center gap-x-12 gap-y-6 lg:grid-cols-2">
+            <div className={flip ? "lg:order-2" : undefined}>{picture}</div>
+            <div className="flex min-w-0 flex-col gap-4">
+                <h2 className="flex items-center gap-3 font-display text-4xl font-bold leading-none tracking-tight text-white md:text-5xl">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-400 font-sans text-lg font-bold text-canvas-950">{number}</span>
+                    <span className="min-w-0">{step.title}</span>
+                </h2>
+                <p className="max-w-xl text-lg leading-8 text-ink-200">{step.body}</p>
+                <details className="fold max-w-xl border-t border-t-white/10">
+                    <summary>{moreLabel}<span className="sr-only">: {step.title}</span></summary>
+                    <div className="flex flex-col gap-4 pb-5 text-base leading-7 text-ink-200">{more}</div>
+                </details>
+            </div>
+        </li>
     );
 }
 
-function DetailCopy({detail, children}: {detail: HowItWorksDetail; children?: ReactNode}) {
+function Detail({detail, children}: {detail: HowItWorksDetail; children?: ReactNode}) {
     return (
-        <div className="flex min-w-0 flex-col gap-4">
-            <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.24em] text-primary-200">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-primary-400/12 text-primary-200">
-                    <PointIcon id={detail.id === "your-step" ? "step" : detail.id} />
-                </span>
-                {detail.eyebrow}
-            </p>
-            <h3 className="font-display text-3xl font-bold leading-tight text-white md:text-4xl">{detail.title}</h3>
-            {detail.paragraphs.map((paragraph, index) => (
-                <p key={index} className="text-base leading-7 text-ink-200 md:text-lg md:leading-8">{paragraph}</p>
-            ))}
+        <>
+            <h3 className="font-sans text-[1.0625rem] font-semibold text-white">{detail.title}</h3>
+            {detail.paragraphs.map((paragraph) => <p key={paragraph.slice(0, 40)}>{paragraph}</p>)}
             {children}
-        </div>
+        </>
+    );
+}
+
+/** A real photo, or a still of the Ark, in the sizes the home page has them. */
+function StepPhoto({name, alt, eager = false}: {name: "catch-komodo" | "aboard-komodo"; alt: string; eager?: boolean}) {
+    const set = (format: string) => (name === "catch-komodo" ? [480, 960] : [480, 720]).map((width) => `/images/home/ark/${name}-${width}.${format} ${width}w`).join(", ");
+    return (
+        <picture>
+            <source type="image/avif" srcSet={set("avif")} sizes="(min-width: 1024px) 42rem, 94vw" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/images/home/ark/${name}-480.webp`} srcSet={set("webp")} sizes="(min-width: 1024px) 42rem, 94vw" alt={alt} width={960} height={720} loading={eager ? "eager" : "lazy"} decoding="async" className="aspect-[4/3] w-full rounded-control object-cover" />
+        </picture>
     );
 }
 
@@ -149,6 +163,11 @@ export default async function HowItWorksPage({params}: PageProps) {
         image: getAbsoluteAssetUrl(ogImagePath("page", "how-it-works")),
         publisher: {"@type": "Organization", name: "AnimalDex"},
         about: points.map((point) => ({"@type": "Thing", name: point.title})),
+        hasPart: {
+            "@type": "HowTo",
+            name: content.metaTitle,
+            step: content.steps.map((step, index) => ({"@type": "HowToStep", position: index + 1, name: step.title, text: step.body, url: `${pageUrl}#step-${index + 1}`}))
+        },
         mainEntity: {
             "@type": "ItemList",
             name: content.pointsTitle,
@@ -161,104 +180,34 @@ export default async function HowItWorksPage({params}: PageProps) {
     };
 
     return (
-        <div className="relative w-full overflow-hidden bg-canvas-950">
+        <div className="page flex flex-col gap-16 md:gap-24">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[34rem] bg-[radial-gradient(ellipse_90%_70%_at_50%_-15%,rgba(33,192,94,0.12),transparent_62%)]" />
 
-            <div className="relative mx-auto flex w-full max-w-[88rem] flex-col gap-20 px-4 py-10 md:gap-24 md:px-8 md:py-14 lg:py-16">
-                {/* Every animal is different (spec §3.1). */}
-                <header className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
-                    <div className="flex flex-col items-center gap-5 text-center lg:items-start lg:text-left">
-                        <p className="text-xs font-black uppercase tracking-[0.24em] text-primary-200">{content.eyebrow}</p>
-                        <h1 className="max-w-2xl font-display text-5xl font-black uppercase leading-[0.92] tracking-[0.02em] text-white md:text-6xl lg:text-7xl">
-                            {parseInlineMarkup(content.title).map((token, index) => (
-                                token.type === "bold"
-                                    ? <span key={index} className="text-primary-200">{token.text}</span>
-                                    : <span key={index}>{token.text}</span>
-                            ))}
-                        </h1>
-                        <p className="max-w-xl text-lg leading-8 text-ink-200 md:text-xl md:leading-9">{content.intro}</p>
-                        <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row lg:items-start">
-                            <Link
-                                href={TALK_HREF}
-                                className="inline-flex min-h-[3.5rem] items-center justify-center gap-2 rounded-full bg-primary-400 px-7 font-display text-base font-bold uppercase tracking-[0.08em] text-canvas-950 shadow-[0_18px_50px_rgba(167,244,50,0.2)] transition-colors hover:bg-primary-300"
-                            >
-                                {content.primaryCta} <span aria-hidden="true">→</span>
-                            </Link>
-                            <Link
-                                href={ADVICE_FATIGUE_HREF}
-                                className="inline-flex min-h-[3.5rem] items-center justify-center rounded-full border border-primary-200/30 px-6 font-display text-sm font-bold uppercase tracking-[0.12em] text-primary-200 transition-colors hover:border-primary-200/60 hover:text-white"
-                            >
-                                {content.articleCta}
-                            </Link>
-                        </div>
-                    </div>
-                    <div className="rounded-[2rem] border border-line-200 bg-canvas-900/85 p-5 shadow-[0_30px_100px_rgba(0,0,0,0.3)] light:shadow-[0_20px_60px_rgba(12,26,17,0.08)] md:p-7">
-                        <DisagreeStill example={disagree} />
-                    </div>
-                </header>
+            <header className="page-head">
+                <h1>{plainInlineText(content.title)}</h1>
+                <p>{content.intro}</p>
+            </header>
 
-                {/* The six points of the Help section (spec §3.2), made visual. */}
-                <section aria-labelledby="how-points-title" className="flex flex-col gap-8">
-                    <SectionHeader id="how-points-title" eyebrow={content.pointsEyebrow} title={content.pointsTitle} description={content.pointsDescription} />
-                    <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                        {points.map((point, index) => (
-                            <li key={point.id} className="flex flex-col gap-4 border border-white/[0.07] bg-[#071B0F]/85 p-6 light:border-line-200 light:bg-surface-900">
-                                <div className="flex items-center justify-between gap-4">
-                                    <span className="grid h-11 w-11 place-items-center rounded-full bg-primary-400 text-canvas-950">
-                                        <PointIcon id={point.id} />
-                                    </span>
-                                    <span aria-hidden="true" className="font-mono text-xs tabular-nums text-primary-400/70">{String(index + 1).padStart(2, "0")}</span>
-                                </div>
-                                <h3 className="font-display text-2xl font-bold uppercase tracking-[0.03em] text-white">{point.title}</h3>
-                                <p className="text-base leading-7 text-ink-200">{animalsWorkPointBody(point)}</p>
-                                {point.id === "power" ? (
-                                    <p className="mt-auto border-t border-line-300 pt-3 text-sm leading-6 text-primary-200">{content.powerExample}</p>
-                                ) : null}
-                            </li>
-                        ))}
-                    </ol>
-                </section>
-
-                {/* The loop, as the chat would draw it. */}
-                <section aria-labelledby="how-loop-title" className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-14">
-                    <SectionHeader id="how-loop-title" eyebrow={content.loopEyebrow} title={content.loopTitle} description={content.loopDescription} />
-                    <TextDiagramPanel
-                        title={flow.title}
-                        lines={drawFlow({
-                            steps: flow.steps,
-                            width: PERSPECTIVE_FLOW_WIDTHS.step,
-                            branch: {...flow.branch, width: PERSPECTIVE_FLOW_WIDTHS.branch}
-                        })}
-                        label={content.loopTitle}
-                        equivalentLabel={locale === "id" ? "Baca sebagai daftar" : "Read it as a list"}
-                        className="min-w-0"
-                    >
-                        <ol className="flex flex-col gap-2 text-base leading-7 text-ink-200">
-                            {flow.steps.map((step, index) => (
-                                <li key={index} className="flex gap-3">
-                                    <span aria-hidden="true" className="font-mono text-sm text-primary-200">{index + 1}.</span>
-                                    <span><strong className="text-white">{withoutNumber(step.title)}.</strong> {step.body}</span>
-                                </li>
-                            ))}
-                        </ol>
-                        <p className="mt-3 text-base leading-7 text-ink-200"><strong className="text-white">{flow.branch.title}:</strong> {flow.branch.body}</p>
-                    </TextDiagramPanel>
-                </section>
-
-                {/* Your step, Trials and the Ark. */}
-                <section aria-label={`${yourStep.eyebrow}, ${trials.eyebrow}, ${onArk.eyebrow}`} className="flex flex-col gap-16">
-                    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
-                        <DetailCopy detail={yourStep}>
-                            <p className="flex flex-wrap gap-x-6 gap-y-2">
-                                <Link href="/ark" className="inline-flex min-h-11 w-fit items-center gap-2 font-display text-sm font-bold uppercase tracking-[0.14em] text-primary-200 transition-colors hover:text-white">
-                                    {content.arkLink} <span aria-hidden="true">→</span>
-                                </Link>
-                                <Link href="/ark/how-it-works" className="inline-flex min-h-11 w-fit items-center gap-2 font-display text-sm font-bold uppercase tracking-[0.14em] text-primary-200 transition-colors hover:text-white">
-                                    {content.arkHowLink} <span aria-hidden="true">→</span>
-                                </Link>
-                            </p>
-                        </DetailCopy>
+            {/* The app's loop, in its order. */}
+            <ol className="flex flex-col gap-16 md:gap-24">
+                <Step
+                    number={1}
+                    step={content.steps[0]}
+                    moreLabel={content.stepMore}
+                    picture={<StepPhoto name="catch-komodo" alt={content.steps[0].pictureAlt} eager />}
+                    more={(
+                        <>
+                            <h3 className="font-sans text-[1.0625rem] font-semibold text-white">{content.collectionTitle}</h3>
+                            <p>{content.collectionBody}</p>
+                        </>
+                    )}
+                />
+                <Step
+                    number={2}
+                    step={content.steps[1]}
+                    moreLabel={content.stepMore}
+                    flip
+                    picture={(
                         <HomeChatStill
                             image={TRY_TALKING_SPECIES.image}
                             words={{
@@ -274,53 +223,104 @@ export default async function HowItWorksPage({params}: PageProps) {
                                 caption: home("chatStill.caption")
                             }}
                         />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-10 border-t border-line-300 pt-12 lg:grid-cols-2 lg:gap-16">
-                        <DetailCopy detail={trials}>
-                            <Link href={ANIMAL_TRIALS_HREF} className="inline-flex w-fit items-center gap-2 font-display text-sm font-bold uppercase tracking-[0.14em] text-primary-200 transition-colors hover:text-white">
-                                {content.trialsLink} <span aria-hidden="true">→</span>
-                            </Link>
-                        </DetailCopy>
-                        <DetailCopy detail={onArk}>
-                            <div className="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    )}
+                    more={(
+                        <>
+                            <Detail detail={yourStep} />
+                            <Detail detail={trials}>
+                                <p><Link href={ANIMAL_TRIALS_HREF} className="font-semibold text-primary-200 underline underline-offset-4">{content.trialsLink}</Link></p>
+                            </Detail>
+                        </>
+                    )}
+                />
+                <Step
+                    number={3}
+                    step={content.steps[2]}
+                    moreLabel={content.stepMore}
+                    picture={<StepPhoto name="aboard-komodo" alt={content.steps[2].pictureAlt} />}
+                    more={(
+                        <Detail detail={onArk}>
+                            <dl className="flex flex-col gap-3">
                                 {content.arkModes.map((mode) => (
-                                    <div key={mode.title} className="flex flex-col gap-1.5 border border-white/[0.07] bg-[#071B0F]/85 p-4 light:border-line-200 light:bg-surface-900">
-                                        <p className="font-display text-lg font-bold uppercase tracking-[0.04em] text-white">{mode.title}</p>
-                                        <p className="text-sm leading-6 text-ink-300">{mode.body}</p>
+                                    <div key={mode.title}>
+                                        <dt className="font-semibold text-white">{mode.title}</dt>
+                                        <dd>{mode.body}</dd>
                                     </div>
                                 ))}
-                            </div>
-                        </DetailCopy>
+                            </dl>
+                            <p className="flex flex-wrap gap-x-6 gap-y-2 font-semibold [&_a]:text-primary-200 [&_a]:underline [&_a]:underline-offset-4">
+                                <Link href="/ark">{content.arkLink}</Link>
+                                <Link href="/ark/how-it-works">{content.arkHowLink}</Link>
+                            </p>
+                        </Detail>
+                    )}
+                />
+            </ol>
+
+            {/* What to do first: the app, or a talk with an animal right here. */}
+            <section aria-labelledby="how-cta-title" className="flex flex-col items-start gap-4">
+                <h2 id="how-cta-title" className="font-display text-3xl font-bold tracking-tight text-white md:text-5xl">{content.ctaTitle}</h2>
+                <p className="max-w-2xl text-lg leading-8 text-ink-200">{content.ctaBody}</p>
+                <Link href={TALK_HREF} className="btn btn-main">{content.primaryCta}</Link>
+                <StoreLinks variant="text" className="!mt-0 -ml-4 !justify-start" />
+            </section>
+
+            {/* The six points of the Help section (spec §3.2): a list, beside two animals who disagree. */}
+            <section aria-labelledby="how-points-title" className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+                <div>
+                    <h2 id="how-points-title" className="font-display text-3xl font-bold tracking-tight text-white md:text-5xl">{content.pointsTitle}</h2>
+                    <p className="mt-3 max-w-xl text-lg leading-8 text-ink-200">{content.pointsDescription}</p>
+                    <ul className="mt-6 divide-y divide-white/10 border-y border-white/10">
+                        {points.map((point) => (
+                            <li key={point.id} className="flex gap-4 py-4">
+                                <span className="mt-0.5 shrink-0 text-primary-200"><PointIcon id={point.id} /></span>
+                                <div className="min-w-0">
+                                    <h3 className="font-sans text-[1.0625rem] font-semibold text-white">{point.title}</h3>
+                                    <p className="mt-1 text-base leading-7 text-ink-200">{animalsWorkPointBody(point)}</p>
+                                    {point.id === "power" ? <p className="mt-1 text-[0.9375rem] leading-6 text-ink-300">{content.powerExample}</p> : null}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+                <DisagreeStill example={disagree} className="lg:sticky lg:top-28" />
+            </section>
+
+            <section aria-label={content.loopEyebrow}>
+                {/* The whole loop in five steps, as the chat would draw it. */}
+                <details className="fold border-t border-t-white/10">
+                    <summary><h2 className="font-sans text-[1.0625rem] font-semibold">{content.loopTitle}</h2></summary>
+                    <div className="flex flex-col gap-5 pb-6">
+                        <p className="max-w-2xl text-base leading-7 text-ink-200">{content.loopDescription}</p>
+                        <TextDiagramPanel
+                            title={flow.title}
+                            lines={drawFlow({
+                                steps: flow.steps,
+                                width: PERSPECTIVE_FLOW_WIDTHS.step,
+                                branch: {...flow.branch, width: PERSPECTIVE_FLOW_WIDTHS.branch}
+                            })}
+                            label={content.loopTitle}
+                            equivalentLabel={locale === "id" ? "Baca sebagai daftar" : "Read it as a list"}
+                            className="min-w-0"
+                        >
+                            <ol className="flex flex-col gap-2 text-base leading-7 text-ink-200">
+                                {flow.steps.map((step, index) => (
+                                    <li key={index} className="flex gap-3">
+                                        <span aria-hidden="true" className="text-ink-300">{index + 1}.</span>
+                                        <span><strong className="text-white">{withoutNumber(step.title)}.</strong> {step.body}</span>
+                                    </li>
+                                ))}
+                            </ol>
+                            <p className="mt-3 text-base leading-7 text-ink-200"><strong className="text-white">{flow.branch.title}:</strong> {flow.branch.body}</p>
+                        </TextDiagramPanel>
                     </div>
-                </section>
-
-                <aside className="border border-amber-300/20 bg-amber-300/6 px-5 py-6 md:flex md:items-start md:gap-4 md:px-7 md:py-7">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-300/12 font-bold text-amber-200" aria-hidden="true">!</span>
-                    <div className="mt-3 flex flex-col gap-2 md:mt-0">
-                        <h2 className="font-display text-xl font-bold uppercase tracking-[0.03em] text-white md:text-2xl">{content.safetyTitle}</h2>
-                        <p className="leading-relaxed text-ink-200">{content.safetyBody}</p>
-                    </div>
-                </aside>
-
-                <section aria-labelledby="how-collection-title" className="flex flex-col items-center gap-4 border border-white/[0.07] bg-[#0A2112]/80 px-6 py-10 text-center light:border-line-200 light:bg-surface-800 md:px-10 md:py-12">
-                    <p className="text-xs font-black uppercase tracking-[0.24em] text-primary-200">{content.collectionEyebrow}</p>
-                    <h2 id="how-collection-title" className="max-w-3xl font-display text-3xl font-bold uppercase leading-tight tracking-[0.02em] text-white md:text-5xl">{content.collectionTitle}</h2>
-                    <p className="max-w-2xl leading-relaxed text-ink-200 md:text-lg">{content.collectionBody}</p>
-                    <StoreLinks className="!mt-3" />
-                </section>
-
-                <section aria-labelledby="how-cta-title" className="flex flex-col items-center gap-5 pb-4 text-center">
-                    <h2 id="how-cta-title" className="font-display text-4xl font-black uppercase leading-[0.95] tracking-[0.02em] text-white md:text-6xl">{content.ctaTitle}</h2>
-                    <p className="max-w-2xl text-lg leading-8 text-ink-200">{content.ctaBody}</p>
-                    <Link
-                        href={TALK_HREF}
-                        className="inline-flex min-h-[3.75rem] items-center justify-center gap-2 rounded-full bg-primary-400 px-8 font-display text-lg font-bold uppercase tracking-[0.08em] text-canvas-950 shadow-[0_18px_50px_rgba(167,244,50,0.2)] transition-colors hover:bg-primary-300"
-                    >
-                        {content.primaryCta} <span aria-hidden="true">→</span>
-                    </Link>
-                </section>
-            </div>
+                </details>
+                <details className="fold">
+                    <summary><h2 className="font-sans text-[1.0625rem] font-semibold">{content.safetyTitle}</h2></summary>
+                    <p className="max-w-2xl pb-5 text-base leading-7 text-ink-200">{content.safetyBody}</p>
+                </details>
+                <Link href={ADVICE_FATIGUE_HREF} className="row">{content.articleCta}</Link>
+            </section>
         </div>
     );
 }

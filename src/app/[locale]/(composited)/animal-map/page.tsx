@@ -1,5 +1,6 @@
 import type {Metadata} from "next";
 import Link from "@/app/[locale]/_components/link";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
 import AnimalMapDirectory from "@/app/[locale]/(composited)/animal-map/_components/animal-map-directory";
 import AnimalWorldMapLoader from "@/app/[locale]/(composited)/animal-map/_components/animal-world-map-loader";
 import {contentThumb} from "@/data/content-thumbnails";
@@ -94,57 +95,49 @@ export default function AnimalMapPage({params}: {params: {locale: string}}) {
     const {locale} = params;
     const words = animalMapPageWords(locale);
     const values = facts(locale);
-    const plainLink = "font-semibold text-primary-200 underline underline-offset-4";
 
     /** A sentence with a link in the middle of it: the text around "{name}", and the link in its place. */
     const linked = (text: string, links: Record<string, JSX.Element>) => text.split(/(\{\w+\})/).map((part, index) => {
         const link = links[part.slice(1, -1)];
         return link ? <span key={index}>{link}</span> : part;
     });
-    const fileLink = (path: string) => <a href={path} className={plainLink}>{path}</a>;
+    const fileLink = (path: string) => <a href={path} className="link">{path}</a>;
 
     return (
-        <article className="mx-auto flex w-full max-w-[86rem] flex-col gap-10 px-4 py-10 md:gap-14 md:px-8 md:py-14">
+        <article className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: structuredData(locale)}} />
-            <header className="max-w-3xl">
-                <h1 className="font-display text-4xl font-bold leading-tight text-white md:text-6xl">{words.title}</h1>
-                <p className="mt-4 text-lg leading-8 text-ink-200">{words.intro}</p>
-            </header>
+            <div className="flex flex-col gap-7">
+                <header className="page-head">
+                    <h1>{words.title}</h1>
+                    <p>{words.intro}</p>
+                </header>
+                <AnimalWorldMapLoader locale={locale} />
+            </div>
 
-            <AnimalWorldMapLoader locale={locale} />
-
-            <section className="max-w-3xl">
-                <p className="mb-10 leading-7 text-ink-200">
-                    {linked(fill(words.introCounts, values), {source: <a href={placeAnimalsSource.url} className={plainLink}>GBIF</a>})}
-                </p>
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{words.howTitle}</h2>
-                <ol className="mt-4 list-decimal space-y-2 pl-5 leading-7 text-ink-200">
-                    {words.how.map((step) => <li key={step}>{step}</li>)}
-                </ol>
-                <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
-                    <Link href="/locations" className={plainLink}>{words.locationsLink}</Link>
-                    <Link href="/animals" className={plainLink}>{words.animalsLink}</Link>
-                </p>
-            </section>
-
-            <section className="max-w-3xl">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{words.faqTitle}</h2>
-                {words.faq.map(({question, answer}) => (
-                    <div key={question} className="mt-6">
-                        <h3 className="text-lg font-semibold text-white">{question}</h3>
-                        <p className="mt-2 leading-7 text-ink-200">
-                            {linked(fill(answer, values), {placesFile: fileLink(ANIMAL_MAP_DATA_PATH), listsFile: fileLink(ANIMAL_MAP_LISTS_PATH)})}
-                        </p>
-                    </div>
-                ))}
-            </section>
-
-            {/* Last, because it is long: 640 places. The answers above should not wait behind it. */}
             <section>
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{words.directoryTitle}</h2>
-                <p className="mb-6 mt-3 max-w-3xl leading-7 text-ink-200">{fill(words.directoryIntro, values)}</p>
+                <h2 className="part-title">{words.directoryTitle}</h2>
+                <p className="part-intro">{fill(words.directoryIntro, values)}</p>
                 <AnimalMapDirectory locale={locale} words={words} />
+                <p className="mt-6 max-w-[44rem] text-base leading-7 text-ink-300">
+                    {linked(fill(words.introCounts, values), {source: <a href={placeAnimalsSource.url} className="link">GBIF</a>})}
+                </p>
             </section>
+
+            <FaqList
+                title={words.faqTitle}
+                items={[
+                    {question: words.howTitle, answer: <ol className="list-decimal space-y-2 pl-5">{words.how.map((step) => <li key={step}>{step}</li>)}</ol>},
+                    ...words.faq.map(({question, answer}) => ({
+                        question,
+                        answer: linked(fill(answer, values), {placesFile: fileLink(ANIMAL_MAP_DATA_PATH), listsFile: fileLink(ANIMAL_MAP_LISTS_PATH)})
+                    }))
+                ]}
+            />
+
+            <ul className="rows max-w-3xl [&_a]:text-[1.0625rem] [&_a]:font-semibold [&_a]:text-white">
+                <li><Link href="/locations" className="row">{words.locationsLink}</Link></li>
+                <li><Link href="/animals" className="row">{words.animalsLink}</Link></li>
+            </ul>
         </article>
     );
 }

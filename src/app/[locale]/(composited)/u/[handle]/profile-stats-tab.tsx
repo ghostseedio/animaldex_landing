@@ -94,11 +94,11 @@ function Bar({fraction}: {fraction: number}) {
     );
 }
 
-/** The single thin split bar under "Wild · Zoo · Pet · Farm": four greys from white down, no extra accent colours. */
+/** The single thin split bar under "Wild · Zoo · Pet · Farm": four greys from white down (from ink down on a light page), no extra accent colours. */
 function SplitBar({parts}: {parts: Array<{key: string; value: number}>}) {
     const total = parts.reduce((sum, part) => sum + part.value, 0);
     if (total <= 0) return null;
-    const shades: Record<string, string> = {wild: "rgba(255,255,255,0.92)", zoo: "rgba(255,255,255,0.6)", pet: "rgba(255,255,255,0.38)", farm: "rgba(255,255,255,0.22)"};
+    const shades: Record<string, string> = {wild: "rgb(var(--c-white) / 0.92)", zoo: "rgb(var(--c-white) / 0.6)", pet: "rgb(var(--c-white) / 0.38)", farm: "rgb(var(--c-white) / 0.22)"};
     return (
         <span className="mt-2 flex h-1 w-full overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
             {parts.map((part) => <span key={part.key} className="h-full" style={{width: `${(part.value / total) * 100}%`, backgroundColor: shades[part.key]}} />)}
@@ -333,7 +333,7 @@ export default function ProfileStatsTab(props: ProfileStatsTabProps) {
                 </GroupSection>
             ) : null}
 
-            {props.joined ? <p className="px-5 text-[13px] text-white/45">{fillProfileWords(words.joined, {date: props.joined})}</p> : null}
+            {props.joined ? <p className="px-5 text-[13px] text-white/60">{fillProfileWords(words.joined, {date: props.joined})}</p> : null}
 
             {next ? (
                 <div className="px-4">

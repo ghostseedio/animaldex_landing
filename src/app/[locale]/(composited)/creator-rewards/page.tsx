@@ -1,7 +1,9 @@
 import type {Metadata} from "next";
 import Link from "@/app/[locale]/_components/link";
 import {EarnGhostCta, EarnPrimaryCta} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
-import {EarnFaqList, EarnKicker, EarnPageShell, EarnStatusPill} from "@/app/[locale]/(composited)/_components/earn/earn-page-shell";
+import {EarnPageShell, EarnStatusPill, earnPairsLook} from "@/app/[locale]/(composited)/_components/earn/earn-page-shell";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
+import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import {
     blogHrefs,
     earnPaths,
@@ -78,78 +80,56 @@ export default async function CreatorRewardsPage({params}: {params: {locale: str
 
     return (
         <EarnPageShell schema={schema}>
-            <header className="flex max-w-4xl flex-col gap-5">
-                <div className="flex flex-wrap items-center gap-3">
-                    <EarnKicker>{words.creatorName}</EarnKicker>
+            <header className="page-head">
+                <nav className="text-sm text-ink-300">
+                    <Link href={earnPaths.earn} className="inline-block py-1 hover:text-white">{words.breadcrumbWaysToEarn}</Link>
+                </nav>
+                <div className="mb-3 flex flex-wrap items-center gap-3">
+                    <p className="label">{words.creatorName}</p>
                     <EarnStatusPill>{words.statusCreatorRewards}</EarnStatusPill>
                 </div>
-                <h1 className="font-display text-5xl font-black uppercase leading-[0.88] tracking-[0.02em] text-white md:text-7xl">
-                    {words.creatorTitle}
-                </h1>
-                <p className="max-w-2xl text-lg leading-relaxed text-ink-200">
-                    {words.creatorIntro}
-                </p>
+                <h1>{words.creatorTitle}</h1>
+                <p>{words.creatorIntro}</p>
             </header>
 
-            <section
-                aria-label={words.creatorStatusSectionLabel}
-                className="  border border-white/15 px-5 py-6 md:px-8"
-            >
-                <p className="font-display text-2xl font-bold uppercase tracking-[0.04em] text-white">
-                    {words.creatorStatusTitle}
-                </p>
-                <p className="mt-3 max-w-3xl text-ink-300">
-                    {words.creatorStatusBody}
-                </p>
+            <section aria-label={words.creatorStatusSectionLabel} className="box max-w-[48rem]">
+                <p className="text-[1.0625rem] font-semibold leading-7 text-white">{words.creatorStatusTitle}</p>
+                <p className="mt-1 text-base leading-7 text-ink-200">{words.creatorStatusBody}</p>
             </section>
 
-            <section aria-labelledby="what-it-is" className="grid gap-10 lg:grid-cols-2">
-                <div>
-                    <h2 id="what-it-is" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                        {words.creatorMeansTitle}
-                    </h2>
-                    <ul className="mt-8 space-y-6">
-                        {signals.map((signal) => (
-                            <li key={signal.title}>
-                                <h3 className="font-display text-lg font-bold uppercase tracking-[0.06em] text-primary-200">
-                                    {signal.title}
-                                </h3>
-                                <p className="mt-1 text-ink-300">{signal.body}</p>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-                <div className="lg:border-l lg:border-white/10 lg:pl-10">
-                    <h2 className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                        {words.creatorNotTitle}
-                    </h2>
-                    <ul className="mt-8 space-y-3 text-ink-300">
-                        <li>{words.creatorNot1}</li>
-                        <li>{words.creatorNot2}</li>
-                        <li>{words.creatorNot3}</li>
-                        <li>{words.creatorNot4}</li>
-                        <li>{words.creatorNot5}</li>
-                        <li>{words.creatorNot6}</li>
-                    </ul>
-                    <p className="mt-8 text-sm font-semibold uppercase tracking-[0.12em] text-primary-200">
-                        {words.creditsAreNotCash}
-                    </p>
-                </div>
+            <section aria-labelledby="what-it-is">
+                <h2 id="what-it-is" className="part-title">{words.creatorMeansTitle}</h2>
+                <ul className={`mt-6 max-w-5xl ${earnPairsLook}`}>
+                    {signals.map((signal) => (
+                        <li key={signal.title}>
+                            <h3>{signal.title}</h3>
+                            <p>{signal.body}</p>
+                        </li>
+                    ))}
+                </ul>
             </section>
 
-            <section aria-labelledby="creator-faq">
-                <h2 id="creator-faq" className="mb-6 font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                    {words.creatorFaqTitle}
-                </h2>
-                <EarnFaqList items={faqs} />
+            <section aria-labelledby="what-it-is-not">
+                <h2 id="what-it-is-not" className="part-title">{words.creatorNotTitle}</h2>
+                <ul className="mt-4 flex max-w-[44rem] list-disc flex-col gap-1.5 pl-5 text-[1.0625rem] leading-7 text-ink-200 marker:text-ink-400">
+                    <li>{words.creatorNot1}</li>
+                    <li>{words.creatorNot2}</li>
+                    <li>{words.creatorNot3}</li>
+                    <li>{words.creatorNot4}</li>
+                    <li>{words.creatorNot5}</li>
+                    <li>{words.creatorNot6}</li>
+                </ul>
+                <p className="mt-5 max-w-[44rem] text-[1.0625rem] font-semibold leading-7 text-white">{words.creditsAreNotCash}</p>
             </section>
 
-            <section className="flex flex-col gap-5 border-t border-white/[0.07] pt-10">
-                <h2 className="font-display text-2xl font-bold uppercase text-white">{words.creatorCtaTitle}</h2>
-                <p className="max-w-2xl text-ink-300">
-                    {words.creatorCtaBody}
-                </p>
-                <div className="flex flex-wrap gap-3">
+            <div id="creator-faq" className="scroll-mt-24">
+                <FaqList title={words.creatorFaqTitle} items={faqs} />
+            </div>
+
+            <section>
+                <h2 className="part-title">{words.creatorCtaTitle}</h2>
+                <p className="part-intro">{words.creatorCtaBody}</p>
+                <div className="mt-5 flex flex-wrap gap-3">
                     <EarnPrimaryCta href={earnPaths.download} event="creator_rewards_cta_clicked" label="download">
                         {words.creatorCtaDownload}
                     </EarnPrimaryCta>
@@ -157,20 +137,16 @@ export default async function CreatorRewardsPage({params}: {params: {locale: str
                         {words.creatorCtaSupport}
                     </EarnGhostCta>
                 </div>
-                <p className="text-sm text-ink-400">
-                    <Link href={blogHrefs.genuineContribution} className="text-primary-200 hover:text-white">
-                        {words.creatorLinkGenuine}
-                    </Link>
-                    {" · "}
-                    <Link href={blogHrefs.photographerCollection} className="text-primary-200 hover:text-white">
-                        {words.creatorLinkCollection}
-                    </Link>
-                    {" · "}
-                    <Link href={earnPaths.earn} className="text-primary-200 hover:text-white">
-                        {words.creatorLinkCreditsVsEarnings}
-                    </Link>
-                </p>
             </section>
+
+            <NextLinks
+                title={words.earnRelated.replace(/:$/, "")}
+                links={[
+                    {href: blogHrefs.genuineContribution, label: words.creatorLinkGenuine},
+                    {href: blogHrefs.photographerCollection, label: words.creatorLinkCollection},
+                    {href: earnPaths.earn, label: words.creatorLinkCreditsVsEarnings}
+                ]}
+            />
         </EarnPageShell>
     );
 }

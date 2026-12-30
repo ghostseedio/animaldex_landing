@@ -576,7 +576,7 @@ export const RARITY_LABELS: Record<GuideRarity, string> = {
 
 /** Common and uncommon read as plain text; rare is star gold, very rare orange. */
 export const RARITY_COLORS: Record<GuideRarity, string> = {
-    common: "rgba(255,255,255,0.45)",
+    common: "rgba(255,255,255,0.6)",
     uncommon: "rgba(255,255,255,0.65)",
     rare: "#FFD60A",
     very_rare: "#FF9F0A"

@@ -151,7 +151,7 @@ export default function ArkAgeAsk({words, className = ""}: {words: ArkAgeWords; 
                     }}
                     aria-label={words.yearLabel}
                     disabled={phase === "saving"}
-                    className="min-h-9 rounded-full border border-white/14 bg-canvas-950 px-3 text-[13px] text-white outline-none focus:border-primary-400"
+                    className="min-h-9 rounded-control border border-white/14 bg-canvas-950 px-3 text-[13px] text-white outline-none focus:border-primary-400"
                     data-testid="ark-age-year"
                 >
                     <option value="">{words.yearLabel}</option>
@@ -161,12 +161,12 @@ export default function ArkAgeAsk({words, className = ""}: {words: ArkAgeWords; 
                     type="button"
                     onClick={() => void save()}
                     disabled={!year || phase === "saving"}
-                    className="inline-flex min-h-9 items-center rounded-full bg-primary-400 px-4 text-[13px] font-bold text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-50"
+                    className="btn btn-main btn-sm"
                     data-testid="ark-age-continue"
                 >
                     {words.continue}
                 </button>
-                <button type="button" onClick={notNow} disabled={phase === "saving"} className="inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-semibold text-white/60 transition-colors hover:text-white" data-testid="ark-age-not-now">
+                <button type="button" onClick={notNow} disabled={phase === "saving"} className="inline-flex min-h-9 items-center rounded-control px-3 text-[13px] font-semibold text-white/60 transition-colors hover:text-white" data-testid="ark-age-not-now">
                     {words.notNow}
                 </button>
             </div>

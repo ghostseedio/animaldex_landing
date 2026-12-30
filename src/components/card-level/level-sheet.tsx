@@ -60,7 +60,7 @@ export function LevelSheetRow({row, words, tappable, after = null, onTap}: {row:
                 {waits ? <ZooWaitAfter after={after} className="mt-0.5" /> : null}
             </span>
             {row.done ? <DoneMark label={words.done} /> : row.next && !waits ? (
-                <span className="shrink-0 rounded-full bg-primary-400 px-2 py-[3px] text-[11px] font-bold leading-4 text-black" data-testid="level-row-next">{words.next}</span>
+                <span className="shrink-0 rounded-tag bg-primary-400 px-2 py-[3px] text-[11px] font-bold leading-4 text-black" data-testid="level-row-next">{words.next}</span>
             ) : row.note ? <span className="shrink-0 text-[13px] font-medium text-white/60">{row.note}</span> : null}
         </>
     );
@@ -138,12 +138,12 @@ export default function LevelSheet({captureId, own, name, xp, words, lifeWords, 
                 aria-modal="true"
                 aria-label={title}
                 onClick={(event) => event.stopPropagation()}
-                className="max-h-[92svh] w-full max-w-md outline-none overflow-y-auto rounded-t-2xl border-t border-white/12 bg-[#0b0b0b] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-2 font-sans sm:rounded-2xl sm:border"
+                className="max-h-[92svh] w-full max-w-md outline-none overflow-y-auto rounded-t-sheet border-t border-white/12 bg-[#0b0b0b] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-2 font-sans sm:rounded-2xl sm:border"
                 data-testid="level-sheet"
                 data-mode={general ? "general" : "own"}
             >
                 <span aria-hidden="true" className="mx-auto mb-3 mt-1 block h-1 w-10 rounded-full bg-white/25" />
-                <h2 className="font-display text-[28px] font-bold leading-8 text-white">{title}</h2>
+                <h2 className="part-title">{title}</h2>
 
                 {general ? null : (
                     <div className="mt-4" data-testid="level-sheet-progress">

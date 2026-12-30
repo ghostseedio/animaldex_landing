@@ -62,7 +62,7 @@ function loadServerChats() {
 
 /** A section's label: 36 tall, 11 px capitals, tertiary. */
 function SectionLabel({children}: {children: ReactNode}) {
-    return <h2 className="flex h-9 items-center px-2 text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400">{children}</h2>;
+    return <h2 className="label-sm flex h-9 items-center px-2">{children}</h2>;
 }
 
 /** The name and the line under it, the time at the right of the name. */

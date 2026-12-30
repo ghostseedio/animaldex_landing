@@ -125,7 +125,7 @@ export default function HomeLiveNumbers({locale, words}: {locale: string; words:
             ? `${Math.abs(change.percent).toLocaleString(locale, {maximumFractionDigits: Math.abs(change.percent) < 10 ? 1 : 0})}%`
             : Math.abs(change.delta).toLocaleString(locale);
         return (
-            <dd className={`order-3 flex items-center gap-1 text-xs font-semibold [font-variant-numeric:tabular-nums] ${colour}`}>
+            <dd className={`order-3 flex flex-wrap items-center gap-x-1 text-[0.8125rem] font-semibold [font-variant-numeric:tabular-nums] ${colour}`}>
                 <svg aria-hidden="true" viewBox="0 0 10 10" className={`h-2.5 w-2.5 ${change.direction === "down" ? "rotate-180" : ""}`} fill="currentColor"><path d="M5 1 9.5 8.5h-9z" /></svg>
                 <span>{change.direction === "up" ? "+" : "−"}{amount}</span>
                 {window ? <span className="font-normal text-ink-300">{window}</span> : null}
@@ -138,10 +138,10 @@ export default function HomeLiveNumbers({locale, words}: {locale: string; words:
     return (
         <div>
             {/* Hairlines between the cells at every width: the grid's gap shows the rule colour behind them. */}
-            <dl className={`grid grid-cols-2 gap-px border-y border-line-200 bg-line-200 sm:grid-cols-3 ${cells.length === 6 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
+            <dl className={`grid gap-px [grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] border-y border-line-200 bg-line-200 sm:grid-cols-3 ${cells.length === 6 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
                 {cells.map((cell, index) => (
                     <div key={cell.key} className={`flex flex-col gap-2 bg-canvas-950 px-4 py-6 sm:px-5 md:py-8 ${index === 4 && cells.length === 5 ? "col-span-2 lg:col-span-1" : ""}`}>
-                        <dt className="order-2 text-[11px] font-bold uppercase leading-snug tracking-[0.16em] text-ink-300">{cell.label}</dt>
+                        <dt className="label-sm order-2">{cell.label}</dt>
                         {"line" in cell && cell.line ? (
                             // (The same height as a figure, so the row does not move: a short line in the number's place.)
                             <dd className="order-1 flex min-h-12 items-end font-display text-2xl font-bold leading-tight tracking-tight text-white [text-wrap:balance] md:min-h-[3.75rem] md:text-[1.75rem] lg:text-2xl">

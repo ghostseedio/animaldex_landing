@@ -14,7 +14,10 @@ import {locationPages} from "@/data/locations";
 import {countPlaceAnimals} from "@/data/place-animals";
 import published from "@/data/published-seo-slugs.json";
 import {rankingPages} from "@/data/rankings";
+import en from "@/data/locales/en.json";
 import renamedSpecies from "@/data/renamed-species-slugs.json";
+import {getQualityHubIndex} from "@/data/species-behavior-lessons";
+import {arkHowText} from "@/lib/ark-how-text";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {isPublishedAnimal} from "@/lib/machine-copies/catalogue";
@@ -63,7 +66,8 @@ const NEVER: Array<[what: string, pattern: RegExp]> = [
     ["a missing value", /\b(?:undefined|NaN)\b|\[object |: null\b|\(null\)/],
     ["a heading with nothing under it", /^#{2,3} .*\n\n(?=#{2,3} |$)/m],
     ["an empty link", /\]\(\)|\[\]\(/],
-    ["a person's handle", /(?:^|[\s(])@[a-z0-9_]/im],
+    // ("by @username" on the pages about the Ark is nobody's.)
+    ["a person's handle", /(?:^|[\s(])@(?!username\b)[a-z0-9_]/im],
     ["a person's page or photo post", /animaldex\.app\/(?:id\/)?(?:u|p)\//],
     ["a capture photo or a file in our storage", /capture-images|supabase|\/storage\//i],
     ["a note to ourselves", /canonical rarity score|live indexed species profile|launch candidate/i],
@@ -115,11 +119,43 @@ for (const family of COPY_FAMILIES) {
     });
 }
 
-test("the pages that are only words, and the two indexes", async () => {
-    for (const page of COPY_PAGES) checkCopy(`/${page}`, await renderCopy({page}));
-    const animals = await renderCopy({page: "animals"}), locations = await renderCopy({page: "locations"});
-    for (const slug of originals) assert.ok(animals?.includes(`(${SITE}/animals/${slug})`), slug);
-    for (const page of locationPages) assert.ok(locations?.includes(`(${SITE}/locations/${page.slug})`), page.slug);
+/** Every guide that must be on its family's list. (The Pokémon are on the list of their generation.) */
+const LISTED: Record<CopyFamily, readonly string[]> = {
+    "animals": originals,
+    "locations": locationPages.map((page) => page.slug),
+    "animal-powers": published.lessons.filter((slug) => originalLessonSlug(slug) === slug),
+    "comparisons": closedSlugs.comparisons,
+    "animal-hybrids": closedSlugs.hybrids,
+    "pokemon-animals": closedSlugs.pokemon.filter((slug) => slug.startsWith("generation-")),
+    "tier-list": rankingPages.map((page) => page.slug),
+    "qualities": getQualityHubIndex().map((quality) => quality.principleSlug),
+    "blog": FAMILIES.blog.slugs
+};
+
+test("the pages that say what AnimalDex is, and the list of every family with all of its guides", async () => {
+    for (const page of COPY_PAGES) checkCopy(page === "index" ? "/" : `/${page}`, await renderCopy({page}));
+    for (const family of COPY_FAMILIES) {
+        const text = await renderCopy({page: family}) ?? "";
+        assert.ok(LISTED[family].length > 0, family);
+        for (const slug of LISTED[family]) assert.ok(text.includes(`(${SITE}/${family}/${slug})`), `/${family}.md has ${slug}`);
+    }
+    for (const generation of LISTED["pokemon-animals"]) {
+        const text = await renderCopy({family: "pokemon-animals", slug: generation}) ?? "";
+        assert.ok((text.match(/animaldex\.app\/pokemon-animals\//g)?.length ?? 0) > 50, `${generation} names its Pokémon`);
+    }
+});
+
+test("the copies of the pages tell the pages' own words", async () => {
+    const ark = await renderCopy({page: "ark"}) ?? "", rules = await renderCopy({page: "ark/how-it-works"}) ?? "", help = await renderCopy({page: "support"}) ?? "";
+    assert.match(ark, /## How animals arrive\n\nNobody places an animal by hand\./);
+    for (const {title} of arkHowText((key) => key.endsWith(".title") ? key : "", {fair: false, heartsRules: null, surviving: null})) {
+        const words = en.pages.howItWorks as unknown as Record<string, {title: string; p1: string}>;
+        const {title: heading, p1} = words[title.split(".")[0]];
+        assert.ok(rules.includes(`## ${heading}\n\n${p1.slice(0, 40)}`), heading);
+    }
+    assert.match(help, /\*\*\[Is AnimalDex free\?\]\(https:\/\/animaldex\.app\/support\/getting-started\/is-animaldex-free\)\*\* /);
+    // The home page's copy and /llms.txt are one text.
+    assert.ok((await renderCopy({page: "index"}))?.endsWith(llmsText()));
 });
 
 test("a copy answers the question it is asked for", async () => {
@@ -171,14 +207,17 @@ test("the data files: the same guides, fixed fields, no people", () => {
 test("which addresses have a copy", () => {
     assert.equal(markdownPathFor("/animals/45-khz-pipistrelle"), "/animals/45-khz-pipistrelle.md");
     assert.equal(markdownPathFor("/locations"), "/locations.md");
+    assert.equal(markdownPathFor("/"), "/index.md", "the home page has no name of its own");
+    assert.equal(markdownPathFor("/ark/how-it-works"), "/ark/how-it-works.md");
     // Pages under a guide, tools, the Indonesian pages (the copies are English) and people's pages have none.
-    for (const path of ["/", "/locations/bali/zoos", "/animals/a-z", "/animals/search", "/tier-list/ark-survival", "/id/animals/red-fox", "/u/somebody", "/p/some-photo", "/wildlife-guides/some-guide", "/app"]) {
+    for (const path of ["/id", "/ark/food-chain", "/talk", "/locations/bali/zoos", "/animals/a-z", "/animals/search", "/tier-list/ark-survival", "/id/animals/red-fox", "/u/somebody", "/p/some-photo", "/wildlife-guides/some-guide", "/app"]) {
         assert.equal(markdownPathFor(path), null, path);
     }
     assert.deepEqual(markdownAlternateTypes("/animals/red-fox"), {"text/markdown": `${SITE}/animals/red-fox.md`});
     assert.equal(markdownAlternateTypes("/wildlife-guides/some-guide"), undefined);
     assert.equal(publicPathOfCopyRoute("/md/animals/red-fox"), "/animals/red-fox.md");
     assert.equal(publicPathOfCopyRoute("/md/negotiated/locations"), "/locations.md");
+    assert.equal(publicPathOfCopyRoute("/md/negotiated/index"), "/index.md");
 });
 
 test("a guide whose page forwards to another guide's: its copy forwards too, in one hop, to a copy there is", async () => {
@@ -236,6 +275,18 @@ test("next.config.js sends these addresses to the copies, and leaves the pages a
     }
     for (const page of COPY_PAGES) assert.equal(routeOf(`/${page}.md`), `/md/${page}`);
     for (const path of ["/talk.md", "/llms.txt", "/data/animals.json", "/locations/bali/zoos.md", "/blog/feed.xml"]) assert.equal(routeOf(path), null, path);
+});
+
+test("the Ark's rules as plain text are open to AI readers, and are asked for again within the hour", async () => {
+    const rules: {source: string; headers: {key: string; value: string}[]}[] = await require(join(process.cwd(), "next.config.js")).headers();
+    // (The last rule that fits counts.)
+    const robots = (path: string) => rules.filter(({source}) => getPathMatch(source, {strict: true, removeUnnamedParams: true})(path))
+        .flatMap(({headers}) => headers).filter(({key}) => key === "X-Robots-Tag").pop()?.value;
+    assert.equal(robots("/ark/how-it-works.md"), "noimageai");
+    assert.equal(robots("/ark/how-it-works"), "noai, noimageai", "the page itself, with its pictures, stays as the owner set it");
+    const rulesText = await copyOfGuide(new Request(SITE), {params: {family: "ark", slug: "how-it-works"}});
+    assert.equal(rulesText.status, 200);
+    assert.match(rulesText.headers.get("cache-control") ?? "", /^public, max-age=3600,/, "they follow switches that are turned without a deploy");
 });
 
 test("an address copied with the full stop of its sentence leads to its page, never to another site", async () => {
@@ -334,6 +385,23 @@ test("a page says that it has a copy, in English only", () => {
     const [place] = englishOnlyLocations as string[];
     assert.deepEqual(Object.keys(metadata("en", `/locations/${place}`)?.languages ?? {}).sort(), ["en", "x-default"]);
     assert.deepEqual(Object.keys(metadata("en", "/locations/bali")?.languages ?? {}).sort(), ["en", "id", "x-default"]);
+});
+
+test("every page tells a program in its Link header where to read it without the HTML", async () => {
+    const linksOf = async (path: string) => (await middleware(new NextRequest(`${SITE}${path}`))).headers.get("link") ?? "";
+    const guide = `<${SITE}/llms.txt>; rel="describedby"; type="text/plain"`;
+    const copy = (path: string) => `<${SITE}${path}>; rel="alternate"; type="text/markdown"`;
+    assert.equal(await linksOf("/comparisons"), `${copy("/comparisons.md")}, ${guide}`);
+    assert.equal(await linksOf("/"), `${copy("/index.md")}, ${guide}`);
+    assert.equal(await linksOf("/talk"), guide, "a page without a copy names only the site's guide");
+    const fox = await linksOf("/animals/red-fox");
+    assert.match(fox, /^<https:\/\/animaldex\.app\/animals\/red-fox>; rel="alternate"; hreflang="en", /, "the languages stay");
+    assert.ok(fox.endsWith(`${copy("/animals/red-fox.md")}, ${guide}`), fox);
+    assert.doesNotMatch(await linksOf("/id/animals"), /text\/markdown/, "the copies are English");
+    // No copy where there is no page: the copy of the front page is called /index.md, but there is no page /index.
+    for (const path of ["/index", "/locations/nowhere-at-all", "/id/locations/nowhere-at-all"]) assert.equal(await linksOf(path), guide, path);
+    // Where there is no page to read, there is nothing to name.
+    for (const path of ["/app/collection", "/en/animals", "/md/nonsense"]) assert.equal(await linksOf(path), "", path);
 });
 
 /** Every address the app folder answers, as patterns: a "(group)" adds nothing, "[locale]" may be left out, "[slug]" is any one part. */

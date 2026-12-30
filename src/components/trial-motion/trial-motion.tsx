@@ -251,7 +251,7 @@ function TrialMotionStage({
                     <div className={compactLayout === "row" ? "w-[55%] max-w-[420px] shrink-0" : "w-full max-w-[420px] shrink-0 [@container(min-width:360px)]:w-[55%]"}>{stage}</div>
                     <div aria-hidden="true" className="flex min-w-0 flex-1 flex-col gap-1">
                         {showsStepCount ? (
-                            <p className="text-[10px] font-black uppercase tracking-[0.12em] tabular-nums" style={{color: "rgb(var(--c-white) / 0.45)"}}>
+                            <p className="label-sm tabular-nums" style={{color: "rgb(var(--c-white) / 0.65)"}}>
                                 Step {activeBeat + 1} of {captions.length}
                             </p>
                         ) : null}
@@ -273,16 +273,16 @@ function TrialMotionStage({
                     return (
                         <li key={`${index}-${caption}`} className="flex items-start gap-2.5">
                             <span
-                                className="mt-px grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[10px] font-black tabular-nums transition-colors duration-300"
+                                className="grid h-[20px] w-[20px] shrink-0 place-items-center rounded-full text-[13px] font-bold tabular-nums transition-colors duration-300"
                                 style={active
                                     ? {backgroundColor: NEON_FILL, color: C.dark}
-                                    : {backgroundColor: "rgb(var(--c-white) / 0.08)", color: "rgb(var(--c-white) / 0.45)"}}
+                                    : {backgroundColor: "rgb(var(--c-white) / 0.08)", color: "rgb(var(--c-white) / 0.65)"}}
                             >
                                 {index + 1}
                             </span>
                             <span
                                 className="text-sm leading-5 transition-colors duration-300"
-                                style={{color: active ? NEON_TEXT : "rgb(var(--c-white) / 0.5)", fontWeight: active ? 700 : 500}}
+                                style={{color: active ? NEON_TEXT : "rgb(var(--c-white) / 0.65)", fontWeight: active ? 700 : 500}}
                             >
                                 {caption}
                             </span>

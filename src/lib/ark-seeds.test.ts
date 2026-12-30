@@ -4,6 +4,7 @@ import {dirname, join} from "node:path";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {ARK_SEEDS_ABSENT, arkSeedCommitment, shapeArkSeeds} from "@/lib/ark-seeds";
+import {arkHowText} from "@/lib/ark-how-text";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -114,9 +115,14 @@ test("the page shows the section only while the seeds are published, in its own 
     const page = read("app/[locale]/(composited)/ark/how-it-works/ark-how-view.tsx");
     assert.match(page, /const fair = seeds\?\.available === true;/);
     assert.match(page, /readArkSeeds\(revalidate\)/);
-    // (The list is SECTIONS, with the hearts section after the lifespans while a heart is a survived attack; the fairness one goes before the last.)
-    assert.match(page, /fair \? \[\.\.\.base\.slice\(0, -1\), "fair", base\[base\.length - 1\]\] : base/);
-    assert.match(page, /hearts \? \[\.\.\.SECTIONS\.slice\(0, after\), "hearts", \.\.\.SECTIONS\.slice\(after\)\] : SECTIONS/);
+    // (The sections are `arkHowText`'s, for the page and its plain-text copy: the hearts one stands after the lifespans while
+    // a heart is a survived attack, the fairness one before the last.)
+    assert.match(page, /arkHowText\(\(key\) => word\(page, key\), \{fair, heartsRules, surviving\}\)/);
+    const sections = (fair: boolean, escape: boolean) => arkHowText((key) => key, {fair, heartsRules: {hearts: true, escape, oldAge: "final"}, surviving: null}).map(({id}) => id);
+    const plain = ["captures", "islands", "condition", "food", "breeding", "seasons", "honesty"];
+    assert.deepEqual(sections(false, false), plain);
+    assert.deepEqual(sections(true, false), [...plain.slice(0, -1), "fair", "honesty"]);
+    assert.deepEqual(sections(true, true), [...plain.slice(0, -1), "hearts", "fair", "honesty"]);
     const component = read("app/[locale]/(composited)/ark/how-it-works/ark-fair-seeds.tsx");
     assert.doesNotMatch(component, /["']use client["']/);
     // /ark's JS budget is nearly spent: nothing of this may reach it.

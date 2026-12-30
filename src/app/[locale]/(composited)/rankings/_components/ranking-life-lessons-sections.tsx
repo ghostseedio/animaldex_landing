@@ -6,23 +6,19 @@ type RankingWhySectionProps = {
     lessons: RankingLifeLessons;
 };
 
-/** "Why do animals need to be strong?" — the biology behind the ranked trait. */
+/** "Why do animals need to be strong?": the biology behind the ranked trait, a fold for the page's list of folds. */
 export function RankingWhySection({lessons}: RankingWhySectionProps) {
     if (lessons.why.length === 0) {
         return null;
     }
 
     return (
-        <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
-            <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{lessons.whyTitle}</h2>
-            <div className="mt-4 flex max-w-4xl flex-col gap-4">
-                {lessons.why.map((paragraph) => (
-                    <p key={paragraph} className="text-base leading-7 text-ink-200 md:text-lg">
-                        {paragraph}
-                    </p>
-                ))}
+        <details className="fold">
+            <summary><h2>{lessons.whyTitle}</h2></summary>
+            <div className="flex flex-col gap-4">
+                {lessons.why.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
             </div>
-        </section>
+        </details>
     );
 }
 
@@ -39,33 +35,27 @@ type RankingApplySectionProps = {
     meetAnimalLabel: (animalName: string) => string;
 };
 
-/** "How to copy the strongest animals' strengths in your life" — practical cards. */
+/** "How to copy the strongest animals' strengths in your life": one fold for each thing to try. */
 export function RankingApplySection({title, intro, cards, meetAnimalLabel}: RankingApplySectionProps) {
     if (cards.length === 0) {
         return null;
     }
 
     return (
-        <section className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h2>
-                <p className="max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{intro}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section className="max-w-3xl">
+            <h2 className="part-title">{title}</h2>
+            <p className="part-intro">{intro}</p>
+            <div className="mt-5 border-t border-white/10">
                 {cards.map((card) => (
-                    <article key={card.title} className="flex flex-col gap-3 rounded-lg border border-line-300 bg-surface-900/75 p-5">
-                        <h3 className="font-display text-2xl font-bold leading-tight text-white">{card.title}</h3>
-                        <p className="text-base leading-7 text-ink-200">{card.body}</p>
-                        {card.species ? (
-                            <Link
-                                href={`/animals/${card.species.slug}`}
-                                className="mt-auto w-fit text-sm font-semibold text-primary-200 transition-colors hover:text-primary-100"
-                                underline
-                            >
-                                {meetAnimalLabel(card.species.name)}
-                            </Link>
-                        ) : null}
-                    </article>
+                    <details key={card.title} className="fold">
+                        <summary><h3>{card.title}</h3></summary>
+                        <div>
+                            <p>{card.body}</p>
+                            {card.species ? (
+                                <Link href={`/animals/${card.species.slug}`} className="link mt-3 inline-block">{meetAnimalLabel(card.species.name)}</Link>
+                            ) : null}
+                        </div>
+                    </details>
                 ))}
             </div>
         </section>
@@ -87,9 +77,9 @@ export function RankingTopTeachSection({title, description, principleLabel, best
     }
 
     return (
-        <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
-            <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h2>
-            <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{description}</p>
+        <section>
+            <h2 className="part-title">{title}</h2>
+            <p className="part-intro">{description}</p>
             <RankingLessonCardList cards={items} principleLabel={principleLabel} bestForLabel={bestForLabel} />
         </section>
     );

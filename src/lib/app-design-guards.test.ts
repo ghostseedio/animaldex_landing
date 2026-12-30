@@ -13,10 +13,11 @@ function sourceFiles(match: (path: string) => boolean, extensions = [".tsx"]) {
 /** Every `rounded…` class, token or not. */
 const ANY_ROUNDED = /(?<![\w-])(?:[a-z0-9]+:)*rounded(?:-[\w[\]./-]+)?(?![\w[-])/g;
 /**
- * The one radius scale (globals.css, DESIGN.md section 2): rounded-full for
- * circles and capsules, and the seven tokens, on any corner set.
+ * The one radius scale (globals.css, docs/design/site-look.md): rounded-full for
+ * circles, `control` (8), `tag` (6) and `sheet` (12), and the chat's older names
+ * for the same three sizes, on any corner set.
  */
-const TOKEN_ROUNDED = /^(?:[a-z0-9]+:)*rounded(?:-(?:t|b|l|r|tl|tr|bl|br|s|e|ss|se|ee|es))?-(?:full|pill|bubble|bubble-tight|panel|card|inline|chip)$/;
+const TOKEN_ROUNDED = /^(?:[a-z0-9]+:)*rounded(?:-(?:t|b|l|r|tl|tr|bl|br|s|e|ss|se|ee|es))?-(?:full|control|tag|sheet|pill|bubble|bubble-tight|panel|card|inline|chip)$/;
 /** An inline radius written as a number or a length (`borderRadius: 12`, `"19px"`, `border-radius: 50%`). */
 const INLINE_RADIUS = /border-?[Rr]adius\s*[:=]\s*(?:\{\s*)?["'`]?\s*-?\d[\w.%]*/g;
 
@@ -63,11 +64,12 @@ test("the radius guard catches an ad-hoc value", () => {
 
 test("the radius tokens are declared once, in globals.css and the Tailwind theme", () => {
     const css = readFileSync("src/app/[locale]/_assets/globals.css", "utf8");
-    for (const token of ["--r-pill", "--r-bubble", "--r-bubble-tight", "--r-panel", "--r-card", "--r-inline", "--r-chip", "--ease-spring"]) {
+    for (const token of ["--r-control", "--r-tag", "--r-sheet", "--r-pill", "--r-bubble", "--r-bubble-tight", "--r-panel", "--r-card", "--r-inline", "--r-chip", "--ease-spring"]) {
         assert.match(css, new RegExp(`${token}:`), `${token} in globals.css`);
     }
     const tailwind = readFileSync("tailwind.config.js", "utf8");
-    for (const name of ["pill", "bubble", "bubble-tight", "panel", "card", "inline", "chip"]) {
+    assert.match(css, /--r-control: 8px;\s*--r-tag: 6px;\s*--r-sheet: 12px;/, "the app's sizes of 23 December 2026");
+    for (const name of ["control", "tag", "sheet", "pill", "bubble", "bubble-tight", "panel", "card", "inline", "chip"]) {
         assert.match(tailwind, new RegExp(`'${name}': 'var\\(--r-${name}\\)'`), `rounded-${name} in the Tailwind theme`);
     }
 });
@@ -100,6 +102,44 @@ test("the web app has no rounded containers, as in the iOS app", () => {
         }
     }
     assert.deepEqual(offenders, []);
+});
+
+const PUBLIC = "src/app/[locale]/(composited)/";
+/**
+ * The public pages that follow docs/design/site-look.md. (The home page's first screen, the Ark's own screens,
+ * the chat and the welcome film have rules of their own.)
+ */
+const SITE_LOOK = (path: string) => path.startsWith("src/app/legal/") || [
+    "(answers)", "(positioning)", "_components", "about", "advice-fatigue", "animal-frequencies", "animal-hybrids", "animal-map",
+    "animal-simulation", "animal-survival", "animal-trials", "blog", "branding", "comparisons", "contact", "earn-on-animaldex",
+    "ecosystem-simulation", "how-it-works", "legendary-earth-beasts", "locations", "pokemon-animals", "qualities", "rankings",
+    "support", "tier-list", "use-cases", "videos", "wildlife-guides"
+].some((folder) => path.startsWith(`${PUBLIC}${folder}/`));
+
+test("a public page writes its labels as words, not in CAPITALS", () => {
+    const files = sourceFiles(SITE_LOOK);
+    assert.ok(files.length > 100, "the scope should find the public pages");
+    const offenders = files.filter((path) => /(?<![\w:-])uppercase(?![\w-])/.test(withoutComments(readFileSync(path, "utf8"))));
+    assert.deepEqual(offenders, [], "use the classes `label` or `label-sm` (docs/design/site-look.md)");
+});
+
+/** Classes from a newer Tailwind. Ours (3.2) has no style for them: they do nothing, and nothing says so. */
+const NOT_IN_THIS_TAILWIND = /(?<![\w-])-?(?:(?:ps|pe|ms|me|start|end|size)-(?:\d|\[|px|auto)|border-[se]-\d|rounded-(?:s|e|ss|se|es|ee)-)[\w./[\]%-]*|(?<![\w-])(?:max-(?:sm|md|lg|xl|2xl)|(?:min|max)-\[[^\]]+\]):[\w[\]./-]+/g;
+
+test("a public page uses only classes this Tailwind has a style for", () => {
+    const files = sourceFiles((path) => (path.startsWith(PUBLIC) && !/^(?:ark|dev)\//.test(path.slice(PUBLIC.length))) || path.startsWith("src/app/legal/"));
+    const offenders = files.flatMap((path) => (withoutComments(readFileSync(path, "utf8")).match(NOT_IN_THIS_TAILWIND) ?? []).map((name) => `${path}: ${name}`));
+    assert.deepEqual(offenders, [], "write pl-4, mr-2, w-4 h-4 or [@media(min-width:360px)]: (docs/design/site-look.md)");
+    assert.deepEqual("ps-5 -me-2 md:pe-6 size-4 min-[360px]:flex max-md:hidden step-start-1 bookmark".match(NOT_IN_THIS_TAILWIND), ["ps-5", "-me-2", "pe-6", "size-4", "min-[360px]:flex", "max-md:hidden"]);
+});
+
+test("Back works: whatever writes the address passes the router's own entry on", () => {
+    // With `null` in its place, Back from the next page changes the address and leaves that page on the screen.
+    const writes = /(?:pushState|replaceState)["']?\]?\(\s*([^,]+),/g;
+    const files = sourceFiles((path) => path.startsWith("src/app/[locale]/") || path.startsWith("src/components/"), [".tsx", ".ts"]);
+    const found = files.flatMap((path) => [...withoutComments(readFileSync(path, "utf8")).matchAll(writes)].map((match) => `${path}: ${match[1].trim()}`));
+    assert.ok(found.length > 5, "the pages that write their address");
+    assert.deepEqual(found.filter((line) => !/: (\{\.\.\.)?window\.history\.state$/.test(line)), []);
 });
 
 test("capture photos and species artwork never go through the Next image optimizer", () => {

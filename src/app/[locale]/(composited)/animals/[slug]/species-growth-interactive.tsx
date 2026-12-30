@@ -180,12 +180,12 @@ function PrincipleFusionModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 font-sans md:items-center md:p-4">
-            <div className="flex max-h-[96vh] w-full max-w-[720px] flex-col overflow-hidden rounded-t-[22px] border border-white/10 bg-black shadow-2xl md:max-h-[92vh] md: ">
+            <div className="flex max-h-[96vh] w-full max-w-[720px] flex-col overflow-hidden rounded-t-sheet border border-white/10 bg-black md:max-h-[92vh] md:rounded-sheet">
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-white/10 px-5 py-4">
                     <button type="button" onClick={close} className="justify-self-start text-sm font-medium text-white/60">{result ? words.done : words.cancel}</button>
                     <h3 className="text-base font-semibold text-white">{words.fusePrinciplesTitle}</h3>
                     {!result ? (
-                        <button type="button" disabled={!canSubmit} onClick={() => document.getElementById("fusion-submit")?.click()} className="justify-self-end text-sm font-semibold text-primary-400 disabled:text-white/30">
+                        <button type="button" disabled={!canSubmit} onClick={() => document.getElementById("fusion-submit")?.click()} className="justify-self-end text-sm font-semibold text-primary-400 disabled:text-white/60">
                             {isPending ? words.fusing : words.fuse}
                         </button>
                     ) : <span />}
@@ -196,15 +196,15 @@ function PrincipleFusionModal({
                         <div className="flex items-start gap-3">
                             {receiverImageSrc ? <Image src={receiverImageSrc} unoptimized alt={receiverName} width={44} height={44} className="h-11 w-11 rounded-lg object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-lg bg-[#121212] text-primary-400">●</div>}
                             <div>
-                                <p className="text-[11px] font-semibold text-white/40">{words.fusionReceiver}</p>
+                                <p className="text-[11px] font-semibold text-white/60">{words.fusionReceiver}</p>
                                 <p className="mt-1 text-[17px] font-semibold text-white">{receiverName}</p>
                                 <p className="mt-1 text-[15px] font-medium text-primary-400">{powerName}</p>
                             </div>
                         </div>
                         <p className="mt-3 text-xs font-medium leading-5 text-white/60">{words.fusionReceiverNote}</p>
                         <div className="mt-3 flex gap-2">
-                            <span className="rounded-full border border-white/15 bg-[#121212] px-2.5 py-1.5 text-[11px] font-semibold text-white/60">{fillProfileWords(words.fusionCredits, {count: fusionCost})}</span>
-                            <span className="rounded-full border border-white/15 bg-[#121212] px-2.5 py-1.5 text-[11px] font-semibold text-white/60">{fillProfileWords(words.fusionLearnedCount, {count: learnedCount})}</span>
+                            <span className="rounded-tag border border-white/15 bg-[#121212] px-2.5 py-1.5 text-[11px] font-semibold text-white/60">{fillProfileWords(words.fusionCredits, {count: fusionCost})}</span>
+                            <span className="rounded-tag border border-white/15 bg-[#121212] px-2.5 py-1.5 text-[11px] font-semibold text-white/60">{fillProfileWords(words.fusionLearnedCount, {count: learnedCount})}</span>
                         </div>
                     </section>
 
@@ -214,9 +214,9 @@ function PrincipleFusionModal({
                         <button
                             type="button"
                             onClick={onEarnPower}
-                            className="mt-4 flex w-full items-start gap-3 rounded-[18px] border border-primary-400/30 bg-white/[0.04] p-3.5 text-left"
+                            className="mt-4 flex w-full items-start gap-3 rounded-control border border-primary-400/30 bg-white/[0.04] p-3.5 text-left"
                         >
-                            <span aria-hidden="true" className="w-[22px] text-center text-sm text-white/40">🔒</span>
+                            <span aria-hidden="true" className="w-[22px] text-center text-sm text-white/60">🔒</span>
                             <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-semibold text-white">{words.fusionLocked}</span>
                                 <span className="mt-0.5 block text-[10px] leading-4 text-white/60">{fillProfileWords(words.fusionEarnToUnlock, {power: powerName})}</span>
@@ -243,23 +243,23 @@ function PrincipleFusionModal({
                                 <span className="rounded-lg border border-orange-300/20 bg-orange-300/10 p-2.5 text-[11px] font-semibold text-orange-300">▣ &nbsp; {fillProfileWords(words.fusionSpent, {count: spent})}</span>
                                 <span className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 p-2.5 text-[11px] font-semibold text-cyan-300">▤ &nbsp; {fillProfileWords(words.fusionBalance, {count: remainingBalance})}</span>
                             </div>
-                            {scenarioTags.length > 0 ? <div className="mt-3 flex flex-wrap gap-2">{scenarioTags.slice(0, 5).map((tag: string) => <span key={tag} className="rounded-full bg-[#121212] px-2.5 py-1.5 text-[11px] font-semibold text-white/60">{tag.replace(/_/g, " ")}</span>)}</div> : null}
-                            <p className="mt-3 text-xs font-medium leading-5 text-white/40">{fillProfileWords(words.fusionTaught, {receiver: receiverName, teacher: selectedDonor?.animalName ?? ""})}</p>
+                            {scenarioTags.length > 0 ? <div className="mt-3 flex flex-wrap gap-2">{scenarioTags.slice(0, 5).map((tag: string) => <span key={tag} className="rounded-tag bg-[#121212] px-2.5 py-1.5 text-[11px] font-semibold text-white/60">{tag.replace(/_/g, " ")}</span>)}</div> : null}
+                            <p className="mt-3 text-xs font-medium leading-5 text-white/60">{fillProfileWords(words.fusionTaught, {receiver: receiverName, teacher: selectedDonor?.animalName ?? ""})}</p>
                         </section>
                     ) : (
                         <>
                             <div className="mt-4">
                                 <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={words.fusionSearchTeachers} className="w-full rounded-xl border border-white/10 bg-[#1f1f1f] px-4 py-3 text-sm text-white outline-none focus:border-primary-400/40" />
-                                <p className="mb-2 mt-4 text-xs font-medium text-white/40">{words.fusionChooseTeacher}</p>
+                                <p className="mb-2 mt-4 text-xs font-medium text-white/60">{words.fusionChooseTeacher}</p>
                                 <div className="space-y-2">
                                     {filteredDonors.length === 0 ? <p className="text-[15px] font-medium leading-6 text-white/60">{words.fusionNoTeachers}</p> : filteredDonors.map((donor) => {
                                         const selected = donor.captureId === selectedDonorId;
                                         return <button key={donor.captureId} type="button" disabled={!donor.principleName} onClick={() => { setSelectedDonorId(donor.captureId); setError(null); }} className={`flex w-full items-start gap-2.5 rounded-lg border p-3 text-left ${selected ? "border-primary-400/35 bg-primary-400/10" : "border-white/15 bg-[#1f1f1f]"} disabled:opacity-55`}>
-                                            <span className={`mt-3 text-lg ${selected ? "text-primary-400" : "text-white/40"}`}>{selected ? "●" : "○"}</span>
+                                            <span className={`mt-3 text-lg ${selected ? "text-primary-400" : "text-white/60"}`}>{selected ? "●" : "○"}</span>
                                             <Image src={donor.imageSrc} unoptimized alt={donor.animalName} width={44} height={44} className="h-11 w-11 rounded-lg object-cover" />
                                             <span className="min-w-0">
                                                 <span className="block text-[15px] font-medium text-white">{donor.animalName}</span>
-                                                <span className={`mt-1 block text-xs font-medium ${donor.principleName ? "text-primary-400" : "text-white/40"}`}>{donor.principleName ?? words.fusionLoadingPrinciple}</span>
+                                                <span className={`mt-1 block text-xs font-medium ${donor.principleName ? "text-primary-400" : "text-white/60"}`}>{donor.principleName ?? words.fusionLoadingPrinciple}</span>
                                                 {donor.principleExpression ? <span className="mt-1 block text-[11px] font-semibold leading-4 text-white/60">{donor.principleExpression}</span> : null}
                                             </span>
                                         </button>;
@@ -268,10 +268,10 @@ function PrincipleFusionModal({
                             </div>
 
                             <section className="mt-4 rounded-lg border border-white/15 bg-[#1f1f1f] p-3.5">
-                                <p className="text-xs font-medium text-white/40">{words.fusionPath}</p>
+                                <p className="text-xs font-medium text-white/60">{words.fusionPath}</p>
                                 <div className="mt-3 grid grid-cols-[1fr_54px_1fr] items-center gap-2">
                                     <div className="rounded-lg border border-primary-400/20 bg-primary-400/[0.08] p-2.5"><p className="text-[11px] font-semibold text-primary-400">{words.fusionPathReceiver}</p><p className="mt-1 truncate text-xs font-semibold text-white">{receiverName}</p><p className="mt-2 text-[11px] font-semibold text-white/60">{powerName}</p></div>
-                                    <div className={`text-center text-xl ${selectedDonor ? "text-primary-400" : "text-white/40"}`}>→</div>
+                                    <div className={`text-center text-xl ${selectedDonor ? "text-primary-400" : "text-white/60"}`}>→</div>
                                     <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/[0.08] p-2.5"><p className="text-[11px] font-semibold text-cyan-300">{words.fusionPathTeacher}</p><p className="mt-1 truncate text-xs font-semibold text-white">{selectedDonor?.animalName ?? words.fusionChooseOne}</p><p className="mt-2 text-[11px] font-semibold text-white/60">{selectedDonor?.principleName ?? words.fusionWaiting}</p></div>
                                 </div>
                                 {selectedDonor?.principleName ? <><p className="mt-3 text-[15px] font-medium text-white">{fillProfileWords(words.fusionLearnsFrom, {power: powerName, principle: selectedDonor.principleName})}</p><p className="mt-2 text-xs font-medium leading-5 text-white/60">{fillProfileWords(words.fusionTeacherNote, {animal: selectedDonor.animalName})}</p></> : <p className="mt-3 text-[15px] font-medium text-white/60">{words.fusionPickTeacher}</p>}
@@ -286,10 +286,10 @@ function PrincipleFusionModal({
                                     if (!response.ok) { setError(typeof payload.error === "string" ? payload.error : words.fusionUnavailable); return; }
                                     setResult(payload as Record<string, any>);
                                 })(); });
-                            }} className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-400 px-4 py-3.5 text-[15px] font-semibold text-black disabled:bg-white/20 disabled:text-white/40">
+                            }} className="btn btn-main mt-4 w-full">
                                 {isPending ? words.fusing : <><TalkSign kind="lesson" filled />{words.fusePrinciplesButton}</>}
                             </button>
-                            {disabledReason && !canSubmit ? <p className="mt-2 text-xs font-medium text-white/40">{disabledReason}</p> : null}
+                            {disabledReason && !canSubmit ? <p className="mt-2 text-xs font-medium text-white/60">{disabledReason}</p> : null}
                         </>
                     )}
                 </div>
@@ -340,7 +340,7 @@ function SpeciesGrowthCard({
     const wide = layout === "wide";
     const refresh = () => router.refresh();
 
-    const microClass = "text-[11px] font-semibold text-white/40";
+    const microClass = "text-[11px] font-semibold text-white/60";
     const normalizedSetting = settingTag?.trim().toLowerCase();
     const fusionTint = normalizedSetting === "wild"
         ? "56,250,71"
@@ -370,7 +370,7 @@ function SpeciesGrowthCard({
                             : words.fuseRowHint}
                     </span>
                 </span>
-                <span aria-hidden="true" className="text-[11px] font-bold text-white/40">›</span>
+                <span aria-hidden="true" className="text-[11px] font-bold text-white/60">›</span>
             </button>
             {/* The owner's fused Powers, each to train and prove. */}
             <FusedPowersSlot />
@@ -412,7 +412,7 @@ function SpeciesGrowthCard({
                                     type="button"
                                     disabled={!canFuse}
                                     onClick={() => setFusionOpen(true)}
-                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-400 px-3 py-2 text-[11px] font-semibold text-black disabled:cursor-not-allowed disabled:opacity-55"
+                                    className="btn btn-main btn-sm shrink-0"
                                 >
                                     <TalkSign kind="lesson" filled />
                                     {words.fusePowersButton}
@@ -433,13 +433,13 @@ function SpeciesGrowthCard({
                                                     <p className={microClass}>{words.bestFor}</p>
                                                     <div className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2">
                                                         {principle.scenarioTags.map((tag) => (
-                                                            <span key={tag} className="rounded-full border border-primary-400/20 bg-black px-2.5 py-1.5 text-[11px] font-semibold text-white/60">{tag.replace(/_/g, " ")}</span>
+                                                            <span key={tag} className="rounded-tag border border-primary-400/20 bg-black px-2.5 py-1.5 text-[11px] font-semibold text-white/60">{tag.replace(/_/g, " ")}</span>
                                                         ))}
                                                     </div>
                                                 </div>
                                             ) : null}
                                             {principle.sourceDisplayName ? (
-                                                <p className="mt-2 text-[11px] font-semibold text-white/40">{fillProfileWords(words.learnedFrom, {name: principle.sourceDisplayName})}</p>
+                                                <p className="mt-2 text-[11px] font-semibold text-white/60">{fillProfileWords(words.learnedFrom, {name: principle.sourceDisplayName})}</p>
                                             ) : null}
                                         </article>
                                     ))}

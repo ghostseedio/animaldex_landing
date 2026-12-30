@@ -9,6 +9,7 @@
 import {challengeEntries, type ChallengeEntry} from "@/data/challenges";
 import {getSpeciesBySlug} from "@/data/species";
 import {listSnapshotComparisons} from "@/lib/published-seo-page-data";
+import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {
     comparisonPairTitle,
     QUICK_CATEGORIES,
@@ -55,6 +56,29 @@ export function getPublishedComparisons(): ChallengeEntry[] {
         .sort((left, right) => right.score - left.score || left.title.localeCompare(right.title))
         .map(({entry}) => entry);
     return published;
+}
+
+let byAnimal: Map<string, ChallengeEntry[]> | null = null;
+
+/** The published comparisons an animal is in, best known first. An animal with two pages has those of both. */
+export function getComparisonsOfAnimal(slug: string): readonly ChallengeEntry[] {
+    if (!byAnimal) {
+        byAnimal = new Map();
+        for (const entry of getPublishedComparisons()) {
+            for (const animal of new Set([entry.animalASlug, entry.animalBSlug].map(originalAnimalSlug))) {
+                byAnimal.set(animal, [...byAnimal.get(animal) ?? [], entry]);
+            }
+        }
+    }
+    return byAnimal.get(originalAnimalSlug(slug)) ?? [];
+}
+
+/** The animal a comparison sets beside this one: its slug and name. */
+export function otherAnimalOf(entry: ChallengeEntry, slug: string): {slug: string; name: string} {
+    const [nameA, nameB] = comparisonAnimalNames(entry);
+    return originalAnimalSlug(entry.animalASlug) === originalAnimalSlug(slug)
+        ? {slug: entry.animalBSlug, name: nameB}
+        : {slug: entry.animalASlug, name: nameA};
 }
 
 /** One entry as the grid's card. `pairTitle` is the page's "{animalA} and {animalB}". */

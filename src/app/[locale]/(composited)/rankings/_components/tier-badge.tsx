@@ -10,18 +10,18 @@ const tierStyles: Record<string, string> = {
     B: "border-sky-300/30 bg-sky-400/10 text-sky-100",
     C: "border-amber-200/30 bg-amber-300/10 text-amber-100",
     D: "border-orange-300/30 bg-orange-400/10 text-orange-100",
-    E: "border-stone-300/25 bg-stone-300/10 text-stone-100"
+    E: "border-white/25 bg-white/10 text-ink-100"
 };
 
 const sizeStyles = {
-    sm: "h-5 min-w-[1.25rem] px-1.5 text-xs",
+    sm: "h-5 min-w-[1.25rem] px-1.5 text-[0.8125rem]",
     md: "h-8 min-w-[2rem] px-2.5 text-sm"
 } as const;
 
 export default function TierBadge({tier, size = "md"}: TierBadgeProps) {
     return (
         <span
-            className={`inline-flex items-center justify-center rounded-md border font-bold ${sizeStyles[size]} ${tierStyles[tier] ?? tierStyles.E}`}
+            className={`inline-flex items-center justify-center rounded-tag border font-bold ${sizeStyles[size]} ${tierStyles[tier] ?? tierStyles.E}`}
             title={`AnimalDex tier ${tier}`}
         >
             {tier}

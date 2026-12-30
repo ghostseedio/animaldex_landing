@@ -16,14 +16,12 @@ const en = {
     failed: "The map could not be loaded.",
     failedAnimals: "The list of animals could not be loaded.",
     retry: "Try again",
-    openFullMap: "Open the full map",
 
     // Search
     searchLabel: "Search a place or an animal",
     searchPlaces: "Places",
     searchAnimals: "Animals",
     searchNone: "Nothing found. Try another spelling.",
-    searchClear: "Clear the search",
     searchResults: "{count} suggestions",
 
     // Filters
@@ -57,7 +55,9 @@ const en = {
     // The list of places
     listTitle: "Places on the map",
     listInView: "{count} places in view, most animals first",
+    listInViewOne: "1 place in view",
     listPhotos: "{count} places in view with photos by players, most animals photographed first",
+    listPhotosOne: "1 place in view with photos by players",
     listNone: "No place in view. Zoom out or change the filters.",
     listHint: "Choose a pin or a name to see all the animals on its list.",
     showMore: "Show more",
@@ -104,13 +104,11 @@ const id: AnimalMapWords = {
     failed: "Peta tidak dapat dimuat.",
     failedAnimals: "Daftar hewan tidak dapat dimuat.",
     retry: "Coba lagi",
-    openFullMap: "Buka peta lengkap",
 
     searchLabel: "Cari tempat atau hewan",
     searchPlaces: "Tempat",
     searchAnimals: "Hewan",
     searchNone: "Tidak ditemukan. Coba ejaan lain.",
-    searchClear: "Hapus pencarian",
     searchResults: "{count} saran",
 
     filtersLabel: "Tempat yang ditampilkan",
@@ -142,7 +140,9 @@ const id: AnimalMapWords = {
 
     listTitle: "Tempat di peta",
     listInView: "{count} tempat terlihat, hewan terbanyak lebih dulu",
+    listInViewOne: "1 tempat terlihat",
     listPhotos: "{count} tempat terlihat dengan foto pemain, hewan terpotret terbanyak lebih dulu",
+    listPhotosOne: "1 tempat terlihat dengan foto pemain",
     listNone: "Tidak ada tempat yang terlihat. Perkecil peta atau ubah filter.",
     listHint: "Pilih pin atau nama untuk melihat semua hewan di daftarnya.",
     showMore: "Tampilkan lebih banyak",

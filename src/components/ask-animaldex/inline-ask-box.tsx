@@ -15,8 +15,6 @@
  * is read in the browser after hydration from /api/ask/context, through the
  * same prefetch cache the drawer reads, so opening the drawer afterwards
  * costs no second round trip.
- *
- * Square corners throughout, in both themes (the avatar alone is a circle).
  */
 
 import Image from "next/image";
@@ -37,7 +35,6 @@ export type InlineAskBoxProps = {
     question: string;
     /** The animal's picture (an /api/species-artwork route: rendered unoptimized). */
     avatarUrl: string | null;
-    eyebrow: string;
     /** Which page family this is on, for the funnel events' `page_kind`. */
     pageKind: "tier_list" | "comparison" | "comparisons_hub";
     /** The page's own key for the events (`page_slug`): the list's or the pair's slug. */
@@ -55,7 +52,7 @@ function fill(template: string, values: Record<string, string | number>) {
     return Object.entries(values).reduce((text, [key, value]) => text.split(`{${key}}`).join(String(value)), template);
 }
 
-export default function InlineAskBox({slug, name, question, avatarUrl, eyebrow, pageKind, pageSlug, words}: InlineAskBoxProps) {
+export default function InlineAskBox({slug, name, question, avatarUrl, pageKind, pageSlug, words}: InlineAskBoxProps) {
     const {subject, locale} = useAskAnimalDex();
     const [text, setText] = useState(question);
     const [context, setContext] = useState<InlineAskContext | null>(null);
@@ -129,24 +126,22 @@ export default function InlineAskBox({slug, name, question, avatarUrl, eyebrow, 
             id="ask"
             aria-labelledby="inline-ask-title"
             data-inline-ask={pageKind}
-            className="scroll-mt-28 border border-white/10 light:border-line-200 bg-surface-900/60 light:bg-surface-900 p-4 md:p-6"
+            className="box scroll-mt-28 md:p-5"
         >
-            <div className="flex items-start gap-4">
+            <div className="flex items-center gap-3">
                 {avatarUrl ? (
-                    <span className="relative hidden h-14 w-14 shrink-0 overflow-hidden rounded-full border border-white/15 light:border-line-300 bg-surface-800 sm:block md:h-16 md:w-16">
-                        <Image src={avatarUrl} unoptimized alt="" fill sizes="64px" className="object-cover" />
+                    <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white/10">
+                        <Image src={avatarUrl} unoptimized alt="" fill sizes="48px" className="object-cover" />
                     </span>
                 ) : null}
-                <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">{eyebrow}</p>
-                    <h2 id="inline-ask-title" className="mt-1 font-display text-2xl font-bold leading-tight text-white md:text-3xl">
-                        {fill(words.title, {animal: name})}
-                    </h2>
-                    <p className="mt-1 text-sm leading-6 text-ink-300">{words.hint}</p>
+                <div className="min-w-0">
+                    <h2 id="inline-ask-title" className="part-title-sm">{fill(words.title, {animal: name})}</h2>
+                    <p className="mt-0.5 text-[0.9375rem] leading-5 text-ink-300">{words.hint}</p>
                 </div>
             </div>
 
-            <form data-ask-open="" onSubmit={onSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
+            {/* (`dialog`: sent before the script is there it goes nowhere, and no question lands in the address.) */}
+            <form method="dialog" data-ask-open="" onSubmit={onSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <label className="sr-only" htmlFor="inline-ask-input">{fill(words.placeholder, {animal: name})}</label>
                 <input
                     id="inline-ask-input"
@@ -158,35 +153,21 @@ export default function InlineAskBox({slug, name, question, avatarUrl, eyebrow, 
                     maxLength={400}
                     autoComplete="off"
                     enterKeyHint="send"
-                    className="min-h-12 w-full flex-1 border border-white/15 light:border-line-300 bg-black/30 light:bg-canvas-950 px-4 text-base text-white placeholder:text-ink-400 focus:border-primary-300/60 focus:outline-none"
+                    className="field sm:flex-1"
                 />
-                <button
-                    type="submit"
-                    className="inline-flex min-h-12 items-center justify-center bg-primary-400 px-6 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300 active:bg-primary-500"
-                >
-                    {words.submit}
-                </button>
+                {/* (On the hub the main button is the picker's.) */}
+                <button type="submit" className={`btn sm:px-6 ${pageKind === "comparisons_hub" ? "btn-second" : "btn-main"}`}>{words.submit}</button>
             </form>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <p className={`text-xs ${limitReached ? "font-semibold text-amber-200" : "text-ink-400"}`} aria-live="polite">{status}</p>
-                {chips.length ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-ink-400">{words.moreQuestions}</span>
-                        {chips.map((chip) => (
-                            <button
-                                key={chip.prompt}
-                                type="button"
-                                data-ask-open=""
-                                onClick={() => ask(chip.prompt, "chip")}
-                                className="border border-white/10 light:border-line-300 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-ink-100 transition-colors hover:border-primary-300/40 hover:text-white"
-                            >
-                                {chip.title}
-                            </button>
-                        ))}
-                    </div>
-                ) : null}
-            </div>
+            {chips.length ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="label-sm">{words.moreQuestions}</span>
+                    {chips.map((chip) => (
+                        <button key={chip.prompt} type="button" data-ask-open="" onClick={() => ask(chip.prompt, "chip")} className="chip chip-link text-left">{chip.title}</button>
+                    ))}
+                </div>
+            ) : null}
+            <p className={`mt-3 text-sm ${limitReached ? "font-semibold text-amber-200" : "text-ink-300"}`} aria-live="polite">{status}</p>
         </section>
     );
 }

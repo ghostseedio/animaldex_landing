@@ -198,13 +198,13 @@ export default function MissionsBoardView({title}: {title?: string}) {
             <div className="-ml-2 mb-2">
                 <PageCloseButton />
             </div>
-            <h1 className="font-display text-[28px] font-bold leading-8 tracking-tight text-white">{title ?? chrome.words.missions}</h1>
+            <h1 className="page-title">{title ?? chrome.words.missions}</h1>
 
             <div className="mt-6">
                 {board ? <Loaded board={board} words={words} next={next} dayResets={dayResets} weekResets={weekResets} onGo={onGo} /> : status === "error" ? (
                     <div className="rounded-2xl bg-white/[0.06] p-5 text-center" role="status" data-testid="missions-error">
                         <p className="text-[15px] leading-5 text-white/70">{phase2.missions.loadFailed}</p>
-                        <button type="button" onClick={refresh} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-white/[0.12] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-white/[0.18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300" data-testid="missions-retry">
+                        <button type="button" onClick={refresh} className="btn btn-second btn-sm mt-3" data-testid="missions-retry">
                             {chrome.words.tryAgain}
                         </button>
                     </div>

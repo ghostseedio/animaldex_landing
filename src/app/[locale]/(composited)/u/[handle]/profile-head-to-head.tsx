@@ -3,10 +3,10 @@
 /** Port of the iOS `ProfileHeadToHeadSheet`. */
 
 import Image from "next/image";
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {THEME} from "@/app/[locale]/(composited)/u/[handle]/profile-stats-panels";
+import {closeOnBackdrop} from "@/lib/close-on-backdrop";
 import {formatDiscoveryDistance} from "@/lib/format-discovery-distance";
-import {CloseIconButton} from "@/components/ui/icon-buttons";
 import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
 
 type ComparisonSide = {
@@ -78,11 +78,11 @@ function ComparisonRow({
     return (
         <div className="flex flex-col gap-[9px] px-4 py-2.5 text-[15px] font-bold">
             <div className="flex items-center gap-2">
-                <span className="w-16 shrink-0 text-left" style={{color: viewerWins ? THEME.neon : "#ffffff"}}>
+                <span className="w-16 shrink-0 text-left" style={{color: viewerWins ? THEME.neonText : "rgb(var(--c-white))"}}>
                     {viewerDisplay ?? viewer?.toString() ?? "–"}
                 </span>
-                <span className="min-w-0 flex-1 text-center text-xs font-medium text-white/[0.62]">{label}</span>
-                <span className="w-16 shrink-0 text-right" style={{color: memberWins ? THEME.neon : "#ffffff"}}>
+                <span className="min-w-0 flex-1 text-center text-[13px] font-medium text-white/[0.62]">{label}</span>
+                <span className="w-16 shrink-0 text-right" style={{color: memberWins ? THEME.neonText : "rgb(var(--c-white))"}}>
                     {memberDisplay ?? member?.toString() ?? "–"}
                 </span>
             </div>
@@ -92,7 +92,7 @@ function ComparisonRow({
                         className="rounded-full"
                         style={{
                             width: `${((viewer ?? 0) / maximum) * 100}%`,
-                            backgroundColor: viewerWins ? THEME.neon : "rgba(255,255,255,0.16)"
+                            backgroundColor: viewerWins ? THEME.neon : "rgb(var(--c-white) / 0.16)"
                         }}
                     />
                 </div>
@@ -101,7 +101,7 @@ function ComparisonRow({
                         className="rounded-full"
                         style={{
                             width: `${((member ?? 0) / maximum) * 100}%`,
-                            backgroundColor: memberWins ? THEME.neon : "rgba(255,255,255,0.16)"
+                            backgroundColor: memberWins ? THEME.neon : "rgb(var(--c-white) / 0.16)"
                         }}
                     />
                 </div>
@@ -113,7 +113,7 @@ function ComparisonRow({
 function ComparisonSection({title, children}: {title: string; children: React.ReactNode}) {
     return (
         <section className="flex flex-col gap-2">
-            <p className="px-4 text-[11px] font-semibold text-white/40">{title}</p>
+            <p className="px-4 text-[13px] font-semibold text-white/60">{title}</p>
             {children}
         </section>
     );
@@ -134,6 +134,10 @@ export default function ProfileHeadToHeadSheet({
 }) {
     const [comparison, setComparison] = useState<Comparison | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const sheet = useRef<HTMLDialogElement>(null);
+    useEffect(() => {
+        if (!sheet.current?.open) sheet.current?.showModal();
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -168,19 +172,13 @@ export default function ProfileHeadToHeadSheet({
     const scoreText = (value: number | null) => (value === null ? <span className="text-[13px] font-bold text-white/50">{words.h2hNotInArk}</span> : value);
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 md:items-center md:p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label={words.h2hTitle}
-        >
-            <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden bg-black md: md:border md:border-white/10">
-                <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
-                    <h2 className="text-[17px] font-semibold text-white">{words.h2hTitle}</h2>
-                    <CloseIconButton onClick={onClose} color={THEME.neon} label={words.close} />
-                </header>
-
-                <div className="min-h-0 flex-1 overflow-y-auto py-4">
+        <dialog ref={sheet} closedby="any" onClose={onClose} aria-labelledby="head-to-head" onClick={closeOnBackdrop} className="sheet sheet-foot">
+            <form method="dialog" className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-canvas-950 px-4 py-3 md:px-6">
+                <h2 id="head-to-head" className="part-title-sm">{words.h2hTitle}</h2>
+                <button className="btn btn-text btn-sm -mr-3">{words.close}</button>
+            </form>
+            <div className="pb-[env(safe-area-inset-bottom)] md:px-2">
+                <div className="py-4">
                     {errorMessage ? (
                         <div className="px-6 py-16 text-center">
                             <p className="text-[17px] font-semibold text-white">{words.h2hUnavailableTitle}</p>
@@ -194,14 +192,14 @@ export default function ProfileHeadToHeadSheet({
                                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                                     <Avatar person={viewerPerson} />
                                     <div className="flex min-w-0 flex-col gap-0.5">
-                                        <span className="text-[11px] font-semibold text-white/40">{words.h2hYou}</span>
+                                        <span className="text-[13px] font-semibold text-white/60">{words.h2hYou}</span>
                                         <span className="truncate">@{viewerPerson.username}</span>
                                     </div>
                                 </div>
-                                <span className="text-[11px] font-black" style={{color: THEME.neon}}>{words.h2hVs}</span>
+                                <span className="text-[13px] font-black" style={{color: THEME.neonText}}>{words.h2hVs}</span>
                                 <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
                                     <div className="flex min-w-0 flex-col items-end gap-0.5">
-                                        <span className="text-[11px] font-semibold text-white/40">{words.h2hThem}</span>
+                                        <span className="text-[13px] font-semibold text-white/60">{words.h2hThem}</span>
                                         <span className="truncate">@{memberPerson.username}</span>
                                     </div>
                                     <Avatar person={memberPerson} />
@@ -209,19 +207,19 @@ export default function ProfileHeadToHeadSheet({
                             </div>
 
                             <div className="flex flex-col items-center gap-2.5 px-4 py-[18px]">
-                                <p className="text-[11px] font-semibold text-white/40">{headline.label}</p>
+                                <p className="text-[13px] font-semibold text-white/60">{headline.label}</p>
                                 <div className="flex w-full items-center text-[34px] font-black">
-                                    <span style={{color: bothScored && headline.viewer! > headline.member! ? THEME.neon : "#ffffff"}} data-testid="head-to-head-viewer-ark">
+                                    <span style={{color: bothScored && headline.viewer! > headline.member! ? THEME.neonText : "rgb(var(--c-white))"}} data-testid="head-to-head-viewer-ark">
                                         {scoreText(headline.viewer)}
                                     </span>
-                                    <span className="mx-auto text-[10px] font-extrabold text-white/[0.62]">
+                                    <span className="mx-auto text-[13px] font-semibold text-white/[0.62]">
                                         {!bothScored
                                             ? null
                                             : headline.viewer === headline.member
                                                 ? words.h2hTied
                                                 : fillProfileWords(words.h2hLeadsBy, {count: Math.abs(headline.viewer! - headline.member!)})}
                                     </span>
-                                    <span style={{color: bothScored && headline.member! > headline.viewer! ? THEME.neon : "#ffffff"}} data-testid="head-to-head-member-ark">
+                                    <span style={{color: bothScored && headline.member! > headline.viewer! ? THEME.neonText : "rgb(var(--c-white))"}} data-testid="head-to-head-member-ark">
                                         {scoreText(headline.member)}
                                     </span>
                                 </div>
@@ -260,6 +258,6 @@ export default function ProfileHeadToHeadSheet({
                     )}
                 </div>
             </div>
-        </div>
+        </dialog>
     );
 }

@@ -66,7 +66,7 @@ const GRID = "grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4";
 
 /** A section's label: 36 tall, 11 px capitals, tertiary. */
 function SectionLabel({children}: {children: ReactNode}) {
-    return <h2 className="flex h-9 items-center text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400">{children}</h2>;
+    return <h2 className="label-sm flex h-9 items-center">{children}</h2>;
 }
 
 /**
@@ -185,12 +185,12 @@ export default function TalkPicker({words, initial, frontDoor = null, arkTvWords
                 {frontDoorOn && frontDoor ? <TalkFrontDoor words={frontDoor.words} featured={popular} /> : null}
                 <div className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-6 sm:pt-10" data-testid="talk-picker">
                     {/* The question, and one line on why to ask an animal; the faces under them say the rest. */}
-                    <h1 className="font-display text-[24px] font-bold leading-8 text-white sm:text-[28px] sm:leading-9">{words.pickerTitle}</h1>
-                    <p className="mt-1 text-[15px] leading-6 text-ink-300">{words.pickerHint}</p>
+                    <h1 className="page-title">{words.pickerTitle}</h1>
+                    <p className="mt-3 text-[1.0625rem] leading-7 text-ink-200">{words.pickerHint}</p>
                     {carried ? (
                         <div className="ask-special mt-4 flex items-start gap-3 rounded-card px-4 py-3" data-testid="talk-carried">
                             <div className="min-w-0 flex-1">
-                                <p className="text-[11px] font-black uppercase leading-4 tracking-[0.12em] text-primary-300">{words.carried}</p>
+                                <p className="label-sm">{words.carried}</p>
                                 <p className="mt-0.5 line-clamp-3 text-[15px] leading-6 text-white">{carried}</p>
                             </div>
                             <button type="button" onClick={() => setCarried(null)} className="-mr-1 inline-flex min-h-8 shrink-0 items-center rounded-pill px-2 text-[13px] font-semibold text-ink-300 transition-colors hover:text-white active:opacity-70">{words.carriedClear}</button>

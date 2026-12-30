@@ -3,7 +3,9 @@ import PageVideo from "@/app/[locale]/(composited)/_components/page-video/page-v
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import AnimalFusionView, {fusionMetadata, resolvePublishedFusion} from "@/app/[locale]/(composited)/animal-hybrids/[slug]/animal-fusion-view";
-import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
+import PairHead from "@/app/[locale]/(composited)/animal-hybrids/[slug]/pair-head";
+import HybridCardList from "@/app/[locale]/(composited)/animal-hybrids/hybrid-card-list";
+import {hybridCardsOf} from "@/app/[locale]/(composited)/animal-hybrids/hybrid-card-pictures";
 import {getAnimalFusionsForPair, getFusableSpecies, publishedAnimalFusions} from "@/data/animal-fusions";
 import {
     ANIMAL_HYBRID_CANONICAL_BASE_PATH,
@@ -12,6 +14,7 @@ import {
     getRelatedAnimalHybrids
 } from "@/data/animal-hybrids";
 import {getSpeciesBySlug} from "@/data/species";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {englishOnlyLanguageAlternates} from "@/lib/content-metadata";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillHybrids, pageHybridsWords} from "@/lib/page-hybrids-words";
@@ -84,7 +87,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
     }
 
     const parentSpecies = entry.parents.map((parent) => getSpeciesBySlug(parent.slug));
-    const relatedEntries = getRelatedAnimalHybrids(entry.slug);
+    const relatedCards = hybridCardsOf(getRelatedAnimalHybrids(entry.slug).map((related) => related.slug));
     const pairFusions = getAnimalFusionsForPair(entry.parents[0].slug, entry.parents[1].slug);
     const pairFusable = Boolean(getFusableSpecies(entry.parents[0].slug) && getFusableSpecies(entry.parents[1].slug));
     const pageUrl = getAbsoluteUrl(locale, `${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${entry.slug}`);
@@ -135,35 +138,21 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
     ];
 
     return (
-        <article className="w-full max-w-[82rem] mx-auto px-4 md:px-8 py-16 md:py-24 flex flex-col gap-10">
+        <article className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
-            <Link href={ANIMAL_HYBRID_CANONICAL_BASE_PATH} className="text-primary-200 hover:text-primary-100 transition-colors w-fit" underline>
-                {words.back}
-            </Link>
-
-            <section className="grid grid-cols-1 lg:grid-cols-[1fr_0.9fr] gap-8 items-center">
-                <div className="flex flex-col gap-5">
-                    <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">{entry.hybridName}</p>
-                    <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white">{entry.title}</h1>
-                    <p className="text-lg md:text-xl xl:text-2xl text-ink-200 leading-9">{entry.quickAnswer}</p>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                    {parentSpecies.map((species, index) => species ? (
-                        <SpeciesPicture
-                            key={species.slug}
-                            slug={species.slug}
-                            alt={fillHybrids(words.hybridArtworkAlt, {name: species.name, title: entry.title})}
-                            priority={index === 0}
-                            className="aspect-[4/5]  border border-line-300"
-                            sizes="(min-width: 1024px) 20vw, 45vw"
-                        />
-                    ) : null)}
-                </div>
-            </section>
+            <PairHead
+                animals={parentSpecies.flatMap((species) => species ? [{slug: species.slug, name: species.name, picture: speciesPictureSrc(species.slug)}] : [])}
+                artworkAlt={fillHybrids(words.hybridArtworkAlt, {title: entry.title})}
+                back={ANIMAL_HYBRID_CANONICAL_BASE_PATH}
+                title={entry.title}
+                name={entry.hybridName}
+                answer={entry.quickAnswer}
+                words={words}
+            />
 
             {locale === "en" ? (
-                <div className="editorial [&>section]:mb-0">
+                <div className="editorial empty:hidden [&>section]:mb-0">
                     <PageVideo
                         type="hybrid"
                         slug={entry.slug}
@@ -175,89 +164,71 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
                 </div>
             ) : null}
 
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {entry.parents.map((parent) => (
-                    <div key={parent.slug} className="  border border-line-300 bg-surface-900/80 px-6 py-6 flex flex-col gap-3">
-                        <p className="text-sm uppercase tracking-[0.2em] text-ink-400">{words.parentBehavior}</p>
-                        <h2 className="font-display text-3xl font-bold text-white">{parent.name}</h2>
-                        <p className="text-ink-200 text-lg leading-8">{parent.behavior}</p>
-                        <Link href={`/animals/${parent.slug}`} className="text-primary-200 hover:text-primary-100 w-fit" underline>
-                            {words.viewGuide}
-                        </Link>
-                    </div>
-                ))}
-            </section>
-
-            <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.viabilityTitle}</h2>
-                <p className="text-ink-200 text-lg md:text-xl leading-8">{entry.viability}</p>
-            </section>
-
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.lookTitle}</h2>
-                    <p className="text-ink-200 text-lg md:text-xl leading-8">{entry.appearance}</p>
-                </div>
-                <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.behaveTitle}</h2>
-                    <p className="text-ink-200 text-lg md:text-xl leading-8">{entry.behaviorBlend}</p>
-                </div>
-            </section>
-
-            <section className="  border border-primary-500/40 bg-primary-900/10 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.ultimateAbility}</p>
-                <h2 className="font-display font-bold text-4xl md:text-5xl text-white">{entry.ultimateAbility.name}</h2>
-                <p className="text-ink-100 text-lg md:text-xl leading-8">{entry.ultimateAbility.description}</p>
-                <p className="text-ink-300 text-lg md:text-xl leading-8">
-                    <span className="text-white">{words.trigger}</span> {entry.ultimateAbility.trigger}
-                </p>
-            </section>
-
-            <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.roleTitle}</h2>
-                <p className="text-ink-200 text-lg md:text-xl leading-8">{entry.habitatRole}</p>
-            </section>
+            <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 [&_p]:mt-3 [&_p]:text-lg [&_p]:leading-8 [&_p]:text-ink-200">
+                <section>
+                    <h2 className="part-title">{words.lookTitle}</h2>
+                    <p>{entry.appearance}</p>
+                </section>
+                <section>
+                    <h2 className="part-title">{words.behaveTitle}</h2>
+                    <p>{entry.behaviorBlend}</p>
+                </section>
+                <section>
+                    <h2 className="part-title">{words.ultimateAbility}: {entry.ultimateAbility.name}</h2>
+                    <p>{entry.ultimateAbility.description}</p>
+                    <p><b className="text-white">{words.trigger}</b> {entry.ultimateAbility.trigger}</p>
+                </section>
+                <section>
+                    <h2 className="part-title">{words.roleTitle}</h2>
+                    <p>{entry.habitatRole}</p>
+                </section>
+                <section>
+                    <h2 className="part-title">{words.viabilityTitle}</h2>
+                    <p>{entry.viability}</p>
+                </section>
+                <section>
+                    <h2 className="part-title">{words.parentBehavior}</h2>
+                    <ul className="rows mt-4">
+                        {entry.parents.map((parent) => (
+                            <li key={parent.slug}>
+                                <Link href={`/animals/${parent.slug}`} className="row">
+                                    <div>
+                                        <h3 className="font-sans text-[1.0625rem] font-semibold text-white">{parent.name}</h3>
+                                        <span className="mt-0.5 block text-[0.9375rem] leading-5 text-ink-300">{parent.behavior}</span>
+                                    </div>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            </div>
 
             {pairFusable || pairFusions.length > 0 ? (
-            <section className="  border border-primary-500/40 bg-primary-900/10 px-6 py-8 md:px-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.fuseThemTitle}</h2>
-                <p className="text-ink-200 text-lg leading-8">
-                    {fillHybrids(words.fuseThemBody, {a: entry.parents[0].name, b: entry.parents[1].name})}
-                </p>
-                <div className="flex flex-wrap gap-3">
-                    {pairFusions.map((fusion) => (
-                        <Link key={fusion.slug} href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${fusion.slug}`} className="rounded-full border border-primary-500/40 px-4 py-2 font-semibold text-primary-100 hover:border-primary-400">
-                            {fillHybrids(words.fuseThemLearns, {receiver: getFusableSpecies(fusion.receiverSlug)?.name ?? "", name: fusion.name})}
-                        </Link>
-                    ))}
-                    {pairFusable && pairFusions.length < 2 ? (
-                        <Link
-                            href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}?receiver=${entry.parents[0].slug}&donor=${entry.parents[1].slug}#fuse`}
-                            className="rounded-full bg-primary-400 px-5 py-2 font-semibold text-black"
-                        >
-                            {fillHybrids(words.fuseThemButton, {a: entry.parents[0].name, b: entry.parents[1].name})}
-                        </Link>
-                    ) : null}
-                </div>
-            </section>
-            ) : null}
-
-            {relatedEntries.length > 0 ? (
-                <section className="flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.relatedHybrids}</h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {relatedEntries.map((related) => (
-                            <Link
-                                key={related.slug}
-                                href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${related.slug}`}
-                                className="rounded-3xl border border-line-300 bg-surface-900/80 px-5 py-5 hover:border-primary-500/60 transition-colors"
-                            >
-                                <span className="block text-primary-200 text-sm uppercase tracking-[0.2em]">{related.hybridName}</span>
-                                <span className="block font-display text-3xl font-bold text-white">{related.title}</span>
-                                <span className="block text-ink-300 mt-2">{related.ultimateAbility.name}</span>
+                <section className="max-w-3xl">
+                    <h2 className="part-title">{words.fuseThemTitle}</h2>
+                    <p className="part-intro">{fillHybrids(words.fuseThemBody, {a: entry.parents[0].name, b: entry.parents[1].name})}</p>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                        {pairFusions.map((fusion) => (
+                            <Link key={fusion.slug} href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${fusion.slug}`} className="btn btn-second">
+                                {fillHybrids(words.fuseThemLearns, {receiver: getFusableSpecies(fusion.receiverSlug)?.name ?? "", name: fusion.name})}
                             </Link>
                         ))}
+                        {pairFusable && pairFusions.length < 2 ? (
+                            <Link
+                                href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}?receiver=${entry.parents[0].slug}&donor=${entry.parents[1].slug}#fuse`}
+                                className="btn btn-main"
+                            >
+                                {fillHybrids(words.fuseThemButton, {a: entry.parents[0].name, b: entry.parents[1].name})}
+                            </Link>
+                        ) : null}
                     </div>
+                </section>
+            ) : null}
+
+            {relatedCards.length > 0 ? (
+                <section>
+                    <h2 className="part-title">{words.relatedHybrids}</h2>
+                    <HybridCardList cards={relatedCards} words={words} />
                 </section>
             ) : null}
         </article>

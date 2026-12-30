@@ -193,9 +193,11 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
             mapRef.current = map;
             cleanUp = () => {
                 watcher.disconnect();
-                map.remove();
+                map.off();
                 mapRef.current = null;
                 markers.current.clear();
+                // A drawing or a zoom Leaflet has begun still needs its parts, so the map itself goes a moment later.
+                window.setTimeout(() => map.remove(), 400);
             };
             tellView();
             setReady(true);
@@ -271,7 +273,7 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
     // The box has the colour of the sea, so nobody sees where the tiles end. The hand cursor is off: the site's own cursor draws a wide
     // "PULL" disc over anything that can be dragged, and here that would cover the pins under it.
     return (
-        <div className={`relative isolate h-full w-full overflow-hidden border border-line-300 bg-[#2a434a] ${MAP_DARK_TILE_CLASS} [&_.leaflet-container]:bg-transparent [&_.leaflet-grab]:cursor-default [&_.animal-map-tip]:rounded-none [&_.animal-map-tip]:border-0 [&_.animal-map-tip]:bg-[#07100b] [&_.animal-map-tip]:text-xs [&_.animal-map-tip]:leading-5 [&_.animal-map-tip]:text-[#ffffff] [&_.animal-map-tip:before]:hidden`}>
+        <div className={`relative isolate h-full w-full overflow-hidden rounded-control bg-[#2a434a] ${MAP_DARK_TILE_CLASS} [&_.leaflet-container]:bg-transparent [&_.leaflet-grab]:cursor-default [&_.animal-map-tip]:rounded-none [&_.animal-map-tip]:border-0 [&_.animal-map-tip]:bg-[#07100b] [&_.animal-map-tip]:text-xs [&_.animal-map-tip]:leading-5 [&_.animal-map-tip]:text-[#ffffff] [&_.animal-map-tip:before]:hidden`}>
             <div ref={container} role="region" aria-label={label} aria-describedby={helpId} className="h-full w-full" />
         </div>
     );

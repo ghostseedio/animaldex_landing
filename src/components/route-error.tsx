@@ -23,10 +23,10 @@ export default function RouteError({error, reset, area}: {error: Error & {digest
     }, [error, area]);
     return (
         <div className="mx-auto flex min-h-[50dvh] w-full max-w-md flex-col items-start justify-center gap-4 px-4 py-10" role="alert" data-testid="route-error">
-            <h2 className="font-display text-xl font-bold leading-7 text-white">{words.title}</h2>
+            <h2 className="part-title-sm">{words.title}</h2>
             <p className="text-[15px] leading-6 text-ink-300">{words.body}</p>
             <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={reset} className="inline-flex min-h-11 items-center rounded-pill bg-primary-400 px-5 text-[13px] font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500">
+                <button type="button" onClick={reset} className="btn btn-main btn-sm">
                     {words.again}
                 </button>
                 {/* A plain link (a full page load) on purpose: it clears whatever state the failed page was holding. */}

@@ -25,8 +25,13 @@ the snapshot and the `species_comparisons` reads stay exactly as they were.
 - `/admin/ai-spend` says in its "new comparisons per day" section whether web
   generation is on; rows there now come from the apps only.
 
+- Since 29 December 2026 no page offers a pair that is not written: the picker
+  on `/comparisons` (`comparison-builder.tsx`) lists the animals of the
+  published pairs only, and an animal's page links its written comparisons
+  only. Before, almost every pick ended on "Not found".
+
 Every other landing trigger was checked and is read-only: the `/comparisons/[slug]`
-SSG pages, the comparison builder (it only navigates), the page-video and
+SSG pages, the comparison picker (it only links), the page-video and
 would-you-rather sources (`src/lib/content-video/page-sources.ts` read the
 static entries and the snapshot), the social content and trend radar, the
 discover timeline (`round3_species_comparison_slug` is read, never made), and
@@ -81,3 +86,7 @@ Set `COMPARISONS_GENERATE=on` in `/opt/animaldex/shared/app.env` and redeploy.
 The old protections (sign-in, intent token, same-origin, bot UA, 5/hour per
 IP, `COMPARISON_USER_DAILY_LIMIT` 5, `COMPARISON_DAILY_GENERATION_LIMIT` 40)
 all still apply behind the flag.
+
+The pages offer written pairs only (see above), so also give people a way to an
+unwritten one: a link to `/compare/<a>-vs-<b>`, never `/comparisons/<a>-vs-<b>`,
+which answers 404 for a pair without a page.

@@ -25,7 +25,7 @@ function SizeScaleArtworkIcon({
     if (showPlaceholder) {
         return (
             <div
-                className="flex items-center justify-center  bg-white/[0.06] text-white/35"
+                className="flex items-center justify-center  bg-white/[0.06] text-white/60"
                 style={{width: size, height: size}}
                 aria-hidden="true"
             >
@@ -71,7 +71,7 @@ function SizeScaleRuler({
             <div className="relative h-[150px] min-w-[560px]">
                 <div className="absolute left-[18px] right-[18px] top-[86px]">
                     <div className="h-2.5 rounded-full bg-gradient-to-r from-white/10 via-violet-400/15 to-primary-400/10" />
-                    <div className="mt-2 flex justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
+                    <div className="mt-2 flex justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">
                         <span>Tiny</span>
                         <span>Pet</span>
                         <span>Giant</span>
@@ -85,7 +85,7 @@ function SizeScaleRuler({
                         style={{left: `${anchor.position}%`}}
                     >
                         <SizeScaleArtworkIcon slug={anchor.slug} alt={anchor.label} size={34} />
-                        <span className="block text-[10px] font-semibold text-white/40">{anchor.label}</span>
+                        <span className="block text-[10px] font-semibold text-white/60">{anchor.label}</span>
                     </div>
                 ))}
 
@@ -140,7 +140,7 @@ export function SpeciesLevelProgress({progress}: {progress: CaptureProgressState
             <div className="flex items-baseline gap-2.5">
                 <span className="rounded-full border border-primary-400/25 bg-primary-400/10 px-2.5 py-1.5 text-[11px] font-extrabold text-primary-400">{level.level >= 100 ? "Level 100 MAX" : `Level ${level.level}`}</span>
                 <span className="text-xs font-medium text-white">{level.xp} XP</span>
-                <span className="ml-auto text-[11px] font-semibold text-white/40">{level.level >= 100 ? "MAX" : `${level.needed} XP to next`}</span>
+                <span className="ml-auto text-[11px] font-semibold text-white/60">{level.level >= 100 ? "MAX" : `${level.needed} XP to next`}</span>
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.08]"><div className="h-full rounded-full bg-primary-400/80" style={{width: `${level.fraction * 100}%`}} /></div>
             {level.level < 100 ? <p className="mt-2.5 text-[11px] font-semibold text-white/60">{level.progressXP}/{level.span} XP toward Level {level.level + 1}</p> : null}
@@ -194,7 +194,7 @@ export function SpeciesEndorsementAndSize({
 
             {sizeScore != null ? (
                 <section className="  border border-primary-400/15 bg-[linear-gradient(145deg,rgba(167,244,50,0.12),rgba(167,244,50,0.06),#1f1f1f)] p-4">
-                    <p className="text-xs font-medium text-white/40">Size scale</p>
+                    <p className="text-xs font-medium text-white/60">Size scale</p>
                     <div className="mt-3 flex items-start justify-between gap-3">
                         <div>
                             <h3 className="text-[17px] font-semibold text-white">{sizeLabel}</h3>

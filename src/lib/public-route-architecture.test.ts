@@ -48,6 +48,9 @@ const DYNAMIC_ALLOWLIST = [
     // reader). Kept as files, they would be one for every made-up address on the disk of a small server.
     "app/md/[family]/[slug]/route.ts",
     "app/md/negotiated/[...path]/route.ts",
+    // The two lists that can change without a deploy: the articles (the admin publishes them) and Help (a switch).
+    "app/md/blog/route.ts",
+    "app/md/support/route.ts",
     // A public card's lesson/upload video (3.4 P3c): noindex, its file is a signed link that expires, so it is
     // signed per request (a published Ark moment canonicalises to the cached /videos/ark-moment page).
     "app/[locale]/(composited)/videos/card-video/[id]/page.tsx"

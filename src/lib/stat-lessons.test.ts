@@ -15,11 +15,9 @@ test("the five stats are the app's five, in radar order, each with a low and a h
 
 test("an example opens its animal's original page, which the browser's part cannot look up", () => {
     for (const example of STAT_LESSONS.flatMap(({low, high}) => [low, high])) assert.equal(example.pageSlug ?? example.slug, originalAnimalSlug(example.slug));
-    for (const part of ["stat-lesson-explainer", "stat-lessons-section"]) {
-        const code = readFileSync(`src/app/[locale]/(composited)/rankings/_components/${part}.tsx`, "utf8");
-        const links = Array.from(code.matchAll(/`\/animals\/\$\{([^}]*)\}`/g), (match) => match[1]);
-        assert.deepEqual(Array.from(new Set(links)), ["example.pageSlug ?? example.slug"], part);
-    }
+    const code = ["stat-lesson-explainer", "stat-lessons-section"].map((part) => readFileSync(`src/app/[locale]/(composited)/rankings/_components/${part}.tsx`, "utf8")).join("\n");
+    const links = Array.from(code.matchAll(/`\/animals\/\$\{([^}]*)\}`/g), (match) => match[1]);
+    assert.deepEqual(Array.from(new Set(links)), ["example.pageSlug ?? example.slug"]);
 });
 
 test("the lists that rank well in search read the stat they are about", () => {

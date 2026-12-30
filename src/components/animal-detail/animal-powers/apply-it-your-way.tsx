@@ -48,7 +48,7 @@ function Band({accent = NEON, children}: {accent?: string; children: React.React
 
 function Eyebrow({children, color}: {children: React.ReactNode; color?: string}) {
     return (
-        <p className="text-[10px] font-black uppercase tracking-[0.12em]" style={{color: color ?? "rgba(255,255,255,0.4)"}}>
+        <p className="label-sm" style={{color: color ?? "rgba(255,255,255,0.4)"}}>
             {children}
         </p>
     );
@@ -167,7 +167,7 @@ export default function ApplyItYourWay({
             className="fixed inset-0 z-[59] flex flex-col bg-black"
         >
             <header className="flex items-center justify-between border-b border-white/[0.08] px-5 py-3">
-                <span className="text-[10px] font-black uppercase tracking-[0.13em] text-white/55">{words.applyTitle}</span>
+                <span className="label-sm">{words.applyTitle}</span>
                 <button
                     type="button"
                     onClick={onClose}
@@ -188,14 +188,14 @@ export default function ApplyItYourWay({
             <div className="min-h-0 flex-1 overflow-y-auto">
                 <section className="flex flex-col gap-2 border-b border-white/[0.08] bg-white/[0.025] px-5 pb-[22px] pt-[18px]">
                     <Eyebrow color={NEON}>{power.speciesDisplayName}</Eyebrow>
-                    <h2 className="font-display text-3xl font-black leading-tight text-white">{power.principleName}</h2>
+                    <h2 className="part-title">{power.principleName}</h2>
                     {power.coreLesson ? (
                         <p className="text-sm leading-6 text-white/60">{power.coreLesson}</p>
                     ) : null}
                     {trial ? (
                         <>
                             <p className="mt-1 text-sm font-semibold leading-6 text-white">{trial.title}</p>
-                            <p className="text-[10px] text-white/40">{words.applyWriteInstead}</p>
+                            <p className="text-[10px] text-white/60">{words.applyWriteInstead}</p>
                         </>
                     ) : null}
                 </section>
@@ -218,7 +218,7 @@ export default function ApplyItYourWay({
                             <p className="text-sm font-semibold leading-6 text-white">“{result.quotedAction}”</p>
                         ) : null}
                         <p className="text-xs leading-5 text-white/60">{result.reason}</p>
-                        <p className="text-[10px] text-white/40">
+                        <p className="text-[10px] text-white/60">
                             {fillProfileWords(words.applyDiscovered, {animal: power.speciesDisplayName})}
                         </p>
                     </Band>
@@ -271,7 +271,7 @@ export default function ApplyItYourWay({
                                         type="button"
                                         data-ask-open=""
                                         onClick={() => openAsk(suggestion.prompt)}
-                                        className="min-h-9 rounded-full border border-white/10 bg-black/25 px-3 text-xs font-semibold text-white/80 transition hover:border-white/25 hover:text-white"
+                                        className="btn btn-second btn-sm"
                                     >
                                         {suggestion.title}
                                     </button>
@@ -305,12 +305,12 @@ export default function ApplyItYourWay({
                                     className="min-h-[160px] w-full resize-y border border-primary-400/30 bg-black/25 p-2.5 text-sm leading-6 text-white outline-none"
                                 />
                                 <div className="flex items-center justify-between gap-3">
-                                    <span className={`text-[10px] ${hasEnough ? "text-white/40" : "text-orange-400"}`}>
+                                    <span className={`text-[10px] ${hasEnough ? "text-white/60" : "text-orange-400"}`}>
                                         {hasEnough
                                             ? fillProfileWords(words.applyCharacters, {count: trimmed.length})
                                             : fillProfileWords(words.applyAtLeast, {count: POWER_APPLICATION_LIMITS.minCharacters})}
                                     </span>
-                                    <span className="text-[10px] text-white/40">{words.applyPosts}</span>
+                                    <span className="text-[10px] text-white/60">{words.applyPosts}</span>
                                 </div>
                             </Band>
                         ) : null}

@@ -187,6 +187,8 @@
     --c-primary-text-600: 26 154 75;
     --c-white: 255 255 255;
     --c-accent: 167 244 50;
+    --second-fill: 0.12;
+    --second-ink: 167 244 50;
 }
 
 /* A near-white field with a trace of the forest green, so the brand still reads
@@ -230,12 +232,14 @@
     --c-primary-text-50: 47 94 6;
     --c-primary-text-100: 47 94 6;
     --c-primary-text-200: 58 112 9;
-    --c-primary-text-300: 63 122 10;
-    --c-primary-text-400: 63 122 10;
+    --c-primary-text-300: 58 112 9;
+    --c-primary-text-400: 58 112 9;
     --c-primary-text-500: 21 128 61;
     --c-primary-text-600: 22 101 52;
     --c-white: 12 26 17;
     --c-accent: 63 122 10;
+    --second-fill: 0.04;
+    --second-ink: 56 108 9;
     --idk-species-text: 63 122 10;
     --idk-group-text: 4 120 87;
     --idk-breed-text: 3 105 161;
@@ -247,21 +251,35 @@
     --accent-ink-mix: 55%;
 }
 
+/* A link to a place on the page glides there, from the reader's first press on (`JumpEntries` sets the mark). Always on, it
+   carried a page that is loaded again on Back from the reader's spot to the place its address names.
+   Never !important: Next sets "auto" on <html> while it moves to another page. Where it could not, every link ended a
+   little below the top of the new page, with its heading behind the top bar. */
+@media (prefers-reduced-motion: no-preference) {
+    html[data-glides] { scroll-behavior: smooth; }
+}
+
 html {
-    /* Never !important: Next sets "auto" on <html> while it moves to another page. Where it could not, every link ended a
-       little below the top of the new page, with its heading behind the top bar. */
-    scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    accent-color: rgb(var(--c-accent));
+    interpolate-size: allow-keywords;
 }
 
 body {
     min-height: 100vh;
     color: rgb(var(--c-ink-100));
     background: rgb(var(--c-canvas-950));
+    /* A word longer than its box goes on in the next line (very large text on a phone) instead of over the edge. */
+    overflow-wrap: break-word;
 }
 
 h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+    text-wrap: balance;
+}
+
+p, li, dd, figcaption {
+    text-wrap: pretty;
 }
 
 a,
@@ -269,9 +287,696 @@ button {
     outline-color: rgb(var(--c-accent));
 }
 
+/* One ring for the keyboard, on everything that takes the focus and says nothing else. */
+:where(a, button, summary, input, select, textarea, [tabindex]):where(:focus-visible) {
+    outline: 2px solid rgb(var(--c-accent));
+    outline-offset: 2px;
+}
+
 ::selection {
     background: #A7F432;
     color: #07100B;
+}
+
+/* ==========================================================================
+   One look and the browser's own controls (docs/design/site-look.md)
+   --------------------------------------------------------------------------
+   The app's rules of 23 December 2026 on the website: one button in three
+   weights, one field, one box, one chip, one list of rows, one fold-out. A menu
+   is a `popover`, a sheet is a `<dialog>`, a fold-out is a `<details>`: the
+   browser opens and closes them (Escape, a tap outside, Android's back button,
+   the focus) and no script has to. No glow, no lift, no pill.
+   ========================================================================== */
+
+:root {
+    /* Buttons, fields, boxes, photos, menus / chips and tags / the top of a sheet. */
+    --r-control: 8px;
+    --r-tag: 6px;
+    --r-sheet: 12px;
+}
+
+@layer components {
+    /* A page that is not a picture: the same width, the same edges, the same room at the top and at the foot. */
+    .page {
+        width: 100%;
+        max-width: 88rem;
+        margin-inline: auto;
+        padding: 0.5rem 1rem 5rem;
+    }
+
+    /* Its head: its name, one plain sentence and, at most, what to do first. */
+    .page-head { max-width: 48rem; }
+
+    /* The titles have three sizes: the page's, a section's, and a small one for a part of a section. */
+    .page-title,
+    .page-head h1,
+    .part-title,
+    .part-title-sm {
+        color: rgb(var(--c-white));
+        font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+        font-weight: 700;
+    }
+
+    .page-title,
+    .page-head h1 {
+        font-size: clamp(2.375rem, 1.75rem + 2.6vw, 3.75rem);
+        letter-spacing: -0.015em;
+        line-height: 1;
+    }
+
+    .part-title {
+        font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem);
+        letter-spacing: -0.01em;
+        line-height: 1.08;
+    }
+
+    .part-title-sm {
+        font-size: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+        letter-spacing: -0.005em;
+        line-height: 1.15;
+    }
+
+    /* The sentence under a section's title. */
+    .part-intro {
+        max-width: 44rem;
+        margin-top: 0.5rem;
+        color: rgb(var(--c-ink-300));
+        font-size: 1.0625rem;
+        line-height: 1.65rem;
+    }
+
+    .page-head > p {
+        margin-top: 0.875rem;
+        color: rgb(var(--c-ink-200));
+        font-size: 1.0625rem;
+        line-height: 1.65rem;
+    }
+
+    .page-head > nav { margin-bottom: 0.875rem; }
+
+    @media (min-width: 768px) {
+        .page { padding: 1.5rem 2rem 7rem; }
+        .page-head > p { font-size: 1.1875rem; line-height: 1.8rem; }
+    }
+
+    .btn {
+        position: relative;
+        display: inline-flex;
+        min-height: 3.25rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        border-radius: var(--r-control);
+        font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.375rem;
+        letter-spacing: normal;
+        text-align: center;
+        text-transform: none;
+        text-decoration: none;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: opacity 150ms ease-out, background-color 150ms ease-out;
+    }
+
+    .btn:active { opacity: 0.75; }
+
+    /* The one main button of a screen. */
+    .btn-main { background-color: #A7F432; color: #07100B; }
+
+    /* Its fill is white at 12 %, its words and its edge the site's green. */
+    .btn-second {
+        background-color: rgb(var(--c-white) / var(--second-fill, 0.12));
+        box-shadow: inset 0 0 0 1.5px rgb(var(--c-accent) / 0.55);
+        color: rgb(var(--second-ink));
+    }
+
+    .btn-text { color: rgb(var(--c-ink-200)); }
+    /* (No edge of its own, and often in a sheet's corner: the ring sits close.) */
+    .btn-text:focus-visible { outline-offset: 0; }
+
+    .btn:disabled,
+    .btn[aria-disabled="true"] {
+        background-color: rgb(var(--c-white) / 0.12);
+        box-shadow: none;
+        color: rgb(var(--c-ink-200));
+        cursor: default;
+    }
+
+    .btn-icon:disabled { opacity: 0.5; }
+
+    /* A small action in a row. Its touch area stays 44 high. */
+    .btn-sm {
+        min-height: 2.5rem;
+        padding: 0.5rem 0.875rem;
+        font-size: 0.9375rem;
+        line-height: 1.25rem;
+    }
+
+    .btn-sm::after {
+        content: "";
+        position: absolute;
+        inset: -2px 0;
+    }
+
+    @media (hover: hover) {
+        .btn-main:not(:disabled):hover { background-color: #C8FA63; }
+        .btn-second:not(:disabled):hover { background-color: rgb(var(--c-white) / 0.18); }
+        .btn-text:not(:disabled):hover { color: rgb(var(--c-ink-100)); }
+    }
+
+    /* An icon alone: a circle, 40 across and 44 to the finger. */
+    .btn-icon {
+        position: relative;
+        display: inline-flex;
+        /* It holds a sign, no words: with very large text it stops at 44 px, or the bar at the top no longer fits a phone. */
+        width: min(2.5rem, 44px);
+        height: min(2.5rem, 44px);
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+        background-color: rgb(var(--c-white) / 0.08);
+        color: rgb(var(--c-ink-100));
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: opacity 150ms ease-out, background-color 150ms ease-out;
+    }
+
+    .btn-icon::after {
+        content: "";
+        position: absolute;
+        inset: -2px;
+        border-radius: inherit;
+    }
+
+    .btn-icon > svg { max-width: 24px; max-height: 24px; }
+
+    .btn-icon:active { opacity: 0.75; }
+    .btn-icon:hover { background-color: rgb(var(--c-white) / 0.14); }
+
+    /* A text field or a picker. 16 px, so that an iPhone does not zoom the page in when it is tapped. */
+    .field {
+        width: 100%;
+        min-height: 3.25rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid rgb(var(--c-white) / 0.1);
+        border-radius: var(--r-control);
+        background-color: rgb(var(--c-white) / 0.06);
+        color: rgb(var(--c-ink-100));
+        font-size: 1rem;
+        line-height: 1.5rem;
+        transition: border-color 150ms ease-out;
+    }
+
+    .field::placeholder { color: rgb(var(--c-ink-400)); }
+    /* A hint that is longer than its field ends in "…", not in half a letter. */
+    .field:placeholder-shown { text-overflow: ellipsis; }
+
+    .field:focus,
+    .field:focus-within {
+        border-color: rgb(var(--c-accent));
+        outline: none;
+        box-shadow: none;
+    }
+
+    .field:user-invalid { border-color: #F87171; }
+
+    /* A picker. Its arrow is drawn here, one for every device: some browsers put theirs right at the edge. What opens is the browser's own. */
+    select.field {
+        --stroke: transparent calc(50% - 1.25px), rgb(var(--c-ink-400)) calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 1.25px);
+        overflow: hidden;
+        padding-inline-end: 2.75rem;
+        appearance: none;
+        background-image: linear-gradient(45deg, var(--stroke)), linear-gradient(-45deg, var(--stroke));
+        background-position: right 1.4375rem center, right 1rem center;
+        background-repeat: no-repeat;
+        background-size: 0.4375rem 0.4375rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .box {
+        border-radius: var(--r-control);
+        background-color: rgb(var(--c-white) / 0.06);
+        padding: 1rem;
+    }
+
+    /* A small title over a list or a number, in words as they are written: never in capitals. */
+    .label,
+    .label-sm {
+        color: rgb(var(--c-ink-300));
+        font-family: var(--font-sans), system-ui, sans-serif;
+        letter-spacing: 0;
+    }
+
+    .label { font-size: 0.9375rem; font-weight: 600; line-height: 1.25rem; }
+    .label-sm { font-size: 0.8125rem; font-weight: 500; line-height: 1.125rem; }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.25rem 0.625rem;
+        border-radius: var(--r-tag);
+        background-color: rgb(var(--c-white) / 0.08);
+        color: rgb(var(--c-ink-200));
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.25rem;
+    }
+
+    /* A chip that opens something: 36 high, and 44 to the finger. */
+    .chip-link {
+        position: relative;
+        min-height: 2.25rem;
+        padding-inline: 0.75rem;
+        color: rgb(var(--c-ink-100));
+        transition: background-color 150ms ease-out;
+    }
+
+    .chip-link::after {
+        content: "";
+        position: absolute;
+        inset: -4px 0;
+    }
+
+    .chip-link:hover { background-color: rgb(var(--c-white) / 0.14); }
+    .chip-link[aria-current], .chip-link[aria-pressed="true"] { background-color: #A7F432; color: #07100B; }
+
+    /* A list of things to open: rows with a hairline between them, not a stack of cards. */
+    .rows { border-block: 1px solid rgb(var(--c-white) / 0.1); }
+    .rows > * + * { border-top: 1px solid rgb(var(--c-white) / 0.1); }
+
+    .row {
+        display: flex;
+        min-height: 3.25rem;
+        align-items: center;
+        gap: 0.75rem;
+        padding-block: 0.75rem;
+        transition: background-color 150ms ease-out;
+    }
+
+    a.row { justify-content: space-between; }
+    a.row:hover { background-color: rgb(var(--c-white) / 0.04); }
+
+    /* The arrow of a row that opens something. */
+    a.row::after {
+        content: "";
+        flex: none;
+        width: 0.5625rem;
+        height: 0.5625rem;
+        margin-inline-end: 0.375rem;
+        border-right: 2px solid rgb(var(--c-ink-400));
+        border-bottom: 2px solid rgb(var(--c-ink-400));
+        transform: rotate(-45deg);
+    }
+
+    [dir="rtl"] a.row::after { transform: rotate(135deg); }
+
+    /* Things to open, each with a small picture: `picks` on the list, and in each item a link with an <img> and a box
+       with an <h3> and a <p>. One column on a phone, two or three beside each other on a wide screen. */
+    .picks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+        column-gap: 2rem;
+    }
+
+    .picks > * { border-top: 1px solid rgb(var(--c-white) / 0.1); }
+
+    .picks a {
+        display: flex;
+        height: 100%;
+        min-height: 5.5rem;
+        align-items: center;
+        gap: 1rem;
+        padding-block: 0.75rem;
+        transition: background-color 150ms ease-out;
+    }
+
+    .picks a > :not(img) { min-width: 0; }
+    .picks a:hover { background-color: rgb(var(--c-white) / 0.04); }
+
+    .picks img {
+        width: 64px;
+        height: 64px;
+        flex: none;
+        padding: 0.25rem;
+        border-radius: var(--r-control);
+        background-color: rgb(var(--c-white) / 0.06);
+        object-fit: contain;
+    }
+
+    /* The same things as pictures first: two beside each other on a phone. `tiles-photo` for photos, which fill their box. */
+    .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(46%, 11.5rem), 1fr));
+        gap: 1.5rem 0.75rem;
+    }
+
+    .tiles a { display: block; min-width: 0; }
+
+    .tiles img {
+        width: 100%;
+        aspect-ratio: 1;
+        padding: 0.75rem;
+        border-radius: var(--r-control);
+        background-color: rgb(var(--c-white) / 0.06);
+        object-fit: contain;
+        transition: background-color 150ms ease-out;
+    }
+
+    .tiles a:hover img { background-color: rgb(var(--c-white) / 0.1); }
+    .tiles-photo img { aspect-ratio: 4 / 3; padding: 0; object-fit: cover; }
+    .tiles :is(h3, p) { margin-top: 0.5rem; }
+
+    :is(.picks, .tiles) :is(h3, h4) {
+        color: rgb(var(--c-white));
+        font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.375rem;
+    }
+
+    :is(.picks, .tiles) :is(h3, h4) + p { margin-top: 0.125rem; }
+
+    :is(.picks, .tiles) p {
+        color: rgb(var(--c-ink-300));
+        font-size: 0.9375rem;
+        line-height: 1.3125rem;
+    }
+
+    /* Very many of them, with a name and a number under each: three beside each other on a phone. */
+    .tiles-small {
+        grid-template-columns: repeat(auto-fill, minmax(min(30%, 8rem), 1fr));
+        gap: 1rem 0.5rem;
+    }
+
+    .tiles-small img { padding: 0.5rem; }
+
+    .tiles-small p {
+        margin-top: 0.375rem;
+        color: rgb(var(--c-ink-100));
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.125rem;
+    }
+
+    .tiles-small p + p {
+        margin-top: 0.125rem;
+        color: rgb(var(--c-ink-300));
+        font-size: 0.8125rem;
+        font-weight: 500;
+    }
+
+    /* A number out of a hundred: the browser's <meter>. */
+    .meter {
+        display: block;
+        width: 100%;
+        height: 0.5rem;
+        border: 0;
+        border-radius: 9999px;
+        background: rgb(var(--c-white) / 0.1);
+        overflow: hidden;
+    }
+
+    /* (flex: Chrome's own grid here gives the bar only half the height.) */
+    .meter::-webkit-meter-inner-element { display: flex; height: 100%; }
+    .meter::-webkit-meter-bar { height: 100%; border: 0; border-radius: inherit; background: rgb(var(--c-white) / 0.1); }
+    .meter::-webkit-meter-optimum-value { border-radius: inherit; background: rgb(var(--c-accent)); }
+    .meter::-moz-meter-bar { border-radius: inherit; background: rgb(var(--c-accent)); }
+    /* The one of two that is not the higher. */
+    .meter-quiet::-webkit-meter-optimum-value { background: rgb(var(--c-white) / 0.4); }
+    .meter-quiet::-moz-meter-bar { background: rgb(var(--c-white) / 0.4); }
+
+    /* A link in a sentence, or one alone under a list. */
+    .link {
+        color: rgb(var(--c-primary-text-400));
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: rgb(var(--c-primary-text-400) / 0.45);
+        text-underline-offset: 0.25em;
+    }
+
+    .link:hover { text-decoration-color: currentColor; }
+
+    /* A fold-out: the browser's <details>. Its words are in the page from the start, for find-in-page and for every reader. */
+    .fold { border-bottom: 1px solid rgb(var(--c-white) / 0.1); }
+
+    .fold > summary {
+        display: flex;
+        min-height: 3.25rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-block: 0.75rem;
+        color: rgb(var(--c-ink-100));
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.375rem;
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .fold > summary::-webkit-details-marker { display: none; }
+    .fold > summary :is(h2, h3) { font: inherit; letter-spacing: normal; }
+
+    /* What a fold holds. */
+    .fold > :not(summary) {
+        max-width: 44rem;
+        padding-bottom: 1.25rem;
+        color: rgb(var(--c-ink-200));
+        font-size: 1rem;
+        line-height: 1.75rem;
+    }
+
+    .fold > summary::after {
+        content: "";
+        flex: none;
+        width: 0.625rem;
+        height: 0.625rem;
+        margin-inline-end: 0.25rem;
+        border-right: 2px solid rgb(var(--c-ink-400));
+        border-bottom: 2px solid rgb(var(--c-ink-400));
+        transform: translateY(-25%) rotate(45deg);
+        transition: transform 200ms ease-out;
+    }
+
+    .fold[open] > summary::after { transform: translateY(25%) rotate(225deg); }
+
+}
+
+/* The app and the chat fill the screen themselves. A public page keeps the browser's own bounce and pull to refresh. */
+body:not(:has(#main)) { overscroll-behavior: none; }
+
+/* A phone has one store: the button to the other one is not there. */
+:root[data-store="app_store"] [data-store-only="google_play"],
+:root[data-store="google_play"] [data-store-only="app_store"] { display: none; }
+
+/* What a fold-out holds slides open and shut where the browser can do that; elsewhere it opens at once. */
+.fold::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 300ms cubic-bezier(.2, .8, .2, 1), content-visibility 300ms allow-discrete;
+}
+
+.fold[open]::details-content { height: auto; }
+
+/* A sheet: the browser's <dialog>, opened with `showModal`. `sheet-side` is the phone's menu, `sheet-foot` comes up from
+   the foot of the screen and stands in the middle of a wide one. */
+:where(.sheet, .pop) { margin: 0; padding: 0; }
+
+.sheet {
+    max-width: none;
+    max-height: none;
+    border: 0;
+    background: rgb(var(--c-canvas-950));
+    color: rgb(var(--c-ink-100));
+    transition: translate 300ms cubic-bezier(.2, .8, .2, 1), opacity 200ms ease-out, display 300ms allow-discrete, overlay 300ms allow-discrete;
+}
+
+.sheet-side {
+    inset: 0 0 0 auto;
+    width: min(100% - 3rem, 25rem);
+    height: 100vh;
+    height: 100dvh;
+    translate: 100% 0;
+}
+
+.sheet-foot {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    translate: 0 100%;
+}
+
+@media (min-width: 768px) {
+    .sheet-foot {
+        inset: 0;
+        width: min(100% - 3rem, 40rem);
+        height: fit-content;
+        margin: auto;
+        border-radius: var(--r-sheet);
+        opacity: 0;
+        translate: 0 1rem;
+    }
+}
+
+.sheet[open] { opacity: 1; translate: 0 0; }
+
+.sheet::backdrop {
+    background: rgb(0 0 0 / 0);
+    transition: background-color 300ms ease-out, display 300ms allow-discrete, overlay 300ms allow-discrete;
+}
+
+.sheet[open]::backdrop { background: rgb(0 0 0 / 0.64); }
+
+@starting-style {
+    .sheet-side[open] { translate: 100% 0; }
+    .sheet-foot[open] { translate: 0 100%; }
+    .sheet[open]::backdrop { background: rgb(0 0 0 / 0); }
+}
+
+@media (min-width: 768px) {
+    @starting-style {
+        .sheet-foot[open] { opacity: 0; translate: 0 1rem; }
+    }
+}
+
+/* The page behind an open sheet stays where it is. */
+html:has(dialog:modal) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+}
+
+/* A menu or a note under the button that opens it: the browser's popover, in one `.pop-box` with that button. The browser
+   ties the two together (`position-area`); what older ones do instead stands below. */
+.pop-box { anchor-scope: --pop; }
+.pop-box > button { anchor-name: --pop; }
+
+.pop {
+    position: fixed;
+    position-anchor: --pop;
+    inset: 4.25rem 1rem auto auto;
+    max-width: calc(100vw - 1.5rem);
+    border: 1px solid rgb(var(--c-white) / 0.12);
+    border-radius: var(--r-control);
+    background: rgb(var(--c-canvas-900));
+    color: rgb(var(--c-ink-100));
+    opacity: 0;
+    transition: opacity 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete;
+}
+
+/* A line or two of explanation, behind an ⓘ. */
+.pop-note { width: 20rem; max-width: min(24rem, 100vw - 1.5rem); padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; letter-spacing: normal; text-align: start; text-transform: none; white-space: normal; }
+
+.pop-center { inset: 0; width: fit-content; height: fit-content; margin: auto; }
+.pop:popover-open { opacity: 1; }
+
+@starting-style {
+    .pop:popover-open { opacity: 0; }
+}
+
+@supports (position-area: block-end) {
+    .pop {
+        inset: auto;
+        width: auto;
+        height: auto;
+        margin: 0.375rem 0 0;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+    }
+
+    .pop-start { position-area: block-end span-inline-end; }
+    /* (Never against the very edge of the screen.) */
+    .pop-note { width: 20rem; margin-inline: 0.5rem; }
+}
+
+/* Safari before 26 cannot tie them together. There a menu begins at the end of its button and moves down by its own height;
+   in the site's bar, which stays while the page scrolls, it keeps to its place under the bar. A note stands in the middle. */
+@supports not (position-area: block-end) {
+    .pop-box:not(.hidden, .inline-flex) { display: flex; justify-content: flex-end; }
+
+    .pop-box:not(.hidden, .inline-flex) > .pop {
+        position: absolute;
+        inset: auto;
+        align-self: flex-end;
+        translate: 0 calc(100% + 0.375rem);
+    }
+
+    .site-bar .pop-box:not(.hidden) > .pop { position: fixed; top: 4.25rem; translate: none; }
+}
+
+/* A browser from before popovers: the panel shows while the keyboard, the mouse or a finger is on its button. (There a
+   button that is tapped has the finger, `:hover`, and not the focus.) */
+@supports not selector(:popover-open) {
+    .pop { display: none; opacity: 1; }
+    :is(.pop-box:hover, :focus-within) > .pop { display: block; }
+}
+
+/* A picker with a mouse: the browser's own <select>, its list in the site's colours. A phone keeps its own wheel or list. */
+@supports (appearance: base-select) {
+    @media (hover: hover) and (pointer: fine) {
+        select.field,
+        select.field::picker(select) { appearance: base-select; }
+
+        select.field { display: inline-flex; align-items: center; }
+        select.field::picker-icon { display: none; }
+
+        select.field::picker(select) {
+            margin-top: 0.375rem;
+            padding: 0.25rem;
+            border: 1px solid rgb(var(--c-white) / 0.12);
+            border-radius: var(--r-control);
+            background: rgb(var(--c-canvas-900));
+        }
+
+        select.field option {
+            min-height: 2.5rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: var(--r-tag);
+        }
+
+        select.field option:is(:hover, :focus-visible) { background: rgb(var(--c-white) / 0.08); }
+        select.field option:checked { color: rgb(var(--c-primary-text-400)); font-weight: 600; }
+    }
+}
+
+/* High contrast takes fills and drawn arrows away. A button gets an edge, the chosen one the system's own colours, a picker the browser's own arrow. */
+@media (forced-colors: active) {
+    .btn, .btn-icon, .chip-link { border: 1px solid ButtonText; }
+    .chip-link:is([aria-current], [aria-pressed="true"]) { forced-color-adjust: none; background-color: SelectedItem; color: SelectedItemText; }
+    select.field { appearance: auto; }
+}
+
+/* The site's bar: frosted, as the system's bars are in the app. Solid where the reader asks for less transparency. */
+.site-bar {
+    background: rgb(var(--c-canvas-950) / 0.78);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .site-bar { background: rgb(var(--c-canvas-950) / 0.96); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .site-bar { background: rgb(var(--c-canvas-950)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* A small field makes an iPhone zoom the page in when it is tapped: on a phone, none is set under 16 px. */
+@media (pointer: coarse) and (max-width: 767px) {
+    :is(input, select, textarea):is(.text-xs, .text-sm, [class*="text-[11px]"], [class*="text-[12px]"], [class*="text-[13px]"], [class*="text-[14px]"], [class*="text-[15px]"]) { font-size: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn, .btn-icon, .field, .row, .chip-link, .sheet, .sheet::backdrop, .pop, .fold::details-content, .fold > summary::after { transition-duration: 1ms; }
 }
 
 @keyframes ctaRise {
@@ -445,7 +1150,8 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     --text-100: #F4F7F3;
     --text-200: #C3CBC4;
     --text-300: #98A29A;
-    --text-400: #6F7A72;
+    /* Captions and small print: the faintest that is still easy to read. */
+    --text-400: #8B968E;
 
     /* Editorial measure: wide enough to feel generous, narrow enough to read. */
     --measure: 44rem;
@@ -469,36 +1175,8 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     --text-100: #0C1A11;
     --text-200: #2F3A33;
     --text-300: #4E5952;
-    --text-400: #67726B;
+    --text-400: #58635C;
 }
-
-/* Named-line grid so a child can opt into a wider band without wrapper soup.
-   Prose is the default column; images, quotes and modules break out. */
-.editorial-grid {
-    display: grid;
-    /* The breakout columns are zero on small screens. Left at 7rem they compete with
-       the prose track for a 390px viewport and shrink the measure to a sliver. */
-    --breakout: 0rem;
-    grid-template-columns:
-        [full-start] minmax(var(--gutter), 1fr)
-        [wide-start] minmax(0, var(--breakout))
-        [prose-start] minmax(0, var(--measure))
-        [prose-end] minmax(0, var(--breakout))
-        [wide-end] minmax(var(--gutter), 1fr)
-        [full-end];
-}
-
-@media (min-width: 1024px) {
-    .editorial-grid { --breakout: 7rem; }
-}
-
-.editorial-grid > * {
-    grid-column: prose;
-    min-width: 0;
-}
-
-.editorial-grid > .span-wide { grid-column: wide; }
-.editorial-grid > .span-full { grid-column: full; }
 
 /* ---------------------------------------------------------------- typography */
 
@@ -641,21 +1319,16 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
 .editorial-prose table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9375rem;
+    font-size: 1rem;
 }
 
-/* Column heads only: a row header is a label in the body and must not take the
-   uppercase display treatment meant for the header row. */
 .editorial-prose thead th {
     text-align: left;
     padding: 0.75rem 1rem 0.75rem 0;
     border-bottom: 1px solid var(--rule-strong);
     color: var(--text-300);
-    font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    font-size: 0.875rem;
+    font-weight: 600;
 }
 
 .editorial-prose tbody th {
@@ -681,24 +1354,6 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     .editorial-prose .sourced-table :is(td, th) { padding: 0; border-bottom: 0; }
 }
 
-/* ------------------------------------------------------------------- motion */
-
-.editorial-rise {
-    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms ease;
-}
-
-.editorial-zoom { transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1); }
-.group:hover .editorial-zoom { transform: scale(1.03); }
-
-@media (prefers-reduced-motion: reduce) {
-    .editorial-rise,
-    .editorial-zoom,
-    .group:hover .editorial-zoom {
-        transition: none;
-        transform: none;
-    }
-}
-
 /* The first block in the prose column sits against the masthead rule, so it
    must not also carry a heading's stacking margin. */
 .editorial-prose > :first-child,
@@ -710,35 +1365,6 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
    and supply their own labels, so the prose marker must not also draw one. */
 .editorial-plain-list > li { padding-left: 0; }
 .editorial-plain-list > li::before { content: none !important; }
-
-/* ==========================================================================
-   Site header — shared navigation chrome
-   --------------------------------------------------------------------------
-   The desktop dropdown is toggled with the `hidden` attribute, so it cannot be
-   transitioned. Going from display:none to displayed restarts a CSS animation,
-   which gives the panel a fast, non-springy entrance without keeping focusable
-   links in the tab order while it is closed.
-   ========================================================================== */
-
-@keyframes navPanelIn {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.nav-panel {
-    animation: navPanelIn 140ms cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .nav-panel { animation: none; }
-}
 
 /* ==========================================================================
    Ask AnimalDex — chart tokens
@@ -780,34 +1406,26 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
 }
 
 /* ==========================================================================
-   One radius scale and one motion curve (polish pass, DESIGN.md sections 2
-   and 4), the same on iOS (AnimalDexRadius) and Android (AnimalDexShapes).
+   The older corner names and the one motion curve
    --------------------------------------------------------------------------
-   pill          chips, buttons, the composer, the dictation strip, tags
-   bubble        a message bubble's outer corners; bubble-tight the grouped
-                 corner on the speaker's side
-   panel         tables, diagram panels, a special section's inner blocks,
-                 the debate roster rows, the call transcript box
-   card          picker cards, tiles, sidebar hover rows, sheet top corners
-   inline        a card inside the conversation and the picture in it: the Ark's
-                 order, replay, story and circle cards, the return stack, the
-                 step, Trial and Warmup cards, an Ark snap's frame (cards polish,
-                 2026-12-18: the cards were too round next to the rest of the app;
-                 10, the same as Android's AnimalDexShapes.Inline)
-   Every avatar and icon button is a circle (rounded-full on a square).
-   Tailwind: rounded-pill / -bubble / -bubble-tight / -panel / -card / -inline.
+   The chat, Talk, debates, Companions, profile and season screens name their
+   corners by what they are drawn on. Since the app's one look (23 December 2026)
+   they are all the same corner: 8, and 6 on the tight side of a bubble. Every
+   avatar and icon button stays a circle (rounded-full on a square), the top of a
+   sheet is rounded-t-sheet (12).
+   Tailwind: rounded-pill / -bubble / -bubble-tight / -panel / -card / -inline / -chip.
    The guard test (src/lib/app-design-guards.test.ts) allows nothing else
-   in the chat, Talk, debates and Companions folders.
+   in those folders.
    ========================================================================== */
 
 :root {
-    --r-pill: 9999px;
-    --r-bubble: 20px;
-    --r-bubble-tight: 6px;
-    --r-panel: 14px;
-    --r-card: 16px;
-    --r-inline: 10px;
-    --r-chip: 8px;
+    --r-pill: var(--r-control);
+    --r-bubble: var(--r-control);
+    --r-bubble-tight: var(--r-tag);
+    --r-panel: var(--r-control);
+    --r-card: var(--r-control);
+    --r-inline: var(--r-control);
+    --r-chip: var(--r-control);
     /* The state-change curve (DECISIONS section 3): 200–280 ms, never linear. */
     --ease-spring: cubic-bezier(.2, .8, .2, 1);
 }

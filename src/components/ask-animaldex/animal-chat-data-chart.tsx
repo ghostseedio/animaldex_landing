@@ -268,19 +268,22 @@ function Plotted({chart, large, height}: {chart: DataChart; large: boolean; heig
 
 /** The data as a table for a screen reader (the drawing is hidden from it): each series' x and y. */
 function DataTable({chart}: {chart: DataChart}) {
+    // The box is what hides it: a table takes the width its words need, whatever width it is given, and would make a phone's page wider.
     return (
-        <table className="sr-only">
-            <caption>{dataChartSpokenSummary(chart)}</caption>
-            <tbody>
-                {chart.series.flatMap((series, seriesIndex) => series.points.map((point, index) => (
-                    <tr key={`${seriesIndex}-${index}`}>
-                        <th scope="row">{[series.name, dataChartXLabel(point.x)].filter(Boolean).join(" · ")}</th>
-                        <td>{chartValueText(point.y)}</td>
-                        {point.note ? <td>{point.note}</td> : null}
-                    </tr>
-                )))}
-            </tbody>
-        </table>
+        <div className="sr-only">
+            <table>
+                <caption>{dataChartSpokenSummary(chart)}</caption>
+                <tbody>
+                    {chart.series.flatMap((series, seriesIndex) => series.points.map((point, index) => (
+                        <tr key={`${seriesIndex}-${index}`}>
+                            <th scope="row">{[series.name, dataChartXLabel(point.x)].filter(Boolean).join(" · ")}</th>
+                            <td>{chartValueText(point.y)}</td>
+                            {point.note ? <td>{point.note}</td> : null}
+                        </tr>
+                    )))}
+                </tbody>
+            </table>
+        </div>
     );
 }
 

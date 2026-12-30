@@ -13,11 +13,12 @@ export const revalidate = 300;
 
 type Props = {params: {locale: string}; searchParams?: {animal?: string; grade?: string}};
 
-const LIME = "#B6F23C";
+/** The tees: a square picture, the animal's name, then its price and who took the photo. Two beside each other on a phone. */
+const teesLook = "tiles [grid-template-columns:repeat(auto-fill,minmax(min(46%,17rem),1fr))] [&_img]:object-cover [&_img]:p-0 [&_p+p]:mt-0.5 [&_a>:first-child+p]:text-[1.0625rem] [&_a>:first-child+p]:font-semibold [&_a>:first-child+p]:text-white";
 
 /**
- * /shop — Dex Entry tees made from explorers' best captures (grade 8–10). Visual page: a short header, filters and an
- * edge-to-edge grid of mockups. The words for search live on their own page (owner rule 2026-11-27), not here.
+ * /shop — Dex Entry tees made from explorers' best captures (grade 8–10). Visual page: a short header, filters and a
+ * grid of mockups. The words for search live on their own page (owner rule 2026-11-27), not here.
  * Buying stays "Coming soon — join the list" while merch_orders is off (an email "Notify me" form, no Buy); the grid
  * shows only while merch_shop is on. Without a grid the page is the one-line promise plus that form.
  */
@@ -47,41 +48,20 @@ function shopHref(animal: string | null, grade: number | null) {
     return s ? `/shop?${s}` : "/shop";
 }
 
-function Chip({href, active, children}: {href: string; active: boolean; children: React.ReactNode}) {
-    return (
-        <Link
-            href={href}
-            scroll={false}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${active ? "border-transparent text-[#0C2A16]" : "border-white/15 text-white/75 hover:border-white/40 hover:text-white"}`}
-            style={active ? {backgroundColor: LIME} : undefined}
-        >
-            {children}
-        </Link>
-    );
-}
-
 function Tile({item, locale, supabaseUrl, t}: {item: ShopItem; locale: string; supabaseUrl: string; t: (k: string, v?: Record<string, string | number>) => string}) {
     const src = mockupUrl(supabaseUrl, item.mockups.black ?? item.mockups.forest ?? item.mockups.white);
     const price = lowestPrice(item.price_minor);
+    const facts = [price !== null ? formatMoney(price, item.currency_code, locale) : null, item.grade ? t("grade", {grade: item.grade}) : null].filter(Boolean).join(" · ");
     return (
-        <Link href={shopProductPath(item.capture_id)} className="group relative block aspect-square overflow-hidden bg-[#E8E9E4]">
-            {src ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={src} alt={item.species_name ?? ""} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
-            ) : null}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent px-4 pb-3.5 pt-12">
-                <div className="flex items-end justify-between gap-3">
-                    <div className="min-w-0">
-                        <p className="truncate font-display text-lg font-bold italic leading-tight text-white">{item.species_name}</p>
-                        {item.username ? <p className="truncate text-xs text-white/65">{t("photoBy", {username: item.username})}</p> : null}
-                    </div>
-                    <div className="shrink-0 text-right">
-                        {price !== null ? <p className="text-sm font-bold text-white">{formatMoney(price, item.currency_code, locale)}</p> : null}
-                        {item.grade ? <p className="text-[11px] font-semibold" style={{color: LIME}}>{t("grade", {grade: item.grade})}</p> : null}
-                    </div>
-                </div>
-            </div>
-        </Link>
+        <li>
+            <Link href={shopProductPath(item.capture_id)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {src ? <img src={src} alt={item.species_name ?? ""} loading="lazy" /> : <span className="block aspect-square rounded-control bg-white/[0.06]" />}
+                <p>{item.species_name}</p>
+                {facts ? <p>{facts}</p> : null}
+                {item.username ? <p>{t("photoBy", {username: item.username})}</p> : null}
+            </Link>
+        </li>
     );
 }
 
@@ -102,7 +82,12 @@ export default async function ShopPage({params, searchParams}: Props) {
         error: t("notifyError"),
         invalid: t("notifyInvalid")
     };
-    const species = all.species.slice(0, 16);
+    const chips = [
+        {href: shopHref(null, null), active: !animal && !grade, name: t("all")},
+        {href: shopHref(animal, 9), active: grade === 9, name: t("grade9")},
+        {href: shopHref(animal, 10), active: grade === 10, name: t("grade10")},
+        ...all.species.slice(0, 16).map((s) => ({href: shopHref(animal === s.slug ? null : s.slug, grade), active: animal === s.slug, name: s.name}))
+    ];
     const pageUrl = getAbsoluteUrl(params.locale, "/shop");
     const jsonLd = visible && shop.items.length > 0 ? {
         "@context": "https://schema.org",
@@ -117,63 +102,47 @@ export default async function ShopPage({params, searchParams}: Props) {
         }))
     } : null;
 
+    const joinTheList = (
+        <section aria-labelledby="notify-title">
+            <h2 id="notify-title" className="part-title mb-4">{t("comingSoonTitle")}</h2>
+            <MerchNotifyForm words={notifyWords} locale={params.locale} />
+        </section>
+    );
+
     return (
-        <div className="w-full bg-[#0B0D0C] pb-0 pt-20 text-white md:pt-24">
+        <div className="page flex flex-col gap-12 md:gap-16">
             {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}} /> : null}
-            <header className="border-b border-white/10 px-[18px] pb-7 pt-6 md:px-10 md:pb-10 md:pt-10">
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em]" style={{color: LIME}}>{t("eyebrow")}</p>
-                <h1 className="mt-2 font-display text-5xl font-bold italic leading-[0.95] md:text-7xl">{t("title")}</h1>
-                <p className="mt-4 max-w-xl text-base leading-7 text-white/65">{hasGrid && shop.orders_enabled ? t("lead") : t("comingSoonDetail")}</p>
+            <header className="page-head">
+                <div className="mb-2"><p className="label">{t("eyebrow")}</p></div>
+                <h1>{t("title")}</h1>
+                <p>{hasGrid && shop.orders_enabled ? t("lead") : t("comingSoonDetail")}</p>
             </header>
 
             <SellTeesPrompt
                 words={{title: t("sellTitle"), detail: t("sellDetail", {percent: "{percent}"}), on: t("sellOn"), notNow: t("sellNotNow"), isOn: t("sellIsOn")}}
             />
 
-            {visible && all.items.length > 0 ? (
-                <nav className="flex gap-2 overflow-x-auto border-b border-white/10 bg-[#111312] px-[18px] py-3.5 md:px-10" aria-label={t("animals")}>
-                    <Chip href={shopHref(null, null)} active={!animal && !grade}>{t("all")}</Chip>
-                    <Chip href={shopHref(animal, 9)} active={grade === 9}>{t("grade9")}</Chip>
-                    <Chip href={shopHref(animal, 10)} active={grade === 10}>{t("grade10")}</Chip>
-                    <span className="mx-1 w-px shrink-0 bg-white/10" aria-hidden />
-                    {species.map((s) => (
-                        <Chip key={s.slug} href={shopHref(animal === s.slug ? null : s.slug, grade)} active={animal === s.slug}>
-                            {s.name}
-                        </Chip>
-                    ))}
-                </nav>
-            ) : null}
+            {hasGrid && !shop.orders_enabled ? joinTheList : null}
 
-            {hasGrid && !shop.orders_enabled ? (
-                <section className="border-b border-white/10 bg-[#111312] px-[18px] py-5 md:px-10">
-                    <p className="mb-3 font-display text-2xl font-bold italic" style={{color: LIME}}>{t("comingSoonTitle")}</p>
-                    <div className="max-w-xl">
-                        <MerchNotifyForm words={notifyWords} locale={params.locale} />
-                    </div>
-                </section>
-            ) : null}
-
-            {hasGrid ? (
-                <div className="grid grid-cols-2 gap-px bg-white/10 md:grid-cols-3 xl:grid-cols-4">
-                    {shop.items.map((item) => (
-                        <Tile key={item.product_id} item={item} locale={params.locale} supabaseUrl={supabaseUrl} t={t} />
-                    ))}
-                </div>
-            ) : (
-                <section className="flex min-h-[46vh] flex-col items-center justify-center border-b border-white/10 bg-[#111312] px-6 py-20 text-center">
-                    {visible && all.items.length > 0 ? (
-                        <>
-                            <p className="font-display text-4xl font-bold italic" style={{color: LIME}}>{t("noMatchTitle")}</p>
-                            <p className="mt-3 max-w-md text-sm leading-6 text-white/60">{t("noMatchDetail")}</p>
-                        </>
+            {hasGrid || (visible && all.items.length > 0) ? (
+                <div className="flex flex-col gap-6">
+                    <nav className="flex flex-wrap gap-2" aria-label={t("animals")}>
+                        {chips.map((chip) => (
+                            <Link key={chip.href + chip.name} href={chip.href} scroll={false} className="chip chip-link" aria-current={chip.active ? "true" : undefined}>{chip.name}</Link>
+                        ))}
+                    </nav>
+                    {hasGrid ? (
+                        <ul className={teesLook}>
+                            {shop.items.map((item) => <Tile key={item.product_id} item={item} locale={params.locale} supabaseUrl={supabaseUrl} t={t} />)}
+                        </ul>
                     ) : (
-                        <>
-                            <p className="mb-6 max-w-md font-display text-4xl font-bold italic leading-tight" style={{color: LIME}}>{t("comingSoonTitle")}</p>
-                            <MerchNotifyForm words={notifyWords} locale={params.locale} align="center" />
-                        </>
+                        <div>
+                            <h2 className="part-title">{t("noMatchTitle")}</h2>
+                            <p className="part-intro">{t("noMatchDetail")}</p>
+                        </div>
                     )}
-                </section>
-            )}
+                </div>
+            ) : joinTheList}
         </div>
     );
 }

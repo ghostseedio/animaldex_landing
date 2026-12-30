@@ -74,7 +74,7 @@ export default function CaptureMetadataBand({
                     <a href={locationHref} target="_blank" rel="noreferrer" className="flex items-start gap-2 text-[15px] font-medium leading-5 text-white/[0.62]">
                         <span className="grid w-5 shrink-0 place-items-center text-[#9454fa]"><LocationIcon /></span>
                         <span className="min-w-0 flex-1">{locationLabel}</span>
-                        <span className="mt-0.5 text-white/[0.42]"><ArrowIcon /></span>
+                        <span className="mt-0.5 text-white/60"><ArrowIcon /></span>
                     </a>
                 ) : (
                     <div className="flex items-start gap-2 text-[15px] font-medium leading-5 text-white/[0.62]">

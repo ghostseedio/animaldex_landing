@@ -58,7 +58,7 @@ export default function PrimaryStepButton({step, onClick, className = "flex", wa
             type="button"
             onClick={onClick}
             disabled={waits && step !== "talk"}
-            className={`min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-primary-400 px-5 text-[15px] font-black leading-none text-black transition-colors hover:bg-primary-300 active:bg-primary-500 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${className}`}
+            className={`min-h-[52px] items-center justify-center gap-2 rounded-control bg-primary-400 px-5 text-[15px] font-black leading-none text-black transition-colors hover:bg-primary-300 active:bg-primary-500 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${className}`}
             data-testid="card-primary-step"
             data-step={step}
         >

@@ -62,17 +62,13 @@ export default async function ArkReplayPage({params}: Props) {
     const {locale, words, species} = share;
     const src = `/ark/replay.html?token=${encodeURIComponent(params.token.toLowerCase())}&lang=${encodeURIComponent(locale)}`;
     return (
-        <main className="w-full bg-canvas-950 pb-16 text-ink-100">
-            <header className="mx-auto w-full max-w-xl px-4 pb-4 pt-8">
-                <h1 className="font-display text-3xl font-black leading-tight tracking-tight text-white">{fillWords(words.pageTitle, {animal: species})}</h1>
-                <p className="mt-2 text-base leading-snug text-ink-200">{fillWords(words.pageDescription, {animal: species})}</p>
+        <div className="page max-w-xl">
+            <header className="page-head">
+                <h1>{fillWords(words.pageTitle, {animal: species})}</h1>
+                <p>{fillWords(words.pageDescription, {animal: species})}</p>
             </header>
-            <div className="mx-auto w-full max-w-xl px-4">
-                <iframe title={fillWords(words.frameTitle, {animal: species})} src={src} className="block aspect-[4/5] w-full border-0 bg-[#0e1f13]" allow="fullscreen" loading="eager" />
-            </div>
-            <p className="mx-auto w-full max-w-xl px-4 pt-6">
-                <Link href={getLocalePath(locale, ARK_PATH)} className="font-bold text-primary-300 underline-offset-4 hover:underline">{words.pageCta}</Link>
-            </p>
-        </main>
+            <iframe title={fillWords(words.frameTitle, {animal: species})} src={src} className="mt-6 block aspect-[4/5] w-full rounded-control border-0 bg-[#0e1f13]" allow="fullscreen" loading="eager" />
+            <Link href={getLocalePath(locale, ARK_PATH)} className="btn btn-main mt-6 w-full">{words.pageCta}</Link>
+        </div>
     );
 }

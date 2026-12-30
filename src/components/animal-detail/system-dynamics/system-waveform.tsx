@@ -152,7 +152,7 @@ export default function SystemWaveform({
             </svg>
 
             {expanded && rendering.regions.length ? (
-                <div className="flex gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-white/40">
+                <div className="label-sm flex gap-2">
                     {rendering.regions.map((region, index) => (
                         <span
                             key={`label-${index}`}

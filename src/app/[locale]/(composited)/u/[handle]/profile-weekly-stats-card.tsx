@@ -23,10 +23,10 @@ function deltaPhrase(delta: number, words: PageProfileWords) {
 function Figure({title, value, delta, words}: {title: string; value: number; delta: number | null; words: PageProfileWords}) {
     return (
         <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium uppercase text-white/40">{title}</p>
+            <p className="label-sm">{title}</p>
             <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums text-white">{value}</p>
             {delta !== null ? (
-                <p className="mt-1 flex items-center gap-[3px] text-[11px] text-white/40">
+                <p className="mt-1 flex items-center gap-[3px] text-[11px] text-white/60">
                     {delta !== 0 ? <span aria-hidden="true" className="text-[8px] text-white/60">{delta > 0 ? "▲" : "▼"}</span> : null}
                     {deltaPhrase(delta, words)}
                 </p>
@@ -43,8 +43,8 @@ function ArkWeek({week, ark, words, pageWords, info}: {week: ProfileStatsWeek; a
     // Captures + thrive: this week's Ark Score points (`ark_points_week`, never below 0); v2's world change, or the old sum's, only from an older server.
     const change = ark.worldChange ?? ark.arkScoreChange;
     return (
-        <section className="space-y-4 border-b border-white/[0.06] bg-[#12351C]/40 p-4" data-testid="profile-week-ark">
-            <div className="flex items-baseline justify-between gap-2 text-[11px] text-white/40">
+        <section className="space-y-4 border-b border-white/[0.06] bg-[#12351C]/40 p-4 light:bg-surface-900" data-testid="profile-week-ark">
+            <div className="flex items-baseline justify-between gap-2 text-[11px] text-white/60">
                 <span className="flex items-center gap-1 tracking-[0.1em]">{pageWords.weekThis}{info}</span>
                 <span>{rangeLabel(week.currentStart, week.currentEnd)}</span>
             </div>
@@ -53,8 +53,8 @@ function ArkWeek({week, ark, words, pageWords, info}: {week: ProfileStatsWeek; a
                 <span className="h-11 w-px bg-white/10" aria-hidden="true" />
                 {/* How it is earned, on hover and to a screen reader: the number alone says nothing. */}
                 <div className="min-w-0 flex-1" title={words.scoreHint} data-testid="profile-week-ark-score">
-                    <p className="text-[11px] font-medium uppercase text-white/40">{words.weekArkChange}<span className="sr-only">. {words.scoreHint}</span></p>
-                    <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums" style={{color: change < 0 ? "#FFC24B" : NEON}}>
+                    <p className="label-sm">{words.weekArkChange}<span className="sr-only">. {words.scoreHint}</span></p>
+                    <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums" style={{color: change < 0 ? "light-dark(#8a5a00, #FFC24B)" : "rgb(var(--c-primary-text-400))"}}>
                         {change > 0 ? `+${change}` : change < 0 ? `\u2212${Math.abs(change)}` : "0"}
                     </p>
                 </div>
@@ -74,8 +74,8 @@ export default function ProfileWeeklyStatsCard({week, arkWords = null, words = P
     const today = new Date().toDateString();
 
     return (
-        <section className="space-y-4 border-b border-white/[0.06] bg-[#12351C]/40 p-4">
-            <div className="flex items-baseline justify-between gap-2 text-[11px] text-white/40">
+        <section className="space-y-4 border-b border-white/[0.06] bg-[#12351C]/40 p-4 light:bg-surface-900">
+            <div className="flex items-baseline justify-between gap-2 text-[11px] text-white/60">
                 <span className="tracking-[0.1em]">{words.weekThis}</span>
                 <span>{rangeLabel(week.currentStart, week.currentEnd)}</span>
             </div>
@@ -106,7 +106,7 @@ export default function ProfileWeeklyStatsCard({week, arkWords = null, words = P
                                             />
                                         ) : null}
                                     </span>
-                                    <span className={`h-4 text-[11px] ${isToday ? "text-white" : "text-white/40"}`}>
+                                    <span className={`h-4 text-[11px] ${isToday ? "text-white" : "text-white/60"}`}>
                                         {date.toLocaleDateString(undefined, {weekday: "narrow"})}
                                     </span>
                                 </div>
@@ -114,7 +114,7 @@ export default function ProfileWeeklyStatsCard({week, arkWords = null, words = P
                         })}
                     </div>
                     {week.collectorPoints > 0 ? (
-                        <p className="text-[11px] text-white/40">{fillProfileWords(words.weekCollectorPoints, {count: week.collectorPoints})}</p>
+                        <p className="text-[11px] text-white/60">{fillProfileWords(words.weekCollectorPoints, {count: week.collectorPoints})}</p>
                     ) : null}
                 </>
             ) : (

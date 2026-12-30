@@ -153,7 +153,7 @@ export default function TrainingQuiz({
         >
             <header className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-3">
                 <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[10px] font-black uppercase tracking-[0.13em]" style={{color: NEON}}>
+                    <span className="label-sm truncate" style={{color: NEON}}>
                         {/* A fused Power's Training (it submits elsewhere) has no species icon. */}
                         {powerName?.trim() && !submitAnswers ? <AnimalPowerIcon speciesProfileId={training.speciesProfileId} /> : null}
                         {warmup && powerName?.trim() ? `${warmup.title} · ${powerName.trim()}` : powerName?.trim() || kindTitle}
@@ -178,7 +178,7 @@ export default function TrainingQuiz({
                 <div className="mx-auto w-full max-w-2xl">
                     {showsProgress && question ? (
                         <section className="flex flex-col gap-4 px-5 py-6">
-                            <h2 className="font-display text-2xl font-black leading-tight text-white">{question.prompt}</h2>
+                            <h2 className="part-title-sm">{question.prompt}</h2>
                             <div className="flex flex-col gap-2.5">
                                 {question.choices.map((choice, index) => {
                                     const selected = quiz.answers[quiz.position] === index;
@@ -207,7 +207,7 @@ export default function TrainingQuiz({
                                 </button>
                             ) : null}
                             {phase.kind === "submitting" ? (
-                                <p aria-live="polite" className="text-center text-sm text-white/40">…</p>
+                                <p aria-live="polite" className="text-center text-sm text-white/60">…</p>
                             ) : null}
                         </section>
                     ) : null}
@@ -259,7 +259,7 @@ function PassedView({training, result, title}: {training: SpeciesTraining; resul
         <>
             <section className="flex flex-col gap-2 border-b border-white/[0.08] bg-primary-400/10 px-5 py-6">
                 <span aria-hidden="true" className="text-3xl font-bold" style={{color: NEON}}>✓</span>
-                <h2 className="font-display text-3xl font-black leading-tight text-white">{title}</h2>
+                <h2 className="part-title">{title}</h2>
                 {reward && !result.alreadyCompleted ? <p className="text-sm font-black" style={{color: NEON}}>{reward}</p> : null}
             </section>
             {result.explanations.length ? training.questions.map((question, position) => (

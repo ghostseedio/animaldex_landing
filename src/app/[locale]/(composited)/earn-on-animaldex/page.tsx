@@ -1,7 +1,9 @@
 import type {Metadata} from "next";
 import Link from "@/app/[locale]/_components/link";
 import {EarnGhostCta, EarnPrimaryCta, EarnTrackLink} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
-import {EarnFaqList, EarnKicker, EarnPageShell, EarnStatusPill} from "@/app/[locale]/(composited)/_components/earn/earn-page-shell";
+import {EarnPageShell, EarnStatusPill, EarnSteps} from "@/app/[locale]/(composited)/_components/earn/earn-page-shell";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
+import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import {
     blogHrefs,
     earnFacts,
@@ -21,6 +23,11 @@ export function generateStaticParams() {
 }
 
 const path = earnPaths.earn;
+
+/** The ways to earn: each is one link with its name, where it stands and what it is. */
+const waysLook = "mt-6 grid gap-x-10 md:grid-cols-3 [&>li]:border-t [&>li]:border-white/10 [&_a]:block [&_a]:py-5 [&_h3]:font-sans [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:leading-7 [&_h3]:text-white [&_a:hover_h3]:text-primary-200 [&_.chip]:mb-2 [&_p]:mt-1 [&_p]:text-base [&_p]:leading-7 [&_p]:text-ink-200";
+const moneyLook = "rows mt-5 [&_a]:block [&_a]:py-4 [&_strong]:text-[1.0625rem] [&_strong]:font-semibold [&_strong]:text-white [&_a:hover_strong]:text-primary-200 [&_.chip]:ml-2 [&_p]:mt-1 [&_p]:text-base [&_p]:leading-7 [&_p]:text-ink-300";
+const factsLook = "mt-4 flex list-disc flex-col gap-1.5 pl-5 text-[1.0625rem] leading-7 text-ink-200 marker:text-ink-400";
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {
     const locale = params.locale;
@@ -78,42 +85,50 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
 
     return (
         <EarnPageShell schema={schema}>
-            <header className="flex max-w-3xl flex-col gap-5">
-                <EarnKicker>{words.earnKicker}</EarnKicker>
-                <h1 className="font-display text-5xl font-black uppercase leading-[0.9] tracking-[0.03em] text-white md:text-7xl">
-                    {words.earnTitle}
-                </h1>
-                <p className="max-w-2xl text-lg leading-relaxed text-ink-200">
-                    {words.earnIntro}
-                </p>
+            <header className="page-head">
+                <h1>{words.earnTitle}</h1>
+                <p>{words.earnIntro}</p>
             </header>
 
-            <section
-                aria-label={words.earnCreditsSectionLabel}
-                className="  border border-primary-200/25 bg-[#0A1A10] light:bg-surface-900 px-5 py-6 md:px-8 md:py-7"
-            >
-                <p className="font-display text-2xl font-bold uppercase leading-tight tracking-[0.04em] text-primary-200 md:text-3xl">
-                    {words.creditsAreNotCash}
-                </p>
-                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-300 md:text-base">
-                    {words.earnCreditsNote}
-                </p>
+            <section aria-label={words.earnCreditsSectionLabel} className="box max-w-[48rem]">
+                <p className="text-[1.0625rem] font-semibold leading-7 text-white">{words.creditsAreNotCash}</p>
+                <p className="mt-1 text-base leading-7 text-ink-200">{words.earnCreditsNote}</p>
             </section>
 
-            <section aria-labelledby="two-ledgers" className="grid gap-6 lg:grid-cols-2">
-                <div className="flex flex-col gap-6 border-t border-primary-200/25 pt-6">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <h2 id="two-ledgers" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                            {words.earnLedgerTitle}
-                        </h2>
-                    </div>
-                    <p className="text-ink-300">
-                        {words.earnLedgerNote}
-                    </p>
-                    <ul className="flex flex-col divide-y divide-white/[0.07]">
+            <section aria-labelledby="choose-path">
+                <h2 id="choose-path" className="part-title">{words.earnChooseTitle}</h2>
+                <ul className={waysLook}>
+                    <PathBlock
+                        href={earnPaths.wildlifeGuidesMarketplace}
+                        label="wildlife_guides_page"
+                        kicker={words.earnPathGuidesKicker}
+                        title={words.earnPathGuidesTitle}
+                        body={words.earnPathGuidesBody}
+                    />
+                    <PathBlock
+                        href={earnPaths.creatorRewards}
+                        label="creator_rewards_page"
+                        kicker={words.earnPathCreatorKicker}
+                        title={words.earnPathCreatorTitle}
+                        body={words.earnPathCreatorBody}
+                    />
+                    <PathBlock
+                        href={earnPaths.sponsor}
+                        label="sponsor_page"
+                        kicker={words.earnPathSponsorKicker}
+                        title={words.earnPathSponsorTitle}
+                        body={words.earnPathSponsorBody}
+                    />
+                </ul>
+            </section>
+
+            <div className="grid gap-12 lg:grid-cols-2">
+                <section aria-labelledby="two-ledgers">
+                    <h2 id="two-ledgers" className="part-title">{words.earnLedgerTitle}</h2>
+                    <p className="part-intro">{words.earnLedgerNote}</p>
+                    <ul className={moneyLook}>
                         <LedgerRow
                             href={earnPaths.wildlifeGuidesMarketplace}
-                            event="earn_path_clicked"
                             label="wildlife_guides"
                             title={words.earnRowGuidesTitle}
                             status={words.statusGuides}
@@ -121,7 +136,6 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
                         />
                         <LedgerRow
                             href={earnPaths.creatorRewards}
-                            event="earn_path_clicked"
                             label="creator_rewards"
                             title={words.earnRowCreatorTitle}
                             status={words.statusCreatorRewards}
@@ -129,23 +143,18 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
                         />
                         <LedgerRow
                             href={earnPaths.sponsor}
-                            event="earn_path_clicked"
                             label="sponsored_challenge_cash"
                             title={words.earnRowSponsorTitle}
                             status={words.statusPlanned}
                             detail={words.earnRowSponsorDetail}
                         />
                     </ul>
-                </div>
+                </section>
 
-                <div className="flex flex-col gap-6 border-t border-white/10 pt-6">
-                    <h2 className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                        {words.earnCreditsTitle}
-                    </h2>
-                    <p className="text-ink-300">
-                        {words.earnCreditsLead}
-                    </p>
-                    <ul className="grid gap-3 text-sm text-ink-200 sm:grid-cols-2">
+                <section aria-labelledby="credits-title">
+                    <h2 id="credits-title" className="part-title">{words.earnCreditsTitle}</h2>
+                    <p className="part-intro">{words.earnCreditsLead}</p>
+                    <ul className={factsLook}>
                         {[
                             fillEarnWords(words.earnCreditFactStarter, {credits: earnFacts.starterCredits}),
                             words.earnCreditFactMissions,
@@ -156,82 +165,27 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
                             fillEarnWords(words.earnCreditFactFirstWild, {credits: earnFacts.firstWildSpeciesCredits}),
                             fillEarnWords(words.earnCreditFactPacks, {percent: earnFacts.packPlatformFeePercent}),
                             words.earnCreditFactOffers
-                        ].map((item) => (
-                            <li key={item} className="border-l border-primary-200/30 pl-3">
-                                {item}
-                            </li>
-                        ))}
+                        ].map((item) => <li key={item}>{item}</li>)}
                     </ul>
-                    <Link href={supportArticleHrefs.whatCredits} className="text-sm font-semibold text-primary-200 hover:text-white">
-                        {words.earnCreditsLink}
-                    </Link>
-                </div>
+                    <p className="mt-4">
+                        <Link href={supportArticleHrefs.whatCredits} className="link inline-block py-1">{words.earnCreditsLink}</Link>
+                    </p>
+                </section>
+            </div>
+
+            <section aria-labelledby="guide-steps">
+                <h2 id="guide-steps" className="part-title">{words.earnGuideStepsTitle}</h2>
+                <p className="part-intro">{words.earnGuideStepsIntro}</p>
+                <EarnSteps steps={earnGuideSteps(words)} />
             </section>
 
-            <section aria-labelledby="guide-steps" className="flex flex-col gap-6">
-                <h2 id="guide-steps" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white md:text-4xl">
-                    {words.earnGuideStepsTitle}
-                </h2>
-                <p className="max-w-2xl text-ink-300">
-                    {words.earnGuideStepsIntro}
-                </p>
-                <ol className="flex flex-col divide-y divide-white/[0.07]">
-                    {earnGuideSteps(words).map((step, index) => (
-                        <li key={step.title} className="flex gap-4 py-4">
-                            <span className="font-display text-2xl font-black text-primary-200">{index + 1}</span>
-                            <span className="flex flex-col gap-1">
-                                <span className="font-bold text-white">{step.title}</span>
-                                <span className="text-sm leading-6 text-ink-300">{step.detail}</span>
-                            </span>
-                        </li>
-                    ))}
-                </ol>
-            </section>
+            <div id="earn-faq" className="scroll-mt-24">
+                <FaqList title={words.earnFaqTitle} items={faqs} />
+            </div>
 
-            <section aria-labelledby="choose-path" className="flex flex-col gap-8">
-                <h2 id="choose-path" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white md:text-4xl">
-                    {words.earnChooseTitle}
-                </h2>
-                <div className="grid gap-10 md:grid-cols-3">
-                    <PathBlock
-                        href={earnPaths.wildlifeGuidesMarketplace}
-                        event="earn_path_clicked"
-                        label="wildlife_guides_page"
-                        kicker={words.earnPathGuidesKicker}
-                        title={words.earnPathGuidesTitle}
-                        body={words.earnPathGuidesBody}
-                    />
-                    <PathBlock
-                        href={earnPaths.creatorRewards}
-                        event="earn_path_clicked"
-                        label="creator_rewards_page"
-                        kicker={words.earnPathCreatorKicker}
-                        title={words.earnPathCreatorTitle}
-                        body={words.earnPathCreatorBody}
-                    />
-                    <PathBlock
-                        href={earnPaths.sponsor}
-                        event="earn_path_clicked"
-                        label="sponsor_page"
-                        kicker={words.earnPathSponsorKicker}
-                        title={words.earnPathSponsorTitle}
-                        body={words.earnPathSponsorBody}
-                    />
-                </div>
-            </section>
-
-            <section aria-labelledby="earn-faq" className="flex flex-col gap-6">
-                <h2 id="earn-faq" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                    {words.earnFaqTitle}
-                </h2>
-                <EarnFaqList items={faqs} />
-            </section>
-
-            <section className="flex flex-col gap-4 border-t border-white/[0.07] pt-10 md:flex-row md:items-center md:justify-between">
-                <p className="max-w-xl text-ink-300">
-                    {words.earnFooterNote}
-                </p>
-                <div className="flex flex-wrap gap-3">
+            <section>
+                <p className="max-w-[44rem] text-[1.0625rem] leading-7 text-ink-200">{words.earnFooterNote}</p>
+                <div className="mt-5 flex flex-wrap gap-3">
                     <EarnPrimaryCta href={earnPaths.download} event="earn_page_cta_clicked" label="download">
                         {words.earnCtaDownload}
                     </EarnPrimaryCta>
@@ -241,72 +195,37 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
                 </div>
             </section>
 
-            <p className="text-sm text-ink-400">
-                {words.earnRelated}{" "}
-                <Link href={blogHrefs.genuineContribution} className="text-primary-200 hover:text-white">
-                    {words.earnRelatedGenuine}
-                </Link>
-                {" · "}
-                <Link href={blogHrefs.becomeGuideHowTo} className="text-primary-200 hover:text-white">
-                    {words.earnRelatedBecomeGuide}
-                </Link>
-            </p>
+            <NextLinks
+                title={words.earnRelated.replace(/:$/, "")}
+                links={[
+                    {href: blogHrefs.genuineContribution, label: words.earnRelatedGenuine},
+                    {href: blogHrefs.becomeGuideHowTo, label: words.earnRelatedBecomeGuide}
+                ]}
+            />
         </EarnPageShell>
     );
 }
 
-function LedgerRow({
-    href,
-    event,
-    label,
-    title,
-    status,
-    detail
-}: {
-    href: string;
-    event: string;
-    label: string;
-    title: string;
-    status: string;
-    detail: string;
-}) {
+function LedgerRow({href, label, title, status, detail}: {href: string; label: string; title: string; status: string; detail: string}) {
     return (
-        <li className="py-5">
-            <EarnTrackLink href={href} event={event} label={label} className="group flex flex-col gap-2">
-                <span className="flex flex-wrap items-center gap-3">
-                    <span className="font-display text-xl font-bold uppercase tracking-[0.04em] text-white group-hover:text-primary-200">
-                        {title}
-                    </span>
-                    <EarnStatusPill>{status}</EarnStatusPill>
-                </span>
-                <span className="text-sm leading-relaxed text-ink-300">{detail}</span>
+        <li>
+            <EarnTrackLink href={href} event="earn_path_clicked" label={label}>
+                <strong>{title}</strong>
+                <EarnStatusPill>{status}</EarnStatusPill>
+                <p>{detail}</p>
             </EarnTrackLink>
         </li>
     );
 }
 
-function PathBlock({
-    href,
-    event,
-    label,
-    kicker,
-    title,
-    body
-}: {
-    href: string;
-    event: string;
-    label: string;
-    kicker: string;
-    title: string;
-    body: string;
-}) {
+function PathBlock({href, label, kicker, title, body}: {href: string; label: string; kicker: string; title: string; body: string}) {
     return (
-        <EarnTrackLink href={href} event={event} label={label} className="group flex flex-col gap-3">
-            <p className="text-[0.68rem] font-black uppercase tracking-[0.2em] text-primary-200">{kicker}</p>
-            <h3 className="font-display text-2xl font-bold uppercase leading-tight tracking-[0.03em] text-white group-hover:text-primary-200">
-                {title}
-            </h3>
-            <p className="text-sm leading-relaxed text-ink-300">{body}</p>
-        </EarnTrackLink>
+        <li>
+            <EarnTrackLink href={href} event="earn_path_clicked" label={label}>
+                <span className="chip">{kicker}</span>
+                <h3>{title}</h3>
+                <p>{body}</p>
+            </EarnTrackLink>
+        </li>
     );
 }

@@ -1,29 +1,6 @@
 export type PublicNavLink = {
     href: string;
     labelKey: string;
-    /**
-     * The scene a desktop dropdown shows in its preview pane while this row is
-     * hovered or focused (see header-nav-preview). Decorative: the row label
-     * names the page.
-     */
-    preview?: NavPreviewId;
-};
-
-export type NavPreviewId =
-    | "browse" | "compare" | "tiers" | "hybrid" | "locations" | "experiences"
-    | "ask" | "lessons" | "powers" | "behaviours" | "challenge" | "whatAmI"
-    | "symbolism" | "support" | "contact" | "sponsor" | "brand";
-
-export type PublicNavSection = {
-    id: string;
-    titleKey: string;
-    links: PublicNavLink[];
-    /**
-     * Presentational only: the dropdown draws a hairline after this href so a
-     * long list reads as two deliberate groups instead of one undifferentiated
-     * column. It never changes which links a section contains.
-     */
-    ruleAfterHref?: string;
 };
 
 export const START_COLLECTION_HREF = "/#download";
@@ -78,14 +55,14 @@ export const productLinks: PublicNavLink[] = [
  * newcomer to the talking animals needs (DECISIONS §8, JRN-35).
  */
 export const exploreAnimalLinks: PublicNavLink[] = [
-    {href: "/animals", labelKey: "browseAnimals", preview: "browse"},
-    {href: "/comparisons", labelKey: "compareAnimals", preview: "compare"},
-    {href: "/tier-list", labelKey: "animalTierLists", preview: "tiers"},
-    {href: "/animal-hybrids", labelKey: "animalHybrids", preview: "hybrid"},
-    {href: LOCATIONS_HREF, labelKey: "locations", preview: "locations"},
-    {href: ANIMAL_MAP_HREF, labelKey: "animalMap", preview: "locations"},
+    {href: "/animals", labelKey: "browseAnimals"},
+    {href: "/comparisons", labelKey: "compareAnimals"},
+    {href: "/tier-list", labelKey: "animalTierLists"},
+    {href: "/animal-hybrids", labelKey: "animalHybrids"},
+    {href: LOCATIONS_HREF, labelKey: "locations"},
+    {href: ANIMAL_MAP_HREF, labelKey: "animalMap"},
     // Oct 2026: back in navigation now that guides are virtual and the list page is public.
-    {href: WILDLIFE_GUIDES_HREF, labelKey: "wildlifeGuides", preview: "experiences"}
+    {href: WILDLIFE_GUIDES_HREF, labelKey: "wildlifeGuides"}
 ];
 
 /**
@@ -98,22 +75,22 @@ export const exploreAnimalLinks: PublicNavLink[] = [
  * `/what-animal-am-i` keeps its URL under its new name.
  */
 export const animalWisdomLinks: PublicNavLink[] = [
-    {href: "/animal-wisdom", labelKey: "discoverAnimalWisdom", preview: "ask"},
-    {href: "/animal-powers", labelKey: "animalPowers", preview: "lessons"},
-    {href: "/qualities", labelKey: "animalQualities", preview: "powers"},
-    {href: ANIMAL_FREQUENCIES_HREF, labelKey: "animalFrequencies", preview: "behaviours"},
-    {href: ANIMAL_TRIALS_HREF, labelKey: "animalTrials", preview: "challenge"},
-    {href: "/what-animal-am-i", labelKey: "whatAnimalAmI", preview: "whatAmI"}
+    {href: "/animal-wisdom", labelKey: "discoverAnimalWisdom"},
+    {href: "/animal-powers", labelKey: "animalPowers"},
+    {href: "/qualities", labelKey: "animalQualities"},
+    {href: ANIMAL_FREQUENCIES_HREF, labelKey: "animalFrequencies"},
+    {href: ANIMAL_TRIALS_HREF, labelKey: "animalTrials"},
+    {href: "/what-animal-am-i", labelKey: "whatAnimalAmI"}
 ];
 
 /** 04 — Resources: reading, help, and the things partners ask for. */
 export const resourceLinks: PublicNavLink[] = [
     {href: BLOG_HREF, labelKey: "blog"},
-    {href: "/animal-symbolism", labelKey: "animalSymbolism", preview: "symbolism"},
-    {href: "/support", labelKey: "support", preview: "support"},
-    {href: "/contact", labelKey: "contact", preview: "contact"},
-    {href: "/sponsor-a-challenge", labelKey: "sponsorAChallenge", preview: "sponsor"},
-    {href: "/branding", labelKey: "brandAssets", preview: "brand"}
+    {href: "/animal-symbolism", labelKey: "animalSymbolism"},
+    {href: "/support", labelKey: "support"},
+    {href: "/contact", labelKey: "contact"},
+    {href: "/sponsor-a-challenge", labelKey: "sponsorAChallenge"},
+    {href: "/branding", labelKey: "brandAssets"}
 ];
 
 /** How it works' own link: the header's product link (R7) and the footer's. */
@@ -132,9 +109,6 @@ export const arkNavLink: PublicNavLink = {href: ARK_HREF, labelKey: "theArk"};
 /** The T-shirt shop (owner 12-11: "I don't see the shop page"). */
 export const shopNavLink: PublicNavLink = {href: "/shop", labelKey: "shop"};
 export const headerNavLinks: PublicNavLink[] = [arkNavLink, findYourAnimalsNavLink, howItWorksNavLink, shopNavLink];
-
-/** The drawer keeps its accordion for sections; the slim header has none. */
-export const DEFAULT_MOBILE_ACCORDION_ID = "explore";
 
 /** The drawer pins these at its foot: Talk to an animal, then Get the app beside the account. */
 export const PINNED_DRAWER_HREFS = [WEB_APP_HREF, START_COLLECTION_HREF];
@@ -197,11 +171,7 @@ export const footerHelpLinks: PublicNavLink[] = [
     blogNavLink
 ];
 
-export const footerColumns: Array<{
-    titleKey: string;
-    links?: PublicNavLink[];
-    groups?: PublicNavLink[][];
-}> = [
+export const footerColumns: Array<{titleKey: string; links: PublicNavLink[]}> = [
     {titleKey: "footerGroups.product", links: footerProductLinks},
     {titleKey: "footerGroups.ark", links: footerArkLinks},
     {titleKey: "footerGroups.explore", links: footerExploreLinks},

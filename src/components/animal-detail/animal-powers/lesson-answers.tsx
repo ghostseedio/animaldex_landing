@@ -55,7 +55,7 @@ export default function LessonAnswers({captureId, words}: {captureId: string; wo
                         <div className="flex min-w-0 flex-1 flex-col gap-1">
                             <p className="break-words text-[13px] leading-5 text-white/60">{item.question}</p>
                             <p className="whitespace-pre-line break-words text-base leading-6 text-white">{item.answer}</p>
-                            <p className="text-[13px] leading-4 text-white/40">{new Intl.DateTimeFormat(locale, {dateStyle: "medium"}).format(item.answeredAt)}</p>
+                            <p className="text-[13px] leading-4 text-white/60">{new Intl.DateTimeFormat(locale, {dateStyle: "medium"}).format(item.answeredAt)}</p>
                         </div>
                         <button
                             type="button"

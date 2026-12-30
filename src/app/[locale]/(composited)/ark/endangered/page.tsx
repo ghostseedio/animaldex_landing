@@ -70,10 +70,15 @@ export default async function ArkEndangeredPage({params, searchParams}: Props) {
     const readerLocale = lang ? language : locale;
     return (
         <div dir={arkDirection(language)}>
-            <TextPage crumbs={crumbs} crumbsLabel={word(seo, "breadcrumbLabel")} eyebrow={words.eyebrow} title={endangered.title} intro={<p>{endangered.intro}</p>} jsonLd={jsonLd}>
-                <ArkEndangeredList words={endangered} locale={readerLocale} lang={lang} highlight={arkCrisisFromQuery(searchParams.crisis)} fixture={fixture} />
-                <LinkRow links={[{href: ARK_PATH, label: words.eyebrow, primary: true}]} />
-                <StoreLinks className="!mt-2" />
+            <TextPage crumbs={crumbs} crumbsLabel={word(seo, "breadcrumbLabel")} title={endangered.title} intro={<p>{endangered.intro}</p>} jsonLd={jsonLd}>
+                <section aria-labelledby="endangered-list">
+                    <h2 id="endangered-list" className="sr-only">{endangered.listLabel}</h2>
+                    <ArkEndangeredList words={endangered} locale={readerLocale} lang={lang} highlight={arkCrisisFromQuery(searchParams.crisis)} fixture={fixture} />
+                </section>
+                <div>
+                    <LinkRow links={[{href: ARK_PATH, label: words.eyebrow, primary: true}]} />
+                    <StoreLinks variant="text" className="!mt-2 -ml-4 !justify-start" />
+                </div>
             </TextPage>
         </div>
     );

@@ -97,13 +97,13 @@ export default function HomeArkPins({pins, frameRef, live, shown, words}: {pins:
     /** The open pin's card: over or under the pin, kept inside the hero near its sides (`edge`). */
     const card = (pin: HomeArkPinView, at: "above" | "below" | "flow", edge: "start" | "middle" | "end" = "middle") => (
         <div
-            className={`w-[15rem] overflow-hidden rounded-sm bg-[#f4f1e8] text-[#13221a] shadow-[0_18px_50px_rgba(0,0,0,0.45)] ${at === "flow" ? "" : `absolute z-10 ${edge === "start" ? "left-0" : edge === "end" ? "right-0" : "left-1/2 -translate-x-1/2"} ${at === "below" ? "top-full mt-2" : "bottom-full mb-2"}`}`}
+            className={`w-[15rem] overflow-hidden rounded-control bg-[#f4f1e8] text-[#13221a] shadow-[0_18px_50px_rgba(0,0,0,0.45)] ${at === "flow" ? "" : `absolute z-10 ${edge === "start" ? "left-0" : edge === "end" ? "right-0" : "left-1/2 -translate-x-1/2"} ${at === "below" ? "top-full mt-2" : "bottom-full mb-2"}`}`}
         >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={pin.thumb} alt={pin.alt} width={640} height={480} loading="lazy" decoding="async" draggable={false} className="aspect-[4/3] w-full select-none object-cover" />
             <div className="px-3 py-2.5">
                 <p className="truncate font-display text-lg font-bold leading-none">{pin.animal}</p>
-                <p className="mt-1.5 text-[11px] font-semibold uppercase leading-snug tracking-[0.1em] text-[#13221a]/70">{pin.place} · {words.byTemplate.replace("{handle}", pin.handle)}</p>
+                <p className="mt-1.5 text-[13px] font-medium leading-snug text-[#13221a]/75">{pin.place} · {words.byTemplate.replace("{handle}", pin.handle)}</p>
                 <a href={pin.href} className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-sm font-bold text-[#13221a] underline decoration-[#13221a]/30 underline-offset-4 hover:decoration-[#13221a]">
                     {words.open}
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
@@ -121,7 +121,7 @@ export default function HomeArkPins({pins, frameRef, live, shown, words}: {pins:
             onPointerEnter={(event) => {
                 if (event.pointerType === "mouse") setOpen(pin.animalId);
             }}
-            className="flex min-h-10 max-w-[14rem] items-center gap-1.5 rounded-full bg-[#f4f1e8] py-1 pl-1 pr-3 text-[#13221a] shadow-[0_6px_18px_rgba(0,0,0,0.4)] transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
+            className="flex min-h-10 max-w-[14rem] items-center gap-1.5 rounded-control bg-[#f4f1e8] py-1 pl-1 pr-3 text-[#13221a] shadow-[0_6px_18px_rgba(0,0,0,0.4)] transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
         >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={pin.thumb} alt="" width={64} height={64} loading="lazy" decoding="async" draggable={false} className={`shrink-0 select-none rounded-full object-cover ${compact ? "h-7 w-7" : "h-8 w-8"}`} />
@@ -161,9 +161,9 @@ export default function HomeArkPins({pins, frameRef, live, shown, words}: {pins:
         <div
             ref={rootRef}
             data-capture-media=""
-            className={`absolute inset-x-0 top-[4.25rem] ${open ? "z-30" : "z-0"} mx-auto w-full max-w-[86rem] px-4 md:top-[4.75rem] md:px-8`}
+            className={`absolute inset-x-0 top-[4.25rem] ${open ? "z-30" : "z-0"} mx-auto w-full max-w-[88rem] px-4 md:top-[4.75rem] md:px-8`}
         >
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/80 [text-shadow:0_1px_6px_rgba(0,0,0,0.6)] sm:text-[11px]">{words.aboard}</p>
+            <p className="mb-2 text-[13px] font-semibold text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.6)]">{words.aboard}</p>
             <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:max-w-[46rem] [&::-webkit-scrollbar]:hidden">
                 {pins.map((pin) => (
                     <li key={pin.animalId} className="relative shrink-0" onPointerLeave={(event) => {

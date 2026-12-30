@@ -1,10 +1,14 @@
+import type {ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
-import TextPage, {LinkRow, Paragraphs, TextSection} from "@/components/seo/text-page";
+import TextPage, {LinkRow, Paragraphs, TEXT_LOOK, TextSection} from "@/components/seo/text-page";
 import {arkFoodChainPage} from "@/data/ark-food-chain";
 import {readArkLandingSummary} from "@/data/ark-landing";
 import {readPublicArk} from "@/data/ark-public";
 import {readArkSurvivalReport} from "@/data/ark-rankings";
+import {getSpeciesPictureName, speciesPictureSrc} from "@/data/species-artwork-index";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkFocusPath, arkPercent, arkSafestPlace} from "@/lib/ark-rankings-text";
 import {arkSpeciesCounts} from "@/lib/ark-seo";
 import {
@@ -42,6 +46,8 @@ import {getPageWords, word} from "@/loaders/page-words";
 
 const SECTION_PARAGRAPHS = ["p1", "p2"] as const;
 const RUNS = ["food", "breeding", "life", "seasons", "islands"] as const;
+/** On a wide screen the sections stand two beside each other; these take the whole width. */
+const FULL_WIDTH: readonly string[] = ["what", "runs", "real"];
 const TOP_SPECIES = 12;
 const SURVIVAL_RANKING_PATH = "/tier-list/ark-survival";
 
@@ -49,12 +55,52 @@ function count(value: number, locale: string) {
     return value.toLocaleString(locale === "id" ? "id-ID" : "en-US");
 }
 
-function Stat({value, label}: {value: string; label: string}) {
+/** Numbers from the live Ark, each over what it counts. */
+function Numbers({items, className}: {items: Array<[value: string, label: string]>; className: string}) {
     return (
-        <div className="flex flex-col gap-1 border-s border-line-300 ps-4">
-            <dd className="font-display text-3xl font-black tabular-nums tracking-tight text-white md:text-4xl">{value}</dd>
-            <dt className="text-[13px] leading-5 text-ink-300">{label}</dt>
+        <dl className={`grid gap-x-4 gap-y-5 ${className} [&>div]:flex [&>div]:min-w-0 [&>div]:flex-col-reverse [&>div]:justify-end [&>div]:gap-1 [&_dd]:font-display [&_dd]:text-3xl [&_dd]:font-bold [&_dd]:leading-none [&_dd]:tabular-nums [&_dd]:text-white md:[&_dd]:text-4xl [&_dt]:text-[0.9375rem] [&_dt]:leading-5 [&_dt]:text-ink-300`}>
+            {items.map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
+    );
+}
+
+/** Kinds aboard with their own drawing (or the Ark's figure: never a relative's), their name and how many there are. */
+function Kinds({title, note, items}: {title: string; note?: string; items: Array<{slug: string; name: string; count: string; href: string | null}>}) {
+    return (
+        <div className="mt-4">
+            <h3 className="part-title-sm">{title}</h3>
+            {note ? <p className="part-intro">{note}</p> : null}
+            <ul className="tiles tiles-small mt-4">
+                {items.map(({slug, name, count: aboard, href}) => {
+                    const tile: ReactNode = (
+                        <>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={getSpeciesPictureName(slug) ? speciesPictureSrc(slug) : arkNamedIconUrl(slug)} alt="" loading="lazy" decoding="async" />
+                            <p>{name}</p>
+                            <p>{aboard}</p>
+                        </>
+                    );
+                    return <li key={slug}>{href ? <Link href={href}>{tile}</Link> : tile}</li>;
+                })}
+            </ul>
         </div>
+    );
+}
+
+function Rows({links}: {links: Array<{href: string; label: string}>}) {
+    return (
+        <ul className="rows mt-4">
+            {links.map((link) => <li key={link.href}><Link href={link.href} className="row font-semibold text-white">{link.label}</Link></li>)}
+        </ul>
+    );
+}
+
+/** The links that belong to a section, big enough for a finger. */
+function SectionLinks({links}: {links: Array<{href: string; label: string}>}) {
+    return (
+        <p className="mt-2 flex flex-wrap gap-2">
+            {links.map((link) => <Link key={link.href} href={link.href} className="btn btn-second btn-sm">{link.label}</Link>)}
+        </p>
     );
 }
 
@@ -107,181 +153,148 @@ export default async function SimulationPage({locale, id}: {locale: string; id: 
         }
     ];
 
+    const languageTag = locale === "id" ? "id-ID" : "en-US";
+
     return (
         <TextPage
             crumbs={crumbs}
             crumbsLabel={word(seo, "breadcrumbLabel")}
-            eyebrow={word(page, "eyebrow")}
             title={word(page, "title")}
             intro={<p>{word(page, "intro")}</p>}
             live={arkCountsLine(snapshot, word(page, "live"), word(page, "unavailable"), ark, locale)}
-            jsonLd={jsonLd}
-        >
-            <figure className="flex flex-col gap-4">
-                <Link href={ARK_PATH} aria-label={word(page, "openArk")} className="block overflow-hidden rounded-2xl border border-line-300">
-                    <img src={ARK_RENDER_IMAGE} alt={word(seo, "arkImageAlt")} width={1200} height={630} className="h-auto w-full" />
-                </Link>
-                <figcaption className="text-[13px] text-ink-400">{word(page, "heroCaption")}</figcaption>
+            picture={(
+                <figure>
+                    <Link href={ARK_PATH} aria-label={word(page, "openArk")} className="block">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={ARK_RENDER_IMAGE} alt={word(seo, "arkImageAlt")} width={1200} height={630} className="h-auto w-full rounded-control" />
+                    </Link>
+                    <figcaption className="label-sm mt-2">{word(page, "heroCaption")}</figcaption>
+                </figure>
+            )}
+            action={(
                 <LinkRow
                     links={[
                         {href: ARK_PATH, label: word(page, "openArk"), primary: true},
                         {href: ARK_HOW_IT_WORKS_PATH, label: word(page, "howLink")}
                     ]}
                 />
-            </figure>
-
+            )}
+            jsonLd={jsonLd}
+        >
             {counts ? (
                 <TextSection id="live" title={word(page, "statsTitle")}>
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3">
-                        <Stat value={count(counts.animals, locale)} label={word(page, "statAnimals")} />
-                        <Stat value={count(counts.species, locale)} label={word(page, "statSpecies")} />
-                        <Stat value={count(counts.founders, locale)} label={word(page, "statPeople")} />
-                    </dl>
-                    {today ? (
-                        <>
-                            <h3 className="mt-4 text-sm font-bold uppercase tracking-[0.16em] text-primary-200">{word(page, "dayTitle")}</h3>
-                            <dl className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
-                                <Stat value={count(today.births, locale)} label={word(page, "statBorn")} />
-                                <Stat value={count(today.arrivals, locale)} label={word(page, "statArrived")} />
-                                <Stat value={count(today.meals, locale)} label={word(page, "statMeals")} />
-                                <Stat value={count(today.deaths, locale)} label={word(page, "statDied")} />
-                            </dl>
-                        </>
-                    ) : null}
+                    <div className="mt-2 grid items-end gap-x-16 gap-y-8 lg:grid-cols-2">
+                        <Numbers
+                            className="grid-cols-3"
+                            items={[
+                                [count(counts.animals, locale), word(page, "statAnimals")],
+                                [count(counts.species, locale), word(page, "statSpecies")],
+                                [count(counts.founders, locale), word(page, "statPeople")]
+                            ]}
+                        />
+                        {today ? (
+                            <div>
+                                <h3 className="label mb-3">{word(page, "dayTitle")}</h3>
+                                <Numbers
+                                    className="grid-cols-2 sm:grid-cols-4"
+                                    items={[
+                                        [count(today.births, locale), word(page, "statBorn")],
+                                        [count(today.arrivals, locale), word(page, "statArrived")],
+                                        [count(today.meals, locale), word(page, "statMeals")],
+                                        [count(today.deaths, locale), word(page, "statDied")]
+                                    ]}
+                                />
+                            </div>
+                        ) : null}
+                    </div>
                 </TextSection>
             ) : null}
 
             {week ? (
                 <TextSection id="week" title={word(page, "weekTitle")}>
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
-                        <Stat value={arkPercent(week.share, locale === "id" ? "id-ID" : "en-US", 1)} label={word(page, "statShare")} />
-                        <Stat value={count(week.old, locale)} label={word(page, "statOld")} />
-                        <Stat value={count(week.eaten, locale)} label={word(page, "statEaten")} />
-                        <Stat value={count(week.starved, locale)} label={word(page, "statStarved")} />
-                    </dl>
-                    <p className="max-w-3xl text-base leading-7 text-ink-200">{word(page, "weekNote")}</p>
+                    <Numbers
+                        className="mt-2 max-w-4xl grid-cols-2 sm:grid-cols-4"
+                        items={[
+                            [arkPercent(week.share, languageTag, 1), word(page, "statShare")],
+                            [count(week.old, locale), word(page, "statOld")],
+                            [count(week.eaten, locale), word(page, "statEaten")],
+                            [count(week.starved, locale), word(page, "statStarved")]
+                        ]}
+                    />
+                    <p className={`mt-2 ${TEXT_LOOK}`}>{word(page, "weekNote")}</p>
                     {safest && safest.share !== null && places[safest.place] ? (
-                        <p className="max-w-3xl text-base leading-7 text-ink-200">
-                            {word(page, "safest", {place: places[safest.place], percent: arkPercent(safest.share, locale === "id" ? "id-ID" : "en-US", 1)})}
+                        <p className={TEXT_LOOK}>
+                            {word(page, "safest", {place: places[safest.place], percent: arkPercent(safest.share, languageTag, 1)})}
                         </p>
                     ) : null}
                     {atRisk.length ? (
-                        <>
-                            <h3 className="mt-2 text-sm font-bold uppercase tracking-[0.16em] text-primary-200">{word(page, "riskTitle")}</h3>
-                            <p className="max-w-3xl text-sm leading-6 text-ink-300">{word(page, "riskNote")}</p>
-                            <ul className="flex flex-wrap gap-2">
-                                {atRisk.map((kind) => (
-                                    <li key={kind.kindId}>
-                                        <Link href={arkFocusPath(kind.slug)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-300 px-4 text-sm font-semibold text-white transition-colors hover:border-primary-200">
-                                            {kind.name} <span className="tabular-nums text-ink-300">{count(kind.aboard, locale)}</span>
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
+                        <Kinds
+                            title={word(page, "riskTitle")}
+                            note={word(page, "riskNote")}
+                            items={atRisk.map((kind) => ({slug: kind.slug, name: kind.name, count: count(kind.aboard, locale), href: arkFocusPath(kind.slug)}))}
+                        />
                     ) : null}
-                    <p className="flex flex-wrap gap-x-6 gap-y-1">
-                        {[
+                    <SectionLinks
+                        links={[
                             {href: SURVIVAL_RANKING_PATH, label: word(page, "rankingLink")},
                             ...(config.posts?.rates ? [{href: config.posts.rates, label: word(page, "posts.rates")}] : [])
-                        ].map((link) => (
-                            <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-200 underline-offset-4 hover:underline">
-                                {link.label} <span aria-hidden="true">→</span>
-                            </Link>
-                        ))}
-                    </p>
+                        ]}
+                    />
                 </TextSection>
             ) : null}
 
-            {config.sections.map((section) => (
-                <TextSection key={section} id={section} title={word(page, `sections.${section}.title`)}>
-                    {section === "runs" ? (
-                        <dl className="grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
-                            {RUNS.map((item) => (
-                                <div key={item} className="flex flex-col gap-1.5">
-                                    <dt className="font-display text-lg font-extrabold text-white">{word(page, `sections.runs.${item}Title`)}</dt>
-                                    <dd className="text-base leading-7 text-ink-200">{word(page, `sections.runs.${item}Body`)}</dd>
+            <div className="grid items-start gap-x-16 gap-y-12 md:gap-y-16 lg:grid-cols-2">
+                {config.sections.map((section) => {
+                    const across = FULL_WIDTH.includes(section);
+                    return (
+                        <TextSection key={section} id={section} title={word(page, `sections.${section}.title`)} className={across ? "lg:col-span-2" : ""}>
+                            {section === "runs" ? (
+                                <dl className="mt-1 grid gap-x-16 gap-y-6 md:grid-cols-2 [&_dd]:mt-1 [&_dd]:text-[1.0625rem] [&_dd]:leading-7 [&_dd]:text-ink-200 [&_dt]:text-lg [&_dt]:font-semibold [&_dt]:text-white">
+                                    {RUNS.map((item) => (
+                                        <div key={item} className="max-w-[44rem]">
+                                            <dt>{word(page, `sections.runs.${item}Title`)}</dt>
+                                            <dd>{word(page, `sections.runs.${item}Body`)}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            ) : (
+                                <div className={`flex flex-col gap-3 ${across ? "lg:grid lg:grid-cols-2 lg:gap-x-16" : ""}`}>
+                                    <Paragraphs items={SECTION_PARAGRAPHS.map((key) => word(page, `sections.${section}.${key}`))} />
                                 </div>
-                            ))}
-                        </dl>
-                    ) : (
-                        <Paragraphs items={SECTION_PARAGRAPHS.map((key) => word(page, `sections.${section}.${key}`))} />
-                    )}
-                    {section === "real" && top.length ? (
-                        <>
-                            <h3 className="mt-2 text-sm font-bold uppercase tracking-[0.16em] text-primary-200">{word(page, "topTitle")}</h3>
-                            <ul className="flex flex-wrap gap-2">
-                                {top.map((species) => {
-                                    const href = arkFoodChainPage(species.slug);
-                                    const label = (
-                                        <>
-                                            {species.name} <span className="tabular-nums text-ink-300">{count(species.count, locale)}</span>
-                                        </>
-                                    );
-                                    return (
-                                        <li key={species.slug}>
-                                            {href ? (
-                                                <Link href={href} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-300 px-4 text-sm font-semibold text-white transition-colors hover:border-primary-200">{label}</Link>
-                                            ) : (
-                                                <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-300 px-4 text-sm font-semibold text-white">{label}</span>
-                                            )}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </>
-                    ) : null}
-                    {section === "food" ? (
-                        <p>
-                            <Link href={ARK_FOOD_CHAIN_PATH} className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-200 underline-offset-4 hover:underline">
-                                {word(page, "foodLink")} <span aria-hidden="true">→</span>
-                            </Link>
-                        </p>
-                    ) : null}
-                    {section === "strategies" && posts.length ? (
-                        <ul className="flex flex-col gap-1">
-                            {posts.filter(([key]) => key !== "rates").map(([key, href]) => (
-                                <li key={key}>
-                                    <Link href={href} className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-200 underline-offset-4 hover:underline">
-                                        {word(page, `posts.${key}`)} <span aria-hidden="true">→</span>
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : null}
-                    {section === "populations" ? (
-                        <p className="flex flex-wrap gap-x-6 gap-y-1">
-                            {[
-                                {href: ANIMAL_SURVIVAL_PATH, label: word(page, "survivalPageLink")},
-                                {href: SURVIVAL_RANKING_PATH, label: word(page, "survivalLink")},
-                                {href: "/tier-list/ark-fastest-breeders", label: word(page, "breedersLink")}
-                            ].map((link) => (
-                                <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-200 underline-offset-4 hover:underline">
-                                    {link.label} <span aria-hidden="true">→</span>
-                                </Link>
-                            ))}
-                        </p>
-                    ) : null}
-                </TextSection>
-            ))}
+                            )}
+                            {section === "real" && top.length ? (
+                                <Kinds
+                                    title={word(page, "topTitle")}
+                                    items={top.map((species) => ({slug: species.slug, name: species.name, count: count(species.count, locale), href: arkFoodChainPage(species.slug)}))}
+                                />
+                            ) : null}
+                            {section === "food" ? <SectionLinks links={[{href: ARK_FOOD_CHAIN_PATH, label: word(page, "foodLink")}]} /> : null}
+                            {section === "strategies" && posts.length ? (
+                                <Rows links={posts.filter(([key]) => key !== "rates").map(([key, href]) => ({href, label: word(page, `posts.${key}`)}))} />
+                            ) : null}
+                            {section === "populations" ? (
+                                <SectionLinks
+                                    links={[
+                                        {href: ANIMAL_SURVIVAL_PATH, label: word(page, "survivalPageLink")},
+                                        {href: SURVIVAL_RANKING_PATH, label: word(page, "survivalLink")},
+                                        {href: "/tier-list/ark-fastest-breeders", label: word(page, "breedersLink")}
+                                    ]}
+                                />
+                            ) : null}
+                        </TextSection>
+                    );
+                })}
+            </div>
 
-            <TextSection id="faq" title={word(page, "faqTitle")}>
-                <dl className="flex flex-col gap-6">
-                    {faq.map((item) => (
-                        <div key={item.question} className="flex flex-col gap-1.5">
-                            <dt className="font-display text-lg font-extrabold text-white">{item.question}</dt>
-                            <dd className="max-w-3xl text-base leading-7 text-ink-200">{item.answer}</dd>
-                        </div>
-                    ))}
-                </dl>
-            </TextSection>
+            <div id="faq" className="scroll-mt-28"><FaqList title={word(page, "faqTitle")} items={faq} /></div>
 
-            <section aria-labelledby="simulation-links" className="flex flex-col gap-5 border-t border-line-300 pt-10">
-                <h2 id="simulation-links" className="font-display text-3xl font-black tracking-tight text-white md:text-4xl">{word(page, "linksTitle")}</h2>
-                <p className="max-w-3xl text-base leading-7 text-ink-200 md:text-lg">{word(page, "linksBody")}</p>
-                <LinkRow
+            <section aria-labelledby="simulation-links" className="max-w-3xl">
+                <h2 id="simulation-links" className="part-title">{word(page, "linksTitle")}</h2>
+                <p className="part-intro">{word(page, "linksBody")}</p>
+                <Link href={ARK_PATH} className="btn btn-main mt-5">{word(page, "openArk")}</Link>
+                <StoreLinks variant="text" className="!mt-2 -ml-4 !justify-start" />
+                <Rows
                     links={[
-                        {href: ARK_PATH, label: word(page, "openArk"), primary: true},
                         {href: other, label: word(page, "otherLink")},
                         ...(config.survival
                             ? [{href: SURVIVAL_RANKING_PATH, label: word(page, "rankingLink")}]
@@ -290,7 +303,6 @@ export default async function SimulationPage({locale, id}: {locale: string; id: 
                         {href: ARK_FOOD_CHAIN_PATH, label: word(page, "foodLink")}
                     ]}
                 />
-                <StoreLinks className="!mt-2" />
             </section>
         </TextPage>
     );

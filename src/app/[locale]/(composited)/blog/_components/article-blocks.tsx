@@ -15,7 +15,7 @@ function WorldMap({label, places}: {label: string; places: MapPlace[]}) {
 
     return (
         <figure className="min-w-0">
-            <div className="isolate relative w-full overflow-hidden rounded-lg border border-line-400" style={{aspectRatio: `${WORLD_WIDTH} / ${WORLD_HEIGHT}`}}>
+            <div className="isolate relative w-full overflow-hidden rounded-control border border-white/10" style={{aspectRatio: `${WORLD_WIDTH} / ${WORLD_HEIGHT}`}}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/images/native-range/world_base.svg" alt="" width={WORLD_WIDTH} height={WORLD_HEIGHT} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full opacity-30 invert light:invert-0 light:opacity-20" />
                 <svg viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`} className="absolute inset-0 h-full w-full" role="group" aria-label={label}>
@@ -35,7 +35,7 @@ function WorldMap({label, places}: {label: string; places: MapPlace[]}) {
             <figcaption className="mt-3 text-sm leading-6 text-ink-300">
                 <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
                     {places.map((place, index) => (
-                        <a key={place.id} href={placeAnchor(place)} className="text-ink-200 underline underline-offset-4 hover:text-primary-100">{`${index + 1}. ${place.name}`}</a>
+                        <a key={place.id} href={placeAnchor(place)} className="link !font-normal py-1">{`${index + 1}. ${place.name}`}</a>
                     ))}
                 </div>
             </figcaption>
@@ -47,7 +47,7 @@ function Block({block}: {block: ArticleBlock}) {
     if (block.kind === "table") {
         return (
             <div className="flex min-w-0 flex-col gap-4">
-                {block.table.intro ? <p className="max-w-3xl text-base leading-7 text-ink-200">{block.table.intro}</p> : null}
+                {block.table.intro ? <p className="max-w-[44rem] leading-7 text-ink-200">{block.table.intro}</p> : null}
                 <SourcedTableView table={block.table} />
             </div>
         );
@@ -55,11 +55,11 @@ function Block({block}: {block: ArticleBlock}) {
 
     if (block.kind === "answers") {
         return (
-            <dl className="flex min-w-0 flex-col gap-5">
+            <dl className="rows min-w-0">
                 {block.items.map((item) => (
-                    <div key={item.question} className="border-l-2 border-[color:var(--rule-strong)] pl-4">
-                        <dt className="font-display text-lg font-bold text-white">{item.question}</dt>
-                        <dd className="mt-1 text-base leading-7 text-ink-200">
+                    <div key={item.question} className="py-4">
+                        <dt className="font-semibold leading-7 text-white">{item.question}</dt>
+                        <dd className="mt-1 leading-7 text-ink-200">
                             {item.answer}
                             {item.sources?.length ? <SourceLinks sources={item.sources} /> : null}
                         </dd>
@@ -73,9 +73,9 @@ function Block({block}: {block: ArticleBlock}) {
         return (
             <div className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2">
                 {block.photos.map((item) => (
-                    <div key={item.id} id={`place-${item.id}`} className="min-w-0 scroll-mt-28">
-                        <p className="mb-2 font-display text-lg font-bold text-white">
-                            {item.href ? <Link href={item.href} className="underline underline-offset-4 hover:text-primary-100">{item.name}</Link> : item.name}
+                    <div key={item.id} id={`place-${item.id}`} className="min-w-0 scroll-mt-24">
+                        <p className="mb-2 text-[1.0625rem] font-semibold text-white">
+                            {item.href ? <Link href={item.href} className="link">{item.name}</Link> : item.name}
                         </p>
                         <CreditedFigure photo={item.photo} sizes="(min-width: 768px) 30rem, 100vw" />
                     </div>
@@ -100,7 +100,7 @@ export default function ArticleBlocks({blocks}: {blocks: ArticleBlock[]}) {
     const wide = blocks.some((block) => block.kind !== "answers");
 
     return (
-        <div className={`${wide ? "span-wide " : ""}my-8 flex min-w-0 flex-col gap-10`}>
+        <div className={`${wide ? "wide " : ""}my-8 flex min-w-0 flex-col gap-10`}>
             {blocks.map((block, index) => <Block key={index} block={block} />)}
         </div>
     );

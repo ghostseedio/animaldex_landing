@@ -1,39 +1,41 @@
 import {Metadata} from "next";
-import Link from "@/app/[locale]/_components/link";
 import TierListFilters from "@/app/[locale]/(composited)/rankings/_components/tier-list-filters";
 import {
     FEATURED_TIER_LIST_SLUGS,
-    getExpandedRankingEntries,
     getRankingHeadline,
     rankingPages,
     RANKING_CANONICAL_BASE_PATH,
     sortRankingPagesForHub
 } from "@/data/rankings";
-import {arkRankingImage, ARK_RANKING_SLUGS, ARK_RANKING_UPDATED} from "@/data/ark-ranking-pages";
+import {arkRankingImage, ARK_RANKING_SLUGS} from "@/data/ark-ranking-pages";
 import type {ArkRankingsWords} from "@/lib/ark-rankings-words";
 import {getArkWords} from "@/loaders/ark-words";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {pageHubPaginationWords} from "@/lib/page-hub-pagination-words";
 import {getScopedTranslator} from "@/loaders/translation";
+import {localeConfig} from "@/i18n";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {contentThumb} from "@/data/content-thumbnails";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {getTierListHubLanguageAlternates} from "@/data/tier-list-hub-translations";
 import {
     buildTierListHubFaqSchema,
     getTierListHubAnswers,
     getTierListHubLeaders,
     TierListHubAnswer,
-    TierListHubFaq,
     TierListHubFaqItem,
-    TierListHubIntro,
+    TierListHubFolds,
     TierListHubLanguageLinks,
     TierListHubQuickAnswers
 } from "@/app/[locale]/(composited)/rankings/_components/tier-list-hub-sections";
 import {ScopedTranslator} from "@/loaders/translation";
 import PageOffer from "@/components/store/page-offer";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
-import StatLessonExplainer from "@/app/[locale]/(composited)/rankings/_components/stat-lesson-explainer";
-import {StatLessonsSection, buildStatLessonText} from "@/app/[locale]/(composited)/rankings/_components/stat-lessons-section";
+import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
+import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
+import {StatLessonsSection} from "@/app/[locale]/(composited)/rankings/_components/stat-lessons-section";
 import {parsePageParam, tierListPagination as pagination} from "@/data/hub-pagination";
 import {notFound, redirect} from "next/navigation";
 
@@ -104,7 +106,8 @@ export async function generateMetadata({params}: {params: HubParams}): Promise<M
             canonical: getLocalePath(locale, RANKING_CANONICAL_BASE_PATH),
             // en + id are next-intl locales; pt/es/fr are translated hub pages
             // (src/data/tier-list-hub-translations.ts), not site locales.
-            languages: getTierListHubLanguageAlternates()
+            languages: getTierListHubLanguageAlternates(),
+            types: locale === localeConfig.defaultLocale ? markdownAlternateTypes(RANKING_CANONICAL_BASE_PATH) : undefined
         },
         openGraph: {
             type: "website",
@@ -130,16 +133,13 @@ export async function generateMetadata({params}: {params: HubParams}): Promise<M
     };
 }
 
-function formatDate(locale: string, date: string) {
-    return new Intl.DateTimeFormat(locale, {month: "short", day: "numeric", year: "numeric"}).format(new Date(date));
-}
-
 function buildQuickAnswerItems(t: ScopedTranslator, answers: TierListHubAnswer[]) {
     return answers.map((answer) => ({
         slug: answer.slug,
         href: answer.href,
         label: t(`quickAnswers.${answer.slug}.label`),
         leader: answer.names[0],
+        picture: speciesPictureSrc(answer.leaderSlug),
         followedBy: t("quickAnswerFollowedBy", {second: answer.names[1], third: answer.names[2]})
     }));
 }
@@ -185,7 +185,12 @@ function formatMethodologyLabel(categoryLabel: string, statRankingKey?: string) 
 export default async function RankingsIndexPage({params}: {params: HubParams}) {
     const locale = params.locale;
     const page = resolveHubPage(params);
-    const [t, {words: arkWords}, messages] = await Promise.all([getScopedTranslator(locale, "rankings"), getArkWords(locale), loadLocaleMessages(locale)]);
+    const [t, tAnimals, {words: arkWords}, messages] = await Promise.all([
+        getScopedTranslator(locale, "rankings"),
+        getScopedTranslator(locale, "animals"),
+        getArkWords(locale),
+        loadLocaleMessages(locale)
+    ]);
     const arkRankings = arkWords.rankings as ArkRankingsWords;
 
     const collectionSchema = {
@@ -220,9 +225,6 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
         category: "ark",
         categoryLabel: arkRankings.category,
         image: arkRankingImage(slug),
-        // The most each page ranks at a time; the live numbers are on the page.
-        rankedSpeciesCount: slug === "ark-survival" ? 40 : 25,
-        updatedLabel: formatDate(locale, ARK_RANKING_UPDATED),
         methodologyLabel: arkRankings.cardMethod
     }));
     const animalCards = sortRankingPagesForHub(rankingPages).map((ranking) => {
@@ -240,10 +242,6 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
                 width: ranking.featuredImage.width,
                 height: ranking.featuredImage.height
             },
-            rankedSpeciesCount: ranking.statRankingKey
-                ? ranking.statRankingLimit ?? getExpandedRankingEntries(ranking).length
-                : getExpandedRankingEntries(ranking).length,
-            updatedLabel: formatDate(locale, ranking.updatedAt || ranking.publishedAt),
             methodologyLabel: formatMethodologyLabel(categoryLabel, ranking.statRankingKey)
         };
     });
@@ -256,7 +254,7 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
         searchPlaceholder: t("searchPlaceholder"),
         resultSingularLabel: t("resultSingular"),
         resultPluralLabel: t("resultPlural"),
-        actionLabel: t("viewRanking")
+        categoryLabel: tAnimals("category")
     };
     const pageLinks = (
         <HubPaginationNav pagination={pagination} page={page} totalPages={totalPages} locale={locale} label={t("paginationLabel")} words={pageHubPaginationWords(messages.pageHubPagination)} />
@@ -266,19 +264,15 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
         // Later pages: the lists and the way back. The hub's intro, answers and
         // FAQ live on page 1 only, so nothing here duplicates it.
         return (
-            <section className="mx-auto flex w-full max-w-[86rem] flex-col gap-10 overflow-hidden px-4 py-10 md:px-8 md:py-14">
+            <div className="page flex flex-col gap-6">
                 <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema])}} />
-                <header className="w-[calc(100vw-2rem)] max-w-full border-b border-line-300 pb-8 md:w-auto md:max-w-5xl">
-                    <Link href={RANKING_CANONICAL_BASE_PATH} className="text-sm font-semibold uppercase tracking-[0.22em] text-primary-200 underline-offset-4 hover:underline">
-                        {t("eyebrow")}
-                    </Link>
-                    <h1 className="mt-4 font-display text-3xl font-bold leading-[1.08] text-white md:text-5xl">{t("pageTitle", {page})}</h1>
-                    <p className="mt-5 max-w-3xl text-base leading-8 text-ink-200 md:text-lg">
-                        {t("pageDescription", {page, pages: totalPages})}
-                    </p>
+                <header className="page-head">
+                    <RankingBreadcrumbs items={[{href: RANKING_CANONICAL_BASE_PATH, label: t("eyebrow")}]} />
+                    <h1>{t("pageTitle", {page})}</h1>
+                    <p>{t("pageDescription", {page, pages: totalPages})}</p>
                 </header>
                 <TierListFilters id={pagination.anchor} items={cards} pageSlugs={pageSlugs} pagination={pageLinks} {...filterLabels} />
-            </section>
+            </div>
         );
     }
 
@@ -286,96 +280,50 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
     const quickAnswerItems = buildQuickAnswerItems(t, hubAnswers);
     const faqItems = buildFaqItems(t, hubAnswers);
     const faqSchema = buildTierListHubFaqSchema(faqItems, locale);
-    const credibilityItems = [
-        t("credibilityEvidence"),
-        t("credibilityMethodology"),
-        t("credibilitySpecies")
-    ];
 
     return (
-        <section className="mx-auto flex w-full max-w-[86rem] flex-col gap-10 overflow-hidden px-4 py-10 md:px-8 md:py-14">
+        <div className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema, faqSchema])}} />
 
-            <header className="w-[calc(100vw-2rem)] max-w-full border-b border-line-300 pb-8 md:w-auto md:max-w-5xl">
-                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-primary-200">{t("eyebrow")}</p>
-                <h1 className="mt-4 max-w-full break-words font-display text-3xl font-bold leading-[1.08] text-white md:max-w-4xl md:text-5xl lg:text-6xl">
-                    {t("title")}
-                </h1>
-                <p className="mt-5 max-w-full text-base leading-8 text-ink-200 md:max-w-3xl md:text-lg">
-                    {t("description")}
-                </p>
-                <ul className="mt-6 flex flex-wrap gap-3 text-sm text-ink-300">
-                    {credibilityItems.map((item) => (
-                        <li key={item} className="rounded-md border border-line-300 bg-surface-900/70 px-3 py-2">{item}</li>
-                    ))}
-                </ul>
-            </header>
+            <div className="flex flex-col gap-6">
+                <header className="page-head">
+                    <h1>{t("title")}</h1>
+                    <p>{t("description")}</p>
+                </header>
+                <TierListFilters id={pagination.anchor} items={cards} pageSlugs={pageSlugs} pagination={pageLinks} {...filterLabels} />
+            </div>
 
             <PageOffer placement="page_tier-list" utmContent="hub" uiSource="list_hub_offer" language={locale} />
 
-            <StatLessonExplainer
-                labels={{
-                    eyebrow: t("statLessons.eyebrow"),
-                    title: t("statLessons.title"),
-                    description: t("statLessons.description"),
-                    highLabel: t("statLessons.highLabel"),
-                    lowLabel: t("statLessons.lowLabel"),
-                    pause: t("statLessons.pause"),
-                    play: t("statLessons.play"),
-                    stats: buildStatLessonText(t)
-                }}
+            {/* "The quick answers below", says the first of these, so they stand before them. */}
+            <TierListHubFolds
+                items={[
+                    {title: t("introTitle"), paragraphs: [t("introParagraphOne"), t("introParagraphTwo")]},
+                    {
+                        title: t("methodologyOverviewTitle"),
+                        paragraphs: [t("methodologyOverviewDescription")],
+                        points: [t("methodSpeed"), t("methodStrength"), t("methodSize"), t("methodBiteForce"), t("methodCognition"), t("methodRisk")]
+                    }
+                ]}
             />
 
-            <TierListHubIntro
-                title={t("introTitle")}
-                paragraphs={[t("introParagraphOne"), t("introParagraphTwo")]}
-            />
-
-            <TierListHubQuickAnswers
-                title={t("quickAnswersTitle")}
-                description={t("quickAnswersDescription")}
-                items={quickAnswerItems}
-                viewListLabel={t("quickAnswerViewList")}
-            />
-
-            <TierListFilters id={pagination.anchor} items={cards} pageSlugs={pageSlugs} pagination={pageLinks} {...filterLabels} />
+            <TierListHubQuickAnswers title={t("quickAnswersTitle")} description={t("quickAnswersDescription")} items={quickAnswerItems} />
 
             <StatLessonsSection t={t} />
 
-            <section className="w-[calc(100vw-2rem)] max-w-full rounded-lg border border-line-300 bg-surface-900/75 p-5 md:w-auto md:p-6">
-                <h2 className="font-display text-3xl font-bold text-white">{t("methodologyOverviewTitle")}</h2>
-                <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("methodologyOverviewDescription")}</p>
-                <div className="mt-5 grid gap-3 md:grid-cols-3">
-                    {[t("methodSpeed"), t("methodStrength"), t("methodSize"), t("methodBiteForce"), t("methodCognition"), t("methodRisk")].map((item) => (
-                        <p key={item} className="rounded-md border border-line-400 bg-canvas-900/40 p-4 text-sm leading-6 text-ink-200">{item}</p>
-                    ))}
-                </div>
-            </section>
+            <FaqList title={t("hubFaqTitle")} items={faqItems} />
 
-            <TierListHubFaq title={t("hubFaqTitle")} items={faqItems} />
-
-            <section className="w-[calc(100vw-2rem)] max-w-full border-t border-line-300 pt-8 md:w-auto">
-                <h2 className="font-display text-3xl font-bold text-white">{t("relatedNavigationTitle")}</h2>
-                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {[
-                        {href: "/animals", label: t("browseAnimals")},
+            <div className="flex flex-col gap-6">
+                <NextLinks
+                    title={t("relatedNavigationTitle")}
+                    links={[
+                        {href: "/animals", label: t("browseAnimals"), note: t("speciesGuides")},
                         {href: "/comparisons", label: t("compareAnimals")},
-                        {href: "/locations", label: t("exploreHabitats")},
-                        {href: "/animals", label: t("speciesGuides")}
-                    ].map((item) => (
-                        <Link
-                            key={`${item.href}-${item.label}`}
-                            href={item.href}
-                            className="rounded-lg border border-line-300 bg-surface-900/70 p-4 font-semibold text-white transition-colors hover:border-primary-500/50 hover:text-primary-100 focus-visible:text-primary-100"
-                        >
-                            {item.label}
-                        </Link>
-                    ))}
-                </div>
-                <div className="mt-6">
-                    <TierListHubLanguageLinks label={t("otherLanguages")} current={locale} />
-                </div>
-            </section>
-        </section>
+                        {href: "/locations", label: t("exploreHabitats")}
+                    ]}
+                />
+                <TierListHubLanguageLinks label={t("otherLanguages")} current={locale} />
+            </div>
+        </div>
     );
 }

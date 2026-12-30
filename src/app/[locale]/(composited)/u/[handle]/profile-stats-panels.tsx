@@ -25,11 +25,13 @@ import {fillProfileWords, profileInsightTitle, profileTierLabel, type PageProfil
 /** `AnimalDexTheme` tokens, resolved to sRGB. */
 export const THEME = {
     neon: "#A7F432",
+    /** The lime as words or a thin line: a dark green on a light page. */
+    neonText: "rgb(var(--c-primary-text-400))",
     violet: "#9454FA",
     chrome: "#1F1F1F",
-    outline: "rgba(255,255,255,0.10)",
-    textSecondary: "rgba(255,255,255,0.62)",
-    textTertiary: "rgba(255,255,255,0.42)",
+    outline: "rgb(var(--c-white) / 0.10)",
+    textSecondary: "rgb(var(--c-white) / 0.62)",
+    textTertiary: "rgb(var(--c-white) / 0.42)",
     mint: "#00C7BE",
     cyan: "#32ADE6",
     orange: "#FF9500",
@@ -57,7 +59,7 @@ export function StatsPanel({
 }
 
 function PanelTitle({children, info = null}: {children: React.ReactNode; info?: React.ReactNode}) {
-    return <p className="flex items-center gap-1 text-[11px] font-semibold text-white/40">{children}{info}</p>;
+    return <p className="flex items-center gap-1 text-[11px] font-semibold text-white/60">{children}{info}</p>;
 }
 
 function PanelCaption({children}: {children: React.ReactNode}) {
@@ -88,7 +90,7 @@ function CatalogCompletionRing({
         <div className="flex w-[74px] shrink-0 flex-col items-center gap-1.5">
             <div className="relative h-[62px] w-[62px]">
                 <svg viewBox="0 0 62 62" className="h-[62px] w-[62px] -rotate-90">
-                    <circle cx="31" cy="31" r={radius} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="7" />
+                    <circle cx="31" cy="31" r={radius} fill="none" stroke="rgb(var(--c-white) / 0.1)" strokeWidth="7" />
                     <circle
                         cx="31"
                         cy="31"
@@ -104,7 +106,7 @@ function CatalogCompletionRing({
                     <span className="text-[15px] font-extrabold leading-none text-white">
                         {total > 0 ? `${Math.round(ratio * 100)}%` : "0%"}
                     </span>
-                    <span className="text-[7px] font-black leading-none text-white/40">{words.catalogCaps}</span>
+                    <span className="text-[7px] font-black leading-none text-white/60">{words.catalogCaps}</span>
                 </div>
             </div>
             <p className="text-[9px] font-extrabold text-white/[0.62]">
@@ -143,11 +145,11 @@ export function CollectorScoreCard({
         >
             <div className="flex items-center gap-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">{words.overallScore}</p>
+                    <p className="label-sm">{words.overallScore}</p>
                     <p className="truncate text-[44px] font-extrabold leading-none text-white">{score}</p>
                     <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold">
                         <span className="truncate text-white/[0.62]">{archetype}</span>
-                        <span className="text-white/35" aria-hidden="true">·</span>
+                        <span className="text-white/60" aria-hidden="true">·</span>
                         <span className="shrink-0" style={{color: accent}}>{profileTierLabel(words, band.tierLabel)}</span>
                     </p>
                 </div>
@@ -163,7 +165,7 @@ export function CollectorScoreCard({
 
             {showsTradeUnlock && tradeUnlock ? (
                 <div className="mt-[18px] flex flex-col gap-2">
-                    <p className="text-xs font-medium text-white/40">{words.tradeUnlock}</p>
+                    <p className="text-xs font-medium text-white/60">{words.tradeUnlock}</p>
                     <div className="h-2.5 overflow-hidden bg-white/[0.08]">
                         <div
                             className="h-full"
@@ -262,11 +264,11 @@ export function StatChipScroller({items}: {items: ProfileStatChip[]}) {
                         key={item.title}
                         className={`flex min-h-[72px] flex-col justify-between px-4 py-3 ${index % 2 === 1 ? "border-l border-white/10" : ""} ${index >= 2 ? "border-t border-white/10" : ""}`}
                     >
-                        <p className="truncate text-[11px] font-semibold uppercase text-white/40">{item.title}</p>
+                        <p className="label-sm truncate">{item.title}</p>
                         <p className="flex items-baseline gap-px">
                             <span className="truncate text-[20px] font-extrabold leading-none text-white">{item.value}</span>
                             {item.denominator ? (
-                                <span className="text-[9px] font-bold text-white/40">{item.denominator}</span>
+                                <span className="text-[9px] font-bold text-white/60">{item.denominator}</span>
                             ) : null}
                         </p>
                         <span className="mt-1 block h-0.5 w-full" style={{backgroundColor: item.tint}} aria-hidden="true" />
@@ -295,9 +297,9 @@ export function StatTile({
 }) {
     return (
         <StatsPanel className="flex flex-col gap-2 p-4">
-            <p className="text-[11px] font-semibold uppercase text-white/40">{title}</p>
+            <p className="label-sm">{title}</p>
             <p className="truncate text-[28px] font-extrabold leading-none text-white">{value}</p>
-            {footerText ? <p className="text-[11px] font-semibold text-white/40">{footerText}</p> : null}
+            {footerText ? <p className="text-[11px] font-semibold text-white/60">{footerText}</p> : null}
             <span className="block h-[3px] w-full " style={{backgroundColor: tint}} />
         </StatsPanel>
     );
@@ -355,7 +357,7 @@ export function BestForTagsChartCard({
                 </div>
             ) : (
                 <div className="flex items-start gap-2">
-                    <div className="flex h-32 w-7 shrink-0 flex-col justify-between pt-[22px] text-right text-[11px] font-semibold text-white/40">
+                    <div className="flex h-32 w-7 shrink-0 flex-col justify-between pt-[22px] text-right text-[11px] font-semibold text-white/60">
                         <span>{maxScore}</span>
                         <span>0</span>
                     </div>
@@ -368,7 +370,7 @@ export function BestForTagsChartCard({
                                     </span>
                                     <div className="relative flex h-32 w-6 items-end bg-white/[0.045]">
                                         <div
-                                            className="w-full border border-white/[0.18] shadow-[0_0_8px_rgba(167,244,50,0.16)]"
+                                            className="w-full border border-white/[0.18]"
                                             style={{
                                                 height: `${Math.max(10, (score.score / maxScore) * 128)}px`,
                                                 background: `linear-gradient(to bottom, ${THEME.neon}F2, ${THEME.violet}C7, rgba(50,173,230,0.62))`
@@ -376,7 +378,7 @@ export function BestForTagsChartCard({
                                         />
                                     </div>
                                     <div className="grid h-28 w-[26px] place-items-center">
-                                        <span className="w-28 -rotate-90 truncate text-center text-[9px] font-extrabold uppercase leading-[18px] text-white/[0.62]">
+                                        <span className="w-28 -rotate-90 truncate text-center text-[11px] font-semibold leading-[18px] text-white/[0.62]">
                                             {score.tagLabel}
                                         </span>
                                     </div>
@@ -440,7 +442,7 @@ function ProfileRadarChart({stats, words}: {stats: ProfileAverageStats; words: P
                     key={step}
                     points={polygon((radius * step) / 4)}
                     fill="none"
-                    stroke={step === 4 ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.06)"}
+                    stroke={step === 4 ? "rgb(var(--c-white) / 0.12)" : "rgb(var(--c-white) / 0.06)"}
                     strokeWidth="1"
                 />
             ))}
@@ -453,7 +455,7 @@ function ProfileRadarChart({stats, words}: {stats: ProfileAverageStats; words: P
                         y1={center}
                         x2={point.x}
                         y2={point.y}
-                        stroke="rgba(255,255,255,0.08)"
+                        stroke="rgb(var(--c-white) / 0.08)"
                         strokeWidth="1"
                     />
                 );
@@ -480,7 +482,7 @@ function ProfileRadarChart({stats, words}: {stats: ProfileAverageStats; words: P
                         dominantBaseline="middle"
                         fontSize="11"
                         fontWeight="600"
-                        fill="rgba(255,255,255,0.42)"
+                        fill="rgb(var(--c-white) / 0.6)"
                     >
                         {label}
                     </text>
@@ -556,7 +558,7 @@ function SparklesIcon() {
 function InsightRow({insight, words}: {insight: ProfileInsight; words: PageProfileWords}) {
     const body = (
         <div className="flex items-center gap-3 p-3.5">
-            <p className="text-xs font-medium text-white/40">{profileInsightTitle(words, insight.title)}</p>
+            <p className="text-xs font-medium text-white/60">{profileInsightTitle(words, insight.title)}</p>
             <div className="ml-auto flex min-w-0 items-center gap-2.5">
                 {insight.capture ? <InsightCaptureIcon capture={insight.capture} /> : null}
                 <div className="flex min-w-0 flex-col items-end gap-1">
@@ -606,10 +608,10 @@ export function ProfileInsightsSection({
         <>
             <StatsPanel className="px-[18px] py-3">
                 <div className="flex items-center gap-2.5">
-                    <span style={{color: THEME.neon}}>
+                    <span style={{color: THEME.neonText}}>
                         <SparklesIcon />
                     </span>
-                    <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">{words.insights}</p>
+                    <p className="label">{words.insights}</p>
                     {info}
                     <div className="ml-auto flex items-center gap-1.5">
                         <span className={`text-xs font-medium ${isWildScope ? "text-white" : "text-white/[0.62]"}`}>
@@ -622,7 +624,7 @@ export function ProfileInsightsSection({
                             aria-label={words.wildInsightsAria}
                             onClick={() => onToggleWildScope(!isWildScope)}
                             className="relative h-[24px] w-[40px] shrink-0 rounded-full transition-colors duration-200"
-                            style={{backgroundColor: isWildScope ? THEME.neon : "rgba(255,255,255,0.16)"}}
+                            style={{backgroundColor: isWildScope ? THEME.neon : "rgb(var(--c-white) / 0.16)"}}
                         >
                             <span
                                 className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-200"
@@ -689,7 +691,7 @@ function BinderCover({binder, words}: {binder: ProfileBinder; words: PageProfile
             />
             <div className="relative flex flex-col items-center gap-2 px-4 pl-[22px] pt-[26px] text-center">
                 <span className="h-0.5 w-6" style={{backgroundColor: accent}} />
-                <p className="text-[13px] font-extrabold uppercase leading-tight tracking-[0.1em] text-white [text-shadow:0_1px_3px_rgba(0,0,0,.45)]">
+                <p className="label text-white [text-shadow:0_1px_3px_rgba(0,0,0,.45)]">
                     {binder.shortTitle}
                 </p>
                 <p className="text-[8px] font-black tabular-nums tracking-[0.16em]" style={{color: `${accent}D9`}}>
@@ -727,10 +729,10 @@ export function CompletedBindersSection({binders, words}: {binders: ProfileBinde
         <>
             <StatsPanel className="px-[18px] py-3">
                 <div className="flex items-baseline gap-2.5">
-                    <span style={{color: THEME.neon}}>
+                    <span style={{color: THEME.neonText}}>
                         <SealCheckIcon />
                     </span>
-                    <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">{words.completedBinders}</p>
+                    <p className="label">{words.completedBinders}</p>
                     <span className="ml-auto text-xs font-medium text-white/[0.62]">{binders.length}</span>
                 </div>
             </StatsPanel>

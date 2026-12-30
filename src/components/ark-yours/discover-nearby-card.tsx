@@ -69,11 +69,11 @@ export default function DiscoverNearbyCard() {
     const text = fillPluralWords(species.seenThisWeek ? words.thisWeek : words.twoWeeks, {species: species.speciesName}, locale);
     return (
         <div data-timeline-snap-item className="snap-start">
-            <section className="mx-3 my-3 rounded-[22px] border border-white/10 bg-white/[0.06] px-5 py-5 backdrop-blur-xl" data-testid="discover-nearby">
+            <section className="mx-3 my-3 rounded-control border border-white/10 bg-white/[0.06] px-5 py-5 backdrop-blur-xl" data-testid="discover-nearby">
                 {species.speciesSlug ? (
                     <Link href={`/animals/${encodeURIComponent(species.speciesSlug)}`} className="block text-[15px] font-bold leading-6 text-white hover:text-primary-200">{text}</Link>
                 ) : <p className="text-[15px] font-bold leading-6 text-white">{text}</p>}
-                <Link href="/app/capture" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-primary-400 px-5 text-sm font-black text-black hover:bg-primary-300" data-testid="discover-nearby-catch">{words.catchOne}</Link>
+                <Link href="/app/capture" className="btn btn-main btn-sm mt-3" data-testid="discover-nearby-catch">{words.catchOne}</Link>
             </section>
         </div>
     );

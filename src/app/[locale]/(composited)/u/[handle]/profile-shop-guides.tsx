@@ -1,10 +1,11 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useEffect, useId, useState} from "react";
 import {useRouter} from "next/navigation";
 import {
     GUIDE_BAND,
     GUIDE_NEON,
+    GUIDE_NEON_TEXT,
     GuideBandHeader,
     GuideCoverTiles,
     GuideGlyph,
@@ -238,7 +239,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                         <span className="h-11 w-11 shrink-0 overflow-hidden rounded-panel"><GuideCoverTiles media={card.coverMedia} banner={card.banner} size={44} /></span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-[16px] font-medium text-white">{card.title}</span>
-                            <span className={`mt-0.5 block truncate text-[13px] ${status.key === "salesPaused" ? "text-[#FFCC00]" : "text-white/55"}`}>{line}</span>
+                            <span className={`mt-0.5 block truncate text-[13px] ${status.key === "salesPaused" ? "text-[#FFCC00] light:text-[#8A5A00]" : "text-white/55"}`}>{line}</span>
                         </span>
                     </Link>
                     <GuideRowMenu
@@ -277,7 +278,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                             <p className="text-[15px] font-semibold text-white">{fillProfileWords(words.guideDeleteQuestion, {title: card.title})}</p>
                             <p className="mt-1 text-[13px] leading-5 text-white/60">{words.guideDeleteNote}</p>
                             <div className="mt-2.5 flex gap-2.5">
-                                <button type="button" disabled={busyGuideId === card.id} onClick={() => void deleteGuide(card)} className="flex min-h-11 items-center rounded-full bg-red-500 px-5 text-[15px] font-semibold text-white disabled:opacity-50">{words.guideDelete}</button>
+                                <button type="button" disabled={busyGuideId === card.id} onClick={() => void deleteGuide(card)} className="flex min-h-11 items-center rounded-control bg-red-500 px-5 text-[15px] font-semibold text-white disabled:opacity-50">{words.guideDelete}</button>
                                 <button type="button" onClick={() => setDeleting(null)} className={SECONDARY_CAPSULE}>{words.cancel}</button>
                             </div>
                         </div>
@@ -299,7 +300,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                                 setNoticeDismissed(true);
                                 void updateSettings(null, true);
                             }}
-                            className="-mr-1.5 -mt-1 grid h-8 w-8 place-items-center rounded-full text-white/40 transition hover:bg-white/[0.06] hover:text-white/80"
+                            className="-mr-1.5 -mt-1 grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/[0.06] hover:text-white/80"
                         >
                             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                                 <path d="M6 6l12 12M18 6L6 18" />
@@ -312,7 +313,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                             type="button"
                             disabled={saving}
                             onClick={() => void updateSettings(null, true)}
-                            className="rounded-full px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90 disabled:opacity-50"
+                            className="rounded-control px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90 disabled:opacity-50"
                             style={{backgroundColor: GUIDE_NEON}}
                         >
                             {labels.keepSharing}
@@ -321,7 +322,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                             type="button"
                             disabled={saving}
                             onClick={() => void updateSettings(false, true)}
-                            className="rounded-full border border-white/20 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-white/[0.06] disabled:opacity-50"
+                            className="rounded-control border border-white/20 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-white/[0.06] disabled:opacity-50"
                         >
                             {labels.dontShare}
                         </button>
@@ -360,14 +361,14 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                         <p className="font-display text-base font-bold text-white">{labels.termsTitle}</p>
                         <p className="mt-1.5 text-xs leading-5 text-white/60">{labels.termsIntro}</p>
                         {waitingMinor > 0 ? (
-                            <p className="mt-2 text-sm font-semibold" style={{color: GUIDE_NEON}}>
+                            <p className="mt-2 text-sm font-semibold" style={{color: GUIDE_NEON_TEXT}}>
                                 {(labels.termsHeld || words.guideTermsHeld).replace("{amount}", formatGuidePrice(waitingMinor, mine.earnings?.currencyCode || "USD", locale))}
                             </p>
                         ) : null}
                         <ul className="mt-3 grid gap-2">
                             {(["termsLine1", "termsLine2", "termsLine3", "termsLine4", "termsLine5"] as const).map((key) => (
                                 <li key={key} className="flex items-start gap-2.5 text-xs leading-5 text-white/65">
-                                    <span className="mt-0.5 shrink-0" style={{color: GUIDE_NEON}}><GuideGlyph name="tick" className="h-3 w-3" /></span>
+                                    <span className="mt-0.5 shrink-0" style={{color: GUIDE_NEON_TEXT}}><GuideGlyph name="tick" className="h-3 w-3" /></span>
                                     {labels[key]}
                                 </li>
                             ))}
@@ -377,9 +378,9 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                             target="_blank"
                             rel="noopener noreferrer"
                             className="mt-3 inline-block text-xs font-semibold hover:underline"
-                            style={{color: GUIDE_NEON}}
+                            style={{color: GUIDE_NEON_TEXT}}
                         >
-                            {labels.termsRead} →
+                            {labels.termsRead}
                         </a>
                         <label className="mt-3 flex cursor-pointer items-center gap-3">
                             <input
@@ -394,7 +395,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                             type="button"
                             disabled={!confirmsAge || accepting || !mine.settings.termsVersion}
                             onClick={() => void acceptTerms()}
-                            className="mt-3 rounded-full px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90 disabled:opacity-40"
+                            className="mt-3 rounded-control px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90 disabled:opacity-40"
                             style={{backgroundColor: GUIDE_NEON}}
                         >
                             {accepting ? "…" : labels.termsAccept}
@@ -428,7 +429,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                                 setNoticeDismissed(true);
                                 void updateSettings(null, true);
                             }}
-                            className="-mr-1.5 -mt-1 grid h-8 w-8 place-items-center rounded-full text-white/40 transition hover:bg-white/[0.06] hover:text-white/80"
+                            className="-mr-1.5 -mt-1 grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/[0.06] hover:text-white/80"
                         >
                             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                                 <path d="M6 6l12 12M18 6L6 18" />
@@ -441,7 +442,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                             type="button"
                             disabled={saving}
                             onClick={() => void updateSettings(null, true)}
-                            className="rounded-full px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90 disabled:opacity-50"
+                            className="rounded-control px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90 disabled:opacity-50"
                             style={{backgroundColor: GUIDE_NEON}}
                         >
                             {labels.keepSharing}
@@ -450,7 +451,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                             type="button"
                             disabled={saving}
                             onClick={() => void updateSettings(false, true)}
-                            className="rounded-full border border-white/20 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-white/[0.06] disabled:opacity-50"
+                            className="rounded-control border border-white/20 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-white/[0.06] disabled:opacity-50"
                         >
                             {labels.dontShare}
                         </button>
@@ -510,7 +511,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                                     void saveName();
                                 }}
                             >
-                                <label className="block text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/45" htmlFor={`rename-${card.id}`}>{words.guideNameLabel}</label>
+                                <label className="label-sm block" htmlFor={`rename-${card.id}`}>{words.guideNameLabel}</label>
                                 <input
                                     id={`rename-${card.id}`}
                                     autoFocus
@@ -521,8 +522,8 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                                 />
                                 <p className="mt-1.5 text-xs leading-5 text-white/55">{words.guideNameHint}</p>
                                 <div className="mt-2.5 flex gap-2.5">
-                                    <button type="submit" disabled={busyGuideId === card.id} className="rounded-full px-4 py-2 text-xs font-extrabold text-black disabled:opacity-50" style={{backgroundColor: GUIDE_NEON}}><span className="inline-flex items-center gap-1.5"><SaveGlyph className="h-3.5 w-3.5" />{words.save}</span></button>
-                                    <button type="button" onClick={() => setRenaming(null)} className="rounded-full border border-white/20 px-4 py-2 text-xs font-extrabold text-white">{words.cancel}</button>
+                                    <button type="submit" disabled={busyGuideId === card.id} className="rounded-control px-4 py-2 text-xs font-extrabold text-black disabled:opacity-50" style={{backgroundColor: GUIDE_NEON}}><span className="inline-flex items-center gap-1.5"><SaveGlyph className="h-3.5 w-3.5" />{words.save}</span></button>
+                                    <button type="button" onClick={() => setRenaming(null)} className="rounded-control border border-white/20 px-4 py-2 text-xs font-extrabold text-white">{words.cancel}</button>
                                 </div>
                             </form>
                         ) : null}
@@ -531,8 +532,8 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                                 <p className="text-sm font-semibold text-white">{fillProfileWords(words.guideDeleteQuestion, {title: card.title})}</p>
                                 <p className="mt-1 text-xs leading-5 text-white/60">{words.guideDeleteNote}</p>
                                 <div className="mt-2.5 flex gap-2.5">
-                                    <button type="button" disabled={busyGuideId === card.id} onClick={() => void deleteGuide(card)} className="rounded-full bg-red-500 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">{words.guideDelete}</button>
-                                    <button type="button" onClick={() => setDeleting(null)} className="rounded-full border border-white/20 px-4 py-2 text-xs font-extrabold text-white">{words.cancel}</button>
+                                    <button type="button" disabled={busyGuideId === card.id} onClick={() => void deleteGuide(card)} className="rounded-control bg-red-500 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">{words.guideDelete}</button>
+                                    <button type="button" onClick={() => setDeleting(null)} className="rounded-control border border-white/20 px-4 py-2 text-xs font-extrabold text-white">{words.cancel}</button>
                                 </div>
                             </div>
                         ) : null}
@@ -566,14 +567,14 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                     <p className="font-display text-base font-bold text-white">{labels.termsTitle}</p>
                     <p className="mt-1.5 text-xs leading-5 text-white/60">{labels.termsIntro}</p>
                     {waitingMinor > 0 ? (
-                        <p className="mt-2 text-sm font-semibold" style={{color: GUIDE_NEON}}>
+                        <p className="mt-2 text-sm font-semibold" style={{color: GUIDE_NEON_TEXT}}>
                             {(labels.termsHeld || words.guideTermsHeld).replace("{amount}", formatGuidePrice(waitingMinor, mine.earnings?.currencyCode || "USD", locale))}
                         </p>
                     ) : null}
                     <ul className="mt-3 grid gap-2">
                         {(["termsLine1", "termsLine2", "termsLine3", "termsLine4", "termsLine5"] as const).map((key) => (
                             <li key={key} className="flex items-start gap-2.5 text-xs leading-5 text-white/65">
-                                <span className="mt-0.5 shrink-0" style={{color: GUIDE_NEON}}><GuideGlyph name="tick" className="h-3 w-3" /></span>
+                                <span className="mt-0.5 shrink-0" style={{color: GUIDE_NEON_TEXT}}><GuideGlyph name="tick" className="h-3 w-3" /></span>
                                 {labels[key]}
                             </li>
                         ))}
@@ -583,9 +584,9 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                         target="_blank"
                         rel="noopener noreferrer"
                         className="mt-3 inline-block text-xs font-semibold hover:underline"
-                        style={{color: GUIDE_NEON}}
+                        style={{color: GUIDE_NEON_TEXT}}
                     >
-                        {labels.termsRead} →
+                        {labels.termsRead}
                     </a>
                     <label className="mt-3 flex cursor-pointer items-center gap-3">
                         <input
@@ -600,7 +601,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                         type="button"
                         disabled={!confirmsAge || accepting || !mine.settings.termsVersion}
                         onClick={() => void acceptTerms()}
-                        className="mt-3 rounded-full px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90 disabled:opacity-40"
+                        className="mt-3 rounded-control px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90 disabled:opacity-40"
                         style={{backgroundColor: GUIDE_NEON}}
                     >
                         {accepting ? "…" : labels.termsAccept}
@@ -625,7 +626,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                             <span className="min-w-0 flex-1">
                                 <span className="line-clamp-2 block text-sm font-semibold text-white">{item.guide.title}</span>
                                 <span className="mt-1 block truncate text-xs text-white/60">{item.guide.areaLabel}</span>
-                                {item.status === "refunded" ? <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-[0.06em] text-white/40">{labels.refunded || words.guideRefunded}</span> : item.seller ? <span className="mt-1 block truncate text-[11px] font-semibold text-white/40">{labels.by || words.guideBy} {item.seller.displayName || item.seller.username}</span> : null}
+                                {item.status === "refunded" ? <span className="label-sm mt-1 block">{labels.refunded || words.guideRefunded}</span> : item.seller ? <span className="mt-1 block truncate text-[11px] font-semibold text-white/60">{labels.by || words.guideBy} {item.seller.displayName || item.seller.username}</span> : null}
                             </span>
                         </Link>
                     ))}
@@ -644,29 +645,26 @@ function GuideRowMenu({title, words, disabled, onRename, editHref, onDelete}: {
     editHref: string;
     onDelete: () => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const id = useId();
+    const row = "block w-full px-4 py-2.5 text-start text-base text-white hover:bg-white/[0.06]";
     return (
-        <div className="absolute right-2 top-2.5 z-10">
+        <div className="pop-box absolute right-2 top-2.5 z-10">
             <button
                 type="button"
+                popovertarget={id}
                 aria-label={fillProfileWords(words.guideOptionsFor, {title})}
-                aria-expanded={open}
                 disabled={disabled}
-                onClick={() => setOpen((value) => !value)}
-                className="grid h-9 w-9 place-items-center rounded-full text-white/60 transition hover:bg-white/[0.08] hover:text-white disabled:opacity-40"
+                className="grid h-11 w-11 place-items-center rounded-full text-white/60 transition hover:bg-white/[0.08] hover:text-white disabled:opacity-40"
             >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
             </button>
-            {open ? (
-                <>
-                    <button type="button" aria-hidden="true" tabIndex={-1} className="fixed inset-0 cursor-default" onClick={() => setOpen(false)} />
-                    <div role="menu" className="absolute right-0 top-10 w-44 overflow-hidden border border-white/10 bg-[#262626] py-1 shadow-xl">
-                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onRename(); }} className="block w-full px-4 py-2.5 text-left text-sm text-white hover:bg-white/[0.06]">{words.guideRename}</button>
-                        <Link role="menuitem" href={editHref} className="block px-4 py-2.5 text-sm text-white hover:bg-white/[0.06]">{words.guideEdit}</Link>
-                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onDelete(); }} className="block w-full px-4 py-2.5 text-left text-sm text-red-300 hover:bg-white/[0.06]">{words.guideDelete}</button>
-                    </div>
-                </>
-            ) : null}
+            <div id={id} popover="auto" className="pop">
+                <div className="w-44 py-1">
+                    <button type="button" popovertarget={id} popovertargetaction="hide" onClick={onRename} className={row}>{words.guideRename}</button>
+                    <Link href={editHref} className={row}>{words.guideEdit}</Link>
+                    <button type="button" popovertarget={id} popovertargetaction="hide" onClick={onDelete} className={`${row} !text-red-300`}>{words.guideDelete}</button>
+                </div>
+            </div>
         </div>
     );
 }
@@ -686,16 +684,16 @@ function PlaceRow({place, labels, words, restoring, adding, busy, onAdd, grouped
     const detail = restoring ? fillProfileWords(words.guideComesBack, {species}) : place.photoCount === 0 ? fillProfileWords(words.guideAddPhotos, {species}) : species;
     return (
         <div className={`${grouped ? "min-h-[52px]" : GUIDE_BAND} flex items-center gap-3 px-[18px] py-3`} data-testid={grouped ? "shop-place-row" : undefined}>
-            <GuideGlyph name={restoring ? "eye-off" : "leaf"} className="h-4 w-6 shrink-0 text-white/40" />
+            <GuideGlyph name={restoring ? "eye-off" : "leaf"} className="h-4 w-6 shrink-0 text-white/60" />
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-white">{place.areaLabel || labels.unnamedPlace}</span>
-                <span className="mt-0.5 block text-xs text-white/45">{detail}</span>
+                <span className="mt-0.5 block text-xs text-white/60">{detail}</span>
             </span>
             <button
                 type="button"
                 disabled={busy}
                 onClick={onAdd}
-                className="shrink-0 rounded-full border border-white/20 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-white/[0.06] disabled:opacity-50"
+                className="shrink-0 rounded-control border border-white/20 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-white/[0.06] disabled:opacity-50"
             >
                 {adding ? "…" : restoring ? words.guideBringBack : words.guideMake}
             </button>
@@ -715,14 +713,14 @@ function SaleRow({sale, labels, words, locale, localePrefix}: {sale: GuideSale; 
         <div className={`${GUIDE_BAND} flex items-center gap-3 px-[18px] py-3`}>
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-white">{buyerName} · {sale.guideTitle}</span>
-                <span className={`mt-0.5 block text-xs leading-5 ${awaiting ? "font-semibold text-[#FFCC00]" : "text-white/60"}`}>
+                <span className={`mt-0.5 block text-xs leading-5 ${awaiting ? "font-semibold text-[#FFCC00] light:text-[#8A5A00]" : "text-white/60"}`}>
                     {guideSaleLine(sale, locale, labels)}
                 </span>
             </span>
             {awaiting && sale.buyer?.userId ? (
                 <Link
                     href={`${localePrefix}/app/messages/${sale.buyer.userId}`}
-                    className="shrink-0 rounded-full px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90"
+                    className="shrink-0 rounded-control px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90"
                     style={{backgroundColor: GUIDE_NEON}}
                 >
                     {labels.salesMessage || words.guideMessageBuyer}

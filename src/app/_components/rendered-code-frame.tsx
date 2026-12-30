@@ -9,6 +9,15 @@ type RenderedCodeFrameProps = {
     minHeight?: number;
 };
 
+/**
+ * How high each part turned out, for this visit: drawn again (Back from another page), it takes its place at once and pushes nobody away who
+ * reads below it.
+ */
+const heights = new Map<string, number>();
+
+/** Where the site's fonts stand for a frame without an origin: next.config.js answers there with the header a browser asks for. */
+const FRAME_FONTS = "/frame-fonts";
+
 let sharedCssCache: {key: string; promise: Promise<string>} | null = null;
 
 function loadSharedCss(stylesheetUrls: string[]) {
@@ -24,7 +33,7 @@ function loadSharedCss(stylesheetUrls: string[]) {
                 } catch {
                     return _match;
                 }
-            });
+            }).replace(/\/_next\/static\/media\/(?=[\w.-]+\.woff2)/g, `${FRAME_FONTS}/`);
         } catch {
             return "";
         }
@@ -40,7 +49,7 @@ function injectFrameEnvironment(documentHtml: string, frameId: string, styleshee
     const frameGuardCss = `html,body{min-height:0!important;background:transparent!important}body{margin:0!important;color:#FFFFFF;font-family:var(--font-sans),system-ui,sans-serif}`;
     const frameGuard = `<style data-animaldex-frame-guard>${frameGuardCss}</style>`;
     const head = `<base href="${typeof window === "undefined" ? "/" : `${window.location.origin}/`}" target="_blank"><meta name="viewport" content="width=device-width,initial-scale=1">${stylesheetLinks}<style>${sharedCss}</style><style>${themeCss}${frameGuardCss}</style>`;
-    const resizeScript = `<script>(()=>{let observed=[];const measure=()=>{const body=document.body;if(!body)return;const top=body.getBoundingClientRect().top;let bottom=top;for(const child of body.children){if(child.tagName==="SCRIPT")continue;const rect=child.getBoundingClientRect();bottom=Math.max(bottom,rect.bottom)}const styles=getComputedStyle(body);const height=Math.ceil(Math.max(1,bottom-top+parseFloat(styles.paddingBottom||"0")));parent.postMessage({type:"animaldex-frame-height",id:${JSON.stringify(frameId)},height},"*")};const observe=()=>{observed.forEach(item=>item.disconnect());const resize=new ResizeObserver(measure);for(const child of document.body?.children||[]){if(child.tagName!=="SCRIPT")resize.observe(child)}observed=[resize];measure()};new MutationObserver(observe).observe(document.documentElement,{childList:true,subtree:true});addEventListener("load",observe);document.fonts?.ready.then(observe);setTimeout(observe,50);setTimeout(measure,500)})()</script>`;
+    const resizeScript = `<script>(()=>{let observed=[];const measure=()=>{const body=document.body;if(!body)return;const top=body.getBoundingClientRect().top;let bottom=top;for(const child of body.children){if(child.tagName==="SCRIPT")continue;const rect=child.getBoundingClientRect();bottom=Math.max(bottom,rect.bottom)}const styles=getComputedStyle(body);const height=Math.ceil(Math.max(1,bottom-top+parseFloat(styles.paddingBottom||"0")));parent.postMessage({type:"animaldex-frame-height",id:${JSON.stringify(frameId)},height},"*")};const observe=()=>{observed.forEach(item=>item.disconnect());const resize=new ResizeObserver(measure);for(const child of document.body?.children||[]){if(child.tagName!=="SCRIPT")resize.observe(child)}observed=[resize];measure()};new MutationObserver(observe).observe(document.documentElement,{childList:true,subtree:true});addEventListener("load",observe);document.fonts?.ready.then(()=>setTimeout(observe));setTimeout(observe,50);setTimeout(measure,500)})()</script>`;
     const hasHtml = /<html[\s>]/i.test(documentHtml);
     if (hasHtml) {
         const withHead = /<head[\s>]/i.test(documentHtml)
@@ -54,7 +63,8 @@ function injectFrameEnvironment(documentHtml: string, frameId: string, styleshee
 export default function RenderedCodeFrame({documentHtml, title, className = "", minHeight = 224}: RenderedCodeFrameProps) {
     const reactId = useId();
     const frameId = useMemo(() => `animaldex-${reactId.replace(/:/g, "")}`, [reactId]);
-    const [height, setHeight] = useState(minHeight);
+    // (`minHeight` keeps a place until the part has said how high it is. It may be lower.)
+    const [height, setHeight] = useState(() => heights.get(documentHtml) ?? minHeight);
     const [environment, setEnvironment] = useState<{stylesheetUrls: string[]; sharedCss: string; themeCss: string} | null>(null);
 
     useEffect(() => {
@@ -79,12 +89,15 @@ export default function RenderedCodeFrame({documentHtml, title, className = "", 
     useEffect(() => {
         const onMessage = (event: MessageEvent) => {
             if (event.data?.type !== "animaldex-frame-height" || event.data?.id !== frameId) return;
-            const nextHeight = Number(event.data.height);
-            if (Number.isFinite(nextHeight)) setHeight(Math.max(minHeight, Math.min(nextHeight + 2, 5000)));
+            const inside = Number(event.data.height);
+            if (!(inside > 1)) return; // (nothing drawn yet)
+            const fitting = Math.min(inside + 2, 5000);
+            heights.set(documentHtml, fitting);
+            setHeight(fitting);
         };
         window.addEventListener("message", onMessage);
         return () => window.removeEventListener("message", onMessage);
-    }, [frameId, minHeight]);
+    }, [frameId, documentHtml]);
 
     const srcDoc = useMemo(
         () => environment ? injectFrameEnvironment(documentHtml, frameId, environment.stylesheetUrls, environment.sharedCss, environment.themeCss) : "",
@@ -92,7 +105,7 @@ export default function RenderedCodeFrame({documentHtml, title, className = "", 
     );
 
     if (!environment) {
-        return <div role="status" aria-label={`Loading ${title}`} style={{minHeight}} className={`animate-pulse rounded-xl bg-white/[0.025] ${className}`} />;
+        return <div role="status" aria-label={`Loading ${title}`} style={{height}} className={`animate-pulse rounded-control bg-white/[0.025] ${className}`} />;
     }
 
     return (

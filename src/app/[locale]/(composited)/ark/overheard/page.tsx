@@ -88,50 +88,50 @@ export default async function ArkOverheardPage({params}: Props) {
     ];
 
     return (
-        <main className="w-full bg-canvas-950 pb-20 text-ink-100">
-            <header className="mx-auto w-full max-w-3xl px-4 pb-8 pt-8 md:px-8">
+        <div className="page flex flex-col gap-8 md:gap-10">
+            <header className="page-head">
                 <Breadcrumbs items={crumbs} label={word(seo, "breadcrumbLabel")} />
-                <h1 className="mt-4 font-display text-4xl font-black leading-tight tracking-tight text-white md:text-5xl">{words.title}</h1>
-                <p className="mt-3 text-lg leading-snug text-ink-200">{words.intro}</p>
+                <h1>{words.title}</h1>
+                <p>{words.intro}</p>
             </header>
-            {dialogues.length ? dialogues.map((dialogue) => {
-                const names = dialogue.speakers.map((speaker) => speaker.species);
-                const called = arkDialogueSpeakerNames(dialogue, words);
-                return (
-                    <article key={dialogue.id} id={dialogue.id} className="border-t border-white/10">
-                        <div className="mx-auto w-full max-w-3xl px-4 py-7 md:px-8">
-                            <div className="flex items-center gap-3">
-                                <span aria-hidden="true" className="flex shrink-0 -space-x-2">
-                                    {names.slice(0, 2).map((species, at) => (
-                                        <span key={at} className={`h-11 w-11 rounded-full ${dialogue.speakers[at]?.who.mine ? "ring-2 ring-primary-300" : ""}`}>
-                                            <ArkSpeciesIcon src={iconOf(species)} size={44} className="h-11 w-11 object-contain" />
-                                        </span>
-                                    ))}
-                                </span>
-                                <div className="min-w-0">
-                                    <h2 className="font-display text-xl font-extrabold leading-tight text-white">{arkDialogueHeading(dialogue, words)}</h2>
-                                    <p className="text-[12.5px] text-ink-300">{dialogue.overheard ? words.labelOverheard : words.labelEvent}</p>
-                                </div>
-                            </div>
-                            <dl className="mt-4 space-y-2" lang="en">
-                                {dialogue.lines.map((line) => (
-                                    <div key={line.n}>
-                                        <dt className={`inline font-bold ${line.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{called[line.speaker] ?? line.species}: </dt>
-                                        <dd className="inline leading-7">{line.text}</dd>
+            {dialogues.length ? (
+                <div className="max-w-3xl divide-y divide-white/10 border-y border-white/10">
+                    {dialogues.map((dialogue) => {
+                        const names = dialogue.speakers.map((speaker) => speaker.species);
+                        const called = arkDialogueSpeakerNames(dialogue, words);
+                        return (
+                            <article key={dialogue.id} id={dialogue.id} className="scroll-mt-20 py-6">
+                                <div className="flex items-center gap-3">
+                                    <span aria-hidden="true" className="flex shrink-0 -space-x-2">
+                                        {names.slice(0, 2).map((species, at) => (
+                                            <span key={at} className={`h-11 w-11 rounded-full ${dialogue.speakers[at]?.who.mine ? "ring-2 ring-primary-300" : ""}`}>
+                                                <ArkSpeciesIcon src={iconOf(species)} size={44} className="h-11 w-11 object-contain" />
+                                            </span>
+                                        ))}
+                                    </span>
+                                    <div className="min-w-0">
+                                        <h2 className="part-title-sm">{arkDialogueHeading(dialogue, words)}</h2>
+                                        <p className="label-sm">{dialogue.overheard ? words.labelOverheard : words.labelEvent}</p>
                                     </div>
-                                ))}
-                            </dl>
-                            {dialogue.lesson ? (
-                                <p className="mt-4 text-[15px] text-ink-200"><span className="font-bold text-white">{words.lesson}: </span><span lang="en">{dialogue.lesson}</span></p>
-                            ) : null}
-                            {dialogue.voiceState !== "text_only" ? <ArkOverheardHear id={dialogue.id} locale={locale} words={words} voiced={dialogue.voiceState === "voiced"} /> : null}
-                        </div>
-                    </article>
-                );
-            }) : <p className="mx-auto w-full max-w-3xl px-4 py-10 text-ink-300 md:px-8">{words.empty}</p>}
-            <p className="mx-auto w-full max-w-3xl px-4 pt-6 md:px-8">
-                <Link href={getLocalePath(locale, ARK_PATH)} className="font-bold text-primary-300 underline-offset-4 hover:underline">{words.meet}</Link>
-            </p>
-        </main>
+                                </div>
+                                <dl className="mt-4 space-y-2" lang="en">
+                                    {dialogue.lines.map((line) => (
+                                        <div key={line.n}>
+                                            <dt className={`inline font-semibold ${line.speaker === "a" ? "text-primary-300" : "text-white"}`}>{called[line.speaker] ?? line.species}: </dt>
+                                            <dd className="inline leading-7 text-ink-200">{line.text}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                                {dialogue.lesson ? (
+                                    <p className="mt-4 text-ink-200"><span className="font-semibold text-white">{words.lesson}: </span><span lang="en">{dialogue.lesson}</span></p>
+                                ) : null}
+                                {dialogue.voiceState !== "text_only" ? <ArkOverheardHear id={dialogue.id} locale={locale} words={words} voiced={dialogue.voiceState === "voiced"} /> : null}
+                            </article>
+                        );
+                    })}
+                </div>
+            ) : <p className="text-ink-300">{words.empty}</p>}
+            <Link href={getLocalePath(locale, ARK_PATH)} className="btn btn-second w-fit">{words.meet}</Link>
+        </div>
     );
 }

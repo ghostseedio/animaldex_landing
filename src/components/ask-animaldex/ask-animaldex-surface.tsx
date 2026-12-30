@@ -189,7 +189,7 @@ function FloatingPill({
         >
             {children({
                 tabIndex: shown ? 0 : -1,
-                className: "group flex min-h-12 items-center gap-2 rounded-full border border-primary-300/35 bg-canvas-950 py-2 pl-2 pr-4 text-sm font-bold text-white shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-colors hover:border-primary-300/70 hover:bg-canvas-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300"
+                className: "group flex min-h-12 items-center gap-2 rounded-control border-[1.5px] border-primary-300/55 bg-canvas-950 py-2 pl-2 pr-4 text-[0.9375rem] font-semibold text-white transition-colors hover:border-primary-300 hover:bg-canvas-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300"
             })}
         </div>
     );
@@ -197,7 +197,7 @@ function FloatingPill({
 
 function TalkGlyph() {
     return (
-        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-400 text-canvas-950">
+        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-400 text-[#07100B]">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 5.5h16v10H9.5L5 19.5v-4H4z" />
             </svg>

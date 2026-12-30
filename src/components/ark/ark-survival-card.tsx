@@ -72,7 +72,7 @@ function TrialButton({label, onClick}: {label: string; onClick: () => void}) {
         <button
             type="button"
             onClick={onClick}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary-400 px-4 text-center text-[14px] font-extrabold leading-[18px] text-canvas-950 transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
+            className="btn btn-main btn-sm w-full"
             data-testid="ark-survival-trial"
         >
             <TalkSign kind="lesson" filled />
@@ -119,7 +119,7 @@ export function ArkSurvivalCard({survival, onTrial, words = MATCH_WORDS_EN, loca
     return (
         <section
             aria-label={words.oldAgeTitle}
-            className="flex flex-col gap-2.5 rounded-[18px] bg-white/[0.06] p-3.5"
+            className="flex flex-col gap-2.5 rounded-control bg-white/[0.06] p-3.5"
             style={{boxShadow: `inset 0 0 0 1px ${tint}59`}}
             data-testid="ark-survival"
             data-tone={tone}
@@ -139,7 +139,7 @@ export function ArkOldAgeCard({old, words = MATCH_WORDS_EN, locale = "en"}: {old
     return (
         <section
             aria-label={words.oldAgeTitle}
-            className="flex flex-col gap-2.5 rounded-[18px] bg-white/[0.06] p-3.5"
+            className="flex flex-col gap-2.5 rounded-control bg-white/[0.06] p-3.5"
             style={{boxShadow: `inset 0 0 0 1px ${tint}59`}}
             data-testid="ark-survival"
             data-tone={tone}

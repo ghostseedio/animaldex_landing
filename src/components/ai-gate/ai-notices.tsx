@@ -68,7 +68,8 @@ function passAiNotice(text: string) {
     const line = document.createElement("p");
     line.setAttribute("role", "status");
     line.dataset.testid = "ai-notice";
-    line.className = "pointer-events-none fixed inset-x-0 z-[130] mx-auto w-fit max-w-[min(92vw,420px)] rounded-[8px] bg-[#151515]/95 px-3 py-2 text-center text-[12px] leading-4 text-white/80 empty:hidden";
+    // (Its ground is dark in both themes, so its words are the dark theme's.)
+    line.className = "theme-dark pointer-events-none fixed inset-x-0 z-[130] mx-auto w-fit max-w-[min(92vw,420px)] rounded-control bg-[#151515]/95 px-3 py-2 text-center text-[0.8125rem] leading-5 text-white/90 empty:hidden";
     line.style.top = "calc(env(safe-area-inset-top) + 68px)";
     document.body.append(line);
     // (A screen reader reads what comes into a line that is there, not what came with it.)
@@ -92,7 +93,7 @@ export function AiNoticePassing({text, due = false}: {text: string; due?: boolea
 /** The same words where they stay: behind a chat's "i", and what a long talk is told. */
 export function AiNotice({text, linkLabel, className = ""}: {text: ReactNode; linkLabel?: string; className?: string}) {
     return (
-        <p className={`text-center text-[11px] leading-4 text-ink-400 ${className}`} data-testid="ai-notice">
+        <p className={`text-center text-[0.8125rem] leading-5 text-ink-300 ${className}`} data-testid="ai-notice">
             {text}
             {linkLabel ? (
                 <>

@@ -197,7 +197,7 @@ export default function AnimalStoryCard({contentKey, story, principle, settingTa
                             onClick={() => void toggleSpeech()}
                             disabled={cloud.state === "loading"}
                             title={cloud.signedIn ? "Play the AI voice reading" : "Play with your browser's voice. Sign in for the AI voice."}
-                            className="flex items-center gap-1.5 rounded-full border border-primary-400/25 bg-[#121212] light:bg-surface-900 px-2.5 py-2 text-[11px] font-semibold text-primary-400 disabled:opacity-70"
+                            className="flex items-center gap-1.5 rounded-control border border-primary-400/25 bg-[#121212] light:bg-surface-900 px-2.5 py-2 text-[11px] font-semibold text-primary-400 disabled:opacity-70"
                         >
                             {cloud.state === "loading" ? (
                                 <span className="h-[11px] w-[11px] animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />

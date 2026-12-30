@@ -1,33 +1,24 @@
 "use client";
 
-import {createContext, KeyboardEvent, ReactNode, useContext, useEffect, useRef, useState} from "react";
-import {createPortal} from "react-dom";
-import Image from "next/image";
+import {useRef, type MouseEvent, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
-import CloseIcon from "@/app/[locale]/(composited)/_assets/ic_close.svg";
-import OpenIcon from "@/app/[locale]/(composited)/_assets/ic_menu.svg";
-import {
-    FacebookIcon,
-    InstagramIcon,
-    RedditIcon,
-    SubstackIcon,
-    TikTokIcon,
-    XIcon,
-    YouTubeIcon
-} from "@/app/[locale]/_components/icons";
 import {socialProfileUrls} from "@/lib/social-links";
 import BrandLockup from "@/components/brand/brand-lockup";
 
-const roundButton = "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line-200 bg-white/[0.02] transition-colors duration-150 hover:border-primary-400 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none";
+/** `mark`: the drawing's id in public/images/brand/marks.svg, the footer's own file. */
+const socialLinks = [
+    {href: socialProfileUrls.instagram, label: "Instagram", mark: "instagram"},
+    {href: socialProfileUrls.tiktok, label: "TikTok", mark: "tiktok"},
+    {href: socialProfileUrls.youtube, label: "YouTube", mark: "youtube"},
+    {href: socialProfileUrls.facebook, label: "Facebook", mark: "facebook"},
+    {href: socialProfileUrls.x, label: "X", mark: "x"},
+    {href: socialProfileUrls.substack, label: "Substack", mark: "substack"},
+    {href: socialProfileUrls.reddit, label: "Reddit", mark: "reddit"}
+];
 
-export const MenuContext = createContext({
-    open: false,
-    setOpen: (_: boolean) => {}
-});
+const MENU_ID = "site-menu";
 
 type HeaderMenuProps = {
-    logoHref?: string;
-    logoLabel: string;
     /** The links of the wide screen's bar. */
     children: ReactNode;
     /** The language and the theme: one set, in the bar at every width. */
@@ -41,19 +32,24 @@ type HeaderMenuProps = {
     ctaHref: string;
     ctaLabel: string;
     /** Pinned beside the account link under the primary action: Get the app. */
-    secondaryCtaHref?: string;
-    secondaryCtaLabel?: string;
-    navigationLabel: string;
+    secondaryCtaHref: string;
+    secondaryCtaLabel: string;
+    logoLabel: string;
     followLabel: string;
     openMenuLabel: string;
     closeMenuLabel: string;
-    /** The drawer nav's accessible name. */
-    mobileNavigationLabel?: string;
+    /** The menu's accessible name. */
+    mobileNavigationLabel: string;
 };
 
+/**
+ * The header's right side, and the menu below xl.
+ *
+ * The menu is the browser's own `<dialog>`: it keeps the focus inside, closes on Escape and on Android's back button and
+ * holds the page behind it still, and it opens before any script has run (`commandfor`). It is in the page from the
+ * start, so its links are there for every reader. A browser from before `commandfor` opens it with the click handler.
+ */
 export default function HeaderMenu({
-    logoHref = "/",
-    logoLabel,
     children,
     switches,
     actions,
@@ -64,81 +60,21 @@ export default function HeaderMenu({
     ctaLabel,
     secondaryCtaHref,
     secondaryCtaLabel,
-    navigationLabel,
+    logoLabel,
     followLabel,
     openMenuLabel,
     closeMenuLabel,
-    mobileNavigationLabel = "Mobile navigation"
+    mobileNavigationLabel
 }: HeaderMenuProps) {
-    const [open, setOpen] = useState(false);
-    // On a species page the drawer's Talk button talks to that animal.
-    // Owner 12-11: the pinned button is the web app on every page (no species talk swap).
-    const talkHref = ctaHref;
-    const [mounted, setMounted] = useState(false);
-    const openButtonRef = useRef<HTMLButtonElement>(null);
-    const drawerRef = useRef<HTMLElement>(null);
-    const closeButtonRef = useRef<HTMLButtonElement>(null);
-    const socialLinks = [
-        {href: socialProfileUrls.instagram, label: "Instagram", icon: InstagramIcon},
-        {href: socialProfileUrls.tiktok, label: "TikTok", icon: TikTokIcon},
-        {href: socialProfileUrls.youtube, label: "YouTube", icon: YouTubeIcon},
-        {href: socialProfileUrls.facebook, label: "Facebook", icon: FacebookIcon},
-        {href: socialProfileUrls.x, label: "X", icon: XIcon},
-        {href: socialProfileUrls.substack, label: "Substack", icon: SubstackIcon},
-        {href: socialProfileUrls.reddit, label: "Reddit", icon: RedditIcon}
-    ];
+    const menu = useRef<HTMLDialogElement>(null);
 
-    useEffect(() => setMounted(true), []);
-
-    useEffect(() => {
-        if (!open) return;
-
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = open ? "hidden" : "";
-        closeButtonRef.current?.focus();
-
-        const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-            if (event.key === "Escape") setOpen(false);
-        };
-
-        document.addEventListener("keydown", closeOnEscape);
-
-        return () => {
-            document.body.style.overflow = previousOverflow;
-            document.removeEventListener("keydown", closeOnEscape);
-        };
-    }, [open]);
-
-    function closeMenu() {
-        setOpen(false);
-        window.setTimeout(() => openButtonRef.current?.focus(), 0);
-    }
-
-    function trapFocus(event: KeyboardEvent<HTMLElement>) {
-        if (event.key !== "Tab") return;
-
-        const focusable = Array.from(
-            event.currentTarget.querySelectorAll<HTMLElement>(
-                'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-            )
-        ).filter((element) => element.offsetParent !== null);
-
-        if (!focusable.length) return;
-
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        }
+    /** A tap beside the menu closes it, and so does a link: the next page may come without a new load. */
+    function closeOnPick(event: MouseEvent<HTMLDialogElement>) {
+        if (event.target === event.currentTarget || (event.target as Element).closest("a")) event.currentTarget.close();
     }
 
     return (
-        <MenuContext.Provider value={{open, setOpen}}>
+        <>
             {children}
 
             {/* One row for both widths. A bar for phones beside a second one for wide screens put the language and theme
@@ -149,117 +85,60 @@ export default function HeaderMenu({
                 <div className="contents xl:hidden">
                     {mobileAccount}
                     <button
-                        ref={openButtonRef}
                         type="button"
-                        className={roundButton}
-                        onClick={() => setOpen(true)}
+                        className="btn-icon"
+                        commandfor={MENU_ID}
+                        command="show-modal"
+                        aria-haspopup="dialog"
                         aria-label={openMenuLabel}
-                        aria-expanded={open}
-                        aria-controls="mobile-navigation-drawer"
+                        onClick={() => {
+                            if (!menu.current?.open) menu.current?.showModal();
+                        }}
                     >
-                        <Image src={OpenIcon} alt="" width={24} height={24} unoptimized className="light:invert" />
+                        <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 6h14M3 10h14M3 14h14" /></svg>
                     </button>
                 </div>
             </div>
 
-            {/* Mobile drawer */}
-            {mounted ? createPortal(<div
-                className={`fixed inset-0 z-[100] xl:hidden ${open ? "pointer-events-auto visible" : "pointer-events-none invisible"}`}
-                aria-hidden={!open}
-            >
-                <button
-                    type="button"
-                    tabIndex={open ? 0 : -1}
-                    className={`absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-300 motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`}
-                    aria-label={closeMenuLabel}
-                    onClick={closeMenu}
-                />
-                <nav
-                    ref={drawerRef}
-                    id="mobile-navigation-drawer"
-                    aria-label={mobileNavigationLabel}
-                    aria-modal="true"
-                    role="dialog"
-                    onKeyDown={trapFocus}
-                    className={`absolute inset-y-0 right-0 flex w-[calc(100%-0.75rem)] max-w-[25rem] flex-col overflow-hidden border-l border-line-200 bg-canvas-950 shadow-[-28px_0_60px_-24px_rgba(0,0,0,0.9)] transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? "translate-x-0" : "translate-x-full"}`}
-                >
-                    <div className="flex min-h-16 items-center justify-between border-b border-line-200 px-4 py-3">
-                        <Link
-                            href={logoHref}
-                            className="flex min-w-0 items-center gap-3"
-                            aria-label={logoLabel}
-                            onClick={closeMenu}
+            <dialog ref={menu} id={MENU_ID} closedby="any" aria-label={mobileNavigationLabel} onClick={closeOnPick} className="sheet sheet-side font-sans font-medium">
+                <div className="flex h-full flex-col">
+                    {/* (The close button is first for the keyboard and last to the eye.) */}
+                    <div className="flex h-16 shrink-0 flex-row-reverse items-center justify-between px-4">
+                        <button
+                            type="button"
+                            className="btn-icon"
+                            commandfor={MENU_ID}
+                            command="close"
+                            aria-label={closeMenuLabel}
+                            onClick={() => menu.current?.close()}
                         >
+                            <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m5 5 10 10M15 5 5 15" /></svg>
+                        </button>
+                        <Link href="/" className="flex items-center" aria-label={logoLabel}>
                             <BrandLockup size={25} />
                         </Link>
-                        <button
-                            ref={closeButtonRef}
-                            type="button"
-                            className={roundButton}
-                            onClick={closeMenu}
-                            aria-label={closeMenuLabel}
-                        >
-                            <Image src={CloseIcon} alt="" width={26} height={26} unoptimized className="light:invert" />
-                        </button>
                     </div>
 
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                        <div className="px-4 pb-6 pt-1">
-                            <p className="sr-only">{navigationLabel}</p>
-                            <div key={open ? "mobile-nav-open" : "mobile-nav-closed"}>
-                                {mobileLinks}
-                            </div>
-                        </div>
-
-                        <div className="border-t border-line-200 px-4 py-5">
-                            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-ink-500">
-                                {followLabel}
-                            </p>
-                            <div className="flex flex-wrap gap-1.5">
-                                {socialLinks.map((link) => (
-                                    <a
-                                        key={link.label}
-                                        href={link.href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label={link.label}
-                                        title={link.label}
-                                        className="grid h-11 w-11 place-items-center rounded-full border border-line-200 bg-white/[0.02] text-ink-300 transition-colors duration-150 hover:border-primary-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
-                                    >
-                                        <link.icon size={19} />
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+                        {mobileLinks}
+                        <ul aria-label={followLabel} className="-ml-2.5 mt-5 flex flex-wrap [&_a:hover]:text-white [&_a]:grid [&_a]:h-11 [&_a]:w-11 [&_a]:place-items-center [&_a]:text-ink-300">
+                            {socialLinks.map((link) => (
+                                <li key={link.mark}>
+                                    <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label}>
+                                        <svg aria-hidden="true" width="19" height="19"><use href={`/images/brand/marks.svg#${link.mark}`} /></svg>
                                     </a>
-                                ))}
-                            </div>
-                        </div>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
 
-                    <div className="shrink-0 space-y-2 border-t border-line-200 bg-canvas-950 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-                        <Link
-                            href={talkHref}
-                            onClick={closeMenu}
-                            className="flex min-h-12 w-full items-center justify-center rounded-full bg-primary-400 px-4 text-center text-base font-bold leading-tight text-canvas-950 transition-colors duration-150 hover:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
-                        >
-                            {ctaLabel}
-                        </Link>
-                        {secondaryCtaHref && secondaryCtaLabel ? (
-                            <div className="grid grid-cols-2 gap-2">
-                                <Link
-                                    href={secondaryCtaHref}
-                                    onClick={closeMenu}
-                                    className="flex min-h-12 w-full items-center justify-center rounded-full border border-line-100 bg-transparent px-3 text-center text-sm font-bold leading-snug text-ink-100 transition-colors duration-150 hover:border-primary-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
-                                >
-                                    {secondaryCtaLabel}
-                                </Link>
-                                <div className="min-w-0">{mobileAuth}</div>
-                            </div>
-                        ) : mobileAuth}
+                    <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-white/10 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+                        <Link href={ctaHref} className="btn btn-main col-span-2">{ctaLabel}</Link>
+                        <Link href={secondaryCtaHref} className="btn btn-second">{secondaryCtaLabel}</Link>
+                        {mobileAuth}
                     </div>
-                </nav>
-            </div>, document.body) : null}
-        </MenuContext.Provider>
+                </div>
+            </dialog>
+        </>
     );
-}
-
-export function useHeaderMenu() {
-    return useContext(MenuContext);
 }

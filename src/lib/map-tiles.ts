@@ -21,6 +21,9 @@ export const MAP_TILE_ATTRIBUTION =
 
 export const MAP_TILE_MAX_ZOOM = 19;
 
-/** Inverts the tile pane only, so OSM's light cartography reads as dark. */
+/**
+ * Inverts the tile pane only, so OSM's light cartography reads as dark. (A WebKit snapshot, as test tools take it, leaves this
+ * filter out and shows a bright map; Safari's own screen is dark.) The credit's links are dark enough to read on its pale strip.
+ */
 export const MAP_DARK_TILE_CLASS =
-    "[&_.leaflet-tile-pane]:invert [&_.leaflet-tile-pane]:hue-rotate-180 [&_.leaflet-tile-pane]:brightness-95 [&_.leaflet-tile-pane]:saturate-[0.65]";
+    "[&_.leaflet-tile-pane]:invert [&_.leaflet-tile-pane]:hue-rotate-180 [&_.leaflet-tile-pane]:brightness-95 [&_.leaflet-tile-pane]:saturate-[0.65] [&_.leaflet-control-attribution_a]:text-[#004e6b]";

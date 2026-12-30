@@ -1,8 +1,10 @@
 import {Metadata} from "next";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
-import PokemonAnimalTable from "@/app/[locale]/(composited)/pokemon-animals/pokemon-animal-table";
-import PokemonRealSpeciesSection from "@/app/[locale]/(composited)/pokemon-animals/pokemon-real-species-section";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
+import PokemonGenerationTable from "@/app/[locale]/(composited)/pokemon-animals/pokemon-animal-table";
+import {pokemonTableProps} from "@/app/[locale]/(composited)/pokemon-animals/pokemon-table-props";
+import PokemonRealSpeciesSection, {FACTS} from "@/app/[locale]/(composited)/pokemon-animals/pokemon-real-species-section";
 import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {
     buildPokemonEntryContent,
@@ -15,10 +17,13 @@ import {
     getPokemonAnimalEntry,
     getPokemonAnimalGeneration,
     getPokemonArtSrc,
+    getPokemonIconSrc,
     pokemonAnimalEntries,
     pokemonAnimalGenerations
 } from "@/data/pokemon-animal-counterparts";
 import {englishOnlyLanguageAlternates} from "@/lib/content-metadata";
+import {PAGE_TOPICS_WORDS_EN as words} from "@/lib/page-topics-words";
+import {packPokemonIndex} from "@/lib/pokemon-index";
 import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
@@ -107,6 +112,8 @@ export async function generateMetadata({params}: PokemonAnimalDetailPageProps): 
     }, `${entry.name} and its closest real animal`, "pokemon", entry.slug);
 }
 
+const BREADCRUMB = "flex flex-wrap items-center gap-x-2 text-sm text-ink-300 [&_a:hover]:text-white [&_a]:py-1";
+
 function confidenceCopy(confidence: string) {
     if (confidence === "strong") {
         return "Strong animal match";
@@ -150,23 +157,29 @@ function PokemonGenerationPage({locale, slug}: {locale: string; slug: string}) {
     ];
 
     return (
-        <article className="w-full max-w-[88rem] mx-auto px-4 md:px-8 py-16 md:py-24 flex flex-col gap-10">
+        <article className="page flex flex-col gap-8 md:gap-10">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
-            <Link href={POKEMON_ANIMAL_CANONICAL_BASE_PATH} className="text-primary-200 hover:text-primary-100 transition-colors w-fit" underline>
-                Back to Pokemon animal counterparts
-            </Link>
 
-            <section className="flex flex-col gap-5 text-center items-center">
-                <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">{generation.region}</p>
-                <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white max-w-5xl">
-                    {generation.label} Pokemon Animal Counterparts
-                </h1>
-                <p className="text-lg md:text-xl xl:text-2xl text-ink-200 max-w-4xl">
-                    Every {generation.label} Pokemon listed in National Dex order with the closest real-animal resemblance and confidence label.
-                </p>
+            <header className="page-head">
+                <nav aria-label="Breadcrumb" className={BREADCRUMB}>
+                    <Link href={POKEMON_ANIMAL_CANONICAL_BASE_PATH}>Pokemon animal counterparts</Link>
+                    <span aria-hidden="true">/</span>
+                    <span className="text-ink-100">{generation.region}</span>
+                </nav>
+                <h1>{generation.label} Pokemon Animal Counterparts</h1>
+                <p>Every {generation.label} Pokemon listed in National Dex order with the closest real-animal resemblance and confidence label.</p>
+            </header>
+
+            <PokemonGenerationTable generation={packPokemonIndex(entries.map((entry) => ({...entry, pageSlug: originalAnimalSlug(entry.speciesSlug)})))} {...pokemonTableProps(words)} />
+
+            <section>
+                <h2 className="part-title">{words.pokemonGenerationsLabel}</h2>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                    {pokemonAnimalGenerations.filter((other) => other.slug !== generation.slug).map((other) => (
+                        <li key={other.slug}><Link href={`${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${other.slug}`} className="chip chip-link">{other.label}</Link></li>
+                    ))}
+                </ul>
             </section>
-
-            <PokemonAnimalTable entries={entries} />
         </article>
     );
 }
@@ -187,6 +200,14 @@ function PokemonEntryPage({locale, slug}: {locale: string; slug: string}) {
     const comparisonHeading = primarySpecies
         ? `How ${entry.name} compares to the real ${primarySpecies.name}`
         : `How ${entry.name} compares to the ${entry.animal}`;
+    const comparisonText = (
+        <>
+            {comparison.map((paragraph) => <p key={paragraph} className="mt-3">{paragraph}</p>)}
+            <p className="mt-3 text-base leading-7 text-ink-300">
+                Official category: <span className="text-white">{entry.genus}</span>. This page is an AnimalDex comparison for real-animal resemblance, not an official design-origin claim.
+            </p>
+        </>
+    );
     const schema = [
         {
             "@context": "https://schema.org",
@@ -225,104 +246,95 @@ function PokemonEntryPage({locale, slug}: {locale: string; slug: string}) {
     ];
 
     return (
-        <article className="w-full max-w-[76rem] mx-auto px-4 md:px-8 py-16 md:py-24 flex flex-col gap-10">
+        <article className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
-            <Link href={`${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${entry.generationSlug}`} className="text-primary-200 hover:text-primary-100 transition-colors w-fit" underline>
-                Back to {entry.generationLabel}
-            </Link>
 
-            <section className="grid grid-cols-1 lg:grid-cols-[1fr_0.9fr] gap-8 items-center">
-                <div className="flex flex-col gap-5">
-                    <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">
-                        #{String(entry.id).padStart(4, "0")} · {entry.generationLabel}
-                    </p>
-                    <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white">
-                        What Animal Is {entry.name} Based On?
-                    </h1>
-                    <p className="text-lg md:text-xl xl:text-2xl text-ink-200 max-w-4xl">{answer}</p>
+            <header className="grid items-center gap-x-12 gap-y-4 md:grid-cols-2">
+                <nav aria-label="Breadcrumb" className={`${BREADCRUMB} md:col-span-2`}>
+                    <Link href={POKEMON_ANIMAL_CANONICAL_BASE_PATH}>Pokemon Animal Counterparts</Link>
+                    <span aria-hidden="true">/</span>
+                    <Link href={`${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${entry.generationSlug}`}>{entry.generationLabel}</Link>
+                    <span aria-hidden="true">/</span>
+                    <span className="text-ink-100">#{String(entry.id).padStart(4, "0")}</span>
+                </nav>
+                {/* First in the page, second on the screen: the title is read before the pictures. */}
+                <div className="order-last mt-2 flex flex-col items-start gap-3">
+                    <h1 className="page-title">What Animal Is {entry.name} Based On?</h1>
+                    <p className="max-w-xl text-lg leading-8 text-ink-200">{answer}</p>
+                    <dl className={`w-full max-w-xl ${FACTS}`}>
+                        <div><dt>Closest animal</dt><dd>{entry.animal}</dd></div>
+                        <div><dt>Confidence</dt><dd>{confidenceCopy(entry.confidence)}</dd></div>
+                    </dl>
+                    <Link href={`/animals/${originalAnimalSlug(entry.speciesSlug)}`} className="btn btn-main mt-2">{entry.animal} field guide</Link>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                    <figure className="flex flex-col gap-2">
-                        <div className="relative aspect-square border border-line-300 bg-surface-900/80 p-4">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={getPokemonArtSrc(entry.slug)}
-                                alt={`${entry.name} official artwork`}
-                                width={256}
-                                height={256}
-                                fetchPriority="high"
-                                className="h-full w-full object-contain"
-                            />
-                        </div>
-                        <figcaption className="text-center text-ink-300">{entry.name}</figcaption>
+                <div className="grid grid-cols-2 gap-3 [&_figcaption]:mt-2 [&_figcaption]:text-[0.9375rem] [&_figcaption]:leading-5 [&_figcaption]:text-ink-200">
+                    <figure>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                            src={getPokemonArtSrc(entry.slug)}
+                            alt={`${entry.name} official artwork`}
+                            width={256}
+                            height={256}
+                            fetchPriority="high"
+                            className="aspect-square w-full rounded-control bg-white/[0.06] object-contain p-4"
+                        />
+                        <figcaption>{entry.name}</figcaption>
                     </figure>
-                    <figure className="flex flex-col gap-2">
+                    <figure>
                         <Link href={`/animals/${originalAnimalSlug(entry.speciesSlug)}`} aria-label={`${entry.animal} field guide`}>
                             <SpeciesPicture
                                 slug={entry.speciesSlug}
                                 alt={`${entry.animal}, the real animal ${entry.name} most resembles`}
                                 priority
-                                fit="contain"
-                                className="aspect-square border border-line-300"
-                                sizes="(min-width: 1024px) 20vw, 45vw"
+                                className="aspect-square rounded-control bg-white/[0.06]"
+                                sizes="(min-width: 768px) 22vw, 45vw"
+                                imageClassName="object-contain p-4"
                             />
                         </Link>
-                        <figcaption className="text-center text-ink-300">Real animal: {entry.animal}</figcaption>
+                        <figcaption>Real animal: {entry.animal}</figcaption>
                     </figure>
                 </div>
-            </section>
+            </header>
 
-            {noteParagraphs.length > 0 ? (
-                <section className="flex flex-col gap-4 max-w-4xl">
-                    {noteParagraphs.map((paragraph) => (
-                        <p key={paragraph} className="text-ink-200 text-lg leading-8">{paragraph}</p>
-                    ))}
-                </section>
-            ) : null}
-
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="  border border-line-300 bg-surface-900/80 px-6 py-6">
-                    <p className="text-sm uppercase tracking-[0.2em] text-ink-400">Closest animal</p>
-                    <Link href={`/animals/${originalAnimalSlug(entry.speciesSlug)}`} className="block font-display text-4xl text-white hover:text-primary-100 mt-2">
-                        {entry.animal}
-                    </Link>
-                </div>
-                <div className="  border border-line-300 bg-surface-900/80 px-6 py-6">
-                    <p className="text-sm uppercase tracking-[0.2em] text-ink-400">Confidence</p>
-                    <p className="font-display text-4xl text-white mt-2">{confidenceCopy(entry.confidence)}</p>
-                </div>
-            </section>
-
-            <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{comparisonHeading}</h2>
-                {comparison.map((paragraph) => (
-                    <p key={paragraph} className="text-ink-200 text-lg md:text-xl leading-8">{paragraph}</p>
-                ))}
-                <p className="text-ink-300 text-base md:text-lg leading-7">
-                    Official category: <span className="text-white">{entry.genus}</span>. This page is an AnimalDex comparison for real-animal resemblance, not an official design-origin claim.
-                </p>
+            {/* What was written for this Pokémon by hand comes first; the general comparison then folds away under it. */}
+            <section className="max-w-3xl text-lg leading-8 text-ink-200">
+                {noteParagraphs.map((paragraph) => <p key={paragraph} className="mt-3 first:mt-0">{paragraph}</p>)}
+                {noteParagraphs.length > 0 ? (
+                    <details className="fold mt-6 border-t border-white/10">
+                        <summary><h2>{comparisonHeading}</h2></summary>
+                        <div className="[&>p:first-child]:mt-0">{comparisonText}</div>
+                    </details>
+                ) : (
+                    <>
+                        <h2 className="part-title">{comparisonHeading}</h2>
+                        {comparisonText}
+                    </>
+                )}
             </section>
 
             {species.map((item) => (
                 <PokemonRealSpeciesSection key={item.slug} species={item} />
             ))}
 
-            <section className="flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{entry.name} animal FAQ</h2>
-                <dl className="flex flex-col gap-4">
-                    {faqs.map((faq) => (
-                        <div key={faq.question} className="  border border-line-300 bg-surface-900/80 px-6 py-5">
-                            <dt className="font-display text-xl md:text-2xl text-white">{faq.question}</dt>
-                            <dd className="text-ink-200 text-base md:text-lg leading-7 mt-2">{faq.answer}</dd>
-                        </div>
-                    ))}
-                </dl>
-            </section>
+            <FaqList title={`${entry.name} animal FAQ`} items={faqs} />
 
             {relatedEntries.length > 0 ? (
-                <section className="flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">More {entry.animal} comparisons in {entry.generationLabel}</h2>
-                    <PokemonAnimalTable entries={relatedEntries} />
+                <section>
+                    <h2 className="part-title">More {entry.animal} comparisons in {entry.generationLabel}</h2>
+                    <ul className="picks mt-4">
+                        {relatedEntries.map((related) => (
+                            <li key={related.slug}>
+                                <Link href={`${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${related.slug}`}>
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={getPokemonIconSrc(related.slug)} alt="" width={64} height={64} loading="lazy" decoding="async" />
+                                    <div>
+                                        <h3>{related.name}</h3>
+                                        <p>{confidenceCopy(related.confidence)}</p>
+                                    </div>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             ) : null}
         </article>

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
+import {createRequire} from "node:module";
 import {dirname, join} from "node:path";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -116,7 +117,8 @@ test("side by side, not who would win, on the comparison page itself (WEB-9)", (
     const article = readRepo("src/app/[locale]/(composited)/comparisons/_components/comparison-article.tsx");
     assert.doesNotMatch(article, /Watch the battle/);
     assert.doesNotMatch(article, /winnerLabel=\{/);
-    assert.match(article, /buttonHref=\{`\/talk\/\$\{animalA\.slug\}`\}/);
+    // Both animals are there to talk to.
+    assert.match(article, /\{\[animalA, animalB\]\.map\(\(species\) => \([\s\S]*href=\{`\/talk\/\$\{species\.slug\}`\}/);
     const en = JSON.parse(readRepo("src/data/locales/en.json"));
     assert.equal(en.comparisons.sideBySideTitle, "{animalA} and {animalB}, side by side");
     assert.ok(!en.meta.keywords.some((keyword: string) => /Pokemon|Top Trumps|grading/i.test(keyword)));
@@ -129,4 +131,84 @@ test("people are captures: the human species page and lesson are published like 
     assert.equal(isPublishedAnimalSlug("human"), true);
     assert.equal(isPublishedLessonSlug("human"), true);
     assert.ok(getPublishedEnglishAnimalStaticParams().some((param) => param.slug === "human"));
+});
+
+test("Back keeps what a reader typed, picked and unfolded", () => {
+    const pages = "src/app/[locale]/(composited)";
+    assert.match(readRepo(pages, "layout.tsx"), /<KeepPlace \/>/);
+    // The router writes an address of its own on every Back, while the page before still stands: that is not a page left.
+    assert.match(readRepo(pages, "_components/keep-place.tsx"), /if \(navigationType !== "replace"/);
+    // A browser from before the Navigation API: the page is noted when a link is pressed.
+    assert.match(readRepo(pages, "_components/keep-place.tsx"), /replaceState\(\{\.\.\.window\.history\.state, entry\}/);
+    for (const file of [
+        "(answers)/animal-powers/a-z/lesson-index-list.tsx",
+        "animal-hybrids/animal-hybrid-grid.tsx",
+        "animals/[slug]/species-detail-tabs.tsx",
+        "legendary-earth-beasts/_components/legendary-earth-beasts-hub-grid.tsx",
+        "locations/_components/locations-directory.tsx",
+        "pokemon-animals/pokemon-animal-index.tsx",
+        "qualities/qualities-library-client.tsx",
+        "rankings/_components/ranking-table-view.tsx",
+        "rankings/_components/tier-list-filters.tsx"
+    ]) assert.match(readRepo(pages, file), /= useKept\(/, file);
+});
+
+test("Back brings the page back after a link to a place on it, and such a link opens the fold the place lies in", () => {
+    // Next 13.5 passes over an entry of the browser's history without its state, and a plain `#` link makes one.
+    const entries = readRepo("src/app/_components/jump-entries.tsx");
+    assert.match(entries, /addEventListener\("hashchange", pass\)/);
+    assert.match(entries, /if \(window\.history\.state \|\| pressedOn\?\.page !== page\(\)\) return;/);
+    assert.match(entries, /window\.history\.replaceState\(\{\.\.\.pressedOn\.state, entry: undefined\}, ""\);/);
+    for (const layout of ["src/app/[locale]/layout.tsx", "src/app/legal/layout.tsx"]) assert.match(readRepo(layout), /<JumpEntries \/>/, layout);
+    // Gliding starts with the first press: always on, it carries a page that is loaded again off from the reader's spot.
+    assert.match(entries, /document\.documentElement\.dataset\.glides = "";/);
+    assert.deepEqual(readRepo("src/app/[locale]/_assets/globals.css").match(/^.*scroll-behavior: smooth.*$/gm), ["    html[data-glides] { scroll-behavior: smooth; }"]);
+    // Pressed just now, the page glides to the place; after Back it stands where the reader left it.
+    const keepPlace = readRepo("src/app/[locale]/(composited)/_components/keep-place.tsx");
+    assert.match(keepPlace, /if \(!event\.state\) return showNamedPlace\(\);\n\s+cameBackTo = event\.state\.entry;/);
+    assert.match(keepPlace, /if \(!was\) return showNamedPlace\(INSTANT\);/);
+    // On Back to an address that names a place, Chrome goes to the place: put right in the next frame, before it is painted.
+    assert.match(keepPlace, /if \(was\) requestAnimationFrame\(/);
+    // The Ark's card links to a part of the animal's page that is drawn once its answer is in.
+    assert.match(readRepo("src/components/animal-detail/system-dynamics/system-dynamics-section.tsx"), /if \(window\.location\.hash === "#system-dynamics" && window\.scrollY < window\.innerHeight\) place\.current\?\.scrollIntoView\(\);/);
+});
+
+/** The opening tag of every form in a public page, with the names of its fields. */
+function publicForms(folder: string): {file: string; tag: string; fields: string[]}[] {
+    return readdirSync(join(repoRoot, folder), {withFileTypes: true}).flatMap((entry) => {
+        const path = `${folder}/${entry.name}`;
+        if (entry.isDirectory()) return ["admin", "dev", "(authenticated)"].includes(entry.name) ? [] : publicForms(path);
+        if (!entry.name.endsWith(".tsx")) return [];
+        return readRepo(path).split(/<form\b/).slice(1).map((rest) => {
+            const form = rest.split("</form>")[0];
+            // (The tag ends at the first ">" that is no arrow.)
+            return {file: path, tag: form.split(/(?<!=)>/)[0], fields: Array.from(form.matchAll(/\bname="([^"]+)"/g), ([, name]) => name)};
+        });
+    });
+}
+
+test("what a reader types for us alone never lands in the address, not even before the script has loaded", () => {
+    const forms = ["src/app/[locale]", "src/components"].flatMap(publicForms);
+    assert.ok(forms.length > 25, String(forms.length));
+    // Sent without a method, a form writes its fields into the page's address, and the statistics read that.
+    const quiet = forms.filter(({tag}) => /method="dialog"/.test(tag)).map(({file}) => file.split("/").pop());
+    for (const file of ["nearby-wildlife-explorer.tsx", "support-search.tsx", "inline-ask-box.tsx", "merch-notify-form.tsx", "what-animal-quiz.tsx"]) assert.ok(quiet.includes(file), file);
+    for (const {file, tag, fields} of forms) {
+        if (/method="dialog"/.test(tag)) continue;
+        // The checkout is drawn by the script itself, after "Buy" was pressed.
+        if (file.endsWith("/shop-product-client.tsx")) continue;
+        assert.deepEqual(fields.filter((field) => /mail|name|phone|line\d|city|post|place|message|question|birth/i.test(field)), [], file);
+    }
+    // Signing in loads a page of its own: the header knows the reader, and nothing of the visit before is left in memory.
+    assert.match(readRepo("src/app/[locale]/(composited)/account/account-login-form.tsx"), /window\.location\.assign\(redirectTo\);/);
+});
+
+test("the framed parts of an article get the site's fonts from an address that lets a frame without an origin read them", async () => {
+    const config: {
+        headers: () => Promise<{source: string; headers: {key: string; value: string}[]}[]>;
+        rewrites: () => Promise<{source: string; destination: string}[]>;
+    } = createRequire(__filename)(join(repoRoot, "next.config.js"));
+    const [, fonts] = readRepo("src/app/_components/rendered-code-frame.tsx").match(/^const FRAME_FONTS = "([^"]+)";$/m) ?? [];
+    assert.deepEqual((await config.headers()).find(({source}) => source.startsWith(`${fonts}/`))?.headers, [{key: "Access-Control-Allow-Origin", value: "*"}]);
+    assert.equal((await config.rewrites()).find(({source}) => source.startsWith(`${fonts}/`))?.destination, "/_next/static/media/:file");
 });

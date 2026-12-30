@@ -47,25 +47,13 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
     ]);
 
     return (
-        <div className="mx-auto w-full max-w-[80rem] px-4 pb-20 pt-10 md:px-8 md:pb-28 md:pt-14">
-            <Link
-                href="/animals"
-                className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary-200 hover:text-primary-100"
-            >
-                <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" aria-hidden="true">
-                    <path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                {t("backToDirectory")}
-            </Link>
-
-            <header className="mt-5">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary-200">{t("eyebrow")}</p>
-                <h1 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-white md:text-4xl">
-                    {query ? t("titleQuery", {query}) : t("title")}
-                </h1>
+        <div className="page flex flex-col gap-5">
+            <header className="page-head">
+                <nav aria-label="Breadcrumb"><Link href="/animals" className="link">{t("backToDirectory")}</Link></nav>
+                <h1>{query ? t("titleQuery", {query}) : t("title")}</h1>
             </header>
 
-            <div className="mt-6">
+            <div className="max-w-[48rem]">
                 <UniversalSearchField
                     basePath={getLocalePath(locale, "/animals")}
                     locale={locale}
@@ -75,7 +63,6 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
                     copy={{
                         placeholder: t("placeholder"),
                         searchLabel: t("searchLabel"),
-                        clearLabel: t("clearLabel"),
                         voiceLabel: t("voiceLabel"),
                         voiceListening: t("voiceListening"),
                         recentTitle: t("recentTitle"),
@@ -90,7 +77,7 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
                 />
             </div>
 
-            <div className="mt-10">
+            <div className="mt-5">
                 {query ? (
                     <UniversalSearchResults
                         query={query}
@@ -118,16 +105,12 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
                             learnTitle: t("learnTitle"),
                             factsTitle: t("factsTitle"),
                             helpTitle: t("helpTitle"),
-                            openSpecies: t("openSpecies"),
-                            openComparison: t("openComparison"),
                             viewOnMaps: t("viewOnMaps"),
                             poweredNote: t("poweredNote")
                         }}
                     />
                 ) : (
-                    <p className="  border border-white/10 bg-white/[0.02] px-6 py-14 text-center text-ink-300">
-                        {t("emptyQueryPrompt")}
-                    </p>
+                    <p className="text-ink-300">{t("emptyQueryPrompt")}</p>
                 )}
             </div>
         </div>

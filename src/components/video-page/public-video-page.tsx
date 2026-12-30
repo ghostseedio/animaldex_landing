@@ -106,13 +106,13 @@ export async function renderPublicVideoPage({route, params}: {route: PublicVideo
             jsonLd={jsonLd}
             locale={params.locale}
         >
-            <PageOffer placement="page_videos" utmContent="video" uiSource="video_offer" language={params.locale} className="w-full" />
             {content.arkHref ? <Link href={content.arkHref} className={VIDEO_SECONDARY_ACTION}>{words.videoPage.seeInArk}</Link> : null}
             {card ? (
                 <Link href={card.href} className={VIDEO_SECONDARY_ACTION}>
                     {card.name ? fillPluralWords(words.videoPage.cardTitle, {name: card.name}, params.locale) : content.title}
                 </Link>
             ) : null}
+            <PageOffer placement="page_videos" utmContent="video" uiSource="video_offer" language={params.locale} className="mt-4 w-full" />
         </VideoPageView>
     );
 }

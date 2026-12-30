@@ -367,7 +367,7 @@ function WhoSheet({sidecar, at, words, onClose}: {sidecar: ArkTvSidecar | null; 
                 aria-modal="true"
                 aria-label={t.scene}
                 onClick={(event) => event.stopPropagation()}
-                className="max-h-[80%] w-full overflow-y-auto rounded-t-card border-t border-white/10 bg-[#10141b] px-4 pb-4 pt-3"
+                className="max-h-[80%] w-full overflow-y-auto rounded-t-sheet border-t border-white/10 bg-[#10141b] px-4 pb-4 pt-3"
                 data-testid="ark-tv-sheet"
             >
                 <div className="flex items-center gap-2">

@@ -22,6 +22,8 @@ export type AboutStoryStep = {
     tick: string;
     /** The step's pictures, filling the stage (server-rendered). */
     media: ReactNode;
+    /** What stands beside the words, in front of the shade that carries them: the card, the quote, the phone. */
+    front?: ReactNode;
     /** The first step's title is the page's h1. */
     heading?: "h1" | "h2";
     /** Extra under the words (the first step's scroll cue). */
@@ -35,7 +37,7 @@ function Words({step, active}: {step: AboutStoryStep; active: boolean}) {
             aria-hidden={active ? undefined : true}
             className={`flex max-w-xl flex-col gap-3 [grid-area:1/1] transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none ${active ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}
         >
-            <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary-200">{step.kicker}</div>
+            <div className="label-sm text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.7)]">{step.kicker}</div>
             <Heading className="font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight text-white [text-wrap:balance] md:text-7xl">{step.title}</Heading>
             <div className="text-base leading-relaxed text-white/85 md:text-lg">{step.body}</div>
             {step.extra}
@@ -92,8 +94,9 @@ export default function AboutStory({steps, label}: {steps: AboutStoryStep[]; lab
                 {steps.map((step) => (
                     <section key={step.key} className="relative flex min-h-[46rem] flex-col justify-end overflow-hidden border-b border-white/10 [--about-words:17rem] md:min-h-[44rem]">
                         <div className="absolute inset-0">{step.media}</div>
-                        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(4,10,8,0.92)_0%,rgba(4,10,8,0.55)_32%,rgba(4,10,8,0)_60%)]" />
-                        <div className="relative mx-auto grid w-full max-w-[86rem] px-4 pb-10 md:px-8 md:pb-14">
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(4,10,8,0.92)_0%,rgba(4,10,8,0.55)_38%,rgba(4,10,8,0.35)_54%,rgba(4,10,8,0)_74%)]" />
+                        {step.front ? <div className="absolute inset-0">{step.front}</div> : null}
+                        <div className="relative mx-auto grid w-full max-w-[88rem] grid-cols-1 px-4 pb-10 md:px-8 md:pb-14">
                             <Words step={step} active />
                         </div>
                     </section>
@@ -102,20 +105,24 @@ export default function AboutStory({steps, label}: {steps: AboutStoryStep[]; lab
         );
     }
 
+    /** One step's pictures on the stage: seen while the reader is at it, mounted one step ahead. */
+    const layer = (key: string, i: number, content: ReactNode) => (
+        <div
+            key={key}
+            aria-hidden={i === index ? undefined : true}
+            className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${i === index ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"}`}
+        >
+            {i <= reach ? content : null}
+        </div>
+    );
+
     return (
         <div ref={trackRef} aria-label={label} role="group" className="relative" style={{height: `${steps.length * 85 + 15}svh`}}>
             <div className="theme-dark sticky top-16 h-[calc(100svh-4rem)] min-h-[32rem] w-full overflow-hidden bg-[#06110b]">
-                {steps.map((step, i) => (
-                    <div
-                        key={step.key}
-                        aria-hidden={i === index ? undefined : true}
-                        className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${i === index ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"}`}
-                    >
-                        {i <= reach ? step.media : null}
-                    </div>
-                ))}
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(4,10,8,0.92)_0%,rgba(4,10,8,0.6)_30%,rgba(4,10,8,0)_58%)] md:bg-[linear-gradient(to_top,rgba(4,10,8,0.9)_0%,rgba(4,10,8,0.5)_34%,rgba(4,10,8,0)_62%)]" />
-                <div className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[86rem] flex-col gap-6 px-4 pb-24 md:px-8 md:pb-10">
+                {steps.map((step, i) => layer(step.key, i, step.media))}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(4,10,8,0.92)_0%,rgba(4,10,8,0.6)_30%,rgba(4,10,8,0)_58%)] md:bg-[linear-gradient(to_top,rgba(4,10,8,0.9)_0%,rgba(4,10,8,0.55)_38%,rgba(4,10,8,0.35)_54%,rgba(4,10,8,0)_74%)]" />
+                {steps.map((step, i) => (step.front ? layer(step.key, i, step.front) : null))}
+                <div className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[88rem] flex-col gap-6 px-4 pb-24 md:px-8 md:pb-10">
                     <div className="grid" aria-live="polite">
                         {steps.map((step, i) => (
                             <Words key={step.key} step={step} active={i === index} />
@@ -126,7 +133,7 @@ export default function AboutStory({steps, label}: {steps: AboutStoryStep[]; lab
                         <div className="relative h-px w-full bg-white/25">
                             <span ref={barRef} className="absolute inset-0 origin-left scale-x-0 bg-primary-400" />
                         </div>
-                        <ol className="grid text-[10.5px] font-bold uppercase tracking-[0.14em] md:text-[11px]" style={{gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`}}>
+                        <ol className="label-sm grid" style={{gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`}}>
                             {steps.map((step, i) => (
                                 <li key={step.key} className={`truncate transition-colors duration-300 ${i === index ? "text-primary-200" : i < index ? "text-white/75" : "text-white/45"}`}>
                                     <span className="[font-variant-numeric:tabular-nums]">{String(i + 1).padStart(2, "0")}</span>

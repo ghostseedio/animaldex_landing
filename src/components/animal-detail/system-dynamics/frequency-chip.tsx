@@ -56,8 +56,8 @@ export function FrequencyStateChip({
     return (
         <span
             aria-label={chipTitle(frequency, words)}
-            className={`inline-flex shrink-0 items-center gap-[5px] rounded-full border font-bold text-white ${
-                compact ? "px-2 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]"
+            className={`inline-flex shrink-0 items-center gap-[5px] rounded-tag border font-semibold text-white ${
+                compact ? "px-2 py-1 text-[0.8125rem] leading-4" : "px-2.5 py-1.5 text-[0.8125rem] leading-4"
             }`}
             style={{
                 backgroundColor: `${color}1F`,
@@ -96,11 +96,11 @@ function Node({
     return (
         <div className={`flex flex-col gap-1.5 ${fills ? "items-center" : "items-start"} ${expanded && fills ? "min-w-0 flex-1" : ""}`}>
             {expanded ? (
-                <span className="h-4 max-w-full truncate text-[11px] font-semibold leading-4 text-white">{name}</span>
+                <span className="h-4 max-w-full truncate text-[0.8125rem] font-semibold leading-4 text-white">{name}</span>
             ) : null}
             <FrequencyStateChip frequency={frequency} size={expanded ? "regular" : "compact"} />
             {expanded && weight != null ? (
-                <span className="text-[10px] font-semibold text-white/40">{weight}%</span>
+                <span className="text-[0.75rem] font-semibold text-ink-300">{weight}%</span>
             ) : null}
         </div>
     );
@@ -111,9 +111,9 @@ function Connector({symbol, label, expanded}: {symbol: "arrow" | "switch" | "plu
     return (
         <div className="flex shrink-0 flex-col items-center gap-1.5">
             {expanded ? (
-                <span className="h-4 text-[10px] font-semibold leading-4 text-white/40">{label ?? " "}</span>
+                <span className="h-4 text-[0.75rem] font-semibold leading-4 text-ink-300">{label ?? " "}</span>
             ) : null}
-            <span className={`${expanded ? "flex h-[26px] items-center text-[13px]" : "text-[11px]"} font-bold text-white/40`}>
+            <span className={`${expanded ? "flex h-[26px] items-center text-[13px]" : "text-[13px]"} font-bold text-ink-300`}>
                 {glyph}
             </span>
         </div>
@@ -125,7 +125,7 @@ function TransitionNode({transition, expanded}: {transition: SystemStateTransiti
     return (
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
             {expanded ? (
-                <span className="h-4 max-w-full truncate text-[11px] font-semibold leading-4" style={{color: TRANSITION_ACCENT}}>
+                <span className="h-4 max-w-full truncate text-[0.8125rem] font-semibold leading-4" style={{color: TRANSITION_ACCENT}}>
                     {name}
                 </span>
             ) : null}
@@ -212,7 +212,7 @@ export default function SystemStateRow({
                 expanded={expanded}
                 fills={false}
             />
-            <span className={`text-[11px] font-semibold text-white/55 ${expanded ? "pt-[22px]" : ""}`}>
+            <span className={`text-[0.8125rem] font-semibold text-ink-300 ${expanded ? "pt-[22px]" : ""}`}>
                 {signatureShapeLabel(signature.type)}
             </span>
         </div>

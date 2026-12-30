@@ -15,7 +15,6 @@ export const revalidate = 300;
 type Props = {params: {locale: string; captureId: string}};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const LIME = "#B6F23C";
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
     if (!UUID.test(params.captureId)) return {};
@@ -106,11 +105,11 @@ export default async function ShopProductPage({params}: Props) {
     };
 
     return (
-        <div className="w-full bg-[#0B0D0C] pt-20 text-white md:pt-24">
+        <div className="page">
             {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}} /> : null}
-            <div className="border-b border-white/10 px-[18px] py-3 md:px-10">
-                <Link href="/shop" className="text-sm font-semibold text-white/55 hover:text-white">‹ {t("backToShop")}</Link>
-            </div>
+            <nav className="mb-3 text-sm text-ink-300">
+                <Link href="/shop" className="inline-block py-1 hover:text-white">{t("backToShop")}</Link>
+            </nav>
             <ShopProductClient
                 locale={params.locale}
                 product={product}
@@ -118,36 +117,31 @@ export default async function ShopProductPage({params}: Props) {
                 mockups={mockups}
                 words={words}
                 header={
-                    <>
-                        <p className="text-[11px] font-extrabold uppercase tracking-[0.16em]" style={{color: LIME}}>
+                    <header>
+                        <p className="label mb-2">
                             {product.dex_number ? t("dexNumber", {number: product.dex_number}) : "Dex Entry"}
                             {product.grade ? ` · ${t("grade", {grade: product.grade})}` : ""}
                         </p>
-                        <h1 className="mt-2 font-display text-4xl font-bold italic leading-none md:text-6xl">{product.species_name}</h1>
+                        <h1 className="page-title break-words">{product.species_name}</h1>
                         {product.username ? (
-                            <p className="mt-3 text-sm text-white/65">
-                                <Link href={`/u/${encodeURIComponent(product.username)}`} className="font-semibold text-white hover:underline">
-                                    {t("photoBy", {username: product.username})}
-                                </Link>
+                            <p className="mt-3 text-base text-ink-300">
+                                <Link href={`/u/${encodeURIComponent(product.username)}`} className="link">{t("photoBy", {username: product.username})}</Link>
                                 {" · "}
-                                <Link href={`/p/${product.capture_id}`} className="hover:underline">{t("seeCapture")}</Link>
+                                <Link href={`/p/${product.capture_id}`} className="link">{t("seeCapture")}</Link>
                             </p>
                         ) : null}
-                    </>
+                    </header>
                 }
                 lesson={
                     product.lesson_name || product.lesson_line ? (
-                        <div className="border-t border-white/10 px-[18px] py-5 md:px-8">
-                            <div className="flex items-baseline justify-between gap-4">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/45">{t("lesson")}</p>
-                                {product.lesson_name ? <p className="font-display text-lg font-bold italic">{product.lesson_name}</p> : null}
-                            </div>
-                            {product.lesson_line ? <p className="mt-2 font-display text-3xl font-bold italic leading-tight" style={{color: LIME}}>“{product.lesson_line}”</p> : null}
+                        <div>
+                            <p className="label">{[t("lesson"), product.lesson_name].filter(Boolean).join(" · ")}</p>
+                            {product.lesson_line ? <p className="part-title-sm mt-1.5">“{product.lesson_line}”</p> : null}
                         </div>
                     ) : null
                 }
                 footer={
-                    <div className="border-t border-white/10 px-[18px] py-5 text-sm leading-6 text-white/55 md:px-8">
+                    <div className="border-t border-white/10 pt-5 text-base text-ink-300">
                         <p>{t("printNote")}</p>
                         {product.username && !product.is_own ? <p className="mt-1">{t("earnNote", {username: product.username})}</p> : null}
                     </div>

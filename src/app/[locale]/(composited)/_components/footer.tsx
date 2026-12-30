@@ -1,4 +1,3 @@
-import FooterBackToTop from "@/app/[locale]/(composited)/_components/footer-back-to-top";
 import Link from "@/app/[locale]/_components/link";
 import type {ScopedTranslator} from "@/loaders/translation";
 import {socialProfileUrls} from "@/lib/social-links";
@@ -21,122 +20,71 @@ const socialLinks = [
  * twice (as HTML, and as the data React reads), so what each link repeated came to a third of the footer.
  *
  * Deliberately plain: colour is the only thing that changes on hover. A heavier weight on hover moved the whole column
- * under the cursor.
+ * under the cursor. Each link is 36 high, so that a finger finds it.
  */
-const linkLook = "[&_a]:w-fit [&_a]:py-1 [&_a]:text-[13px] [&_a]:leading-6 [&_a]:text-ink-200 [&_a]:transition-colors [&_a:hover]:text-primary-200 [&_a:focus-visible]:text-primary-200 md:[&_a]:py-0 md:[&_a]:text-sm";
+const linkLook = "[&_a]:inline-flex [&_a]:min-h-[2.25rem] [&_a]:items-center [&_a]:text-[0.9375rem] [&_a]:leading-5 [&_a]:text-ink-200 [&_a]:transition-colors [&_a:hover]:text-white";
 
-/**
- * Site footer: the closing page of the field guide.
- *
- * Structure carries the hierarchy, not containers — a brand column against a
- * navigation grid, separated by thin rules, with one motif (the numbered column
- * index) borrowed from a printed guide's back matter. Nothing here is a card.
- *
- * The previous version stacked four full-width blocks separated by `gap-16`,
- * centred everything below `xl`, and gave a 128px circular "up" control the same
- * weight as an entire navigation column, so the footer ran well over 1000px tall
- * for about twenty-five links.
- */
+/** Site footer: the brand and its slogan beside four short lists, and one line of law under them. */
 export default function Footer({t}: {t: ScopedTranslator}) {
     function renderLinks(links: PublicNavLink[]) {
         return links.map((link) => (
-            <Link key={link.href} href={link.href}>
-                {t(link.labelKey)}
-            </Link>
+            <li key={link.href}><Link href={link.href}>{t(link.labelKey)}</Link></li>
         ));
     }
 
     return (
-        <footer className="mt-16 border-t border-line-400 bg-canvas-900">
+        <footer className="mt-16 border-t border-white/10 bg-canvas-900">
             <div className="mx-auto flex w-full max-w-[88rem] flex-col px-4 md:px-8">
-                <div className="grid grid-cols-1 gap-10 py-12 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-16 lg:py-14">
-                    {/* Signature block: the lockup, rule, promise — read as one object. */}
-                    {/* Between tablet and desktop the brand block owns a full-width
-                        row, so it runs horizontally there and stacks again once it
-                        becomes the left column. */}
-                    <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-8 lg:flex-col lg:items-stretch lg:gap-5">
-                        <div className="flex flex-col gap-5">
-                        <Link href="/" aria-label={t("logo")} className="flex w-fit items-center">
-                            {/* The one lockup (DECISIONS §5), as in the header. */}
-                            <BrandLockup size={32} />
-                        </Link>
-
-                        <div className="flex flex-col gap-3">
-                            <span aria-hidden="true" className="h-[2px] w-9 bg-primary-400" />
-                            <p className="max-w-[22ch] font-display text-lg font-bold leading-snug text-white md:text-xl">
-                                {t("description")}
-                            </p>
+                <div className="grid gap-10 py-10 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-16 lg:py-14">
+                    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between lg:flex-col lg:items-start lg:justify-start">
+                        <div>
+                            <Link href="/" aria-label={t("logo")} className="flex w-fit items-center">
+                                {/* The one lockup (DECISIONS §5), as in the header. */}
+                                <BrandLockup size={32} />
+                            </Link>
+                            <p className="mt-3 text-[1.0625rem] font-semibold leading-6 text-white">{t("description")}</p>
                         </div>
-
-                        </div>
-
-                        <div className="flex flex-col gap-3 md:shrink-0 lg:mt-1">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-400">
-                                {t("footerGroups.follow")}
-                            </p>
-                            <ul className="-ml-2.5 flex flex-wrap [&_a]:flex [&_a]:h-11 [&_a]:w-11 [&_a]:items-center [&_a]:justify-center [&_a]:text-ink-300 [&_a]:transition-colors [&_a:hover]:bg-white/[0.04] [&_a:hover]:text-primary-200 [&_a:focus-visible]:bg-white/[0.04] [&_a:focus-visible]:text-primary-200">
-                                {socialLinks.map((link) => (
-                                    <li key={link.mark}>
-                                        <a href={link.href} target="_blank" rel="noreferrer" aria-label={link.label} title={link.label}>
-                                            {/* (One small file for all seven, kept by the browser: drawn into every page, they were 6 KB of it.) */}
-                                            <svg aria-hidden="true" width="18" height="18"><use href={`/images/brand/marks.svg#${link.mark}`} /></svg>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
+                        <ul aria-label={t("footerGroups.follow")} className="-ml-3 flex flex-wrap [&_a:hover]:text-white [&_a]:grid [&_a]:h-11 [&_a]:w-11 [&_a]:place-items-center [&_a]:text-ink-300 [&_a]:transition-colors">
+                            {socialLinks.map((link) => (
+                                <li key={link.mark}>
+                                    <a href={link.href} target="_blank" rel="noreferrer" aria-label={link.label} title={link.label}>
+                                        {/* (One small file for all seven, kept by the browser: drawn into every page, they were 6 KB of it.) */}
+                                        <svg aria-hidden="true" width="18" height="18"><use href={`/images/brand/marks.svg#${link.mark}`} /></svg>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
 
-                    {/* Navigation. Numbered like the index of a field guide — the one motif. */}
-                    {/* Each column's rule: a fixed height, so every rule lands on the same line whether or not the label
-                        wraps to two. (Said here once for the four columns, as the links' look is.) */}
                     <nav
                         aria-label={t("title")}
-                        className={`grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-4 lg:gap-x-8 [&>div]:flex [&>div]:min-w-0 [&>div]:flex-col [&>div]:gap-3 [&_p]:flex [&_p]:min-h-[3.25rem] [&_p]:items-end [&_p]:border-b [&_p]:border-line-400 [&_p]:pb-2 [&_p]:text-[11px] [&_p]:font-semibold [&_p]:uppercase [&_p]:tracking-[0.16em] [&_p]:text-ink-400 ${linkLook}`}
+                        className={`grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:gap-x-8 [&_p]:mb-1 [&_p]:text-[0.9375rem] [&_p]:font-semibold [&_p]:text-white ${linkLook}`}
                     >
-                        {footerColumns.map((section, index) => (
-                            <div key={section.titleKey}>
-                                <p>
-                                    <span className="flex items-baseline gap-2">
-                                        <span aria-hidden="true" className="font-mono text-[10px] tabular-nums text-primary-400/60">
-                                            {String(index + 1).padStart(2, "0")}
-                                        </span>
-                                        <span className="min-w-0">{t(section.titleKey)}</span>
-                                    </span>
-                                </p>
-                                <div className="flex flex-col gap-1.5">
-                                    {section.groups
-                                        ? section.groups.map((group, groupIndex) => (
-                                            <div key={groupIndex} className="flex flex-col gap-1.5 [&:not(:first-child)]:mt-3">
-                                                {renderLinks(group)}
-                                            </div>
-                                        ))
-                                        : renderLinks(section.links ?? [])}
-                                </div>
+                        {footerColumns.map((section) => (
+                            <div key={section.titleKey} className="min-w-0">
+                                <p>{t(section.titleKey)}</p>
+                                <ul>{renderLinks(section.links)}</ul>
                             </div>
                         ))}
                     </nav>
                 </div>
 
-                {/* Bottom bar: legal, company, and the return control, on one rule. */}
-                <div className="flex flex-col gap-4 border-t border-line-400 py-6 md:flex-row md:items-center md:justify-between md:gap-8">
-                    <nav aria-label={t("legalNavigation")} className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${linkLook}`}>
-                        {renderLinks(footerLegalLinks)}
+                <div className="flex flex-col gap-x-8 gap-y-2 border-t border-white/10 pb-20 pt-5 md:flex-row md:items-center md:justify-between md:pb-5">
+                    <nav aria-label={t("legalNavigation")} className={linkLook}>
+                        <ul className="flex flex-wrap gap-x-5">{renderLinks(footerLegalLinks)}</ul>
                     </nav>
 
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-400">
-                        <p>
-                            <span className="sr-only">{t("credits.platform")}: </span>
-                            {t("credits.platformValue")}
-                        </p>
-                        <p>
-                            <span className="sr-only">{t("credits.status")}: </span>
-                            {t("credits.statusValue")}
-                        </p>
-                        <FooterBackToTop label={t("backToTop")} />
-                    </div>
+                    <p className="flex flex-wrap items-center gap-x-5 text-[0.8125rem] leading-6 text-ink-400">
+                        <span>{t("credits.platformValue")}</span>
+                        <span>{t("credits.statusValue")}</span>
+                        {/* (A plain link: the browser itself takes `#top` to the top of the page. The router's link did not.) */}
+                        <a href="#top" className="inline-flex min-h-[2.75rem] items-center font-semibold text-ink-200 transition-colors hover:text-white">
+                            {t("backToTop")}
+                            <span aria-hidden="true" className="ml-1.5">↑</span>
+                        </a>
+                    </p>
                 </div>
             </div>
         </footer>
-    )
+    );
 }

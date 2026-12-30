@@ -41,13 +41,11 @@ function StoreButtons({compact}: {compact: boolean}) {
                     placement="post"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={
-                        compact
-                            ? "flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2 text-xs font-bold [@media(min-width:360px)]:px-2.5 text-white transition-colors hover:border-primary-300/60"
-                            : "flex h-10 items-center justify-center gap-2 border border-white/15 bg-white/[0.04] px-3 text-sm font-bold text-white transition-colors hover:border-primary-300/60 hover:bg-white/[0.07]"
-                    }
+                    // (A phone sees the button to its own store.)
+                    data-store-only={link.store}
+                    className={`btn btn-second btn-sm gap-1.5 ${compact ? "shrink-0" : ""}`}
                 >
-                    <StoreGlyph store={link.store} className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                    <StoreGlyph store={link.store} className="h-4 w-4" />
                     {link.name}
                 </StoreLink>
             ))}
@@ -73,21 +71,21 @@ export function PostShareBand({labels, animal}: PostShareCtaProps) {
         <div className="shrink-0 border-b border-white/[0.07] bg-[#0b0d0c] px-4 py-2.5 lg:hidden">
             {/* The store buttons keep their size; they take a line of their own when a long word leaves them no room. */}
             <div className="flex flex-wrap items-center gap-2">
-                <p className="min-w-min flex-1 text-xs font-bold leading-tight text-primary-200">{labels.getApp}</p>
+                <p className="min-w-min flex-1 text-sm font-semibold leading-tight text-white">{labels.getApp}</p>
                 <div className="flex shrink-0 gap-1.5">
                     <StoreButtons compact />
                 </div>
             </div>
             {animal ? (
                 <div className="mt-2 flex items-center gap-2">
-                    <PostSpeakButton className="flex min-w-0 items-center gap-2 rounded-full border border-primary-300/30 bg-primary-400/[0.08] py-1 pl-1 pr-3 text-xs font-bold text-white transition-colors hover:border-primary-300/60">
+                    <PostSpeakButton className="flex min-w-0 items-center gap-2 rounded-tag border border-primary-300/30 bg-primary-400/[0.08] py-1 pl-1 pr-3 text-xs font-bold text-white transition-colors hover:border-primary-300/60">
                         <AnimalIcon src={animal.avatarUrl} size="sm" />
                         <span className="line-clamp-2 text-left leading-tight">{labels.speak}</span>
                     </PostSpeakButton>
                     <Link
                         href={animal.href}
                         aria-label={labels.moreAbout}
-                        className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold text-white/70 transition-colors hover:text-white"
+                        className="flex shrink-0 items-center gap-1 rounded-tag px-2 py-1.5 text-xs font-semibold text-white/70 transition-colors hover:text-white"
                     >
                         {labels.fieldGuide}
                         <span aria-hidden="true">›</span>
@@ -101,9 +99,9 @@ export function PostShareBand({labels, animal}: PostShareCtaProps) {
 /** Desktop: the top of the column beside the feed. */
 export function PostSharePanel({labels, animal}: PostShareCtaProps) {
     return (
-        <section className="shrink-0 border border-white/[0.08] bg-[#121212]/90 p-4 shadow-[0_16px_40px_-30px_rgba(0,0,0,0.95)]">
-            <p className="text-[0.68rem] font-black uppercase tracking-[0.16em] text-primary-200/85">{labels.sharedFrom}</p>
-            <p className="mt-2 text-sm leading-6 text-white/65">{labels.appLine}</p>
+        <section className="box shrink-0">
+            <p className="label-sm">{labels.sharedFrom}</p>
+            <p className="mt-1 text-sm leading-6 text-ink-200">{labels.appLine}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
                 <StoreButtons compact={false} />
             </div>

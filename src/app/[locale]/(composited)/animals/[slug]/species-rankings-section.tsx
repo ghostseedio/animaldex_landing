@@ -1,9 +1,11 @@
 "use client";
 
-import {useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
-import SpeciesRankingCarousel from "@/app/[locale]/(composited)/animals/[slug]/species-ranking-carousel";
 import type {SpeciesRankingItem} from "@/data/species-rankings";
+import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
+import {isUnratedCard, parseCaptureBattleTier} from "@/lib/capture-battle-tier";
+import {getSpeciesImageRoute} from "@/lib/species-image-public";
+import {useAnswer} from "@/lib/use-answer";
 
 /**
  * Community rankings on the Stats tab, where iOS puts them
@@ -14,108 +16,50 @@ import type {SpeciesRankingItem} from "@/data/species-rankings";
  * something to rank, so a species with no public captures shows no empty shell.
  */
 
-/**
- * "Spotted by", ported from iOS `photographerRow`.
- *
- * iOS reads it off the catalog seed's `spotter`; a public species page has no
- * seed, so the photographer of the capture the page is representing — the
- * viewer's own if they have one, otherwise the top-ranked — is the same person.
- * Ranking rows carry no avatar URL, so the monogram stands in for
- * `ProfileAvatarView`.
- */
-function SpeciesSpotterRow({item}: {item: SpeciesRankingItem}) {
-    const handle = item.username?.trim();
-    const name = item.displayName?.trim() || (handle ? `@${handle}` : null);
+type RankingWords = {title: string; tier: string; unrated: string};
 
-    if (!name) return null;
+/** The letter the card's data carries, "Unrated" for an animal that could not be identified, nothing without a letter (CardTierChip's rule). */
+function tierWords(item: SpeciesRankingItem, words: RankingWords) {
+    const tier = SHOWS_BATTLE_TIER ? parseCaptureBattleTier(item.battleTier) : null;
+    if (!tier) return null;
+    return isUnratedCard({tier, baseStats: item.baseStats}) ? words.unrated : `${words.tier} ${tier}`;
+}
 
-    const monogram = name.replace(/^@/, "").trim().charAt(0).toUpperCase();
-
-    const body = (
-        <>
-            <span
-                aria-hidden="true"
-                className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border border-white/[0.12] bg-white/[0.06] font-display text-sm font-bold text-white"
-            >
-                {monogram}
-            </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[11px] leading-none text-ink-400">Spotted by</span>
-                <span className="truncate text-sm font-semibold leading-tight text-white">{name}</span>
-                {handle ? <span className="truncate text-[11px] leading-none text-ink-300">@{handle}</span> : null}
-            </span>
-            {handle ? (
-                <span aria-hidden="true" className="ml-auto shrink-0 text-xs font-bold text-ink-400 transition-transform duration-300 group-hover:translate-x-0.5">
-                    ›
-                </span>
-            ) : null}
-        </>
-    );
-
-    const shell = "flex items-center gap-2.5 border border-line-300 bg-white/[0.02] px-5 py-3.5";
-
-    return handle ? (
-        <Link href={`/u/${handle}`} className={`group ${shell} transition-colors hover:border-primary-500/40`}>
-            {body}
-        </Link>
-    ) : (
-        <div className={shell}>{body}</div>
+/** The photos of this animal that people have shared, the best ranked first, each with who took it. */
+function RankedPhotos({slug, items, words}: {slug: string; items: SpeciesRankingItem[]; words: RankingWords}) {
+    return (
+        <ul className="flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>li]:w-32 [&>li]:shrink-0 [&>li]:snap-start sm:[&>li]:w-40 [&_a]:block [&_a]:truncate [&_a]:text-[0.9375rem] [&_a]:font-semibold [&_a]:text-white [&_div]:relative [&_img]:aspect-[4/5] [&_img]:w-full [&_img]:rounded-control [&_img]:bg-white/5 [&_img]:object-cover [&_p]:text-[0.8125rem] [&_p]:text-ink-300">
+            {items.map((item) => {
+                const handle = item.username?.trim();
+                const facts = [tierWords(item, words), item.captureGrade != null ? `Grade ${item.captureGrade}` : null].filter(Boolean).join(" · ");
+                return (
+                    <li key={item.captureId}>
+                        <div>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`${getSpeciesImageRoute(slug, item.captureId)}&thumbnail=1`} alt={`${item.animalName}${handle ? ` by @${handle}` : ""}`} loading="lazy" />
+                            <span className="theme-dark chip absolute left-2 top-2 !bg-black/70 !text-white">#{item.rank}</span>
+                        </div>
+                        {handle ? <Link href={`/u/${encodeURIComponent(handle)}`} className="mt-2">@{handle}</Link> : null}
+                        {facts ? <p>{facts}</p> : null}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 
-export default function SpeciesRankingsSection({
-    speciesSlug,
-    speciesName,
-    currentCaptureId,
-    currentCaptureGrade,
-    labels
-}: {
-    speciesSlug: string;
-    speciesName: string;
-    currentCaptureId?: string | null;
-    currentCaptureGrade?: number | null;
-    labels: React.ComponentProps<typeof SpeciesRankingCarousel>["labels"];
-}) {
-    const [items, setItems] = useState<SpeciesRankingItem[]>([]);
+export default function SpeciesRankingsSection({speciesSlug, words}: {speciesSlug: string; words: RankingWords}) {
+    // A failed load leaves the section out rather than claiming there are no rankings.
+    const items = useAnswer<{items?: SpeciesRankingItem[]}>(`/api/app/species-rankings?slug=${encodeURIComponent(speciesSlug)}`)?.items;
 
-    useEffect(() => {
-        const controller = new AbortController();
-
-        void (async () => {
-            try {
-                const response = await fetch(
-                    `/api/app/species-rankings?slug=${encodeURIComponent(speciesSlug)}`,
-                    {headers: {Accept: "application/json"}, signal: controller.signal}
-                );
-                if (!response.ok) return;
-                const payload = await response.json();
-                setItems(Array.isArray(payload.items) ? payload.items : []);
-            } catch {
-                // Leave the section absent rather than claiming there are no rankings.
-            }
-        })();
-
-        return () => controller.abort();
-    }, [speciesSlug]);
-
-    if (items.length === 0) return null;
-
-    // The capture this page is representing: the viewer's own if it is ranked here,
-    // otherwise the top-ranked one — the photograph the page is actually showing.
-    const spotterItem = items.find((item) => item.captureId === currentCaptureId) ?? items[0];
+    if (!Array.isArray(items) || items.length === 0) return null;
 
     return (
-        <div className="flex flex-col gap-4">
-            <SpeciesSpotterRow item={spotterItem} />
-            <SpeciesRankingCarousel
-                layout="wide"
-                speciesSlug={speciesSlug}
-                speciesName={speciesName}
-                items={items}
-                currentCaptureId={currentCaptureId}
-                currentCaptureGrade={currentCaptureGrade}
-                labels={labels}
-            />
-        </div>
+        <section>
+            <h3 className="part-title-sm">{words.title}</h3>
+            <div className="mt-4">
+                <RankedPhotos slug={speciesSlug} items={items} words={words} />
+            </div>
+        </section>
     );
 }

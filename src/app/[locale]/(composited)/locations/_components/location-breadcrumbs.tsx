@@ -13,15 +13,15 @@ type LocationBreadcrumbsProps = {
 
 export default function LocationBreadcrumbs({items, words}: LocationBreadcrumbsProps) {
     return (
-        <nav aria-label={words.breadcrumbLabel} className="text-sm text-ink-300">
-            <ol className="flex flex-wrap items-center gap-2 [&>li]:flex [&>li]:items-center [&>li]:gap-2 [&_a:focus-visible]:text-primary-100 [&_a:hover]:text-primary-100">
+        <nav aria-label={words.breadcrumbLabel}>
+            <ol className="flex flex-wrap items-center gap-x-2 text-sm text-ink-300 [&>li]:flex [&>li]:items-center [&>li]:gap-2 [&_a:hover]:text-white [&_a]:inline-block [&_a]:py-1">
                 {items.map((item, index) => (
                     <li key={index}>
-                        {index > 0 && <span aria-hidden="true" className="text-line-300">/</span>}
+                        {index > 0 && <span aria-hidden="true">/</span>}
                         {item.href ? (
                             <Link href={item.href} locale={item.englishOnly ? "en" : undefined}>{item.label}</Link>
                         ) : (
-                            <span className="text-white" aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</span>
+                            <span aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</span>
                         )}
                     </li>
                 ))}

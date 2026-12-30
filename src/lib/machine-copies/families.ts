@@ -24,10 +24,26 @@ const FAMILIES: Record<CopyFamily, () => Promise<RenderGuide>> = {
     "blog": async () => (await import("@/lib/machine-copies/blog")).blogCopy
 };
 
+const lists = () => import("@/lib/machine-copies/lists");
+const appPages = () => import("@/lib/machine-copies/app-pages");
+
 const PAGES: Record<CopyPage, () => Promise<string>> = {
     "animals": async () => (await import("@/lib/machine-copies/indexes")).animalsIndexCopy(),
     "locations": async () => (await import("@/lib/machine-copies/indexes")).locationsIndexCopy(),
+    "animal-powers": async () => (await lists()).lessonsListCopy(),
+    "comparisons": async () => (await lists()).comparisonsListCopy(),
+    "animal-hybrids": async () => (await lists()).hybridsListCopy(),
+    "pokemon-animals": async () => (await lists()).pokemonListCopy(),
+    "tier-list": async () => (await lists()).tierListsListCopy(),
+    "qualities": async () => (await lists()).qualitiesListCopy(),
+    "blog": async () => (await import("@/lib/machine-copies/blog")).articlesListCopy(),
+    "legendary-earth-beasts": async () => (await lists()).legendaryBeastsListCopy(),
+    "index": async () => (await import("@/lib/machine-copies/llms")).homeCopy(),
     "how-it-works": async () => (await import("@/lib/machine-copies/pages")).howItWorksCopy(),
+    "ark": async () => (await appPages()).arkCopy(),
+    "ark/how-it-works": async () => (await appPages()).arkHowCopy(),
+    "about": async () => (await appPages()).aboutCopy(),
+    "support": async () => (await appPages()).supportCopy(),
     "advice-fatigue": async () => (await import("@/lib/machine-copies/pages")).adviceFatigueCopy()
 };
 

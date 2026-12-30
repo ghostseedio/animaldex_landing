@@ -124,7 +124,7 @@ test("the page's list is the API's first page: same order, same count, same pict
     assert.deepEqual(page.publicCaptureSpecies, api.publicCaptureSpecies);
     for (const [index, entry] of page.entries.entries()) {
         // A tile with a photo never uses the outline; every other one has the API's.
-        assert.equal(entry.artworkUrl, page.publicCaptureSpecies[entry.slug] ? undefined : api.entries[index].artworkUrl);
+        assert.equal(entry.artworkUrl, api.entries[index].artworkUrl);
     }
 });
 

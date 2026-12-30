@@ -38,6 +38,18 @@ function compactClause(value: string, max: number) {
     return `${clause.slice(0, max).replace(/\s+\S*$/, "").trim()}…`;
 }
 
+/**
+ * A trait as it was written, whole when it fits. (Until 29 Dec 2026 it stopped at the first comma or point: "Short" for
+ * "Short, rounded, dark ears", "Tiny body about 3" for "3.5 to 5 centimetres long", on 747 pages.)
+ */
+function wholeTrait(value: string, max = 90) {
+    const trait = value.replace(/\s+/g, " ").trim().replace(/\.$/, "");
+    if (trait.length <= max) return trait;
+    const upTo = trait.slice(0, max);
+    const comma = upTo.lastIndexOf(", ");
+    return comma > max / 2 ? upTo.slice(0, comma) : `${upTo.replace(/\s+\S*$/, "")}…`;
+}
+
 /** What stands in front of the places a range names: "Widespread across Europe", "Dragonflies occur worldwide". */
 export const BEFORE_THE_PLACES = new RegExp("^(?:(?:[A-Z][a-z]+ (?:[a-z]+ )?occurs? (?:across )?)(?=worldwide|globally|much|in )|most wild [a-z]+ remain in |now fragmented across |widely distributed in |found on (?=every continent)|(?:originally |mostly |mainly )?"
     + "(?:widespread (?:across|in|throughout)|native to|found (?:in|across)|restricted to|endemic to|occurs? (?:in|across)) "
@@ -155,7 +167,7 @@ export function buildSpeciesAtAGlance(input: {
             socialCue ? compactClause(socialCue, 70) : null,
             compactClause(input.rarityLabel, 24)
         ]).slice(0, 5).map((fact) => fact[0].toUpperCase() + fact.slice(1)),
-        knownFor: uniqueNonEmpty(input.identification.map((item) => compactClause(item, 90))).slice(0, 4),
+        knownFor: uniqueNonEmpty(input.identification.map((item) => wholeTrait(item))).slice(0, 3),
         principleName: input.principleName?.trim() || null
     };
 }

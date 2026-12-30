@@ -65,12 +65,14 @@ export default async function LessonIndexPage({params}: LessonIndexPageProps) {
     ]);
 
     return (
-        <div className="mx-auto w-full max-w-[92rem] px-4 pb-20 pt-10 md:px-8 md:pb-28 md:pt-14">
+        <div className="page flex flex-col gap-6">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([schema, breadcrumbs])}} />
-            <header className="max-w-[46rem]">
-                <Link href="/animal-powers" className="text-xs font-bold uppercase tracking-[0.24em] text-primary-200 underline-offset-4 hover:underline">{t("eyebrow")}</Link>
-                <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-white md:text-5xl">{words.lessonsIndexTitle}</h1>
-                <p className="mt-3 text-base leading-7 text-ink-200 md:text-lg">{fillHubIndex(words.lessonsIndexIntro, {count})}</p>
+            <header className="page-head">
+                <nav aria-label="Breadcrumb" className="flex text-sm text-ink-300 [&_a:hover]:text-white [&_a]:py-1">
+                    <Link href="/animal-powers">{t("eyebrow")}</Link>
+                </nav>
+                <h1>{words.lessonsIndexTitle}</h1>
+                <p>{fillHubIndex(words.lessonsIndexIntro, {count})}</p>
             </header>
             <LessonIndexList
                 animals={packNames(lessons.map(([slug, animal]) => [slug, animal] as const))}

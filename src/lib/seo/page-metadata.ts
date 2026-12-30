@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import {localeConfig} from "@/i18n";
 import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import {isCollapsedEnglishDetailPath} from "@/lib/english-detail-routes";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {getAbsoluteAssetUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 
 /**
@@ -83,11 +84,13 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
     const image = getAbsoluteAssetUrl(input.image);
     const width = input.imageWidth ?? 1200;
     const height = input.imageHeight ?? 630;
+    // The page as plain text, where it has a copy. (The copies are English.)
+    const types = input.englishOnly || input.locale === localeConfig.defaultLocale ? markdownAlternateTypes(input.path) : undefined;
     return {
         title: templateSafeTitle(input.title),
         description,
         ...(input.keywords?.length ? {keywords: input.keywords} : {}),
-        alternates: {canonical, languages: languageAlternates(input.path, {englishOnly: input.englishOnly})},
+        alternates: {canonical, languages: languageAlternates(input.path, {englishOnly: input.englishOnly}), ...(types ? {types} : {})},
         openGraph: {
             type: input.type ?? "website",
             locale: getMetadataLocale(input.locale),

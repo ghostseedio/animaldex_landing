@@ -291,7 +291,7 @@ export default function CaptureMediaManager({
                                     }`}
                                 >
                                     {item.label}
-                                    {"detail" in item && item.detail ? <span className="break-all text-[10px] font-medium text-white/40">{item.detail}</span> : null}
+                                    {"detail" in item && item.detail ? <span className="break-all text-[10px] font-medium text-white/60">{item.detail}</span> : null}
                                 </button>
                             ))}
                         </div>

@@ -9,12 +9,14 @@ type RankingEntryCardsProps = {
     readSpeciesLabel: string;
     /** The page's language, for cards that go somewhere else than the species page. */
     locale?: string;
+    /** "h2" for cards with no title over them. */
+    heading?: "h2" | "h3";
     className?: string;
     afterFirst?: ReactNode;
 };
 
 /** Some animals of a list up close: the picture, the number, why it stands there and what it is. */
-export default function RankingEntryCards({items, readSpeciesLabel, locale = "en", className, afterFirst}: RankingEntryCardsProps) {
+export default function RankingEntryCards({items, readSpeciesLabel, locale = "en", heading, className, afterFirst}: RankingEntryCardsProps) {
     return (
         <RankingEntryCardList
             cards={items.map((item) => ({
@@ -27,6 +29,7 @@ export default function RankingEntryCards({items, readSpeciesLabel, locale = "en
                 icon: item.iconSrc
             }))}
             readLabel={readSpeciesLabel}
+            heading={heading}
             className={className}
             afterFirst={afterFirst}
         />

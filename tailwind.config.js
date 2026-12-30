@@ -54,6 +54,21 @@ module.exports = {
     content: [
         "./src/**/*.{js,ts,jsx,tsx}",
     ],
+    // Articles saved in the database draw their parts with these classes (rendered-code-frame.tsx gives a part the site's own
+    // stylesheet), and Tailwind cannot look in there: without this list a class would vanish with its last use in the code.
+    safelist: `
+        bg-gradient-to-br bg-primary-400 bg-primary-500/10 bg-surface-700/70 bg-surface-800/60 bg-surface-900 bg-white/90 border
+        border-b border-collapse border-line-300 border-line-300/60 border-line-300/80 border-primary-400/30 border-primary-400/40
+        border-t decoration-primary-400/40 flex flex-col flex-none flex-wrap font-bold font-display font-semibold from-primary-500/15
+        gap-2 gap-3 gap-4 grid grid-cols-1 h-20 h-auto hover:bg-primary-300 hover:border-primary-400/50 hover:text-primary-100
+        inline-flex items-center justify-center last:border-0 leading-6 leading-7 leading-[1.05] list-none max-w-3xl max-w-4xl max-w-md
+        md:grid-cols-2 md:grid-cols-3 md:text-2xl md:text-4xl min-w-[560px] mt-1 mt-2 mt-4 mt-5 mx-auto object-contain object-cover
+        overflow-hidden overflow-x-auto p-1 p-4 p-5 p-6 px-3 px-4 px-5 py-1 py-10 py-3 py-4 rounded-2xl rounded-full rounded-xl
+        sm:flex-row sm:grid-cols-2 sm:items-center sm:justify-between sm:p-6 sm:py-14 sm:text-5xl sm:text-lg text-2xl text-3xl text-4xl
+        text-base text-center text-ink-300 text-ink-400 text-ink-500 text-left text-lg text-primary-100 text-primary-200 text-sm
+        text-surface-900 text-white text-xl text-xs to-surface-800/60 tracking-[0.22em] underline underline-offset-4 uppercase w-20
+        w-full
+    `.trim().split(/\s+/),
     theme: {
         fontFamily: {
             sans: ["var(--font-sans)", ...fontFamily.sans],
@@ -121,10 +136,19 @@ module.exports = {
             minHeight: ({theme}) => ({...theme("spacing")}),
             maxWidth: ({theme}) => ({...theme("spacing")}),
             borderRadius: {
-                '4xl': '2rem',
-                '5xl': '2.5rem',
-                '6xl': '3rem',
-                // The one radius scale (globals.css): the only radii the chat, Talk,
+                // One corner (docs/design/site-look.md): Tailwind's large corners are all the site's 8, set once in
+                // globals.css. The value after the comma is for a bundle without that file (the apps' Ark panel).
+                'xl': 'var(--r-control, 0.75rem)',
+                '2xl': 'var(--r-control, 1rem)',
+                '3xl': 'var(--r-control, 1.5rem)',
+                '4xl': 'var(--r-control, 2rem)',
+                '5xl': 'var(--r-control, 2.5rem)',
+                '6xl': 'var(--r-control, 3rem)',
+                // Buttons, fields, boxes, photos and menus; chips and tags; the top of a sheet.
+                'control': 'var(--r-control)',
+                'tag': 'var(--r-tag)',
+                'sheet': 'var(--r-sheet)',
+                // The older names (globals.css): the only radii the chat, Talk,
                 // debates and Companions folders may use (app-design-guards.test.ts).
                 'pill': 'var(--r-pill)',
                 'bubble': 'var(--r-bubble)',

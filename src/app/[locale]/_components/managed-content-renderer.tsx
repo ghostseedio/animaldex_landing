@@ -1,16 +1,26 @@
+import Image from "next/image";
 import {notFound} from "next/navigation";
 import Header from "@/app/[locale]/(composited)/_components/header";
 import Footer from "@/app/[locale]/(composited)/_components/footer";
-import ContentImageFigure from "@/app/[locale]/(composited)/_components/content-image-figure";
 import {getManagedPage} from "@/lib/admin-content";
 import {canRenderCodeBlock, getRenderedCodeDocument} from "@/lib/rendered-code-block";
 import RenderedCodeFrame from "@/app/_components/rendered-code-frame";
+import type {ContentImage} from "@/data/content-schema";
 import {getScopedTranslator} from "@/loaders/translation";
 
 type ManagedContentRendererProps = {
     locale: string;
     page: NonNullable<Awaited<ReturnType<typeof getManagedPage>>>;
 };
+
+function Picture({image, priority = false}: {image: ContentImage; priority?: boolean}) {
+    return (
+        <figure>
+            <Image src={image.src} alt={image.alt} width={image.width} height={image.height} priority={priority} sizes="(min-width: 768px) 44rem, 100vw" className="h-auto w-full rounded-control" />
+            {image.caption ? <figcaption className="label-sm mt-2">{image.caption}</figcaption> : null}
+        </figure>
+    );
+}
 
 export default async function ManagedContentRenderer({locale, page}: ManagedContentRendererProps) {
     if (!page) notFound();
@@ -20,8 +30,8 @@ export default async function ManagedContentRenderer({locale, page}: ManagedCont
     return (
         <>
             <Header locale={locale} t={t} />
-            <main className="mx-auto w-full max-w-[86rem] px-4 pb-20 sm:px-8">
-                <article className={sourceMigrated ? "mx-auto flex w-full max-w-[88rem] flex-col gap-10 py-12 md:py-20" : "mx-auto max-w-5xl"}>
+            <main id="main" tabIndex={-1} className="min-h-screen w-full focus:outline-none">
+                <article className="page flex flex-col gap-12 md:gap-16">
                     {page.headerHtml ? (
                         <RenderedCodeFrame
                             title="Page header"
@@ -29,45 +39,47 @@ export default async function ManagedContentRenderer({locale, page}: ManagedCont
                             minHeight={240}
                         />
                     ) : (
-                        <header className="py-12 text-center sm:py-16">
-                            <div className="flex flex-wrap justify-center gap-2">
-                                {page.tags.map((tag) => <span key={tag} className="rounded-full border border-primary-400/30 bg-primary-500/10 px-3 py-1 text-xs font-bold text-primary-100">{tag}</span>)}
+                        <header>
+                            <div className="page-head">
+                                <h1>{page.title}</h1>
+                                <p>{page.description}</p>
                             </div>
-                            <h1 className="mt-5 font-display text-4xl leading-tight text-white sm:text-6xl">{page.title}</h1>
-                            <p className="mx-auto mt-5 max-w-3xl text-lg leading-8 text-ink-300">{page.description}</p>
+                            {page.tags.length ? (
+                                <ul className="mt-4 flex flex-wrap gap-2">
+                                    {page.tags.map((tag) => <li key={tag} className="chip">{tag}</li>)}
+                                </ul>
+                            ) : null}
                         </header>
                     )}
-                    {sourceMigrated ? null : <div className="mb-12"><ContentImageFigure image={page.featuredImage} priority /></div>}
-                    <div className={sourceMigrated ? "flex flex-col gap-10" : "space-y-14"}>
-                        {page.sections.map((section, sectionIndex) => (
-                            section.html !== undefined ? (
-                                <RenderedCodeFrame
-                                    key={`${section.title}-${sectionIndex}`}
-                                    title={section.title || `Page section ${sectionIndex + 1}`}
-                                    documentHtml={getRenderedCodeDocument({language: "html+css+js", code: section.html})}
-                                    minHeight={sourceMigrated ? 280 : 320}
-                                />
-                            ) : (
-                                <section key={`${section.title}-${sectionIndex}`} className="space-y-6">
-                                    {section.kicker ? <p className="text-xs font-black uppercase tracking-[0.2em] text-primary-200">{section.kicker}</p> : null}
-                                    <h2 className="font-display text-3xl text-white sm:text-4xl">{section.title}</h2>
-                                    <div className="space-y-5">
-                                        {section.paragraphs.map((paragraph, index) => <p key={index} className="whitespace-pre-wrap text-lg leading-8 text-ink-200">{paragraph}</p>)}
-                                    </div>
-                                    {section.codeBlocks?.map((block, index) => block.render && canRenderCodeBlock(block.language) ? (
-                                        <RenderedCodeFrame key={index} title={block.caption || `Embedded content ${index + 1}`} documentHtml={getRenderedCodeDocument(block)} minHeight={320} />
-                                    ) : (
-                                        <figure key={index} className="overflow-hidden  border border-line-300 bg-[#080d0a]">
-                                            <div className="border-b border-line-300 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-400">{block.language || "Text"}</div>
-                                            <pre className="overflow-x-auto p-4 text-sm leading-6 text-primary-100"><code>{block.code}</code></pre>
-                                            {block.caption ? <figcaption className="border-t border-line-300 px-4 py-3 text-xs text-ink-400">{block.caption}</figcaption> : null}
-                                        </figure>
-                                    ))}
-                                    {section.media?.type === "image" ? <ContentImageFigure image={section.media.image} /> : null}
-                                </section>
-                            )
-                        ))}
-                    </div>
+                    {sourceMigrated ? null : <div className="max-w-[44rem]"><Picture image={page.featuredImage} priority /></div>}
+                    {page.sections.map((section, sectionIndex) => (
+                        section.html !== undefined ? (
+                            <RenderedCodeFrame
+                                key={`${section.title}-${sectionIndex}`}
+                                title={section.title || `Page section ${sectionIndex + 1}`}
+                                documentHtml={getRenderedCodeDocument({language: "html+css+js", code: section.html})}
+                                minHeight={sourceMigrated ? 280 : 320}
+                            />
+                        ) : (
+                            <section key={`${section.title}-${sectionIndex}`} className="flex max-w-[44rem] flex-col gap-4">
+                                <div>
+                                    {section.kicker ? <p className="label mb-1">{section.kicker}</p> : null}
+                                    <h2 className="part-title">{section.title}</h2>
+                                </div>
+                                {section.paragraphs.map((paragraph, index) => <p key={index} className="whitespace-pre-wrap text-[1.0625rem] leading-7 text-ink-200">{paragraph}</p>)}
+                                {section.codeBlocks?.map((block, index) => block.render && canRenderCodeBlock(block.language) ? (
+                                    <RenderedCodeFrame key={index} title={block.caption || `Embedded content ${index + 1}`} documentHtml={getRenderedCodeDocument(block)} minHeight={320} />
+                                ) : (
+                                    <figure key={index} className="theme-dark overflow-hidden rounded-control bg-[#080d0a]">
+                                        <div className="label-sm border-b border-white/10 px-4 py-2">{block.language || "Text"}</div>
+                                        <pre tabIndex={0} className="overflow-x-auto p-4 text-sm leading-6 text-primary-100"><code>{block.code}</code></pre>
+                                        {block.caption ? <figcaption className="label-sm border-t border-white/10 px-4 py-3">{block.caption}</figcaption> : null}
+                                    </figure>
+                                ))}
+                                {section.media?.type === "image" ? <Picture image={section.media.image} /> : null}
+                            </section>
+                        )
+                    ))}
                 </article>
             </main>
             <Footer t={t} />

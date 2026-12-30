@@ -1,84 +1,81 @@
-import Link from "@/app/[locale]/_components/link";
-import {POKEMON_ANIMAL_CANONICAL_BASE_PATH, PokemonAnimalEntry, getPokemonIconSrc} from "@/data/pokemon-animal-counterparts";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
-import {PAGE_TOPICS_WORDS_EN, fillTopics, type PageTopicsWords} from "@/lib/page-topics-words";
-import {originalAnimalSlug} from "@/lib/same-animal-pages";
+"use client";
 
-type PokemonAnimalTableProps = {
-    entries: PokemonAnimalEntry[];
-    showGeneration?: boolean;
-    /** The reader's words; the English-only detail pages leave it out. */
-    words?: PageTopicsWords;
+import {useEffect, useMemo, useRef, useState} from "react";
+import {usePlainLinks} from "@/app/[locale]/(composited)/locations/_components/use-plain-links";
+import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import {type PackedPokemonIndex, type PokemonIndexBasis, type PokemonIndexRow, unpackPokemonIndex} from "@/lib/pokemon-index";
+
+export type PokemonTableProps = {
+    /** "/pokemon-animals" */
+    basePath: string;
+    /** A Pokémon's icon, with "*" where its slug goes: the data file that knows it stays on the server. */
+    iconPattern: string;
+    words: {
+        number: string;
+        pokemon: string;
+        animal: string;
+        basis: string;
+        basisLabels: Record<PokemonIndexBasis, string>;
+    };
 };
 
 const ICON_SIZE = 48;
 
-function TableIcon({src, className}: {src: string; className?: string}) {
-    return (
-        // Decorative: the linked name beside it carries the meaning.
+/** The looks of up to 1,025 lines, said once on the block around them. A line's whole cell opens its link. */
+export const POKEMON_TABLE_LOOK = [
+    "[&_table]:w-full [&_table]:max-w-3xl [&_table]:table-fixed [&_table]:text-left [&_tr]:border-b [&_tr]:border-white/10",
+    "[&_th]:pb-2 [&_th]:pl-12 [&_th]:pr-1 [&_th]:align-bottom [&_th]:text-[0.9375rem] [&_th]:font-semibold [&_th]:leading-5 [&_th]:text-ink-200 md:[&_th]:pl-14",
+    "[&_td]:relative [&_td]:h-16 [&_td]:py-2 [&_td]:pl-12 [&_td]:pr-1 [&_td]:leading-5 md:[&_td]:pl-14 [&_td]:[overflow-wrap:anywhere]",
+    "[&_td_a]:font-semibold [&_td_a]:text-white [&_td_a]:after:absolute [&_td_a]:after:inset-0 [&_td_a:hover]:underline",
+    "[&_td_img]:absolute [&_td_img]:inset-y-0 [&_td_img]:left-0 [&_td_img]:my-auto [&_td_img]:h-10 [&_td_img]:w-10 [&_td_img]:object-contain md:[&_td_img]:h-12 md:[&_td_img]:w-12",
+    "[&_small]:block [&_small]:text-[0.8125rem] [&_small]:font-normal [&_small]:text-ink-300",
+    // Small phones: a little less picture, so that "Charmander" and "Hippopotamus" stay in one piece.
+    "[@media(max-width:374px)]:[&_td]:pl-10 [@media(max-width:374px)]:[&_td]:text-[0.9375rem] [@media(max-width:374px)]:[&_td_img]:h-9 [@media(max-width:374px)]:[&_td_img]:w-9 [@media(max-width:374px)]:[&_th]:pl-10"
+].join(" ");
+
+/** Its icons are decoration, drawn when the table comes near the screen; their room is kept. */
+export function PokemonTable({rows, basePath, iconPattern, words}: {rows: PokemonIndexRow[]} & PokemonTableProps) {
+    const table = useRef<HTMLTableElement>(null);
+    const [icons, setIcons] = useState(false);
+
+    useEffect(() => {
+        if (!table.current || icons) return undefined;
+        const nearby = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) setIcons(true);
+        }, {rootMargin: "1200px 0px"});
+        nearby.observe(table.current);
+        return () => nearby.disconnect();
+    }, [icons]);
+
+    const icon = (src: string) => icons
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-            src={src}
-            alt=""
-            width={ICON_SIZE}
-            height={ICON_SIZE}
-            loading="lazy"
-            decoding="async"
-            className={`h-12 w-12 shrink-0 object-contain ${className ?? ""}`}
-        />
+        ? <img src={src} alt="" width={ICON_SIZE} height={ICON_SIZE} loading="lazy" decoding="async" />
+        : null;
+
+    return (
+        <table ref={table}>
+            <thead>
+                <tr>
+                    <th scope="col">{words.pokemon} <small>{words.number}</small></th>
+                    <th scope="col">{words.animal} <small>{words.basis}</small></th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map((row) => (
+                    <tr key={row.slug}>
+                        <td><a href={`${basePath}/${row.slug}`}>{icon(iconPattern.replace("*", row.slug))}{row.name}</a> <small>{`#${String(row.id).padStart(4, "0")}`}</small></td>
+                        <td><a href={`/animals/${row.pageSlug}`}>{icon(getSpeciesArtworkRoute(row.speciesSlug, ICON_SIZE * 2))}{row.animal}</a> <small>{words.basisLabels[row.basis]}</small></td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
     );
 }
 
-export default function PokemonAnimalTable({entries, showGeneration, words = PAGE_TOPICS_WORDS_EN}: PokemonAnimalTableProps) {
-    const basis: Record<PokemonAnimalEntry["confidence"], string> = {
-        strong: words.pokemonBasisStrong,
-        medium: words.pokemonBasisMedium,
-        broad: words.pokemonBasisBroad
-    };
+/** One generation on its own page. */
+export default function PokemonGenerationTable({generation, ...table}: {generation: PackedPokemonIndex} & PokemonTableProps) {
+    const openPlainLink = usePlainLinks();
+    const rows = useMemo(() => unpackPokemonIndex(generation), [generation]);
 
-    return (
-        <div className="overflow-x-auto  border border-line-300 bg-surface-900/80">
-            <table className="w-full min-w-[48rem] border-collapse text-left">
-                <thead className="bg-surface-800/80 text-xs uppercase tracking-[0.2em] text-ink-300">
-                    <tr>
-                        <th className="px-4 py-3 font-semibold">{words.pokemonColNumber}</th>
-                        <th className="px-4 py-3 font-semibold">{words.pokemonColPokemon}</th>
-                        {showGeneration ? <th className="px-4 py-3 font-semibold">{words.pokemonColGen}</th> : null}
-                        <th className="px-4 py-3 font-semibold">{words.pokemonColAnimal}</th>
-                        <th className="px-4 py-3 font-semibold">{words.pokemonColBasis}</th>
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-line-300">
-                    {entries.map((entry) => (
-                        <tr key={entry.slug} className="text-ink-100">
-                            <td className="px-4 py-3 text-ink-300">#{String(entry.id).padStart(4, "0")}</td>
-                            <td className="px-4 py-3">
-                                <Link
-                                    href={`${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${entry.slug}`}
-                                    className="flex items-center gap-3 font-display text-xl font-bold text-white hover:text-primary-100"
-                                >
-                                    <TableIcon src={getPokemonIconSrc(entry.slug)} />
-                                    {entry.name}
-                                </Link>
-                            </td>
-                            {showGeneration ? (
-                                <td className="px-4 py-3 text-ink-200">
-                                    <Link href={`${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${entry.generationSlug}`} className="hover:text-primary-100">
-                                        {fillTopics(words.pokemonGenCell, {number: entry.generation})}
-                                    </Link>
-                                </td>
-                            ) : null}
-                            <td className="px-4 py-3">
-                                <Link href={`/animals/${originalAnimalSlug(entry.speciesSlug)}`} className="flex items-center gap-3 text-primary-100 hover:text-white">
-                                    <TableIcon src={getSpeciesArtworkRoute(entry.speciesSlug, ICON_SIZE * 2)} className="rounded-full bg-surface-800" />
-                                    {entry.animal}
-                                </Link>
-                            </td>
-                            <td className="px-4 py-3 text-sm text-ink-300">{basis[entry.confidence] ?? entry.confidence}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
+    return <div onClick={openPlainLink} className={POKEMON_TABLE_LOOK}><PokemonTable rows={rows} {...table} /></div>;
 }

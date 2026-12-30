@@ -33,40 +33,23 @@ import {CloseIconButton} from "@/components/ui/icon-buttons";
 const ACCENT = "rgb(var(--c-primary-text-400))";
 
 function FailureModes({dynamics}: {dynamics: SpeciesSystemDynamics}) {
-    const [isExpanded, setIsExpanded] = useState(false);
     if (!dynamics.failureModes.length) return null;
 
     return (
-        <section className="flex flex-col">
-            <button
-                type="button"
-                onClick={() => setIsExpanded((current) => !current)}
-                aria-expanded={isExpanded}
-                className="flex min-h-11 items-center gap-2.5 text-left"
-            >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3 shrink-0 text-orange-400/90" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M12 4 2.5 20h19L12 4Z" strokeLinejoin="round" />
-                    <path d="M12 10v4M12 17h.01" strokeLinecap="round" />
-                </svg>
-                <span className="text-xs font-bold uppercase tracking-[0.11em] text-white">Failure Mode</span>
-                <span className="ml-auto text-[10px] font-semibold text-white/40">{dynamics.failureModes.length}</span>
-                <span aria-hidden="true" className={`text-[10px] font-bold text-white/40 transition-transform ${isExpanded ? "rotate-90" : ""}`}>›</span>
-            </button>
-
-            {isExpanded ? (
-                <div className="mt-2 flex flex-col gap-3">
-                    {dynamics.failureModes.map((mode, index) => (
-                        <div key={`${mode.title}-${index}`} className={index > 0 ? "border-t border-white/[0.08] pt-3" : ""}>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {mode.frequency ? <FrequencyStateChip frequency={mode.frequency} size="compact" /> : null}
-                                <p className="text-sm font-bold text-white">{mode.title}</p>
-                            </div>
-                            <p className="mt-1 text-xs leading-5 text-white/55">{mode.explanation}</p>
+        <details className="fold">
+            <summary>Failure Mode</summary>
+            <div className="divide-y divide-white/10">
+                {dynamics.failureModes.map((mode, index) => (
+                    <div key={`${mode.title}-${index}`} className="py-3 first:pt-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {mode.frequency ? <FrequencyStateChip frequency={mode.frequency} size="compact" /> : null}
+                            <p className="font-semibold text-white">{mode.title}</p>
                         </div>
-                    ))}
-                </div>
-            ) : null}
-        </section>
+                        <p className="mt-1 text-sm leading-6 text-ink-300">{mode.explanation}</p>
+                    </div>
+                ))}
+            </div>
+        </details>
     );
 }
 
@@ -108,7 +91,7 @@ export default function SystemDynamicsPanel({
 
     const headline = displayHeadline(dynamics);
     const mechanism = mechanismLabel(dynamics);
-    const behaviorTag = behaviorCompactTitle(dynamics.frequencyProfile.behavior).toUpperCase();
+    const behaviorTag = behaviorCompactTitle(dynamics.frequencyProfile.behavior);
     const stateLine = summaryStateLine(dynamics);
     const full = dynamics.signatureExplanation?.trim() ?? null;
     const short = shortExplanation(dynamics);
@@ -118,7 +101,7 @@ export default function SystemDynamicsPanel({
         <>
             <p className="text-2xl font-bold leading-tight text-white">{headline}</p>
             {showsMechanismSeparately(dynamics) ? (
-                <p className="text-xs text-white/40">{mechanism}</p>
+                <p className="text-sm text-ink-300">{mechanism}</p>
             ) : null}
         </>
     );
@@ -136,26 +119,26 @@ export default function SystemDynamicsPanel({
                 className="flex w-full flex-col gap-3 text-left"
             >
                 <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.11em]" style={{color: ACCENT}}>
+                    <span className="label-sm" style={{color: ACCENT}}>
                         System Dynamics
                     </span>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-white/40">{behaviorTag}</span>
+                    <span className="label-sm">{behaviorTag}</span>
                 </div>
 
                 <div className="flex flex-col gap-0.5">{summaryIdentity}</div>
 
-                <p className="text-sm leading-6 text-white/60">{intro}</p>
+                <p className="leading-7 text-ink-300">{intro}</p>
 
                 <SystemStateRow signature={signature} profile={dynamics.frequencyProfile} style="compact" />
                 <SystemWaveform signature={signature} fallbackWaveform={dynamics.waveform} style="compact" />
 
-                {stateLine ? <p className="text-sm text-white/70">{stateLine}</p> : null}
+                {stateLine ? <p className="text-ink-200">{stateLine}</p> : null}
 
                 {open ? (
-                    <span className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold" style={{color: ACCENT}}>
+                    <span className="btn btn-second btn-sm mt-1 w-fit">
                         {/* Shorter when the Power band owns the headline: the card
-                            is already labelled SYSTEM DYNAMICS. */}
-                        {defersHeadlineToAnimalPower ? "Explore the pattern" : "Explore System Dynamics"} <span aria-hidden="true">›</span>
+                            is already labelled System Dynamics. */}
+                        {defersHeadlineToAnimalPower ? "Explore the pattern" : "Explore System Dynamics"}
                     </span>
                 ) : null}
             </Wrapper>
@@ -164,7 +147,7 @@ export default function SystemDynamicsPanel({
 
     if (locked) {
         return (
-            <div className="flex flex-col gap-4 border border-line-300 bg-white/[0.035] p-4">
+            <div className="flex flex-col gap-4">
                 {card(null)}
                 {lockedAction}
             </div>
@@ -180,31 +163,30 @@ export default function SystemDynamicsPanel({
             {/* Header: species → principle → mechanism → behaviour tag. */}
             <div className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-xs font-semibold text-white/40">{animalName}</p>
+                    <p className="label-sm">{animalName}</p>
                     <CloseIconButton onClick={() => setIsOpen(false)} color="rgba(255,255,255,0.7)" />
                 </div>
                 {identity}
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={{color: ACCENT}}>
+                <p className="label-sm" style={{color: ACCENT}}>
                     {behaviorTag} · AnimalDex system profile
                 </p>
             </div>
 
             {/* Hero: state relationship, waveform, explanation. */}
-            <div className="flex flex-col gap-4  border border-white/[0.07] bg-white/[0.035] p-4">
+            <div className="box flex flex-col gap-4">
                 <SystemStateRow signature={signature} profile={dynamics.frequencyProfile} style="expanded" />
                 <SystemWaveform signature={signature} fallbackWaveform={dynamics.waveform} style="expanded" />
 
                 {full ? (
                     <div className="flex flex-col gap-2">
-                        <p className="text-sm leading-6 text-white/70">
+                        <p className="leading-7 text-ink-200">
                             {showsFullExplanation ? full : short ?? full}
                         </p>
                         {hasLongerExplanation(dynamics) ? (
                             <button
                                 type="button"
                                 onClick={() => setShowsFullExplanation((current) => !current)}
-                                className="min-h-8 w-fit text-xs font-semibold"
-                                style={{color: ACCENT}}
+                                className="link min-h-8 w-fit text-sm"
                             >
                                 {showsFullExplanation ? "Show less" : "Read full explanation"}
                             </button>

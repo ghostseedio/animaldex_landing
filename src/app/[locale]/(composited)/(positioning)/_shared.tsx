@@ -1,8 +1,9 @@
 import {Metadata} from "next";
 import {notFound} from "next/navigation";
+import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
-import Button from "@/app/[locale]/_components/button";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
+import {getAnswerPage} from "@/data/answer-pages";
 import {collectorPages, getCollectorPage} from "@/data/collector-pages";
 import {getScopedTranslator} from "@/loaders/translation";
 import TakeBridge from "@/app/[locale]/(composited)/_components/take-bridge";
@@ -13,6 +14,17 @@ import {withOgCard} from "@/lib/og/og-image";
 type PositioningPageResult = {
     slug: string;
     locale: string;
+};
+
+/** The photo at the head of each page: that of an answer page on the same subject, with its credit. */
+const photoFrom: Record<string, string> = {
+    "animal-collection-game": "ai-animal-scanner",
+    "animal-card-collection": "animal-collection-app",
+    "pokemon-like-animal-game": "pokemon-like-animal-app",
+    "top-trumps-animal-game": "learn-from-animals",
+    "collect-real-animals-app": "best-animal-identification-app",
+    "custom-animal-card-deck": "identify-pets",
+    "animal-card-deck-creator": "animal-identifier-app"
 };
 
 export async function generateCollectorMetadata(slug: string, locale: string): Promise<Metadata> {
@@ -72,50 +84,50 @@ export default async function CollectorLandingPage({slug, locale}: PositioningPa
         }))
     };
 
+    const photo = getAnswerPage(photoFrom[entry.slug] ?? "")?.featuredImage;
+
     return (
-        <article className="w-full max-w-[88rem] mx-auto px-4 md:px-8 py-16 md:py-24 flex flex-col gap-10">
+        <article className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
-            <div className="flex flex-col gap-4">
-                <Link href="/use-cases" className="text-primary-200 hover:text-primary-100 transition-colors w-fit" underline>
-                    {t("back")}
-                </Link>
-                <h1 className="font-display font-bold text-5xl md:text-6xl text-white">{entry.heroTitle}</h1>
-                <p className="text-lg md:text-xl xl:text-2xl text-ink-200">{entry.description}</p>
-                {/* The positioning, in one line (DECISIONS §8): the collection talks back. */}
-                <p className="max-w-3xl border-l-2 border-primary-400 pl-4 text-lg font-semibold leading-8 text-white">{t("positioningLine")}</p>
-                <TakeBridge eyebrow={bridge("bridgeEyebrowGeneral")} body={bridge("bridgeBodyGeneral")} cta={bridge("bridgeCtaGeneral")} href="/talk" />
-                <div className="flex flex-wrap gap-3 pt-2">
-                    <Link href="/talk">
-                        <Button as="span">{t("talkButton")}</Button>
-                    </Link>
-                    <StoreLinks />
+            {/* What the page is about, a photo of it, and one thing to do. */}
+            <div className="grid items-start gap-x-12 gap-y-6 md:grid-cols-2 md:grid-rows-[auto_1fr]">
+                <header className="page-head">
+                    <nav className="text-sm text-ink-300"><Link href="/use-cases" className="inline-block py-1 hover:text-white">{t("back")}</Link></nav>
+                    <h1 className="break-words">{entry.heroTitle}</h1>
+                    <p>{entry.description}</p>
+                </header>
+                {photo ? (
+                    <figure className="md:col-start-2 md:row-span-2 md:row-start-1">
+                        <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} priority className="aspect-[16/9] w-full rounded-control object-cover md:aspect-[3/2]" sizes="(min-width: 1408px) 40rem, (min-width: 768px) 46vw, 100vw" />
+                        {photo.caption ? <figcaption className="label-sm mt-2">{photo.caption}</figcaption> : null}
+                    </figure>
+                ) : null}
+                <div>
+                    {/* The positioning, in one line (DECISIONS §8): the collection talks back. */}
+                    <p className="mb-4 max-w-[44rem] text-[1.0625rem] leading-7 text-ink-200">{t("positioningLine")}</p>
+                    <TakeBridge eyebrow={bridge("bridgeEyebrowGeneral")} body={bridge("bridgeBodyGeneral")} cta={bridge("bridgeCtaGeneral")} href="/talk" />
                 </div>
             </div>
 
-            <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-8">
+            <div className="grid gap-12 md:grid-cols-2">
                 {entry.sections.map((section) => (
-                    <section key={section.title} className="flex flex-col gap-3">
-                        <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{section.title}</h2>
-                        {section.paragraphs.map((paragraph) => (
-                            <p key={paragraph} className="text-ink-200 text-lg md:text-xl leading-8">
-                                {paragraph}
-                            </p>
-                        ))}
+                    <section key={section.title} className="max-w-[44rem]">
+                        <h2 className="part-title">{section.title}</h2>
+                        <div className="mt-4 flex flex-col gap-4 text-[1.0625rem] leading-8 text-ink-200">
+                            {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                        </div>
                     </section>
                 ))}
             </div>
 
-            <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4 text-center">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{t("ctaTitle")}</h2>
-                <p className="text-ink-200 text-lg md:text-xl">{t("ctaDescription")}</p>
-                <div className="flex justify-center flex-wrap gap-3">
-                    <Link href="/talk">
-                        <Button as="span">{t("talkButton")}</Button>
-                    </Link>
-                    <StoreLinks />
-                </div>
-            </div>
+            {/* Talking is the way in on every page (DECISIONS §8); the app beside it. */}
+            <section className="flex flex-col items-start gap-4">
+                <h2 className="part-title">{t("ctaTitle")}</h2>
+                <p className="max-w-[44rem] text-[1.0625rem] leading-7 text-ink-200">{t("ctaDescription")}</p>
+                <Link href="/talk" className="btn btn-main">{t("talkButton")}</Link>
+                <StoreLinks variant="text" className="!mt-0 -ml-4 !justify-start" />
+            </section>
         </article>
     );
 }

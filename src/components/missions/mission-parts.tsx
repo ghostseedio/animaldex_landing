@@ -113,7 +113,7 @@ export function MissionRow({item, words, onGo}: {item: MissionItem; words: Missi
                 </span>
             </span>
             {item.done ? null : (
-                <span className="inline-flex h-8 shrink-0 items-center rounded-full bg-white/[0.12] px-4 text-[15px] font-semibold leading-none text-white" aria-hidden="true" data-testid="mission-go-look">{words.missions.go}</span>
+                <span className="inline-flex h-8 shrink-0 items-center rounded-tag bg-white/[0.12] px-4 text-[15px] font-semibold leading-none text-white" aria-hidden="true" data-testid="mission-go-look">{words.missions.go}</span>
             )}
         </>
     );
@@ -140,7 +140,7 @@ export function MissionRow({item, words, onGo}: {item: MissionItem; words: Missi
 export function NextCard({item, words, onGo}: {item: MissionItem | null; words: MissionWords; onGo: (item: MissionItem) => void}) {
     if (!item) {
         return (
-            <div className="rounded-[20px] bg-white/[0.08] p-5" data-testid="mission-next-done">
+            <div className="rounded-control bg-white/[0.08] p-5" data-testid="mission-next-done">
                 <div className="flex items-center gap-4">
                     <IconCircle kind={null} done size={44} />
                     <div className="min-w-0">
@@ -154,7 +154,7 @@ export function NextCard({item, words, onGo}: {item: MissionItem | null; words: 
     const bar = missionBar(item);
     const count = bar.shown ? countText(item, words) : null;
     return (
-        <div className="rounded-[20px] bg-white/[0.08] p-5" data-testid="mission-next" data-slug={item.slug}>
+        <div className="rounded-control bg-white/[0.08] p-5" data-testid="mission-next" data-slug={item.slug}>
             <div className="flex items-start gap-4">
                 <IconCircle kind={item.action?.kind ?? null} size={44} />
                 <div className="min-w-0 flex-1">
@@ -174,7 +174,7 @@ export function NextCard({item, words, onGo}: {item: MissionItem | null; words: 
             <button
                 type="button"
                 onClick={() => onGo(item)}
-                className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-primary-400 px-5 text-[17px] font-black leading-none text-black transition-colors duration-200 hover:bg-primary-300 active:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
+                className="btn btn-main flex mt-5 w-full"
                 data-testid="mission-next-go"
             >
                 {words.missions.go}

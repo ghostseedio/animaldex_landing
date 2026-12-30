@@ -93,28 +93,28 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words:
                             <>
                                 <GuideHeroVideo video={guide.promoVideo} label={words.s34TapForSound} />
                                 <div className="px-4 pb-1 pt-5">
-                                    <h1 className="font-display text-[30px] font-bold leading-tight text-white">{guide.title}</h1>
+                                    <h1 className="font-display text-3xl font-bold leading-tight text-white [overflow-wrap:anywhere]">{guide.title}</h1>
                                     <p className="mt-1 text-[15px] text-white/70">{guide.areaLabel}</p>
                                 </div>
                             </>
                         ) : (
-                                <header className="relative h-[340px] w-full overflow-hidden bg-[#1F1F1F] md:h-[420px]">
+                                <header className="relative flex min-h-[340px] w-full flex-col justify-between overflow-hidden bg-[#1F1F1F] md:min-h-[420px]">
                                     {hero ? (
                                         <GuidePhoto media={hero} size="hero" alt={fillGuideWords(words.heroAlt, {place: guide.areaLabel})} className="absolute inset-0 h-full w-full" />
                                     ) : (
                                         <span className="absolute inset-0" style={{background: `linear-gradient(135deg, ${GUIDE_NEON}55, #12351C)`}} aria-hidden="true" />
                                     )}
-                                    <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-b from-transparent via-black/30 to-black/85" aria-hidden="true" />
-                                    <nav className="absolute left-0 top-0 flex flex-wrap gap-2 px-[18px] py-3 text-xs text-white/80 [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]" aria-label={words.breadcrumb}>
-                                        <Link href="/wildlife-guides" className="hover:text-white">{words.title}</Link>
+                                    {/* (The words bring their own dark ground, as tall as they are: a photo can be white right under them.) */}
+                                    <nav className="relative flex flex-wrap gap-2 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.72),rgb(0_0_0/0.62)_calc(100%_-_2rem),transparent)] px-[18px] pb-11 pt-3 text-[0.8125rem] text-white" aria-label={words.breadcrumb}>
+                                        <Link href="/wildlife-guides" className="-my-1.5 py-1.5 hover:text-white">{words.title}</Link>
                                         <span aria-hidden="true">/</span>
-                                        <span className="max-w-[60vw] truncate">{guide.areaLabel}</span>
+                                        <span>{guide.areaLabel}</span>
                                     </nav>
-                                    <div className="absolute inset-x-0 bottom-0 px-[18px] pb-5">
-                                        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em]" style={{color: GUIDE_NEON}}>
+                                    <div className="relative bg-[linear-gradient(to_top,rgb(0_0_0/0.88),rgb(0_0_0/0.68)_calc(100%_-_4rem),transparent)] px-[18px] pb-5 pt-16">
+                                        <p className="label-sm" style={{color: GUIDE_NEON}}>
                                             {photos.length > 1 ? fillGuideWords(words.virtualGuidePhotos, {count: photos.length}) : words.virtualGuide}
                                         </p>
-                                        <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.45)] md:text-[40px]">
+                                        <h1 className="mt-2 font-display text-3xl font-bold leading-tight text-white [overflow-wrap:anywhere] md:text-[2.5rem]">
                                             {guide.title}
                                         </h1>
                                         <p className="mt-2 text-sm text-white/85">{guide.areaLabel}</p>
@@ -155,13 +155,12 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words:
             {guide.overview ? (
                 <>
                     <GuideBandHeader title={words.aboutPlace} />
-                    {/* Folded, but whole in the page for search engines. */}
+                    {/* Cut to four lines, but whole in the page for search engines. A second press cuts it again. */}
                     <details className={`${GUIDE_BAND} group px-[18px] py-4`}>
                         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                            <span className="line-clamp-4 whitespace-pre-line text-[15px] leading-7 text-white/90 group-open:hidden">{guide.overview}</span>
-                            <span className="mt-2 inline-block text-xs font-semibold group-open:hidden" style={{color: GUIDE_NEON}}>{words.readMore}</span>
+                            <span className="line-clamp-4 whitespace-pre-line text-[15px] leading-7 text-white/90 group-open:line-clamp-none">{guide.overview}</span>
+                            <span className="mt-2 inline-block text-[13px] font-semibold group-open:hidden" style={{color: GUIDE_NEON}}>{words.readMore}</span>
                         </summary>
-                        <div className="whitespace-pre-line text-[15px] leading-7 text-white/90">{guide.overview}</div>
                     </details>
                 </>
             ) : null}
@@ -170,8 +169,8 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words:
             <div className={`${GUIDE_BAND} grid px-2 py-3.5`} style={{gridTemplateColumns: `repeat(${highlights.length}, minmax(0, 1fr))`}}>
                 {highlights.map((item, index) => (
                     <div key={item.label} className={`text-center ${index > 0 ? "border-l border-white/10" : ""}`}>
-                        <p className="font-display text-xl font-extrabold text-white">{item.value}</p>
-                        <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-white/45">{item.label}</p>
+                        <p className="font-display text-xl font-bold text-white">{item.value}</p>
+                        <p className="label-sm mt-0.5">{item.label}</p>
                     </div>
                 ))}
             </div>
@@ -205,7 +204,7 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words:
             {strip.length > 0 ? (
                 <>
                     <GuideBandHeader title={words.placePhotosHeader} />
-                    <div className={`${GUIDE_BAND} flex snap-x gap-1.5 overflow-x-auto px-[18px] py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
+                    <div role="region" tabIndex={0} aria-label={words.placePhotosHeader} className={`${GUIDE_BAND} flex snap-x gap-1.5 overflow-x-auto px-[18px] py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
                         {strip.map((item, index) => {
                             const look = "block h-[150px] w-[220px] shrink-0 snap-start overflow-hidden bg-[#2A2A2A]";
                             const photo = <GuidePhoto media={item} size="card" alt={fillGuideWords(words.placePhotoAlt, {number: index + 2, total: photos.length, place: guide.areaLabel})} className="h-full w-full" />;

@@ -22,6 +22,10 @@ export type ContactContent = {
     directContactTitle: string;
     directContactLead: string;
     directContactNote: string;
+    /** The third note: earning in the app is not a business enquiry. The four links follow the sentence. */
+    earnTitle: string;
+    earnNote: string;
+    earnLinks: {ways: string; guides: string; creators: string; sponsor: string};
     routes: ContactRoute[];
 };
 
@@ -48,6 +52,9 @@ const en: ContactContent = {
     directContactLead: "Prefer email?",
     directContactNote:
         "Use the Help Center for product and account problems. Choose the relevant enquiry route above for partnerships, sponsorships, press, creators and other business enquiries.",
+    earnTitle: "Earn on AnimalDex",
+    earnNote: "Earning in the app is separate from working with us:",
+    earnLinks: {ways: "Ways to earn", guides: "Wildlife Guides", creators: "Creator Rewards", sponsor: "Sponsor a Challenge"},
     routes: [
         {
             id: "support",
@@ -124,6 +131,9 @@ const id: ContactContent = {
     directContactLead: "Lebih suka email?",
     directContactNote:
         "Gunakan Pusat Bantuan untuk masalah produk dan akun. Pilih jalur pertanyaan di atas untuk kemitraan, sponsorship, media, kreator, dan pertanyaan bisnis lainnya.",
+    earnTitle: "Hasilkan di AnimalDex",
+    earnNote: "Menghasilkan di aplikasi berbeda dari bekerja sama dengan kami:",
+    earnLinks: {ways: "Cara menghasilkan", guides: "Wildlife Guides", creators: "Creator Rewards", sponsor: "Sponsori sebuah Tantangan"},
     routes: [
         {
             id: "support",

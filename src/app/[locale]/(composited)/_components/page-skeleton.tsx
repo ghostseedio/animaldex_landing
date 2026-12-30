@@ -4,9 +4,9 @@
  * Without one a client-side navigation to a hub or a detail page (home,
  * /animals, /blog, /qualities, /locations, a species page) shows nothing until
  * the whole RSC payload lands, which on a cold ISR render is several seconds
- * of a page that looks frozen. This paints a hero-shaped block and a
- * three-column card grid at once instead. Square edges, as everywhere on the
- * site; the white/NN tokens flip to ink in the light theme on their own.
+ * of a page that looks frozen. This paints the page's own shape at once
+ * instead: its name, a sentence, a button and a grid of pictures. The white/NN
+ * tokens flip to ink in the light theme on their own.
  * min-h-screen keeps the footer from jumping up while the page streams in.
  *
  * It is mounted per segment (each `loading.tsx` re-exports it), NOT at the
@@ -26,48 +26,22 @@ export default function PageSkeleton() {
         <div
             aria-busy="true"
             aria-hidden="true"
-            className="mx-auto min-h-screen w-full max-w-[92rem] animate-pulse px-4 pb-20 pt-10 md:px-8 md:pb-28 md:pt-14 [&_b]:block [&_b]:bg-white/5 [&_i]:block [&_i]:bg-white/10"
+            className="page min-h-screen animate-pulse [&_b]:block [&_b]:rounded-tag [&_b]:bg-white/5 [&_i]:block [&_i]:rounded-tag [&_i]:bg-white/10"
         >
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
-                <div className="max-w-[42rem]">
-                    <i className="h-3 w-40" />
-                    <i className="mt-4 h-11 md:h-14" />
-                    <i className="mt-3 h-11 w-10/12 md:h-14" />
-                    <b className="mt-5 h-4 w-11/12" />
-                    <b className="mt-2 h-4 w-9/12" />
-                    <b className="mt-2 h-4 w-7/12" />
-                    <div className="mt-7 flex flex-wrap gap-3">
-                        <i className="h-12 w-40" />
-                        <b className="h-12 w-36 border border-white/10" />
-                    </div>
-                    <div className="mt-8 flex items-center gap-2 [&>i]:h-2 [&>i]:w-2 [&>i]:rounded-full">
-                        <i />
-                        <i />
-                        <i />
-                        <b className="ml-2 h-3 w-32" />
-                    </div>
-                </div>
-
-                <div className="border border-white/10 bg-white/5 p-4 md:p-6">
-                    <i className="aspect-[4/3]" />
-                    <i className="mt-4 h-4 w-2/3" />
-                    <b className="mt-2 h-3 w-1/2" />
-                </div>
+            <div className="page-head">
+                <i className="h-10 w-9/12 md:h-14" />
+                <b className="mt-4 h-4 w-11/12" />
+                <b className="mt-2.5 h-4 w-7/12" />
+                <i className="mt-6 h-[3.25rem] w-40 !rounded-control" />
             </div>
 
-            <div className="mt-14 border-t border-white/10 pt-10">
-                <i className="h-8 w-64" />
-                <b className="mt-3 h-4 w-96 max-w-full" />
-                <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 [&>div]:border [&>div]:border-white/10 [&>div]:bg-white/5 [&>div>i]:aspect-[4/3] [&_p]:p-4 [&_p>i]:h-3 [&_p>i]:w-20 [&_p>i+i]:mt-3 [&_p>i+i]:h-5 [&_p>i+i]:w-3/4 [&_p>b]:mt-2 [&_p>b]:h-3 [&_p>b+b]:mt-1.5 [&_p>b+b]:w-5/6">
-                    {[0, 1, 2, 3, 4, 5].map((item) => (
+            <div className="mt-14 md:mt-20">
+                <i className="h-7 w-56" />
+                <div className="tiles mt-6 [&>div>i]:aspect-[4/3] [&>div>i]:!rounded-control [&_b]:mt-3 [&_b]:h-4 [&_b]:w-9/12">
+                    {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
                         <div key={item}>
                             <i />
-                            <p>
-                                <i />
-                                <i />
-                                <b />
-                                <b />
-                            </p>
+                            <b />
                         </div>
                     ))}
                 </div>

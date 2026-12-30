@@ -37,7 +37,7 @@ export default function BattleTierChip({tier, unratedLabel, compact = false, cla
         return (
             <span
                 className={[
-                    `inline-flex shrink-0 items-center ${square ? "rounded-md" : "rounded-full"} font-black uppercase text-white/70`,
+                    `inline-flex shrink-0 items-center rounded-tag font-black uppercase text-white/70`,
                     compact ? "h-[22px] px-2 text-[0.55rem] tracking-[0.12em]" : "h-[26px] px-2.5 text-[0.62rem] tracking-[0.12em]",
                     className
                 ].join(" ")}
@@ -59,7 +59,7 @@ export default function BattleTierChip({tier, unratedLabel, compact = false, cla
     return (
         <span
             className={[
-                `inline-flex shrink-0 items-center gap-1 ${square ? "rounded-md" : "rounded-full"} font-black uppercase`,
+                `inline-flex shrink-0 items-center gap-1 rounded-tag font-black uppercase`,
                 compact ? "h-[22px] px-2" : "h-[26px] px-2.5",
                 className
             ].join(" ")}

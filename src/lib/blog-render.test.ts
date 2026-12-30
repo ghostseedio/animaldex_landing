@@ -100,8 +100,8 @@ test("an article and its text copy link an animal's original page, whichever of 
     } as {slug: string});
     const linked = Array.from(html.matchAll(/href="\/animals\/([^"]+)"[^>]*>([^<]+)</g), ([, page, name]) => `${name} > ${page}`);
     assert.deepEqual(linked, [
-        "pig > domestic-pig", "brown bear > brown-bear", // the words in the text
-        "Pig > domestic-pig", // the section's animal
+        // The words in the text. (The section's own animal, the pig, is not named again under them: its link is there.)
+        "pig > domestic-pig", "brown bear > brown-bear",
         "Pig > domestic-pig", "Brown Bear > brown-bear" // the list at the end
     ]);
     assert.match(html, /href="https:\/\/animaldex\.app\/animal-powers\/domestic-pig"[^>]*>Its lesson</);

@@ -1,387 +1,217 @@
 "use client";
 
-import {useCallback, useEffect, useId, useMemo, useRef, useState, useTransition} from "react";
-import {useRouter} from "next/navigation";
-import type {ComparableAnimal} from "@/data/comparison-animals";
+import {useRef, useState, type FormEvent} from "react";
+import Link from "@/app/[locale]/_components/link";
+import {requestComparisonLibrary, warmComparisonLibrary} from "@/app/[locale]/(composited)/comparisons/_components/comparison-library-request";
+import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import {closeOnBackdrop} from "@/lib/close-on-backdrop";
+import type {ComparisonLibraryFile} from "@/lib/comparison-directory";
 
-export type ComparisonBuilderCopy = {
-    animalALabel: string;
-    animalBLabel: string;
-    choosePlaceholder: string;
-    searchPlaceholder: string;
-    searchingLabel: string;
-    noMatchesLabel: string;
-    swapLabel: string;
-    randomLabel: string;
-    compareLabel: string;
-    compareBusyLabel: string;
-    sameAnimalError: string;
-    searchAllLabel: string;
-    popularLabel: string;
-    resultsLabel: string;
-    changeLabel: string;
-    doneLabel: string;
-};
+export type PairAnimal = {slug: string; name: string; picture: string};
+/** Two animals and the page they stand on together. */
+export type Pair = {slug: string; animals: [PairAnimal, PairAnimal]};
 
 type ComparisonBuilderProps = {
-    /** Locale-prefixed `/comparisons` base, resolved on the server. */
-    basePath: string;
-    starterAnimals: ComparableAnimal[];
-    defaultAnimalA: ComparableAnimal | null;
-    defaultAnimalB: ComparableAnimal | null;
-    animalCount: number;
-    copy: ComparisonBuilderCopy;
+    /** The pair the page opens with. */
+    opening: Pair;
+    copy: {
+        animalA: string;
+        animalB: string;
+        change: string;
+        close: string;
+        searchPlaceholder: string;
+        loading: string;
+        loadFailed: string;
+        noMatches: string;
+        /** Contains "{count}": the animals the list does not show yet. */
+        more: string;
+        random: string;
+        compare: string;
+    };
 };
 
-const SEARCH_DEBOUNCE_MS = 180;
+/** So many animals the list shows before the reader types a name. */
+const SHOWN = 60;
 
-function buildComparisonSlug(animalA: string, animalB: string, comparisonType: string) {
-    const base = `${animalA}-vs-${animalB}`;
-    return comparisonType === "battle" ? base : `${base}-${comparisonType}`;
-}
+type PairBook = {
+    pairs: Pair[];
+    /** Every animal in a comparison, the best known first, with its pairs: itself first, the other animal second. */
+    beside: Map<string, Pair[]>;
+};
 
-function SearchIcon({className = "h-4 w-4"}: {className?: string}) {
-    return (
-        <svg viewBox="0 0 20 20" className={className} fill="none" aria-hidden="true">
-            <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.7" />
-            <path d="m13.5 13.5 3 3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-        </svg>
-    );
-}
-
-function AnimalThumb({animal, className = "h-11 w-11"}: {animal: ComparableAnimal; className?: string}) {
-    return (
-        <span className={`relative shrink-0 overflow-hidden  bg-white/[0.06] ${className}`}>
-            {/* Storage artwork is already thumbnail-sized; skip the optimizer. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={animal.artworkUrl} alt="" loading="lazy" className="h-full w-full object-contain p-[8%]" />
-        </span>
-    );
-}
-
-function AnimalPicker({
-    animal,
-    label,
-    starterAnimals,
-    animalCount,
-    copy,
-    onSelect
-}: {
-    animal: ComparableAnimal | null;
-    label: string;
-    starterAnimals: ComparableAnimal[];
-    animalCount: number;
-    copy: ComparisonBuilderCopy;
-    onSelect: (next: ComparableAnimal) => void;
-}) {
-    const [open, setOpen] = useState(false);
-    const [query, setQuery] = useState("");
-    const [results, setResults] = useState<ComparableAnimal[]>(starterAnimals);
-    const [loading, setLoading] = useState(false);
-    const [activeIndex, setActiveIndex] = useState(0);
-    const containerRef = useRef<HTMLDivElement | null>(null);
-    const inputRef = useRef<HTMLInputElement | null>(null);
-    const listboxId = useId();
-
-    const searching = query.trim().length > 0;
-
-    useEffect(() => {
-        if (!open) return;
-        const onPointerDown = (event: MouseEvent) => {
-            if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-        };
-        document.addEventListener("mousedown", onPointerDown);
-        return () => document.removeEventListener("mousedown", onPointerDown);
-    }, [open]);
-
-    useEffect(() => {
-        if (!open) return;
-        // Focus lands on the input, so typing is the first thing that happens.
-        const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
-        return () => window.cancelAnimationFrame(frame);
-    }, [open]);
-
-    useEffect(() => {
-        if (!open) return;
-        const trimmed = query.trim();
-
-        if (!trimmed) {
-            setResults(starterAnimals);
-            setLoading(false);
-            return;
+function readPairs(file: ComparisonLibraryFile): PairBook {
+    const animals = file.animals.map(([slug, name]): PairAnimal => ({slug, name, picture: getSpeciesArtworkRoute(slug, 240)}));
+    const book: PairBook = {pairs: [], beside: new Map()};
+    for (const [slug, a, b] of file.cards) {
+        book.pairs.push({slug, animals: [animals[a], animals[b]]});
+        for (const [self, other] of [[animals[a], animals[b]], [animals[b], animals[a]]]) {
+            const own = book.beside.get(self.slug) ?? [];
+            // Two animals can stand on two pages ("tiger vs cheetah", and their speed alone): the first is the one to open.
+            if (!own.some((pair) => pair.animals[1] === other)) own.push({slug, animals: [self, other]});
+            book.beside.set(self.slug, own);
         }
+    }
+    return book;
+}
 
-        const controller = new AbortController();
-        setLoading(true);
-        const timer = window.setTimeout(async () => {
-            try {
-                const response = await fetch(
-                    `/api/comparisons/animals?q=${encodeURIComponent(trimmed)}&limit=12`,
-                    {signal: controller.signal}
-                );
-                if (!response.ok) return;
-                const payload = (await response.json()) as {animals?: ComparableAnimal[]};
-                setResults(payload.animals ?? []);
-                setActiveIndex(0);
-            } catch {
-                // Aborted or offline: keep the previous list.
-            } finally {
-                setLoading(false);
-            }
-        }, SEARCH_DEBOUNCE_MS);
+/** The names a reader's letters fit, those that begin with them first. */
+function matching(animals: PairAnimal[], query: string) {
+    const wanted = query.trim().toLowerCase();
+    if (!wanted) return animals;
+    const found = animals.filter((animal) => animal.name.toLowerCase().includes(wanted));
+    return [...found.filter((animal) => animal.name.toLowerCase().startsWith(wanted)), ...found.filter((animal) => !animal.name.toLowerCase().startsWith(wanted))];
+}
 
-        return () => {
-            controller.abort();
-            window.clearTimeout(timer);
-        };
-    }, [open, query, starterAnimals]);
+/**
+ * Two animals to choose, and the page they stand on together.
+ *
+ * It offers only what opens. A pair has a page or it has none, and the website writes no new ones
+ * (docs/ops/comparisons-off.md): the first list holds the animals that are in a comparison, the second those the first
+ * animal is compared with. The list opens in the browser's own dialog.
+ */
+export default function ComparisonBuilder({opening, copy}: ComparisonBuilderProps) {
+    const [chosen, setChosen] = useState(opening);
+    const [book, setBook] = useState<PairBook | null>(null);
+    const [failed, setFailed] = useState(false);
+    /** Which of the two the open list is for. */
+    const [side, setSide] = useState<0 | 1>(0);
+    const [query, setQuery] = useState("");
+    const sheet = useRef<HTMLDialogElement>(null);
+    const field = useRef<HTMLInputElement>(null);
 
-    const select = useCallback((next: ComparableAnimal) => {
-        onSelect(next);
-        setOpen(false);
+    const load = async () => {
+        if (book) return book;
+        setFailed(false);
+        try {
+            const read = readPairs(await requestComparisonLibrary());
+            setBook(read);
+            return read;
+        } catch {
+            setFailed(true);
+            return null;
+        }
+    };
+
+    const openList = (next: 0 | 1) => {
+        setSide(next);
         setQuery("");
-    }, [onSelect]);
+        void load();
+        sheet.current?.showModal();
+        if (sheet.current) sheet.current.scrollTop = 0;
+        // With a finger the keyboard would cover the pictures: there the field waits for a tap.
+        if (window.matchMedia("(hover: hover)").matches) field.current?.focus();
+    };
 
-    const hint = searching
-        ? copy.resultsLabel.replace("{count}", String(results.length))
-        : copy.searchAllLabel.replace("{count}", animalCount.toLocaleString());
+    const choose = (animal: PairAnimal) => {
+        const pairs = book?.beside.get(side === 0 ? animal.slug : chosen.animals[0].slug) ?? [];
+        // A new first animal keeps the second one where the two have a page, and else brings its best-known one.
+        const wanted = side === 0 ? chosen.animals[1].slug : animal.slug;
+        const next = pairs.find((pair) => pair.animals[1].slug === wanted) ?? pairs[0];
+        if (next) setChosen(next);
+        sheet.current?.close();
+    };
+
+    const surprise = async () => {
+        const pairs = (await load())?.pairs;
+        if (pairs) setChosen(pairs[Math.floor(Math.random() * pairs.length)]);
+    };
+
+    const animals = !book
+        ? []
+        : side === 0
+            ? Array.from(book.beside.values(), (pairs) => pairs[0].animals[0])
+            : (book.beside.get(chosen.animals[0].slug) ?? []).map((pair) => pair.animals[1]);
+    const found = matching(animals, query);
+    const labels = [copy.animalA, copy.animalB] as const;
 
     return (
-        <div ref={containerRef} className="relative min-w-0 flex-1">
-            <span className="mb-2 block text-[0.68rem] font-bold uppercase tracking-[0.18em] text-ink-400">{label}</span>
+        <section onPointerEnter={warmComparisonLibrary} onFocus={warmComparisonLibrary}>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                {chosen.animals.map((animal, index) => (
+                    <button
+                        key={index}
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label={`${labels[index]}: ${animal.name}. ${copy.change}`}
+                        onClick={() => openList(index as 0 | 1)}
+                        className="group min-w-0 text-left"
+                    >
+                        <span className="box block transition-colors group-hover:bg-white/10">
+                            {/* (Drawings from the picture store, already small.) */}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={animal.picture} alt="" width={480} height={480} className="aspect-square w-full object-contain sm:aspect-[3/2]" />
+                        </span>
+                        <span className="label-sm mt-2 block">{labels[index]}</span>
+                        <span className="mt-0.5 flex items-start justify-between gap-2 text-[1.0625rem] font-semibold leading-6 text-white">
+                            {animal.name}
+                            <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1.5 h-3.5 w-3.5 shrink-0 text-ink-300" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 7 6 6 6-6" /></svg>
+                        </span>
+                    </button>
+                ))}
+            </div>
 
-            <button
-                type="button"
-                onClick={() => setOpen((value) => !value)}
-                aria-haspopup="listbox"
-                aria-expanded={open}
-                aria-controls={open ? listboxId : undefined}
-                className={`group flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left transition sm:px-4 ${open ? "border-primary-400/70 bg-white/[0.06] ring-1 ring-primary-400/25" : "border-white/10 bg-white/[0.035] hover:border-white/20 hover:bg-white/[0.05]"}`}
+            <div className="mt-5 flex flex-wrap gap-3 [&>*]:grow">
+                <Link href={`/comparisons/${chosen.slug}`} className="btn btn-main">{copy.compare}</Link>
+                <button type="button" onClick={surprise} className="btn btn-second">{copy.random}</button>
+            </div>
+            {failed ? <p role="alert" className="mt-3 font-semibold text-ink-100">{copy.loadFailed}</p> : null}
+
+            <dialog
+                ref={sheet}
+                closedby="any"
+                aria-label={labels[side]}
+                onClick={closeOnBackdrop}
+                className="sheet sheet-foot"
             >
-                {animal ? (
-                    <AnimalThumb animal={animal} />
-                ) : (
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center  border border-dashed border-white/20 text-ink-400">
-                        <SearchIcon className="h-4 w-4" />
-                    </span>
-                )}
+                <div className="sticky top-0 z-10 bg-canvas-950 px-4 pb-3 pt-4 md:px-6">
+                    {/* (The close button is first for the keyboard and last to the eye.) */}
+                    <div className="flex flex-row-reverse items-center justify-between gap-4">
+                        <button type="button" onClick={() => sheet.current?.close()} aria-label={copy.close} className="btn-icon">
+                            <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m5 5 10 10M15 5 5 15" /></svg>
+                        </button>
+                        <h2 className="part-title-sm">{labels[side]}</h2>
+                    </div>
+                    <form
+                        role="search"
+                        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+                            event.preventDefault();
+                            if (found[0]) choose(found[0]);
+                        }}
+                        className="mt-3"
+                    >
+                        <input
+                            ref={field}
+                            type="search"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder={copy.searchPlaceholder}
+                            aria-label={copy.searchPlaceholder}
+                            autoComplete="off"
+                            enterKeyHint="done"
+                            className="field"
+                        />
+                    </form>
+                </div>
 
-                <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-base font-bold text-white sm:text-lg">
-                        {animal ? animal.name : copy.choosePlaceholder}
-                    </span>
-                    {/* The always-visible affordance: this control is a search box. */}
-                    <span className="mt-0.5 flex items-center gap-1.5 text-[0.7rem] text-ink-400">
-                        <SearchIcon className="h-3 w-3" />
-                        <span className="truncate">{copy.searchAllLabel.replace("{count}", animalCount.toLocaleString())}</span>
-                    </span>
-                </span>
-
-                <span className="shrink-0 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-ink-500 transition group-hover:text-primary-200">
-                    {animal ? copy.changeLabel : ""}
-                </span>
-            </button>
-
-            {open ? (
-                <>
-                    {/* Mobile backdrop: the panel becomes a sheet on small screens. */}
-                    <div
-                        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] sm:hidden"
-                        onClick={() => setOpen(false)}
-                        aria-hidden="true"
-                    />
-
-                    <div className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border border-white/12 bg-[#0d1310] shadow-2xl shadow-black/60 sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:mt-2 sm: ">
-                        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
-
-                        <div className="p-3 pb-2">
-                            <div className="relative">
-                                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400">
-                                    <SearchIcon />
-                                </span>
-                                <input
-                                    ref={inputRef}
-                                    value={query}
-                                    onChange={(event) => setQuery(event.target.value)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === "Escape") {
-                                            event.preventDefault();
-                                            setOpen(false);
-                                        } else if (event.key === "ArrowDown") {
-                                            event.preventDefault();
-                                            setActiveIndex((index) => Math.min(index + 1, results.length - 1));
-                                        } else if (event.key === "ArrowUp") {
-                                            event.preventDefault();
-                                            setActiveIndex((index) => Math.max(index - 1, 0));
-                                        } else if (event.key === "Enter") {
-                                            event.preventDefault();
-                                            const choice = results[activeIndex];
-                                            if (choice) select(choice);
-                                        }
-                                    }}
-                                    placeholder={copy.searchPlaceholder}
-                                    aria-label={copy.searchPlaceholder}
-                                    enterKeyHint="search"
-                                    className="h-12 w-full rounded-xl border border-white/10 bg-black/40 pl-10 pr-3 text-base text-white outline-none transition placeholder:text-ink-400 focus:border-primary-400/60 sm:h-11 sm:text-sm"
-                                />
-                            </div>
-
-                            <p className="mt-2 flex items-center justify-between px-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-500">
-                                <span>{searching ? hint : copy.popularLabel}</span>
-                                {!searching ? <span className="normal-case tracking-normal text-ink-500">{hint}</span> : null}
-                            </p>
-                        </div>
-
-                        <ul
-                            id={listboxId}
-                            role="listbox"
-                            className="max-h-[52vh] overflow-y-auto overscroll-contain px-2 pb-2 sm:max-h-80"
-                        >
-                            {loading && !results.length ? (
-                                <li className="px-3 py-6 text-center text-sm text-ink-400">{copy.searchingLabel}</li>
-                            ) : null}
-                            {!loading && !results.length ? (
-                                <li className="px-3 py-6 text-center text-sm text-ink-400">{copy.noMatchesLabel}</li>
-                            ) : null}
-                            {results.map((item, index) => (
-                                <li key={item.slug} role="option" aria-selected={index === activeIndex}>
-                                    <button
-                                        type="button"
-                                        onMouseEnter={() => setActiveIndex(index)}
-                                        onClick={() => select(item)}
-                                        className={`flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition ${index === activeIndex ? "bg-primary-400/12" : "hover:bg-white/[0.05]"}`}
-                                    >
-                                        <AnimalThumb animal={item} className="h-10 w-10" />
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-bold text-white">{item.name}</span>
-                                            <span className="block truncate text-xs italic text-ink-500">{item.scientificName}</span>
-                                        </span>
-                                        {item.animalDexNumber ? (
-                                            <span className="shrink-0 text-[0.65rem] font-black text-ink-600">
-                                                #{item.animalDexNumber}
-                                            </span>
-                                        ) : null}
+                <div className="px-4 pb-8 pt-1 md:px-6">
+                    {found.length ? (
+                        <ul className="tiles tiles-small">
+                            {found.slice(0, SHOWN).map((animal) => (
+                                <li key={animal.slug}>
+                                    <button type="button" onClick={() => choose(animal)} className="w-full min-w-0 text-left">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={animal.picture} alt="" loading="lazy" decoding="async" />
+                                        <span className="mt-1.5 block break-words text-sm font-semibold leading-[1.125rem] text-ink-100">{animal.name}</span>
                                     </button>
                                 </li>
                             ))}
                         </ul>
-
-                        <div className="border-t border-white/8 p-3 sm:hidden">
-                            <button
-                                type="button"
-                                onClick={() => setOpen(false)}
-                                className="h-11 w-full rounded-xl border border-white/12 text-sm font-bold text-ink-200"
-                            >
-                                {copy.doneLabel}
-                            </button>
-                        </div>
-                    </div>
-                </>
-            ) : null}
-        </div>
-    );
-}
-
-export default function ComparisonBuilder({
-    basePath,
-    starterAnimals,
-    defaultAnimalA,
-    defaultAnimalB,
-    animalCount,
-    copy
-}: ComparisonBuilderProps) {
-    const router = useRouter();
-    const [animalA, setAnimalA] = useState<ComparableAnimal | null>(defaultAnimalA);
-    const [animalB, setAnimalB] = useState<ComparableAnimal | null>(defaultAnimalB);
-    const [isPending, startTransition] = useTransition();
-
-    const sameAnimal = Boolean(animalA && animalB && animalA.slug === animalB.slug);
-    const canCompare = Boolean(animalA && animalB) && !sameAnimal;
-
-    const targetHref = useMemo(() => {
-        if (!animalA || !animalB || sameAnimal) return null;
-        return `${basePath}/${buildComparisonSlug(animalA.slug, animalB.slug, "battle")}`;
-    }, [animalA, animalB, basePath, sameAnimal]);
-
-    const submit = useCallback(() => {
-        if (!targetHref) return;
-        startTransition(() => router.push(targetHref));
-    }, [router, targetHref]);
-
-    const randomise = useCallback(() => {
-        if (starterAnimals.length < 2) return;
-        const first = Math.floor(Math.random() * starterAnimals.length);
-        let second = Math.floor(Math.random() * starterAnimals.length);
-        if (second === first) second = (first + 1) % starterAnimals.length;
-        setAnimalA(starterAnimals[first]);
-        setAnimalB(starterAnimals[second]);
-    }, [starterAnimals]);
-
-    return (
-        <div className="  border border-white/10 bg-white/[0.04] p-4 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.75)] backdrop-blur-sm sm:p-5 md:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
-                <AnimalPicker
-                    animal={animalA}
-                    label={copy.animalALabel}
-                    starterAnimals={starterAnimals}
-                    animalCount={animalCount}
-                    copy={copy}
-                    onSelect={setAnimalA}
-                />
-
-                <div className="flex items-center justify-center gap-3 sm:flex-col sm:gap-2 sm:pb-2.5">
-                    <span className="h-px flex-1 bg-white/10 sm:hidden" aria-hidden="true" />
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setAnimalA(animalB);
-                            setAnimalB(animalA);
-                        }}
-                        aria-label={copy.swapLabel}
-                        title={copy.swapLabel}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-ink-300 transition hover:border-primary-400/50 hover:text-white"
-                    >
-                        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
-                            <path d="M6 7h9m0 0-2.5-2.5M15 7l-2.5 2.5M14 13H5m0 0 2.5-2.5M5 13l2.5 2.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                    </button>
-                    <span className="h-px flex-1 bg-white/10 sm:hidden" aria-hidden="true" />
+                    ) : (
+                        <p role="status" className="py-6 text-ink-200">{book ? copy.noMatches : failed ? copy.loadFailed : copy.loading}</p>
+                    )}
+                    {found.length > SHOWN ? <p className="mt-6 text-ink-300">{copy.more.replace("{count}", (found.length - SHOWN).toLocaleString())}</p> : null}
                 </div>
-
-                <AnimalPicker
-                    animal={animalB}
-                    label={copy.animalBLabel}
-                    starterAnimals={starterAnimals}
-                    animalCount={animalCount}
-                    copy={copy}
-                    onSelect={setAnimalB}
-                />
-            </div>
-
-            <div className="mt-4 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3">
-                {/* Battle only, as in the iOS app: it always asks the shared
-                    get-or-generate-species-comparison function for "battle". */}
-                <button
-                    type="button"
-                    onClick={randomise}
-                    className="h-12 whitespace-nowrap rounded-xl border border-white/10 px-4 text-sm font-semibold text-ink-300 transition hover:border-white/25 hover:text-white"
-                >
-                    {copy.randomLabel}
-                </button>
-
-                <button
-                    type="button"
-                    onClick={submit}
-                    disabled={!canCompare || isPending}
-                    className="h-12 w-full rounded-xl bg-primary-400 px-8 text-sm font-black uppercase tracking-[0.08em] text-black transition hover:bg-primary-300 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-                >
-                    {isPending ? copy.compareBusyLabel : copy.compareLabel}
-                </button>
-            </div>
-
-            {sameAnimal ? (
-                <p className="mt-3 text-sm font-semibold text-amber-300">{copy.sameAnimalError}</p>
-            ) : null}
-        </div>
+            </dialog>
+        </section>
     );
 }

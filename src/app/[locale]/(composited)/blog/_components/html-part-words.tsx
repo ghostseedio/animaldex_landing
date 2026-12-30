@@ -15,7 +15,7 @@ export default function HtmlPartWords({title, html}: {title: string; html: strin
                     if (words.kind === "list") return <ul key={index}>{words.items.map((item) => <li key={item}>{item}</li>)}</ul>;
                     return (
                         <table key={index} className="text-start">
-                            {words.columns.length > 0 ? <thead><tr>{words.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead> : null}
+                            {words.columns.length > 0 ? <thead><tr>{words.columns.map((column) => column ? <th key={column} scope="col">{column}</th> : <td key="corner" />)}</tr></thead> : null}
                             <tbody>{words.rows.map((row) => <tr key={row.join("|")}>{row.map((cell, place) => <td key={place}>{cell}</td>)}</tr>)}</tbody>
                         </table>
                     );

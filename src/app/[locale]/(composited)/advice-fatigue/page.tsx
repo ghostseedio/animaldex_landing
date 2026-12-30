@@ -2,12 +2,12 @@ import {Metadata} from "next";
 import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import {Fragment} from "react";
 import Link from "@/app/[locale]/_components/link";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import TextDiagramPanel from "@/app/[locale]/(composited)/_components/text-diagram-panel";
 import InlineCopy from "@/app/[locale]/(composited)/_components/inline-copy";
 import AnimalChatStill from "@/app/[locale]/(composited)/_components/animal-chat-still";
 import {ArticleTocInline, ArticleTocRail} from "@/app/[locale]/(composited)/blog/_components/article-toc";
-import {EditorialSectionHeading} from "@/app/[locale]/(composited)/blog/_components/editorial-card";
 import {
     ADVICE_FATIGUE_PATH,
     ADVICE_FATIGUE_PUBLISHED,
@@ -80,18 +80,13 @@ export async function generateMetadata({params}: PageProps): Promise<Metadata> {
     }, content.metaTitle, "page", "advice-fatigue");
 }
 
-/** The questions and the references, each look said once on its list. */
-const FAQ_LOOK = [
-    "flex flex-col [&>div]:border-b [&>div]:border-[color:var(--rule)] [&>div]:py-5 [&>div:last-child]:border-b-0",
-    "[&_dt]:font-display [&_dt]:text-[1.0625rem] [&_dt]:font-bold [&_dt]:text-[color:var(--text-100)] md:[&_dt]:text-lg",
-    "[&_dd]:mt-2 [&_dd]:text-[15px] [&_dd]:leading-relaxed [&_dd]:text-[color:var(--text-300)]"
-].join(" ");
+/** The references' look, said once on their list. */
 const REFERENCES_LOOK = [
-    "flex flex-col text-[14px] leading-relaxed text-[color:var(--text-200)]",
-    "[&>li]:flex [&>li]:list-none [&>li]:scroll-mt-28 [&>li]:gap-4 [&>li]:border-b [&>li]:border-[color:var(--rule)] [&>li]:py-4 [&>li:last-child]:border-b-0 [&>li:target]:bg-[color:var(--paper-850)]",
-    "[&_b]:w-5 [&_b]:shrink-0 [&_b]:font-mono [&_b]:text-[12px] [&_b]:font-normal [&_b]:tabular-nums [&_b]:text-[color:var(--text-400)] [&_div]:min-w-0",
-    "[&_p]:mt-1.5 [&_p]:flex [&_p]:flex-wrap [&_p]:gap-x-4 [&_p]:gap-y-1",
-    "[&_a]:break-all [&_a]:text-[color:var(--text-100)] [&_a]:underline [&_a]:decoration-[color:var(--rule-strong)] [&_a]:underline-offset-4 [&_a:hover]:decoration-[color:var(--lime)]"
+    "mt-5 flex flex-col border-t border-[color:var(--rule)] text-[15px] leading-relaxed text-[color:var(--text-200)]",
+    "[&>li]:flex [&>li]:list-none [&>li]:scroll-mt-28 [&>li]:gap-4 [&>li]:border-b [&>li]:border-[color:var(--rule)] [&>li]:py-4 [&>li:target]:bg-[color:var(--paper-850)]",
+    "[&_b]:w-5 [&_b]:shrink-0 [&_b]:font-normal [&_b]:tabular-nums [&_b]:text-[color:var(--text-300)] [&_div]:min-w-0",
+    "[&_p]:mt-1 [&_p]:flex [&_p]:flex-wrap [&_p]:gap-x-4",
+    "[&_a]:break-all [&_a]:py-1 [&_a]:text-[color:var(--text-100)] [&_a]:underline [&_a]:decoration-[color:var(--rule-strong)] [&_a]:underline-offset-4 [&_a:hover]:decoration-[color:var(--lime)]"
 ].join(" ");
 
 function Stats({block}: {block: Extract<ArticleBlock, {kind: "stats"}>}) {
@@ -100,12 +95,12 @@ function Stats({block}: {block: Extract<ArticleBlock, {kind: "stats"}>}) {
             <dl className="grid grid-cols-3 gap-3 sm:gap-4">
                 {block.items.map((item) => (
                     <div key={item.label} className="flex min-w-0 flex-col gap-1.5">
-                        <dt className="order-2 text-[12px] leading-snug text-[color:var(--text-300)] sm:text-[13px]">{item.label}</dt>
+                        <dt className="order-2 text-[13px] leading-snug text-[color:var(--text-300)] sm:text-[15px]">{item.label}</dt>
                         <dd className="order-1 font-display text-3xl font-bold leading-none tracking-tight text-[color:var(--text-100)] sm:text-4xl md:text-5xl">{item.value}</dd>
                     </div>
                 ))}
             </dl>
-            <p className="mt-4 text-[12px] text-[color:var(--text-400)]">{block.source}</p>
+            <p className="mt-4 text-[13px] text-[color:var(--text-300)]">{block.source}</p>
         </div>
     );
 }
@@ -179,7 +174,7 @@ function FlowPanel({locale, content}: {locale: string; content: AdviceFatigueCon
 function WorkedExample({locale, content}: {locale: string; content: AdviceFatigueContent}) {
     const {example} = content;
     return (
-        <figure className="span-wide !my-12 flex flex-col gap-4" aria-label={example.label}>
+        <figure className="wide !my-12 flex flex-col gap-4" aria-label={example.label}>
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 {example.animals.map((animal) => (
                     <AnimalChatStill
@@ -274,43 +269,40 @@ export default async function AdviceFatiguePage({params}: PageProps) {
     };
 
     return (
-        <article className="editorial w-full bg-[color:var(--paper-950)] pb-4">
+        <article className="editorial page">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([articleSchema, faqSchema])}} />
 
-            {/* Masthead, as the blog's articles have it: the title is the strongest thing on the page. */}
-            <header className="editorial-grid pt-10 md:pt-14">
-                <div className="span-wide flex flex-col gap-6">
-                    <Link
-                        href="/blog"
-                        className="group inline-flex w-fit items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--text-400)] transition-colors hover:text-[color:var(--lime)]"
-                    >
-                        <span aria-hidden="true" className="transition-transform group-hover:-translate-x-0.5">←</span>
-                        {content.backLabel}
-                    </Link>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--lime)]">{content.eyebrow}</p>
-                    <h1 className="max-w-[22ch] font-display text-[2.4rem] font-bold leading-[1.02] tracking-[-0.025em] text-[color:var(--text-100)] [text-wrap:balance] sm:text-[3.1rem] md:text-[3.75rem] lg:text-[4.25rem]">
-                        {content.title}
-                    </h1>
-                    <p className="max-w-[48ch] text-lg leading-[1.55] text-[color:var(--text-200)] [text-wrap:pretty] md:text-xl">{content.dek}</p>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[color:var(--rule)] pt-5 text-[13px] text-[color:var(--text-300)]">
-                        <span className="font-semibold text-[color:var(--text-100)]">{content.author}</span>
-                        <span aria-hidden="true" className="text-[color:var(--rule-strong)]">·</span>
-                        <time dateTime={ADVICE_FATIGUE_PUBLISHED}>{content.publishedLabel}</time>
-                        <span aria-hidden="true" className="text-[color:var(--rule-strong)]">·</span>
-                        <span>{content.readingLabel.replace("{minutes}", String(minutes))}</span>
-                    </div>
-                </div>
-            </header>
+            {/* The article look's dimmest grey is too dim for captions and the contents list: one step lighter here. */}
+            <div className="lg:grid lg:grid-cols-[minmax(0,56rem)_14rem] lg:justify-between lg:gap-12">
+                <div className="min-w-0">
+                    {/* Masthead, as the blog's articles have it: the title is the strongest thing on the page. */}
+                    <header className="max-w-[44rem]">
+                        <div className="flex flex-col gap-6">
+                            <nav className="text-sm text-[color:var(--text-300)]">
+                                <Link href="/blog" className="inline-block py-1 hover:text-[color:var(--text-100)]">{content.backLabel}</Link>
+                            </nav>
+                            <p className="label-sm">{content.eyebrow}</p>
+                            <h1 className="page-title max-w-[22ch]">
+                                {content.title}
+                            </h1>
+                            <p className="max-w-[48ch] text-lg leading-[1.55] text-[color:var(--text-200)] [text-wrap:pretty] md:text-xl">{content.dek}</p>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[color:var(--rule)] pt-5 text-[13px] text-[color:var(--text-300)]">
+                                <span className="font-semibold text-[color:var(--text-100)]">{content.author}</span>
+                                <span aria-hidden="true" className="text-[color:var(--rule-strong)]">·</span>
+                                <time dateTime={ADVICE_FATIGUE_PUBLISHED}>{content.publishedLabel}</time>
+                                <span aria-hidden="true" className="text-[color:var(--rule-strong)]">·</span>
+                                <span>{content.readingLabel.replace("{minutes}", String(minutes))}</span>
+                            </div>
+                        </div>
+                    </header>
 
-            <div className="mx-auto flex w-full max-w-[84rem] justify-center gap-0 px-0 xl:gap-12">
-                <div className="min-w-0 flex-1">
-                    <div className="editorial-grid">
+                    <div className="max-w-[44rem]">
                         <div className="mt-8 flex flex-col md:mt-10">
                             <ArticleTocInline items={tocItems} label={content.contentsLabel} />
                         </div>
                     </div>
 
-                    <div className="editorial-grid editorial-prose mt-10 md:mt-14">
+                    <div className="editorial-prose mt-10 md:mt-14 [&>:not(.wide)]:max-w-[44rem]">
                         {content.lead.map((paragraph, index) => (
                             <p key={index} className={index === 0 ? "text-[color:var(--text-100)] md:text-[1.3rem] md:leading-[1.7]" : undefined}>
                                 <InlineCopy text={paragraph} />
@@ -327,68 +319,43 @@ export default async function AdviceFatiguePage({params}: PageProps) {
                         ))}
                     </div>
 
-                    <section id="faq" className="editorial-grid mt-16 scroll-mt-28 md:mt-24">
-                        <div className="flex flex-col gap-6">
-                            <EditorialSectionHeading title={content.faqTitle} />
-                            <dl className={FAQ_LOOK}>
-                                {content.faq.map((item, index) => <div key={index}><dt>{item.question}</dt><dd>{item.answer}</dd></div>)}
-                            </dl>
-                        </div>
-                    </section>
+                    <div id="faq" className="mt-16 max-w-[44rem] scroll-mt-28 md:mt-24">
+                        <FaqList title={content.faqTitle} items={content.faq} />
+                    </div>
 
-                    <section id="references" className="editorial-grid mt-16 scroll-mt-28 md:mt-20">
-                        <div className="flex flex-col gap-5">
-                            <EditorialSectionHeading title={content.referencesTitle} />
+                    <section id="references" className="mt-16 max-w-[44rem] scroll-mt-28 md:mt-20">
+                        <div>
+                            <h2 className="part-title">{content.referencesTitle}</h2>
                             <ol className={REFERENCES_LOOK}>
                                 {content.references.map((reference, index) => (
                                     <li key={reference.id} id={reference.id}>
                                         <b aria-hidden="true">{String(index + 1).padStart(2, "0")}</b>
                                         <div>
                                             {reference.note ? `${reference.citation} ${reference.note}` : reference.citation}
-                                            <p>{reference.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</p>
+                                            <p>{reference.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>)}</p>
                                         </div>
                                     </li>
                                 ))}
                             </ol>
                         </div>
                     </section>
+
+                    {/* The close: Talk first, then how it works and the app. */}
+                    <div className="mt-16 max-w-[44rem] md:mt-24">
+                        <section>
+                            <h2 className="part-title">{content.cta.title}</h2>
+                            <p className="part-intro">{content.cta.body}</p>
+                            <div className="mt-6 flex flex-wrap items-center gap-3">
+                                <Link href={TALK_HREF} className="btn btn-main">{content.cta.primary}</Link>
+                                <Link href={HOW_IT_WORKS_PATH} className="btn btn-second">{content.cta.secondary}</Link>
+                            </div>
+                            <StoreLinks variant="text" className="!mt-3 -ml-4 !justify-start" />
+                        </section>
+                    </div>
                 </div>
 
-                <aside className="hidden w-[14rem] shrink-0 pt-14 xl:block">
+                <aside className="hidden lg:block">
                     <ArticleTocRail items={tocItems} label={content.contentsLabel} />
-                </aside>
-            </div>
-
-            {/* The close: one filled panel, the way the blog ends an article, with Talk first. */}
-            <div className="editorial-grid my-16 md:my-24">
-                <aside className="span-wide">
-                    <div className="relative overflow-hidden rounded-sm border border-[color:var(--rule-strong)] bg-[color:var(--paper-850)]">
-                        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[color:var(--lime)] to-transparent opacity-70" />
-                        <div className="grid gap-8 p-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-12 md:p-10">
-                            <div className="flex flex-col gap-3.5">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--lime)]">{content.cta.eyebrow}</p>
-                                <h2 className="max-w-[22ch] font-display text-2xl font-bold leading-[1.12] tracking-[-0.02em] text-[color:var(--text-100)] [text-wrap:balance] md:text-[2rem]">
-                                    {content.cta.title}
-                                </h2>
-                                <p className="max-w-[50ch] text-[15px] leading-relaxed text-[color:var(--text-300)]">{content.cta.body}</p>
-                            </div>
-                            <div className="flex flex-col gap-3 md:items-end">
-                                <Link
-                                    href={TALK_HREF}
-                                    className="inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-full bg-primary-400 px-7 font-display text-base font-bold uppercase tracking-[0.06em] text-canvas-950 transition-colors hover:bg-primary-300"
-                                >
-                                    {content.cta.primary} <span aria-hidden="true">→</span>
-                                </Link>
-                                <Link
-                                    href={HOW_IT_WORKS_PATH}
-                                    className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-[color:var(--rule-strong)] px-5 text-sm font-semibold text-[color:var(--text-100)] transition-colors hover:border-[color:var(--lime)]"
-                                >
-                                    {content.cta.secondary}
-                                </Link>
-                                <StoreLinks variant="text" className="!mt-1 !gap-x-5 md:!justify-end [&_a]:!text-sm" />
-                            </div>
-                        </div>
-                    </div>
                 </aside>
             </div>
         </article>

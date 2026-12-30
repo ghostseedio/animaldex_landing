@@ -19,10 +19,11 @@ import {
 } from "@/lib/closed-seo-namespaces";
 import {matchCollapsedIdDetailPath} from "@/lib/english-detail-routes";
 import {englishOnlyLocationPath} from "@/lib/english-only-locations";
+import {machineLinkHeader} from "@/lib/machine-copies/alternate";
 import {wantsMarkdown} from "@/lib/machine-copies/negotiation";
 import {COPY_ROUTE_ROOT, negotiatedCopyRoute, publicPathOfCopyRoute} from "@/lib/machine-copies/paths";
 import {missingCopyResponse} from "@/lib/machine-copies/response";
-import {pageAboveMadeUpAddress} from "@/lib/stored-pages";
+import {isUnknownPlace, pageAboveMadeUpAddress} from "@/lib/stored-pages";
 import {evaluateAdminApiRequest, isAdminApiPath} from "@/lib/admin-request-policy";
 import {getSiteUrl} from "@/lib/site";
 
@@ -232,6 +233,7 @@ export async function middleware(request: NextRequest) {
             // That Set-Cookie header forces private/no-store and a Function
             // invocation on every crawler GET. Locale lives in the URL.
             response.headers.delete("set-cookie");
+            response.headers.append("Link", machineLinkHeader(isUnknownPlace(request.nextUrl.pathname) ? "" : request.nextUrl.pathname));
             return response;
         }
 

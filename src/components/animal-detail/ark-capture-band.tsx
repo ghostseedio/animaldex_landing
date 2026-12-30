@@ -103,7 +103,7 @@ function ArkGlyph() {
     );
 }
 
-const PRIMARY = "inline-flex min-h-10 items-center gap-2 rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300";
+const PRIMARY = "btn btn-main btn-sm";
 const QUIET = "text-sm font-bold text-white/60 underline-offset-4 transition-colors hover:text-white hover:underline";
 
 /** The condition in the tap card's words, as a small chip, and what steps do: the band's second line. */

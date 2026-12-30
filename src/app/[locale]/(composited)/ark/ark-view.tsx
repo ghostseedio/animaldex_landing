@@ -439,7 +439,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         return () => window.removeEventListener(ARK_RELATION_LINES_EVENT, told);
     }, []);
     const soundRemembered = useRef(false);
-    const [creditsOpen, setCreditsOpen] = useState(false);
     const [credits, setCredits] = useState<Array<{text: string; page: string | null; license: string}>>([]);
     // What a screen reader hears: arrivals, what was selected, the replay's summary.
     const [announcement, setAnnouncement] = useState("");
@@ -1214,7 +1213,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         const ok = scene.setSound(next);
         setSoundOn(next && ok);
         setCredits(scene.sound().credits);
-        if (!next) setCreditsOpen(false);
         try {
             window.localStorage.setItem(ARK_SOUND_STORAGE_KEY, storedSoundPreference({on: next && ok, volume: 0.7}));
         } catch {
@@ -1559,13 +1557,13 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             {/* What a screen reader hears as it happens (A18): arrivals, a card opening, the replay's summary. */}
             <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
             {(snapshot || pageSummary) && !liteShown ? (
-                <a href="#ark-aboard" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-full focus:bg-primary-400 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-canvas-950">
+                <a href="#ark-aboard" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-full focus:bg-primary-400 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#07100B]">
                     {words.a11y.skipToList}
                 </a>
             ) : null}
 
-            {/* The world, edge to edge and as tall as the screen under the header; who is aboard over it. */}
-            <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} data-ark-photo={photoOn ? "" : undefined} data-ark-full={full || undefined} data-ark-card={selected ? "" : undefined} className={`${full === "immersive" ? "fixed inset-0 z-[80] h-[100dvh]" : "relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem]"} w-[calc(100%-var(--ark-talk-dock,0px))] overflow-hidden bg-[#ecdcc4] [&:fullscreen_.ark-card-glass]:right-[var(--ark-talk-dock,0px)] [&[data-ark-photo]>:not([data-ark-photo-keep])]:invisible`}>
+            {/* The world, edge to edge and as tall as the screen under the header; who is aboard over it. Dark in the light theme too. */}
+            <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} data-ark-photo={photoOn ? "" : undefined} data-ark-full={full || undefined} data-ark-card={selected ? "" : undefined} className={`theme-dark ${full === "immersive" ? "fixed inset-0 z-[80] h-[100dvh]" : "relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem]"} w-[calc(100%-var(--ark-talk-dock,0px))] overflow-hidden bg-[#ecdcc4] [&:fullscreen_.ark-card-glass]:right-[var(--ark-talk-dock,0px)] [&[data-ark-photo]>:not([data-ark-photo-keep])]:invisible`}>
                 {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
@@ -1898,38 +1896,24 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             </section>
 
             {/* Band 3: how an animal comes aboard, and the way to start. */}
-            <section aria-labelledby="ark-how" className="border-b border-line-200">
-                <div className="mx-auto grid w-full max-w-[86rem] grid-cols-1 items-center gap-6 px-4 py-10 md:grid-cols-[minmax(0,1fr)_auto] md:px-8 md:py-14">
-                    <div className="max-w-2xl">
-                        <h2 id="ark-how" className="font-display text-2xl font-extrabold tracking-tight text-white md:text-3xl">{words.howTitle}</h2>
-                        <p className="mt-3 text-base leading-relaxed text-ink-200">{words.howBody}</p>
-                        <p className="mt-2 text-base font-semibold leading-relaxed text-white">{words.howThrive}</p>
-                    </div>
-                    <Link href="/talk" className={`${pill} bg-primary-400 text-canvas-950 hover:bg-primary-100 md:min-h-12 md:px-7 md:text-base`}>
-                        {words.howCta}
-                        <span aria-hidden="true">→</span>
-                    </Link>
-                </div>
+            <section aria-labelledby="ark-how" className="mx-auto w-full max-w-[88rem] px-4 pt-10 md:px-8 md:pt-16">
+                <h2 id="ark-how" className="part-title">{words.howTitle}</h2>
+                <p className="part-intro">{words.howBody} <span className="font-semibold text-white">{words.howThrive}</span></p>
+                <Link href="/talk" className="btn btn-main mt-5 w-full sm:w-auto">{words.howCta}</Link>
                 {/* Sound credits: kept off the world, a quiet line at the foot of the page (owner 11-30). */}
                 {soundOn || credits.length ? (
-                    <div className="mx-auto w-full max-w-[86rem] px-4 pb-4 md:px-8">
-                        <button type="button" aria-expanded={creditsOpen} aria-controls="ark-sound-credits" onClick={() => setCreditsOpen((open) => !open)} className="text-[11px] text-ink-400 underline-offset-2 hover:text-ink-200 hover:underline">
-                            {words.sound.credits}
-                        </button>
-                        {creditsOpen ? (
-                            <div id="ark-sound-credits" className="mt-1.5 max-w-xl text-[11px] leading-relaxed text-ink-400">
-                                {credits.length ? (
-                                    <ul>
-                                        {credits.map((line) => (
-                                            <li key={line.text}>{line.page ? <a href={line.page} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{line.text}</a> : line.text}</li>
-                                        ))}
-                                    </ul>
-                                ) : (
-                                    <p>{words.sound.empty}</p>
-                                )}
-                            </div>
-                        ) : null}
-                    </div>
+                    <details className="mt-5 max-w-[44rem] text-[0.8125rem] leading-5 text-ink-400 [&_a]:underline [&_a]:underline-offset-2">
+                        <summary className="w-fit cursor-pointer py-1.5 hover:text-ink-200">{words.sound.credits}</summary>
+                        {credits.length ? (
+                            <ul className="mt-1">
+                                {credits.map((line) => (
+                                    <li key={line.text}>{line.page ? <a href={line.page} target="_blank" rel="noreferrer noopener">{line.text}</a> : line.text}</li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="mt-1">{words.sound.empty}</p>
+                        )}
+                    </details>
                 ) : null}
             </section>
         </div>
@@ -1946,7 +1930,7 @@ function ArkHerdBand({bandRef, herd, zone, words, locale, talk, onTalk, onMeet, 
     const status = arkPairStatus(herd.count);
     return (
         <div ref={bandRef} onKeyDown={onKeyDown} className="rows-in absolute inset-x-0 bottom-0 border-t border-line-200 bg-canvas-950/[0.95] backdrop-blur-xl" role="region" aria-labelledby="ark-herd-title">
-            <div className="mx-auto w-full max-w-[86rem] px-4 py-3.5 md:px-8 md:py-4">
+            <div className="mx-auto w-full max-w-[88rem] px-4 py-3.5 md:px-8 md:py-4">
                 <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-start gap-x-3 md:grid-cols-[4rem_minmax(0,1fr)_auto] md:gap-x-5">
                     <span className="flex h-[3.25rem] w-[3.25rem] items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7] md:h-16 md:w-16">
                         {/* eslint-disable-next-line @next/next/no-img-element */}

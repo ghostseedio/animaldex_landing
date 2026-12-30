@@ -38,6 +38,7 @@ export function howItWorksCopy(): string {
         title,
         plain(content.metaDescription),
         plain(content.intro),
+        content.steps.map((step, index) => `${index + 1}. **${plain(step.title)}:** ${sentence(step.body)}`).join("\n"),
         section(content.pointsTitle,
             plain(content.pointsDescription),
             list(getAnimalsWorkPoints("en").map((point) => `**${plain(point.title)}:** ${sentence(animalsWorkPointBody(point))}`))),

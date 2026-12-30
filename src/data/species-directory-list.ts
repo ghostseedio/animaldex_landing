@@ -73,8 +73,7 @@ export function toFirstSpeciesDirectoryList({directoryPage, imageState, artworkU
 
     return {
         entries: entries.map((entry) => {
-            // A tile with a photo never shows the outline.
-            const artworkUrl = imageState.get(entry.slug)?.hasPublicCapture ? undefined : artworkUrls.get(entry.slug);
+            const artworkUrl = artworkUrls.get(entry.slug);
             const pageSlug = pageSlugs.get(entry.slug);
             return {
                 slug: entry.slug,

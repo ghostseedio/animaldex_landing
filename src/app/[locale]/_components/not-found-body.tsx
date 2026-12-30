@@ -3,11 +3,7 @@
 import {useEffect} from "react";
 import {usePathname} from "next/navigation";
 import {THEME_STORAGE_KEY} from "@/lib/theme";
-import {animalIcons} from "@/loaders/icons";
-import {animalSilhouetteImages} from "@/data/animal-silhouettes";
-import IconCanvas from "@/app/[locale]/_components/icon-canvas";
 import Link from "@/app/[locale]/_components/link";
-import StoreGlyph from "@/components/store/store-glyph";
 import StoreLink from "@/components/store/store-link";
 import {storeLinks} from "@/lib/store-links";
 
@@ -46,7 +42,9 @@ const notFoundCopy = {
     }
 } as const;
 
-export default function NotFoundBody() {
+/** `framed`: the page around it has a `<main>` of its own (Talk, the web app). */
+export default function NotFoundBody({framed = false}: {framed?: boolean}) {
+    const Frame = framed ? "div" : "main";
     const pathname = usePathname();
     const locale = pathname === "/id" || pathname.startsWith("/id/") ? "id" : "en";
     const t = notFoundCopy[locale];
@@ -67,67 +65,44 @@ export default function NotFoundBody() {
     }, []);
 
     return (
-        <>
-            <IconCanvas
-                probability={0.02}
-                paths={animalIcons}
-                imageSources={animalSilhouetteImages}
-                color="#21C05E"
-            />
-            <main className="relative flex min-h-[100svh] w-full flex-col items-center justify-center gap-6 px-4 py-16 text-center">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-300 md:text-sm">
-                    {t.eyebrow}
-                </p>
-                <h1 className="font-display text-8xl font-extrabold leading-none tracking-tight text-primary-200 md:text-[10rem]">
-                    404
-                </h1>
-                <div className="flex max-w-md flex-col gap-3 md:max-w-xl">
-                    <h2 className="font-display text-3xl font-bold uppercase text-ink-100 md:text-4xl">{t.title}</h2>
-                    <p className="text-lg text-ink-300 md:text-xl">{t.description}</p>
+        <Frame className="page grid min-h-[100svh] content-center items-center gap-x-16 gap-y-6 pt-8 md:grid-cols-[minmax(0,44rem)_minmax(0,20rem)] md:pt-12">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/welcome/little-owl.webp" alt="" width={250} height={250} className="h-auto w-36 md:order-last md:w-full" />
+            <div>
+                <div className="page-head">
+                    <div className="mb-2"><p className="label">404 · {t.eyebrow}</p></div>
+                    <h1>{t.title}</h1>
+                    <p>{t.description}</p>
                 </div>
                 {/* Talking first (WEB-35), home second. */}
-                <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-                    <Link href="/talk" className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary-400 px-6 text-base font-bold text-canvas-950 transition-colors duration-200 hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300">
-                        {talkName ? t.talkFind.replace("{animal}", talkName) : t.talk}
-                    </Link>
-                    <Link href="/" className="inline-flex min-h-12 items-center justify-center rounded-full border border-line-200 px-6 text-base font-bold text-ink-100 transition-colors hover:border-primary-300 hover:text-white">
-                        {t.button}
-                    </Link>
+                <div className="mt-6 flex flex-wrap gap-3">
+                    <Link href="/talk" className="btn btn-main">{talkName ? t.talkFind.replace("{animal}", talkName) : t.talk}</Link>
+                    <Link href="/" className="btn btn-second">{t.button}</Link>
                 </div>
-                <div className="flex max-w-md flex-col items-center gap-3 md:max-w-xl">
-                    <p className="text-sm text-ink-400 md:text-base">{t.shared}</p>
-                    <div className="flex flex-wrap justify-center gap-2">
-                        {storeLinks.map((link) => (
-                            <StoreLink
-                                key={link.store}
-                                store={link.store}
-                                placement="not_found"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center gap-2 rounded-full border border-line-400 px-4 py-2 text-sm font-semibold text-ink-200 transition-colors hover:border-primary-300 hover:text-primary-200"
-                            >
-                                <StoreGlyph store={link.store} className="h-4 w-4" />
-                                {link.name}
-                            </StoreLink>
-                        ))}
-                    </div>
-                </div>
-                <nav aria-label={t.explore} className="mt-4 flex flex-col items-center gap-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-400">{t.explore}</p>
-                    <ul className="flex flex-wrap justify-center gap-2">
+                <nav aria-labelledby="not-found-explore" className="mt-10 max-w-md">
+                    <h2 id="not-found-explore" className="label">{t.explore}</h2>
+                    <ul className="rows mt-2">
                         {t.links.map((link) => (
-                            <li key={link.href}>
-                                <Link
-                                    href={link.href}
-                                    className="block rounded-full border border-line-400 px-4 py-2 text-sm font-semibold text-ink-200 transition-colors hover:border-primary-300 hover:text-primary-200"
-                                >
-                                    {link.label}
-                                </Link>
-                            </li>
+                            <li key={link.href}><Link href={link.href} className="row font-semibold text-white">{link.label}</Link></li>
                         ))}
                     </ul>
                 </nav>
-            </main>
-        </>
+                <p className="mt-8 max-w-[36rem] text-ink-300">{t.shared}</p>
+                <p className="-ml-4 mt-1 flex flex-wrap">
+                    {storeLinks.map((link) => (
+                        <StoreLink
+                            key={link.store}
+                            store={link.store}
+                            placement="not_found"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-text underline decoration-white/30 underline-offset-[6px]"
+                        >
+                            {link.name}
+                        </StoreLink>
+                    ))}
+                </p>
+            </div>
+        </Frame>
     );
 }

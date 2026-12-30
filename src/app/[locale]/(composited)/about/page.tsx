@@ -105,7 +105,7 @@ function Screen({name, alt, className = ""}: {name: string; alt: string; classNa
             loading="lazy"
             decoding="async"
             draggable={false}
-            className={`h-auto select-none rounded-[1.75rem] border border-white/15 bg-black shadow-[0_24px_60px_rgba(0,0,0,0.45)] ${className}`}
+            className={`h-auto select-none rounded-control border border-white/15 bg-black shadow-[0_24px_60px_rgba(0,0,0,0.45)] ${className}`}
         />
     );
 }
@@ -130,8 +130,8 @@ function Foreground({children}: {children: ReactNode}) {
 /** A band's head: the plate label over a hairline, the title, a line of intro (the home page's section head, re-set here). */
 function BandHead({id, index, eyebrow, title, intro}: {id: string; index: string; eyebrow: string; title: string; intro?: string}) {
     return (
-        <header className="mx-auto grid w-full max-w-[86rem] gap-y-4 px-4 md:grid-cols-12 md:gap-x-8 md:px-8">
-            <p className="flex items-center gap-3 border-t border-line-200 pt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-300 md:col-span-12">
+        <header className="mx-auto grid w-full max-w-[88rem] grid-cols-1 gap-y-4 px-4 md:grid-cols-12 md:gap-x-8 md:px-8">
+            <p className="label-sm flex items-center gap-3 border-t border-line-200 pt-3 md:col-span-12">
                 <span className="text-primary-200 [font-variant-numeric:tabular-nums]">{index}</span>
                 <span>{eyebrow}</span>
             </p>
@@ -149,10 +149,11 @@ function PhotoWall({photos, alt, by}: {photos: HomeWallPhoto[]; alt: (photo: Hom
                     <Link href={photo.href} className="theme-dark group relative block aspect-[4/3] overflow-hidden bg-surface-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-300">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={photo.thumb} alt={alt(photo)} width={640} height={480} loading="lazy" decoding="async" draggable={false} className="h-full w-full select-none object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none" />
-                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-                        <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 px-2.5 pb-2 text-white sm:px-3 sm:pb-2.5">
-                            <span className="truncate font-display text-[0.95rem] font-bold leading-tight sm:text-lg">{photo.animal}</span>
-                            <span className="overflow-hidden text-[10.5px] font-semibold leading-tight text-white/80 [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box] sm:text-xs">{photo.place} · {by(photo)}</span>
+                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/45 to-transparent" />
+                        <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 px-2.5 pb-2 text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.85),0_0_10px_rgb(0_0_0/0.5)] sm:px-3 sm:pb-2.5 [&>span+span]:truncate [&>span+span]:text-[0.8125rem] [&>span+span]:font-medium [&>span+span]:leading-tight [&>span+span]:text-white/85">
+                            <span className="truncate font-display text-[0.95rem] font-bold leading-tight sm:text-lg">{photo.animal}</span>{" "}
+                            <span>{photo.place}</span>{" "}
+                            <span>{by(photo)}</span>
                         </span>
                     </Link>
                 </li>
@@ -240,22 +241,20 @@ export default async function AboutPage({params}: Props) {
             title: w("card.title"),
             body: <p>{w("card.body")}</p>,
             tick: w("card.tick"),
-            media: (
-                <>
-                    <Backdrop name="catch-komodo" widths={[480]} />
-                    <Foreground>
-                        <figure className="relative aspect-[3/4] h-full max-h-[36rem] overflow-hidden rounded-sm bg-[#13221a] shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
-                            <Art name="catch-komodo" widths={[480, 960]} alt={w("card.alt")} sizes="(min-width: 768px) 27rem, 70vw" className="h-full w-full object-cover" />
-                            <figcaption className="absolute bottom-3 left-3 right-3 rounded-sm bg-[#f4f1e8] px-3 py-2.5 text-[#13221a] shadow-[0_10px_30px_rgba(0,0,0,0.28)]">
-                                <span className="block truncate font-display text-lg font-bold leading-none">{w("card.name")}</span>
-                                <span className="mt-1 block truncate text-[13px] italic leading-tight text-[#13221a]/75">Varanus komodoensis</span>
-                                <span className="mt-2 block border-t border-[#13221a]/15 pt-1.5 text-[11px] font-semibold uppercase leading-snug tracking-[0.12em] text-[#13221a]/70">
-                                    {w("card.label", {date: photographed})} · {w("card.place")}
-                                </span>
-                            </figcaption>
-                        </figure>
-                    </Foreground>
-                </>
+            media: <Backdrop name="catch-komodo" widths={[480]} />,
+            front: (
+                <Foreground>
+                    <figure className="relative aspect-[3/4] h-full max-h-[36rem] overflow-hidden rounded-sm bg-[#13221a] shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+                        <Art name="catch-komodo" widths={[480, 960]} alt={w("card.alt")} sizes="(min-width: 768px) 27rem, 70vw" className="h-full w-full object-cover" />
+                        <figcaption className="absolute bottom-3 left-3 right-3 rounded-sm bg-[#f4f1e8] px-3 py-2.5 text-[#13221a] shadow-[0_10px_30px_rgba(0,0,0,0.28)]">
+                            <span className="block truncate font-display text-lg font-bold leading-none">{w("card.name")}</span>
+                            <span className="mt-1 block truncate text-[13px] italic leading-tight text-[#13221a]/75">Varanus komodoensis</span>
+                            <span className="label-sm mt-2 block border-t border-[#13221a]/15 pt-1.5 text-[#13221a]/70">
+                                {w("card.label", {date: photographed})} · {w("card.place")}
+                            </span>
+                        </figcaption>
+                    </figure>
+                </Foreground>
             )
         },
         {
@@ -264,16 +263,14 @@ export default async function AboutPage({params}: Props) {
             title: w("lesson.title"),
             body: <p>{w("lesson.body", {name: lessonName})}</p>,
             tick: w("lesson.tick"),
-            media: (
-                <>
-                    <Backdrop name="catch-komodo" widths={[480]} />
-                    <Foreground>
-                        <blockquote className="flex max-w-xl flex-col gap-4 text-center md:text-left">
-                            <p className="text-xs font-black uppercase tracking-[0.28em] text-primary-300">{lessonName}</p>
-                            <p className="font-display text-[2rem] font-bold leading-[1.02] tracking-tight text-white [text-wrap:balance] md:text-6xl">“{w("lesson.quote")}”</p>
-                        </blockquote>
-                    </Foreground>
-                </>
+            media: <Backdrop name="catch-komodo" widths={[480]} />,
+            front: (
+                <Foreground>
+                    <blockquote className="flex max-w-xl flex-col gap-4 text-center md:text-left">
+                        <p className="label">{lessonName}</p>
+                        <p className="font-display text-[2rem] font-bold leading-[1.02] tracking-tight text-white [text-wrap:balance] md:text-6xl">“{w("lesson.quote")}”</p>
+                    </blockquote>
+                </Foreground>
             )
         },
         {
@@ -282,13 +279,11 @@ export default async function AboutPage({params}: Props) {
             title: w("trial.title"),
             body: <p>{w("trial.body")}</p>,
             tick: w("trial.tick"),
-            media: (
-                <>
-                    <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_70%_40%,rgba(33,192,94,0.16),transparent_70%)]" />
-                    <Foreground>
-                        <Screen name="app-trial" alt={w("trial.alt")} className="h-full w-auto max-h-[40rem]" />
-                    </Foreground>
-                </>
+            media: <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_70%_40%,rgba(33,192,94,0.16),transparent_70%)]" />,
+            front: (
+                <Foreground>
+                    <Screen name="app-trial" alt={w("trial.alt")} className="h-full w-auto max-h-[40rem]" />
+                </Foreground>
             )
         },
         {
@@ -310,7 +305,7 @@ export default async function AboutPage({params}: Props) {
                         <div className="aspect-[3/4] overflow-hidden rounded-sm shadow-[0_24px_60px_rgba(0,0,0,0.5)] ring-1 ring-white/20">
                             <Art name="aboard-komodo" widths={[480, 720]} alt={w("aboard.insetAlt")} sizes="(min-width: 768px) 18rem, 9rem" className="h-full w-full object-cover" />
                         </div>
-                        <figcaption className="mt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/85 [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">{w("aboard.inset")}</figcaption>
+                        <figcaption className="label-sm mt-2 text-white/85 [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">{w("aboard.inset")}</figcaption>
                     </figure>
                 </>
             )
@@ -324,7 +319,7 @@ export default async function AboutPage({params}: Props) {
     ];
 
     return (
-        <div className="relative w-full bg-canvas-950">
+        <div className="relative -mt-8 w-full bg-canvas-950">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: jsonLdHtml(jsonLd)}} />
             {/* The story's first picture, fetched first (the page's largest paint). */}
             <link rel="preload" as="image" type="image/avif" media="(min-width: 768px)" imageSrcSet={srcSet("real-komodo-wide", [1024, 1480], "avif")} imageSizes="100vw" />
@@ -344,7 +339,7 @@ export default async function AboutPage({params}: Props) {
                             {value: counts.founders, label: w("arkBand.people")}
                         ].map((item) => (
                             <div key={item.label} className="flex flex-col-reverse gap-1 bg-[#06110b] px-4 py-5 md:px-8 md:py-8">
-                                <dt className="text-[11px] font-semibold uppercase leading-tight tracking-[0.12em] text-white/60 md:text-xs">{item.label}</dt>
+                                <dt className="label-sm">{item.label}</dt>
                                 <dd className="font-display text-3xl font-bold leading-none tracking-tight text-white [font-variant-numeric:tabular-nums] md:text-6xl">{count(item.value, locale)}</dd>
                             </div>
                         ))}
@@ -355,9 +350,9 @@ export default async function AboutPage({params}: Props) {
                         <AboutArkClips clips={clipViews.slice(0, 4)} words={{play: w("arkBand.play"), pause: w("arkBand.pause")}} />
                     </div>
                 ) : null}
-                <div className="mx-auto flex w-full max-w-[86rem] px-4 py-8 md:px-8">
+                <div className="mx-auto flex w-full max-w-[88rem] px-4 py-8 md:px-8">
                     <Link href={ARK_HREF} className="inline-flex min-h-11 items-center gap-2 text-base font-bold text-white underline decoration-white/40 underline-offset-[6px] transition-colors hover:decoration-primary-400">
-                        {w("arkBand.cta")} <span aria-hidden="true">→</span>
+                        {w("arkBand.cta")}
                     </Link>
                 </div>
             </section>
@@ -370,7 +365,7 @@ export default async function AboutPage({params}: Props) {
                         <PhotoWall photos={wall} alt={(photo) => w("people.alt", {animal: photo.animal, place: photo.place, handle: photo.handle})} by={(photo) => w("people.by", {handle: photo.handle})} />
                     </div>
                 ) : null}
-                <ul className={`theme-dark flex snap-x snap-mandatory gap-px overflow-x-auto border-b border-white/10 bg-white/10 [scrollbar-width:none] md:grid md:grid-cols-3 md:overflow-visible ${wall.length ? "" : "mt-10 border-t md:mt-14"}`}>
+                <ul tabIndex={0} className={`theme-dark flex snap-x snap-mandatory gap-px overflow-x-auto border-b border-white/10 bg-white/10 [scrollbar-width:none] md:grid md:grid-cols-3 md:overflow-visible ${wall.length ? "" : "mt-10 border-t md:mt-14"}`}>
                     {screens.map((screen) => (
                         <li key={screen.key} className="flex w-[78vw] max-w-[22rem] shrink-0 snap-start flex-col items-center gap-6 bg-[#06110b] px-6 pb-8 pt-10 md:w-auto md:max-w-none">
                             <Screen name={screen.name} alt={w(`people.${screen.key}.alt`)} className="w-full max-w-[15rem]" />
@@ -410,23 +405,23 @@ export default async function AboutPage({params}: Props) {
 
             {/* 5. AnimalDex in short: the facts that matter for trust. */}
             <section aria-labelledby="about-facts-title" className="pt-16 md:pt-20">
-                <div className="mx-auto flex w-full max-w-[86rem] flex-col gap-5 px-4 md:px-8">
+                <div className="mx-auto flex w-full max-w-[88rem] flex-col gap-5 px-4 md:px-8">
                     <Breadcrumbs items={crumbs} label={word(seo, "breadcrumbLabel")} />
                     <h2 id="about-facts-title" className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">{w("facts.title")}</h2>
                 </div>
-                <dl className="mt-8 grid gap-px border-y border-line-200 bg-line-200 md:grid-cols-3">
+                <dl className="mt-8 grid grid-cols-1 gap-px border-y border-line-200 bg-line-200 md:grid-cols-3">
                     <div className="flex flex-col gap-2 bg-canvas-950 px-4 py-6 md:px-8 md:py-8">
-                        <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-200">{w("facts.whatLabel")}</dt>
+                        <dt className="label-sm">{w("facts.whatLabel")}</dt>
                         <dd className="text-base leading-relaxed text-ink-200">{w("facts.what")}</dd>
                     </div>
                     <div className="flex flex-col gap-2 bg-canvas-950 px-4 py-6 md:px-8 md:py-8">
-                        <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-200">{w("facts.whoLabel")}</dt>
+                        <dt className="label-sm">{w("facts.whoLabel")}</dt>
                         <dd className="text-base leading-relaxed text-ink-200">{w("facts.who")}</dd>
                     </div>
                     <div className="flex flex-col gap-2 bg-canvas-950 px-4 py-6 md:px-8 md:py-8">
-                        <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-200">{w("facts.contactLabel")}</dt>
+                        <dt className="label-sm">{w("facts.contactLabel")}</dt>
                         <dd className="flex flex-col items-start gap-1 text-base leading-relaxed text-ink-200">
-                            <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-primary-400">{CONTACT_EMAIL}</a>
+                            <a href={`mailto:${CONTACT_EMAIL}`} className="max-w-full font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-primary-400">{CONTACT_EMAIL}</a>
                             <Link href="/contact" className="underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-primary-400">{w("facts.contactPage")}</Link>
                         </dd>
                     </div>

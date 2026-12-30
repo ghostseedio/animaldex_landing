@@ -1,6 +1,6 @@
 /**
  * The answer pages in the reader's language: Best Animal Identification Apps
- * (best-animal-identification-app: page.tsx and _app-guide-interactive.tsx),
+ * (best-animal-identification-app: page.tsx and _app-guide.tsx),
  * Animal Wisdom (animal-wisdom) and the lines What animal am I writes itself
  * in its own .tsx files (what-animal-am-i: page, quiz, profile carousel). English
  * here, the locale's `pageAnswers` over it, key by key. Lists are numbered keys
@@ -23,7 +23,6 @@ export const ANSWERS_WORDS_EN = {
     bestH1Year: "(2026)",
     bestLead: "We make AnimalDex, so we have a favourite. Here is how it compares with other wildlife identification apps, bird apps and AI animal scanners, and where they are better.",
     bestQuickComparison: "Quick comparison",
-    bestQuickEyebrow: "Quick answer",
     bestQuickTitle: "Five excellent apps. Five different jobs.",
     bestPick1Label: "Best for collecting + learning",
     bestPick1Note: "Grades every capture, scores each species, and turns sightings into a collection and learning system.",
@@ -35,13 +34,11 @@ export const ANSWERS_WORDS_EN = {
     bestPick4Note: "Excellent photo, sound and step-by-step bird identification.",
     bestPick5Label: "Best general visual search",
     bestPick5Note: "Fastest route from almost any image to broad web results.",
-    bestCompareEyebrow: "Main comparison",
     bestCompareTitle: "Compare features at a glance",
     bestCompareLead: "A tick means the feature is a meaningful part of the product. A half-circle means support is limited, adjacent or not the app’s primary purpose.",
     bestCompareNote: "Feature availability can vary by platform, region and downloaded content. “Offline” means identification can work offline—not merely that a photo can be saved for later upload.",
 
-    /* The comparison table (best-animal-identification-app/_app-guide-interactive.tsx). */
-    bestTapApp: "Tap an app below to view its full feature comparison.",
+    /* The comparison table (best-animal-identification-app/_app-guide.tsx). */
     bestTableApp: "App",
     bestMarkYes: "Supported",
     bestMarkLimited: "Limited",
@@ -69,7 +66,6 @@ export const ANSWERS_WORDS_EN = {
     bestCriterion18: "Where to find it",
 
     /* Each app's review (appReviews). */
-    bestReviewsEyebrow: "Honest strengths",
     bestReviewsTitle: "Where each app wins—and where it doesn’t",
     bestBestIf: "Best if…",
     bestNotIdealIf: "Not ideal if…",
@@ -143,8 +139,7 @@ export const ANSWERS_WORDS_EN = {
     bestReviewPicturethisWeakness2: "Many care features sit behind premium access",
     bestReviewPicturethisWeakness3: "Wildlife features are not its core proposition",
 
-    /* The interactive chooser (_app-guide-interactive.tsx); the recommended apps' names stay as they are. */
-    bestChooserEyebrow: "Interactive chooser",
+    /* The interactive chooser (_app-guide.tsx); the recommended apps' names stay as they are. */
     bestChooserTitle: "Which app is right for you?",
     bestChooserLead: "Choose the job you actually need the app to do.",
     bestChooserRecommend: "Our recommendation",
@@ -167,7 +162,6 @@ export const ANSWERS_WORDS_EN = {
     bestChoice8Reason: "Its lessons and personal-growth layer explicitly turn animal behavior into ideas you can apply.",
 
     /* Why AnimalDex is different, and the workflow. */
-    bestWhyEyebrow: "A different philosophy",
     bestWhyTitle: "Why AnimalDex is different",
     bestWhyLead: "Most identification tools optimize for one question: {whatIsThis} AnimalDex is designed around the follow-up: {whatCanILearn}",
     bestWhyWhatIsThis: "“What is this?”",
@@ -180,7 +174,6 @@ export const ANSWERS_WORDS_EN = {
     bestStep5: "Compare",
     bestStep6: "Learn",
     bestStep7: "Apply",
-    bestWorkflowEyebrow: "Inside the app",
     bestWorkflowTitle: "The workflow, not just the pitch",
     bestWorkflowLead: "Five product surfaces showing what happens after the camera opens.",
     bestShot1Title: "Scanner",
@@ -196,7 +189,6 @@ export const ANSWERS_WORDS_EN = {
     bestShot5Alt: "Wild Profile interview: the Wild Guide asks a follow-up question, with quick-answer chips and a signal meter",
 
     /* Six differences that matter (featureDeepDives). */
-    bestDiveEyebrow: "Feature deep dive",
     bestDiveTitle: "Six differences that actually matter",
     bestDiveLead: "The tick table above shows what exists. This section explains what those differences mean when you are standing in front of an animal—and what each app costs you to keep using.",
     bestDiveInAnimalDex: "In AnimalDex",
@@ -250,7 +242,6 @@ export const ANSWERS_WORDS_EN = {
     bestCostRow7Limit: "Limited free captures per day; fewer indexed animals",
 
     /* Responsible use, FAQ, related guides, the footer and the JSON-LD. */
-    bestTrustEyebrow: "Trust before certainty",
     bestTrustTitle: "How to use AI identification responsibly",
     bestTrust1Title: "How identification works",
     bestTrust1Body: "Models compare visible patterns with labeled examples. Better tools also use location, date and expected range to rerank likely matches.",
@@ -262,7 +253,6 @@ export const ANSWERS_WORDS_EN = {
     bestTrust4Body: "Use sharp light, multiple angles, an uncropped subject and close details. Keep date and location metadata whenever privacy allows.",
     bestSafetyLabel: "Safety note:",
     bestSafetyBody: "Never use an app result alone to handle, eat or approach an unfamiliar species. Venomous animals, toxic plants and protected wildlife require expert guidance.",
-    bestFaqEyebrow: "Common questions",
     bestFaqTitle: "Animal identification app FAQ",
     bestFaq1Q: "Which app can identify an animal from a video?",
     bestFaq1A: "AnimalDex identifies from video captures by sampling frames across the clip and taking a consensus across them. Seek and Google Lens identify live through the camera without keeping a clip, Merlin analyses sound in real time rather than video, and iNaturalist accepts photos and audio but not video.",
@@ -296,7 +286,6 @@ export const ANSWERS_WORDS_EN = {
     bestFaq15A: "iNaturalist, Seek, Merlin Bird ID and Google Lens are free to use. AnimalDex is free and runs on credits you earn by capturing and competing, with the option to buy more. PictureThis offers limited access and promotes a paid subscription, and Gotcha caps free users at 10 captures per day.",
     bestFaq16Q: "What photo gives an identification app the best chance?",
     bestFaq16A: "Use sharp natural light, fill the frame without cropping off key anatomy, photograph more than one angle and retain the location and date. For insects and plants, include close-up detail and the whole organism.",
-    bestRelatedEyebrow: "Continue researching",
     bestRelatedTitle: "Related guides",
     bestRelated1: "Best Bird Identification Apps",
     bestRelated2: "Best Wildlife Apps",
@@ -307,11 +296,11 @@ export const ANSWERS_WORDS_EN = {
     bestRelated7: "Merlin vs AnimalDex",
     bestFooterTitle: "How we checked this guide",
     bestFooterBody: "Feature claims were checked against official product documentation in August 2026. AnimalDex behaviour—grade weightings, video frame consensus, species stats, and the nearest-place lookup—is described from the shipping product. The recommendation labels are editorial judgments based on audience fit, not identification-accuracy rankings; no universal accuracy percentage is credible across species, image quality and geography.",
-    bestFooterLink1: "iNaturalist methodology ↗",
-    bestFooterLink2: "Seek comparison ↗",
-    bestFooterLink3: "Merlin features ↗",
-    bestFooterLink4: "Google Lens methodology ↗",
-    bestFooterLink5: "PictureThis features ↗",
+    bestFooterLink1: "iNaturalist methodology",
+    bestFooterLink2: "Seek comparison",
+    bestFooterLink3: "Merlin features",
+    bestFooterLink4: "Google Lens methodology",
+    bestFooterLink5: "PictureThis features",
     bestSchemaHeadline: "Best Animal Identification Apps (2026)",
     bestSchemaDescription: "The makers of AnimalDex compare it with iNaturalist, Seek, Merlin Bird ID, Google Lens and PictureThis, and say where those are better.",
 
@@ -320,7 +309,6 @@ export const ANSWERS_WORDS_EN = {
     wisdomDescription: "Explore what animals mean, the lessons and qualities they show, the frequencies their behavior runs at, and the trials you can take on from them.",
     wisdomOgAlt: "Animal wisdom on AnimalDex",
     wisdomBack: "Back to AnimalDex",
-    wisdomEyebrow: "Meaning grounded in nature",
     wisdomLead: "Animals aren't just something to identify or collect. Every species has evolved its own way of surviving, adapting and succeeding.",
     wisdomIntro: "AnimalDex helps you discover what those strategies can teach us — through animal lessons, qualities, frequencies, trials, and cultural symbolism, with interpretation kept distinct from biological fact.",
     wisdomExplore: "Explore Wisdom",
@@ -330,52 +318,36 @@ export const ANSWERS_WORDS_EN = {
     wisdomHeroPrinciple1: "Precision",
     wisdomHeroPrinciple2: "Cooperation",
     wisdomHeroPrinciple3: "Memory",
-    wisdomMoreEyebrow: "More than identification",
     wisdomMoreTitle: "More than an animal name",
     wisdomMoreP1: "AnimalDex begins with identification: what species is this, where does it live, and how does it behave?",
     wisdomMoreP2: "Animal Wisdom goes deeper, connecting real behavior with the meanings and lessons people recognize in nature without confusing metaphor with scientific fact.",
     wisdomMoreTag1: "Biology first",
     wisdomMoreTag2: "Symbolism clearly marked",
     wisdomMoreTag3: "Lessons grounded in behavior",
-    wisdomEssayEyebrow: "Featured essay",
     wisdomEssayRead: "Read the essay →",
     wisdomEssaySubstack: "Read on Substack",
 
     /* The six paths (wisdomPaths), starter animals, featured power, call to action, latest posts and FAQ. */
-    wisdomPathsEyebrow: "Choose a path",
-    wisdomPathsTitle: "Five ways to explore",
+    wisdomPathsTitle: "Ways to explore",
     wisdomPathsLead: "Move between cultural meaning, species lessons, shared qualities, behavioral tempo, and trials you can take on yourself.",
-    wisdomPath1Label: "Meanings",
     wisdomPath1Title: "Animal Symbolism",
     wisdomPath1Description: "Explore animal meanings across culture, dreams, stories, and spiritual traditions, with interpretation clearly separated from biological fact.",
-    wisdomPath1Cta: "Explore animal symbolism",
     wisdomPath1Example1: "Wolf symbolism",
     wisdomPath1Example2: "Owl symbolism",
-    wisdomPath2Label: "Lessons",
     wisdomPath2Title: "Animal lessons",
     wisdomPath2Description: "Discover the lesson each species has evolved, and what it can teach about courage, attention, timing, cooperation, resilience, and emotional growth.",
-    wisdomPath2Cta: "Browse animal lessons",
     wisdomPath2Example1: "Seal lesson",
     wisdomPath2Example2: "Elephant lesson",
-    wisdomPath3Label: "Qualities",
     wisdomPath3Title: "Animal Qualities",
     wisdomPath3Description: "Browse qualities expressed through real animal behavior, from precision and observation to cooperation, memory, and adaptation.",
-    wisdomPath3Cta: "Explore animal qualities",
     wisdomPath3Example1: "Precision",
     wisdomPath3Example2: "Observation",
-    wisdomPath4Label: "Frequencies",
     wisdomPath4Title: "Animal Frequencies",
     wisdomPath4Description: "See the tempo each species' behavior runs at: how often it commits effort, how long it holds, and the rhythm its body is built for.",
-    wisdomPath4Cta: "Explore animal frequencies",
-    wisdomPath5Label: "Trials",
     wisdomPath5Title: "Animal Trials",
     wisdomPath5Description: "Take on a strategy a real species uses, turned into a short trial you can run yourself in about ten minutes.",
-    wisdomPath5Cta: "Take on an animal trial",
-    wisdomPath6Label: "Talk",
     wisdomPath6Title: "Talk to Any Animal",
     wisdomPath6Description: "Talk to any species and it answers as itself, from its real biology and its lesson, and remembers you between chats.",
-    wisdomPath6Cta: "Talk to an animal",
-    wisdomStartEyebrow: "Begin anywhere",
     wisdomStartTitle: "Start with an animal",
     wisdomStartLead: "Every animal profile begins with biology, then opens into behavior, meaning, and its animal lesson.",
     wisdomStarter1Power: "Precision and deep listening",
@@ -384,19 +356,14 @@ export const ANSWERS_WORDS_EN = {
     wisdomStarter4Power: "Momentum and sensory awareness",
     wisdomStarter5Power: "Rhythm, rest, and awareness",
     wisdomStarter6Power: "Problem-solving and adaptation",
-    wisdomPowerEyebrow: "Featured lesson",
     wisdomPowerTitle: "The Harbor Seal: rhythm before intensity",
     wisdomPowerBody: "Harbor seals alternate between resting on shore and precise foraging in coastal water. Their lesson is rhythm: awareness includes knowing when conditions call for movement and when recovery is part of the work.",
     wisdomPowerLink: "Discover the Harbor Seal lesson →",
     wisdomPowerAlt: "Harbor seal resting between periods of coastal foraging",
-    wisdomCtaEyebrow: "From reading to discovery",
     wisdomCtaTitle: "Turn animal wisdom into a real-world collection",
     wisdomCtaBody: "Scan animals, collect species, unlock profiles, and learn from the living world around you—at zoos, on nature walks, with pets, or wherever discovery happens.",
     wisdomCtaLink: "See how AnimalDex works →",
-    wisdomLatestEyebrow: "Continue reading",
     wisdomLatestTitle: "Latest from Animal Wisdom",
-    wisdomLatestRead: "Read article →",
-    wisdomFaqEyebrow: "Questions, answered",
     wisdomFaqTitle: "About Animal Wisdom",
     wisdomFaq1Q: "What is Animal Wisdom in AnimalDex?",
     wisdomFaq1A: "Animal Wisdom is AnimalDex's home for animal symbolism, animal lessons, animal qualities such as patience, timing, teamwork, focus, and adaptability, animal frequencies, and animal trials.",
@@ -418,21 +385,13 @@ export const ANSWERS_WORDS_EN = {
     waaiOgAlt: "Wild Profile triad: Gray Wolf as Origin, Honey Badger as Apex and Octopus as Active",
     waaiHowToName: "How to find out what animal you are in AnimalDex",
     waaiStep: "Step {number}",
-    waaiQuestions: "Questions",
-    waaiPossibleAnimals: "Possible animals",
-    waaiExampleProfiles: "Example profiles",
     waaiStartQuiz: "Start the quiz",
     waaiTriadAlt: "Example result: Gray Wolf as Origin, Honey Badger as Apex and Octopus as Active",
     waaiWildProfile: "Wild Profile",
     waaiWildProfileNote: "Origin, Apex, and Active animal patterns in one personal profile.",
     waaiAllAnimals: "All {count} animals you could meet",
     waaiArtworkAlt: "{name} artwork",
-    waaiAnatomyEyebrow: "Profile anatomy",
-    waaiHowEyebrow: "How it works",
-    waaiWhyEyebrow: "Why dynamic",
-    waaiAnswersEyebrow: "Answers",
     waaiQuestionLabel: "Question {number} of {total}",
-    waaiQuestionLegend: "Question {number} of {total}: {prompt}",
     waaiYouAreA: "You are a {name}",
     waaiYouAreAn: "You are an {name}"
 };
@@ -473,9 +432,6 @@ export function answersParts(text: string): Array<string | {token: string}> {
     return parts;
 }
 
-/** What the best-animal page sends its two client components (answersSubset prefixes). */
-export const ANSWERS_COMPARISON_PREFIXES = ["bestTapApp", "bestTableApp", "bestCriterion", "bestMark", "bestLegend"] as const;
-export const ANSWERS_CHOOSER_PREFIXES = ["bestChooser", "bestChoice"] as const;
 /** What the What animal am I page sends its quiz and its profile carousel. */
 export const ANSWERS_QUIZ_PREFIXES = ["waaiQuestionLabel", "waaiQuestionLegend", "waaiYouAre", "waaiArtworkAlt"] as const;
 

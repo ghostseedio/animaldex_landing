@@ -14,10 +14,10 @@ type LocationFamilyProps = {
 /** The guides around, inside and next to this one, as plain links. */
 export default function LocationFamily({groups}: LocationFamilyProps) {
     return (
-        <div className="grid gap-4 border border-line-300 bg-surface-900/75 p-5 text-base leading-8 text-ink-100 [&_a:hover]:text-primary-200 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-ink-400">
+        <div className="mt-5 grid gap-4 text-base leading-8 text-ink-300 [&_a:hover]:decoration-current [&_a]:font-semibold [&_a]:text-ink-100 [&_a]:underline [&_a]:decoration-white/30 [&_a]:underline-offset-4">
             {groups.map(([label, guides]) => (
                 <div key={label}>
-                    <h3>{label}</h3>
+                    <h3 className="label">{label}</h3>
                     <p>
                         {guides.map(([slug, name, englishOnly], index) => (
                             <Fragment key={slug}>

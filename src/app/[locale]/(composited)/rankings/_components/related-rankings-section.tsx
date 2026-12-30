@@ -3,56 +3,35 @@ import Link from "@/app/[locale]/_components/link";
 type RelatedRankingsSectionProps = {
     title: string;
     description: string;
-    readRankingLabel: string;
     items: Array<{
         slug: string;
         title: string;
         description: string;
-        categoryLabel: string;
     }>;
 };
 
-export default function RelatedRankingsSection({
-    title,
-    description,
-    readRankingLabel,
-    items
-}: RelatedRankingsSectionProps) {
+/** Other lists to go on with: one row each, as NextLinks draws them. */
+export default function RelatedRankingsSection({title, description, items}: RelatedRankingsSectionProps) {
     if (items.length === 0) {
         return null;
     }
 
     return (
-        <section className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h2>
-                <p className="max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{description}</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <section className="max-w-3xl">
+            <h2 className="part-title">{title}</h2>
+            <p className="part-intro">{description}</p>
+            <ul className="rows mt-5">
                 {items.map((item) => (
-                    <article
-                        key={item.slug}
-                        className="flex flex-col gap-3 rounded-lg border border-line-300 bg-surface-900/75 p-5"
-                    >
-                        <span className="w-fit text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">
-                            {item.categoryLabel}
-                        </span>
-                        <h3 className="font-display text-2xl font-bold leading-tight text-white">
-                            <Link href={`/tier-list/${item.slug}`} className="hover:text-primary-100 transition-colors">
-                                {item.title}
-                            </Link>
-                        </h3>
-                        <p className="text-sm leading-6 text-ink-200">{item.description}</p>
-                        <Link
-                            href={`/tier-list/${item.slug}`}
-                            className="mt-auto w-fit text-sm font-semibold text-primary-200 hover:text-primary-100 transition-colors"
-                            underline
-                        >
-                            {readRankingLabel}
+                    <li key={item.slug}>
+                        <Link href={`/tier-list/${item.slug}`} className="row">
+                            <div className="min-w-0">
+                                <h3 className="font-sans text-[1.0625rem] font-semibold leading-snug text-white">{item.title}</h3>
+                                <p className="mt-0.5 line-clamp-2 text-[0.9375rem] leading-5 text-ink-300">{item.description}</p>
+                            </div>
                         </Link>
-                    </article>
+                    </li>
                 ))}
-            </div>
+            </ul>
         </section>
     );
 }

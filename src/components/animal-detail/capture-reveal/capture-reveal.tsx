@@ -82,7 +82,7 @@ export function RewardShowcase({items, onFinished, words = CAPTURE_WORDS_EN.reve
                 role="status"
                 className="flex w-full max-w-xs flex-col gap-3 border border-primary-400/40 bg-gradient-to-b from-primary-400/25 to-primary-400/5 px-5 py-6 text-left shadow-2xl"
             >
-                <span className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-white/60">
+                <span className="label-sm flex items-center gap-2">
                     <span aria-hidden="true" style={{color: NEON}}>✦</span>
                     {item.title}
                 </span>
@@ -97,12 +97,12 @@ export function RewardShowcase({items, onFinished, words = CAPTURE_WORDS_EN.reve
                     ))}
                 </span>
                 <span className="flex items-baseline justify-between gap-3 border-t border-white/15 pt-3">
-                    <span className="text-xs font-bold uppercase tracking-[0.12em] text-white/60">{item.totalLabel}</span>
+                    <span className="label">{item.totalLabel}</span>
                     <span className="font-display text-3xl font-bold text-white">{item.totalValueText}</span>
                 </span>
                 <span className="text-sm text-white/60">{item.subtitle}</span>
                 {item.educationChip ? (
-                    <span className="w-fit rounded-full bg-[#090909]/35 px-3 py-1.5 text-[11px] font-semibold" style={{color: NEON}}>
+                    <span className="w-fit rounded-tag bg-[#090909]/35 px-3 py-1.5 text-[11px] font-semibold" style={{color: NEON}}>
                         {item.educationChip}
                     </span>
                 ) : null}
@@ -292,7 +292,7 @@ export function CaptureRevealFlow({
                         {aboard && life ? (
                             // R2: "{Name} is now alive in the Ark", its tag, and the Power as ONE line under it.
                             <div className="flex flex-col items-center gap-2" data-testid="reveal-alive">
-                                <h2 className="font-display text-[28px] font-black leading-tight text-white">{fillArkWords(lifeWords.revealAlive, {name: animalName})}</h2>
+                                <h2 className="part-title">{fillArkWords(lifeWords.revealAlive, {name: animalName})}</h2>
                                 <ArkLifeTagView life={life} words={lifeWords} locale={locale} interactive={false} />
                                 {/* C34-UPKEEPUI: where it lives and what it costs (S7: the free week and the price), and, for a zoo animal that can go, "Release to the wild". */}
                                 {captureId ? <ArkPlaceLine captureId={captureId} life={life} variant="reveal" words={lifeWords} locale={locale} name={animalName} kind={animalName} /> : null}
@@ -304,7 +304,7 @@ export function CaptureRevealFlow({
                         ) : (
                         <div className="flex flex-col items-center gap-2">
                             <p className="text-sm font-semibold text-white/60">{animalName}</p>
-                            <p className="mt-1 text-[10px] font-black uppercase tracking-[0.16em]" style={{color: NEON}}>{words.itsPower}</p>
+                            <p className="label-sm mt-1" style={{color: NEON}}>{words.itsPower}</p>
                             <p className="font-display text-[30px] font-black leading-tight text-white">{companion.powerName}</p>
                             {companion.lesson ? <p className="mt-1 text-base italic leading-6" style={{color: NEON}}>“{companion.lesson}”</p> : null}
                             {stars != null ? <span className="mt-1.5"><RevealStars stars={stars} words={words} reduceMotion={reduceMotion} /></span> : null}
@@ -348,7 +348,7 @@ export function CaptureRevealFlow({
                                         finish();
                                         onShare();
                                     }}
-                                    className="flex min-h-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] px-[18px] text-base font-bold text-white/60"
+                                    className="btn btn-second flex"
                                 >
                                     {words.share}
                                 </button>

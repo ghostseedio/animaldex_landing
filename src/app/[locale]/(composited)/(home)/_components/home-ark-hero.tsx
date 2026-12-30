@@ -106,7 +106,7 @@ function idle(callback: () => void): () => void {
  * The scene's own controls (See it live, Click to explore): dark glass like the replay button, not a filled white
  * button, so the store badge stays the hero's one primary action (R7, owner 2026-12-09).
  */
-const SCENE_BUTTON = "inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm bg-black/35 px-3.5 text-sm font-semibold text-white/90 backdrop-blur-md transition-colors hover:bg-black/55 hover:text-white";
+const SCENE_BUTTON = "inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control bg-black/60 px-3.5 text-sm font-semibold text-white/90 transition-colors hover:bg-black/75 hover:text-white";
 
 export default function HomeArkHero({locale, lang, words, poster, real, card, pins = [], pinWords, children}: {locale: string; lang: string; words: HomeArkHeroWords; poster: ReactNode; real: ReactNode; card: HomeArkHeroCard; pins?: HomeArkPinView[]; pinWords?: HomeArkPinsWords; children: ReactNode}) {
     const sectionRef = useRef<HTMLElement | null>(null);
@@ -301,7 +301,7 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, pi
                     <div className="px-2.5 py-2 text-[#13221a] md:px-3 md:py-2.5">
                         <p className="font-display text-sm font-bold leading-none md:text-lg">{card.name}</p>
                         <p className="mt-1 text-[11px] italic leading-tight text-[#13221a]/75 md:text-[13px]">{card.latin}</p>
-                        <p className="mt-1.5 grid border-t border-[#13221a]/15 pt-1 text-[9px] font-semibold uppercase leading-snug tracking-[0.1em] text-[#13221a]/70 md:mt-2 md:pt-1.5 md:text-[11px] md:tracking-[0.12em]">
+                        <p className="mt-1.5 grid border-t border-[#13221a]/15 pt-1 text-[11px] font-medium leading-snug text-[#13221a]/75 md:mt-2 md:pt-1.5 md:text-[13px]">
                             <span className={`col-start-1 row-start-1 transition-opacity duration-500 ${step === "ark" ? "opacity-0" : "opacity-100"}`}>{card.catchLine}</span>
                             <span className={`col-start-1 row-start-1 transition-opacity duration-500 ${step === "ark" ? "opacity-100" : "opacity-0"}`}>{card.aboardLine}</span>
                         </p>
@@ -310,13 +310,13 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, pi
             </div>
 
             {/* (Only its links and buttons take the pointer: a pin on an animal behind the words' empty space stays reachable.) */}
-            <div className={`pointer-events-none relative mx-auto w-full max-w-[86rem] px-4 pb-10 transition-opacity duration-500 md:px-8 md:pb-14 lg:pb-16 ${exploring ? "opacity-0" : "opacity-100 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"}`}>
+            <div className={`pointer-events-none relative mx-auto w-full max-w-[88rem] px-4 pb-10 transition-opacity duration-500 md:px-8 md:pb-14 lg:pb-16 ${exploring ? "opacity-0" : "opacity-100 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"}`}>
                 {children}
             </div>
 
             {/* The figure's caption, and the world's own controls: one corner, one voice. */}
-            <div className="absolute inset-x-0 top-0 mx-auto flex w-full max-w-[86rem] items-start justify-between gap-3 px-4 pt-5 md:px-8 md:pt-6">
-                <p className="relative flex min-h-8 min-w-0 items-center gap-2 overflow-hidden rounded-sm bg-black/35 px-2.5 py-1.5 text-[10px] font-bold uppercase leading-tight tracking-[0.14em] text-white/85 backdrop-blur-md sm:text-[11px] sm:tracking-[0.16em]">
+            <div className="absolute inset-x-0 top-0 mx-auto flex w-full max-w-[88rem] items-start justify-between gap-3 px-4 pt-5 md:px-8 md:pt-6">
+                <p className="relative flex min-h-8 min-w-0 items-center gap-2 overflow-hidden rounded-tag bg-black/60 px-2.5 py-1.5 text-[13px] font-medium leading-tight text-white/90">
                     {onReal ? (
                         words.real
                     ) : phase === "live" ? (
@@ -379,7 +379,7 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, pi
                     onClick={replay}
                     aria-label={words.replay}
                     title={words.replay}
-                    className={`absolute right-4 top-5 inline-flex h-10 w-10 md:right-8 md:top-6 shrink-0 items-center justify-center rounded-sm bg-black/35 text-white/90 backdrop-blur-md transition-colors hover:bg-black/55 hover:text-white ${resting && !exploring ? "" : "invisible"}`}
+                    className={`absolute right-4 top-5 inline-flex h-10 w-10 md:right-8 md:top-6 shrink-0 items-center justify-center rounded-control bg-black/60 text-white/90 transition-colors hover:bg-black/75 hover:text-white ${resting && !exploring ? "" : "invisible"}`}
                 >
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
                 </button>

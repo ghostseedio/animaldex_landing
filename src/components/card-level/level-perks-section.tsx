@@ -89,7 +89,7 @@ function PerkRow({perk, level, server, words, maxLevelWord, locale}: {perk: Card
             <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
                     <span className="text-[16px] font-semibold leading-5 text-white">{words[names.title]}</span>
-                    {soon ? <span className="inline-flex h-[18px] items-center rounded-full bg-white/[0.12] px-1.5 text-[11px] font-bold text-white/70" data-testid="level-perk-soon">{words.perkStartsSoon}</span> : null}
+                    {soon ? <span className="inline-flex h-[18px] items-center rounded-tag bg-white/[0.12] px-1.5 text-[11px] font-bold text-white/70" data-testid="level-perk-soon">{words.perkStartsSoon}</span> : null}
                 </span>
                 <span className="mt-[3px] block text-[13px] leading-[18px] text-white/60">{fillPluralWords(words[names.detail], {level: QUIET_FROM_LEVEL}, locale)}</span>
                 {today ? <span className="mt-[3px] block text-[12px] font-semibold tabular-nums" style={{color: LEVEL_NEON, opacity: 0.9}}>{today}</span> : null}

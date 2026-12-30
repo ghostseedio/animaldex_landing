@@ -17,7 +17,7 @@ export function GroupSection({title, info, children, className = "", testId}: {t
         <section className={`px-4 ${className}`} data-testid={testId}>
             {title ? (
                 <div className="mb-2 flex min-h-5 items-center justify-between gap-3 px-1">
-                    <h3 className="text-[14px] font-semibold leading-5 text-white/60">{title}</h3>
+                    <h2 className="text-[14px] font-semibold leading-5 text-white/60">{title}</h2>
                     {info ?? null}
                 </div>
             ) : null}
@@ -58,8 +58,10 @@ export function Chevron() {
  * One row: optional leading icon in a 32 circle, a title (and a second line), a trailing value, a chevron when it
  * opens something. A link, a button, or plain.
  */
-export function GroupRow({icon, title, detail, value, valueNode, href, onClick, chevron, testId, external = false}: {
+export function GroupRow({icon, picture, title, detail, value, valueNode, href, onClick, chevron, testId, external = false}: {
     icon?: ReactNode;
+    /** A 44 px square picture in place of the small round icon. */
+    picture?: ReactNode;
     title: ReactNode;
     detail?: ReactNode;
     value?: ReactNode;
@@ -74,6 +76,7 @@ export function GroupRow({icon, title, detail, value, valueNode, href, onClick, 
     const opens = Boolean(href || onClick);
     const inner = (
         <>
+            {picture ? <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-control bg-white/[0.08]">{picture}</span> : null}
             {icon ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[0.08] text-white">{icon}</span> : null}
             <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-medium leading-5 text-white">{title}</span>
@@ -93,9 +96,9 @@ export function GroupRow({icon, title, detail, value, valueNode, href, onClick, 
 }
 
 /** The screen's one primary button (capsule, 56 high, lime, dark 17 semibold label, optional leading icon). */
-export const PRIMARY_CAPSULE = "flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary-400 px-6 text-[17px] font-semibold leading-none text-black transition-colors hover:bg-primary-300 active:bg-primary-500 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300";
+export const PRIMARY_CAPSULE = "btn btn-main flex w-full";
 /** A secondary capsule (44 high, surface fill, white label). */
-export const SECONDARY_CAPSULE = "flex min-h-11 items-center justify-center gap-2 rounded-full bg-white/[0.1] px-5 text-[15px] font-semibold leading-none text-white transition-colors hover:bg-white/[0.14] active:bg-white/[0.18] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40";
+export const SECONDARY_CAPSULE = "btn btn-second btn-sm flex";
 
 /** A big number in the display font with its small label under it. */
 export function HeroNumber({value, label, info}: {value: string; label: string; info?: ReactNode}) {

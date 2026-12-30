@@ -2,6 +2,8 @@ import {Metadata} from "next";
 import PageVideo from "@/app/[locale]/(composited)/_components/page-video/page-video";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
+import GuideRows from "@/app/[locale]/(composited)/locations/_components/guide-rows";
 import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
 import RankingHero from "@/app/[locale]/(composited)/rankings/_components/ranking-hero";
 import RankingTable from "@/app/[locale]/(composited)/rankings/_components/ranking-table";
@@ -34,7 +36,7 @@ import {
     RANKING_CANONICAL_BASE_PATH
 } from "@/data/rankings";
 import {getSourcedRanking, sourcedLanguage, sourcedRankCopy} from "@/data/sourced-rankings";
-import {getSpeciesBySlug, speciesEntries, SpeciesEntry} from "@/data/species";
+import {getSpeciesBySlug, speciesEntries} from "@/data/species";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {buildContentMetadata} from "@/lib/content-metadata";
@@ -87,12 +89,6 @@ function getRankingSubject(headline: string) {
         .replace(/\s+in the (animal )?world$/i, "")
         .trim()
         .toLowerCase();
-}
-
-function estimateReadingMinutes(entriesCount: number, paragraphs: string[]) {
-    const words = paragraphs.join(" ").split(/\s+/).filter(Boolean).length + entriesCount * 18;
-
-    return Math.max(4, Math.ceil(words / 225));
 }
 
 export async function generateMetadata({params}: RankingPageProps): Promise<Metadata> {
@@ -200,8 +196,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         ...getRelatedRankings(ranking.slug, arkRelated && arkRankingWords ? 2 : 3).map((page) => ({
             slug: page.slug,
             title: getRankingHeadline(page),
-            description: page.description,
-            categoryLabel: t(`categories.${page.category}`)
+            description: page.description
         })),
         ...(arkRelated && arkRankingWords ? [arkRelatedCard(arkRelated, arkRankingWords)] : [])
     ];
@@ -230,7 +225,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         ].flatMap((item) => {
             const row = tableItems.find((ranked) => ranked.speciesSlug === item.speciesSlug);
 
-            return row ? [{...item, speciesName: row.speciesName, metric: row.primaryMetric, href: `/animals/${row.speciesSlug}`}] : [];
+            return row ? [{...item, speciesName: row.speciesName, metric: row.primaryMetric}] : [];
         })
         : [];
     const pageUrl = getAbsoluteUrl(locale, `${RANKING_CANONICAL_BASE_PATH}/${ranking.slug}`);
@@ -282,6 +277,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
             name: entry.species.name,
             slug,
             ...(lessonSlug === slug ? {} : {lessonSlug}),
+            icon: speciesPictureSrc(entry.species.slug),
             principle: profile.principle,
             lesson: profile.coreLesson,
             ...(bestFor ? {bestFor} : {}),
@@ -327,43 +323,26 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
     };
     // (The list itself, as an ItemList, is printed by the table: itemListOrigin.)
     const schemas = [...(faqSchema ? [articleSchema, faqSchema, breadcrumbSchema] : [articleSchema, breadcrumbSchema]), ...listPhotoSchemas(extras)];
-    const readingMinutes = estimateReadingMinutes(entries.length, [
-        ranking.quickAnswer,
-        ...introduction,
-        ...methodology,
-        ...ranking.breakdown,
-        ...(ranking.faq || []).flatMap((item) => [item.question, item.answer])
-    ]);
 
     return (
-        <article className="mx-auto flex w-full max-w-[86rem] flex-col gap-8 overflow-hidden px-4 py-10 md:px-8 md:py-14">
+        <article className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schemas)}} />
-
-            <RankingBreadcrumbs
-                items={[
-                    {href: RANKING_CANONICAL_BASE_PATH, label: t("breadcrumbTierLists")},
-                    {label: t(`categories.${ranking.category}`)},
-                    {label: title}
-                ]}
-            />
 
             <RankingHero
                 title={title}
                 description={ranking.description}
-                categoryLabel={t(`categories.${ranking.category}`)}
-                updatedLabel={t("updated")}
-                updatedValue={formatDate(locale, ranking.updatedAt || ranking.publishedAt)}
-                rankedSpeciesLabel={t("rankedSpecies")}
-                rankedSpeciesValue={String(entries.length)}
-                readingTimeLabel={t("readingTime")}
-                readingTimeValue={t("readingTimeValue", {minutes: readingMinutes})}
-                methodologyHref="#methodology"
+                facts={[{label: t("updated"), value: formatDate(locale, ranking.updatedAt || ranking.publishedAt)}]}
                 methodologyLabel={t("methodologyLink")}
-            />
+                more={portuguesePath ? <a href={portuguesePath} hrefLang="pt" lang="pt-BR" className="link">Ler em português</a> : null}
+            >
+                <RankingBreadcrumbs
+                    items={[
+                        {href: RANKING_CANONICAL_BASE_PATH, label: t("breadcrumbTierLists")},
+                        {label: t(`categories.${ranking.category}`)}
+                    ]}
+                />
+            </RankingHero>
 
-            {portuguesePath ? (
-                <a href={portuguesePath} hrefLang="pt" lang="pt-BR" className="w-fit text-base text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">Ler em português</a>
-            ) : null}
             <ListExtraBlocks blocks={extras.first} />
 
             {/* The #1 animal first, the app offer and the matchups right under it. */}
@@ -371,7 +350,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 title={ranking.immediateQuestion || t("quickAnswerTitle")}
                 answer={immediateAnswer}
                 clarification={ranking.quickAnswer}
-                readSpeciesLabel={t("readSpecies")}
                 items={tableItems.slice(0, 3)}
                 afterFirst={<>
                     <ListOffer slug={ranking.slug} />
@@ -395,7 +373,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                         name={askBox.name}
                         question={askBox.question}
                         avatarUrl={askBox.avatarUrl}
-                        eyebrow={askBox.words.eyebrowTierList}
                         pageKind="tier_list"
                         pageSlug={ranking.slug}
                         words={askBox.words}
@@ -404,7 +381,7 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
             ) : null}
 
             {locale === "en" ? (
-                <div className="editorial [&>section]:mb-0">
+                <div className="editorial empty:hidden [&>section]:mb-0">
                     <PageVideo
                         type="ranking"
                         slug={ranking.slug}
@@ -418,30 +395,30 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
             ) : null}
 
             {introduction.length > 0 ? (
-                <section className="max-w-4xl">
-                    {introduction.map((paragraph) => (
-                        <p key={paragraph} className="mt-4 text-base leading-7 text-ink-200 first:mt-0 md:text-lg">
-                            {paragraph}
-                        </p>
-                    ))}
+                <section className="flex max-w-[44rem] flex-col gap-3 text-base leading-7 text-ink-200">
+                    {introduction.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                 </section>
             ) : null}
 
             {fastestHighlights.length > 0 ? (
-                <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
-                    <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("fastestByEnvironmentTitle")}</h2>
-                    <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("fastestByEnvironmentDescription")}</p>
-                    <div className="mt-5 grid gap-3 md:grid-cols-3">
+                <section>
+                    <h2 className="part-title">{t("fastestByEnvironmentTitle")}</h2>
+                    <p className="part-intro">{t("fastestByEnvironmentDescription")}</p>
+                    <ul className="picks mt-5">
                         {fastestHighlights.map((item) => (
-                            <article key={item.speciesSlug} className="rounded-md border border-line-400 bg-canvas-900/40 p-4">
-                                <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-primary-200">{item.label}</h3>
-                                <Link href={item.href} className="mt-2 block font-display text-2xl font-bold text-white transition-colors hover:text-primary-100">
-                                    {item.speciesName}
+                            <li key={item.speciesSlug}>
+                                <Link href={`/animals/${item.speciesSlug}`}>
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={speciesPictureSrc(item.speciesSlug)} alt="" width={64} height={64} loading="lazy" decoding="async" />
+                                    <div className="min-w-0">
+                                        <h3>{item.label}</h3>
+                                        <p className="font-semibold text-ink-100">{item.speciesName}</p>
+                                        <p>{item.metric}</p>
+                                    </div>
                                 </Link>
-                                <p className="mt-2 text-sm leading-6 text-ink-300">{item.metric}</p>
-                            </article>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 </section>
             ) : null}
 
@@ -456,23 +433,19 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                     metric: t("metricLabel"),
                     tier: t("tierLabel"),
                     whyItRanks: t("whyItRanksLabel"),
-                    readSpecies: t("readSpecies"),
                     search: t("animalSearchLabel"),
                     searchPlaceholder: t("animalSearchPlaceholder"),
                     tierFilter: t("tierFilterLabel"),
                     domainFilter: t("domainFilterLabel"),
                     all: t("filterAll"),
                     showing: t("showing"),
-                    of: t("of"),
-                    backToTop: t("backToTop")
+                    of: t("of")
                 }}
                 items={tableItems}
                 itemListOrigin={getSiteUrl()}
             />
 
             <ListExtraBlocks blocks={extras.after} />
-
-            <TierLegend tiers={entries.map((entry) => entry.tier)} words={extras.tierGuide} />
 
             <RankingMethodology
                 title={t("methodologyTitle")}
@@ -482,23 +455,21 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 factors={rankingFactors}
             />
 
-            <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("breakdownTitle")}</h2>
-                <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("breakdownDescription")}</p>
-                <div className="mt-5 grid gap-4 md:grid-cols-2">
-                    {ranking.breakdown.map((paragraph) => (
-                        <p key={paragraph} className="text-base leading-7 text-ink-200">
-                            {paragraph}
-                        </p>
-                    ))}
-                </div>
-            </section>
+            <div className="max-w-3xl border-t border-white/10">
+                <TierLegend tiers={entries.map((entry) => entry.tier)} words={extras.tierGuide} />
+                <details className="fold">
+                    <summary><h2>{t("breakdownTitle")}</h2></summary>
+                    <div className="flex flex-col gap-4">
+                        <p>{t("breakdownDescription")}</p>
+                        {ranking.breakdown.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                    </div>
+                </details>
+                {lifeLessons ? <RankingWhySection lessons={lifeLessons} /> : null}
+            </div>
 
-            <section className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                    <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("entryCardsTitle")}</h2>
-                    <p className="max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("entryCardsDescription")}</p>
-                </div>
+            <section>
+                <h2 className="part-title">{t("entryCardsTitle")}</h2>
+                <p className="part-intro mb-5">{t("entryCardsDescription")}</p>
                 <RankingEntryCards
                     items={tableItems.slice(0, 8).map((item, index) => ({...item, summary: entries[index].species.analysis.summary}))}
                     readSpeciesLabel={t("readSpecies")}
@@ -508,8 +479,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
             {/* The list's stat read as a lesson: the AnimalDex lens on the
                 ranking, after the ranking content itself. */}
             <RankingStatLessonSection t={t} stat={statForRanking(ranking, Boolean(sourcedRanking))} subject={rankingSubject} />
-
-            {lifeLessons ? <RankingWhySection lessons={lifeLessons} /> : null}
 
             {lifeLessons ? (
                 <RankingApplySection
@@ -528,55 +497,23 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 items={topTeachItems}
             />
 
+            {faqItems.length > 0 ? <FaqList title={t("faqTitle")} intro={t("faqDescription")} items={faqItems} /> : null}
+
             <RelatedRankingsSection
                 title={t("relatedRankingsTitle")}
                 description={t("relatedRankingsDescription")}
-                readRankingLabel={t("readRanking")}
                 items={relatedRankings}
             />
 
-            {ranking.blogLinks && ranking.blogLinks.length > 0 && (
-                <section className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-2">
-                        <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("relatedBlogTitle")}</h2>
-                        <p className="max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("relatedBlogDescription")}</p>
-                    </div>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        {ranking.blogLinks.map((post) => (
-                            <article key={post.slug} className="flex flex-col gap-3 rounded-lg border border-line-300 bg-surface-900/75 p-5">
-                                <h3 className="break-words font-display text-2xl font-bold leading-tight text-white">
-                                    <Link href={`/blog/${post.slug}`} className="transition-colors hover:text-primary-100">
-                                        {post.title}
-                                    </Link>
-                                </h3>
-                                <p className="text-sm leading-6 text-ink-200">{post.description}</p>
-                                <Link href={`/blog/${post.slug}`} className="mt-auto w-fit text-sm font-semibold text-primary-200 transition-colors hover:text-primary-100" underline>
-                                    {t("readBlog")}
-                                </Link>
-                            </article>
-                        ))}
-                    </div>
-                </section>
-            )}
+            {ranking.blogLinks && ranking.blogLinks.length > 0 ? (
+                <GuideRows
+                    title={t("relatedBlogTitle")}
+                    intro={t("relatedBlogDescription")}
+                    rows={ranking.blogLinks.map((post) => ({href: `/blog/${post.slug}`, title: post.title, note: post.description}))}
+                />
+            ) : null}
 
-            {faqItems.length > 0 && (
-                <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
-                    <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("faqTitle")}</h2>
-                    <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("faqDescription")}</p>
-                    <div className="mt-5 grid gap-3">
-                        {faqItems.map((item) => (
-                            <div key={item.question} className="rounded-md border border-line-400 bg-canvas-900/40 p-4">
-                                <h3 className="text-lg font-semibold text-white">{item.question}</h3>
-                                <p className="mt-2 text-base leading-7 text-ink-200">{item.answer}</p>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            )}
-
-            <Link href={RANKING_CANONICAL_BASE_PATH} className="w-fit text-sm font-semibold text-primary-200 transition-colors hover:text-primary-100 focus-visible:text-primary-100" underline>
-                {t("back")}
-            </Link>
+            <Link href={RANKING_CANONICAL_BASE_PATH} className="link w-fit">{t("back")}</Link>
         </article>
     );
 }

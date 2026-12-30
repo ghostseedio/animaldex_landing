@@ -120,7 +120,7 @@ export function EvidencePicker({
         <>
             {evidence ? (
                 <div className="flex items-center gap-3">
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden border border-white/10 bg-black/25">
+                    <div className="relative h-[80px] w-[80px] shrink-0 overflow-hidden border border-white/10 bg-black/25">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src={evidence.previewUrl}
@@ -128,7 +128,7 @@ export function EvidencePicker({
                             className="h-full w-full object-cover"
                         />
                         {evidence.type === "video" ? (
-                            <span className="absolute bottom-1 left-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-white">
+                            <span className="label-sm absolute bottom-1 left-1 rounded-tag bg-black/70 px-1.5 py-0.5 text-white">
                                 Video
                             </span>
                         ) : null}
@@ -137,7 +137,7 @@ export function EvidencePicker({
                         type="button"
                         onClick={onRemove}
                         disabled={disabled}
-                        className="min-h-9 rounded-full border border-white/10 bg-black/25 px-3 text-xs font-semibold text-white/80 transition hover:border-white/25 hover:text-white disabled:opacity-50"
+                        className="btn btn-second btn-sm"
                     >
                         Remove
                     </button>
@@ -150,13 +150,13 @@ export function EvidencePicker({
                         type="button"
                         onClick={() => action.ref.current?.click()}
                         disabled={disabled || isPreparing}
-                        className="min-h-9 rounded-full border border-white/10 bg-black/25 px-3 text-xs font-semibold text-white/80 transition hover:border-white/25 hover:text-white disabled:opacity-50"
+                        className="btn btn-second btn-sm"
                     >
                         {action.title}
                     </button>
                 ))}
                 {isPreparing ? (
-                    <span aria-live="polite" className="self-center text-[10px] text-white/40">…</span>
+                    <span aria-live="polite" className="self-center text-[10px] text-white/60">…</span>
                 ) : null}
             </div>
             {inputs.map((input) => (

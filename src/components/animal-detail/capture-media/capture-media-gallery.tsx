@@ -137,7 +137,7 @@ export default function CaptureMediaGallery({
             <div className="min-h-0 flex-1 overflow-y-auto pb-6">
                 {sections.map((section) => (
                     <section key={section.key}>
-                        <h3 className="px-4 pb-2 pt-4 text-[10px] font-black uppercase tracking-[0.12em] text-white/40">
+                        <h3 className="label-sm px-4 pb-2 pt-4">
                             {section.title}
                         </h3>
                         <div className="grid grid-cols-3 gap-0.5 sm:grid-cols-4 lg:grid-cols-6">
@@ -172,16 +172,16 @@ export default function CaptureMediaGallery({
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
                                             ) : (
-                                                <span className="grid h-full w-full place-items-center text-xs text-white/40">No preview</span>
+                                                <span className="grid h-full w-full place-items-center text-xs text-white/60">No preview</span>
                                             )}
                                         </button>
 
                                         <div className="pointer-events-none absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
                                             {index === 0 && asset.mediaRowId ? (
-                                                <span className="rounded-full bg-black/70 px-2 py-1 text-[9px] font-bold" style={{color: NEON}}>★ Cover</span>
+                                                <span className="rounded-tag bg-black/70 px-2 py-1 text-[9px] font-bold" style={{color: NEON}}>★ Cover</span>
                                             ) : null}
                                             {isMoving ? (
-                                                <span className="rounded-full bg-black/70 px-2 py-1 text-[9px] font-bold text-white/85">▶ Video</span>
+                                                <span className="rounded-tag bg-black/70 px-2 py-1 text-[9px] font-bold text-white/85">▶ Video</span>
                                             ) : null}
                                         </div>
 
@@ -275,7 +275,7 @@ export default function CaptureMediaGallery({
                                 }
                             });
                         }}
-                        className="min-h-12 flex-1 rounded-full border border-white/10 text-sm font-bold text-white disabled:text-white/30"
+                        className="min-h-12 flex-1 rounded-full border border-white/10 text-sm font-bold text-white disabled:text-white/60"
                     >
                         Make Cover
                     </button>
@@ -283,7 +283,7 @@ export default function CaptureMediaGallery({
                         type="button"
                         disabled={!selectedRowIds.length || isWorking}
                         onClick={() => onRequestDelete(selectedRowIds)}
-                        className="min-h-12 flex-1 rounded-full bg-red-500/90 text-sm font-black text-white disabled:bg-white/10 disabled:text-white/30"
+                        className="min-h-12 flex-1 rounded-full bg-red-500/90 text-sm font-black text-white disabled:bg-white/10 disabled:text-white/60"
                     >
                         {selectedRowIds.length ? `Delete ${selectedRowIds.length}` : "Delete"}
                     </button>

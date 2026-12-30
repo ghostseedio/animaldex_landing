@@ -1,10 +1,13 @@
 import type {Metadata} from "next";
 import {languageAlternates} from "@/lib/seo/page-metadata";
+import Image from "next/image";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import PageOffer from "@/components/store/page-offer";
 import {SOURCE_LABELS} from "@/lib/content-video/source-paths";
-import {listPublishedContentVideos} from "@/lib/content-video/store";
+import {listPublishedContentVideos, type PublishedContentVideoListing} from "@/lib/content-video/store";
+import {locationGuideWords} from "@/lib/location-guide-words";
+import {fillLocationsWords} from "@/lib/page-locations-words";
 import {videoWatchPath} from "@/lib/video-sitemap";
 
 // Every published page video, newest first, each linking to its watch page:
@@ -23,29 +26,52 @@ export const metadata: Metadata = {
     alternates: {canonical: "/videos", languages: languageAlternates("/videos", {englishOnly: true})}
 };
 
+/** How many stand open; the others fold, each still a link in the page. */
+const OPEN_VIDEOS = 20;
+
+/** The look of the list, said once on it: tall posters, two beside each other on a phone. */
+const posterList = [
+    "tiles tiles-photo sm:grid-cols-3 lg:grid-cols-5 [&_img]:aspect-[9/16]",
+    "[&_h2]:mt-2 [&_h2]:font-sans [&_h2]:text-[1.0625rem] [&_h2]:font-semibold [&_h2]:leading-snug [&_h2]:text-white [&_h2+p]:mt-0.5"
+].join(" ");
+
+function Posters({videos, className = ""}: {videos: PublishedContentVideoListing[]; className?: string}) {
+    return (
+        <ul className={`${posterList} ${className}`}>
+            {videos.map((video) => (
+                <li key={`${video.type}/${video.slug}`}>
+                    <Link href={videoWatchPath(video.type, video.slug)}>
+                        {/* (Asked for at the size of its tile: the poster is a full HD frame. Its name stands under it.) */}
+                        <Image src={video.posterUrl!} alt="" width={270} height={480} />
+                        <h2>{video.title}</h2>
+                        <p>{SOURCE_LABELS[video.type]}</p>
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 export default async function VideosPage({params}: {params: {locale: string}}) {
     if (params.locale !== "en") notFound();
     const videos = (await listPublishedContentVideos()).filter((video) => video.posterUrl);
+    const folded = videos.slice(OPEN_VIDEOS);
     return (
-        <section className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-10 md:px-8 md:py-16">
-            <header className="flex flex-col gap-3">
-                <p className="text-xs font-black uppercase tracking-[.2em] text-primary-200">AnimalDex shorts</p>
-                <h1 className="font-display text-4xl leading-tight text-white sm:text-6xl">Animal videos</h1>
-                <p className="max-w-3xl text-lg leading-8 text-ink-300">The fastest and strongest animals ranked, imagined hybrids and the strangest true facts, each under a minute and each with the full story behind it.</p>
-            </header>
+        <div className="page flex flex-col gap-10 md:gap-14">
+            <div className="page-head">
+                <h1>Animal videos</h1>
+                <p>The fastest and strongest animals ranked, imagined hybrids and the strangest true facts, each under a minute and each with the full story behind it.</p>
+            </div>
+            <div>
+                <Posters videos={videos.slice(0, OPEN_VIDEOS)} />
+                {folded.length ? (
+                    <details className="fold mt-8 border-t border-white/10">
+                        <summary>{fillLocationsWords(locationGuideWords("en").hubMoreAnimals, {count: folded.length})}</summary>
+                        <Posters videos={folded} className="!max-w-none pt-2" />
+                    </details>
+                ) : null}
+            </div>
             <PageOffer placement="page_videos" utmContent="hub" uiSource="video_offer" />
-            <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
-                {videos.map((video) => (
-                    <li key={`${video.type}/${video.slug}`}>
-                        <Link href={videoWatchPath(video.type, video.slug)} className="group flex flex-col gap-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element -- poster frames from the public videos bucket */}
-                            <img src={video.posterUrl!} alt={video.title} loading="lazy" width={270} height={480} className="aspect-[9/16] w-full object-cover ring-1 ring-line-300 transition group-hover:ring-primary-400" />
-                            <span className="text-[11px] font-black uppercase tracking-wide text-primary-200">{SOURCE_LABELS[video.type]}</span>
-                            <span className="text-sm font-bold leading-5 text-white">{video.title}</span>
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        </section>
+        </div>
     );
 }

@@ -694,7 +694,7 @@ export function systemDynamicsIntro(dynamics: SpeciesSystemDynamics, animal: str
     return `The ${animal}'s system across ${domains.length} areas of life, from ${listPhrase(domains.slice(0, 2))}.`;
 }
 
-/** Six high-value domains first; the rest on request. */
+/** Six high-value domains first, then the rest. */
 export const DOMAIN_PREFERRED_ORDER: SystemDynamicsDomain[] = [
     "MONEY_FINANCE",
     "BUSINESS",
@@ -703,8 +703,6 @@ export const DOMAIN_PREFERRED_ORDER: SystemDynamicsDomain[] = [
     "PEOPLE_HISTORY_POWER",
     "NATURAL_FORCES"
 ];
-
-export const CROSS_DOMAIN_INITIAL_VISIBLE_COUNT = 6;
 
 /**
  * Merges legacy-aliased duplicates onto one canonical domain, then orders

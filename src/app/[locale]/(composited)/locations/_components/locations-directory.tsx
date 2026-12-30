@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import {useEffect, useMemo, useState, type ReactNode} from "react";
+import {useEffect, useId, useMemo, useState} from "react";
+import {keptInAddress, useBeforePaint, useKept} from "@/app/[locale]/(composited)/_components/use-kept";
 import {loadAnimalMapLists} from "@/app/[locale]/(composited)/animal-map/_components/animal-map-store";
 import {usePlainLinks} from "@/app/[locale]/(composited)/locations/_components/use-plain-links";
 import type {LocationHubRegion} from "@/data/location-types";
@@ -30,16 +31,18 @@ export type DirectoryRegion = {
 export type DirectoryLabels = {
     title: string;
     description: string;
+    /** What the number beside a place means, and where a photo's credit is. */
     numbers: string;
-    photoCredit: string;
-    searchPlaceholder: string;
+    search: string;
+    region: string;
     allRegions: string;
     regions: Record<LocationHubRegion, string>;
-    typeTitle: string;
-    typeDescription: string;
+    type: string;
+    allTypes: string;
     types: Record<HubType, string>;
     animals: string;
-    /** "{count} guides", "{count} of {total} guides", "places where {animal} lives", "places where {animals} live", "{count} more". */
+    /** "1 guide", "{count} guides", "{count} of {total} guides", "places where {animal} lives", "places where {animals} live", "{count} more". */
+    guide: string;
     guides: string;
     matches: string;
     withAnimal: string;
@@ -60,6 +63,9 @@ type LocationsDirectoryProps = {locale: string; regions: DirectoryRegion[]; labe
 type AnimalsFound = {rank: number; names: string[]; places: ReadonlySet<string>};
 /** null: no animal is called that. "failed": the lists could not be loaded. */
 type AnimalAnswer = {query: string; found: AnimalsFound | null | "failed"};
+
+/** The last animal looked for in this visit. Back shows its places at once, so that the reader lands where they were. */
+const last: {answer: AnimalAnswer | null; animalWanted: string | null} = {answer: null, animalWanted: null};
 
 /**
  * The list follows once typing pauses, in milliseconds. A timer and not useDeferredValue: that one waits for as long as
@@ -90,19 +96,13 @@ function whereTheyLive({names}: AnimalsFound, labels: DirectoryLabels, locale: s
     return fillLocationsWords(labels.withAnimals, {animals: new Intl.ListFormat(locale).format(listed)});
 }
 
-const LINK_BUTTON = "min-h-11 text-left text-primary-200 underline underline-offset-4 hover:text-primary-100";
-const CHIP = "min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition";
-const CHIP_OFF = "bg-white/[0.06] text-ink-100 hover:bg-white/10";
-
-function Chips({label, children}: {label: string; children: ReactNode}) {
-    return <div role="group" aria-label={label} className="mt-4 flex gap-2 overflow-x-auto pb-2">{children}</div>;
-}
+const LINK_BUTTON = "link min-h-6 [text-align:start]";
 
 /** The look of a list of places, said once on the block around them: 640 places carry no class of their own. */
 const PLACES = [
-    "text-sm leading-7 text-ink-400 [&_a:hover]:text-primary-200 [&_h4]:mt-8 [&_h4]:font-display [&_h4]:text-xl [&_h4]:font-bold [&_h4]:text-white",
-    "[&>ul]:columns-2 [&>ul]:gap-6 md:[&>ul]:columns-3 xl:[&>ul]:columns-4 [&>ul>li]:mb-1 [&>ul>li>a]:text-[15px] [&>ul>li>a]:font-semibold [&>ul>li>a]:text-ink-100",
-    "[&_ul_ul]:mb-2 [&_ul_ul]:border-l [&_ul_ul]:border-line-300 [&_ul_ul]:pl-3 [&_ul_ul_a]:text-ink-200 [&_li]:break-inside-avoid-column [&_li:has(ul)]:break-inside-auto [&_a]:break-words"
+    "text-[0.9375rem] leading-7 text-ink-300 [&_a:hover]:text-primary-200 [&_h4]:mt-6 [&_h4]:font-sans [&_h4]:text-[1.0625rem] [&_h4]:font-semibold [&_h4]:text-white",
+    "[&>ul]:columns-2 [&>ul]:gap-6 md:[&>ul]:columns-3 xl:[&>ul]:columns-5 [&>ul>li]:mb-1 [&>ul>li>a]:font-semibold [&>ul>li>a]:text-ink-100",
+    "[&_ul_ul]:mb-2 [&_ul_ul]:border-l [&_ul_ul]:border-white/10 [&_ul_ul]:pl-3 [&_ul_ul_a]:text-ink-200 [&_li]:break-inside-avoid-column [&_li:has(ul)]:break-inside-auto [&_a]:break-words"
 ].join(" ");
 
 /** An English-only guide keeps its English address on the other language's page. */
@@ -123,19 +123,22 @@ function Places({places, locale}: {places: DirectoryPlace[]; locale: string}) {
 }
 
 /**
- * Every guide as a plain link, by part of the world and country, with a search and two filters over it. The server
- * writes all of it into the HTML; the browser only hides what does not match.
+ * Every guide as a plain link, in a fold-out for each part of the world, with a search and two pickers over them. The
+ * server writes all of it into the HTML; the browser only hides what does not match, and opens what does.
  */
 export default function LocationsDirectory({locale, regions, labels}: LocationsDirectoryProps) {
-    const [region, setRegion] = useState<LocationHubRegion | null>(null);
-    const [type, setType] = useState<HubType | null>(null);
-    const [typed, setTyped] = useState("");
+    const [pickedRegion, setRegion] = useKept("region");
+    const [pickedType, setType] = useKept("type");
+    const [typed, setTyped] = useKept("q");
+    const region = regions.find((row) => row.region === pickedRegion)?.region ?? null;
+    const type = HUB_TYPES.find((entry) => entry === pickedType) ?? null;
     const [query, setQuery] = useState("");
-    const [answer, setAnswer] = useState<AnimalAnswer | null>(null);
+    const [answer, setAnswer] = useState(() => last.answer);
     /** The word that names a place too, but that the reader wants as an animal: "kangaroo" on Kangaroo Island. */
-    const [animalWanted, setAnimalWanted] = useState<string | null>(null);
+    const [animalWanted, setAnimalWanted] = useState(() => last.animalWanted);
     const [attempt, setAttempt] = useState(0);
     const openPlainLink = usePlainLinks();
+    const id = useId();
 
     const world = useMemo(() => regions.map((row) => ({
         ...row,
@@ -144,6 +147,8 @@ export default function LocationsDirectory({locale, regions, labels}: LocationsD
     })), [regions]);
     const total = useMemo(() => world.reduce((sum, row) => sum + countPlaces(row.places) + countPlaces(row.acrossBorders), 0), [world]);
 
+    // The word the address came with is looked for at once: nobody is typing it.
+    useBeforePaint(() => setQuery(keptInAddress("q")?.trim() ?? ""), []);
     useEffect(() => {
         const pause = window.setTimeout(() => setQuery(typed.trim()), TYPING_PAUSE);
         return () => window.clearTimeout(pause);
@@ -158,7 +163,11 @@ export default function LocationsDirectory({locale, regions, labels}: LocationsD
     useEffect(() => {
         if (!asksForAnimal) return;
         let left = false;
-        const tell = (found: AnimalAnswer["found"]) => { if (!left) setAnswer({query, found}); };
+        const tell = (found: AnimalAnswer["found"]) => {
+            if (left) return;
+            if (found !== "failed") last.answer = {query, found};
+            setAnswer({query, found});
+        };
         findAnimals(query, locale).then(tell, () => tell("failed"));
         return () => { left = true; };
     }, [asksForAnimal, query, locale, attempt]);
@@ -181,91 +190,104 @@ export default function LocationsDirectory({locale, regions, labels}: LocationsD
     const picky = Boolean(query || type);
 
     const showAll = () => {
-        setRegion(null);
-        setType(null);
+        setRegion("");
+        setType("");
         setTyped("");
     };
 
     return (
-        <section id="location-guides" className="scroll-mt-28">
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-                <div className="max-w-2xl">
-                    <h2 className="font-display text-4xl font-bold text-white md:text-5xl">{labels.title}</h2>
-                    <p className="mt-3 text-lg text-ink-200">{labels.description}</p>
-                </div>
-                <label className="block w-full md:max-w-sm">
-                    <span className="sr-only">{labels.searchPlaceholder}</span>
+        <section id="location-guides" className="scroll-mt-24">
+            <h2 className="part-title">{labels.title}</h2>
+            <p className="part-intro">{labels.description}</p>
+            <form
+                role="search"
+                aria-label={labels.search}
+                toolname="search_location_guides"
+                tooldescription="Find AnimalDex guides to countries, regions, islands, cities and parks, by the name of the place or by an animal that lives there"
+                onSubmit={(event) => event.preventDefault()}
+                className="mt-5 grid max-w-5xl gap-x-4 gap-y-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.2fr)]"
+            >
+                <div>
+                    <label htmlFor={`${id}-search`} className="label block">{labels.search}</label>
                     <input
+                        id={`${id}-search`}
+                        name="q"
                         type="search"
                         value={typed}
                         onChange={(event) => setTyped(event.target.value)}
-                        placeholder={labels.searchPlaceholder}
-                        className="min-h-12 w-full border border-white/10 bg-surface-900/70 px-4 text-white outline-none placeholder:text-ink-300 focus:border-primary-400/60"
+                        autoComplete="off"
+                        enterKeyHint="search"
+                        toolparamdescription="A place or an animal, such as Kenya or elephant"
+                        className="field mt-2"
                     />
-                </label>
-            </div>
+                </div>
+                <div>
+                    <label htmlFor={`${id}-region`} className="label block">{labels.region}</label>
+                    <select id={`${id}-region`} name="region" value={region ?? ""} onChange={(event) => setRegion(event.target.value)} className="field mt-2">
+                        <option value="">{labels.allRegions}</option>
+                        {world.map((row) => <option key={row.region} value={row.region}>{labels.regions[row.region]}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <h3 className="label"><label htmlFor={`${id}-type`}>{labels.type}</label></h3>
+                    <select id={`${id}-type`} name="type" value={type ?? ""} onChange={(event) => setType(event.target.value)} className="field mt-2">
+                        <option value="">{labels.allTypes}</option>
+                        {HUB_TYPES.map((entry) => <option key={entry} value={entry}>{labels.types[entry]}</option>)}
+                    </select>
+                </div>
+            </form>
 
-            <Chips label={labels.allRegions}>
-                <button type="button" aria-pressed={!region} onClick={() => setRegion(null)} className={`${CHIP} ${region ? CHIP_OFF : "bg-primary-400 text-canvas-950"}`}>{labels.allRegions}</button>
-                {world.map((row) => (
-                    <button key={row.region} type="button" aria-pressed={region === row.region} onClick={() => setRegion(row.region)} className={`${CHIP} ${region === row.region ? "bg-primary-400 text-canvas-950" : CHIP_OFF}`}>{labels.regions[row.region]}</button>
-                ))}
-            </Chips>
-
-            <h3 className="mt-8 font-display text-2xl font-bold text-white">{labels.typeTitle}</h3>
-            <p className="mt-2 max-w-2xl text-base text-ink-200">{labels.typeDescription}</p>
-            <Chips label={labels.typeTitle}>
-                {HUB_TYPES.map((entry) => (
-                    <button key={entry} type="button" aria-pressed={type === entry} onClick={() => setType(type === entry ? null : entry)} className={`${CHIP} ${type === entry ? "bg-amber-200 text-canvas-950" : CHIP_OFF}`}>{labels.types[entry]}</button>
-                ))}
-            </Chips>
-
-            <p className="mt-6 max-w-3xl text-sm leading-6 text-ink-300">{labels.numbers} {labels.photoCredit}</p>
-            <p aria-live="polite" className="mt-2 text-sm font-semibold text-ink-200">
+            <p aria-live="polite" className="label mt-6">
                 {looking ? labels.looking : failed ? labels.failed : fillLocationsWords(count === total ? labels.guides : labels.matches, {count, total})}
                 {animals ? ` · ${whereTheyLive(animals, labels, locale)}` : null}
                 {failed ? <>{" "}<button type="button" onClick={() => { setAnswer(null); setAttempt(attempt + 1); }} className={LINK_BUTTON}>{labels.retry}</button></> : null}
-                {found && !animals && found.rank <= WHOLE_WORDS ? <>{" · "}<button type="button" onClick={() => setAnimalWanted(query)} className={LINK_BUTTON}>{whereTheyLive(found, labels, locale)}</button></> : null}
+                {found && !animals && found.rank <= WHOLE_WORDS ? <>{" · "}<button type="button" onClick={() => { last.animalWanted = query; setAnimalWanted(query); }} className={LINK_BUTTON}>{whereTheyLive(found, labels, locale)}</button></> : null}
             </p>
 
             {count === 0 && !looking && !failed ? (
-                <div className="mt-8 bg-surface-900/60 px-6 py-14 text-center">
-                    <h3 className="font-display text-3xl font-bold text-white">{labels.noneTitle}</h3>
-                    <p className="mx-auto mt-3 max-w-xl text-lg text-ink-200">{labels.noneDescription}</p>
-                    <button type="button" onClick={showAll} className="mt-6 min-h-12 rounded-full bg-primary-400 px-6 font-bold text-canvas-950">{labels.showAll}</button>
+                <div className="mt-6">
+                    <h3 className="part-title-sm">{labels.noneTitle}</h3>
+                    <p className="part-intro">{labels.noneDescription}</p>
+                    <button type="button" onClick={showAll} className="btn btn-second mt-4">{labels.showAll}</button>
                 </div>
             ) : null}
 
-            <div onClick={openPlainLink}>
+            <div onClick={openPlainLink} className="mt-3 border-t border-white/10">
                 {shown.map((row) => (
-                    <section key={row.region} id={row.region} aria-labelledby={`${row.region}-title`} className="mt-10 grid scroll-mt-28 gap-6 border-t border-line-300 pt-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-10">
-                        <div>
-                            <h3 id={`${row.region}-title`} className="font-display text-3xl font-bold text-white md:text-4xl">{labels.regions[row.region]}</h3>
-                            <p className="mt-1 text-sm text-ink-300">{fillLocationsWords(labels.guides, {count: row.count})}</p>
-                            {row.animals && !picky ? <p className="mt-3 text-sm leading-6 text-ink-200"><b className="font-semibold text-white">{labels.animals}:</b> {row.animals}</p> : null}
+                    <details key={row.region} id={row.region} open={picky || region !== null} className="fold scroll-mt-24">
+                        <summary>
+                            {row.photos[0] ? <Image src={row.photos[0][2]} alt="" width={64} height={64} className="h-[56px] w-[56px] rounded-control bg-white/[0.06] object-cover" /> : null}
+                            <h3>{labels.regions[row.region]}</h3>
+                            <span className="min-w-0 flex-1 text-[0.9375rem] font-medium text-ink-300">{fillLocationsWords(row.count === 1 ? labels.guide : labels.guides, {count: row.count})}</span>
+                        </summary>
+                        <div className="!max-w-none">
                             {row.photos.length && !picky ? (
-                                <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-1 [&>a]:relative [&>a]:overflow-hidden [&>a]:border [&>a]:border-line-300 [&>a:hover]:border-primary-500/50 [&_img]:aspect-[3/2] [&_img]:w-full [&_img]:object-cover [&_span]:block [&_span]:bg-surface-900/75 [&_span]:px-3 [&_span]:py-2 [&_span]:text-sm [&_span]:font-semibold [&_span]:text-white">
+                                <ul className="tiles tiles-photo mb-5 mt-1 max-w-md [&_h4]:mt-2">
                                     {row.photos.map(([slug, name, src, alt, englishOnly]) => (
-                                        <a key={slug} href={guidePath(slug, locale, Boolean(englishOnly))}>
-                                            <Image src={src} alt={alt} width={300} height={200} />
-                                            <span>{name}</span>
-                                        </a>
+                                        <li key={slug}>
+                                            <a href={guidePath(slug, locale, Boolean(englishOnly))}>
+                                                <Image src={src} alt={alt} width={300} height={225} />
+                                                <h4>{name}</h4>
+                                            </a>
+                                        </li>
                                     ))}
-                                </div>
+                                </ul>
                             ) : null}
+                            {row.animals && !picky ? <p className="mb-5 max-w-[44rem]"><b className="font-semibold text-white">{labels.animals}:</b> {row.animals}</p> : null}
+                            <div className={PLACES}>
+                                {row.places.length ? <Places places={row.places} locale={locale} /> : null}
+                                {row.acrossBorders.length ? (
+                                    <>
+                                        <h4>{labels.acrossBorders}</h4>
+                                        <Places places={row.acrossBorders} locale={locale} />
+                                    </>
+                                ) : null}
+                            </div>
                         </div>
-                        <div className={PLACES}>
-                            {row.places.length ? <Places places={row.places} locale={locale} /> : null}
-                            {row.acrossBorders.length ? (
-                                <>
-                                    <h4>{labels.acrossBorders}</h4>
-                                    <Places places={row.acrossBorders} locale={locale} />
-                                </>
-                            ) : null}
-                        </div>
-                    </section>
+                    </details>
                 ))}
             </div>
+            <p className="label-sm mt-4 max-w-[44rem]">{labels.numbers}</p>
         </section>
     );
 }
