@@ -7870,7 +7870,7 @@
         "dominance": 24,
         "intelligence": 35
       },
-      "spotlight": "With more than 20 billion alive, the chicken is the most numerous bird on Earth, a domestic form of the red junglefowl of South and Southeast Asia. A junglefowl hen lays perhaps a dozen eggs a year, whereas hens of modern laying breeds produce around 300. Stout legs and blunt claws suit a bird that finds nearly all its food on the ground.",
+      "spotlight": "With about 27.7 billion alive in 2024, the chicken is the most numerous bird on Earth, a domestic form of the red junglefowl of South and Southeast Asia. A junglefowl hen lays perhaps a dozen eggs a year, whereas hens of modern laying breeds produce around 300. Stout legs and blunt claws suit a bird that finds nearly all its food on the ground.",
       "typicalHabitat": "Native range keys: domestic_global. Kept worldwide in farmyards, gardens, orchards and poultry houses, from sea level to high mountain villages. Free-ranging birds use bare or grassy ground for foraging, dry dust for bathing and raised perches or trees for roosting. The wild ancestor lives in forest edge and bamboo scrub in tropical Asia.",
       "signatureTraits": [
         "Fleshy red comb on the crown",
@@ -7890,12 +7890,12 @@
       "fieldGuide": {
         "dietSummary": "Omnivorous. Chickens eat grain, seeds, grass and other greens, insects, worms, snails and sometimes small lizards or mice. Having no teeth, they swallow grit, which lodges in the muscular gizzard and grinds the food.",
         "predatorsSummary": "Foxes, dogs, raccoons, snakes, raptors, and humans threaten it.",
-        "sleepPattern": "Active from first light to dusk. As the light fades the flock goes to roost on perches or branches off the ground and sleeps through the night, and roosters begin crowing shortly before dawn.",
-        "lifespanEstimate": "Typically 5 to 10 years for a well-kept backyard bird, with occasional individuals reaching their teens. Commercial birds are slaughtered far younger.",
+        "sleepPattern": "Active from first light to dusk, with a rest in the heat of the day. As the light fades the flock goes to roost on perches or branches off the ground and sleeps through the night, and roosters begin crowing shortly before dawn.",
+        "lifespanEstimate": "A backyard hen may live six to eight years, and in a zoo eight to ten. Most chickens never come near that: meat birds live five to seven weeks and commercial laying hens one to three years.",
         "femaleOffspringNotes": "A broody hen gathers a clutch of about 8 to 12 eggs, laid roughly one a day, then sits on them for 21 days. Chicks hatch covered in down and feed themselves within a day, staying close to the hen for several weeks.",
         "sexDifferenceNotes": "Roosters have larger combs, wattles, spurs, and stronger display. They also grow long, pointed neck and saddle feathers and arched tail plumes, and they crow. Hens are smaller, with rounded feathers and a shorter tail."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-30"
     },
     "double-crested-cormorant": {
       "animalDexNumber": 98,
@@ -15297,31 +15297,31 @@
         "dominance": 85,
         "intelligence": 52
       },
-      "spotlight": "Komodo Dragon is known for ambush hunting, immense size, serrated teeth, and island dominance.",
+      "spotlight": "The Komodo dragon is the largest living lizard. Young ones climb trees, away from bigger dragons, and move around for small prey. Big ones lie beside a trail and wait for deer and wild pigs.",
       "typicalHabitat": "Native range keys: southeast_asia. Dry tropical islands, savanna, scrubland, and monsoon forest in parts of eastern Indonesia.",
       "signatureTraits": [
         "Massive monitor lizard body",
-        "Serrated teeth and powerful bite",
-        "Camouflage-based ambush movement",
+        "Saw-edged teeth and a weak bite that pulls",
+        "Big dragons lie in wait beside game trails",
         "Long, yellow, deeply forked tongue flicks out constantly",
         "Muscular tail is about as long as the body"
       ],
       "interestingFacts": [
         "It is the largest living lizard, with big males reported to reach about three metres long.",
-        "Adults can take large prey such as deer and pigs.",
+        "Above about 20 kilos it moves less and starts to lie in wait for large prey such as deer and pigs.",
         "Young Komodo dragons may climb trees to avoid cannibalistic adults.",
-        "Females can reproduce by parthenogenesis, producing offspring from unfertilised eggs when no male is present."
+        "Zoo females kept without males have laid eggs that hatched, and the young are always male."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Carnivorous, feeding on carrion and live prey including deer, pigs, birds, and smaller dragons.",
         "predatorsSummary": "Adults are apex predators, while juveniles face danger from birds, snakes, and larger Komodo dragons.",
         "sleepPattern": "Mostly diurnal, using daylight warmth for activity and sheltering during cooler or harsher periods.",
-        "lifespanEstimate": "Often estimated at several decades in the wild, with maturity taking many years.",
-        "femaleOffspringNotes": "Females lay eggs in nesting burrows or mound nests, and hatchlings survive independently.",
+        "lifespanEstimate": "Still debated. Often given as about 30 years in the wild. Females seem to die younger than males.",
+        "femaleOffspringNotes": "Females lay about 20 to 30 eggs. A mother often digs false nest holes and guards the real one for months, eating little and growing thin. Once the young hatch, nobody has seen her care for them.",
         "sexDifferenceNotes": "Males are usually larger and heavier than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-30"
     },
     "korean-rat-snake": {
       "animalDexNumber": 1892,

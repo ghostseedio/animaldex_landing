@@ -3576,7 +3576,7 @@
   "domestic-chicken": {
    "id": "cf059266-56af-4199-adba-64d2d7c0e623",
    "name": "Chicken",
-   "principle": "Scratch-And-Peck Round"
+   "principle": "True Call"
   },
   "domestic-dog": {
    "id": "c54e5eca-48bc-4b31-bef6-7f69515e76f7",
@@ -12669,7 +12669,7 @@
    "receiverSlug": "domestic-cat",
    "donorSlug": "domestic-chicken",
    "receiverPrinciple": "Self-chosen Rhythm",
-   "donorPrinciple": "Scratch-And-Peck Round",
+   "donorPrinciple": "True Call",
    "name": "Persistent Foraging",
    "expression": "The Calico cat learns to engage in consistent exploration and resource gathering, inspired by the chicken's methodical scratching and pecking.",
    "scenarioTags": [

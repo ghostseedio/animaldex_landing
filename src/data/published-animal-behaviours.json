@@ -8016,20 +8016,20 @@
     {
       "slug": "domestic-chicken",
       "name": "Chicken",
-      "archetype": "Photoperiod-Driven Daily Ovulation",
+      "archetype": "Food Call and Caller Memory",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Releasing a yolk most mornings • Building the shell overnight • Reading daylength to keep going",
+          "label": "Calling • Looking • Remembering",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 4 24 L 9 30 L 13 24 L 18 30 L 22 24 L 27 30 L 31 24 L 36 30 L 40 24 L 45 30 L 49 24 L 54 30 L 58 24 L 63 30 L 67 24 L 72 30 L 76 24 L 81 30 L 85 24 L 90 30 L 95 24 L 100 29",
+        "pathD": "M 0 30 Q 6 18 12 30 T 24 30 T 36 30 T 48 30 T 60 30 T 72 30 T 84 30 T 96 30 L 100 30",
         "viewBox": "0 0 100 50",
-        "description": "An almost metronomic repetition of identical cycles, because the animal completes the same twenty-five-hour process over and over."
+        "description": "An even, middle rhythm of call, look and memory, repeated while the birds feed."
       },
-      "closingLine": "Since the cycle repeats daily, it operates as a mid-frequency system."
+      "closingLine": "Because this exchange runs at an everyday pace while the birds feed, it is a single mid-frequency system."
     },
     {
       "slug": "chicken-mite",
@@ -23276,24 +23276,24 @@
     {
       "slug": "komodo-dragon",
       "name": "Komodo Dragon",
-      "archetype": "Anticoagulant Ambush Bite",
+      "archetype": "Small Climbs, Big Waits",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Waiting • Tracking • Fasting",
+          "label": "Grown • Still • Waiting",
           "frequency": "LOW"
         },
         {
-          "label": "Lunging • Biting • Seconds",
+          "label": "Small • Quick • Climbing",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 42 L 30 42 Q 36 41 42 42 L 52 42 L 54 5 L 57 42 L 66 43 L 78 42 Q 84 41 90 42 L 100 42",
+        "pathD": "M 0 30 L 3 14 L 6 32 L 9 12 L 12 30 L 15 16 L 18 32 L 21 10 L 24 30 L 27 16 L 30 32 L 33 14 L 36 30 Q 42 42 50 43 L 72 43 L 74 5 L 77 43 L 100 43",
         "viewBox": "0 0 100 50",
-        "description": "A long low waiting floor, one vertical strike, and a slightly lower trail afterwards where the animal follows what it bit."
+        "description": "Dense quick spikes for the small climber, then a long flat low line with one tall strike for the big dragon."
       },
-      "closingLine": "Because near-zero waiting supports one brief committed strike with a delayed result, this is a bimodal system."
+      "closingLine": "Because one animal is quick and climbing when small and still with a single strike when big, this is a bimodal system."
     },
     {
       "slug": "koran-angelfish",

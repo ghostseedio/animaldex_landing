@@ -1414,10 +1414,10 @@
       "motto": "Grow beneath."
     },
     "domestic-chicken": {
-      "name": "Scratch-And-Peck Round",
-      "expression": "Scratch-and-Peck Foraging",
-      "lesson": "What looks small each day becomes powerful when it never stops.",
-      "motto": "Scratch every day."
+      "name": "True Call",
+      "expression": "Find something first. Then call the others.",
+      "lesson": "Call people over only when you really have something. Then they will keep coming.",
+      "motto": "They know your voice, and they remember last time."
     },
     "double-crested-cormorant": {
       "name": "Reset",
@@ -2711,9 +2711,9 @@
     },
     "komodo-dragon": {
       "name": "Apex Patience",
-      "expression": "Let timing carry the weight of strength.",
-      "lesson": "Force lands harder when patience chooses the moment.",
-      "motto": "Wait heavy. Strike hard."
+      "expression": "Patience is something you grow into.",
+      "lesson": "Try a lot while you are new. Once you are strong, pick your moment.",
+      "motto": "Climb while you are small. Wait when you are big."
     },
     "korean-rat-snake": {
       "name": "Route Flex",

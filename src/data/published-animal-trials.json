@@ -212539,12 +212539,12 @@
       "slug": "komodo-dragon",
       "species": "Komodo Dragon",
       "title": "Let the Dough Rest, Then Pull",
-      "objective": "A Komodo dragon could run after every deer until it is tired. Instead, it lies down beside a path and waits, sometimes for hours. Its strength stays the same. But now it comes at the right moment, and that changes everything. Its principle is Apex Patience. The metaphor? Same strength, better moment.",
+      "objective": "A big Komodo dragon does not have to chase every deer. It can lie down beside a path and wait, sometimes for hours. Its strength stays the same. But the right moment comes to it, and that changes everything. Its principle is Apex Patience. The metaphor? Same strength, better moment.",
       "instructions": "Mix a handful of flour with a little water and a pinch of salt, and knead it for five minutes. Now pull the dough thin. It snaps back like a rubber band. Cover it and leave it for half an hour. Then pull again, with the same strength. How far does it go this time?",
       "animalRule": "Do not pull harder the second time, and do not eat it raw. The half hour does the work.",
       "userBenefit": "When something snaps back, we usually pull harder. Half an hour of patience can do more than all your muscles.",
       "principleName": "Apex Patience",
-      "mechanismConnection": "Varanus komodoensis hunts mainly by ambush, lying still near trails used by deer and wild pigs and then attacking with a short, powerful rush.",
+      "mechanismConnection": "Big Komodo dragons often hunt by ambush, lying still near trails used by deer and wild pigs and then attacking with a short, powerful rush.",
       "frequency": "LOW",
       "difficulty": 1,
       "estimatedMinutes": 15,
@@ -212552,114 +212552,114 @@
       "motionStoryboard": {
         "v": 1,
         "loop": 8.2,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "bowl",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "bread",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
         "beats": [
           {
             "at": 0,
-            "caption": "Knead flour, water and salt for five minutes",
             "events": [
               {
-                "type": "move",
                 "at": 0.1,
-                "actor": "you",
                 "to": 142,
                 "dur": 0.6,
-                "gait": "walk"
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               },
               {
-                "type": "timer",
                 "at": 0.5,
-                "seconds": 300,
-                "until": 2.7
+                "type": "timer",
+                "until": 2.7,
+                "seconds": 300
               },
               {
-                "type": "pose",
                 "at": 0.95,
-                "actor": "you",
-                "pose": "reach"
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Knead flour, water and salt for five minutes"
           },
           {
             "at": 2.9,
-            "caption": "Pull it thin, then cover it for half an hour",
             "events": [
               {
-                "type": "pose",
                 "at": 2.92,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
+                "pose": "stand",
                 "type": "pose",
-                "at": 2.95,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "you"
               },
               {
-                "type": "hide",
                 "at": 2.95,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 2.95,
+                "type": "hide",
                 "actor": "a"
               },
               {
-                "type": "show",
                 "at": 3.05,
+                "type": "show",
                 "actor": "b"
               },
               {
-                "type": "pulse",
                 "at": 3.2,
+                "type": "pulse",
                 "actor": "b",
                 "until": 5.2
               },
               {
-                "type": "bubble",
                 "at": 3.4,
+                "type": "bubble",
                 "actor": "you",
                 "glyph": "clock",
                 "style": "thought",
                 "until": 5.1
               }
-            ]
+            ],
+            "caption": "Pull it thin, then cover it for half an hour"
           },
           {
             "at": 5.5,
-            "caption": "Pull again and see how far it goes",
             "events": [
               {
-                "type": "pose",
                 "at": 5.6,
-                "actor": "you",
-                "pose": "reach"
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
               },
               {
-                "type": "check",
                 "at": 6.5,
+                "type": "check",
                 "actor": "b"
               }
-            ]
+            ],
+            "caption": "Pull again and see how far it goes"
           }
-        ]
+        ],
+        "actors": {
+          "a": {
+            "x": 190,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bowl"
+          },
+          "b": {
+            "x": 190,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bread",
+            "hidden": true
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
@@ -448536,107 +448536,106 @@
     {
       "slug": "domestic-chicken",
       "species": "Domestic Chicken",
-      "title": "Two Minutes, Every Day",
-      "objective": "A chicken does not find its food in one go. It scratches, steps back, looks and pecks, hundreds of times a day. Each find is tiny, and together they feed it. Its principle is Scratch-And-Peck Round. The metaphor? Scratch a little every day, and it adds up.",
-      "instructions": "Choose one thing you want to get better at and shrink it to two minutes: two minutes of guitar, stretching, tidying or a new language. Do today's two minutes now. Then write down when and where you will do it tomorrow.",
-      "animalRule": "Stop after two minutes, even if you want more, and name tomorrow's time and place before you stop.",
-      "userBenefit": "Big plans often stop after a week. Two minutes is small enough to repeat, and repeating is what changes you.",
-      "principleName": "Scratch-And-Peck Round",
-      "mechanismConnection": "Gallus gallus domesticus feeds by scratching and pecking over and over, spending a large part of the day on many tiny attempts.",
+      "title": "Call Someone Over for One Real Find",
+      "objective": "A rooster that finds food calls the hens over, and hens learn whose call is worth coming for. Its principle is True Call. The metaphor? Call people when you really have something, and they keep coming.",
+      "instructions": "Find one small thing worth sharing: a snack, a funny clip, a view from the window. Call someone at home over to see it. Only call when it is really there.",
+      "animalRule": "Have the thing ready before you call, call only once, and show it the moment they arrive.",
+      "userBenefit": "People who were called for something real come gladly the next time.",
+      "principleName": "True Call",
+      "mechanismConnection": "A rooster that finds food gives quick clucks that bring hens over. In one study hens learned which rooster to believe about food, and they still knew a day later.",
       "frequency": "MID",
       "difficulty": 2,
-      "estimatedMinutes": 4,
+      "estimatedMinutes": 5,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "skill": {
-            "kind": "item",
-            "glyph": "music",
-            "x": 185,
-            "y": 96,
-            "size": "m"
-          },
-          "next": {
-            "kind": "item",
-            "glyph": "calendar",
-            "x": 285,
-            "y": 96,
-            "size": "m"
-          }
-        },
+        "loop": 9.2,
         "beats": [
           {
             "at": 0,
-            "caption": "Shrink one skill to two minutes",
             "events": [
               {
+                "at": 0.3,
                 "type": "look",
-                "at": 0.2,
                 "actor": "you",
-                "target": "skill",
-                "until": 2
+                "until": 2.2,
+                "target": "find"
               },
               {
+                "at": 0.6,
                 "type": "pulse",
-                "at": 0.4,
-                "actor": "skill",
-                "until": 2.1
+                "actor": "find",
+                "until": 2.3
               }
-            ]
+            ],
+            "caption": "Find one small thing worth sharing"
           },
           {
-            "at": 2.7,
-            "caption": "Do today's two minutes now",
+            "at": 2.8,
             "events": [
               {
-                "type": "timer",
-                "at": 2.9,
-                "seconds": 120,
-                "until": 5.3
-              },
-              {
-                "type": "pose",
                 "at": 3,
+                "type": "bubble",
                 "actor": "you",
-                "pose": "reach"
+                "glyph": "sparkles",
+                "style": "speech",
+                "until": 4.8
               },
               {
-                "type": "check",
-                "at": 5,
-                "actor": "skill"
+                "at": 3.8,
+                "to": 225,
+                "dur": 1.6,
+                "gait": "walk",
+                "type": "move",
+                "actor": "friend"
               }
-            ]
+            ],
+            "caption": "Call someone at home over"
           },
           {
-            "at": 5.6,
-            "caption": "Set the time and place for tomorrow",
+            "at": 5.8,
             "events": [
               {
+                "at": 6,
+                "pose": "point",
                 "type": "pose",
-                "at": 5.7,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "you"
               },
               {
-                "type": "pulse",
-                "at": 5.9,
-                "actor": "next",
-                "until": 7.2
+                "at": 6.2,
+                "type": "look",
+                "actor": "friend",
+                "until": 7.8,
+                "target": "find"
               },
               {
+                "at": 7.5,
                 "type": "check",
-                "at": 7.4,
-                "actor": "next"
+                "actor": "find"
               }
-            ]
+            ],
+            "caption": "Show it when they arrive"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 75,
+            "kind": "figure"
+          },
+          "find": {
+            "x": 150,
+            "y": 96,
+            "kind": "item",
+            "size": "m",
+            "glyph": "apple"
+          },
+          "friend": {
+            "x": 320,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
@@ -455619,126 +455618,126 @@
     {
       "slug": "komodo-dragon",
       "species": "Komodo Dragon",
-      "title": "Wait Before the Punch Line",
-      "objective": "The most important part of a Komodo dragon's hunt is the part where nothing happens. It lies there like a rock and lets the moment come. Then everything happens at once. Its principle is Apex Patience. The metaphor? The quiet part makes the loud part.",
-      "instructions": "In the next ten minutes, tell somebody a joke, or the funniest thing that happened to you this week. Right before the last line, stop. Look at them, say nothing and count to three in your head. Then say it. Nobody near you? Tell it to your phone.",
-      "animalRule": "Three full seconds, even if your mouth wants to run ahead.",
-      "userBenefit": "The same words work better after a short silence, because everyone is waiting for them. That goes for jokes and for serious sentences, too.",
+      "title": "Flip a Bottle Until It Stands",
+      "objective": "A young Komodo dragon climbs, runs and snaps at every small thing, because it cannot bring down a deer yet. Its principle is Apex Patience. The metaphor? Many small tries come first. The one big moment comes later.",
+      "instructions": "In the next ten minutes, flip a plastic bottle, one third full, until it lands standing up. Do not plan, just throw: higher, softer, with less water. Change one thing with every throw.",
+      "animalRule": "At least ten quick throws, and never the same way twice in a row.",
+      "userBenefit": "You notice how fast you get better when you try a lot and do not mind missing.",
       "principleName": "Apex Patience",
-      "mechanismConnection": "Varanus komodoensis can wait without moving until an animal is only a few steps away, so its one big attack comes as a surprise.",
+      "mechanismConnection": "A light young dragon climbs and darts after insects and small geckos. In a field study dragons moved around more and more until they weighed about 20 kilos.",
       "frequency": "HIGH",
-      "difficulty": 3,
-      "estimatedMinutes": 5,
+      "difficulty": 2,
+      "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
         "loop": 9.2,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left"
-          }
-        },
         "beats": [
           {
             "at": 0,
-            "caption": "Tell a joke",
             "events": [
               {
-                "type": "pose",
-                "at": 0.3,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
-                "type": "bubble",
                 "at": 0.4,
-                "actor": "you",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 1.9
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
               },
               {
-                "type": "bubble",
-                "at": 1.6,
-                "actor": "them",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 2.7
+                "x": 215,
+                "y": 50,
+                "at": 0.7,
+                "dur": 0.6,
+                "type": "slide",
+                "actor": "bottle"
+              },
+              {
+                "x": 235,
+                "y": 118,
+                "at": 1.4,
+                "dur": 0.5,
+                "type": "slide",
+                "actor": "bottle"
               }
-            ]
+            ],
+            "caption": "Throw it so that it turns once in the air"
           },
           {
-            "at": 2.9,
-            "caption": "Stop before the last line and count to three",
+            "at": 2.6,
             "events": [
               {
-                "type": "pose",
-                "at": 2.95,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "hide",
-                "at": 2.95,
-                "actor": "them"
-              },
-              {
-                "type": "timer",
-                "at": 3.2,
-                "seconds": 3,
-                "until": 5.4
-              },
-              {
+                "at": 2.8,
                 "type": "bubble",
-                "at": 3.5,
                 "actor": "you",
-                "glyph": "wind",
+                "glyph": "swap",
                 "style": "thought",
-                "until": 5.2
+                "until": 4.2
+              },
+              {
+                "x": 215,
+                "y": 40,
+                "at": 4.4,
+                "dur": 0.6,
+                "type": "slide",
+                "actor": "bottle"
+              },
+              {
+                "x": 230,
+                "y": 118,
+                "at": 5.1,
+                "dur": 0.5,
+                "type": "slide",
+                "actor": "bottle"
               }
-            ]
+            ],
+            "caption": "It falls over: change one thing and throw again"
           },
           {
-            "at": 5.6,
-            "caption": "Then say the last line",
+            "at": 6.2,
             "events": [
               {
-                "type": "show",
-                "at": 5.7,
-                "actor": "them"
+                "x": 215,
+                "y": 45,
+                "at": 6.4,
+                "dur": 0.6,
+                "type": "slide",
+                "actor": "bottle"
               },
               {
+                "x": 225,
+                "y": 110,
+                "at": 7.1,
+                "dur": 0.5,
+                "type": "slide",
+                "actor": "bottle"
+              },
+              {
+                "at": 7.9,
+                "type": "check",
+                "actor": "bottle"
+              },
+              {
+                "at": 8.1,
+                "pose": "arms_up",
                 "type": "pose",
-                "at": 5.9,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
-                "type": "bubble",
-                "at": 6,
-                "actor": "you",
-                "glyph": "sparkles",
-                "style": "speech",
-                "until": 7.5
-              },
-              {
-                "type": "bubble",
-                "at": 7.2,
-                "actor": "them",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 8.3
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Try after try, until it stands"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 110,
+            "kind": "figure"
+          },
+          "bottle": {
+            "x": 200,
+            "y": 110,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bottle"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
