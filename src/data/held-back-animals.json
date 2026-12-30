@@ -1,6 +1,5 @@
 {
-  "note": "Animals of the catalogue that wait for their page: scripts/refreshPublishedSeoSlugs.mjs leaves them off the list of pages. `animals`: the page name (from the catalogue) is wrong, and an address is hard to change once it is public, so it is corrected in the catalogue first. `pageName` and `shownName` are what we propose. With its new name an animal gets its page at the next refresh, and its line here can go. `lookedAtUpTo`: nobody has checked the name and the facts of an animal with a higher number yet; raise it when they are checked.",
-  "lookedAtUpTo": 2645,
+  "note": "Catalogue animals whose page name (from the catalogue) is wrong: scripts/refreshPublishedSeoSlugs.mjs gives them no page. An address is hard to change once it is public, so the name is corrected in the catalogue first. `pageName` and `shownName` are what we propose. With its new name and its facts in catalogue-animal-facts.json an animal gets its page at the next refresh, and its line here can go.",
   "animals": {
     "american-eider": {
       "animalDexNumber": 2614,

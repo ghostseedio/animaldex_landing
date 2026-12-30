@@ -8,9 +8,8 @@ const waiting: Array<[string, {animalDexNumber: number; reason: string; pageName
 const published = new Set(publishedSeoSlugs.animals);
 
 test("an animal that waits has no page yet, and says why it waits", () => {
-    for (const [slug, {animalDexNumber, reason}] of waiting) {
+    for (const [slug, {reason}] of waiting) {
         assert.ok(!published.has(slug), `${slug} has its page: take it out of src/data/held-back-animals.json`);
-        assert.ok(animalDexNumber <= heldBack.lookedAtUpTo, `${slug}: a higher number than lookedAtUpTo waits anyway`);
         assert.ok(reason, slug);
     }
 });

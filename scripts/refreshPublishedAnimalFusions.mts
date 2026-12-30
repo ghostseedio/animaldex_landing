@@ -48,9 +48,8 @@ loadEnvFile(".env");
 const {createSupabaseServiceClient} = await import("../src/lib/supabase/server.ts");
 const {fetchAllSpeciesPairRecipes, fusionEntryFromRow} = await import("../src/lib/animal-fusions-server.ts");
 const {getPublishedSpeciesForContent} = await import("../src/lib/static-species-overlay.ts");
+const {toAnimalPageSlug} = await import("../src/lib/species-story-media.ts");
 const publishedSlugs = JSON.parse(readFileSync(join(root, "src/data/published-seo-slugs.json"), "utf8")).animals as string[];
-const heldBack = JSON.parse(readFileSync(join(root, "src/data/held-back-animals.json"), "utf8")) as {lookedAtUpTo: number; animals: Record<string, {animalDexNumber: number}>};
-const waitingNumbers = new Set(Object.values(heldBack.animals).map((animal) => animal.animalDexNumber));
 
 const admin = createSupabaseServiceClient();
 if (!admin) {
@@ -80,10 +79,8 @@ const PROFILE_ALIASES: Record<string, string> = {
 };
 
 const published = new Set(publishedSlugs);
-type Profile = {id: string; animaldex_number: number | null; landing_page_slug: string | null; display_name: string | null; catalog_status: string | null};
-// An animal that waits for its page may share its name with a page that is there: the common cuttlefish with the one about all of them.
-const profiles = (await fetchAll<Profile>("species_profiles", "id,animaldex_number,landing_page_slug,display_name,catalog_status", "id"))
-    .filter(({animaldex_number: number}) => !number || (number <= heldBack.lookedAtUpTo && !waitingNumbers.has(number)));
+type Profile = {id: string; animaldex_number: number | null; landing_page_slug: string | null; normalized_identity_key: string | null; display_name: string | null; catalog_status: string | null};
+const profiles = await fetchAll<Profile>("species_profiles", "id,animaldex_number,landing_page_slug,normalized_identity_key,display_name,catalog_status", "id");
 const principles = new Map(
     (await fetchAll<{species_profile_id: string; principle_name: string | null}>(
         "species_behavior_principles",
@@ -99,8 +96,10 @@ const byName = new Map<string, Profile>();
 // Active rows first, so a hidden duplicate never shadows the live profile.
 for (const profile of [...withPrinciple].sort((left, right) => Number(right.catalog_status === "active") - Number(left.catalog_status === "active"))) {
     if (profile.landing_page_slug && !byLandingSlug.has(profile.landing_page_slug)) byLandingSlug.set(profile.landing_page_slug, profile);
+    // An animal without its page yet may share its name with a page that is there: the common cuttlefish with the one about all.
+    const waits = profile.animaldex_number !== null && profile.catalog_status !== "hidden" && !published.has(toAnimalPageSlug(profile));
     const key = nameKey(profile.display_name ?? "");
-    if (key && !byName.has(key)) byName.set(key, profile);
+    if (key && !byName.has(key) && !waits) byName.set(key, profile);
 }
 
 const species: Record<string, {id: string; name: string; principle: string}> = {};

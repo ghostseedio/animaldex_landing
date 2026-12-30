@@ -27,13 +27,15 @@ const CATALOG = [
     {...row("flytrap", null, null, "dionaea_muscipula"), catalog_status: "hidden"},
     // A breed: no number, but not hidden, so its page stays.
     row("kelpie", null, "australian-kelpie", "australian_kelpie"),
-    // New ones: one that was checked, one whose page name is its scientific name, and one nobody has looked at.
+    // New ones: one with its facts, one whose page name is its scientific name, and one nobody has looked at. That one has a low
+    // number: it was free again.
     row("skimmer", 901, null, "african_skimmer"),
     row("teal", 902, null, "sibirionetta_formosa"),
-    row("lizard", 1201, null, "european_common_lizard")
+    row("lizard", 5, null, "european_common_lizard")
 ];
-/** The heron has a page already: it stays, whatever its number. */
-const HELD_BACK = {lookedAtUpTo: 1000, animals: {"sibirionetta-formosa": {pageName: "baikal-teal"}}};
+/** Written under the wrong name as well: that alone does not give the teal its page. */
+const FACTS = {animals: {"african-skimmer": {}, "sibirionetta-formosa": {}, "baikal-teal": {}}};
+const HELD_BACK = {animals: {"sibirionetta-formosa": {pageName: "baikal-teal"}}};
 /** The pages listed before: every old address. */
 const LISTED = ["ardea-cinerea", "leafy-seadragon", "phyllopteryx-eques", "older-name", "lion", "venus-flytrap", "australian-kelpie"];
 
@@ -67,6 +69,7 @@ test("old pages of renamed, merged and removed species leave the list and lead t
         writeFileSync(data("renamed-species-slugs.json"), JSON.stringify({note: "", redirects: {"older-name": "leafy-seadragon"}}));
         // A second lesson of one animal: next.config.js forwards it.
         writeFileSync(data("moved-guides.json"), JSON.stringify({"animal-powers": {"second-leafy-lesson": "leafy-seadragon"}}));
+        writeFileSync(data("catalogue-animal-facts.json"), JSON.stringify(FACTS));
         writeFileSync(data("held-back-animals.json"), JSON.stringify(HELD_BACK));
         // The article that belongs to a lesson is no lesson.
         mkdirSync(data("lesson-breakdowns"));
