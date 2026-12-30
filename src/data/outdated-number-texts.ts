@@ -3,6 +3,20 @@
  * the page says instead. The texts come from the database, so a refresh would bring them back.
  */
 export const OUTDATED_NUMBER_TEXTS: Record<string, ReadonlyArray<readonly [saved: string, shown: string]>> = {
+    "banded-palm-civet-vs-sunda-flying-lemur": [
+        ["The colugo may be similar in size or bigger by app stats, but it", "The colugo is similar in size, but it"],
+        ["Size stats can favor the colugo, yet body plan matters more than mass.", "The two are close in size, so body plan matters more than mass."]
+    ],
+    "common-tree-frog-vs-smooth-newt": [
+        ["The newt is longer and heavier and controls the shared ponds.", "The newt is longer and controls the shared ponds."],
+        ["The smooth newt has more body mass.", "The smooth newt has the longer body."],
+        ["It is larger, it is aquatic-capable,", "It is longer, it is aquatic-capable,"],
+        ["Newt edges it on mass.", "Newt edges it on length."],
+        ["the newt's size and willingness to hold position outlast the frog", "the newt's length and willingness to hold position outlast the frog"],
+        ["The newt is longer and heavier-bodied, and it preys", "The newt is longer, and it preys"],
+        ["Body mass & reach", "Body length & reach"],
+        ["length and mass decide who can push, grip and hold position.", "a longer body helps to push, grip and hold position."]
+    ],
     "eupterote-fabia-vs-field-cricket": [
         ["thanks to its superior intelligence and rarity, enabling", "thanks to its larger size and its camouflage, enabling"],
         ["Eupterote fabia has higher intelligence and rarity.", "Eupterote fabia is larger and rarer."],
