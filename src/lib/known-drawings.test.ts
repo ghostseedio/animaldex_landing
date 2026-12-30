@@ -10,6 +10,7 @@ import {rankingPages} from "@/data/rankings";
 import {ARTWORK_ALIASES, GROUP_ARTWORK, buildArtworkIndex, resolveArtworkFileInIndex, resolveOwnArtworkFileInIndex} from "@/data/species-artwork-resolution";
 import snapshot from "@/data/species-artwork-snapshot.json";
 import {arkNamedIconUrl, noteArkIcons} from "@/lib/ark-named-icon";
+import {SPECIES_NO_IMAGE_SRC} from "@/lib/species-image-public";
 
 process.env.SUPABASE_URL = "https://testref.supabase.co";
 process.env.SUPABASE_ANON_KEY = "anon-key";
@@ -22,10 +23,7 @@ const files = new Set(snapshot.files);
 const NAMES_WITHOUT_A_FILE = [
     "animals-with-the-highest-mating-drive", "biggest-animals-in-the-world",
     "elephant", "fox", "dolphin", "snake", "deer", "cormorant", "finch", "yak",
-    "black-skirt-tetra", "eastern-spiny-lizard", "eurasian-elk", "giant-oceanic-manta-ray", "jewel-beetle", "common-molly",
-    "goffins-cockatoo", "giant-moray", "german-yellowjacket", "blue-discus", "common-toad", "freshwater-angelfish", "herring-gull",
-    "banded-archerfish", "two-spotted-cricket",
-    "common-green-lacewing", "asian-arowana", "nile-tilapia", "southern-platyfish", "western-fence-lizard", "philippine-leaf-insect"
+    "german-yellowjacket", "blue-discus", "common-toad", "freshwater-angelfish", "herring-gull", "banded-archerfish"
 ];
 
 /** The route's answer while the live listing is unavailable (the committed one then), and every address it asked itself. */
@@ -58,7 +56,7 @@ test("known drawings: a name without a file leads to no request for one, and nev
         assert.equal(ark.type, "image/svg+xml");
         assert.match(ark.body, /^<svg /);
         const site = await answerFor(slug, "1");
-        assert.equal(site.location, "/images/placeholders/species-no-image.svg");
+        assert.equal(site.location, SPECIES_NO_IMAGE_SRC);
         for (const url of [...ark.asked, ...site.asked]) assert.match(url, /\/object\/list\/animals$/);
     }
 });

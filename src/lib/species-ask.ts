@@ -155,7 +155,7 @@ export function buildSpeciesAskSuggestions(grounding: SpeciesAskGrounding): Spec
 
     if (/(tree|canopy|arboreal|branch|climb)/.test(blob)) {
         suggestions.push({label: "Why live in trees?", prompt: "Why do you live in trees?"});
-    } else if (/(burrow|underground|den)/.test(blob)) {
+    } else if (/burrow|underground|\bdens?\b/.test(blob)) {
         suggestions.push({label: "Why underground?", prompt: "Why do you live underground?"});
     } else if (/(water|ocean|reef|river|aquatic|marine)/.test(blob)) {
         suggestions.push({label: "Why this water habitat?", prompt: "Why are you adapted to water?"});

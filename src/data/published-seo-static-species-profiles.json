@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29",
+  "generatedAt": "2026-12-30",
   "note": "Hand-coded /animals pages linked to the catalog: their own indexed species_profile_id, a folded duplicate's canonical profile, or, for group pages with no indexed group profile, the indexed species they cover. Written by scripts/refreshStaticSpeciesProfiles.mts; the build never queries Supabase.",
   "entries": {
     "aardvark": {
@@ -914,6 +914,11 @@
           "slug": "brandts-cormorant",
           "name": "Brandt's Cormorant",
           "animalDexNumber": 2543
+        },
+        {
+          "slug": "pygmy-cormorant",
+          "name": "Pygmy Cormorant",
+          "animalDexNumber": 2623
         }
       ]
     },
@@ -2467,6 +2472,11 @@
           "slug": "western-honey-bee",
           "name": "Western Honey Bee",
           "animalDexNumber": 2136
+        },
+        {
+          "slug": "africanized-honey-bee",
+          "name": "Africanized Honey Bee",
+          "animalDexNumber": 2643
         }
       ]
     },

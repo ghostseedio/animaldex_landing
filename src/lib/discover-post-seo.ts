@@ -1,6 +1,7 @@
 import type {DiscoverTimelineItem} from "@/data/discover-timeline";
 import {APP_HOME_WORDS_EN, fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {shownDiscoverSetting} from "@/lib/capture-setting-label";
+import {SPECIES_NO_IMAGE_SRC} from "@/lib/species-image-public";
 
 /**
  * What a shared post (`/p/<post id>`) tells search engines and link previews
@@ -91,7 +92,7 @@ export function discoverPostSeoFields(item: DiscoverTimelineItem, words: AppHome
         return {
             title: withDate(fillAppHome(words.seoTrialTitle, {animal})),
             description: fillAppHome(words.seoTrialDescription, {animal, on}),
-            imageSrc: item.evidenceSrc ?? "/images/placeholders/species-no-image.svg",
+            imageSrc: item.evidenceSrc ?? SPECIES_NO_IMAGE_SRC,
             publishedAt: item.date,
             keywords: [animal, item.principleName, "AnimalDex", words.seoKeywordTrial].filter(Boolean),
             video: null

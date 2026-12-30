@@ -4,6 +4,7 @@ import {join} from "node:path";
 import test from "node:test";
 
 import {CAPTURE_CARD_THUMBNAIL_TRANSFORM, CAPTURE_MEDIUM_THUMBNAIL_TRANSFORM, captureThumbnailTransform, toCaptureCardThumbnailRoute} from "./capture-card-thumbnail";
+import {SPECIES_NO_IMAGE_SRC} from "./species-image-public";
 
 const root = join(__dirname, "..");
 
@@ -29,7 +30,7 @@ test("the medium rendition is one bounded step up (960 px), asked for with ?w=96
 
 test("anything that is not a capture image route is left alone", () => {
     for (const src of [
-        "/images/placeholders/species-no-image.svg",
+        SPECIES_NO_IMAGE_SRC,
         "https://example.supabase.co/storage/v1/object/sign/captures/x.jpg?token=t",
         "/api/capture-images/abc-123/card?bucket=captures",
         "/api/capture-media/abc-123?kind=video",

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import {useState} from "react";
+import {SPECIES_NO_IMAGE_SRC} from "@/lib/species-image-public";
 
 type ResponsiveImageWithFallbackProps = {
     src: string;
@@ -14,11 +15,9 @@ type ResponsiveImageWithFallbackProps = {
     className?: string;
 };
 
-const DEFAULT_FALLBACK_SRC = "/images/placeholders/species-no-image.svg";
-
 export default function ResponsiveImageWithFallback({
     src,
-    fallbackSrc = DEFAULT_FALLBACK_SRC,
+    fallbackSrc = SPECIES_NO_IMAGE_SRC,
     alt,
     width,
     height,

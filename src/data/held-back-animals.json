@@ -1,0 +1,102 @@
+{
+  "note": "Catalogue animals whose page name (from the catalogue) is wrong: scripts/refreshPublishedSeoSlugs.mjs gives them no page. An address is hard to change once it is public, so the name is corrected in the catalogue first. `pageName` and `shownName` are what we propose. With its new name and its facts in catalogue-animal-facts.json an animal gets its page at the next refresh, and its line here can go.",
+  "animals": {
+    "american-eider": {
+      "animalDexNumber": 2614,
+      "reason": "The entry is the Common Eider (Somateria mollissima). The American Eider is only its subspecies on the Atlantic coast of North America.",
+      "pageName": "common-eider"
+    },
+    "anthus-petrosus": {
+      "animalDexNumber": 2616,
+      "reason": "The page name is the scientific name.",
+      "pageName": "rock-pipit"
+    },
+    "ardeola-ralloides": {
+      "animalDexNumber": 2619,
+      "reason": "The page name is the scientific name.",
+      "pageName": "squacco-heron"
+    },
+    "buccinum-undatum": {
+      "animalDexNumber": 2645,
+      "reason": "The page name is the scientific name, and the shown name is in lower case.",
+      "pageName": "common-whelk",
+      "shownName": "Common Whelk"
+    },
+    "buteo-lineatus": {
+      "animalDexNumber": 2626,
+      "reason": "The page name is the scientific name.",
+      "pageName": "red-shouldered-hawk"
+    },
+    "carinotetraodon-irrubesco": {
+      "animalDexNumber": 2634,
+      "reason": "The page name is the scientific name. The shown name, Red-eyed Puffer, is the usual name of another species (Carinotetraodon lorteti).",
+      "pageName": "red-tail-dwarf-puffer",
+      "shownName": "Red-tail Dwarf Puffer"
+    },
+    "cerastoderma-edule": {
+      "animalDexNumber": 2644,
+      "reason": "The page name is the scientific name, and the shown name is half in lower case.",
+      "pageName": "common-cockle",
+      "shownName": "Common Cockle"
+    },
+    "ensis-ensis": {
+      "animalDexNumber": 2639,
+      "reason": "The page name is the scientific name. The shown name, Razor Clam, stands for the whole group of razor clams.",
+      "pageName": "common-razor-clam",
+      "shownName": "Common Razor Clam"
+    },
+    "gastropod-mollusc": {
+      "animalDexNumber": 2642,
+      "reason": "Marine Gastropod is no species: it stands for tens of thousands of sea snails and slugs. The entry has no field guide either. It has to be given its species, or taken out of the dex."
+    },
+    "haliaeetus-albicilla": {
+      "animalDexNumber": 2613,
+      "reason": "The page name is the scientific name.",
+      "pageName": "white-tailed-eagle"
+    },
+    "mareca-penelope": {
+      "animalDexNumber": 2625,
+      "reason": "The page name is the scientific name.",
+      "pageName": "eurasian-wigeon"
+    },
+    "mytilus-edulis": {
+      "animalDexNumber": 2637,
+      "reason": "The page name is the scientific name.",
+      "pageName": "blue-mussel"
+    },
+    "nursehound-egg-case": {
+      "animalDexNumber": 2631,
+      "reason": "An egg case is no animal. The entry's species and texts are those of the shark that laid it, the nursehound (Scyliorhinus stellaris).",
+      "pageName": "nursehound",
+      "shownName": "Nursehound"
+    },
+    "sepia-officinalis": {
+      "animalDexNumber": 2638,
+      "reason": "The page name is the scientific name. The shown name, Cuttlefish, is that of the page about all cuttlefish (/animals/cuttlefish).",
+      "pageName": "common-cuttlefish",
+      "shownName": "Common Cuttlefish"
+    },
+    "sibirionetta-formosa": {
+      "animalDexNumber": 2610,
+      "reason": "The page name is the scientific name.",
+      "pageName": "baikal-teal"
+    },
+    "spisula-solida": {
+      "animalDexNumber": 2641,
+      "reason": "The page name is the scientific name. The shown name, Surf clam, is half in lower case and stands for several species.",
+      "pageName": "thick-trough-shell",
+      "shownName": "Thick Trough Shell"
+    },
+    "sterna-hirundo": {
+      "animalDexNumber": 2628,
+      "reason": "The page name is the scientific name. The shown name, Tern, stands for the whole group of terns.",
+      "pageName": "common-tern",
+      "shownName": "Common Tern"
+    },
+    "trachypithecus-auratus": {
+      "animalDexNumber": 2636,
+      "reason": "The page name is the scientific name.",
+      "pageName": "javan-lutung"
+    }
+  }
+}

@@ -107,6 +107,7 @@ test("second names: ?own=ark answers with the drawing under the second name; the
     }) as typeof fetch;
     try {
         const {GET} = await import("@/app/api/species-artwork/[slug]/route");
+        const {SPECIES_NO_IMAGE_SRC} = await import("@/lib/species-image-public");
         const get = (slug: string, own = "ark") => GET(new NextRequest(`https://animaldex.app/api/species-artwork/${slug}?own=${own}`), {params: {slug}});
         // The names cannot be read: the sign, and not kept for long.
         const unsure = await get("two-spotted-cricket");
@@ -133,7 +134,7 @@ test("second names: ?own=ark answers with the drawing under the second name; the
         await get("two-spotted-cricket");
         await get("another-unknown");
         assert.equal(asked.length - before, 2, "and never again while the listing is kept");
-        assert.equal((await get("two-spotted-cricket", "1")).headers.get("location"), "/images/placeholders/species-no-image.svg", "the site's own=1 as before");
+        assert.equal((await get("two-spotted-cricket", "1")).headers.get("location"), SPECIES_NO_IMAGE_SRC, "the site's own=1 as before");
         assert.ok(asked.every((url) => !url.includes(BUCKET)), "no file tried out");
     } finally {
         globalThis.fetch = real;

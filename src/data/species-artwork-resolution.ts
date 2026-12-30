@@ -71,6 +71,7 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "galerucella-tenella": "strawberry-leaf-beetle",
     "giant-waxy-monkey-tree-frog": "giant-waxy-monkey-frog",
     "heterometrus-javanensis": "javanese-forest-scorpion",
+    "hypophthalmichthys-nobilis": "bighead-carp",
     "larus-occidentalis": "western-gull",
     "maltese-dog": "maltese",
     "mayfly": "giant-burrowing-mayfly",

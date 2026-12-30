@@ -24,6 +24,7 @@ import {captureBattleTier} from "@/lib/capture-battle-tier";
 import {decodeCardStatGains} from "@/lib/ark-stat-gains";
 import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {resolveCanonicalSlugFromIdentity} from "@/lib/species-life-stage-policy";
+import {SPECIES_NO_IMAGE_SRC} from "@/lib/species-image-public";
 import {formatScenarioFamilyLabel, normalizeScenarioFamily} from "@/lib/matchup-result-copy";
 import {animalLevel} from "@/lib/animal-level";
 import type {
@@ -41,8 +42,6 @@ import type {
 /** From the database's rows to the cards that Discover shows: which columns a card needs, and what it makes of them. Nothing is read here. */
 
 export type QueryRow = Record<string, unknown>;
-
-const PLACEHOLDER_IMAGE = "/images/placeholders/species-no-image.svg";
 
 /** What an old battle's card reads: of each side the animal, its photo and its person. */
 export const battleColumns = [
@@ -217,7 +216,7 @@ function resolveImageSrc(
         return query ? `${getCaptureImageRoute(captureId)}?${query}` : getCaptureImageRoute(captureId);
     }
 
-    return PLACEHOLDER_IMAGE;
+    return SPECIES_NO_IMAGE_SRC;
 }
 
 /** The name that the site's addresses know an animal by. */
