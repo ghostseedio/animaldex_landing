@@ -2368,7 +2368,7 @@
       "normalizedIdentityKey": "hydrosaurus_amboinensis",
       "heroTitle": "Amboina Sailfin Lizard — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-28T07:20:46.311454+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/amboina-sailfin-lizard",
         "alt": "Amboina Sailfin Lizard AnimalDex species guide",
@@ -2394,8 +2394,8 @@
           "Olive-green to brown body mottled with black",
           "Long tail flattened from side to side"
         ],
-        "habitat": "Native range keys: southeast_asia. Tropical forests, riverbanks, swamp edges, and lakeside vegetation.",
-        "nativeRange": "Native range keys: southeast_asia. Tropical forests, riverbanks, swamp edges, and lakeside vegetation.",
+        "habitat": "Native range keys: southeast_asia, australia_oceania. Tropical forests, riverbanks, swamp edges, and lakeside vegetation.",
+        "nativeRange": "Native range keys: southeast_asia, australia_oceania. Tropical forests, riverbanks, swamp edges, and lakeside vegetation.",
         "rarityScore": 63,
         "rarityReason": "AnimalDex canonical rarity score: 63/100, maintained by the live indexed species profile."
       },
@@ -8377,7 +8377,7 @@
       "normalizedIdentityKey": "australasian_swamphen",
       "heroTitle": "Australasian Swamphen — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-23T07:05:44.758122+00:00",
-      "updatedAt": "2026-09-28T23:41:44.990762+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/australasian-swamphen",
         "alt": "Australasian Swamphen AnimalDex species guide",
@@ -8403,8 +8403,8 @@
           "Long orange-red legs and very long toes",
           "Legs dangle in heavy, laboured flight"
         ],
-        "habitat": "Native range keys: australia_oceania. Freshwater and brackish swamps, reed and bulrush beds, lake margins, slow streams and wet pasture, from the coast into hill country. It readily uses farm drains, roadside ditches, parks and golf courses across Australia, New Zealand and New Guinea, provided dense cover is close by.",
-        "nativeRange": "Native range keys: australia_oceania. Freshwater and brackish swamps, reed and bulrush beds, lake margins, slow streams and wet pasture, from the coast into hill country. It readily uses farm drains, roadside ditches, parks and golf courses across Australia, New Zealand and New Guinea, provided dense cover is close by.",
+        "habitat": "Native range keys: australia_oceania, southeast_asia. Freshwater and brackish swamps, reed and bulrush beds, lake margins, slow streams and wet pasture, from the coast into hill country. It readily uses farm drains, roadside ditches, parks and golf courses across Australia, New Zealand and New Guinea, provided dense cover is close by.",
+        "nativeRange": "Native range keys: australia_oceania, southeast_asia. Freshwater and brackish swamps, reed and bulrush beds, lake margins, slow streams and wet pasture, from the coast into hill country. It readily uses farm drains, roadside ditches, parks and golf courses across Australia, New Zealand and New Guinea, provided dense cover is close by.",
         "rarityScore": 19,
         "rarityReason": "AnimalDex canonical rarity score: 19/100, maintained by the live indexed species profile."
       },
@@ -17389,7 +17389,7 @@
       "normalizedIdentityKey": "orthetrum_glaucum",
       "heroTitle": "Blue Skimmer Dragonfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-09T08:15:09.708247+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/blue-skimmer-dragonfly",
         "alt": "Blue Skimmer Dragonfly AnimalDex species guide",
@@ -17415,8 +17415,8 @@
           "Wings held out flat when perched",
           "Returns to the same exposed perch again and again"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia, east_asia. Open, sunny, still or slow fresh water with fringing reeds and grasses in tropical and subtropical Asia: ponds, lakes, marshes, rice paddies, ditches and slow streams, mostly at low and medium elevations.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia. Open, sunny, still or slow fresh water with fringing reeds and grasses in tropical and subtropical Asia: ponds, lakes, marshes, rice paddies, ditches and slow streams, mostly at low and medium elevations.",
+        "habitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Open, sunny, still or slow fresh water with fringing reeds and grasses in tropical and subtropical Asia: ponds, lakes, marshes, rice paddies, ditches and slow streams, mostly at low and medium elevations.",
+        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Open, sunny, still or slow fresh water with fringing reeds and grasses in tropical and subtropical Asia: ponds, lakes, marshes, rice paddies, ditches and slow streams, mostly at low and medium elevations.",
         "rarityScore": 12,
         "rarityReason": "AnimalDex canonical rarity score: 12/100, maintained by the live indexed species profile."
       },
@@ -18611,7 +18611,7 @@
       "normalizedIdentityKey": "melanotaenia_boesemani",
       "heroTitle": "Boeseman's Rainbowfish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-05T06:26:06.135984+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/boesemans-rainbowfish",
         "alt": "Boeseman's Rainbowfish AnimalDex species guide",
@@ -18637,8 +18637,8 @@
           "Adults measure about 8 to 11 cm",
           "Dark vertical bars often mark the middle of the flank"
         ],
-        "habitat": "Native range keys: southeast_asia, australia_oceania. Clear, shallow, densely planted margins of the Ayamaru Lakes and a few nearby lakes and streams on the Bird's Head Peninsula of West Papua, Indonesia. The lakes lie on limestone, so the water is hard and alkaline, and it stays warm all year.",
-        "nativeRange": "Native range keys: southeast_asia, australia_oceania. Clear, shallow, densely planted margins of the Ayamaru Lakes and a few nearby lakes and streams on the Bird's Head Peninsula of West Papua, Indonesia. The lakes lie on limestone, so the water is hard and alkaline, and it stays warm all year.",
+        "habitat": "Native range keys: australia_oceania. Clear, shallow, densely planted margins of the Ayamaru Lakes and a few nearby lakes and streams on the Bird's Head Peninsula of West Papua, Indonesia. The lakes lie on limestone, so the water is hard and alkaline, and it stays warm all year.",
+        "nativeRange": "Native range keys: australia_oceania. Clear, shallow, densely planted margins of the Ayamaru Lakes and a few nearby lakes and streams on the Bird's Head Peninsula of West Papua, Indonesia. The lakes lie on limestone, so the water is hard and alkaline, and it stays warm all year.",
         "rarityScore": 35,
         "rarityReason": "AnimalDex canonical rarity score: 35/100, maintained by the live indexed species profile."
       },
@@ -23248,7 +23248,7 @@
       "normalizedIdentityKey": "cabbage_cluster_moth",
       "heroTitle": "Cabbage Cluster Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-16T04:36:00.983634+00:00",
-      "updatedAt": "2026-09-28T23:49:00.517628+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/cabbage-cluster-moth",
         "alt": "Cabbage Cluster Moth AnimalDex species guide",
@@ -23273,8 +23273,8 @@
           "Caterpillars green with pale lengthwise lines",
           "Hindwings paler and plainer than the forewings"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia. Cabbage Cluster Moths occur widely through tropical Asia and parts of the western Pacific. Their larvae are especially associated with cultivated brassicas, so the species is common in farms, vegetable plots, gardens and disturbed vegetation where cabbage-family host plants grow.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia. Cabbage Cluster Moths occur widely through tropical Asia and parts of the western Pacific. Their larvae are especially associated with cultivated brassicas, so the species is common in farms, vegetable plots, gardens and disturbed vegetation where cabbage-family host plants grow.",
+        "habitat": "Native range keys: south_asia, southeast_asia, east_asia, sub_saharan_africa, australia_oceania. Cabbage Cluster Moths occur widely through tropical Asia and parts of the western Pacific. Their larvae are especially associated with cultivated brassicas, so the species is common in farms, vegetable plots, gardens and disturbed vegetation where cabbage-family host plants grow.",
+        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia, sub_saharan_africa, australia_oceania. Cabbage Cluster Moths occur widely through tropical Asia and parts of the western Pacific. Their larvae are especially associated with cultivated brassicas, so the species is common in farms, vegetable plots, gardens and disturbed vegetation where cabbage-family host plants grow.",
         "rarityScore": 12,
         "rarityReason": "AnimalDex canonical rarity score: 12/100, maintained by the live indexed species profile."
       },
@@ -32196,7 +32196,7 @@
       "normalizedIdentityKey": "common_evening_brown",
       "heroTitle": "Common Evening Brown — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.957541+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/common-evening-brown",
         "alt": "Common Evening Brown AnimalDex species guide",
@@ -32221,8 +32221,8 @@
           "Angled hindwing with a short tail-like point",
           "Plain dark brown upperside with little other pattern"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia. Shaded places with grass: woodland edges, gardens, orchards, bamboo thickets, plantations and scrub, from lowlands into hills. It is often common around villages and cultivated land.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia. Shaded places with grass: woodland edges, gardens, orchards, bamboo thickets, plantations and scrub, from lowlands into hills. It is often common around villages and cultivated land.",
+        "habitat": "Native range keys: south_asia, southeast_asia, east_asia, sub_saharan_africa, australia_oceania. Shaded places with grass: woodland edges, gardens, orchards, bamboo thickets, plantations and scrub, from lowlands into hills. It is often common around villages and cultivated land.",
+        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia, sub_saharan_africa, australia_oceania. Shaded places with grass: woodland edges, gardens, orchards, bamboo thickets, plantations and scrub, from lowlands into hills. It is often common around villages and cultivated land.",
         "rarityScore": 19,
         "rarityReason": "AnimalDex canonical rarity score: 19/100, maintained by the live indexed species profile."
       },
@@ -43630,7 +43630,7 @@
       "normalizedIdentityKey": "dingy_bushbrown",
       "heroTitle": "Dingy Bushbrown — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-27T15:14:53.528029+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/dingy-bushbrown",
         "alt": "Dingy Bushbrown AnimalDex species guide",
@@ -43655,8 +43655,8 @@
           "Wet-season adults show ringed eyespots under the hindwing",
           "Wingspan roughly 4 cm"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia. Grassy places with some shade in South and Southeast Asia: forest edges, scrub, secondary growth, plantations, parks and gardens, from the lowlands into the hills, wherever food grasses grow beneath trees and bushes.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia. Grassy places with some shade in South and Southeast Asia: forest edges, scrub, secondary growth, plantations, parks and gardens, from the lowlands into the hills, wherever food grasses grow beneath trees and bushes.",
+        "habitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Grassy places with some shade in South and Southeast Asia: forest edges, scrub, secondary growth, plantations, parks and gardens, from the lowlands into the hills, wherever food grasses grow beneath trees and bushes.",
+        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Grassy places with some shade in South and Southeast Asia: forest edges, scrub, secondary growth, plantations, parks and gardens, from the lowlands into the hills, wherever food grasses grow beneath trees and bushes.",
         "rarityScore": 24,
         "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
       },
@@ -45593,7 +45593,7 @@
       "normalizedIdentityKey": "pseudeos_fuscata",
       "heroTitle": "Dusky Lory — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-19T14:34:16.481655+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/dusky-lory",
         "alt": "Dusky Lory AnimalDex species guide",
@@ -45620,8 +45620,8 @@
           "Short rounded tail",
           "Fast, energetic flight and conspicuous flock behaviour"
         ],
-        "habitat": "Native range keys: southeast_asia, australia_oceania. Dusky Lories inhabit forests and forest edges across New Guinea, including lowland and montane environments where flowering and fruiting trees provide food.",
-        "nativeRange": "Native range keys: southeast_asia, australia_oceania. Dusky Lories inhabit forests and forest edges across New Guinea, including lowland and montane environments where flowering and fruiting trees provide food.",
+        "habitat": "Native range keys: australia_oceania. Dusky Lories inhabit forests and forest edges across New Guinea, including lowland and montane environments where flowering and fruiting trees provide food.",
+        "nativeRange": "Native range keys: australia_oceania. Dusky Lories inhabit forests and forest edges across New Guinea, including lowland and montane environments where flowering and fruiting trees provide food.",
         "rarityScore": 48,
         "rarityReason": "AnimalDex canonical rarity score: 48/100, maintained by the live indexed species profile."
       },
@@ -47634,7 +47634,7 @@
       "normalizedIdentityKey": "eclectus_parrot",
       "heroTitle": "Eclectus Parrot — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T09:28:56.76822+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/eclectus-parrot",
         "alt": "Eclectus Parrot AnimalDex species guide",
@@ -47660,8 +47660,8 @@
           "Short, square tail and broad wings",
           "Harsh, rolling screech given on the wing"
         ],
-        "habitat": "Native range keys: australia_oceania, coral_triangle. Rainforest canopy, fruiting trees, and nest hollows.",
-        "nativeRange": "Native range keys: australia_oceania, coral_triangle. Rainforest canopy, fruiting trees, and nest hollows.",
+        "habitat": "Native range keys: australia_oceania, southeast_asia, coral_triangle. Rainforest canopy, fruiting trees, and nest hollows.",
+        "nativeRange": "Native range keys: australia_oceania, southeast_asia, coral_triangle. Rainforest canopy, fruiting trees, and nest hollows.",
         "rarityScore": 39,
         "rarityReason": "AnimalDex canonical rarity score: 39/100, maintained by the live indexed species profile."
       },
@@ -67439,7 +67439,7 @@
       "normalizedIdentityKey": "motacilla_cinerea",
       "heroTitle": "Grey Wagtail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-07T09:52:45.282312+00:00",
-      "updatedAt": "2026-11-20T09:37:45.661238+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/grey-wagtail",
         "alt": "Grey Wagtail AnimalDex species guide",
@@ -67465,8 +67465,8 @@
           "Pale pinkish legs",
           "White stripe above the eye"
         ],
-        "habitat": "Native range keys: europe, north_africa_middle_east, central_asia, east_asia, south_asia, southeast_asia, sub_saharan_africa. Fast-flowing streams and rivers with stony beds, rocks and riffles, from lowland mill races to mountain becks. In winter it also uses slower lowland waters, sewage works, farmyards and urban watercourses.",
-        "nativeRange": "Native range keys: europe, north_africa_middle_east, central_asia, east_asia, south_asia, southeast_asia, sub_saharan_africa. Fast-flowing streams and rivers with stony beds, rocks and riffles, from lowland mill races to mountain becks. In winter it also uses slower lowland waters, sewage works, farmyards and urban watercourses.",
+        "habitat": "Native range keys: europe, north_africa_middle_east, central_asia, east_asia, south_asia, southeast_asia, sub_saharan_africa, australia_oceania. Fast-flowing streams and rivers with stony beds, rocks and riffles, from lowland mill races to mountain becks. In winter it also uses slower lowland waters, sewage works, farmyards and urban watercourses.",
+        "nativeRange": "Native range keys: europe, north_africa_middle_east, central_asia, east_asia, south_asia, southeast_asia, sub_saharan_africa, australia_oceania. Fast-flowing streams and rivers with stony beds, rocks and riffles, from lowland mill races to mountain becks. In winter it also uses slower lowland waters, sewage works, farmyards and urban watercourses.",
         "rarityScore": 12,
         "rarityReason": "AnimalDex canonical rarity score: 12/100, maintained by the live indexed species profile."
       },
@@ -73042,7 +73042,7 @@
       "normalizedIdentityKey": "imperial_moth",
       "heroTitle": "Imperial Fruit-sucking Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-27T13:10:36.543127+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/imperial-fruit-sucking-moth",
         "alt": "Imperial Fruit-sucking Moth AnimalDex species guide",
@@ -73067,8 +73067,8 @@
           "Dark hindwings with a bright pinkish or orange patch",
           "Large smooth caterpillar with eyespots on the front segments"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia, australia_oceania. Tropical and subtropical rainforest, especially lowland and foothill forest and its edges. Adults also range into nearby orchards and gardens with ripening fruit.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia, australia_oceania. Tropical and subtropical rainforest, especially lowland and foothill forest and its edges. Adults also range into nearby orchards and gardens with ripening fruit.",
+        "habitat": "Native range keys: australia_oceania. Tropical and subtropical rainforest, especially lowland and foothill forest and its edges. Adults also range into nearby orchards and gardens with ripening fruit.",
+        "nativeRange": "Native range keys: australia_oceania. Tropical and subtropical rainforest, especially lowland and foothill forest and its edges. Adults also range into nearby orchards and gardens with ripening fruit.",
         "rarityScore": 70,
         "rarityReason": "AnimalDex canonical rarity score: 70/100, maintained by the live indexed species profile."
       },
@@ -75237,7 +75237,7 @@
       "normalizedIdentityKey": "javanese_grasshopper",
       "heroTitle": "Javanese Grasshopper — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-18T07:04:59.579569+00:00",
-      "updatedAt": "2026-09-28T23:49:35.377249+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/javanese-grasshopper",
         "alt": "Javanese Grasshopper AnimalDex species guide",
@@ -75262,8 +75262,8 @@
           "Peg-like spine on the underside between the front legs",
           "Long wings reaching past the abdomen tip"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia, east_asia. Valanga nigricornis occurs widely across tropical and subtropical Asia. It occupies grasslands, agricultural land, scrub, forest edges, gardens, and other open vegetation where grasses and broad-leaved plants are abundant.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia. Valanga nigricornis occurs widely across tropical and subtropical Asia. It occupies grasslands, agricultural land, scrub, forest edges, gardens, and other open vegetation where grasses and broad-leaved plants are abundant.",
+        "habitat": "Native range keys: southeast_asia, australia_oceania. Valanga nigricornis occurs widely across tropical and subtropical Asia. It occupies grasslands, agricultural land, scrub, forest edges, gardens, and other open vegetation where grasses and broad-leaved plants are abundant.",
+        "nativeRange": "Native range keys: southeast_asia, australia_oceania. Valanga nigricornis occurs widely across tropical and subtropical Asia. It occupies grasslands, agricultural land, scrub, forest edges, gardens, and other open vegetation where grasses and broad-leaved plants are abundant.",
         "rarityScore": 16,
         "rarityReason": "AnimalDex canonical rarity score: 16/100, maintained by the live indexed species profile."
       },
@@ -79457,7 +79457,7 @@
       "normalizedIdentityKey": "lesser_banded_hornet",
       "heroTitle": "Lesser Banded Hornet — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-20T10:07:35.246972+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/lesser-banded-hornet",
         "alt": "Lesser Banded Hornet AnimalDex species guide",
@@ -79482,8 +79482,8 @@
           "Grey papery nest, often in a tree or under a building eave",
           "Guards patrol at the nest entrance and face outward"
         ],
-        "habitat": "Native range keys: southeast_asia, south_asia, east_asia. Lowland forest, plantations, villages and city gardens, nesting in tree forks, thick shrubs and under eaves. Proximity to people is common, which is exactly why the radius of the boundary matters.",
-        "nativeRange": "Native range keys: southeast_asia, south_asia, east_asia. Lowland forest, plantations, villages and city gardens, nesting in tree forks, thick shrubs and under eaves. Proximity to people is common, which is exactly why the radius of the boundary matters.",
+        "habitat": "Native range keys: southeast_asia, south_asia, east_asia, australia_oceania. Lowland forest, plantations, villages and city gardens, nesting in tree forks, thick shrubs and under eaves. Proximity to people is common, which is exactly why the radius of the boundary matters.",
+        "nativeRange": "Native range keys: southeast_asia, south_asia, east_asia, australia_oceania. Lowland forest, plantations, villages and city gardens, nesting in tree forks, thick shrubs and under eaves. Proximity to people is common, which is exactly why the radius of the boundary matters.",
         "rarityScore": 12,
         "rarityReason": "AnimalDex canonical rarity score: 12/100, maintained by the live indexed species profile."
       },
@@ -94958,7 +94958,7 @@
       "normalizedIdentityKey": "pacific_black_duck",
       "heroTitle": "Pacific Black Duck — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-23T07:04:49.38457+00:00",
-      "updatedAt": "2026-09-28T23:41:44.990762+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/pacific-black-duck",
         "alt": "Pacific Black Duck AnimalDex species guide",
@@ -94984,8 +94984,8 @@
           "White underwing linings flash in flight",
           "Bill is plain dark grey, without orange"
         ],
-        "habitat": "Native range keys: australia_oceania. Shallow, well-vegetated fresh water is preferred: swamps, billabongs, lake margins, slow rivers and park ponds. It also uses estuaries, mangrove creeks and sheltered tidal flats, from the coast up to mountain lakes.",
-        "nativeRange": "Native range keys: australia_oceania. Shallow, well-vegetated fresh water is preferred: swamps, billabongs, lake margins, slow rivers and park ponds. It also uses estuaries, mangrove creeks and sheltered tidal flats, from the coast up to mountain lakes.",
+        "habitat": "Native range keys: australia_oceania, southeast_asia. Shallow, well-vegetated fresh water is preferred: swamps, billabongs, lake margins, slow rivers and park ponds. It also uses estuaries, mangrove creeks and sheltered tidal flats, from the coast up to mountain lakes.",
+        "nativeRange": "Native range keys: australia_oceania, southeast_asia. Shallow, well-vegetated fresh water is preferred: swamps, billabongs, lake margins, slow rivers and park ponds. It also uses estuaries, mangrove creeks and sheltered tidal flats, from the coast up to mountain lakes.",
         "rarityScore": 14,
         "rarityReason": "AnimalDex canonical rarity score: 14/100, maintained by the live indexed species profile."
       },
@@ -105482,7 +105482,7 @@
       "normalizedIdentityKey": "dysdercus_cingulatus",
       "heroTitle": "Red Cotton Stainer Bug — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-25T01:01:48.970834+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/red-cotton-stainer-bug",
         "alt": "Red Cotton Stainer Bug AnimalDex species guide",
@@ -105507,8 +105507,8 @@
           "Long, needle-like beak folded beneath the head and body",
           "Wingless red nymphs that gather in tight clusters"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia. Cotton fields and the gardens, hedges and waste ground where cotton, okra, hibiscus and other mallow-family plants grow, across the warm lowlands of South and Southeast Asia. Groups gather on open bolls, on fruits and on fallen seeds on the ground.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia. Cotton fields and the gardens, hedges and waste ground where cotton, okra, hibiscus and other mallow-family plants grow, across the warm lowlands of South and Southeast Asia. Groups gather on open bolls, on fruits and on fallen seeds on the ground.",
+        "habitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Cotton fields and the gardens, hedges and waste ground where cotton, okra, hibiscus and other mallow-family plants grow, across the warm lowlands of South and Southeast Asia. Groups gather on open bolls, on fruits and on fallen seeds on the ground.",
+        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Cotton fields and the gardens, hedges and waste ground where cotton, okra, hibiscus and other mallow-family plants grow, across the warm lowlands of South and Southeast Asia. Groups gather on open bolls, on fruits and on fallen seeds on the ground.",
         "rarityScore": 12,
         "rarityReason": "AnimalDex canonical rarity score: 12/100, maintained by the live indexed species profile."
       },
@@ -106863,7 +106863,7 @@
       "normalizedIdentityKey": "red_orb_weaver",
       "heroTitle": "Red Orb-weaver — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-17T05:54:52.793295+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/red-orb-weaver",
         "alt": "Red Orb-weaver AnimalDex species guide",
@@ -106889,8 +106889,8 @@
           "Sits head-down at the centre of a round web at night",
           "Hides by day near the web"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia, east_asia. Gardens, hedges, shrubs, grassland edges, crop fields, forest edges and the eaves and fences of houses, wherever there are gaps for a web, across southern and eastern Asia from India to Japan and the Philippines.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia. Gardens, hedges, shrubs, grassland edges, crop fields, forest edges and the eaves and fences of houses, wherever there are gaps for a web, across southern and eastern Asia from India to Japan and the Philippines.",
+        "habitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Gardens, hedges, shrubs, grassland edges, crop fields, forest edges and the eaves and fences of houses, wherever there are gaps for a web, across southern and eastern Asia from India to Japan and the Philippines.",
+        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Gardens, hedges, shrubs, grassland edges, crop fields, forest edges and the eaves and fences of houses, wherever there are gaps for a web, across southern and eastern Asia from India to Japan and the Philippines.",
         "rarityScore": 21,
         "rarityReason": "AnimalDex canonical rarity score: 21/100, maintained by the live indexed species profile."
       },
@@ -113444,7 +113444,7 @@
       "normalizedIdentityKey": "scarlet_skimmer",
       "heroTitle": "Scarlet Skimmer — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-11T03:19:20.231451+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/scarlet-skimmer",
         "alt": "Scarlet Skimmer AnimalDex species guide",
@@ -113469,8 +113469,8 @@
           "Broad, somewhat flattened abdomen",
           "Rests with wings pressed flat and spread"
         ],
-        "habitat": "Native range keys: southeast_asia, east_asia. Open, sunny standing or slow water in the lowlands: ponds, marshes, ditches, flooded rice fields and reservoir margins with emergent plants. It also breeds in small disturbed waters such as irrigation channels and garden ponds.",
-        "nativeRange": "Native range keys: southeast_asia, east_asia. Open, sunny standing or slow water in the lowlands: ponds, marshes, ditches, flooded rice fields and reservoir margins with emergent plants. It also breeds in small disturbed waters such as irrigation channels and garden ponds.",
+        "habitat": "Native range keys: southeast_asia, east_asia, south_asia, north_africa_middle_east, australia_oceania. Open, sunny standing or slow water in the lowlands: ponds, marshes, ditches, flooded rice fields and reservoir margins with emergent plants. It also breeds in small disturbed waters such as irrigation channels and garden ponds.",
+        "nativeRange": "Native range keys: southeast_asia, east_asia, south_asia, north_africa_middle_east, australia_oceania. Open, sunny standing or slow water in the lowlands: ponds, marshes, ditches, flooded rice fields and reservoir margins with emergent plants. It also breeds in small disturbed waters such as irrigation channels and garden ponds.",
         "rarityScore": 14,
         "rarityReason": "AnimalDex canonical rarity score: 14/100, maintained by the live indexed species profile."
       },
@@ -125999,7 +125999,7 @@
       "normalizedIdentityKey": "superb_fruit_dove",
       "heroTitle": "Superb Fruit Dove — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:13:23.972997+00:00",
-      "updatedAt": "2026-09-30T04:28:27.786542+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/superb-fruit-dove",
         "alt": "Superb Fruit Dove AnimalDex species guide",
@@ -126024,8 +126024,8 @@
           "White belly with green barring on the flanks",
           "Low, soft hooting call, usually given in a series"
         ],
-        "habitat": "Native range keys: australia_oceania. Lowland and hill rainforest, monsoon forest and adjoining tall secondary growth, mainly in the canopy. In Australia it is found in north-eastern Queensland, with some birds moving further south; it also occurs on New Guinea and nearby islands.",
-        "nativeRange": "Native range keys: australia_oceania. Lowland and hill rainforest, monsoon forest and adjoining tall secondary growth, mainly in the canopy. In Australia it is found in north-eastern Queensland, with some birds moving further south; it also occurs on New Guinea and nearby islands.",
+        "habitat": "Native range keys: australia_oceania, southeast_asia. Lowland and hill rainforest, monsoon forest and adjoining tall secondary growth, mainly in the canopy. In Australia it is found in north-eastern Queensland, with some birds moving further south; it also occurs on New Guinea and nearby islands.",
+        "nativeRange": "Native range keys: australia_oceania, southeast_asia. Lowland and hill rainforest, monsoon forest and adjoining tall secondary growth, mainly in the canopy. In Australia it is found in north-eastern Queensland, with some birds moving further south; it also occurs on New Guinea and nearby islands.",
         "rarityScore": 78,
         "rarityReason": "AnimalDex canonical rarity score: 78/100, maintained by the live indexed species profile."
       },
@@ -127292,7 +127292,7 @@
       "normalizedIdentityKey": "cyrtophora_unicolor",
       "heroTitle": "Red Tent Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-17T05:57:23.229155+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/tent-web-spider",
         "alt": "Red Tent Spider AnimalDex species guide",
@@ -127318,8 +127318,8 @@
           "Fine, non-sticky mesh inside a tangle of threads",
           "Females far larger than males"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia. Forest edges, plantations, gardens, hedges, shrubs and the eaves of buildings in warm, humid lowlands of tropical Asia, from India and Sri Lanka through Southeast Asia to the Philippines and nearby islands.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia. Forest edges, plantations, gardens, hedges, shrubs and the eaves of buildings in warm, humid lowlands of tropical Asia, from India and Sri Lanka through Southeast Asia to the Philippines and nearby islands.",
+        "habitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Forest edges, plantations, gardens, hedges, shrubs and the eaves of buildings in warm, humid lowlands of tropical Asia, from India and Sri Lanka through Southeast Asia to the Philippines and nearby islands.",
+        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Forest edges, plantations, gardens, hedges, shrubs and the eaves of buildings in warm, humid lowlands of tropical Asia, from India and Sri Lanka through Southeast Asia to the Philippines and nearby islands.",
         "rarityScore": 25,
         "rarityReason": "AnimalDex canonical rarity score: 25/100, maintained by the live indexed species profile."
       },
@@ -128350,7 +128350,7 @@
       "normalizedIdentityKey": "asota_plana",
       "heroTitle": "Tiger Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-16T18:15:38.63495+00:00",
-      "updatedAt": "2026-09-30T04:28:14.236293+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/tiger-moth",
         "alt": "Tiger Moth AnimalDex species guide",
@@ -128376,8 +128376,8 @@
           "Blackish larva with pale yellow segmental rings",
           "Wingspan near 56 mm on resting adults"
         ],
-        "habitat": "Native range keys: south_asia, southeast_asia, indonesia. Asota plana is a tropical Asian tiger moth occurring through South and Southeast Asia and parts of the Indonesian archipelago. It inhabits forest, forest edge, gardens, plantations and other wooded habitats where suitable host trees support its caterpillars and adults can shelter among vegetation.",
-        "nativeRange": "Native range keys: south_asia, southeast_asia, indonesia. Asota plana is a tropical Asian tiger moth occurring through South and Southeast Asia and parts of the Indonesian archipelago. It inhabits forest, forest edge, gardens, plantations and other wooded habitats where suitable host trees support its caterpillars and adults can shelter among vegetation.",
+        "habitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Asota plana is a tropical Asian tiger moth occurring through South and Southeast Asia and parts of the Indonesian archipelago. It inhabits forest, forest edge, gardens, plantations and other wooded habitats where suitable host trees support its caterpillars and adults can shelter among vegetation.",
+        "nativeRange": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania. Asota plana is a tropical Asian tiger moth occurring through South and Southeast Asia and parts of the Indonesian archipelago. It inhabits forest, forest edge, gardens, plantations and other wooded habitats where suitable host trees support its caterpillars and adults can shelter among vegetation.",
         "rarityScore": 24,
         "rarityReason": "AnimalDex canonical rarity score: 24/100, maintained by the live indexed species profile."
       },
@@ -128920,7 +128920,7 @@
       "normalizedIdentityKey": "trashline_orb_weaver",
       "heroTitle": "Common Garbage-line Web Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-28T10:42:42.030909+00:00",
-      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/trashline-orb-weaver",
         "alt": "Common Garbage-line Web Spider AnimalDex species guide",
@@ -128945,8 +128945,8 @@
           "Orb web is small, with closely spaced spiral threads",
           "Body is under roughly a centimetre long"
         ],
-        "habitat": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, south_asia, southeast_asia. Shrubs, hedges, gardens, scrub, plantations and forest edges from the Mediterranean through Africa to southern and south-eastern Asia. Webs hang in sheltered gaps between twigs and stems.",
-        "nativeRange": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, south_asia, southeast_asia. Shrubs, hedges, gardens, scrub, plantations and forest edges from the Mediterranean through Africa to southern and south-eastern Asia. Webs hang in sheltered gaps between twigs and stems.",
+        "habitat": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, south_asia, southeast_asia, east_asia, australia_oceania. Shrubs, hedges, gardens, scrub, plantations and forest edges from the Mediterranean through Africa to southern and south-eastern Asia. Webs hang in sheltered gaps between twigs and stems.",
+        "nativeRange": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, south_asia, southeast_asia, east_asia, australia_oceania. Shrubs, hedges, gardens, scrub, plantations and forest edges from the Mediterranean through Africa to southern and south-eastern Asia. Webs hang in sheltered gaps between twigs and stems.",
         "rarityScore": 22,
         "rarityReason": "AnimalDex canonical rarity score: 22/100, maintained by the live indexed species profile."
       },
@@ -138122,7 +138122,7 @@
       "normalizedIdentityKey": "wonderpus_octopus",
       "heroTitle": "Wonderpus Octopus — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T15:00:20.377491+00:00",
-      "updatedAt": "2026-09-28T23:44:27.314685+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/wonderpus-octopus",
         "alt": "Wonderpus Octopus AnimalDex species guide",
@@ -138147,8 +138147,8 @@
           "Eyes on tall stalks above a small head",
           "White spot pattern on the upper mantle unique to each animal"
         ],
-        "habitat": "Native range keys: southeast_asia, coral_triangle. Shallow sandy and rubble bottoms, often dark volcanic sand, in sheltered bays and on reef edges in the coral triangle region, mostly at depths shallower than about 20 metres.",
-        "nativeRange": "Native range keys: southeast_asia, coral_triangle. Shallow sandy and rubble bottoms, often dark volcanic sand, in sheltered bays and on reef edges in the coral triangle region, mostly at depths shallower than about 20 metres.",
+        "habitat": "Native range keys: southeast_asia, australia_oceania, coral_triangle. Shallow sandy and rubble bottoms, often dark volcanic sand, in sheltered bays and on reef edges in the coral triangle region, mostly at depths shallower than about 20 metres.",
+        "nativeRange": "Native range keys: southeast_asia, australia_oceania, coral_triangle. Shallow sandy and rubble bottoms, often dark volcanic sand, in sheltered bays and on reef edges in the coral triangle region, mostly at depths shallower than about 20 metres.",
         "rarityScore": 78,
         "rarityReason": "AnimalDex canonical rarity score: 78/100, maintained by the live indexed species profile."
       },

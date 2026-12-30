@@ -84,8 +84,7 @@ test("no published animal page shows raw range keys, and every map keeps the cat
     // 30 December 2026, as the map by hand does, and the copy here learns that at its next refresh.
     assert.deepEqual(byHand.filter((slug) => slug !== "x-marked-snouted-tree-frog").sort(), [
         "common-house-spider", "happy-face-spider", "kikiki-huna-fairyfly", "liposcelis-bostrychophila",
-        "mossy-leaf-tailed-stick-insect", "northern-white-cheeked-gibbon", "red-bird-of-paradise", "sumatran-bamboo-rat",
-        "yellow-banded-millipede"
+        "mossy-leaf-tailed-stick-insect", "northern-white-cheeked-gibbon", "sumatran-bamboo-rat", "yellow-banded-millipede"
     ]);
 });
 

@@ -22,6 +22,8 @@ const ASIA: NativeRangeRegionKey[] = ["north_africa_middle_east", "central_asia"
 const PLACES: Array<[string, NativeRangeRegionKey[]]> = [
     // Names that hold the name of another place.
     ["Papua New Guinea|New Guinea|New Zealand|New Caledonia|Solomon Islands|Lord Howe Island|Pacific islands", ["australia_oceania", "coral_triangle"]],
+    // New Guinea counts as Oceania, whichever country owns it: see the note in src/data/animal-range-regions.json.
+    ["Raja Ampat Islands(?:, Indonesia)?|West Papua", ["australia_oceania"]],
     ["Bali(?:, Indonesia)?", [...SOUTHEAST_ASIA, "bali"]],
     ["Java(?:, Indonesia)?", [...SOUTHEAST_ASIA, "java", "west_java", "east_java"]],
     ["Sumatra(?:, Indonesia)?", [...SOUTHEAST_ASIA, "sumatra"]],
