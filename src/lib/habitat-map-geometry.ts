@@ -1,129 +1,87 @@
 /**
- * The arithmetic of a guide's drawn habitat map: from coordinates to a 1000 x 620 picture. Worked out on the server;
- * the browser gets finished paths and positions (habitat-map-drawing.tsx).
+ * The measures of a guide's drawn habitat map. The script that lays a map out (scripts/drawLocationMaps.mts), the page
+ * that shows it and the tests share them.
+ *
+ * A picture is 620 high and as wide as its country needs, up to 1000. On a computer it stands in the middle of a frame
+ * 1000 wide; a phone shows only the picture, so that a narrow country is not a thumbnail there.
  */
-import type {GeoPoint, LocationMap} from "@/data/location-maps";
+export type HabitatPoint = [x: number, y: number];
 
 export const HABITAT_VIEW_WIDTH = 1000;
 export const HABITAT_VIEW_HEIGHT = 620;
 export const HABITAT_LABEL_FONT_SIZE = 17;
 export const HABITAT_LABEL_HEIGHT = 28;
-/** On a phone the drawing is a third of its size and a name on it cannot be read: a number in a disc this wide stands there instead. */
+/** On a phone the drawing is a third of its size and a name on it cannot be read: a number in a disc stands there instead, this wide in a picture of full width. */
 export const HABITAT_NUMBER_SIZE = 66;
-const PADDING = 46;
+/** The dot at the place of a part that had to stand aside, and the wider one on a phone. */
+export const HABITAT_DOT_RADIUS = 4;
+export const HABITAT_PHONE_DOT_RADIUS = 7;
 /** Display font runs narrow; enough to size the chip without measuring text. */
-const LABEL_CHAR_WIDTH = HABITAT_LABEL_FONT_SIZE * 0.53;
+const LABEL_CHAR_WIDTH = 0.53;
 const LABEL_PADDING_X = 12;
 
-/** The width of the chip a zone's name stands on. */
-export const habitatLabelWidth = (name: string) => name.length * LABEL_CHAR_WIDTH + LABEL_PADDING_X * 2;
+/** The width of the chip a part's name stands on. */
+export const habitatLabelWidth = (name: string) => name.length * HABITAT_LABEL_FONT_SIZE * LABEL_CHAR_WIDTH + LABEL_PADDING_X * 2;
 
-export function buildProjection(map: Pick<LocationMap, "outline" | "islands" | "zones">) {
-    const points = [
-        ...map.outline,
-        ...(map.islands ?? []).flatMap((island) => island.outline),
-        ...map.zones.flatMap((zone) => [zone.label, ...zone.area, ...zone.pins.map((pin) => pin.at)])
-    ];
-
-    const lats = points.map((point) => point.lat);
-    const lngs = points.map((point) => point.lng);
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
-
-    // Equirectangular with a latitude correction so the island keeps its real proportions.
-    const midLatRadians = ((minLat + maxLat) / 2) * (Math.PI / 180);
-    const lngSpan = (maxLng - minLng) * Math.cos(midLatRadians);
-    const latSpan = maxLat - minLat;
-    const scale = Math.min(
-        (HABITAT_VIEW_WIDTH - PADDING * 2) / lngSpan,
-        (HABITAT_VIEW_HEIGHT - PADDING * 2) / latSpan
-    );
-    const offsetX = (HABITAT_VIEW_WIDTH - lngSpan * scale) / 2;
-    const offsetY = (HABITAT_VIEW_HEIGHT - latSpan * scale) / 2;
-
-    return (point: GeoPoint) => ({
-        x: offsetX + (point.lng - minLng) * Math.cos(midLatRadians) * scale,
-        y: offsetY + (maxLat - point.lat) * scale
-    });
-}
-
-export function toPath(points: GeoPoint[], project: (point: GeoPoint) => {x: number; y: number}) {
-    return points
-        .map((point, index) => {
-            const {x, y} = project(point);
-            return `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
-        })
-        .join(" ") + " Z";
-}
+const middle = (a: HabitatPoint, b: HabitatPoint): HabitatPoint => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
 /**
- * Smooth closed curve through the zone points, so habitat areas read as soft catchments
- * rather than hard polygons.
+ * The soft outline of a part, so that it reads as a region and not as a hard polygon: from the middle of one side to the
+ * middle of the next, each time bent towards the corner between them.
  */
-export function toBlobPath(points: GeoPoint[], project: (point: GeoPoint) => {x: number; y: number}) {
-    const projected = points.map(project);
+const bends = (corners: HabitatPoint[]) => corners.map((corner, index) => ({
+    from: middle(corners[(index + corners.length - 1) % corners.length], corner),
+    corner,
+    to: middle(corner, corners[(index + 1) % corners.length])
+}));
 
-    if (projected.length < 3) {
-        return toPath(points, project);
-    }
-
-    const midpoint = (a: {x: number; y: number}, b: {x: number; y: number}) => ({
-        x: (a.x + b.x) / 2,
-        y: (a.y + b.y) / 2
-    });
-
-    let path = "";
-
-    for (let index = 0; index < projected.length; index += 1) {
-        const current = projected[index];
-        const next = projected[(index + 1) % projected.length];
-        const mid = midpoint(current, next);
-
-        if (index === 0) {
-            const previous = projected[projected.length - 1];
-            const start = midpoint(previous, current);
-            path += `M${start.x.toFixed(1)} ${start.y.toFixed(1)}`;
-        }
-
-        path += ` Q${current.x.toFixed(1)} ${current.y.toFixed(1)} ${mid.x.toFixed(1)} ${mid.y.toFixed(1)}`;
-    }
-
-    return `${path} Z`;
+/** That outline as an SVG path. */
+export function habitatAreaPath(corners: HabitatPoint[]) {
+    const [first] = bends(corners);
+    return `M${first.from.join(" ")}${bends(corners).map(({corner, to}) => `Q${[...corner, ...to].join(" ")}`).join("")}Z`;
 }
 
-/**
- * Nudges label chips (or the numbers that stand in their place on a phone) apart vertically so two zones whose centres
- * sit close together stay readable. They only ever move within the frame, and the order top-to-bottom is kept.
- */
-export function separateLabels(labels: Array<{x: number; y: number; width: number}>, height = HABITAT_LABEL_HEIGHT) {
-    const gap = height + 4;
-    const order = labels
-        .map((label, index) => ({index, ...label}))
-        .sort((a, b) => a.y - b.y);
-
-    for (let i = 1; i < order.length; i += 1) {
-        const previous = order[i - 1];
-        const current = order[i];
-        const overlapsX = Math.abs(current.x - previous.x) < (current.width + previous.width) / 2;
-
-        if (overlapsX && current.y - previous.y < gap) {
-            current.y = previous.y + gap;
-        }
-    }
-
-    const maxY = HABITAT_VIEW_HEIGHT - height / 2 - 4;
-    const overflow = Math.max(0, (order[order.length - 1]?.y ?? 0) - maxY);
-    const resolved = labels.map((label) => ({...label}));
-
-    for (const entry of order) {
-        resolved[entry.index] = {
-            x: entry.x,
-            y: Math.max(height / 2 + 4, entry.y - overflow),
-            width: entry.width
-        };
-    }
-
-    return resolved;
+/** That outline as many short lines, to measure with. */
+export function habitatAreaRing(corners: HabitatPoint[], steps = 8): HabitatPoint[] {
+    return bends(corners).flatMap(({from, corner, to}) => Array.from({length: steps}, (_, step): HabitatPoint => {
+        const t = step / steps;
+        const u = 1 - t;
+        return [
+            u * u * from[0] + 2 * u * t * corner[0] + t * t * to[0],
+            u * u * from[1] + 2 * u * t * corner[1] + t * t * to[1]
+        ];
+    }));
 }
+
+export function isInsideRing([x, y]: HabitatPoint, ring: HabitatPoint[]) {
+    let inside = false;
+
+    for (let index = 0, before = ring.length - 1; index < ring.length; before = index, index += 1) {
+        const [ax, ay] = ring[index];
+        const [bx, by] = ring[before];
+        if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    }
+
+    return inside;
+}
+
+/** How far a point is from the nearest edge of a ring, inside or outside. */
+export function distanceToRing([x, y]: HabitatPoint, ring: HabitatPoint[]) {
+    let nearest = Infinity;
+
+    for (let index = 0, before = ring.length - 1; index < ring.length; before = index, index += 1) {
+        const [ax, ay] = ring[before];
+        const dx = ring[index][0] - ax;
+        const dy = ring[index][1] - ay;
+        const along = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+        nearest = Math.min(nearest, Math.hypot(x - ax - along * dx, y - ay - along * dy));
+    }
+
+    return nearest;
+}
+
+/** How far a point is from the chip of a name that stands at `x, y`; 0 on it. */
+export const distanceToLabel = ([x, y]: HabitatPoint, [labelX, labelY, width]: [x: number, y: number, width: number]) => Math.hypot(
+    Math.max(0, Math.abs(x - labelX) - width / 2),
+    Math.max(0, Math.abs(y - labelY) - HABITAT_LABEL_HEIGHT / 2)
+);
