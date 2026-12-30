@@ -60,9 +60,22 @@ test("the shelf of binders is sent without the animals in them", async () => {
 test("a binder shows what is caught first, and keeps the missing ones folded and in portions", () => {
     const view = app("collection/binder-detail-view.tsx");
     assert.match(view, /slots\.slice\(0, shown\)/);
-    assert.match(view, /useState\(binder\.collectedCount === 0\)/);
+    // Folded, unless nothing is caught yet.
+    assert.match(view, /useKept\("missing", binder\.collectedCount \? "0" : String\(MISSING_AT_ONCE\)\)/);
     const page = view.slice(view.lastIndexOf("return ("));
     assert.ok(page.indexOf("showsCollected ?") > 0 && page.indexOf("showsCollected ?") < page.indexOf("<details"));
+});
+
+test("Back leads to the reader's place, in the same list", () => {
+    // How far down, and without a glide down the whole page.
+    assert.match(app("layout.tsx"), /<KeepPlace \/>/);
+    // The binder's filter, search and opened part.
+    assert.equal((app("collection/binder-detail-view.tsx").match(/= useKept\(/g) ?? []).length, 3);
+    // The catalog's search and filters, and how many animals were drawn.
+    const catalog = app("collection/collection-catalog.tsx");
+    assert.match(catalog, /useHeld\("catalog", \{appliedFilters, appliedQuery, layout, drawnOf\}/);
+    // Counts that an effect puts back to the first portion would be put back after Back, too.
+    assert.doesNotMatch(catalog, /useEffect\(\(\) => \{\s*setDrawnOf/);
 });
 
 test("a page's name in the browser's tab comes from the words, in the reader's language", () => {

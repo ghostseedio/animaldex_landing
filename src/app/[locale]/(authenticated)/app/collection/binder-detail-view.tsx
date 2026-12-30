@@ -1,7 +1,8 @@
 "use client";
 
-import {useMemo, useState} from "react";
+import {useMemo} from "react";
 import Link from "@/app/[locale]/_components/link";
+import {useKept} from "@/app/[locale]/(composited)/_components/use-kept";
 import {AppEmpty, AppProgress, AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import SpeciesSilhouette from "@/app/[locale]/(authenticated)/app/collection/species-silhouette";
 import type {BinderProgress, BinderSlot} from "@/data/collection-binder-types";
@@ -10,7 +11,7 @@ import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
 import {smallPhoto} from "@/lib/small-photo";
 
-type OwnershipFilter = "all" | "collected" | "missing";
+const FILTERS = ["all", "collected", "missing"] as const;
 
 /** Full rows of three, four and six. */
 const MISSING_AT_ONCE = 48;
@@ -60,8 +61,7 @@ function MissingSlot({slot, words}: {slot: BinderSlot; words: AppHomeWords}) {
 }
 
 /** The missing ones, some rows at a time: a binder like Birds has hundreds. */
-function MissingSlots({slots, words}: {slots: BinderSlot[]; words: AppHomeWords}) {
-    const [shown, setShown] = useState(MISSING_AT_ONCE);
+function MissingSlots({slots, shown, onMore, words}: {slots: BinderSlot[]; shown: number; onMore: () => void; words: AppHomeWords}) {
     const left = slots.length - shown;
     return (
         <div className="max-w-none">
@@ -73,7 +73,7 @@ function MissingSlots({slots, words}: {slots: BinderSlot[]; words: AppHomeWords}
             {left > 0 ? (
                 <button
                     type="button"
-                    onClick={() => setShown((current) => current + MISSING_AT_ONCE)}
+                    onClick={onMore}
                     className="mx-auto mt-4 block min-h-11 rounded-full border border-white/10 bg-white/[0.04] px-5 text-sm font-bold text-white/70 transition hover:border-white/20 hover:text-white"
                 >
                     {fillAppHome(words.loadMoreRemaining, {count: left})}
@@ -86,10 +86,15 @@ function MissingSlots({slots, words}: {slots: BinderSlot[]; words: AppHomeWords}
 export default function BinderDetailView({binder, words: wordsProp}: {binder: BinderProgress; words?: AppHomeWords}) {
     const homeWords = useAppHomeWords();
     const words = wordsProp ?? homeWords;
-    const [filter, setFilter] = useState<OwnershipFilter>("all");
-    const [query, setQuery] = useState("");
-    // What the reader has comes first. The rest is folded away, unless there is nothing else to see.
-    const [missingOpen, setMissingOpen] = useState(binder.collectedCount === 0);
+    // All three stand in the address, so that Back from an animal shows the binder as it was left.
+    const [picked, setFilter] = useKept("show", "all");
+    const filter = FILTERS.find((id) => id === picked) ?? "all";
+    const [query, setQuery] = useKept("q");
+    // How many of the missing ones are drawn; none while they are folded. What the reader has comes first. The rest is folded
+    // away, unless there is nothing else to see.
+    const [drawn, setDrawn] = useKept("missing", binder.collectedCount ? "0" : String(MISSING_AT_ONCE));
+    const missingOpen = Number(drawn) > 0;
+    const shown = missingOpen ? Number(drawn) : MISSING_AT_ONCE;
     const accent = hexToCss(binder.definition.accentHex);
     const needle = query.trim().toLowerCase();
 
@@ -105,6 +110,7 @@ export default function BinderDetailView({binder, words: wordsProp}: {binder: Bi
     }, [binder.slots, needle]);
     const showsCollected = filter !== "missing" && collected.length > 0;
     const showsMissing = filter !== "collected" && missing.length > 0;
+    const missingSlots = <MissingSlots slots={missing} shown={shown} onMore={() => setDrawn(String(shown + MISSING_AT_ONCE))} words={words} />;
 
     return (
         <div className="space-y-6">
@@ -143,11 +149,7 @@ export default function BinderDetailView({binder, words: wordsProp}: {binder: Bi
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-2">
-                    {([
-                        ["all", words.all],
-                        ["collected", words.collected],
-                        ["missing", words.missing]
-                    ] as const).map(([id, label]) => (
+                    {FILTERS.map((id) => (
                         <button
                             key={id}
                             type="button"
@@ -157,7 +159,7 @@ export default function BinderDetailView({binder, words: wordsProp}: {binder: Bi
                                 filter === id ? "bg-primary-400 text-black" : "bg-white/5 text-white/55 hover:bg-white/10"
                             }`}
                         >
-                            {label}
+                            {words[id]}
                         </button>
                     ))}
                 </div>
@@ -182,12 +184,16 @@ export default function BinderDetailView({binder, words: wordsProp}: {binder: Bi
             {showsMissing && (filter === "missing" || needle) ? (
                 <section className="space-y-3">
                     <h2 className="text-[1.0625rem] font-semibold text-white">{words.missing} · {missing.length}</h2>
-                    <MissingSlots key={needle} slots={missing} words={words} />
+                    {missingSlots}
                 </section>
             ) : showsMissing ? (
-                <details className="fold border-t border-white/10" open={missingOpen} onToggle={(event) => setMissingOpen(event.currentTarget.open)}>
+                <details
+                    className="fold border-t border-white/10"
+                    open={missingOpen}
+                    onToggle={({currentTarget: {open}}) => { if (open !== missingOpen) setDrawn(open ? String(MISSING_AT_ONCE) : "0"); }}
+                >
                     <summary><h2>{words.missing} · {missing.length}</h2></summary>
-                    {missingOpen ? <MissingSlots slots={missing} words={words} /> : null}
+                    {missingOpen ? missingSlots : null}
                 </details>
             ) : null}
 

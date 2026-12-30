@@ -1,12 +1,13 @@
 "use client";
 
 import {CATALOG_WORDS_EN, fillCatalogWords, type CollectionCatalogWords} from "@/lib/collection-catalog-words";
-import {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
+import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 import {useCompanions} from "@/components/companions/use-companions";
 import {ownCardLevel} from "@/lib/companion-bond";
 import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {useAppLocale} from "@/components/ark/ark-life-tag";
+import {useHeld} from "@/app/[locale]/(composited)/_components/use-kept";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {canonicalPowerKey, displayPowerLabel} from "@/lib/power-set-tags";
@@ -76,8 +77,8 @@ const DEFAULT_FILTERS: CatalogFilters = {
     frequencyFilter: "all"
 };
 
-const ANIMAL_BATCH_SIZE = 40;
-const FACET_BATCH_SIZE = 24;
+/** How many are drawn at first, and with every further portion. */
+const PORTION = {animals: 40, powers: 24, lessons: 24};
 
 type Word = keyof CollectionCatalogWords;
 
@@ -326,7 +327,10 @@ export default function CollectionCatalog({
     const [appliedQuery, setAppliedQuery] = useState("");
     const [appliedFilters, setAppliedFilters] = useState<CatalogFilters>(() => ({...DEFAULT_FILTERS, contentMode: initialContentMode}));
     const [pendingFilters, setPendingFilters] = useState<CatalogFilters>(() => ({...DEFAULT_FILTERS, contentMode: initialContentMode}));
+    const askedMode = useRef(initialContentMode);
     useEffect(() => {
+        if (askedMode.current === initialContentMode) return;
+        askedMode.current = initialContentMode;
         setAppliedFilters((current) => current.contentMode === initialContentMode ? current : {...current, contentMode: initialContentMode});
     }, [initialContentMode]);
     // Each caught animal shows its bond level: one level per animal.
@@ -336,9 +340,22 @@ export default function CollectionCatalog({
     const contentModeOptions = bindersPanel ? CONTENT_MODE_OPTIONS : CONTENT_MODE_OPTIONS.filter((option) => option.id !== "binders");
     const [layout, setLayout] = useState<Layout>("grid");
     const [filtersOpen, setFiltersOpen] = useState(false);
-    const [visibleAnimalCount, setVisibleAnimalCount] = useState(ANIMAL_BATCH_SIZE);
-    const [visiblePowerCount, setVisiblePowerCount] = useState(FACET_BATCH_SIZE);
-    const [visibleLessonCount, setVisibleLessonCount] = useState(FACET_BATCH_SIZE);
+    // How much of the list is drawn. Another search, filter or layout is another list, and starts with its first portion.
+    const list = JSON.stringify([appliedFilters, appliedQuery, layout]);
+    const [drawnOf, setDrawnOf] = useState({list, drawn: PORTION});
+    const drawn = drawnOf.list === list ? drawnOf.drawn : PORTION;
+    const drawMore = useCallback((of: keyof typeof PORTION, all: number) => setDrawnOf((was) => {
+        const now = was.list === list ? was.drawn : PORTION;
+        return {list, drawn: {...now, [of]: Math.min(now[of] + PORTION[of], all)}};
+    }), [list]);
+    // Back from an animal: the same search and filters, and as many animals, so that the reader's place is there again.
+    useHeld("catalog", {appliedFilters, appliedQuery, layout, drawnOf}, (was) => {
+        setAppliedFilters(was.appliedFilters);
+        setAppliedQuery(was.appliedQuery);
+        setQuery(was.appliedQuery);
+        setLayout(was.layout);
+        setDrawnOf(was.drawnOf);
+    });
     const [systemDynamicsCount, setSystemDynamicsCount] = useState(0);
     const animalSentinelRef = useRef<HTMLDivElement | null>(null);
     const powerSentinelRef = useRef<HTMLDivElement | null>(null);
@@ -423,12 +440,12 @@ export default function CollectionCatalog({
     const activeFilters = hasActiveFilters(appliedFilters, appliedQuery);
     const pendingChangeCount = countPendingChanges(query, appliedQuery, pendingFilters, appliedFilters);
     const hasPendingChanges = pendingChangeCount > 0;
-    const visibleAnimals = useMemo(() => filteredAnimals.slice(0, visibleAnimalCount), [filteredAnimals, visibleAnimalCount]);
-    const visiblePowerFacets = useMemo(() => powerFacets.slice(0, visiblePowerCount), [powerFacets, visiblePowerCount]);
-    const visibleLessonFacets = useMemo(() => lessonFacets.slice(0, visibleLessonCount), [lessonFacets, visibleLessonCount]);
-    const hasMoreAnimals = visibleAnimalCount < filteredAnimals.length;
-    const hasMorePowers = visiblePowerCount < powerFacets.length;
-    const hasMoreLessons = visibleLessonCount < lessonFacets.length;
+    const visibleAnimals = useMemo(() => filteredAnimals.slice(0, drawn.animals), [filteredAnimals, drawn.animals]);
+    const visiblePowerFacets = useMemo(() => powerFacets.slice(0, drawn.powers), [powerFacets, drawn.powers]);
+    const visibleLessonFacets = useMemo(() => lessonFacets.slice(0, drawn.lessons), [lessonFacets, drawn.lessons]);
+    const hasMoreAnimals = drawn.animals < filteredAnimals.length;
+    const hasMorePowers = drawn.powers < powerFacets.length;
+    const hasMoreLessons = drawn.lessons < lessonFacets.length;
 
     const searchPlaceholder = appliedFilters.contentMode === "animals"
         ? words.searchAnimals
@@ -482,23 +499,17 @@ export default function CollectionCatalog({
     }, [filtersOpen]);
 
     useEffect(() => {
-        setVisibleAnimalCount(ANIMAL_BATCH_SIZE);
-        setVisiblePowerCount(FACET_BATCH_SIZE);
-        setVisibleLessonCount(FACET_BATCH_SIZE);
-    }, [appliedFilters, appliedQuery, layout]);
-
-    useEffect(() => {
         if (appliedFilters.contentMode !== "animals" || !hasMoreAnimals) return undefined;
         const node = animalSentinelRef.current;
         if (!node) return undefined;
         const observer = new IntersectionObserver((entries) => {
             if (entries.some((entry) => entry.isIntersecting)) {
-                setVisibleAnimalCount((current) => Math.min(current + ANIMAL_BATCH_SIZE, filteredAnimals.length));
+                drawMore("animals", filteredAnimals.length);
             }
         }, {rootMargin: "700px 0px"});
         observer.observe(node);
         return () => observer.disconnect();
-    }, [appliedFilters.contentMode, hasMoreAnimals, filteredAnimals.length]);
+    }, [appliedFilters.contentMode, hasMoreAnimals, filteredAnimals.length, drawMore]);
 
     useEffect(() => {
         if (appliedFilters.contentMode !== "powers" || !hasMorePowers) return undefined;
@@ -506,12 +517,12 @@ export default function CollectionCatalog({
         if (!node) return undefined;
         const observer = new IntersectionObserver((entries) => {
             if (entries.some((entry) => entry.isIntersecting)) {
-                setVisiblePowerCount((current) => Math.min(current + FACET_BATCH_SIZE, powerFacets.length));
+                drawMore("powers", powerFacets.length);
             }
         }, {rootMargin: "700px 0px"});
         observer.observe(node);
         return () => observer.disconnect();
-    }, [appliedFilters.contentMode, hasMorePowers, powerFacets.length]);
+    }, [appliedFilters.contentMode, hasMorePowers, powerFacets.length, drawMore]);
 
     useEffect(() => {
         if (appliedFilters.contentMode !== "lessons" || !hasMoreLessons) return undefined;
@@ -519,12 +530,12 @@ export default function CollectionCatalog({
         if (!node) return undefined;
         const observer = new IntersectionObserver((entries) => {
             if (entries.some((entry) => entry.isIntersecting)) {
-                setVisibleLessonCount((current) => Math.min(current + FACET_BATCH_SIZE, lessonFacets.length));
+                drawMore("lessons", lessonFacets.length);
             }
         }, {rootMargin: "700px 0px"});
         observer.observe(node);
         return () => observer.disconnect();
-    }, [appliedFilters.contentMode, hasMoreLessons, lessonFacets.length]);
+    }, [appliedFilters.contentMode, hasMoreLessons, lessonFacets.length, drawMore]);
 
     return (
         <div className="space-y-5">
@@ -812,7 +823,7 @@ export default function CollectionCatalog({
                         <div ref={animalSentinelRef} className="flex justify-center py-3">
                             <button
                                 type="button"
-                                onClick={() => setVisibleAnimalCount((current) => Math.min(current + ANIMAL_BATCH_SIZE, filteredAnimals.length))}
+                                onClick={() => drawMore("animals", filteredAnimals.length)}
                                 className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-white/50 transition hover:border-white/20 hover:text-white"
                             >
                                 {words.loadMoreAnimals}
@@ -856,7 +867,7 @@ export default function CollectionCatalog({
                         <div ref={powerSentinelRef} className="flex justify-center py-3">
                             <button
                                 type="button"
-                                onClick={() => setVisiblePowerCount((current) => Math.min(current + FACET_BATCH_SIZE, powerFacets.length))}
+                                onClick={() => drawMore("powers", powerFacets.length)}
                                 className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-white/50 transition hover:border-white/20 hover:text-white"
                             >
                                 {words.loadMorePowers}
@@ -893,7 +904,7 @@ export default function CollectionCatalog({
                         <div ref={lessonSentinelRef} className="flex justify-center py-3">
                             <button
                                 type="button"
-                                onClick={() => setVisibleLessonCount((current) => Math.min(current + FACET_BATCH_SIZE, lessonFacets.length))}
+                                onClick={() => drawMore("lessons", lessonFacets.length)}
                                 className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-white/50 transition hover:border-white/20 hover:text-white"
                             >
                                 {words.loadMoreLessons}
