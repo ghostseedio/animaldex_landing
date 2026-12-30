@@ -199,7 +199,7 @@ const speciesSeedRowsSix: SpeciesSeedSixRow[] = [
     ["robber-fly", "Red-footed Cannibalfly", "Promachus rufipes", "Insect", ["bearded predatory face", "spiny prey-grabbing legs", "midair interception hunting"], "field margin, scrub, and dry grassland", "North America", 42, "The midair ambush fly animal"],
     ["antlion", "Spotted-winged Antlion", "Myrmeleon immaculatus", "Insect", ["delicate net-veined wings", "pit-building larval traps", "night-active adult flight"], "sandy soil, woodland edge, and dry bank", "North America", 41, "The sand-pit trap insect animal"],
     ["camel-spider", "Camel Spider", "Galeodes arabs", "Arachnid", ["huge forward chelicerae", "fast desert sprinting legs", "night-active open-ground hunting"], "desert, rocky plain, and arid scrub", "Middle East and North Africa", 52, "The fast-jawed desert hunter animal"],
-    ["harvestman", "Common Harvestman", "Phalangium opilio", "Arachnid", ["tiny body with very long legs", "single fused body shape", "slow scavenging night walk"], "meadow, garden, and woodland edge", "Europe and North America", 33, "The long-legged dusk walker animal"]
+    ["harvestman", "Common Harvestman", "Phalangium opilio", "Arachnid", ["tiny body with very long legs", "single fused body shape", "slow scavenging night walk"], "meadow, garden, and woodland edge", "Europe, Siberia, Central Asia, and Turkey", 33, "The long-legged dusk walker animal"]
 ];
 
 const speciesSeedsSix: SpeciesSeedSix[] = speciesSeedRowsSix.map(([

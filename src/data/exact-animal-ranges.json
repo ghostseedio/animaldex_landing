@@ -1,5 +1,5 @@
 {
- "note": "Where an animal lives, for catalogue animals whose own record only names a continent or half of one. Read by src/lib/published-seo-page-data.ts; checked against the zones in scripts/place-animals/species.json.",
+ "note": "Where an animal lives, for catalogue animals whose own record only names a continent or half of one, or holds the habitat a second time where the range belongs. Read by src/lib/published-seo-page-data.ts; checked against the zones in scripts/place-animals/species.json.",
  "ranges": {
   "Australia": ["apostlebird", "australian-brush-turkey", "australian-raven", "brush-tailed-mulgara", "budgerigar", "central-bearded-dragon", "cockatiel", "crest-tailed-mulgara", "fat-tailed-dunnart", "galah", "mirror-spider", "night-parrot", "pied-butcherbird", "rainbow-lorikeet", "southern-marsupial-mole", "spinifex-hopping-mouse", "yellow-footed-rock-wallaby"],
   "Eastern Australia": ["australian-stingless-bee", "australian-water-dragon", "common-snake-necked-turtle", "feathertail-glider", "long-nosed-bandicoot", "paradise-riflebird", "platycercus-elegans", "red-triangle-slug", "spiny-leaf-insect", "sugar-glider"],
@@ -71,6 +71,7 @@
   "Argentina, Uruguay, and Brazil": ["argentine-horned-frog"],
   "Galápagos Islands, Ecuador": ["common-land-iguana", "espanola-lava-lizard", "galapagos-hawk", "medium-ground-finch", "san-cristobal-lava-lizard", "woodpecker-finch"],
   "Venezuela and Colombia": ["helmeted-curassow"],
+  "Brazil, Colombia, Venezuela, and the Guianas": ["x-marked-snouted-tree-frog"],
   "Chile": ["darwins-fox"],
   "Chile and Argentina": ["austral-blackbird", "darwins-frog", "kodkod", "monito-del-monte", "pichi-armadillo"],
   "Chile, Argentina, and the Falkland Islands": ["austral-thrush"],

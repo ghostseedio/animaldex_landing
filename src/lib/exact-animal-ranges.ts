@@ -12,11 +12,14 @@ export function exactRangeOf(slug: string): string | undefined {
 
 /**
  * The country or island an animal lives in, for a record that only names a part of the world ("Sub-Saharan Africa" for a
- * lemur, "North America" for a bat of Honduras). The map card keeps its region: it knows no smaller ones.
+ * lemur, "North America" for a bat of Honduras) or holds the habitat a second time where the range belongs. The map card
+ * keeps its region: it knows no smaller ones.
  */
 export function withExactRange(entry: SpeciesEntry): SpeciesEntry {
     const range = exactRangeOf(entry.slug);
-    const regions = range ? nativeRangeRegionsNamed(entry.analysis.nativeRange) : null;
-    if (!range || !regions) return entry;
-    return {...entry, analysis: {...entry.analysis, nativeRange: range, nativeRangeKeys: entry.analysis.nativeRangeKeys ?? regions}};
+    if (!range) return entry;
+    const {nativeRange, nativeRangeKeys, habitat} = entry.analysis;
+    const regions = nativeRangeRegionsNamed(nativeRange);
+    if (!regions && nativeRange !== habitat) return entry;
+    return {...entry, analysis: {...entry.analysis, nativeRange: range, nativeRangeKeys: nativeRangeKeys ?? regions ?? undefined}};
 }

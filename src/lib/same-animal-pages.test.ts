@@ -7,7 +7,7 @@ import {locationPages} from "@/data/locations";
 import {getPlaceAnimals, placesWithAnimals} from "@/data/place-animals";
 import {getPlaceSightings, placesWithSightings} from "@/data/place-sightings";
 import publishedSlugs from "@/data/published-seo-slugs.json";
-import {getRelatedSpecies} from "@/data/species";
+import {getRelatedSpecies, NEIGHBOURS_BY_HAND} from "@/data/species";
 import {getBehaviorLessonBySlug, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {getAnimalPageCards} from "@/lib/animal-page-cards";
 import {parseComparisonSlug} from "@/lib/comparison-slug";
@@ -81,6 +81,12 @@ test("neither page offers the same animal under its other name as a related one"
             const related = getRelatedSpecies(slug, 6).map((entry) => entry.slug);
             assert.deepEqual(related.filter((other) => originalAnimalSlug(other) === original), [], `/animals/${slug}`);
         }
+    }
+});
+
+test("neighbours named by hand stand on the animal's page, whatever words its range text shares with others", () => {
+    for (const [slug, names] of Object.entries(NEIGHBOURS_BY_HAND)) {
+        assert.deepEqual(getRelatedSpecies(slug, 6).map((entry) => entry.slug), names, `/animals/${slug}`);
     }
 });
 
