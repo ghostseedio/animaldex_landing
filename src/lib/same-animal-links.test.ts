@@ -12,8 +12,7 @@ import {PathnameContext, SearchParamsContext} from "next/dist/shared/lib/hooks-c
 import {animalTrials, behaviourSignatures} from "@/data/animal-behaviours";
 import closedSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {animalFrequenciesPagination, animalTrialsPagination, type HubPagination} from "@/data/hub-pagination";
-import {getLocationMap} from "@/data/location-maps";
-import {generatedLocationMaps} from "@/data/location-maps.generated";
+import {locationMapZones} from "@/data/location-map-zones";
 import movedGuides from "@/data/moved-guides.json";
 import {pokemonAnimalEntries} from "@/data/pokemon-animal-counterparts";
 import {rankingPages} from "@/data/rankings";
@@ -95,7 +94,7 @@ const kinds: Record<string, {load: () => unknown; at: Record<string, string>[]}>
     "all Pokémon": {load: () => require("@/app/[locale]/(composited)/pokemon-animals/page"), at: [{}]},
     "a place": {
         load: () => require("@/app/[locale]/(composited)/locations/[slug]/page"),
-        at: Object.keys(generatedLocationMaps).filter((slug) => generatedLocationMaps[slug].zones.some((zone) => zone.pins.some((pin) => hasOtherName(pin.speciesSlug)))).map((slug) => ({slug}))
+        at: Object.entries(locationMapZones).filter(([, {zones}]) => zones.some(({animals}) => animals.some(hasOtherName))).map(([slug]) => ({slug}))
     },
     "all qualities": {load: () => require("@/app/[locale]/(composited)/qualities/page"), at: [{}]},
     "animal frequencies": {load: () => require("@/app/[locale]/(composited)/(no-loading-screen)/animal-frequencies/page/[page]/page"), at: pagesWith(behaviourSignatures, animalFrequenciesPagination).map((page) => ({page}))},
@@ -147,15 +146,6 @@ test("a chat counts for the original page of its animal", async () => {
     const {talkCanonicalPath} = require("@/data/talk-animals") as typeof import("@/data/talk-animals");
     assert.equal(await talkCanonicalPath("pig"), "/animals/domestic-pig");
     assert.equal(await talkCanonicalPath("red-fox"), "/animals/red-fox");
-});
-
-test("a zone of a place's map shows an animal once, and loses no other", () => {
-    for (const [place, generated] of Object.entries(generatedLocationMaps)) {
-        getLocationMap(place)!.zones.forEach((zone, index) => {
-            const [shown, all] = [zone, generated.zones[index]].map(({pins}) => pins.map((pin) => originalAnimalSlug(pin.speciesSlug)));
-            assert.deepEqual(shown, Array.from(new Set(all)), `${place}: ${zone.id}`);
-        });
-    }
 });
 
 test("a shared profile opens the original page from a photo and from its three animals", async () => {

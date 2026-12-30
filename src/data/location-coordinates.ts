@@ -2,7 +2,7 @@
  * Real coordinates for location guide maps.
  *
  * Geocoded from OpenStreetMap (Nominatim) and spot-checked by hand. Unlike the
- * stylised outlines in `location-maps.ts`, everything here is survey-real, so
+ * stylised coastlines of the drawn habitat maps, everything here is survey-real, so
  * pins land where the place actually is.
  */
 

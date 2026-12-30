@@ -8,7 +8,7 @@ export const ANIMAL_MAP_DATA_PATH = "/data/animal-map.json";
 /** Which animals are on the list of which place. Bigger: loaded when somebody first opens a place or picks an animal. */
 export const ANIMAL_MAP_LISTS_PATH = "/data/animal-map-lists.json";
 
-/** An animal as it stands on the map: its drawing, small and cut to the animal (src/app/img/species/map/[file]/route.ts). */
+/** An animal as it stands on the map, and on the drawn maps of the guides: its drawing, small and cut to the animal (src/app/img/species/map/[file]/route.ts). */
 export function mapAnimalPicture(slug: string): string {
     return `/img/species/map/${encodeURIComponent(slug)}.webp`;
 }

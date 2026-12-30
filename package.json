@@ -15,7 +15,7 @@
     "postbuild": "node scripts/shorten-middleware-page-list.mjs",
     "postinstall": "rm -rf node_modules/solar-icon-set/node_modules/@types",
     "assets:manifest": "node scripts/generatePublicImageAssets.js",
-    "maps:locations": "tsx scripts/generateLocationHabitatMaps.ts",
+    "maps:locations": "tsx scripts/drawLocationMaps.mts",
     "start": "next start",
     "lint": "next lint",
     "test": "LLM_PROVIDER=anthropic tsx --test 'src/lib/**/*.test.ts'",
