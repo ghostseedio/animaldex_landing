@@ -114,13 +114,26 @@ export function groupStoryMedia(items: StoryMediaItem[], locale?: string): Speci
         : null;
 }
 
+/**
+ * Animals whose lesson was written anew, and the day it was. A story video says the lesson aloud and a Trial scene acts one
+ * of its Trials out, so one made before that day would teach the old lesson beside the new one: it stays off the page until
+ * a newer one is made. The moving capture and the stills say nothing of the lesson.
+ */
+export const LESSON_WRITTEN_ANEW: Readonly<Record<string, string>> = {"komodo-dragon": "2026-12-31", "domestic-chicken": "2026-12-31"};
+
+export function withoutOldLesson(items: StoryMediaItem[], pageSlug: string): StoryMediaItem[] {
+    const day = LESSON_WRITTEN_ANEW[pageSlug];
+    return day ? items.filter((item) => (item.kind !== "story_video" && item.kind !== "trial_scene") || item.created_at >= day) : items;
+}
+
 /** Story media for an /animals page slug, or null when there is none (the common case). */
 export async function getSpeciesStoryMedia(pageSlug: string, locale?: string): Promise<SpeciesStoryMedia | null> {
     const slugMap = await getStoryMediaSlugMap();
-    const query = slugMap?.get(pageSlug.trim().toLowerCase());
+    const slug = pageSlug.trim().toLowerCase();
+    const query = slugMap?.get(slug);
     if (!query) return null;
     const body = await fetchStoryMediaJson(query) as {items?: unknown[]} | null;
     const raw = body?.items;
     const items = Array.isArray(raw) ? raw.filter(isStoryMediaItem) : [];
-    return groupStoryMedia(items, locale);
+    return groupStoryMedia(withoutOldLesson(items, slug), locale);
 }

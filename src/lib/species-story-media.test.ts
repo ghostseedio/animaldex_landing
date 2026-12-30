@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {groupStoryMedia, toAnimalPageSlug, type StoryMediaItem} from "./species-story-media";
+import {LESSON_WRITTEN_ANEW, groupStoryMedia, toAnimalPageSlug, withoutOldLesson, type StoryMediaItem} from "./species-story-media";
 
 function item(kind: StoryMediaItem["kind"], media_type: StoryMediaItem["media_type"], n = 0): StoryMediaItem {
     return {
@@ -45,6 +45,15 @@ test("story_video leads, narrated in the page language when there is one", () =>
     assert.equal(groupStoryMedia([en, id], "fr")?.storyVideo?.stable_url, en.stable_url);
     assert.equal(groupStoryMedia([item("hook", "video")], "en")?.storyVideo, null);
     assert.ok(groupStoryMedia([en]));
+});
+
+test("a video or a Trial scene made before the lesson was written anew stays off the page", () => {
+    const old = [item("story_video", "video"), item("trial_scene", "video"), item("hook", "video"), item("still", "image")];
+    const kinds = (items: StoryMediaItem[]) => items.map((entry) => entry.kind);
+    assert.deepEqual(kinds(withoutOldLesson(old, "komodo-dragon")), ["hook", "still"]);
+    assert.deepEqual(kinds(withoutOldLesson(old, "red-fox")), ["story_video", "trial_scene", "hook", "still"]);
+    const anew = {...item("story_video", "video", 2), created_at: `${LESSON_WRITTEN_ANEW["komodo-dragon"]}T09:00:00.000000+00:00`};
+    assert.equal(groupStoryMedia(withoutOldLesson([...old, anew], "komodo-dragon"))?.storyVideo?.stable_url, anew.stable_url);
 });
 
 test("an animal page does not show the stills: they are backgrounds of the story video, not pictures of the animal", () => {

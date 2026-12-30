@@ -13,7 +13,7 @@ const ROW = {
     sentence: "It grows into waiting.",
     dark_side: "Greed.",
     motto: "Climb first.",
-    strongest_clues: [{clue: "h1", text: "The young climb."}],
+    strongest_clues: [{clue: "h1", name: "The young climb trees", text: "The young climb."}],
     does_not_fit: ["One team's study."],
     plain: {text: "It climbs, then it waits.", example: "A new player runs a lot.", motto: "Climb first."},
     opening: "When does the one turn into the other?",
@@ -45,6 +45,7 @@ test("a row becomes a case; broken entries and unknown sources are left out", ()
     assert.deepEqual(Object.keys(data.sources), ["s1", "s2", "s3"], "a source without a web address is no link");
     assert.equal(caseClue(data, "h2"), null);
     assert.deepEqual(data.notFound, ["Nothing in the Bible."]);
+    assert.deepEqual(data.strongestClues, [{clue: "h1", text: "The young climb."}], "the clue's short name is for the app card");
 });
 
 test("nothing private leaves the row", () => {
