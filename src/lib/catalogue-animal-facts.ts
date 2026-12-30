@@ -3,6 +3,8 @@ import type {SpeciesEntry} from "@/data/species";
 
 type FieldGuide = NonNullable<SpeciesEntry["databaseSource"]>["fieldGuide"];
 type AnimalFacts = {
+    /** The right spelling, where the catalogue has a wrong one. */
+    scientificName?: string;
     summary?: string;
     identification?: string[];
     behaviorTraits?: string[];
@@ -37,29 +39,38 @@ export function saysNothing(text: string | null | undefined): boolean {
     return !text?.trim() || EMPTY_TEXT.test(text.trim());
 }
 
+/** Field guides the catalogue got for 60 new animals on 29 December 2026, written without sources. */
+const WITHOUT_SOURCES = "fill_20261229";
+
 /**
- * The catalogue's entry with our hand-written facts in the places where the catalogue says nothing. A field somebody has
- * since written in the catalogue wins, so the file needs no care when the snapshot is refreshed.
+ * The catalogue's entry with our hand-written facts in the places where the catalogue says nothing, or says it without
+ * sources. A field somebody has since written in the catalogue wins, so the file needs no care when the snapshot is
+ * refreshed.
  */
 export function withCatalogueAnimalFacts(entry: SpeciesEntry): SpeciesEntry {
     const facts = CATALOGUE_ANIMAL_FACTS[entry.slug];
     if (!facts) return entry;
 
     const {analysis, premiumDetails, databaseSource} = entry;
+    const oursFirst = databaseSource?.fieldGuideVersion === WITHOUT_SOURCES;
+    const open = (theirs: string | null) => oursFirst || saysNothing(theirs);
     // An entry whose opening is empty has no list of its own either: its lists are the same pattern cut in pieces.
-    const patterned = saysNothing(analysis.summary);
-    const text = (theirs: string, ours: string | undefined) => (ours && saysNothing(theirs) ? ours : theirs);
+    const patterned = open(analysis.summary);
+    const text = (theirs: string, ours: string | undefined) => (ours && open(theirs) ? ours : theirs);
     const lines = (theirs: string[], ours: string[] | undefined) => (ours && (patterned || !theirs.length || theirs.some(saysNothing)) ? ours : theirs);
 
     const regionLine = facts.regions && patterned
         ? `Native range keys: ${facts.regions.join(", ")}. `
         : /^Native range keys: [^.]*\.\s*/i.exec(analysis.habitat)?.[0] ?? "";
-    const habitat = facts.habitat && saysNothing(analysis.habitat) ? `${regionLine}${facts.habitat}` : analysis.habitat;
+    const habitat = facts.habitat && open(analysis.habitat) ? `${regionLine}${facts.habitat}` : analysis.habitat;
 
+    const scientificName = facts.scientificName ?? analysis.scientificName;
     return {
         ...entry,
+        searchIntents: entry.searchIntents.map((term) => (term === analysis.scientificName ? scientificName : term)),
         analysis: {
             ...analysis,
+            scientificName,
             summary: text(analysis.summary, facts.summary),
             identification: lines(analysis.identification, facts.identification),
             habitat,
@@ -71,7 +82,7 @@ export function withCatalogueAnimalFacts(entry: SpeciesEntry): SpeciesEntry {
             whyInteresting: lines(premiumDetails.whyInteresting, facts.whyInteresting),
             lookalikes: lines(premiumDetails.lookalikes, facts.lookalikes)
         },
-        ...(databaseSource && facts.fieldGuide ? {databaseSource: {...databaseSource, fieldGuide: fieldGuideWith(databaseSource.fieldGuide, facts.fieldGuide)}} : {})
+        ...(databaseSource && facts.fieldGuide ? {databaseSource: {...databaseSource, fieldGuide: fieldGuideWith(databaseSource.fieldGuide, facts.fieldGuide, open)}} : {})
     };
 }
 
@@ -89,10 +100,10 @@ export function repairedFieldGuide(guide: FieldGuide): FieldGuide {
     return guide.lifespanEstimate?.includes("The lifespan why is") ? {...guide, lifespanEstimate: guide.lifespanEstimate.replace("The lifespan why is", "The lifespan lesson is")} : guide;
 }
 
-function fieldGuideWith(theirs: FieldGuide, ours: Partial<FieldGuide>): FieldGuide {
+function fieldGuideWith(theirs: FieldGuide, ours: Partial<FieldGuide>, open: (text: string | null) => boolean): FieldGuide {
     const guide = {...theirs};
     for (const key of Object.keys(ours) as Array<keyof FieldGuide>) {
-        if (saysNothing(theirs[key])) guide[key] = ours[key] ?? null;
+        if (open(theirs[key])) guide[key] = ours[key] ?? null;
     }
     return guide;
 }

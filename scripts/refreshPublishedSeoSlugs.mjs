@@ -45,6 +45,8 @@ function collectLocalSlugs() {
 
     for (const file of walkTsFiles(dataRoot)) {
         const name = file.slice(dataRoot.length + 1);
+        // More about a lesson that is listed, with the article that belongs to it ("lion-symbolism"): no new pages.
+        if (name.startsWith("lesson-breakdowns/")) continue;
         const text = readFileSync(file, "utf8");
         const slugs = [...text.matchAll(SLUG_RE)].map((match) => match[1]);
         if (name.startsWith("species") || name.startsWith("legendary")) {
@@ -98,13 +100,14 @@ function readEnv(name) {
  * `mergedInto`: hidden entries that were merged into another one, to the kept
  * entry's id, so a merged species can be followed too. `hidden`: every hidden
  * entry's id; one that was not merged was taken out of the dex.
+ * `numbers`: the AnimalDex number of each entry.
  */
 async function collectIndexedCatalogSlugs() {
     const url = readEnv("SUPABASE_URL") || readEnv("NEXT_PUBLIC_SUPABASE_URL");
     const key = readEnv("SUPABASE_SERVICE_ROLE_KEY") || readEnv("SUPABASE_ANON_KEY") || readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
     if (!url || !key) {
         console.warn("No Supabase credentials: only the pages that are listed already stay published.");
-        return {slugs: new Map(), mergedInto: new Map(), hidden: new Set()};
+        return {slugs: new Map(), numbers: new Map(), mergedInto: new Map(), hidden: new Set()};
     }
     const {isNonCanonicalLifeStageCatalogIdentity} = await import("../src/lib/species-life-stage-policy.ts");
     const headers = {apikey: key, Authorization: `Bearer ${key}`};
@@ -136,7 +139,7 @@ async function collectIndexedCatalogSlugs() {
         if (slug) slugs.set(row.species_profile_id, slug);
     }
     const merged = hidden.filter((row) => row.canonical_species_profile_id && row.canonical_species_profile_id !== row.id);
-    return {slugs, mergedInto: new Map(merged.map((row) => [row.id, row.canonical_species_profile_id])), hidden: new Set(hidden.map((row) => row.id))};
+    return {slugs, numbers, mergedInto: new Map(merged.map((row) => [row.id, row.canonical_species_profile_id])), hidden: new Set(hidden.map((row) => row.id))};
 }
 
 /**
@@ -175,6 +178,16 @@ function renamedSinceSnapshot({slugs, mergedInto, hidden}, localAnimals) {
 }
 
 /**
+ * Page names of the animals that wait (src/data/held-back-animals.json): a wrong page name is corrected in the catalogue
+ * before it becomes an address, and the newest animals stay out until somebody has checked them. A listed page stays.
+ */
+function waitingForAPage({slugs, numbers}, listedNow) {
+    const {animals, lookedAtUpTo} = JSON.parse(readFileSync(join(dataRoot, "held-back-animals.json"), "utf8"));
+    const waits = ([id, slug]) => !listedNow.has(slug) && (Object.hasOwn(animals, slug) || numbers.get(id) > lookedAtUpTo);
+    return new Set([...slugs].filter(waits).map(([, slug]) => slug));
+}
+
+/**
  * A merged species leaves nothing in the snapshot that says where it went, so
  * its redirect is recorded here, and so is a removed species' slug;
  * refreshRenamedSpeciesSlugs.mts, the last step, keeps both, follows later
@@ -202,12 +215,14 @@ const gone = new Set(recorded.removed ?? []);
 const followRenames = (slugs) => [...slugs]
     .map((slug) => renamed.get(slug) ?? (inUse.has(slug) ? undefined : recorded.redirects?.[slug]) ?? slug)
     .filter((slug) => inUse.has(slug) || !gone.has(slug));
+const animals = mergeSorted(local.animals, followRenames(listed.animals));
+const waiting = waitingForAPage(catalog, new Set(animals));
 // A lesson page that next.config.js forwards leaves the list.
 const forwardedLessons = JSON.parse(readFileSync(join(dataRoot, "moved-guides.json"), "utf8"))["animal-powers"];
 const payload = {
     generatedAt: new Date().toISOString().slice(0, 10),
     source: "the pages listed before plus indexed catalog species plus local static species/lesson slugs",
-    animals: mergeSorted(mergeSorted(local.animals, followRenames(listed.animals)), catalog.slugs.values()),
+    animals: mergeSorted(animals, [...catalog.slugs.values()].filter((slug) => !waiting.has(slug))),
     lessons: mergeSorted(local.lessons, followRenames(listed.lessons)).filter((slug) => !Object.hasOwn(forwardedLessons, slug))
 };
 
@@ -217,4 +232,5 @@ console.log(`animals ${payload.animals.length}`);
 console.log(`lessons ${payload.lessons.length}`);
 console.log(`renamed or merged since the last snapshot ${renamed.size}${renamed.size ? `: ${[...renamed].map(([from, to]) => `${from} -> ${to}`).join(", ")}` : ""}`);
 if (removed.length) console.log(`taken out of the dex: ${removed.join(", ")}`);
+if (waiting.size) console.log(`waiting for a page, see src/data/held-back-animals.json (${waiting.size}): ${[...waiting].join(", ")}`);
 console.log("New database-only species stay unpublished until this file is refreshed.");

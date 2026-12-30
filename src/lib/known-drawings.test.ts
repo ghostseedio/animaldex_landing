@@ -22,10 +22,7 @@ const files = new Set(snapshot.files);
 const NAMES_WITHOUT_A_FILE = [
     "animals-with-the-highest-mating-drive", "biggest-animals-in-the-world",
     "elephant", "fox", "dolphin", "snake", "deer", "cormorant", "finch", "yak",
-    "black-skirt-tetra", "eastern-spiny-lizard", "eurasian-elk", "giant-oceanic-manta-ray", "jewel-beetle", "common-molly",
-    "goffins-cockatoo", "giant-moray", "german-yellowjacket", "blue-discus", "common-toad", "freshwater-angelfish", "herring-gull",
-    "banded-archerfish", "two-spotted-cricket",
-    "common-green-lacewing", "asian-arowana", "nile-tilapia", "southern-platyfish", "western-fence-lizard", "philippine-leaf-insect"
+    "german-yellowjacket", "blue-discus", "common-toad", "freshwater-angelfish", "herring-gull", "banded-archerfish"
 ];
 
 /** The route's answer while the live listing is unavailable (the committed one then), and every address it asked itself. */

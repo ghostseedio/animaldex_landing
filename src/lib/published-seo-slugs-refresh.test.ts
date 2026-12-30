@@ -1,6 +1,7 @@
 /**
  * scripts/refreshPublishedSeoSlugs.mjs against a small catalog of its own: the page list follows a species that was renamed
- * or merged into another one, and lets go of one that was taken out of the dex, so no old address gives a 404.
+ * or merged into another one, and lets go of one that was taken out of the dex, so no old address gives a 404. A new animal
+ * waits while its page name is wrong or nobody has checked it.
  */
 import assert from "node:assert/strict";
 import {execFile} from "node:child_process";
@@ -25,8 +26,14 @@ const CATALOG = [
     // Taken out: a plant. (Its own entry is hidden, and there is none it was merged into.)
     {...row("flytrap", null, null, "dionaea_muscipula"), catalog_status: "hidden"},
     // A breed: no number, but not hidden, so its page stays.
-    row("kelpie", null, "australian-kelpie", "australian_kelpie")
+    row("kelpie", null, "australian-kelpie", "australian_kelpie"),
+    // New ones: one that was checked, one whose page name is its scientific name, and one nobody has looked at.
+    row("skimmer", 901, null, "african_skimmer"),
+    row("teal", 902, null, "sibirionetta_formosa"),
+    row("lizard", 1201, null, "european_common_lizard")
 ];
+/** The heron has a page already: it stays, whatever its number. */
+const HELD_BACK = {lookedAtUpTo: 1000, animals: {"sibirionetta-formosa": {pageName: "baikal-teal"}}};
 /** The pages listed before: every old address. */
 const LISTED = ["ardea-cinerea", "leafy-seadragon", "phyllopteryx-eques", "older-name", "lion", "venus-flytrap", "australian-kelpie"];
 
@@ -60,18 +67,29 @@ test("old pages of renamed, merged and removed species leave the list and lead t
         writeFileSync(data("renamed-species-slugs.json"), JSON.stringify({note: "", redirects: {"older-name": "leafy-seadragon"}}));
         // A second lesson of one animal: next.config.js forwards it.
         writeFileSync(data("moved-guides.json"), JSON.stringify({"animal-powers": {"second-leafy-lesson": "leafy-seadragon"}}));
+        writeFileSync(data("held-back-animals.json"), JSON.stringify(HELD_BACK));
+        // The article that belongs to a lesson is no lesson.
+        mkdirSync(data("lesson-breakdowns"));
+        writeFileSync(data("lesson-breakdowns/lion.ts"), 'export const lion = {slug: "lion", article: {slug: "lion-symbolism"}};\n');
         const refresh = async () => {
-            await promisify(execFile)(process.execPath, ["--import", "tsx", "scripts/refreshPublishedSeoSlugs.mjs"], {
+            const {stdout} = await promisify(execFile)(process.execPath, ["--import", "tsx", "scripts/refreshPublishedSeoSlugs.mjs"], {
                 cwd: dir,
                 env: {NODE_ENV: "test", PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", SUPABASE_URL: base, SUPABASE_SERVICE_ROLE_KEY: "test", NO_PROXY: "127.0.0.1"}
             });
             const {animals, lessons} = JSON.parse(readFileSync(data("published-seo-slugs.json"), "utf8")) as Record<string, string[]>;
-            return {animals, flytrapLesson: lessons.includes("venus-flytrap"), leafyLesson: lessons.includes("leafy-seadragon"), forwardedLesson: lessons.includes("second-leafy-lesson")};
+            const listed = (slug: string) => lessons.includes(slug);
+            return {
+                animals, waiting: stdout.match(/^waiting for a page.*: (.*)$/m)?.[1],
+                flytrapLesson: listed("venus-flytrap"), leafyLesson: listed("leafy-seadragon"), forwardedLesson: listed("second-leafy-lesson"), articleAsLesson: listed("lion-symbolism")
+            };
         };
         const list = () => JSON.parse(readFileSync(data("renamed-species-slugs.json"), "utf8")) as {redirects: Record<string, string>; removed: string[]};
 
         snapshot(["leafy-seadragon", "leafy"], ["phyllopteryx-eques", "eques"], ["ardea-cinerea", "heron"], ["venus-flytrap", "flytrap"], ["australian-kelpie", "kelpie"]);
-        const expected = {animals: ["australian-kelpie", "grey-heron", "leafy-seadragon", "lion", "tiger"], flytrapLesson: false, leafyLesson: true, forwardedLesson: false};
+        const expected = {
+            animals: ["african-skimmer", "australian-kelpie", "grey-heron", "leafy-seadragon", "lion", "tiger"], waiting: "sibirionetta-formosa, european-common-lizard",
+            flytrapLesson: false, leafyLesson: true, forwardedLesson: false, articleAsLesson: false
+        };
         pages(LISTED, [...LISTED, "second-leafy-lesson"]);
         assert.deepEqual(await refresh(), expected);
         assert.deepEqual(list().redirects, {"older-name": "leafy-seadragon", "phyllopteryx-eques": "leafy-seadragon"});
@@ -85,6 +103,14 @@ test("old pages of renamed, merged and removed species leave the list and lead t
         assert.deepEqual(await refresh(), expected);
         // The usual case: the list it wrote itself.
         assert.deepEqual(await refresh(), expected);
+
+        // The catalogue corrects the teal's page name: it gets its page. The lizard still waits.
+        const teal = CATALOG.find((entry) => entry.id === "teal");
+        assert.ok(teal);
+        teal.landing_page_slug = "baikal-teal";
+        const renamed = await refresh();
+        assert.deepEqual(renamed.animals, [...expected.animals, "baikal-teal"].sort());
+        assert.equal(renamed.waiting, "european-common-lizard");
 
         // A list that lost its lessons is not taken for the state of things: it would take their pages off the site.
         pages(LISTED, []);

@@ -1,6 +1,39 @@
 {
- "note": "Hand-written facts for catalogue animals whose text in published-seo-animal-pages.json is a placeholder or a sentence pattern. Read by src/lib/catalogue-animal-facts.ts, only for as long as the catalogue has nothing better.",
+ "note": "Hand-written facts for catalogue animals whose text in published-seo-animal-pages.json is a placeholder or a sentence pattern, or was written without sources. Read by src/lib/catalogue-animal-facts.ts, only for as long as the catalogue has nothing better.",
  "animals": {
+  "african-hobby": {
+   "summary": "The African hobby is a small, slim falcon of forest edges and palm savanna in sub-Saharan Africa, blackish above and deep rufous below. Outside the breeding season it probably lives almost entirely on flying insects, such as winged termites and locusts, which it catches in the air. When it breeds it also hunts many small birds.",
+   "identification": [
+    "Deep rufous underparts, cheeks, nape and throat.",
+    "Blackish back and wings.",
+    "Yellow feet and yellow skin on the face.",
+    "Fine black streaks on the throat and flanks, visible only from close up.",
+    "Young birds are browner above and more heavily streaked below."
+   ],
+   "behaviorTraits": [
+    "It hunts on the wing, mostly at dawn and dusk: from a perch, low over the ground or 50 to 100 m up.",
+    "It usually lives alone, but up to 30 birds have been seen together where termites or locusts swarm.",
+    "It may wander after its food.",
+    "In southern Africa it arrives around September to breed and leaves in April."
+   ],
+   "whyInteresting": [
+    "It uses the old stick nest of another bird, often a black kite, high in a tree.",
+    "The birds that breed in southern Africa probably spend the rest of the year further north, but nobody knows exactly where.",
+    "The breeding season changes with the region: December to June in the west, August to December near the equator in East Africa, and September to January in the south."
+   ],
+   "lookalikes": [
+    "The Eurasian hobby (Falco subbuteo), which spends the northern winter in Africa, has whitish underparts with black streaks; only its thighs and the feathers under its tail are rufous."
+   ],
+   "habitat": "Edges of moist woodland and forest, palm savanna, forest along rivers and farmland. It lives in patches across sub-Saharan Africa, from Senegal to Ethiopia and south to Botswana and South Africa.",
+   "fieldGuide": {
+    "dietSummary": "Flying insects such as termites, grasshoppers, locusts, beetles and cicadas. It also catches small birds, such as weavers and swallows, above all when it breeds, and sometimes bats.",
+    "predatorsSummary": null,
+    "sleepPattern": "It hunts mostly at dawn and dusk.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays 2 to 4 eggs and does most of the sitting, for about 30 days. The male brings the food and she feeds it to the chicks, which leave the nest after about 30 days.",
+    "sexDifferenceNotes": null
+   }
+  },
   "african-pygmy-kingfisher": {
    "summary": "The African pygmy kingfisher is a tiny, brightly coloured kingfisher of the woodlands and bushy savannas of sub-Saharan Africa, about 12 cm long and 10 to 14 g in weight. It lives mostly on insects, which it catches by dropping from a low perch. In southern Africa it is a summer visitor that arrives with the rains around October.",
    "identification": [
@@ -9,6 +42,76 @@
     "Lilac wash across the cheeks.",
     "Blue crown that stops above the eye; on the similar malachite kingfisher it reaches the eye."
    ]
+  },
+  "african-skimmer": {
+   "summary": "The African skimmer is a slim, long-winged waterbird, about 38 cm long, of the large rivers, lakes and lagoons of sub-Saharan Africa. The lower half of its orange bill is much longer than the upper half, and the bird fishes by flying low over calm water with that half cutting through the surface. It nests on bare sandbanks, which appear when the rivers fall.",
+   "identification": [
+    "Long, bright orange bill with a yellow tip; the lower half is much longer than the upper half.",
+    "Black crown, hind neck and back; white forehead and underparts.",
+    "Long wings, a short forked white tail and bright red legs.",
+    "Young birds have a black tip to the bill."
+   ],
+   "behaviorTraits": [
+    "Skimmers fly in lines close above calm water with the lower half of the bill in it, and snap the bill shut as soon as it touches a fish.",
+    "They fish mostly between dusk and dawn. With chicks to feed, they often fish in the afternoon as well.",
+    "They nest alone or in loose colonies on sandbanks, usually of fewer than 50 pairs, sometimes among collared pratincoles, pied avocets and white-fronted plovers.",
+    "Some of them migrate: they reach southern Africa between April and June, when the rivers begin to fall, and go north again between November and January, when they rise."
+   ],
+   "whyInteresting": [
+    "The lower half of the bill is flattened from side to side like the blade of a pair of scissors.",
+    "The chicks leave the nest within a day or two of hatching. The parents lead them to the water and shade them in the heat of the day.",
+    "There are only about 15,000 to 25,000 African skimmers. The wake of a passing boat can flood their nests."
+   ],
+   "lookalikes": [
+    "The Indian skimmer (Rynchops albicollis) of southern Asia has a white nape that forms a collar between its black cap and its dark back.",
+    "The black skimmer (Rynchops niger) of the Americas is larger, 40 to 50 cm long, with a bill that is red at the base and otherwise mainly black."
+   ],
+   "habitat": "Large rivers with sandbanks, lake shores and coastal lagoons. It lives from Senegal to the northern Congo River and the southern Nile valley, and from southern Tanzania to the Zambezi valley, Angola and KwaZulu-Natal in South Africa.",
+   "fieldGuide": {
+    "dietSummary": "Almost only small river fish, among them tilapias, barbs and topminnows.",
+    "predatorsSummary": "Monitor lizards and herons take eggs and chicks.",
+    "sleepPattern": "It is most active between dusk and dawn and rests on sandbanks.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays 2 or 3 eggs, seldom 4, in a scrape in the sand. Both parents sit on them for about 20 to 22 days, and the young fly at five to six weeks.",
+    "sexDifferenceNotes": null
+   }
+  },
+  "africanized-honey-bee": {
+   "summary": "The Africanized honey bee is a cross between a honey bee from Africa and honey bees from Europe. It began in Brazil, where 26 swarms of African bees escaped from an apiary in 1957, and now lives through most of South and Central America and in the southern United States. It defends its nest faster and in greater numbers than a European honey bee.",
+   "identification": [
+    "Looks almost the same as a European honey bee; on average its wings are slightly shorter.",
+    "Cannot be told apart for certain by eye: that takes measurements of the wings and body or a genetic test.",
+    "Many bees fly out at once when the nest is disturbed.",
+    "Nests in holes in the ground more often than European honey bees do."
+   ],
+   "behaviorTraits": [
+    "When the nest is disturbed, many bees attack together and may follow an intruder for several hundred metres.",
+    "It swarms more often than European honey bees, and a whole colony may leave its nest when food runs short or after repeated disturbance.",
+    "A swarm can take over a weak European colony: it kills the queen and puts its own in her place.",
+    "How fiercely a colony defends itself differs from nest to nest and changes through the year."
+   ],
+   "whyInteresting": [
+    "African bees were brought to Brazil in 1956 to breed a bee that makes more honey in the tropics.",
+    "At its fastest it spread by almost 2 km a day. It reached Central America in 1982, Mexico in 1985 and Texas in 1990.",
+    "Attacks have killed about 1,000 people. The venom is no stronger than that of other honey bees; the danger lies in the number of stings.",
+    "It is now the main honey bee of beekeepers in Central and South America, where one hive can give up to 100 kg of honey."
+   ],
+   "lookalikes": [
+    "European honey bees (the European subspecies of Apis mellifera) look almost the same, but they swarm less often and are usually calmer at the nest."
+   ],
+   "regions": [
+    "south_america",
+    "north_america"
+   ],
+   "habitat": "Warm regions where something is in flower for most of the year; hard winters stop it. It lives from northern Argentina through Brazil and Central America to Mexico and the southern United States, from California to Florida.",
+   "fieldGuide": {
+    "dietSummary": "Nectar and pollen. It starts to forage at a younger age than European honey bees and brings home more pollen.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The queen lays the eggs, and the workers raise the larvae on pollen and honey. A growing colony splits: part of the bees leave with a queen as a swarm and found a new nest.",
+    "sexDifferenceNotes": "The queen and the workers are female. The drones are male and have no sting."
+   }
   },
   "amazonian-manatee": {
    "summary": "The Amazonian manatee is a large, plant-eating water mammal of the Amazon basin and the only manatee that lives entirely in fresh water. It is the smallest of the manatees, up to about 2.8 m long. It grazes on water plants in rivers, lakes and flooded forest.",
@@ -53,6 +156,41 @@
     "lifespanEstimate": null,
     "femaleOffspringNotes": "There is one brood a year in the north and two or three in the south. Young caterpillars have dense yellow hair; older ones are pale yellow or white.",
     "sexDifferenceNotes": "The male has grey hind wings with a faint darker line. The hind wings of the female are dark all over."
+   }
+  },
+  "american-goldfinch": {
+   "summary": "The American goldfinch is a small finch of weedy fields, roadsides and gardens in North America, 11 to 14 cm long. In summer the male is bright yellow with a black cap; in winter both sexes are olive-brown. It eats almost nothing but seeds and breeds later in the year than nearly all other birds of its continent.",
+   "identification": [
+    "Summer male: bright yellow with a black cap, black wings and a white rump.",
+    "Female: brownish above and dull yellow below, without a cap.",
+    "Winter: olive-brown above and buff below in both sexes, with a pale yellow face.",
+    "Pale bars on dark wings all year round.",
+    "Bouncing flight; one of its calls sounds like \"po-ta-to-chip\"."
+   ],
+   "behaviorTraits": [
+    "It hangs from seed heads and holds them with its feet while it picks out the seeds.",
+    "Outside the breeding season it lives in large flocks, usually with other finches.",
+    "In cold weather it moves south, or closer to houses with bird feeders.",
+    "Courtship begins only in late July, when seeds are becoming plentiful."
+   ],
+   "whyInteresting": [
+    "The female weaves the nest so tightly that it can hold water.",
+    "It is the only finch of its subfamily that moults twice a year. That is how the male gets his yellow summer dress.",
+    "Cowbirds sometimes lay eggs in its nest, but their chicks do not survive there, probably because a diet of seeds does not suit them.",
+    "It is the state bird of Iowa, New Jersey and Washington."
+   ],
+   "lookalikes": [
+    "The lesser goldfinch (Spinus psaltria) is smaller, and the male has a black or green back and large white patches in the wings and tail.",
+    "The pine siskin (Spinus pinus) is brown with heavy streaks all over and has a more slender bill."
+   ],
+   "habitat": "Weedy fields, meadows, flood plains, roadsides, orchards and gardens. It breeds across southern Canada and the United States, south to North Carolina and northern California, and winters from southern Canada to Mexico.",
+   "fieldGuide": {
+    "dietSummary": "Almost only seeds, such as those of thistles, sunflowers, dandelions and alders. Now and then it takes buds, berries and insects.",
+    "predatorsSummary": "Snakes, weasels, squirrels and blue jays take eggs and chicks. Hawks and cats catch adults as well.",
+    "sleepPattern": "Active by day.",
+    "lifespanEstimate": "The oldest known bird was 10 years and 5 months old.",
+    "femaleOffspringNotes": "The female lays 4 to 6 bluish-white eggs and sits on them alone for 12 to 14 days, while the male brings her food. The young begin to fly after 11 to 15 days, and the male feeds them for up to three weeks more.",
+    "sexDifferenceNotes": "In summer the male is bright yellow with a black cap, and the female is duller and has no cap. In winter they look almost the same, but the male has yellow shoulder patches."
    }
   },
   "american-leopard-frog": {
@@ -120,6 +258,476 @@
   },
   "barytelphusa-assamensis": {
    "summary": "The Assamese freshwater crab is a crab that lives in fresh water. The scientific name it has here, Barytelphusa assamensis, is not in the large catalogues of species, so which crab it is remains open."
+  },
+  "blue-spot-pansy": {
+   "summary": "The blue-spot pansy is a common butterfly of savannas, clearings and gardens in sub-Saharan Africa and Madagascar, also known as the dark blue pansy. It is black above with a large, shining blue spot on each hindwing, and 40 to 52 mm across the wings. Males often sit on open ground and chase every intruder from their territory.",
+   "identification": [
+    "Large metallic blue spot on each black hindwing.",
+    "Black forewings with white marks towards the tip.",
+    "Underside of the hindwings almost plain brown.",
+    "Wingspan of 40 to 52 mm."
+   ],
+   "behaviorTraits": [
+    "Males perch on bare ground, paths and rocks, often on a hilltop, and chase intruders away.",
+    "Both sexes visit flowers and are especially fond of those of Tridax.",
+    "In West Africa it is most common where forest has been cleared, on road verges and in city gardens.",
+    "It is on the wing all year round, one generation after another."
+   ],
+   "whyInteresting": [
+    "The caterpillar is dark, with strong spines of a steely blue.",
+    "Some of the small points on the brown pupa shine like gold when the light falls on them.",
+    "In Africa it is also called the blue pansy. In India that name belongs to another species, Junonia orithya."
+   ],
+   "lookalikes": [
+    "The eyed pansy (Junonia orithya) has a broad, slanting white band across the forewing and orange-ringed eyespots, and the male has blue hindwings.",
+    "The yellow pansy (Junonia hierta) also has a blue spot on each hindwing, but its wings are yellow with black edges, brightest in the male.",
+    "The dimorphic pansy (Junonia westermanni) lives in and around dense forest, and its female is orange."
+   ],
+   "habitat": "Savanna, grassland, forest clearings, road verges and gardens. It lives across sub-Saharan Africa, in southern Arabia, and on Madagascar, the Comoros, the Seychelles and Cape Verde.",
+   "fieldGuide": {
+    "dietSummary": "Adults drink nectar. The caterpillars eat plants of the acanthus family, such as Asystasia, Barleria and Justicia.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays her eggs one by one among young shoots. They hatch after 4 to 10 days, and the caterpillar grows for about five weeks. In one record the pupa rested for 16 days.",
+    "sexDifferenceNotes": "The blue spot of the female is smaller, duller and more purple."
+   }
+  },
+  "channeled-apple-snail": {
+   "summary": "The channeled apple snail is a large freshwater snail from South America. Its round shell usually measures 4 to 6 cm and can grow to 10 cm or more. It has both gills and a lung, and it lays bright pink eggs above the waterline. People took it to Asia as food around 1980, and it has since become a serious pest of rice and taro.",
+   "identification": [
+    "Round shell with deep channels between the whorls.",
+    "Yellowish, greenish or brown, often with dark bands; some are plain gold.",
+    "Horny lid that closes the opening of the shell.",
+    "Clusters of bright pink eggs on plants, rocks and walls above the water."
+   ],
+   "behaviorTraits": [
+    "By day it stays hidden in the water. At night it may crawl out to look for fresh plants.",
+    "It breathes air through a tube that works like a snorkel.",
+    "When times are bad it buries itself in the mud and waits until they improve.",
+    "When it is attacked, it lets go, drops to the bottom and digs itself in."
+   ],
+   "whyInteresting": [
+    "Water harms the eggs, so the female climbs out of it, usually at night, to lay them.",
+    "A female can store sperm for up to 140 days.",
+    "It is on the list of the 100 worst invasive species of the world.",
+    "It can carry the rat lungworm, a parasite that can make people ill if they eat the snail raw or half cooked."
+   ],
+   "lookalikes": [
+    "The giant apple snail (Pomacea maculata), also from South America, is so similar that it took genetic studies to tell the two apart in the United States.",
+    "The Florida apple snail (Pomacea paludosa) has a much lower spire without channels, and its egg clusters turn white soon after they are laid."
+   ],
+   "habitat": "Lakes, ponds, slow rivers, swamps and flooded fields. Its home is the basins of the lower Paraná and the Río de la Plata in Argentina, Bolivia, Brazil, Paraguay and Uruguay. People have carried it to many other warm countries.",
+   "fieldGuide": {
+    "dietSummary": "Mostly water plants; young snails eat more algae. It also takes dead matter and other snails.",
+    "predatorsSummary": "Snail kites, fish, turtles, crocodilians and many other animals eat the snails. The eggs taste bad to most of them; fire ants eat them all the same.",
+    "sleepPattern": "Active mostly at night.",
+    "lifespanEstimate": "About four years, and longer in cooler water.",
+    "femaleOffspringNotes": "The female lays a cluster of 200 or more eggs every few weeks. They hatch after one to two weeks.",
+    "sexDifferenceNotes": "There are separate males and females, unlike in many land and pond snails. Females are larger, and the opening of the male's shell is rounder."
+   }
+  },
+  "dalmatian-pelican": {
+   "summary": "The Dalmatian pelican is the largest of all pelicans and one of the heaviest flying birds, with a wingspan of 2.7 to 3.2 m and a weight of about 9.5 kg. It lives on fish and breeds on large lakes, deltas and lagoons from south-eastern Europe to Russia and Mongolia. A shaggy crest of curly feathers covers the back of its head.",
+   "identification": [
+    "Huge, silvery white bird, 1.6 to 1.8 m long.",
+    "Shaggy crest of curly feathers on the back of the head and nape.",
+    "Bill 37 to 45 cm long, with a pouch that turns orange-red in the breeding season.",
+    "Dark grey legs.",
+    "Wings look pale grey in flight, with black tips."
+   ],
+   "behaviorTraits": [
+    "It fishes at dawn and dusk, alone, in pairs or in threes, swimming upright and plunging its head under water.",
+    "It cannot dive deep. In deeper water several birds may form a half circle and drive the fish towards the shallows.",
+    "It follows great cormorants and catches the fish that they drive up to the surface.",
+    "It nests on islands or floating reeds, in small colonies or alone, and usually returns to the same place."
+   ],
+   "whyInteresting": [
+    "The nest is a flimsy heap of reeds, grass and sticks until droppings cement it together.",
+    "The largest known colony, about 1,600 pairs, breeds at Small Prespa Lake on the border of Greece and Albania.",
+    "The world population is put at 10,000 to 20,000 birds. Rafts for nesting and the removal of power lines have helped it recover in some places."
+   ],
+   "lookalikes": [
+    "The great white pelican (Pelecanus onocrotalus) is whiter and has no curly feathers on its head; its legs are pinkish, and its black flight feathers stand out against the white wing.",
+    "The spot-billed pelican (Pelecanus philippensis) of southern Asia is smaller, 125 to 152 cm long, has dark spots along its bill and nests in trees."
+   ],
+   "habitat": "Large lakes, rivers, deltas, lagoons and reedbeds. It breeds from south-eastern Europe through Russia and Central Asia to Mongolia, and winters around the Mediterranean, in the Middle East, on the Indian subcontinent and on the east coast of China.",
+   "fieldGuide": {
+    "dietSummary": "Fish, about 1.2 to 1.5 kg a day, which it swallows whole.",
+    "predatorsSummary": "Adults have no known natural predators. Jackals, foxes, wolves, lynx, large gulls and eagles take eggs, and wild boar trample nests.",
+    "sleepPattern": "It fishes mostly at dawn and dusk.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female usually lays 2 eggs, at most 6. Both parents sit on them for 30 to 34 days. The young fly at about 85 days and are independent at 100 to 105 days.",
+    "sexDifferenceNotes": "Males are larger than females."
+   }
+  },
+  "european-cowrie": {
+   "summary": "The European cowrie is a small sea snail with a glossy, ridged shell up to 15 mm long, reddish brown with three dark spots. It lives on rocky coasts from the Mediterranean to Shetland, among the sea squirts that it eats. The empty shells wash up on beaches, and in Orkney people collect them as groatie buckies.",
+   "identification": [
+    "Glossy, lemon-shaped shell with 20 to 30 ridges across it.",
+    "Reddish brown above, with three dark spots in a row.",
+    "White, flat underside with a narrow slit along its whole length.",
+    "Up to 12 or 15 mm long and about 8 mm wide.",
+    "Young shells are white or pale, without the spots."
+   ],
+   "behaviorTraits": [
+    "It eats colonies of sea squirts, such as the star ascidian (Botryllus schlosseri).",
+    "When it is active, its brightly coloured mantle folds up over the shell and almost hides it.",
+    "It gives off acid when it is disturbed.",
+    "It lives at the bottom of the shore and below it, often under stones."
+   ],
+   "whyInteresting": [
+    "The female lays her eggs in holes that have been eaten into a sea squirt.",
+    "The bright mantle may be a warning to enemies that the snail defends itself with acid.",
+    "Until 1925 it and the northern cowrie were thought to be one species."
+   ],
+   "lookalikes": [
+    "The northern cowrie (Trivia arctica) is smaller, up to about 10 mm long, and its pale shell has no spots."
+   ],
+   "habitat": "Rocky coasts, at the bottom of the shore and below it, among colonies of sea squirts. It lives from the Mediterranean Sea to the Shetland Islands and is more common in the south; in Britain and Ireland it occurs mostly in the west.",
+   "fieldGuide": {
+    "dietSummary": "Sea squirts that grow in colonies, such as Botryllus, Botrylloides and Diplosoma.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "In late spring and summer the female puts flask-shaped capsules with about 800 eggs each into holes in a sea squirt. The larvae hatch after a few weeks and drift in the sea; they take on the adult form after five to six months.",
+    "sexDifferenceNotes": "Females have an extra gland on the underside of the foot."
+   }
+  },
+  "featherfin-squeaker": {
+   "scientificName": "Synodontis eupterus",
+   "summary": "The featherfin squeaker is a catfish of African rivers, from the Volta and the Niger to the White Nile, and grows to about 30 cm. It is named after its tall back fin, which runs out into long threads, and after the squeaking sounds it makes. Many people keep it in aquariums.",
+   "identification": [
+    "Tall back fin with rays that run out into long, dark threads.",
+    "Dark brown body with a few small spots.",
+    "Black barbels on the upper jaw that are longer than the head.",
+    "Large eyes."
+   ],
+   "behaviorTraits": [
+    "It lives over muddy bottoms, and sometimes among rocks.",
+    "It squeaks when it is frightened or handled.",
+    "Like several of its relatives, it can swim upside down.",
+    "The fish form distinct pairs when they breed."
+   ],
+   "whyInteresting": [
+    "Squeakers make their sounds by rubbing the stiff spines of their breast fins.",
+    "The two pairs of barbels under its chin have side branches; the long pair on the upper jaw has none."
+   ],
+   "lookalikes": [
+    "The blotched upside-down catfish (Synodontis nigriventris) of the Congo basin stays under 10 cm, and its belly is darker than its back.",
+    "The ocellated synodontis (Synodontis ocellifer) is grey-brown with a white belly and large black spots, some of them rings with a white centre."
+   ],
+   "habitat": "Rivers with muddy bottoms in the basins of the White Nile, Lake Chad, the Niger, the Volta and the Cross River.",
+   "fieldGuide": {
+    "dietSummary": "Mostly insect larvae, and some algae.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays eggs. Little is known about how squeakers breed in the wild.",
+    "sexDifferenceNotes": null
+   }
+  },
+  "green-frog": {
+   "summary": "The green frog is a common frog of ponds, lakes, streams and ditches in eastern North America, 5 to 10 cm long. In the breeding season males hold territories along the shore and call with a note like the plucking of a loose banjo string. Its colour runs from green to brown, and a few frogs are blue.",
+   "identification": [
+    "Two ridges of skin that run from the eyes about halfway down the back.",
+    "Usually a green head; the body is green, brown or grey.",
+    "Dark bands on the legs and a white belly, often with dark mottling.",
+    "Males have a yellow throat and an eardrum about twice as wide as the eye."
+   ],
+   "behaviorTraits": [
+    "It sits still and waits until something that fits in its mouth comes within reach.",
+    "Males chase, jump at and wrestle rivals that enter their territory.",
+    "Small males without a territory lie low near a stronger one and move in when he leaves.",
+    "It spends the winter in water that does not freeze to the bottom, or under loose soil and leaves on land."
+   ],
+   "whyInteresting": [
+    "A frog that cannot make yellow pigment is blue instead of green.",
+    "It turns darker on cold days, which helps it take up heat.",
+    "Tadpoles may turn into frogs in the summer they hatch, or stay in the water over the winter and change the next year."
+   ],
+   "lookalikes": [
+    "The American bullfrog (Lithobates catesbeianus) is larger and has no ridges along its back.",
+    "The mink frog (Lithobates septentrionalis) of the north is smaller, 5 to 8 cm long, and smells of mink or rotting onions."
+   ],
+   "habitat": "Shallow edges of ponds, lakes, swamps, streams and ditches. It lives from south-eastern Canada to Florida, and west to Minnesota and eastern Texas.",
+   "fieldGuide": {
+    "dietSummary": "Almost any animal that it can swallow: insects, spiders, snails, slugs, crayfish, small fish, small snakes and other frogs. Tadpoles eat mostly algae.",
+    "predatorsSummary": "Herons, crows, mink, otters, raccoons, snapping turtles, water snakes, garter snakes and bullfrogs. Diving beetles and giant water bugs eat the tadpoles.",
+    "sleepPattern": "Active more by day, but it also hunts at night. It is dormant in winter.",
+    "lifespanEstimate": "About 5 to 6 years in the wild, and up to 10 in captivity.",
+    "femaleOffspringNotes": "The female lays 1,000 to 7,000 eggs in a film on the surface of shallow water. They hatch after 3 to 6 days, and the parents do not look after them.",
+    "sexDifferenceNotes": "The male has a yellow throat, and his eardrum is about twice as wide as his eye. The female's eardrum is about as wide as her eye."
+   }
+  },
+  "grey-pansy": {
+   "summary": "The grey pansy is a pale grey-brown butterfly of South and Southeast Asia, about 55 to 60 mm across the wings. Wavy dark lines and a row of small eyespots run across all four wings. It flies low over clearings, river banks and the edges of farmland, and basks for long periods with its wings open.",
+   "identification": [
+    "Pale grey-brown wings with wavy dark lines.",
+    "Row of small eyespots across all four wings, some of them half black and half orange.",
+    "Underside with the same pattern, only much paler.",
+    "Wingspan of about 55 to 60 mm."
+   ],
+   "behaviorTraits": [
+    "It glides low above the ground.",
+    "In the sun it rests on plants or on the ground with its wings spread wide.",
+    "The young caterpillar eats its own eggshell before it starts on leaves.",
+    "The caterpillar changes into a pupa that hangs from a pad of silk under a leaf or on a stem."
+   ],
+   "whyInteresting": [
+    "A caterpillar grows from 1.3 mm to about 45 mm in less than three weeks.",
+    "On the underside of males of the dry season, only yellow-centred ovals are left of the eyespots.",
+    "In Singapore it is the rarest of the four pansy butterflies and appears only in some places and at some times of the year."
+   ],
+   "lookalikes": [
+    "The lemon pansy (Junonia lemonias) is brown with lemon-yellow spots and lines.",
+    "The peacock pansy (Junonia almana) is rich orange-yellow with large eyespots."
+   ],
+   "habitat": "Forest clearings, river banks, roadsides and the edges of farmland, from sea level to about 1,000 m. It lives from India and Nepal to southern China, and through Southeast Asia to Sulawesi and the Philippines.",
+   "fieldGuide": {
+    "dietSummary": "The caterpillars eat the leaves of low plants, above all of the acanthus family, such as Hygrophila, Barleria and Strobilanthes.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays her greenish eggs one by one on leaves and shoots. In Singapore they hatch after about 3 days, and the butterflies emerge about four weeks after the eggs were laid.",
+    "sexDifferenceNotes": "On the underside, the markings of the female are heavier and more distinct."
+   }
+  },
+  "northern-brown-throated-weaver": {
+   "scientificName": "Ploceus castanops",
+   "summary": "The northern brown-throated weaver is a yellow weaver of the papyrus swamps around Lake Victoria, about 14 cm long. In the breeding season the male has a dark chestnut face and throat, which look black from a distance. He weaves a round nest of grass strips with the entrance on the underside.",
+   "identification": [
+    "Breeding male: dark chestnut face and throat, golden yellow crown and underparts.",
+    "Female: streaked back and tawny-buff breast, without any yellow on the underparts.",
+    "The female also has a buff stripe over the pale eye and a black patch in front of it.",
+    "Slender bill."
+   ],
+   "behaviorTraits": [
+    "It feeds in small flocks, often with other weavers, on the ground, in low plants and on floating water plants.",
+    "Often 5 or 6 nests hang in one tree, but some pairs nest alone.",
+    "Outside the breeding season it also visits forest and woodland.",
+    "Both parents feed the chicks."
+   ],
+   "whyInteresting": [
+    "A small porch covers the entrance of the nest.",
+    "Swamp flycatchers sometimes move into its old nests.",
+    "A weaver that was described as a new species in 1986, Ploceus victoriae, is now thought to be a cross between this bird and the black-headed weaver."
+   ],
+   "lookalikes": [
+    "The golden-backed weaver (Ploceus jacksoni) lives in the same swamps; the male has a black head and orange-brown underparts.",
+    "The black-headed weaver (Ploceus melanocephalus) also shares its swamps; the head of the male is black.",
+    "The southern brown-throated weaver (Ploceus xanthopterus) looks similar but lives in southern Africa, where this species does not occur."
+   ],
+   "habitat": "Papyrus, reeds and tall grass along lakes and rivers. It lives in the basin of Lake Victoria and nearby: in Uganda, Rwanda, northern Burundi, eastern DR Congo, western Kenya and north-western Tanzania.",
+   "fieldGuide": {
+    "dietSummary": "Seeds, including millet, and insects.",
+    "predatorsSummary": "Egg-eating snakes rob the nests.",
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays 2 or 3 eggs, pinkish or pale blue, in a nest that the male has built from strips of grass and creepers. Both parents feed the chicks.",
+    "sexDifferenceNotes": "Only the breeding male has the chestnut face and the yellow underparts. The female has a streaked back and a tawny-buff breast."
+   }
+  },
+  "purple-sandpiper": {
+   "summary": "The purple sandpiper is a dark wader, 20 to 22 cm long, that spends the winter on rocky coasts on both sides of the North Atlantic. No other shorebird winters so far north. It breeds on tundra and bare mountains from Arctic Canada to Siberia, and its name comes from a faint purple gloss on its feathers.",
+   "identification": [
+    "Short yellow legs.",
+    "Dark bill with a yellow base.",
+    "Dark above, with a faint purple gloss that shows only from close up.",
+    "Grey-smeared breast and white belly."
+   ],
+   "behaviorTraits": [
+    "It finds its food by sight on rocks along the water's edge.",
+    "In winter it lives in small flocks, often with ruddy turnstones, and lets people come close.",
+    "At high tide and at night the birds roost in large groups, each faithful to the same place.",
+    "In spring the male claims a territory in song flight and makes several scrapes in the ground; the female chooses one for the eggs."
+   ],
+   "whyInteresting": [
+    "To lead an enemy away from the nest, a parent runs off like a rodent, with ruffled feathers and a mouse-like squeal.",
+    "The male does most of the sitting and raises the chicks. The female leaves soon after they hatch.",
+    "Some of the birds that winter in northern Scotland and south-west Ireland fly to Baffin Island and Devon Island in Canada to breed."
+   ],
+   "lookalikes": [
+    "The rock sandpiper (Calidris ptilocnemis), its closest relative, looks very similar but lives on the coasts of the North Pacific.",
+    "The dunlin (Calidris alpina) is smaller, with black legs and a slightly down-curved black bill, and has a black belly in summer."
+   ],
+   "habitat": "Rocky shores in winter, south to South Carolina and northern Iberia. It breeds on tundra in Arctic Canada, Greenland, Iceland, Svalbard and northern Siberia and on bare mountains in Scandinavia. A few pairs have nested in the Cairngorms of Scotland since 1978.",
+   "fieldGuide": {
+    "dietSummary": "Periwinkles, mussels, seaweed flies and other insects, and some plant material.",
+    "predatorsSummary": "Arctic foxes and skuas take eggs and chicks. In winter sparrowhawks, goshawks and gyrfalcons hunt the adults.",
+    "sleepPattern": "It roosts in groups at high tide and at night.",
+    "lifespanEstimate": "About 5 to 6 years; the oldest ringed bird known was 20 years and 9 months old.",
+    "femaleOffspringNotes": "The female lays 3 or 4 eggs. Mostly the male sits on them, for 21 to 22 days, and he guards the chicks, which find their own food.",
+    "sexDifferenceNotes": "Females are larger and have a longer bill."
+   }
+  },
+  "pygmy-cormorant": {
+   "summary": "The pygmy cormorant is one of the smallest cormorants, 45 to 55 cm long, with a long tail and a short, thick bill. It lives on reedy lakes, river deltas and rice fields from south-eastern Europe to Central Asia. It dives for small fish and breeds in colonies, often with herons and egrets.",
+   "identification": [
+    "Small cormorant with a long tail and a short, thick bill.",
+    "Black with a greenish gloss; in the breeding season with a chestnut tinge on the head and neck.",
+    "Small white flecks on the head and neck early in the breeding season.",
+    "In winter a brown head and neck, with a pale throat."
+   ],
+   "behaviorTraits": [
+    "It dives and chases fish under water, alone or in small groups.",
+    "After fishing it sits on a branch, a stone or in the reeds and lets its wings dry.",
+    "To take off from the water it has to run across the surface.",
+    "Northern birds move south for the winter, when some also use estuaries and reservoirs."
+   ],
+   "whyInteresting": [
+    "It breeds in mixed colonies with herons, egrets and other cormorants.",
+    "In 2006 its numbers were put at 85,000 to 180,000 birds, most of them in Europe.",
+    "Its numbers in Romania fell sharply around 1960, when large wetlands along the Danube were drained for farming."
+   ],
+   "lookalikes": [
+    "The great cormorant (Phalacrocorax carbo) is far larger, 70 to 102 cm long.",
+    "The European shag (Gulosus aristotelis) is larger, 68 to 78 cm long, and lives on sea coasts.",
+    "The little cormorant (Microcarbo niger) of southern Asia is so similar that a stray pygmy cormorant near the Indus is hard to tell from it."
+   ],
+   "habitat": "Lowland lakes, river deltas, reedy pools and rice fields with trees or bushes. It breeds from south-eastern Europe and Turkey to the Aral Sea and Tajikistan, and south to Israel and Iraq.",
+   "fieldGuide": {
+    "dietSummary": "Mostly fish up to 15 cm long, and now and then other water animals.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays 3 to 6 eggs between April and July in a nest of twigs and grass, in a low tree or in reeds. Both parents sit on them for 27 to 30 days, and the young are independent after about 70 days.",
+    "sexDifferenceNotes": "Males and females look alike."
+   }
+  },
+  "red-headed-bluebill": {
+   "summary": "The red-headed bluebill is a small finch of dense undergrowth in central and eastern Africa, 13 to 15 cm long, with a heavy blue and red bill. The male is glossy red and black. It is a shy bird that lives alone or in pairs and eats mostly small seeds.",
+   "identification": [
+    "Heavy, cone-shaped bill in blue and red.",
+    "Male: glossy red head, breast and flanks, and red above the base of the tail; the rest is black.",
+    "Female: red head as well, but duller, with white spots on the dark belly.",
+    "Pale bluish or greyish ring around the eye."
+   ],
+   "behaviorTraits": [
+    "It lives alone or in pairs, and only now and then in small family groups.",
+    "It looks for food on the ground and low in the undergrowth.",
+    "It stays in the same area all year.",
+    "It builds a very large, ball-shaped nest."
+   ],
+   "whyInteresting": [
+    "The scientific name of the bluebills, Spermophaga, is Greek for seed-eater.",
+    "In the Usambara Mountains of north-eastern Tanzania it has a subspecies of its own.",
+    "It is mostly absent where the western bluebill lives."
+   ],
+   "lookalikes": [
+    "Grant's bluebill (Spermophaga poliogenys) of the Congo Basin lives in dense primary forest; the red on the head of the male reaches only to the middle of the crown.",
+    "The western bluebill (Spermophaga haematina) of West and Central Africa: the male is red only from the chin down to the breast and flanks."
+   ],
+   "habitat": "Dense undergrowth, forest edges, clearings, paths and plantations, in East Africa up to about 2,000 m. It lives from Angola, DR Congo and the Central African Republic through Uganda, Rwanda and Burundi to South Sudan, Kenya and Tanzania.",
+   "fieldGuide": {
+    "dietSummary": "Mostly small seeds of grasses and millets, and also insects and other small animals.",
+    "predatorsSummary": null,
+    "sleepPattern": "Active by day.",
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female usually lays 3 or 4 eggs. Both parents sit on them for 16 to 17 days, the chicks leave the nest after about 20 days, and the parents feed them for two to three weeks more.",
+    "sexDifferenceNotes": "The male is glossy red and black. The female is duller and has white spots on the belly."
+   }
+  },
+  "ruddy-turnstone": {
+   "summary": "The ruddy turnstone is a small, stocky wader that flips over stones and seaweed to reach the animals that hide underneath. It breeds near the coasts of the Arctic and northern Europe and spends the rest of the year on shores almost all over the world. In summer it has a chestnut and black back above bright orange legs.",
+   "identification": [
+    "Short, bright orange legs.",
+    "Dark, wedge-shaped bill that turns up slightly.",
+    "Summer: white head with a bold black pattern, mostly black breast, and a chestnut and black back.",
+    "Winter: darker head and dark grey-brown back.",
+    "22 to 24 cm long, with a striking brown, black and white pattern in flight."
+   ],
+   "behaviorTraits": [
+    "It turns stones, pushes heaps of seaweed aside, digs in the sand and hammers shells open with its bill.",
+    "It usually feeds in flocks, in which stronger birds may keep others from turning over the seaweed.",
+    "Most birds return to the same winter coast. On one stretch in Scotland, 95 percent came back the next autumn.",
+    "On the tundra the male patrols the ground around the nest and warns the female when an enemy is near."
+   ],
+   "whyInteresting": [
+    "Its plumage varies so much from bird to bird that turnstones know their neighbours by it. A model painted like a neighbour was attacked less often than one painted like a stranger.",
+    "In May many of them stop on the Atlantic coast of the United States to feed on the eggs of horseshoe crabs.",
+    "It sometimes eats the unguarded eggs of other birds, even of other turnstones."
+   ],
+   "lookalikes": [
+    "The black turnstone (Arenaria melanocephala) of the Pacific coast of North America is black and white without any chestnut, and has dark legs."
+   ],
+   "habitat": "Rocky and stony shores, beaches, breakwaters and jetties. It breeds on open tundra near the sea in Alaska, Arctic Canada, Greenland, northern Europe and Siberia. It winters on the coasts of the Americas, Europe, Africa, southern Asia, Australia and New Zealand.",
+   "fieldGuide": {
+    "dietSummary": "In summer mostly insects and their larvae, the rest of the year crabs, barnacles, shrimps, periwinkles, mussels and worms. It also takes carrion, eggs and some plants.",
+    "predatorsSummary": "Skuas, glaucous gulls, ravens and foxes take eggs and chicks.",
+    "sleepPattern": null,
+    "lifespanEstimate": "A bird that reaches breeding age typically lives about 9 years; the oldest ringed bird known was 20.",
+    "femaleOffspringNotes": "The female usually lays 4 eggs in a shallow scrape and does most of the sitting, for 22 to 24 days. The chicks feed themselves, guarded mainly by the male, and fly at 19 to 21 days.",
+    "sexDifferenceNotes": "The female is slightly duller, with a browner, more streaked head."
+   }
+  },
+  "variegated-squirrel": {
+   "summary": "The variegated squirrel is a tree squirrel of Central America, found from southern Mexico to central Panama. Its colour runs from blackish and reddish brown to yellowish grey and nearly white, and 14 or 15 subspecies are recognised. It lives in dry and wet forest, open woodland and plantations and eats mostly seeds and fruit.",
+   "identification": [
+    "Long, bushy tail, about as long as the head and body; its hairs often have white tips.",
+    "Pale patch on the back of each ear.",
+    "Back anywhere from blackish or reddish brown to yellowish grey or almost white.",
+    "Head and body 22 to 34 cm long; weight about 430 to 910 g."
+   ],
+   "behaviorTraits": [
+    "It is most active early in the morning and seldom comes down to the ground.",
+    "It lives alone and sleeps in a nest of leaves in the fork of a branch, or in a hole in a tree.",
+    "It crosses open land along fences and low trees.",
+    "It does not store food for later, unlike some squirrels of colder countries."
+   ],
+   "whyInteresting": [
+    "The darkest squirrels live where most rain falls, along the Caribbean coast. Those on the Pacific side are lighter.",
+    "In 2015 a new virus was found in pet squirrels of this species in Germany. Three breeders had died of an inflammation of the brain that it probably caused.",
+    "When it is alarmed it makes chucking sounds."
+   ],
+   "lookalikes": [
+    "The red-tailed squirrel (Sciurus granatensis) is smaller, has an orange tail and lives in denser, wetter forest.",
+    "Deppe's squirrel (Sciurus deppei) is smaller, with a slender tail and grey underparts and feet.",
+    "The Mexican grey squirrel (Sciurus aureogaster) has no pale patches on its ears."
+   ],
+   "habitat": "Dry and evergreen forest, open woodland, scrub and plantations, mostly in the lowlands but in places up to about 2,500 m. It lives from southern Mexico through Guatemala, El Salvador, Honduras, Nicaragua and Costa Rica to central Panama.",
+   "fieldGuide": {
+    "dietSummary": "Seeds, soft fruits, nuts and acorns, and also flowers, fungi, insects and nestlings.",
+    "predatorsSummary": "Wild cats, weasels, foxes, eagles, owls and snakes hunt tree squirrels of its genus.",
+    "sleepPattern": "Active by day. It spends the night in its nest.",
+    "lifespanEstimate": "Squirrels of its genus reach 8 to 12 years in the wild; the record in captivity is 23.",
+    "femaleOffspringNotes": "The female has one litter a year, of 2 to 8 young. In Panama the breeding season is April and May.",
+    "sexDifferenceNotes": "Males and females are the same size and look alike."
+   }
+  },
+  "white-headed-lapwing": {
+   "summary": "The white-headed lapwing, also called the white-crowned lapwing, is a wader of the sandbanks along large rivers in tropical Africa. It has yellow wattles on its face, yellow legs and a striking black and white pattern on its wings and tail. It defends its nest noisily against every intruder, even a hippopotamus.",
+   "identification": [
+    "Yellow wattles hanging from a mostly grey face.",
+    "White crown and white foreneck.",
+    "Brown back and white underparts.",
+    "Bold black and white pattern on the wings and tail, best seen in flight.",
+    "Yellow legs and a yellow ring around the eye."
+   ],
+   "behaviorTraits": [
+    "It feeds close to the water, spots its prey by eye and picks it from the surface.",
+    "Each pair defends a strip of the river bed.",
+    "In southern Africa it mostly stays in one area, but it leaves rivers that flood or dry up. During floods it often moves to streams, lagoons and pans.",
+    "Outside the breeding season it often feeds in small flocks."
+   ],
+   "whyInteresting": [
+    "Parents with chicks grow more and more aggressive and face even a hippopotamus.",
+    "They often leave the eggs alone for a while, sometimes in the hottest part of the day.",
+    "The chicks can feed themselves within 24 hours of hatching."
+   ],
+   "lookalikes": [
+    "The African wattled lapwing (Vanellus senegallus) also has yellow wattles, but it is brown with a black crown and only a white forehead, and prefers damp grassland.",
+    "The spur-winged lapwing (Vanellus spinosus) has no wattles; its crown, chest and legs are black, and its cheeks are white."
+   ],
+   "habitat": "Sandbanks and mudbanks along large rivers, lakes and dams. It lives from Senegal to the Central African Republic and northern Angola, and separately in Tanzania, Zambia, Zimbabwe, Mozambique, north-eastern Namibia, northern Botswana and north-eastern South Africa.",
+   "fieldGuide": {
+    "dietSummary": "Mostly insects, such as beetles, mantises and wasps, and also crabs, molluscs, worms, frogs and small fish.",
+    "predatorsSummary": null,
+    "sleepPattern": null,
+    "lifespanEstimate": null,
+    "femaleOffspringNotes": "The female lays 2 to 4 eggs in a shallow scrape in damp sand. Both parents sit on them for at least 26 days and look after the chicks together.",
+    "sexDifferenceNotes": "Males and females look alike."
+   }
   },
   "white-striped-longhorn-beetle": {
    "summary": "The white-striped longhorn beetle is a large beetle of broadleaf woods in eastern, southeastern and southern Asia, about 4 to 7 cm long without its antennae. Its larvae bore in the trunks of living trees, and one generation takes two years or more. The pale marks on its wing cases are cream in life and turn white after death.",
