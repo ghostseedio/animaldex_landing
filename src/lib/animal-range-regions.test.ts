@@ -49,6 +49,14 @@ test("the page's description names the same part of the world as the map", () =>
     assert.match(speciesDescription(getPublishedSpeciesForContent("yellow-banded-millipede")!, null), /Range: South Asia\./);
 });
 
+test("the brown bear's page names one range, in its card, its facts and its description", () => {
+    const bear = getPublishedSpeciesForContent("brown-bear")!;
+    assert.match(bear.analysis.nativeRange, /Turkey, Iran, the Himalayas, and Hokkaido$/);
+    const facts = bear.premiumDetails.behaviorTraits.filter((fact) => fact.includes("widest range"));
+    assert.deepEqual(facts.map((fact) => fact.split("spanning ")[1]), ["parts of North America, Europe, and Asia."]);
+    assert.match(speciesDescription(bear, null), /Range: North America, Europe, and Asia\./);
+});
+
 test("a small place gives way to the large region around it, and stands alone without one", () => {
     // The catalogue names Scotland beside Europe for the hooded crow, and four islands beside Southeast Asia for the banteng.
     assert.deepEqual(regionsShown("hooded-crow"), ["europe", "north_africa_middle_east"]);

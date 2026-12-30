@@ -13,7 +13,7 @@
   "north_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania": ["crow"],
   "north_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, east_asia": ["fox"],
   "north_america, europe, north_africa_middle_east, central_asia": ["green-lacewing"],
-  "north_america, europe, north_africa_middle_east, central_asia, south_asia, east_asia": ["common-raven", "golden-eagle", "wolf"],
+  "north_america, europe, north_africa_middle_east, central_asia, south_asia, east_asia": ["brown-bear", "common-raven", "golden-eagle", "wolf"],
   "north_america, europe, north_africa_middle_east, central_asia, east_asia": ["long-eared-owl"],
   "north_america, europe, central_asia": ["great-gray-owl", "northern-hawk-owl", "wolverine"],
   "north_america, europe, central_asia, east_asia": ["stoat"],
