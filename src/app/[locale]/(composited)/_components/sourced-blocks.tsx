@@ -35,18 +35,22 @@ export function SourcedSection({id, title, intro, children}: {id?: string; title
 
 /**
  * Said once for the whole table. On a phone every row is a block of lines, each with the name of its column before it;
- * the rank stands beside the name, and the sources beside the word "Source" where they fit.
+ * the rank stands beside the name, and the sources beside the word "Source" where they fit. On a wide screen no word
+ * breaks: a column is always as wide as its longest word, and a table that is wider than the page scrolls.
  */
 const TABLE = [
-    "sourced-table block w-full border-collapse text-base leading-6 text-ink-200 md:table md:leading-7",
+    "sourced-table block w-full border-collapse text-base leading-6 text-ink-200 md:table md:leading-7 md:[overflow-wrap:normal]",
     "[&_thead]:sr-only md:[&_thead]:not-sr-only [&_tbody]:block md:[&_tbody]:table-row-group [&_th]:[text-align:start]",
-    "[&_thead_th]:py-3 [&_thead_th]:[padding-inline-end:1.5rem] [&_thead_th]:text-sm [&_thead_th]:font-semibold [&_thead_th]:text-ink-300",
+    "[&_thead_th]:py-3 [&_thead_th]:[padding-inline-end:var(--gap)] [&_thead_th]:text-sm [&_thead_th]:font-semibold [&_thead_th]:text-ink-300",
     "[&_tr]:border-b [&_tr]:border-white/10 [&_tbody_tr]:grid [&_tbody_tr]:grid-cols-[auto_minmax(0,1fr)] [&_tbody_tr]:items-center [&_tbody_tr]:gap-x-3 [&_tbody_tr]:py-3 [&_tbody_tr>*]:col-span-2 md:[&_tbody_tr]:table-row md:[&_tbody_tr]:py-0",
     "[&_td:first-child]:col-span-1 [&_td:first-child]:mt-0 [&_td:first-child]:text-ink-300 before:[&_td:first-child]:hidden [&_td:first-child+th]:col-span-1",
-    "[&_tbody_th]:block [&_tbody_th]:font-semibold [&_tbody_th]:text-white md:[&_tbody_th]:table-cell md:[&_tbody_th]:py-3 md:[&_tbody_th]:[padding-inline-end:1.5rem] md:[&_tbody_th]:align-top",
-    "[&_td]:mt-1 [&_td]:block md:[&_td]:mt-0 md:[&_td]:table-cell md:[&_td]:py-3 md:[&_td]:[padding-inline-end:1.5rem] md:[&_td]:align-top",
+    "[&_tbody_th]:block [&_tbody_th]:font-semibold [&_tbody_th]:text-white md:[&_tbody_th]:table-cell md:[&_tbody_th]:py-3 md:[&_tbody_th]:[padding-inline-end:var(--gap)] md:[&_tbody_th]:align-top",
+    "[&_td]:mt-1 [&_td]:block md:[&_td]:mt-0 md:[&_td]:table-cell md:[&_td]:py-3 md:[&_td]:[padding-inline-end:var(--gap)] md:[&_td]:align-top",
     "before:[&_td]:text-sm before:[&_td]:font-semibold before:[&_td]:text-ink-300 before:[&_td]:content-[attr(data-label)_':_'] md:before:[&_td]:hidden"
 ].join(" ");
+
+/** The room between two columns. Six columns or more stand closer together until the screen is wide enough for them. */
+const columnGap = (columns: number) => columns > 5 ? "[--gap:0.75rem] xl:[--gap:1.5rem]" : "[--gap:1.5rem]";
 
 function Cell({cell}: {cell: SourcedCell}) {
     if (typeof cell === "string") return <>{cell}</>;
@@ -67,7 +71,7 @@ function RowName({cell, speciesSlug}: {cell: SourcedCell; speciesSlug?: string})
         <span className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={speciesPictureSrc(speciesSlug)} alt="" width={44} height={44} loading="lazy" decoding="async" className="h-[44px] w-[44px] shrink-0 object-contain" />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{typeof cell === "string" ? cell : cell.text}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere] md:[overflow-wrap:normal]">{typeof cell === "string" ? cell : cell.text}</span>
         </span>
     );
 
@@ -82,11 +86,13 @@ export type SourcedTableLabels = {rankLabel?: string; sourceLabel?: string};
 /** The table alone, for a section that has its own heading. */
 export function SourcedTableView({table, rankLabel = "Rank", sourceLabel = "Source"}: {table: SourcedTable} & SourcedTableLabels) {
     const withSources = table.rows.some((row) => row.sources?.length);
+    const columns = table.columns.length + (table.ranked ? 1 : 0) + (withSources ? 1 : 0);
+    const look = `${TABLE} ${columnGap(columns)}`;
 
     return (
         <div className="flex min-w-0 flex-col gap-3">
             <div className="md:overflow-x-auto">
-                <table className={withSources ? `${TABLE} [&_td:last-child>span]:inline-flex md:[&_td:last-child>span]:flex` : TABLE} aria-label={table.title}>
+                <table className={withSources ? `${look} [&_td:last-child>span]:inline-flex md:[&_td:last-child>span]:flex` : look} aria-label={table.title}>
                     <thead>
                         <tr>
                             {table.ranked ? <th scope="col">{rankLabel}</th> : null}

@@ -87,6 +87,9 @@ and icon-only buttons in `px`, the wide columns of a table in `%`; `grid-cols-1`
 on the words beside a picture, and `flex-wrap` on a row of short words. A picture with words over it grows with them: a `grid` with `before:aspect-[4/5]`, picture and
 words in the same cell, not a box of a set height with `absolute` words.
 
+A name never breaks inside a word on a wide screen. A table makes a column as narrow as its words may break, so `[overflow-wrap:anywhere]`,
+which helps a long name on a phone, needs `md:[overflow-wrap:normal]` beside it where a table begins ("Dolp-hin", December 2026).
+
 In the system's high-contrast mode fills and drawn pictures vanish: `btn`, `btn-icon`, `chip-link` and pickers get an edge or the
 browser's own look there by themselves. A map or a bar that is only a colour needs `[forced-color-adjust:none]`.
 
