@@ -70,7 +70,7 @@ const CURATED_PROFILES: Record<string, CuratedBehavioralPrincipleProfile> = {
         coreLesson: "Efficient power often comes from removing what is unnecessary and perfecting what remains.",
         biologicalBasis:
             "Snakes use limbless movement, forked-tongue chemosensing, flexible skulls, shedding, coiling, venom or constriction, and ground contact to symbolize transformation, instinct, and hidden force.",
-        bestFor: ["Transformation", "Instinct", "Healing", "Hidden Power"]
+        bestFor: ["Transformation", "Instinct", "Hidden Power"]
     },
     fox: {
         principle: "Clever Adaptation",

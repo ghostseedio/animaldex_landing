@@ -130,13 +130,6 @@ export const snake: LessonBreakdown = {
             period: "Late 4th century BCE inscriptions",
             belief: "Cures cut in stone tell of the god's snakes: one healed a man's ulcerated toe with its tongue while he slept.",
             sources: [{name: "Miraculous cures at Epidauros, translation at Attalus", url: "https://www.attalus.org/docs/sig2/s1168.html"}]
-        },
-        {
-            people: "Barkandji people, in the words of the artist Badger Bates",
-            place: "The Darling River (Barka), New South Wales, Australia",
-            period: "Today (2022)",
-            belief: "The Ngatyi, or Rainbow Serpents, made the land and the river, bring water and protect people. They can change form and are shown respect.",
-            sources: [{name: "Australian Museum, Save our Ngatyi", url: "https://australian.museum/learn/first-nations/barka/save-our-ngatyi/"}]
         }
     ],
     agreement: [
@@ -152,7 +145,7 @@ export const snake: LessonBreakdown = {
             text: "Snakes do not eat dust. They eat animals, and they flick the tongue to pick up chemicals. Studies show clever-looking behavior, such as a boa judging its squeeze by a heartbeat, but that is not the cunning or wisdom of a story."
         },
         {
-            text: "The cures at Epidaurus and the Ngatyi belong to religion and cannot be tested by watching snakes. We report them as what people hold, not as facts about the animal. And none of the beliefs here is about economy. That reading is our own."
+            text: "The cures at Epidaurus belong to religion and cannot be tested by watching snakes. We report them as what people hold, not as facts about the animal. And none of the beliefs here is about economy. That reading is our own."
         }
     ],
     life: {
