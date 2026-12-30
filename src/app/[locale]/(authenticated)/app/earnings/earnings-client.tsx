@@ -208,6 +208,7 @@ function SignalBar({
 
 /** Earnings on "Your shop & earnings", the one page that has them (`/app/earnings` forwards there). */
 export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopWords?: AppGuidesWords}) {
+    const sw = shopWords ?? APP_GUIDES_WORDS_EN;
     const [data, setData] = useState<Payload | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -237,7 +238,7 @@ export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopW
     async function reload() {
         const res = await fetch("/api/app/earnings", {cache: "no-store"});
         const json = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(words.earningsErrorLoad);
+        if (!res.ok || !json) throw new Error(words.earningsErrorLoad);
         setData(json);
     }
 
@@ -258,10 +259,8 @@ export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopW
     }, []);
 
     const activity = data?.activity ?? [];
-    const hasAvailable = Boolean(data?.balances.some((b) => b.availableAmountMinor > 0));
     const setup = data?.payoutSetup ?? null;
     const setupComplete = Boolean(setup?.setupComplete);
-    const showPayoutCard = hasAvailable || setupComplete || showSetup;
     const progress = data?.periodProgress ?? null;
     const checklist = payoutChecklist(setup ?? {}, words);
     const checklistDone = checklist.filter((i) => i.isComplete).length;
@@ -409,6 +408,7 @@ export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopW
             const json = await res.json();
             if (!res.ok) throw new Error(json.error || words.earningsErrorRequest);
             setRequestMessage(words.earningsRequestPayoutHeldNote);
+            setShowRequestSheet(false);
             await reload();
         } catch (e) {
             setRequestError(e instanceof Error ? e.message : words.earningsErrorRequest);
@@ -545,7 +545,6 @@ export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopW
 
         </>,
         payout: <>
-                    {showPayoutCard && (
                         <section className="border border-white/10 bg-white/[0.03] p-4">
                             <p className="text-xs font-bold uppercase text-white/40">{words.earningsPayoutsTitle}</p>
                             {/* Before a method is saved the server's reason is "Add a payout method": the form below says it. */}
@@ -577,68 +576,74 @@ export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopW
                                             {fillAppMarketWords(words.earningsPayWithin, {days: setup?.payoutSlaDays ?? 14, note: words.earningsPaymentModelNote})}
                                         </p>
                                     )}
-                                    {setup?.payoutsEnabled &&
+                                    {showRequestSheet &&
+                                        setup?.payoutsEnabled &&
                                         setup?.canWithdraw &&
                                         (primaryBalance?.availableAmountMinor ?? 0) > 0 && (
-                                            <div className="mt-4 space-y-2">
-                                                {showRequestSheet && (
-                                                    <div className="space-y-3 border border-white/10 bg-black/40 p-3">
-                                                        <div>
-                                                            <p className="text-xs text-white/45">{words.earningsRequestPayoutYouSend}</p>
-                                                            <p className="font-bold">
-                                                                {formatEarningsMinor(
-                                                                    primaryBalance!.availableAmountMinor,
-                                                                    primaryBalance!.currencyCode
-                                                                )}
-                                                            </p>
-                                                        </div>
-                                                        {estimate?.estimateAvailable &&
-                                                            estimate.targetAmountMinor != null &&
-                                                            estimate.targetCurrency && (
-                                                                <>
-                                                                    <div>
-                                                                        <p className="text-xs text-white/45">{words.earningsRequestPayoutYouReceive}</p>
-                                                                        <p className="font-bold">
-                                                                            {formatEarningsMinor(
-                                                                                estimate.targetAmountMinor,
-                                                                                estimate.targetCurrency
-                                                                            )}
-                                                                        </p>
-                                                                    </div>
-                                                                    {estimate.exchangeRate != null && (
-                                                                        <div>
-                                                                            <p className="text-xs text-white/45">{words.earningsRequestPayoutRate}</p>
-                                                                            <p className="font-semibold">{estimate.exchangeRate.toFixed(4)}</p>
-                                                                        </div>
-                                                                    )}
-                                                                    <div>
-                                                                        <p className="text-xs text-white/45">{words.earningsRequestPayoutFee}</p>
-                                                                        <p className="font-semibold">{words.earningsRequestPayoutFeeCovered}</p>
-                                                                    </div>
-                                                                    <p className="text-xs text-white/45">{words.earningsRequestPayoutEstimateNote}</p>
-                                                                </>
-                                                            )}
-                                                        {setup?.maskedDestination && (
-                                                            <div>
-                                                                <p className="text-xs text-white/45">{words.earningsRequestPayoutMethod}</p>
-                                                                <p className="font-semibold">{setup.maskedDestination}</p>
-                                                            </div>
+                                            <div className="mt-4 space-y-3 border border-white/10 bg-black/40 p-3">
+                                                <div>
+                                                    <p className="text-xs text-white/45">{words.earningsRequestPayoutYouSend}</p>
+                                                    <p className="font-bold">
+                                                        {formatEarningsMinor(
+                                                            primaryBalance!.availableAmountMinor,
+                                                            primaryBalance!.currencyCode
                                                         )}
-                                                        {requestError && <p className="text-sm text-rose-300">{requestError}</p>}
-                                                        {requestMessage && <p className="text-sm text-emerald-300">{requestMessage}</p>}
-                                                        <button
-                                                            type="button"
-                                                            disabled={requestBusy}
-                                                            onClick={() => void requestPayout()}
-                                                            className="bg-primary-400 px-4 py-2.5 text-sm font-black text-canvas-950 disabled:opacity-50"
-                                                        >
-                                                            {requestBusy ? words.earningsRequesting : words.earningsRequestPayoutCta}
-                                                        </button>
+                                                    </p>
+                                                </div>
+                                                {estimate?.estimateAvailable &&
+                                                    estimate.targetAmountMinor != null &&
+                                                    estimate.targetCurrency && (
+                                                        <>
+                                                            <div>
+                                                                <p className="text-xs text-white/45">{words.earningsRequestPayoutYouReceive}</p>
+                                                                <p className="font-bold">
+                                                                    {formatEarningsMinor(
+                                                                        estimate.targetAmountMinor,
+                                                                        estimate.targetCurrency
+                                                                    )}
+                                                                </p>
+                                                            </div>
+                                                            {estimate.exchangeRate != null && (
+                                                                <div>
+                                                                    <p className="text-xs text-white/45">{words.earningsRequestPayoutRate}</p>
+                                                                    <p className="font-semibold">{estimate.exchangeRate.toFixed(4)}</p>
+                                                                </div>
+                                                            )}
+                                                            <div>
+                                                                <p className="text-xs text-white/45">{words.earningsRequestPayoutFee}</p>
+                                                                <p className="font-semibold">{words.earningsRequestPayoutFeeCovered}</p>
+                                                            </div>
+                                                            <p className="text-xs text-white/45">{words.earningsRequestPayoutEstimateNote}</p>
+                                                        </>
+                                                    )}
+                                                {setup?.maskedDestination && (
+                                                    <div>
+                                                        <p className="text-xs text-white/45">{words.earningsRequestPayoutMethod}</p>
+                                                        <p className="font-semibold">{setup.maskedDestination}</p>
                                                     </div>
                                                 )}
+                                                {requestError && <p className="text-sm text-rose-300">{requestError}</p>}
+                                                <div className="flex flex-wrap items-center gap-1">
+                                                    <button
+                                                        type="button"
+                                                        disabled={requestBusy}
+                                                        onClick={() => void requestPayout()}
+                                                        className="bg-primary-400 px-4 py-2.5 text-sm font-black text-canvas-950 disabled:opacity-50"
+                                                    >
+                                                        {requestBusy ? words.earningsRequesting : words.earningsRequestPayoutCta}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={requestBusy}
+                                                        onClick={() => setShowRequestSheet(false)}
+                                                        className="px-4 py-2.5 text-sm font-semibold text-white/70 transition-colors hover:text-white disabled:opacity-50"
+                                                    >
+                                                        {sw.cancel}
+                                                    </button>
+                                                </div>
                                             </div>
                                         )}
-                                    {!setup?.payoutsEnabled && (
+                                    {!setup?.payoutsEnabled && !scrubConsumerPayoutCopy(setup?.blockerTitle) && (
                                         <p className="mt-2 text-sm text-white/45">{words.earningsPayoutsNotAvailableYet}</p>
                                     )}
                                 </>
@@ -770,8 +775,6 @@ export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopW
                                 </>
                             )}
                         </section>
-                    )}
-
         </>,
         receipts: <>
                     {data.creatorRewardReceipts.length > 0 && (
@@ -825,7 +828,6 @@ export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopW
     // settle line, ONE Withdraw (opens this page's own Wise setup or request below; disabled with the server's reason),
     // then History and the creator rewards. Never behind `creator_earnings` (§9).
     function renderShop(blocks: typeof blocksFor) {
-        const sw = shopWords ?? APP_GUIDES_WORDS_EN;
         const balance = primaryBalance ?? null;
         const currency = balance?.currencyCode ?? setup?.destinationCurrency ?? "USD";
         const state = withdrawState({
@@ -871,12 +873,13 @@ export function EarningsClient({words, shopWords}: {words: AppMarketWords; shopW
                                 >
                                     {sw.s34Withdraw}
                                 </button>
-                                {state.reason ? <p className="mt-2 text-center text-[13px] leading-5 text-white/55" data-testid="shop-withdraw-reason">{state.reason}</p> : null}
+                                <p role="status" className="mt-2 text-center text-[13px] leading-5 text-white/55 empty:mt-0" data-testid="shop-withdraw-reason">{requestMessage ?? state.reason}</p>
                             </>
                         )}
                     </div>
                 </GroupSection>
-                {b && open ? <div className="px-4 [&>section]:rounded-card [&>section]:border-0 [&>section]:bg-white/[0.06]">{b.payout}</div> : null}
+                {/* The saved method stays: where the money goes, and when. */}
+                {b && (setupComplete || open) ? <div className="px-4 [&>section]:rounded-card [&>section]:border-0 [&>section]:bg-white/[0.06]">{b.payout}</div> : null}
                 {b ? <div className="flex flex-col gap-6 px-4 [&_section]:rounded-card">{b.history}{b.receipts}{b.rewards}</div> : null}
                 <details className="fold mx-5 border-t border-white/10">
                     <summary><h2>{words.earningsCreditsSeparateTitle}</h2></summary>

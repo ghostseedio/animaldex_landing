@@ -78,6 +78,17 @@ test("Back leads to the reader's place, in the same list", () => {
     assert.doesNotMatch(catalog, /useEffect\(\(\) => \{\s*setDrawnOf/);
 });
 
+test("the shop keeps the saved payout method in sight, and a request ends under its button", () => {
+    const page = app("earnings/earnings-client.tsx");
+    // Where the money goes, and when: also with nothing to withdraw, and while payouts are paused.
+    assert.match(page, /\{b && \(setupComplete \|\| open\) \? <div .*\{b\.payout\}<\/div> : null\}/);
+    // An accepted request closes its steps, so the next one starts with its own amounts. The note stays.
+    assert.match(page, /setRequestMessage\(words\.earningsRequestPayoutHeldNote\);\s*setShowRequestSheet\(false\);/);
+    assert.match(page, /role="status"[^>]*>\{requestMessage \?\? state\.reason\}/);
+    // An answer that can't be read is an error, never a balance of nothing.
+    assert.match(page, /if \(!res\.ok \|\| !json\) throw new Error\(words\.earningsErrorLoad\)/);
+});
+
 test("a page's name in the browser's tab comes from the words, in the reader's language", () => {
     const under = (folder: string): string[] => readdirSync(path.join(process.cwd(), folder), {withFileTypes: true}).flatMap((entry) =>
         entry.isDirectory() ? under(path.join(folder, entry.name)) : /^(page|layout)\.tsx$/.test(entry.name) ? [path.join(folder, entry.name)] : []);
