@@ -1192,7 +1192,7 @@ expandedSpeciesData.push(
                 "Very bushy tail often tipped with white"
             ],
             habitat: "Farmland, woodland edge, suburban green space, steppe, moor, and open country with cover.",
-            nativeRange: "Widespread across North America, Europe, Asia, and introduced in Australia.",
+            nativeRange: "Widespread across North America, Europe, Asia, and North Africa, and introduced in Australia.",
             rarityScore: 23,
             rarityReason: "Red foxes remain common across huge areas because they exploit varied prey and human-altered landscapes effectively."
         },
@@ -3411,7 +3411,7 @@ expandedSpeciesData.push(
                 "Usually seen resting rather than actively feeding as an adult"
             ],
             habitat: "Tropical forest, plantation edge, and wooded gardens with suitable host plants.",
-            nativeRange: "South and Southeast Asia.",
+            nativeRange: "South, Southeast, and East Asia.",
             rarityScore: 58,
             rarityReason: "Atlas moths are local and seasonal rather than truly common, and adults are short-lived even where breeding habitat persists."
         },
@@ -4263,14 +4263,18 @@ export function getSpeciesDirectoryPage({
 /**
  * Neighbours that stay as they were when range texts were corrected (30 December 2026). The words of a range text can lead
  * astray: "habitats" would put a giant anteater beside the European hedgehog, "Italy" a porcupine beside the trapdoor
- * spider, "western" an onager beside the pronghorn.
+ * spider, "western" an onager beside the pronghorn, "Southeast Asia" a tiger beside the Joro spider.
  */
 export const NEIGHBOURS_BY_HAND: Record<string, string[]> = {
+    "canada-lynx": ["eurasian-lynx", "grizzly-bear", "moose", "reindeer", "sable", "striped-skunk"],
     "cat": ["pig", "domestic-chicken", "deer", "seal", "red-fox", "striped-skunk"],
+    "common-loon": ["trumpeter-swan", "double-crested-cormorant", "snow-goose", "whooping-crane", "marbled-godwit", "scarlet-ibis"],
     "european-hedgehog": ["european-badger", "fox", "red-deer", "red-fox", "mouflon", "pine-marten"],
     "fallow-deer": ["red-deer", "sika-deer", "common-genet", "north-american-raccoon", "raccoon-dog", "reeves-muntjac"],
     "golden-jackal": ["fox", "nine-banded-armadillo", "raccoon-dog", "asian-elephant", "leopard", "otter"],
     "harvestman": ["green-lacewing", "joro-spider", "vinegaroon", "ogre-faced-spider", "cicada-killer-wasp", "european-goldfinch"],
+    "joro-spider": ["harvestman", "golden-silk-orb-weaver", "sika-deer", "corn-snake", "ogre-faced-spider", "red-fox"],
+    "new-zealand-fur-seal": ["common-brush-tailed-possum", "spotted-tailed-quoll", "agile-wallaby", "bush-hyrax", "chamois", "common-genet"],
     "onager": ["goitered-gazelle", "sand-cat", "jerboa", "saiga-antelope", "bactrian-camel", "striped-hyena"],
     "pronghorn": ["american-bison", "nine-banded-armadillo", "prairie-dog", "corsac-fox", "goitered-gazelle", "jerboa"],
     "striped-hyena": ["caracal", "jerboa", "goitered-gazelle", "sand-cat", "yellow-throated-marten", "nine-banded-armadillo"],
