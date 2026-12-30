@@ -2,7 +2,7 @@
 import {getBlogPost} from "@/data/blog";
 import {getLessonBreakdown} from "@/data/lesson-breakdowns";
 import {getBehaviorLessonBySlug, getLocalRelatedBehaviorLessons, getSharedQuality} from "@/data/species-behavior-lessons";
-import {lessonWithCase} from "@/lib/animal-cases";
+import {lessonIsOfCase, lessonWithCase} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {caseInText} from "@/lib/machine-copies/cases";
 import {animalLink, isLegendary, isPublishedAnimal} from "@/lib/machine-copies/catalogue";
@@ -39,7 +39,7 @@ export async function lessonCopy(slug: string): Promise<string | null> {
         `The ${animal}'s lesson is ${sentence(lesson.principleName)} ${sentence(lesson.coreLesson)}`,
         picture(slug, lesson.displayName),
         isStory ? null : section("The behaviour behind it", sentence(lesson.biologicalBasis)),
-        ...(animalCase ? caseInText(animalCase) : breakdown ? breakdownInText(breakdown) : []),
+        ...(animalCase ? caseInText(animalCase, lessonIsOfCase(lesson, animalCase)) : breakdown ? breakdownInText(breakdown) : []),
         section("The lesson in use", facts([
             ["In a few words", isStory ? null : sentence(motto)],
             ["Said another way", sentence(expression)],

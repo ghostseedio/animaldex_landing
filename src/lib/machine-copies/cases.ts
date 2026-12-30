@@ -21,8 +21,8 @@ function storyInText(data: AnimalCase): Piece[] {
     ];
 }
 
-/** The parts of the case, in the page's order. */
-export function caseInText(data: AnimalCase): Piece[] {
+/** The parts of the case, in the page's order. `toldAbove`: the lesson beside it is the case's own and tells its example and motto. */
+export function caseInText(data: AnimalCase, toldAbove = false): Piece[] {
     if (data.story.length > 0) return storyInText(data);
 
     const from = (ids: readonly string[]) => ids.length > 0 ? ` Source: ${sourcesInText(caseSourceLinks(data, ids))}.` : "";
@@ -32,7 +32,9 @@ export function caseInText(data: AnimalCase): Piece[] {
         section(`The case of the ${data.name}`, data.opening && sentence(data.opening), facts([
             ["What we concluded", sentence(data.sentence)],
             ["Its dark side", sentence(data.darkSide)],
-            ["In plain words", sentence(data.plain)]
+            ["In plain words", sentence(data.plain)],
+            ["For example", toldAbove ? null : sentence(data.example)],
+            ["In a few words", toldAbove ? null : sentence(data.motto)]
         ])),
         section("The strongest clues", list(data.strongestClues.map(({clue, text}) => `**${plain(caseClue(data, clue)?.clue ?? "Clue")}:** ${sentence(text)}`))),
         ...data.parts.map((part) => section(part.title, list(part.blocks.map((block) =>

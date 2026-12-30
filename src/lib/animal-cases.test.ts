@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, decodeAnimalCase, lessonWithCase, newLessonOf} from "@/lib/animal-cases";
+import React, {createElement} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, decodeAnimalCase, lessonIsOfCase, lessonWithCase, newLessonOf} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {caseInText} from "@/lib/machine-copies/cases";
+
+(globalThis as {React?: typeof React}).React = React;
+const serverOnly = require.resolve("server-only");
+require.cache[serverOnly] = {id: serverOnly, filename: serverOnly, loaded: true, exports: {}} as unknown as NodeModule;
+/** The full case as its lesson page shows it. */
+const casePage = async (toldAbove: boolean) => {
+    const {default: AnimalCaseSections} = await import("@/app/[locale]/(composited)/(answers)/animal-powers/[slug]/_components/animal-case");
+    return renderToStaticMarkup(createElement(AnimalCaseSections, {data: decodeAnimalCase(ROW)!, toldAbove}));
+};
 
 const source = (short: string, url: string) => ({title: `${short} page`, who: short, year: "2020", url, short});
 const ROW = {
@@ -83,6 +94,35 @@ test("the page speaks of the lesson its story came to", () => {
     assert.deepEqual(lessonWithCase(lesson, kept), {...lesson, shortMotto: "Climb first.", applicationExample: "A new player runs a lot."});
     assert.deepEqual(lessonWithCase(lesson, changed), {slug: "test-lizard", principleName: "Patience", principleExpression: null, coreLesson: "It grows into waiting.", biologicalBasis: "The young climb. The old wait.", shortMotto: "Climb first.", applicationExample: "A new player runs a lot."});
     assert.equal(newLessonOf(kept), null);
+});
+
+test("a full case tells its example and motto once: in the lesson that is its own, or in the case", async () => {
+    const data = decodeAnimalCase(ROW)!;
+    const lesson = {slug: "test-lizard", principleName: "Patience", principleExpression: null, coreLesson: "Try, then wait.", biologicalBasis: "Teeth.", shortMotto: "Climb first.", applicationExample: "Run a lot."};
+    assert.equal(lessonIsOfCase(lesson, data), true);
+    assert.deepEqual(lessonWithCase(lesson, data), {...lesson, applicationExample: "A new player runs a lot."}, "one motto: the lesson tells the whole example");
+    assert.equal(lessonIsOfCase({shortMotto: "Bite."}, data), false);
+
+    const [own, told] = [await casePage(false), await casePage(true)];
+    const [ownText, toldText] = [false, true].map((toldAbove) => caseInText(data, toldAbove).filter(Boolean).join("\n\n"));
+    for (const words of ["A new player runs a lot.", "Climb first."]) {
+        for (const place of [own, ownText]) assert.equal(place.split(words).length, 2, `${words} stands once`);
+        for (const place of [told, toldText]) assert.equal(place.includes(words), false, words);
+    }
+});
+
+test("every word of a full case is on its page", async () => {
+    const page = await casePage(false);
+    const {beliefs, ideas, neighbors, coincidences, biology, behavior, inner_readings, best_known} = ROW.sections;
+    const blocks: {clue: string; text: string}[] = [...biology.blocks, ...behavior.blocks, ...beliefs.blocks, ...inner_readings.blocks];
+    const said = [
+        ROW.opening, ROW.sentence, ROW.dark_side, ROW.motto, ROW.plain.text, ROW.plain.example, ...ROW.does_not_fit, ...ROW.strongest_clues.map(({text}) => text),
+        ...blocks.filter(({clue}) => clue).flatMap(({clue, text}) => [clue, text]),
+        biology.tells_us, ...beliefs.not_found, ...coincidences.entries.flatMap(({clue, text}) => [clue, text]), coincidences.tells_us,
+        ...ideas.entries.flatMap(({name, tests}) => [name, ...tests.map(({why}) => why)]), ideas.how_it_changed, ...neighbors.entries.flatMap(({animal, why}) => [animal, why]), neighbors.tells_us,
+        ...best_known.entries.map(({fact}) => fact)
+    ].filter((words): words is string => typeof words === "string");
+    for (const words of said) assert.ok(page.includes(words.replace(/'/g, "&#x27;")), words);
 });
 
 test("nothing private leaves the row", () => {

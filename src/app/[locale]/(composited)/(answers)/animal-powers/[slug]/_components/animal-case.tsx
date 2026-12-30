@@ -81,7 +81,8 @@ function Part({id, title, tellsUs, children}: {id: string; title: string; tellsU
     );
 }
 
-export default function AnimalCaseSections({data}: {data: AnimalCase}) {
+/** `toldAbove`: the page's lesson is the case's own and has told its example and motto already. */
+export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase; toldAbove: boolean}) {
     const {coincidences, ideas, neighbors} = data;
     const sources = Object.entries(data.sources);
     const [coincidencesOpen, coincidencesFolded] = halves(coincidences.entries);
@@ -136,6 +137,15 @@ export default function AnimalCaseSections({data}: {data: AnimalCase}) {
                         <p className="mt-1 text-lg leading-8 text-ink-100">{data.plain}</p>
                     </div>
                 ) : null}
+
+                {data.example && !toldAbove ? (
+                    <div className="max-w-[44rem]">
+                        <h3 className="label">For example</h3>
+                        <p className="mt-1 text-lg leading-8 text-ink-100">{data.example}</p>
+                    </div>
+                ) : null}
+
+                {data.motto && !toldAbove ? <p className="text-xl font-semibold leading-8 text-white">{data.motto}</p> : null}
             </section>
 
             <section id="case-evidence" className="flex scroll-mt-24 flex-col gap-10">

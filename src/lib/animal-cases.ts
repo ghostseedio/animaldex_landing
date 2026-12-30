@@ -213,9 +213,14 @@ export function newLessonOf(data: AnimalCase | null) {
 
 type LessonLines = {principleName: string; principleExpression: string | null; coreLesson: string; biologicalBasis: string; shortMotto: string; applicationExample: string};
 
+/** Whether an animal's lesson is the one its full case came to (one motto). Then the lesson tells example and motto, and the case below it does not say them again. */
+export const lessonIsOfCase = (lesson: {shortMotto: string}, data: AnimalCase) => data.motto !== null && data.motto === lesson.shortMotto;
+
 /** The lesson as its page tells it: motto and example are the story's own, and the rest too where the story came to another lesson. */
 export function lessonWithCase<Lesson extends LessonLines>(lesson: Lesson, data: AnimalCase | null): Lesson {
-    if (!data || data.story.length === 0) return lesson;
+    if (!data) return lesson;
+    // A full case leaves the lesson's lines to the lesson; where both are one, the lesson tells the case's whole example, not a short form of it.
+    if (data.story.length === 0) return data.example && lessonIsOfCase(lesson, data) ? {...lesson, applicationExample: data.example} : lesson;
     const told = {...lesson, shortMotto: data.motto ?? lesson.shortMotto, applicationExample: data.example ?? lesson.applicationExample};
     const own = newLessonOf(data);
     return own ? {...told, principleName: own.principle, principleExpression: null, coreLesson: own.coreLesson, biologicalBasis: own.biologicalBasis} : told;

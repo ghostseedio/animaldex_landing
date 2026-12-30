@@ -28,7 +28,7 @@ import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-pow
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {STORY_MEDIA_REVALIDATE_SECONDS} from "@/lib/species-story-media";
 import AnimalStory from "@/app/[locale]/(composited)/_components/animal-story";
-import {lessonWithCase} from "@/lib/animal-cases";
+import {lessonIsOfCase, lessonWithCase} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import AnimalCaseSections from "./_components/animal-case";
 import LessonBreakdownSections from "./_components/lesson-breakdown";
@@ -282,7 +282,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 <p className="mt-3 text-base leading-7 text-ink-300">{t("biologyNote")}</p>
             </section>}
 
-            {animalCase && isStory ? <AnimalStory data={animalCase} /> : animalCase ? <AnimalCaseSections data={animalCase} /> : params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
+            {animalCase && isStory ? <AnimalStory data={animalCase} /> : animalCase ? <AnimalCaseSections data={animalCase} toldAbove={lessonIsOfCase(lesson, animalCase)} /> : params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
 
             {lesson.bestUseCases.length > 0 ? (
                 <section>
