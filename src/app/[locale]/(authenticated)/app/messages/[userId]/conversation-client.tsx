@@ -534,7 +534,7 @@ export default function ConversationClient({
                     >
                         {attachment.bubbleUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={attachment.bubbleUrl} alt={words.photo} loading="lazy" className="h-full w-full object-cover" />
+                            <img loading="lazy" src={attachment.bubbleUrl} alt={words.photo} className="h-full w-full object-cover" />
                         ) : null}
                         {isOutgoing && isPhotoBeingChecked(message) ? (
                             <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white">
@@ -842,7 +842,7 @@ function CardAttachment({attachment, words}: {
             <span className="relative block w-full overflow-hidden bg-white/[0.04]" style={{aspectRatio: "1 / 1.08"}}>
                 {attachment.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={attachment.imageUrl} alt={attachment.title} loading="lazy" className="h-full w-full object-cover" />
+                    <img loading="lazy" src={attachment.imageUrl} alt={attachment.title} className="h-full w-full object-cover" />
                 ) : (
                     <span className="flex h-full w-full items-center justify-center text-5xl text-[#A7F432]/35" aria-hidden="true">🐾</span>
                 )}

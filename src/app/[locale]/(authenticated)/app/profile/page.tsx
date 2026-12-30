@@ -2,6 +2,9 @@ import {redirect} from "next/navigation";
 import {ProfilePageBody} from "@/app/[locale]/(composited)/u/[handle]/profile-page-body";
 import {getAuthenticatedAppContext} from "@/data/authenticated-app";
 import {getLocalePath} from "@/lib/site";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("appShell.profile");
 
 export default async function ProfilePage({params}: {params: {locale: string}}) {
     const context = await getAuthenticatedAppContext();

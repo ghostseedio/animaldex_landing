@@ -4,9 +4,12 @@ import {decorateCapture, getAuthenticatedAppContext, getAppCreditOffers, getAppD
 import {getUserCaptures} from "@/data/user-captures";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
-import PausedFeature from "@/app/[locale]/(authenticated)/app/_components/paused-feature";
+import pausedFeature from "@/app/[locale]/(authenticated)/app/_components/paused-feature";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {appMarketWords, fillAppMarketWords} from "@/lib/app-market-words";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("appMarket.tradesTitle");
 
 export default async function TradesPage({
     params,
@@ -16,7 +19,7 @@ export default async function TradesPage({
     searchParams?: {theirCapture?: string};
 }) {
     // Trades paused (shared SPEC section 3.2): the way in is hidden, a link here says so.
-    if (!isAppFeatureOn(await loadAppFeatureFlags(), "trades")) return <PausedFeature />;
+    if (!isAppFeatureOn(await loadAppFeatureFlags(), "trades")) return pausedFeature(params.locale, "appMarket.tradesTitle");
     const [context, progression, trades, creditOffers, rawCaptures, feed, messages] = await Promise.all([
         getAuthenticatedAppContext(),
         getAppProgression(),

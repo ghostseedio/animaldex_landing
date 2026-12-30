@@ -2,6 +2,7 @@ import {smallPictureOf} from "@/data/profile-grid-pictures";
 import {prepareCapturePhotos} from "@/lib/capture-photo-response";
 import {personOpensPage} from "@/lib/person-opens-page";
 import {buildProfileGridItems, PROFILE_FIRST_PICTURES} from "@/lib/profile-capture-grid";
+import {smallPhoto} from "@/lib/small-photo";
 import {headers} from "next/headers";
 import {notFound, permanentRedirect} from "next/navigation";
 import ProfileContent from "@/app/[locale]/(composited)/u/[handle]/profile-content";
@@ -84,7 +85,8 @@ async function getOwnerHistoryCaptures(): Promise<PublicProfileCapture[] | null>
         capturedAt: capture.capturedAt,
         contextLabel: capture.contextLabel,
         href: `/app/capture/${encodeURIComponent(capture.captureId)}`,
-        imageSrc: capture.imageSrc,
+        // Its tiles are small: the 640 px copy, as a visitor's grid has it.
+        imageSrc: smallPhoto(capture.imageSrc),
         dominance: capture.gameStats?.dominance ?? 0,
         speed: capture.gameStats?.speed ?? 0,
         size: capture.gameStats?.size ?? 0,

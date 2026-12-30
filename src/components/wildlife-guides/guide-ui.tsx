@@ -101,7 +101,7 @@ export function GuideGlyph({name, className = ""}: {name: GuideGlyphName; classN
 export function GuidePhoto({media, size = "card", alt = "", className = ""}: {media: GuideMedia | null | undefined; size?: "thumb" | "card" | "hero"; alt?: string; className?: string}) {
     const src = guideMediaSrc(media, size);
     if (!src) return <span className={`block bg-[#2A2A2A] ${className}`} aria-hidden="true" />;
-    return <img src={src} alt={alt} loading="lazy" decoding="async" className={`block object-cover ${className}`} />;
+    return <img loading="lazy" src={src} alt={alt} decoding="async" className={`block object-cover ${className}`} />;
 }
 
 /** iOS `WildlifeGuideCoverThumbnail`: the author's banner, or up to four photos tiled into one square. */

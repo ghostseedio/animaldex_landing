@@ -32,6 +32,11 @@ type RefusalKey = keyof CaptureWords["refusals"];
 
 /** What identifying one photo costs; the server charges it (analyze-capture). */
 const PHOTO_CREDIT_COST = 2;
+/**
+ * The frame's height. On a phone it fills what the page has, so nothing black stays under it (5rem is the page's own space
+ * above and below; no tab bar here); from 640 px, and in a browser that does not know `svh`, 34rem.
+ */
+const FRAME_HEIGHT = "min-h-[34rem] supports-[height:1svh]:min-h-[max(34rem,calc(100svh-5rem))] sm:min-h-[34rem]";
 
 // The rules every capture is held to, worded and translated as in the apps
 // (lib/capture-rules-text, generated from the iOS catalog). Bump the version
@@ -722,6 +727,8 @@ export default function CaptureClient({
 
     const showingCamera = phase === "live";
     const isLibraryReview = phase === "review" && source === "camera_roll";
+    // The photo's buttons stand under the frame: it leaves them room.
+    const hasPanelBelow = phase === "review" || phase === "credits";
     const placeWaits = isLibraryReview && libraryNeedsPlace(source, rollPlace?.confirmed === true);
     const placeLabel = rollPlace?.place.label ?? (rollPlace ? `${rollPlace.place.latitude.toFixed(3)}, ${rollPlace.place.longitude.toFixed(3)}` : null);
     const cameraAppOpens = entry === "camera" && takePhotoOpensCameraApp(coarsePointer);
@@ -736,7 +743,7 @@ export default function CaptureClient({
     // label over a file input, so the tap opens the camera app or the roll
     // directly, as the apps' entries do.
     const entryOffer = entry && phase === "permission" ? (
-        <div className="relative flex min-h-[34rem] flex-col items-center justify-center p-8 text-center">
+        <div className={`relative flex ${FRAME_HEIGHT} flex-col items-center justify-center p-8 text-center`}>
             <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-400/10 text-primary-200"><AppIcon name={entry === "library" ? "spark" : "camera"} className="h-9 w-9"/></span>
             <h2 className="mt-6 font-display text-3xl font-bold">{entry === "library" ? scanner.uploadFromCameraRoll : scanner.takeAPhoto}</h2>
             <p className="mt-3 max-w-md text-sm leading-6 text-white/45">{notice ?? (entry === "library" ? scanner.entryLibraryDetail : scanner.entryCameraDetail)}</p>
@@ -757,14 +764,14 @@ export default function CaptureClient({
                     />
                 </label>
             ) : (
-                <button onClick={() => void startCamera()} className="mt-6 rounded-full bg-primary-400 px-6 py-3.5 text-sm font-black text-black/90">{scanner.continue}</button>
+                <button onClick={() => void startCamera()} className="mt-6 rounded-full bg-primary-400 px-6 py-3.5 text-sm font-black text-black/90">{scanner.openCamera}</button>
             )}
         </div>
     ) : null;
 
     return <div className="mx-auto max-w-4xl">
         <style>{`@keyframes animaldex-capture-breath{from{box-shadow:0 0 0 1.5px rgba(167,244,50,.22),0 0 18px rgba(167,244,50,.08)}to{box-shadow:0 0 0 1.5px rgba(167,244,50,.55),0 0 18px rgba(167,244,50,.22)}}.animaldex-capture-breath{animation:animaldex-capture-breath 1.6s ease-in-out infinite alternate}@media (prefers-reduced-motion: reduce){.animaldex-capture-breath{animation:none;box-shadow:0 0 0 1.5px rgba(167,244,50,.4)}}`}</style>
-        <div className="relative min-h-[34rem] overflow-hidden border border-white/10 bg-[#090909]">
+        <div className={`relative ${hasPanelBelow ? "min-h-[34rem]" : FRAME_HEIGHT} overflow-hidden border border-white/10 bg-[#090909]`}>
             <video ref={videoRef} playsInline muted className={`absolute inset-0 h-full w-full object-cover ${showingCamera ? "block" : "hidden"}`}/>
             <canvas ref={canvasRef} className="hidden"/>
             {capture && phase !== "live" ? <img src={capture.preview} alt={isLibraryReview ? scanner.reviewAltLibrary : scanner.reviewAltLive} className="absolute inset-0 h-full w-full object-contain"/> : null}
@@ -772,26 +779,26 @@ export default function CaptureClient({
             {showingCamera || phase === "review" ? <div className="pointer-events-none absolute inset-5 border border-white/20"><span className="absolute left-0 top-0 h-12 w-12 -translate-x-px -translate-y-px border-l-2 border-t-2 border-primary-400"/><span className="absolute bottom-0 right-0 h-12 w-12 translate-x-px translate-y-px border-b-2 border-r-2 border-primary-400"/></div> : null}
             {flash ? <div className="pointer-events-none absolute inset-0 bg-white/60"/> : null}
             {entryOffer}
-            {/* iOS `cameraPrimingContent`: what the camera is for, then Continue. */}
+            {/* iOS `cameraPrimingContent`: what the camera is for, then the button that opens it. */}
             {!entry && phase === "permission" ? (
-                <div className="relative flex min-h-[34rem] flex-col items-center justify-center p-8 text-center">
+                <div className={`relative flex ${FRAME_HEIGHT} flex-col items-center justify-center p-8 text-center`}>
                     <span className="text-primary-400"><AppIcon name="camera" className="h-12 w-12"/></span>
                     <h2 className="mt-5 max-w-md font-display text-3xl font-black text-white">{scanner.primingTitle}</h2>
                     <p className="mt-3 max-w-md text-[15px] leading-6 text-white/60">{scanner.primingDetail}</p>
                     {notice ? <p className="mt-4 text-xs font-semibold text-white/50" aria-live="polite">{notice}</p> : null}
-                    <button onClick={() => void startCamera()} className="mt-8 min-h-14 w-full max-w-[520px] rounded-full bg-primary-400 px-6 text-base font-black text-black/90" data-testid="capture-priming-continue">{scanner.continue}</button>
+                    <button onClick={() => void startCamera()} className="mt-8 min-h-14 w-full max-w-[520px] rounded-full bg-primary-400 px-6 text-base font-black text-black/90" data-testid="capture-priming-continue">{scanner.openCamera}</button>
                 </div>
             ) : null}
             {/* iOS `permissionDeniedContent`. */}
             {phase === "cameraDenied" ? (
-                <div className="relative flex min-h-[34rem] flex-col items-center justify-center p-8 text-center">
+                <div className={`relative flex ${FRAME_HEIGHT} flex-col items-center justify-center p-8 text-center`}>
                     <span className="text-primary-400"><AppIcon name="camera" className="h-11 w-11"/></span>
                     <h2 className="mt-5 font-display text-2xl font-bold text-white">{scanner.cameraRequiredTitle}</h2>
                     <p className="mt-3 max-w-md text-sm leading-6 text-white/70">{notice ?? scanner.cameraRequiredDetail}</p>
                     <button onClick={() => void startCamera()} className="mt-6 min-h-[50px] rounded-full bg-primary-400 px-7 text-sm font-black text-black/90">{words.tryAgain}</button>
                 </div>
             ) : null}
-            {phase === "rules" ? <div lang={rulesLanguage} dir={isRightToLeftLanguage(rulesLanguage) ? "rtl" : "ltr"} className="relative z-10 flex min-h-[34rem] flex-col justify-center bg-[#090909] p-6 pt-16 sm:p-10 sm:pt-16">
+            {phase === "rules" ? <div lang={rulesLanguage} dir={isRightToLeftLanguage(rulesLanguage) ? "rtl" : "ltr"} className={`relative z-10 flex ${FRAME_HEIGHT} flex-col justify-center bg-[#090909] p-6 pt-16 sm:p-10 sm:pt-16`}>
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-400/10 text-primary-200"><AppIcon name="check"/></span>
                 <h2 className="mt-4 font-display text-3xl font-bold">{rulesText.title}</h2>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-white/55">{rulesText.intro}</p>
@@ -868,7 +875,7 @@ export default function CaptureClient({
                 <AppIcon name="close"/>
             </button>
         </div>
-        {phase === "review" || phase === "credits" ? (
+        {hasPanelBelow ? (
             <div className="mt-5 border border-white/10 bg-[#151515] p-5">
                 {phase === "review" ? <p className="font-display text-lg font-bold text-white">{scanner.reviewTitle}</p> : null}
                 {phase === "review" && notice ? <p className="mt-2 text-sm leading-6 text-orange-300" role="alert">{notice}</p> : null}
@@ -931,7 +938,7 @@ export default function CaptureClient({
 function CommunityTermsPanel({words, onAgree}: {words: CaptureWords["terms"]; onAgree: () => void}) {
     const rules = [words.rulePeople, words.rulePermission, words.ruleRemovalRequest, words.ruleContent, words.ruleReport, words.ruleBlock, words.ruleRemoval];
     return (
-        <div className="relative z-10 flex min-h-[34rem] flex-col justify-center gap-5 bg-[#090909] p-6 pt-16 sm:p-10 sm:pt-16" role="dialog" aria-modal="false" aria-labelledby="community-terms-title" data-testid="community-terms">
+        <div className={`relative z-10 flex ${FRAME_HEIGHT} flex-col justify-center gap-5 bg-[#090909] p-6 pt-16 sm:p-10 sm:pt-16`} role="dialog" aria-modal="false" aria-labelledby="community-terms-title" data-testid="community-terms">
             <span className="text-primary-400"><AppIcon name="check" className="h-9 w-9"/></span>
             <div className="flex flex-col gap-2.5">
                 <h2 id="community-terms-title" className="font-display text-3xl font-bold text-white">{words.title}</h2>

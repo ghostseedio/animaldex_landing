@@ -8,7 +8,11 @@ import {getCompanionWords} from "@/loaders/companion-words";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {arkMomentWords} from "@/lib/ark-moments";
 import {appHomeWords} from "@/lib/app-home-words";
+import {appShellWords} from "@/lib/app-shell-words";
 import {AppHomeWordsProvider} from "@/lib/app-home-words-context";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("appShell.discover");
 
 const INITIAL_DISCOVER_TIMELINE_LIMIT = 8;
 const INITIAL_COLLECTOR_LIMIT = 24;
@@ -40,6 +44,7 @@ export default async function ExplorePage({
 
     return (
         <AppHomeWordsProvider words={appHomeWords(messages?.appHome)}>
+        <h1 className="sr-only">{appShellWords(messages?.appShell).discover}</h1>
         <DiscoverHome
             locale={params.locale}
             timeline={timeline}

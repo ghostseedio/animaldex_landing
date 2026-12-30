@@ -8,7 +8,7 @@ import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {appHomeWords} from "@/lib/app-home-words";
 import {AppHomeWordsProvider} from "@/lib/app-home-words-context";
-import {getCollectionBinders} from "@/data/collection-binders";
+import {binderForShelf, getCollectionBinders} from "@/data/collection-binders";
 import {getCatalogBehaviorPrincipleIndex, getUnifiedSpeciesEntries, resolveCatalogBehaviorPrinciple} from "@/data/database-species-pages";
 import {getLegendaryEarthBeast} from "@/data/legendary-earth-beasts";
 import {getBehavioralPrincipleProfile} from "@/data/species-behavioral-principles";
@@ -26,6 +26,9 @@ import {collectionShowsCount, collectionShowsProgress} from "@/lib/collection-st
 import CollectionRetry from "@/app/[locale]/(authenticated)/app/collection/collection-retry";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("appShell.collection");
 
 export default async function CollectionPage({params}: {params: {locale: string}}) {
     const [library, catalogEntries, behaviorPrinciples, binderData, t, messages] = await Promise.all([
@@ -145,10 +148,18 @@ export default async function CollectionPage({params}: {params: {locale: string}
                     <Suspense fallback={<div className="h-40 animate-pulse bg-white/[0.04]" />}>
                         <CollectionPageClient
                             species={species}
-                            discoveryStats={discoveryStats}
-                            binders={binderData.binders}
+                            binders={binderData.binders.map(binderForShelf)}
                             binderSummary={binderData.summary}
-                            myAnimals={captures.map((capture) => ({captureId: capture.captureId, name: capture.displayName || capture.animalName, kind: capture.animalName, imageSrc: capture.imageSrc, href: capture.href, xp: capture.score, number: capture.indexNumber}))}
+                            // A tap opens the reader's own card, as on the iPhone and in their profile; the animal's public page is a link on it.
+                            myAnimals={captures.map((capture) => ({
+                                captureId: capture.captureId,
+                                name: capture.displayName || capture.animalName,
+                                kind: capture.animalName,
+                                imageSrc: capture.imageSrc,
+                                href: `/app/capture/${encodeURIComponent(capture.captureId)}`,
+                                xp: capture.score,
+                                number: capture.indexNumber
+                            }))}
                             catalogWords={collectionCatalogWords(Object.fromEntries(Object.keys(CATALOG_WORDS_EN).map((key) => [key, t(key)]).filter(([key, value]) => value !== key)))}
                         />
                     </Suspense>

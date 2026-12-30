@@ -115,7 +115,7 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
                         <div className="flex items-center gap-2.5" aria-hidden="true">
                             {item.posterUrl ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={item.posterUrl} alt="" loading="lazy" decoding="async" className="block h-14 w-14 rounded-panel object-cover" />
+                                <img loading="lazy" src={item.posterUrl} alt="" decoding="async" className="block h-14 w-14 rounded-panel object-cover" />
                             ) : <ArkCardFace url={item.animal?.iconUrl ?? null} size={44} />}
                             {item.kindLabel ? <span className="text-[11px] font-bold uppercase leading-4 tracking-[0.1em] text-primary-400">{item.kindLabel}</span> : null}
                         </div>

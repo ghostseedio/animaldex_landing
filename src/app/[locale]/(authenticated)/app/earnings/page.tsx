@@ -1,10 +1,7 @@
-import {loadLocaleMessages} from "@/loaders/locale";
-import {appMarketWords} from "@/lib/app-market-words";
-import {EarningsClient} from "./earnings-client";
+import {redirect} from "next/navigation";
+import {getLocalePath} from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-
-export default async function EarningsPage({params}: {params: {locale: string}}) {
-    const messages = await loadLocaleMessages(params.locale).catch(() => null);
-    return <EarningsClient words={appMarketWords(messages?.appMarket)} />;
+/** Earnings stand on "Your shop & earnings": one page, as in the iPhone app. Links in older e-mails still come here. */
+export default function EarningsPage({params}: {params: {locale: string}}) {
+    redirect(getLocalePath(params.locale, "/app/shop"));
 }

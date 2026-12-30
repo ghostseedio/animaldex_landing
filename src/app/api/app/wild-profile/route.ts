@@ -10,6 +10,7 @@ import {
     saveWildProfileAnswer,
     startWildProfileSession
 } from "@/lib/wild-profile-interview";
+import {wildProfileTroubleCode} from "@/lib/wild-profile-interview-errors";
 import type {WildProfileInterviewPayload} from "@/lib/wild-profile-interview-types";
 
 export const runtime = "nodejs";
@@ -17,11 +18,11 @@ export const runtime = "nodejs";
 // The self-hosted server has no function time limit, and Next 13.4 rejects a
 // `maxDuration` route export at build time, so none is declared here.
 
+/** A code for the page, which has the words for it, and the sentence the edge function wrote for the reader, if any. What broke stays in the log. */
 function errorResponse(error: unknown) {
-    if (error instanceof WildProfileInterviewError) {
-        return NextResponse.json({error: error.message}, {status: error.status});
-    }
-    return NextResponse.json({error: error instanceof Error ? error.message : "Wild Profile is unavailable right now."}, {status: 500});
+    const known = error instanceof WildProfileInterviewError ? error : null;
+    console.error("[wild-profile]", error instanceof Error ? error.message : error);
+    return NextResponse.json({error: wildProfileTroubleCode(known?.message), message: known?.said ?? null}, {status: known?.status ?? 500});
 }
 
 export async function POST(request: Request) {

@@ -5,9 +5,11 @@ import {getSettingsOverview} from "@/data/account-settings";
 import {getLocalePath} from "@/lib/site";
 import {fillSettingsWords} from "@/lib/settings-words";
 import {getSettingsWords} from "@/loaders/settings-words";
+import {pageTitle} from "@/loaders/app-page-title";
 
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appSettings.locationPrivacy", "appSettings.settings");
 
 /** iOS `SettingsLocationPrivacyView`. */
 export default async function LocationPrivacyPage({params}: {params: {locale: string}}) {

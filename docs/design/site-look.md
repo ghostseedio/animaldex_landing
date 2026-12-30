@@ -117,6 +117,8 @@ This is Tailwind 3.2: `ps-4`, `pe-4`, `ms-2`, `me-2`, `max-md:` and `min-[360px]
 - Words on a photo bring their own dark ground: a gradient on the element that holds them, so it is as tall as they are
   (the photo head in `src/components/wildlife-guides/guide-detail.tsx`). A photo can be white right under a word, and a server
   without the private key draws no photos: look at such a page with bright ones before you call it readable.
+- A picture that may wait: `loading="lazy"` stands in front of `src` in an `<img>`. React sets an element's attributes in the order they
+  are written, so behind `src` it comes too late and the browser asks for every picture of the page at once.
 - A colour written into `style` does not turn with the theme. Write `rgb(var(--c-white) / 0.6)` for a white,
   `rgb(var(--c-primary-text-400))` for the lime as words (dark green on a light page), or `light-dark(<light>, <dark>)`.
 - Motion 0.15 s for a press, 0.3 s for what opens; none for people who ask for less motion.

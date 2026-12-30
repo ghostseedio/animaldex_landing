@@ -75,7 +75,7 @@ function Kinds({title, note, items}: {title: string; note?: string; items: Array
                     const tile: ReactNode = (
                         <>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={getSpeciesPictureName(slug) ? speciesPictureSrc(slug) : arkNamedIconUrl(slug)} alt="" loading="lazy" decoding="async" />
+                            <img loading="lazy" src={getSpeciesPictureName(slug) ? speciesPictureSrc(slug) : arkNamedIconUrl(slug)} alt="" decoding="async" />
                             <p>{name}</p>
                             <p>{aboard}</p>
                         </>

@@ -1,3 +1,4 @@
+import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 import CaptureDetailClient, {type CaptureDetailViewer} from "@/app/[locale]/(authenticated)/app/capture/[id]/capture-detail-client";
 import NativeRangeMapCard from "@/app/[locale]/(composited)/animals/[slug]/native-range-map-card";
@@ -19,13 +20,26 @@ import {getCaptureWords} from "@/loaders/capture-words";
 import {getArkWords} from "@/loaders/ark-words";
 import {getSpeciesBinderLinks} from "@/data/collection-binders";
 import {qualityPageSlug} from "@/lib/quality-pages";
+import {readOnce} from "@/loaders/app-page-title";
+
+// iOS opens every card in the same ScanResultView: an owned entry (`isSavedEntry`) or a public one with a `spotter`.
+// The owner read first, then the public Discover row.
+const readCard = readOnce(async (id: string) => {
+    const owned = await getAppCaptureDetail(id);
+    return {owned, publicDetail: owned ? null : await getPublicCaptureDetail(id)};
+});
+
+export async function generateMetadata({params}: {params: {id: string}}): Promise<Metadata> {
+    const {owned, publicDetail} = await readCard(params.id);
+    const capture = owned ?? publicDetail?.capture;
+    if (!capture) notFound();
+    const animal = capture.animalName?.trim();
+    return animal ? {title: animal} : {};
+}
 
 export default async function CaptureResultPage({params}: {params: {locale: string; id: string}}) {
-    // iOS opens every card in the same ScanResultView: an owned entry
-    // (`isSavedEntry`) or a public one with a `spotter`. Try the owner read
-    // first, then the public Discover row.
-    const [owned, context, companionWords, captureWords, {words: arkWords}, messages, t] = await Promise.all([
-        getAppCaptureDetail(params.id),
+    const [{owned, publicDetail}, context, companionWords, captureWords, {words: arkWords}, messages, t] = await Promise.all([
+        readCard(params.id),
         getAuthenticatedAppContext(),
         getCompanionWords(params.locale),
         getCaptureWords(params.locale),
@@ -33,8 +47,7 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
         loadLocaleMessages(params.locale).catch(() => null),
         getScopedTranslator(params.locale, "animals")
     ]);
-    const [publicDetail, ownedMediaAssets, isMarkedAsPet, addedMedia] = await Promise.all([
-        owned ? null : getPublicCaptureDetail(params.id),
+    const [ownedMediaAssets, isMarkedAsPet, addedMedia] = await Promise.all([
         owned ? getOwnedCaptureMediaAssets(params.id) : [],
         owned ? getOwnedCapturePetState(params.id) : false,
         owned ? [] : getAddedCaptureMediaAssets(params.id)

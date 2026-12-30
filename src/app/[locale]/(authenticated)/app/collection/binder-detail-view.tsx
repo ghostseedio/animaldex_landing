@@ -3,63 +3,83 @@
 import {useMemo, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AppEmpty, AppProgress, AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
+import SpeciesSilhouette from "@/app/[locale]/(authenticated)/app/collection/species-silhouette";
 import type {BinderProgress, BinderSlot} from "@/data/collection-binder-types";
-import type {AppHomeWords} from "@/lib/app-home-words";
+import {formatAnimalDexNumber} from "@/lib/animaldex-number";
+import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
+import {smallPhoto} from "@/lib/small-photo";
 
 type OwnershipFilter = "all" | "collected" | "missing";
+
+/** Full rows of three, four and six. */
+const MISSING_AT_ONCE = 48;
 
 function hexToCss(hex: string) {
     return `#${hex.replace(/^#/, "")}`;
 }
 
-function SlotCard({slot, accent, words}: {slot: BinderSlot; accent: string; words: AppHomeWords}) {
-    const content = (
-        <>
+/** An animal of this binder the reader has: their own photo, and a tap opens the card. */
+function CollectedSlot({slot, accent, words}: {slot: BinderSlot; accent: string; words: AppHomeWords}) {
+    return (
+        <Link
+            href={slot.captureId ? `/app/capture/${slot.captureId}` : `/app/collection/species/${slot.slug}`}
+            className="overflow-hidden border border-white/10 bg-[#121212] transition hover:border-white/25"
+            style={{boxShadow: `inset 0 0 0 1px ${accent}22`}}
+        >
             <div className="relative aspect-square overflow-hidden bg-black/50">
-                {slot.isCollected ? (
-                    <img src={slot.imageSrc} alt="" className="h-full w-full object-cover" />
-                ) : (
-                    <div className="grid h-full place-items-center bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.08),transparent_55%)]">
-                        <span className="text-2xl font-black text-white/15">?</span>
-                    </div>
-                )}
+                <img loading="lazy" src={smallPhoto(slot.imageSrc)} alt="" decoding="async" className="h-full w-full object-cover" />
                 {slot.animalDexNumber != null ? (
                     <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[0.58rem] font-black text-white/70">
-                        #{String(slot.animalDexNumber).padStart(3, "0")}
+                        {formatAnimalDexNumber(slot.animalDexNumber)}
                     </span>
                 ) : null}
             </div>
             <div className="space-y-1 p-3">
-                <p className={`truncate text-sm font-bold ${slot.isCollected ? "text-white" : "text-white/45"}`}>
-                    {slot.isCollected ? slot.displayName : words.missing}
-                </p>
-                <p className="truncate text-[0.68rem] text-white/35">
-                    {slot.isCollected ? (slot.scientificName ?? words.collected) : words.notInCollection}
-                </p>
+                <p className="text-sm font-bold text-white line-clamp-2">{slot.displayName}</p>
+                <p className="truncate text-[0.68rem] text-white/35">{slot.scientificName ?? words.collected}</p>
             </div>
-        </>
+        </Link>
     );
+}
 
-    if (slot.isCollected) {
-        return (
-            <Link
-                href={slot.captureId ? `/app/capture/${slot.captureId}` : `/app/collection/species/${slot.slug}`}
-                className="overflow-hidden border border-white/10 bg-[#121212] transition hover:border-white/25"
-                style={{boxShadow: `inset 0 0 0 1px ${accent}22`}}
-            >
-                {content}
-            </Link>
-        );
-    }
-
+/** One the reader has not found yet: its outline and its number, as in the iPhone's binder. */
+function MissingSlot({slot, words}: {slot: BinderSlot; words: AppHomeWords}) {
     return (
         <Link
             href={`/app/collection/species/${slot.slug}`}
             className="overflow-hidden border border-dashed border-white/10 bg-[#0f0f0f] transition hover:border-white/20"
         >
-            {content}
+            <span className="relative block aspect-square"><SpeciesSilhouette slug={slot.slug} /></span>
+            <span className="block truncate px-1 pb-2 text-center text-[13px] font-bold leading-5 tabular-nums text-white/60">
+                <span className="sr-only">{words.missing} </span>
+                {slot.animalDexNumber != null ? formatAnimalDexNumber(slot.animalDexNumber) : "???"}
+            </span>
         </Link>
+    );
+}
+
+/** The missing ones, some rows at a time: a binder like Birds has hundreds. */
+function MissingSlots({slots, words}: {slots: BinderSlot[]; words: AppHomeWords}) {
+    const [shown, setShown] = useState(MISSING_AT_ONCE);
+    const left = slots.length - shown;
+    return (
+        <div className="max-w-none">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+                {slots.slice(0, shown).map((slot) => (
+                    <MissingSlot key={`${slot.speciesProfileId}-${slot.position}`} slot={slot} words={words} />
+                ))}
+            </div>
+            {left > 0 ? (
+                <button
+                    type="button"
+                    onClick={() => setShown((current) => current + MISSING_AT_ONCE)}
+                    className="mx-auto mt-4 block min-h-11 rounded-full border border-white/10 bg-white/[0.04] px-5 text-sm font-bold text-white/70 transition hover:border-white/20 hover:text-white"
+                >
+                    {fillAppHome(words.loadMoreRemaining, {count: left})}
+                </button>
+            ) : null}
+        </div>
     );
 }
 
@@ -68,28 +88,30 @@ export default function BinderDetailView({binder, words: wordsProp}: {binder: Bi
     const words = wordsProp ?? homeWords;
     const [filter, setFilter] = useState<OwnershipFilter>("all");
     const [query, setQuery] = useState("");
+    // What the reader has comes first. The rest is folded away, unless there is nothing else to see.
+    const [missingOpen, setMissingOpen] = useState(binder.collectedCount === 0);
     const accent = hexToCss(binder.definition.accentHex);
+    const needle = query.trim().toLowerCase();
 
-    const filtered = useMemo(() => {
-        const needle = query.trim().toLowerCase();
-        return binder.slots.filter((slot) => {
-            if (filter === "collected" && !slot.isCollected) return false;
-            if (filter === "missing" && slot.isCollected) return false;
-            if (!needle) return true;
-            return (
-                slot.displayName.toLowerCase().includes(needle)
-                || (slot.scientificName?.toLowerCase().includes(needle) ?? false)
-                || slot.identityKey.toLowerCase().includes(needle)
-            );
-        });
-    }, [binder.slots, filter, query]);
+    const {collected, missing} = useMemo(() => {
+        const matches = binder.slots.filter((slot) => !needle
+            || slot.displayName.toLowerCase().includes(needle)
+            || (slot.scientificName?.toLowerCase().includes(needle) ?? false)
+            || slot.identityKey.toLowerCase().includes(needle));
+        return {
+            collected: matches.filter((slot) => slot.isCollected),
+            missing: matches.filter((slot) => !slot.isCollected)
+        };
+    }, [binder.slots, needle]);
+    const showsCollected = filter !== "missing" && collected.length > 0;
+    const showsMissing = filter !== "collected" && missing.length > 0;
 
     return (
         <div className="space-y-6">
             <AppSurface>
                 <div className="grid gap-5 lg:grid-cols-[12rem_1fr]">
                     <div className="overflow-hidden border border-white/10 bg-black">
-                        <img src={binder.coverImageSrc} alt="" className="aspect-[4/5] w-full object-cover" />
+                        <img src={smallPhoto(binder.coverImageSrc)} alt="" className="aspect-[4/5] w-full object-cover" />
                     </div>
                     <div className="min-w-0">
                         <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-white/35">{words.binderEyebrow}</p>
@@ -129,6 +151,7 @@ export default function BinderDetailView({binder, words: wordsProp}: {binder: Bi
                         <button
                             key={id}
                             type="button"
+                            aria-pressed={filter === id}
                             onClick={() => setFilter(id)}
                             className={`rounded-full px-3 py-1.5 text-xs font-black uppercase tracking-[0.08em] transition ${
                                 filter === id ? "bg-primary-400 text-black" : "bg-white/5 text-white/55 hover:bg-white/10"
@@ -139,26 +162,42 @@ export default function BinderDetailView({binder, words: wordsProp}: {binder: Bi
                     ))}
                 </div>
                 <input
+                    type="search"
+                    aria-label={words.searchBinder}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder={words.searchBinder}
-                    className="w-full rounded-full border border-white/10 bg-black px-4 py-2 text-sm text-white placeholder:text-white/30 sm:max-w-xs"
+                    className="w-full rounded-full border border-white/10 bg-black px-4 py-2 text-base text-white placeholder:text-white/30 sm:max-w-xs sm:text-sm"
                 />
             </div>
 
-            {filtered.length ? (
+            {showsCollected ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                    {filtered.map((slot) => (
-                        <SlotCard key={`${slot.speciesProfileId}-${slot.position}`} slot={slot} accent={accent} words={words} />
+                    {collected.map((slot) => (
+                        <CollectedSlot key={`${slot.speciesProfileId}-${slot.position}`} slot={slot} accent={accent} words={words} />
                     ))}
                 </div>
-            ) : (
+            ) : null}
+
+            {showsMissing && (filter === "missing" || needle) ? (
+                <section className="space-y-3">
+                    <h2 className="text-[1.0625rem] font-semibold text-white">{words.missing} · {missing.length}</h2>
+                    <MissingSlots key={needle} slots={missing} words={words} />
+                </section>
+            ) : showsMissing ? (
+                <details className="fold border-t border-white/10" open={missingOpen} onToggle={(event) => setMissingOpen(event.currentTarget.open)}>
+                    <summary><h2>{words.missing} · {missing.length}</h2></summary>
+                    {missingOpen ? <MissingSlots slots={missing} words={words} /> : null}
+                </details>
+            ) : null}
+
+            {!showsCollected && !showsMissing ? (
                 <AppEmpty
                     icon="search"
                     title={words.noMatchingSlots}
                     detail={words.noMatchingSlotsDetail}
                 />
-            )}
+            ) : null}
         </div>
     );
 }

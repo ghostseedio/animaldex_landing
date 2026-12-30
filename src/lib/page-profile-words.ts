@@ -289,7 +289,10 @@ export const PAGE_PROFILE_WORDS_EN = {
     applyActionDone: "DONE",
     applyActionPick: "PICK AN AREA",
     applyActionAgain: "SEND AGAIN",
-    applyActionSend: "SEND FOR REVIEW"
+    applyActionSend: "SEND FOR REVIEW",
+
+    /** Your own page of your animals in the Ark (/u/{handle}/ark): the stories' heading (`ark.founders.founder.storiesTitle` is somebody else's). */
+    arkStoriesSelf: "How my animals got aboard"
 };
 
 export type PageProfileWords = typeof PAGE_PROFILE_WORDS_EN;

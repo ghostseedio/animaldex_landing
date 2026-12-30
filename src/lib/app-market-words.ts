@@ -283,7 +283,9 @@ export const APP_MARKET_WORDS_EN = {
     earningsStatusHeld: "Held for payout",
     earningsStatusPaid: "Paid",
     earningsStatusAdjustment: "Adjustment",
-    earningsStatusReversal: "Reversal"
+    earningsStatusReversal: "Reversal",
+    earningsStatusUnderReview: "Under review",
+    earningsStatusNoReward: "No reward this period",
 };
 
 export type AppMarketWords = typeof APP_MARKET_WORDS_EN;

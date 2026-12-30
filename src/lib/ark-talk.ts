@@ -150,7 +150,6 @@ export type ArkTalkWords = {
     coolingDown: string;
     retry: string;
     /** The owner's controls in settings. */
-    settingsTitle: string;
     settingsAllow: string;
     settingsAllowNote: string;
     settingsDigest: string;
@@ -163,7 +162,7 @@ export type ArkTalkWords = {
 const WORD_KEYS = [
     "talkTo", "back", "close", "loading", "loadFailed", "tryAgain", "voiceLabel", "days", "oneDay",
     "unavailable", "speciesInstead", "resting", "restingSoon", "asleep", "asleepSoon", "gone", "budget", "signIn", "signInAction", "age", "notNow",
-    "coolingDown", "retry", "settingsTitle", "settingsAllow", "settingsAllowNote", "settingsDigest", "settingsDigestNote",
+    "coolingDown", "retry", "settingsAllow", "settingsAllowNote", "settingsDigest", "settingsDigestNote",
     "settingsChoose", "settingsNone", "settingsFailed"
 ] as const;
 

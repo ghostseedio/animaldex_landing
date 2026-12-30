@@ -6,18 +6,18 @@ import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
 import {useCompanions} from "@/components/companions/use-companions";
 import {ownCardLevel} from "@/lib/companion-bond";
 import Link from "@/app/[locale]/_components/link";
-import ArkLifeTag from "@/components/ark/ark-life-tag";
+import ArkLifeTag, {useAppLocale} from "@/components/ark/ark-life-tag";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {canonicalPowerKey, displayPowerLabel} from "@/lib/power-set-tags";
 import {formatAnimalDexNumber} from "@/lib/animaldex-number";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
-import type {CollectionDiscoveryStats} from "@/lib/collection-discovery";
+import SpeciesSilhouette from "@/app/[locale]/(authenticated)/app/collection/species-silhouette";
 import CollectionSystemDynamics, {
     frequencyFilterOptions,
     type SystemDynamicsFrequencyFilter
 } from "@/app/[locale]/(authenticated)/app/collection/collection-system-dynamics";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
+import {smallPhoto} from "@/lib/small-photo";
 
 export type CatalogSpecies = {
     slug: string;
@@ -306,31 +306,14 @@ function SortOption<T extends string>({id, title, detail, selected, onSelect}: {
 /** The grid's own words (`appCollection`, lib/collection-catalog-words), English by default. */
 export type {CollectionCatalogWords};
 
-/**
- * A species not found yet is its silhouette art on the canvas (iOS IOS-21,
- * d1fa2511), never a greyed-out photo, so the grid reads as one set.
- */
-function SpeciesSilhouette({slug}: {slug: string}) {
-    const url = `url(${getSpeciesArtworkRoute(slug)})`;
-    return (
-        <span
-            aria-hidden="true"
-            className="absolute inset-[18%] block bg-white/[0.16]"
-            style={{maskImage: url, WebkitMaskImage: url, maskPosition: "center", WebkitMaskPosition: "center", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat", maskSize: "contain", WebkitMaskSize: "contain"}}
-        />
-    );
-}
-
 export default function CollectionCatalog({
     species,
-    discoveryStats,
     bindersPanel = null,
     initialContentMode = "animals",
     onContentModeChange,
     words = CATALOG_WORDS_EN
 }: {
     species: CatalogSpecies[];
-    discoveryStats: CollectionDiscoveryStats;
     /** The binders, shown when the Binders filter is on. Absent hides the filter. */
     bindersPanel?: ReactNode;
     initialContentMode?: ContentMode;
@@ -338,6 +321,7 @@ export default function CollectionCatalog({
     words?: CollectionCatalogWords;
 }) {
     const frequencyOptions = frequencyFilterOptions(useAppHomeWords());
+    const locale = useAppLocale();
     const [query, setQuery] = useState("");
     const [appliedQuery, setAppliedQuery] = useState("");
     const [appliedFilters, setAppliedFilters] = useState<CatalogFilters>(() => ({...DEFAULT_FILTERS, contentMode: initialContentMode}));
@@ -360,10 +344,6 @@ export default function CollectionCatalog({
     const powerSentinelRef = useRef<HTMLDivElement | null>(null);
     const lessonSentinelRef = useRef<HTMLDivElement | null>(null);
 
-    const indexedCount = discoveryStats.indexed;
-    const breedCount = discoveryStats.breeds;
-    const discovered = discoveryStats.found;
-    const remaining = discoveryStats.remaining;
     const indexedEntries = useMemo(
         () => species.filter((item) => item.hasIndexNumber && !item.isBreed),
         [species]
@@ -458,17 +438,21 @@ export default function CollectionCatalog({
                 ? words.searchSystems
                 : words.searchLessons;
 
-    const matchedSummary = appliedFilters.contentMode === "animals"
-        ? appliedFilters.indexing === "all"
-            ? fillCatalogWords(words.matchedAll, {indexed: filteredAnimals.filter((item) => item.hasIndexNumber).length, unindexed: filteredAnimals.filter((item) => !item.hasIndexNumber).length, captured: filteredAnimals.filter((item) => item.captured).length})
-            : fillCatalogWords(words.matchedCount, {n: filteredAnimals.length})
+    // How many of the catalog are found stands once, at the head of the page (as on the iPhone). Here only what a search or a
+    // filter left over, and nothing while the whole catalog is shown.
+    const narrowsAnimals = Boolean(appliedQuery.trim())
+        || appliedFilters.ownership !== "all"
+        || appliedFilters.indexing !== "all"
+        || appliedFilters.speciesFilter !== "allSpecies";
+    const shownLine = appliedFilters.contentMode === "animals"
+        ? narrowsAnimals ? fillCatalogWords(words.shownAnimals, {n: filteredAnimals.length.toLocaleString(locale)}) : ""
         : appliedFilters.contentMode === "powers"
-            ? fillCatalogWords(words.matchedPowers, {powers: powerFacets.length, animals: species.length})
+            ? fillCatalogWords(words.shownPowers, {n: powerFacets.length.toLocaleString(locale)})
             : appliedFilters.contentMode === "systemDynamics"
-                ? fillCatalogWords(words.matchedSystems, {n: systemDynamicsCount})
-                : appliedFilters.contentMode === "binders"
-                    ? ""
-                    : fillCatalogWords(words.matchedLessons, {lessons: lessonFacets.length, animals: species.length});
+                ? fillCatalogWords(words.shownSystems, {n: systemDynamicsCount.toLocaleString(locale)})
+                : appliedFilters.contentMode === "lessons"
+                    ? fillCatalogWords(words.shownLessons, {n: lessonFacets.length.toLocaleString(locale)})
+                    : "";
 
     function openFilters() {
         setPendingFilters(appliedFilters);
@@ -545,23 +529,9 @@ export default function CollectionCatalog({
     return (
         <div className="space-y-5">
             {/* The search and filters row is pinned and frosted (the owner, 2026-12-18, as iOS's pinned Liquid Glass bar): the grid scrolls
-                under it; the search is a glass capsule, the filters and the list / grid switch are glass controls, the catalog line and the
-                count sit on the glass. Reduced transparency and the light theme keep a solid band (the `.collection-glass-bar` rules). */}
+                under it; the search is a glass capsule, the filters and the list / grid switch are glass controls, the count of a search
+                sits on the glass. Reduced transparency and the light theme keep a solid band (the `.collection-glass-bar` rules). */}
             <div className="collection-glass-bar sticky top-0 z-20 -mx-4 space-y-2.5 px-4 pb-3 pt-2 backdrop-blur-xl sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10" data-testid="collection-glass-bar">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-white/55 light:text-black/55">
-                    <span>{fillCatalogWords(words.catalogSummary, {indexed: indexedCount, breeds: breedCount, found: discovered, left: remaining})}</span>
-                    <span>
-                        {appliedFilters.contentMode === "animals"
-                            ? fillCatalogWords(words.shownAnimals, {n: filteredAnimals.length})
-                            : appliedFilters.contentMode === "powers"
-                                ? fillCatalogWords(words.shownPowers, {n: powerFacets.length})
-                                : appliedFilters.contentMode === "systemDynamics"
-                                    ? fillCatalogWords(words.shownSystems, {n: systemDynamicsCount})
-                                    : appliedFilters.contentMode === "binders"
-                                        ? words.binders
-                                        : fillCatalogWords(words.shownLessons, {n: lessonFacets.length})}
-                    </span>
-                </div>
                 <label className="collection-glass-control flex h-12 items-center gap-3 rounded-full px-4 backdrop-blur-xl focus-within:ring-2 focus-within:ring-primary-400/60">
                     <AppIcon name="search" className="h-5 w-5 shrink-0 text-white/45 light:text-black/45" />
                     <input
@@ -582,8 +552,6 @@ export default function CollectionCatalog({
                         </button>
                     ) : null}
                 </label>
-
-                <p className="text-xs text-white/50 light:text-black/50">{matchedSummary}</p>
 
                 <div className="flex gap-2.5">
                     <button
@@ -612,6 +580,7 @@ export default function CollectionCatalog({
                         </div>
                     ) : null}
                 </div>
+                <p role="status" className="text-[13px] tabular-nums text-white/60 empty:!mt-0 light:text-black/60">{shownLine}</p>
             </div>
 
             {filtersOpen ? (
@@ -807,7 +776,7 @@ export default function CollectionCatalog({
                             >
                                 <div className={`relative overflow-hidden bg-white/[0.03] ${layout === "list" ? "h-28 w-28 shrink-0" : "aspect-square"}`}>
                                     {item.captured
-                                        ? <img src={item.imageSrc} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+                                        ? <img loading="lazy" src={smallPhoto(item.imageSrc)} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
                                         : <SpeciesSilhouette slug={item.slug} />}
                                     {item.hasIndexNumber ? <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1 text-[0.62rem] font-black tabular-nums text-primary-200">{formatAnimalDexNumber(item.number)}</span> : <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1 text-[0.62rem] font-black uppercase tracking-[0.12em] text-white/45">{words.newBadge}</span>}
                                     {item.isLegendary ? (
@@ -827,7 +796,7 @@ export default function CollectionCatalog({
                                     ) : null}
                                 </div>
                                 <div className="min-w-0 p-3.5">
-                                    <h2 className="truncate font-display text-lg font-bold text-white">{item.name}</h2>
+                                    <h2 className="font-display text-lg font-bold text-white line-clamp-2">{item.name}</h2>
                                     <p className="mt-1 truncate text-xs italic text-white/35">{item.scientificName}</p>
                                     <div className="mt-3 flex items-center justify-between gap-2">
                                         <span className="truncate text-[0.62rem] font-black uppercase tracking-wider text-primary-200/75">{item.principle}</span>

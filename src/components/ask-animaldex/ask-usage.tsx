@@ -92,7 +92,7 @@ export function useAskUsage(enabled: boolean, movedKey: string) {
     }, []);
     const reload = useCallback(async () => {
         try {
-            const response = await fetch("/api/ask/usage", {cache: "no-store", credentials: "same-origin"});
+            const response = await fetch(`/api/ask/usage?locale=${encodeURIComponent(document.documentElement.lang)}`, {cache: "no-store", credentials: "same-origin"});
             if (!response.ok) throw new Error(String(response.status));
             const body = await response.json() as AskUsage & {ok?: boolean};
             if (!live.current) return;

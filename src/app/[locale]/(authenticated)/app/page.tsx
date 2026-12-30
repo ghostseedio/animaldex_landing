@@ -6,3 +6,4 @@ import ExplorePage from "@/app/[locale]/(authenticated)/app/explore/page";
  * tab from 2026-11-06, is /app/companions now.
  */
 export default ExplorePage;
+export {generateMetadata} from "@/app/[locale]/(authenticated)/app/explore/page";

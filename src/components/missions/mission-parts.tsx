@@ -101,7 +101,7 @@ export function MissionRow({item, words, onGo}: {item: MissionItem; words: Missi
             <IconCircle kind={item.action?.kind ?? null} done={item.done} />
             <span className="min-w-0 flex-1">
                 <span className={`line-clamp-2 block text-[16px] font-semibold leading-5 ${item.done ? "text-white/60" : "text-white"}`}>{item.title}</span>
-                {item.detail ? <span id={detailId} className="mt-0.5 block truncate text-[13px] leading-[18px] text-white/60">{item.detail}</span> : null}
+                {item.detail ? <span id={detailId} className="mt-0.5 block text-[13px] leading-[18px] text-white/60">{item.detail}</span> : null}
                 <span className={`mt-1 flex flex-col gap-1.5 ${item.done ? "opacity-60" : ""}`}>
                     <RewardLine item={item} words={words} />
                     {bar.shown ? (

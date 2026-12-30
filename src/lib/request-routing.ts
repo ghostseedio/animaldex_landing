@@ -37,6 +37,7 @@ export const protectedAppPrefixes = [
     "/app/earnings",
     "/app/guides",
     "/app/sets",
+    "/app/shop",
     "/app/trades",
     "/app/train"
 ] as const;

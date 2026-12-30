@@ -1,5 +1,5 @@
 import {AppPageHeader} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
-import TrainBackLink from "@/app/[locale]/(authenticated)/app/train/train-back-link";
+import trainBackLink from "@/app/[locale]/(authenticated)/app/train/train-back-link";
 import {getScopedTranslator} from "@/loaders/translation";
 import {WILD_PROFILE_INTERVIEW_LABEL_KEYS, type WildProfileInterviewLabels} from "@/lib/wild-profile-interview-types";
 import WildProfileInterview from "./wild-profile-interview";
@@ -22,7 +22,7 @@ export default async function WildProfileInterviewPage({params}: {params: {local
     return (
         <div className="mx-auto max-w-3xl space-y-6">
             <div>
-                <TrainBackLink href="/app/train/wild-profile" label="Wild Profile" />
+                {await trainBackLink(params.locale, "/app/train/wild-profile", "wildProfile.title")}
                 <div className="mt-5">
                     <AppPageHeader
                         eyebrow={t("eyebrow")}

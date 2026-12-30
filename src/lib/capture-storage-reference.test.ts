@@ -21,6 +21,32 @@ test("every shape capture media is actually stored under is servable", () => {
     assert.equal(isServableCaptureMediaReference("captures", `${OWNER.toUpperCase()}/${CAPTURE.toUpperCase()}/primary.jpg`), true);
 });
 
+test("a photo or film that came from Instagram lies in the import folder, and is servable there with its copies", () => {
+    for (const [bucket, file] of [
+        ["captures", "17900000000000000.jpg"],
+        ["captures", "17900000000000000-poster.jpg"],
+        ["captures", `derived/${CAPTURE}/card_640.jpg`],
+        ["capture-media", "17900000000000000.mp4"]
+    ]) {
+        assert.equal(isServableCaptureMediaReference(bucket, `${OWNER}/imports/${CAPTURE}/${file}`), true, `${bucket}/${file}`);
+    }
+    // The folder's name alone opens nothing: an id must follow, and a file, no deeper than anywhere else.
+    for (const path of [
+        `${OWNER}/imports/primary.jpg`,
+        `${OWNER}/imports/${CAPTURE}`,
+        `${OWNER}/imports/${CAPTURE}/`,
+        `${OWNER}/imports/notes/primary.jpg`,
+        `${OWNER}/imports/imports/${CAPTURE}/primary.jpg`,
+        `${OWNER}/Imports/${CAPTURE}/primary.jpg`,
+        `${OWNER}/imports/${CAPTURE}/../${CAPTURE}/primary.jpg`,
+        `${OWNER}/imports/${CAPTURE}/a/b/c/d.jpg`,
+        `${OWNER}/${CAPTURE}/imports/../primary.jpg`,
+        `imports/${CAPTURE}/primary.jpg`
+    ]) {
+        assert.equal(isCaptureMediaPath(path), false, path);
+    }
+});
+
 test("no other bucket is ever signed, whatever the path", () => {
     const path = `${OWNER}/${CAPTURE}/primary.jpg`;
     for (const bucket of ["journal-proofs", "payout-documents", "avatars", "admin-assets", "Captures", "captures/", "", null, undefined]) {

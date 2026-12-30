@@ -17,7 +17,8 @@ const GENERATE_TIMEOUT_MS = 240_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class WildProfileInterviewError extends Error {
-    constructor(message: string, readonly status = 500) {
+    /** `message` is for the log; `said` is a sentence the edge function wrote for the reader, in their language. */
+    constructor(message: string, readonly status = 500, readonly said: string | null = null) {
         super(message);
     }
 }
@@ -26,10 +27,11 @@ export function isUuid(value: unknown): value is string {
     return typeof value === "string" && UUID_PATTERN.test(value);
 }
 
-function functionErrorMessage(payload: any, fallback: string) {
-    const message = typeof payload?.message === "string" ? payload.message : null;
-    const error = typeof payload?.error === "string" ? payload.error : null;
-    return message || error || fallback;
+/** An edge function answers a failure with a code (`error`) and mostly with a sentence for the reader (`message`). */
+function functionError(payload: any, fallbackCode: string, status: number) {
+    const code = typeof payload?.error === "string" && payload.error ? payload.error : fallbackCode;
+    const said = typeof payload?.message === "string" && payload.message.trim() ? payload.message.trim() : null;
+    return new WildProfileInterviewError(code, status, said);
 }
 
 export async function fetchOpenWildProfileSession(supabase: SupabaseClient, userId: string): Promise<WildProfileSession | null> {
@@ -84,7 +86,7 @@ export async function startWildProfileSession(supabase: SupabaseClient, userId: 
         })
         .select(SESSION_SELECT)
         .single();
-    if (error || !data) throw new WildProfileInterviewError(error?.message ?? "We couldn't start your Wild Profile interview.");
+    if (error || !data) throw new WildProfileInterviewError(error?.message ?? "session_create_failed");
     return data as WildProfileSession;
 }
 
@@ -92,10 +94,7 @@ export async function fetchNextWildProfileQuestion(sessionId: string): Promise<W
     // `surface`: an emergency reply given here is counted as the website's (the safety page's yearly number).
     const invoked = await invokeAuthenticatedSupabaseFunctionResponse("identity-interview-next", {session_id: sessionId, surface: "web"});
     if (!invoked.ok) {
-        throw new WildProfileInterviewError(
-            functionErrorMessage(invoked.payload, "We couldn't prepare your next Wild Profile question. Please try again."),
-            invoked.status === 409 ? 409 : 502
-        );
+        throw functionError(invoked.payload, "next_question_failed", invoked.status === 409 ? 409 : 502);
     }
     return invoked.payload as WildProfileNextResponse;
 }
@@ -160,12 +159,9 @@ export async function generateWildProfile(supabase: SupabaseClient, userId: stri
         if (await waitForGeneratedProfile(supabase, userId, sessionId)) return;
     }
     if (!invoked) {
-        throw new WildProfileInterviewError("Wild Profile is taking longer than usual. Please try Generate again in a moment.", 504);
+        throw new WildProfileInterviewError("generation_timeout", 504);
     }
-    throw new WildProfileInterviewError(
-        functionErrorMessage(invoked.payload, "We couldn't generate your Wild Profile. Please try again."),
-        invoked.status >= 500 ? 502 : invoked.status
-    );
+    throw functionError(invoked.payload, "generation_failed", invoked.status >= 500 ? 502 : invoked.status);
 }
 
 export async function resetWildProfileSessions(supabase: SupabaseClient, userId: string) {

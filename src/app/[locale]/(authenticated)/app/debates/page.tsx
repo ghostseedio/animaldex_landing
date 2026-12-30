@@ -4,8 +4,10 @@ import {getAuthenticatedAppContext} from "@/data/authenticated-app";
 import {getMyDebatesPage} from "@/data/debates";
 import {getCompanionWords} from "@/loaders/companion-words";
 import {getLocalePath} from "@/lib/site";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("companions.debates.tab");
 
 /**
  * My debates, open and past, each with how it went (docs/debates/SPEC.md,

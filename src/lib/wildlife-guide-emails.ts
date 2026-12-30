@@ -235,7 +235,7 @@ export function renderGuideEmail(
             [
                 {kind: "strong", text: `${earnings} from your sale of "${title}" is now in your Earnings.`},
                 {kind: "p", text: "Payouts follow the AnimalDex Earnings terms. Thanks for helping another explorer."},
-                {kind: "button", label: "View Earnings", href: absolute(siteUrl, "/app/earnings")}
+                {kind: "button", label: "View Earnings", href: absolute(siteUrl, "/app/shop")}
             ],
             SELLER_FOOTER
         );

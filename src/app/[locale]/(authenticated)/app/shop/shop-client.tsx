@@ -29,7 +29,7 @@ export default function ShopClient({initial, bought, labels, locale, guideSales,
                 <p className="mt-2 text-[15px] leading-6 text-white/70" data-testid="shop-purpose">{words.purposeAuthorLine}</p>
             </div>
             <OwnerShopGuides initial={initial} labels={labels} locale={locale} guideSales={guideSales} words={profileWords} shopWords={words} />
-            <EarningsClient words={marketWords} variant="shop" shopWords={words} />
+            <EarningsClient words={marketWords} shopWords={words} />
             {bought.length > 0 ? (
                 <GroupSection title={words.s34Bought} testId="shop-bought">
                     <GroupRows inset={72}>

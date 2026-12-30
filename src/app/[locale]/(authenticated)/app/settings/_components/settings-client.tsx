@@ -5,6 +5,7 @@ import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import {
     CURRENCY_PREFERENCE_COOKIE,
+    CURRENCY_SYMBOLS,
     CURRENCY_SYSTEM_VALUE,
     DISPLAY_CURRENCY_CODES,
     LOCATION_VISIBILITY_OPTIONS,
@@ -260,7 +261,8 @@ export function LocationPrivacyList({initial}: {initial: LocationVisibility}) {
                 <div key={option.id}>
                     {index > 0 ? <SettingsDivider /> : null}
                     <SettingsActionRow
-                        icon={visibility === option.id ? <SelectedMark selected label={w.selected} /> : SettingsIcons.pin}
+                        icon={visibility === option.id ? <SelectedMark selected /> : SettingsIcons.pin}
+                        selected={visibility === option.id}
                         title={locationVisibilityTitle(option.id, w)}
                         onClick={() => void save(option.id)}
                         disabled={saving}
@@ -407,7 +409,8 @@ export function RecordPrivacyList({initial}: {initial: RecordPrivacy}) {
                         <div key={option.id}>
                             {index > 0 ? <SettingsDivider /> : null}
                             <SettingsActionRow
-                                icon={<SelectedMark selected={privacy[section.id] === option.id} label={w.selected} />}
+                                icon={<SelectedMark selected={privacy[section.id] === option.id} />}
+                                selected={privacy[section.id] === option.id}
                                 title={locationVisibilityTitle(option.id, w)}
                                 onClick={() => void save(section.id, option.id)}
                                 disabled={saving !== null}
@@ -487,7 +490,8 @@ export function CurrencyList({preference, systemCurrency, locale}: {preference: 
         <>
             <SettingsSection footer={w.currencyFooter}>
                 <SettingsActionRow
-                    icon={isSystem ? <SelectedMark selected label={w.selected} /> : SettingsIcons.globe}
+                    icon={isSystem ? <SelectedMark selected /> : SettingsIcons.globe}
+                    selected={isSystem}
                     title={fillSettingsWords(w.currencySystem, {currency: systemCurrency})}
                     onClick={() => choose(CURRENCY_SYSTEM_VALUE)}
                 />
@@ -497,7 +501,8 @@ export function CurrencyList({preference, systemCurrency, locale}: {preference: 
                     <div key={code}>
                         {index > 0 ? <SettingsDivider /> : null}
                         <SettingsActionRow
-                            icon={!isSystem && current === code ? <SelectedMark selected label={w.selected} /> : <span className="text-sm font-black">¤</span>}
+                            icon={!isSystem && current === code ? <SelectedMark selected /> : <span className="text-[13px] font-black">{CURRENCY_SYMBOLS[code] ?? code}</span>}
+                            selected={!isSystem && current === code}
                             title={`${code} · ${currencyDisplayName(code, locale)}`}
                             onClick={() => choose(code)}
                         />
@@ -548,13 +553,23 @@ export function ChangePasswordForm() {
         }
     }
 
-    const field = "w-full border border-white/10 bg-black/40 px-3.5 py-3 text-[15px] text-white outline-none placeholder:text-white/30 focus:border-primary-400/60";
+    const field = "mt-1.5 block w-full border border-white/10 bg-black/40 px-3.5 py-3 text-base font-normal text-white outline-none focus:border-primary-400/60";
+    const label = "block text-sm font-semibold text-white/80";
     return (
         <form onSubmit={submit} className="space-y-3">
             <p className="text-sm text-white/55">{w.passwordIntro}</p>
-            <input type="password" autoComplete="current-password" placeholder={w.currentPassword} value={current} onChange={(event) => setCurrent(event.target.value)} className={field} />
-            <input type="password" autoComplete="new-password" placeholder={w.newPassword} maxLength={PASSWORD_MAX_LENGTH} value={next} onChange={(event) => setNext(event.target.value)} className={field} />
-            <input type="password" autoComplete="new-password" placeholder={w.confirmPassword} maxLength={PASSWORD_MAX_LENGTH} value={confirm} onChange={(event) => setConfirm(event.target.value)} className={field} />
+            <label className={label}>
+                {w.currentPassword}
+                <input type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} className={field} />
+            </label>
+            <label className={label}>
+                {w.newPassword}
+                <input type="password" autoComplete="new-password" maxLength={PASSWORD_MAX_LENGTH} value={next} onChange={(event) => setNext(event.target.value)} className={field} />
+            </label>
+            <label className={label}>
+                {w.confirmPassword}
+                <input type="password" autoComplete="new-password" maxLength={PASSWORD_MAX_LENGTH} value={confirm} onChange={(event) => setConfirm(event.target.value)} className={field} />
+            </label>
             <p className="text-xs text-white/40">{fillSettingsWords(w.passwordRule, {min: 8, max: PASSWORD_MAX_LENGTH})}</p>
             {error ? <p className="text-sm text-red-300" role="alert">{error}</p> : null}
             {done ? <p className="text-sm text-primary-200" role="status">{w.passwordUpdated}</p> : null}

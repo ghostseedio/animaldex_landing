@@ -47,6 +47,7 @@ import {
     type ArkMomentFeedPage,
     type ArkMomentWords
 } from "@/lib/ark-moments";
+import {smallPhoto} from "@/lib/small-photo";
 
 type DiscoverSegment = "discover" | "collectors";
 
@@ -88,17 +89,18 @@ function seedTimelineWithFocus(timeline: DiscoverTimelineItem[], focus: Discover
     return [focus, ...timeline];
 }
 
-/** Collectors (the leaderboards), and back to the feed from there. */
-function CollectorsButton({active, onToggle, className = ""}: {active: boolean; onToggle: () => void; className?: string}) {
+/** Collectors (the leaderboards), and back to the feed from there. `labelled`: the icon with its word, a row on a computer. */
+function CollectorsButton({active, onToggle, labelled = false, className = ""}: {active: boolean; onToggle: () => void; labelled?: boolean; className?: string}) {
     const {words} = useAppShellChrome();
     // (Where there is a season, the collectors are one of two leaderboards.)
     const {words: season, noHall} = useSeason();
+    const name = active ? words.exploreBackToTimeline : season && !noHall ? season.leaderboard : words.exploreCollectors;
     return (
         <button
             type="button"
             onClick={onToggle}
-            aria-label={active ? words.exploreBackToTimeline : season && !noHall ? season.leaderboard : words.exploreCollectors}
-            className={`grid place-items-center rounded-[2px] text-white ${className}`}
+            aria-label={labelled ? undefined : name}
+            className={labelled ? className : `grid place-items-center rounded-[2px] text-white ${className}`}
         >
             {active ? (
                 <AppIcon name="back" className="h-[1.35rem] w-[1.35rem]" />
@@ -109,20 +111,35 @@ function CollectorsButton({active, onToggle, className = ""}: {active: boolean; 
                     <path d="M12 14v3m-3 3h6m-3-3v3" />
                 </svg>
             )}
+            {labelled ? name : null}
         </button>
     );
 }
 
 /** Notifications (the owner, 2026-12-26: here, not in the side menus): the number is what is unread of them and of the animals' messages. */
-function NotificationsBell({className = ""}: {className?: string}) {
+function NotificationsBell({labelled = false, className = ""}: {labelled?: boolean; className?: string}) {
     const {words, isAuthenticated, unreadCount} = useAppShellChrome();
     const unread = unreadCount + useUnreadAnimalMessages(isAuthenticated);
     if (!isAuthenticated) return null;
+    const icon = <AppIcon name="bell" className="h-[1.35rem] w-[1.35rem] shrink-0" />;
+    // On the bell's corner; in a row after its word, where it covers nothing.
+    const place = labelled ? "min-w-[1.25rem] px-1.5 text-[0.8125rem] leading-5" : "absolute -right-0.5 -top-0.5 min-w-[1.1rem] px-1 text-[0.6rem] leading-[1.1rem]";
+    const count = unread > 0 ? <span aria-hidden="true" className={`rounded-full bg-primary-400 text-center font-black text-black ${place}`} data-testid="discover-bell-unread">{unread > 99 ? "99+" : unread}</span> : null;
     return (
-        <Link href="/app/notifications" aria-label={unread > 0 ? `${words.notifications}, ${unread}` : words.notifications} className={`relative grid place-items-center text-white ${className}`} data-testid="discover-bell">
-            <AppIcon name="bell" className="h-[1.35rem] w-[1.35rem]" />
-            {unread > 0 ? <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-primary-400 px-1 text-center text-[0.6rem] font-black leading-[1.1rem] text-black" data-testid="discover-bell-unread">{unread > 99 ? "99+" : unread}</span> : null}
+        <Link href="/app/notifications" aria-label={unread > 0 ? `${words.notifications}, ${unread}` : words.notifications} className={labelled ? className : `relative grid place-items-center text-white ${className}`} data-testid="discover-bell">
+            {icon}{labelled ? words.notifications : null}{count}
         </Link>
+    );
+}
+
+/** The same two on a computer, each with its word: in the column beside the feed, or in a row above the collectors. */
+function DesktopShortcuts({showsCollectors, onToggleCollectors, className}: {showsCollectors: boolean; onToggleCollectors: () => void; className: string}) {
+    const row = "flex h-11 items-center gap-2.5 whitespace-nowrap rounded-control px-3 text-[0.9375rem] font-semibold text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white";
+    return (
+        <div className={className} data-testid="discover-desktop-shortcuts">
+            <CollectorsButton labelled active={showsCollectors} onToggle={onToggleCollectors} className={row} />
+            <NotificationsBell labelled className={row} />
+        </div>
     );
 }
 
@@ -160,7 +177,7 @@ function DiscoverTopBar({
             >
                 {/* Smaller on the narrowest phones (320 px), so "For You" is never cut. */}
                 <BrandLockup size={null} className="shrink-0 [--brand-size:16px] [@media(min-width:360px)]:[--brand-size:19px]" />
-                <span className="min-w-0 truncate text-[0.9375rem] font-semibold leading-none text-white [@media(min-width:360px)]:text-[1.0625rem]">{navWords.forYou}</span>
+                <span className="min-w-0 truncate text-[0.9375rem] font-semibold leading-snug text-white [@media(min-width:360px)]:text-[1.0625rem]">{navWords.forYou}</span>
             </Link>
             <NotificationsBell className={`pointer-events-auto h-[2.875rem] w-[2.875rem] ${glass}`} />
         </div>
@@ -171,7 +188,7 @@ function DiscoverTopBar({
 function FeaturedPanel({items, fill = false}: {items: DiscoverFeaturedItem[]; fill?: boolean}) {
     const {words} = useAppShellChrome();
     return (
-        <aside className={`hidden overflow-hidden border border-white/[0.08] bg-[#121212]/90 shadow-[0_16px_40px_-30px_rgba(0,0,0,0.95)] lg:flex lg:flex-col ${fill ? "min-h-0 flex-1" : "h-[90svh] min-h-[42rem]"}`}>
+        <aside className={`hidden overflow-hidden border border-white/[0.08] bg-[#121212]/90 shadow-[0_16px_40px_-30px_rgba(0,0,0,0.95)] xl:flex xl:flex-col ${fill ? "min-h-0 flex-1" : "h-[90svh] min-h-[42rem]"}`}>
             <div className="space-y-3 border-b border-white/[0.06] p-3">
                 <AppPrimaryLink href="/app/capture" icon="camera" className="w-full">{words.scanAnimal}</AppPrimaryLink>
             </div>
@@ -189,9 +206,9 @@ function FeaturedPanel({items, fill = false}: {items: DiscoverFeaturedItem[]; fi
                         >
                             <div className="aspect-square overflow-hidden bg-black">
                                 <img
-                                    src={item.imageSrc}
-                                    alt={item.animalName}
                                     loading="lazy"
+                                    src={smallPhoto(item.imageSrc)}
+                                    alt={item.animalName}
                                     decoding="async"
                                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                                 />
@@ -305,7 +322,7 @@ function CollectorCard({collector, arkWords = ARK_COPY}: {collector: DiscoverCol
             </div>
             {collector.bestFindImageSrc ? (
                 <div className="hidden w-20 shrink-0 overflow-hidden border border-white/10 bg-white/5 sm:block">
-                    <img src={collector.bestFindImageSrc} alt={collector.bestFindAnimalName ?? words.bestFind} loading="lazy" className="aspect-square h-full w-full object-cover" />
+                    <img loading="lazy" src={smallPhoto(collector.bestFindImageSrc)} alt={collector.bestFindAnimalName ?? words.bestFind} className="aspect-square h-full w-full object-cover" />
                 </div>
             ) : null}
         </article>
@@ -370,8 +387,8 @@ export default function DiscoverHome({
     hydrateSignedInFeed?: boolean;
     /**
      * The /p/[postId] page's offer to somebody who arrived from a shared link:
-     * a band under the top bar on phones, a panel above the featured column on
-     * desktop. Each hides itself at the other size.
+     * a band under the top bar, a panel above the featured column where the
+     * screen is wide enough for that column. Each hides itself at the other size.
      */
     shareBand?: ReactNode;
     sharePanel?: ReactNode;
@@ -1083,24 +1100,19 @@ export default function DiscoverHome({
                 onToggleCollectors={() => handleSegmentChange(segment === "collectors" ? "discover" : "collectors")}
             />
 
-            {/* Desktop: the same two buttons, floating beside the feed column. */}
-            <div className="pointer-events-none fixed left-[calc(17rem+2.5rem)] top-6 z-40 hidden lg:flex lg:items-center lg:gap-2">
-                <CollectorsButton
-                    active={segment === "collectors"}
-                    onToggle={() => handleSegmentChange(segment === "collectors" ? "discover" : "collectors")}
-                    className="pointer-events-auto h-11 w-11 border border-white/10 bg-black"
-                />
-                <NotificationsBell className="pointer-events-auto h-11 w-11 rounded-[2px] border border-white/10 bg-black" />
-            </div>
+            {segment === "collectors" ? (
+                <DesktopShortcuts showsCollectors onToggleCollectors={() => handleSegmentChange("discover")} className="mx-auto hidden w-full max-w-3xl items-center justify-between lg:flex" />
+            ) : null}
 
             {/* The band takes its room under the floating bar, so the cards below it have no bar over them to keep clear of. */}
             {segment === "discover" && shareBand ? (
-                <div data-discover-share-band="" className="shrink-0 bg-[#0b0d0c] pt-[var(--app-hud-top,0px)] lg:hidden">{shareBand}</div>
+                <div data-discover-share-band="" className="shrink-0 bg-[#0b0d0c] pt-[var(--app-hud-top,0px)] xl:hidden">{shareBand}</div>
             ) : null}
 
+            {/* The third column needs a wide screen: on a small laptop or a tablet on its side it would leave the feed a thin strip. */}
             {segment === "discover" ? (
-                <div className={`${shareBand ? "[--app-hud-top:0px] " : ""}min-h-0 flex-1 lg:grid lg:w-full lg:grid-cols-[10rem_minmax(0,42rem)_20rem] lg:items-start lg:justify-between lg:gap-4 xl:grid-cols-[12rem_minmax(0,42rem)_20rem]`}>
-                    <div aria-hidden="true" className="hidden lg:block" />
+                <div className={`${shareBand ? "[--app-hud-top:0px] " : ""}min-h-0 flex-1 lg:grid lg:w-full lg:grid-cols-[11.5rem_minmax(0,42rem)] lg:items-start lg:justify-center lg:gap-4 xl:grid-cols-[12rem_minmax(0,42rem)_20rem] xl:justify-between`}>
+                    <DesktopShortcuts showsCollectors={false} onToggleCollectors={() => handleSegmentChange("collectors")} className="sticky top-6 hidden flex-col gap-1 lg:flex" />
                     <div className="h-full min-h-0 min-w-0">
                         {feedSlots.length ? (
                             <section
@@ -1162,7 +1174,7 @@ export default function DiscoverHome({
                         )}
                     </div>
                     {sharePanel ? (
-                        <div className="hidden h-[90svh] min-h-[42rem] flex-col gap-3 lg:flex">
+                        <div className="hidden h-[90svh] min-h-[42rem] flex-col gap-3 xl:flex">
                             {sharePanel}
                             <FeaturedPanel items={featuredItems} fill />
                         </div>

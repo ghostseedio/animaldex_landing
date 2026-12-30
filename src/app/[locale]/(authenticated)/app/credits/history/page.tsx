@@ -6,15 +6,20 @@ import {getCreditHistory} from "@/data/credit-history";
 import {getCreditsWords} from "@/loaders/credits-words";
 import {formatAppShortDateTime} from "@/lib/app-dates";
 import {creditTransactionDelta, creditTransactionLabel} from "@/lib/credit-history";
+import {creditReasonWords} from "@/lib/credit-reason-words";
 import {getLocalePath} from "@/lib/site";
+import {pageTitle} from "@/loaders/app-page-title";
+import {loadLocaleMessages} from "@/loaders/locale";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appCredits.history");
 
 /** iOS `CreditHistoryView`: the newest 60 Credit movements, or why there are none. */
 export default async function CreditHistoryPage({params}: {params: {locale: string}}) {
     const context = await getAuthenticatedAppContext();
     if (!context) redirect(getLocalePath(params.locale, "/account"));
-    const [items, words] = await Promise.all([getCreditHistory(60), getCreditsWords(params.locale)]);
+    const [items, words, messages] = await Promise.all([getCreditHistory(60), getCreditsWords(params.locale), loadLocaleMessages(params.locale).catch(() => null)]);
+    const reasons = creditReasonWords(messages?.appCreditReasons);
 
     return (
         <SettingsScreen title={words.history} backHref="/app/credits" backLabel={words.credits}>
@@ -31,7 +36,7 @@ export default async function CreditHistoryPage({params}: {params: {locale: stri
             ) : (
                 <ul className="-mx-4 divide-y divide-white/[0.08] border-y border-white/[0.08] bg-[#141414] md:mx-0 md:border">
                     {items.map((item) => {
-                        const label = creditTransactionLabel(item);
+                        const label = creditTransactionLabel(item, reasons);
                         const amount = creditTransactionDelta(item);
                         const gained = item.delta >= 0;
                         return (

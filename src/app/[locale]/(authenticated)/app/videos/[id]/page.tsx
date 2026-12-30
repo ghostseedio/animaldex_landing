@@ -6,32 +6,51 @@ import VideoPageView from "@/components/video-page/video-page-view";
 import {getAuthenticatedAppContext} from "@/data/authenticated-app";
 import {getOwnedCaptureVideo, playableVideo} from "@/data/capture-videos";
 import {arkMomentWords} from "@/lib/ark-moments";
+import {templateSafeTitle} from "@/lib/brand-title";
 import {phase2WordsOf} from "@/lib/ark-phase2-words";
-import {appVideoPath, videoIdOf, videoPageContent} from "@/lib/capture-video-page";
-import {getLocalePath, getSiteUrl} from "@/lib/site";
+import {videoIdOf, videoPageContent} from "@/lib/capture-video-page";
+import {publicVideoLink} from "@/lib/capture-videos";
+import {getLocalePath} from "@/lib/site";
+import {readOnce} from "@/loaders/app-page-title";
 import {loadLocaleMessages} from "@/loaders/locale";
 
 // One video of the signed-in viewer's own animal (3.4 P3c): `capture_video_v1` answers only for the card's owner, so
-// anybody else, and a video that is not there, is a 404. Never cached and never indexed. Its share link is the public
-// page when the video has one (`share_url`), else this page.
+// anybody else, and a video that is not there, is a 404. Never cached and never indexed. "Share" stands here only for a
+// video everybody can open, with the link of its public page; under any other one stands that only its owner sees it.
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {robots: {index: false, follow: false}};
+
+const readVideo = readOnce(getOwnedCaptureVideo);
+
+async function videoWords(locale: string) {
+    const messages = await loadLocaleMessages(locale).catch(() => null);
+    return {words: phase2WordsOf(messages?.companions?.ark), momentWords: arkMomentWords(messages)};
+}
+
+export async function generateMetadata({params}: {params: {locale: string; id: string}}): Promise<Metadata> {
+    const robots = {index: false, follow: false};
+    const id = videoIdOf(params.id);
+    // Without a session the page sends the visitor to the sign-in; a failed read is the page's to tell.
+    const row = id ? await readVideo(id).catch(() => null) : null;
+    if (!row) return {robots};
+    const {words, momentWords} = await videoWords(params.locale);
+    const {title} = videoPageContent({row, words: words.videoPage, kindWords: words.moments, momentWords, locale: params.locale});
+    return {title: templateSafeTitle(title), robots};
+}
 
 export default async function AppVideoPage({params}: {params: {locale: string; id: string}}) {
     const context = await getAuthenticatedAppContext();
     if (!context) redirect(getLocalePath(params.locale, `/account?next=${encodeURIComponent(`/app/videos/${params.id}`)}`));
     const id = videoIdOf(params.id);
     if (!id) notFound();
-    const row = await getOwnedCaptureVideo(id);
+    const row = await readVideo(id);
     if (!row) notFound();
     const playable = await playableVideo(row);
     if (!playable) notFound();
 
-    const messages = await loadLocaleMessages(params.locale).catch(() => null);
-    const words = phase2WordsOf(messages?.companions?.ark);
-    const content = videoPageContent({row, words: words.videoPage, kindWords: words.moments, momentWords: arkMomentWords(messages), locale: params.locale});
-    const shareUrl = row.shareUrl ?? new URL(appVideoPath(id), getSiteUrl()).toString();
+    const {words, momentWords} = await videoWords(params.locale);
+    const content = videoPageContent({row, words: words.videoPage, kindWords: words.moments, momentWords, locale: params.locale});
+    const shareUrl = publicVideoLink(row);
 
     return (
         <VideoPageView
@@ -48,8 +67,9 @@ export default async function AppVideoPage({params}: {params: {locale: string; i
                 </Link>
             )}
         >
-            <ShareVideoButton url={shareUrl} title={content.title} label={words.moments.share} copiedLabel={words.moments.copied} />
-            <p className="w-full text-xs font-bold text-white/45">{words.videoPage.privateNote}</p>
+            {shareUrl
+                ? <ShareVideoButton url={shareUrl} title={content.title} label={words.moments.share} copiedLabel={words.moments.copied} />
+                : <p className="w-full text-sm font-semibold text-white/60">{words.videoPage.privateNote}</p>}
         </VideoPageView>
     );
 }

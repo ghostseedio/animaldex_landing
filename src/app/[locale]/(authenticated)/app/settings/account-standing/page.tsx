@@ -10,8 +10,10 @@ import {
 import {fillSettingsWords} from "@/lib/settings-words";
 import {getSettingsWords} from "@/loaders/settings-words";
 import {getLocalePath} from "@/lib/site";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appSettings.accountStanding", "appSettings.settings");
 
 /** iOS `StrikeMeter.color`: grey, caution at one of three, warning before the last, danger at the last. */
 function meterColor(count: number, max: number) {

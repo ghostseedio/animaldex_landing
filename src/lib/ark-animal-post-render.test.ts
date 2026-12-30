@@ -38,7 +38,7 @@ test("the friends: icon and who they belong to, a waiting one disabled with why,
     assert.match(text(html), /Who is it for\?/);
     assert.match(text(html), /Lenny's Great Egret/);
     assert.match(text(html), /a Great Egret friend/);
-    assert.match(html, /<img src="https:\/\/cdn\.example\/egret\.png"/);
+    assert.match(html, /<img [^>]*src="https:\/\/cdn\.example\/egret\.png"/);
     const rows = html.split("animal-post-friend-row").length - 1;
     assert.equal(rows, 2);
     assert.equal((html.match(/disabled=""/g) ?? []).length, 1, "only the waiting friend is disabled");

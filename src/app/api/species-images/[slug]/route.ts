@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {
+    getCaptureSmallCopy,
     getPublicCaptureImageReference,
     SPECIES_NO_IMAGE_SRC
 } from "@/data/species-images";
@@ -8,6 +9,7 @@ import {captureFileAccess} from "@/lib/capture-file-access";
 import {respondWithCapturePhoto} from "@/lib/capture-photo-response";
 import {SIGNED_URL_LIFETIME_SECONDS, createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {getSiteUrl} from "@/lib/site";
+import {asksForSmallPhoto} from "@/lib/small-photo";
 
 /** Redirects to a static asset carry no signature, so they can be cached hard. */
 const STATIC_IMAGE_CACHE = "public, s-maxage=86400, stale-while-revalidate=604800";
@@ -44,12 +46,14 @@ export async function GET(request: NextRequest, {params}: {params: {slug: string
 
     try {
         const isThumbnail = request.nextUrl.searchParams.get("thumbnail") === "1";
+        // A small box is sent the 640 px copy of the same photo, by the same rules.
+        const small = asksForSmallPhoto(request.nextUrl.searchParams) ? await getCaptureSmallCopy(captureId) : null;
         // Full-size: the owner's original, anyone else's branded copy (owner 12-11). A 320 px thumbnail stays plain.
         if (!isThumbnail) {
             return await respondWithCapturePhoto(request, {
                 captureId,
-                bucket: reference.imageBucket,
-                path: reference.imagePath,
+                bucket: small?.bucket ?? reference.imageBucket,
+                path: small?.path ?? reference.imagePath,
                 fallback: () => redirectPrivate(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()))
             });
         }

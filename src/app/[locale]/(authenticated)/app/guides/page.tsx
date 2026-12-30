@@ -9,8 +9,10 @@ import {appGuidesWords} from "@/lib/app-guides-words";
 import {pageProfileWords} from "@/lib/page-profile-words";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appShell.guides");
 
 /** The author's virtual Wildlife Guides: every guide, the places growing into one, and sharing. */
 export default async function GuidesPage({params}: {params: {locale: string}}) {

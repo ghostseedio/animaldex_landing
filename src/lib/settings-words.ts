@@ -10,7 +10,6 @@ export const SETTINGS_WORDS_EN = {
     title: "Settings & activity",
     settings: "Settings",
     backTo: "Back to {label}",
-    selected: "Selected",
     on: "On",
     off: "Off",
     cancel: "Cancel",

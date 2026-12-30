@@ -10,6 +10,9 @@ import {
 } from "@/data/direct-messages";
 import {directMessageWords} from "@/lib/direct-message-words";
 import {loadLocaleMessages} from "@/loaders/locale";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("appShell.messages");
 
 /**
  * One conversation (iOS `DirectMessageThreadView`): the newest page first
