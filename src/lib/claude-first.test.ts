@@ -26,8 +26,8 @@ function world(claude: (init: RequestInit) => Response | Promise<Response>) {
 
 const BODY: Record<string, unknown> = {model: "claude-opus-5-5", max_tokens: 100, messages: [{role: "user", content: "otters"}]};
 
-async function ask(w: ReturnType<typeof world>, env: (name: string) => string | undefined, body = BODY, publicContent = false, headers: Record<string, string> = {}) {
-    const response = await anthropicKeyFallbackFetch(w.fetchImpl, env, {publicContent})("https://api.anthropic.com/v1/messages", {
+async function ask(w: ReturnType<typeof world>, env: (name: string) => string | undefined, body = BODY, publicContent = false, headers: Record<string, string> = {}, chat = false) {
+    const response = await anthropicKeyFallbackFetch(w.fetchImpl, env, {publicContent, chat})("https://api.anthropic.com/v1/messages", {
         method: "POST", headers: {"x-api-key": anthropicApiKey(env)!, ...headers}, body: JSON.stringify(body)
     });
     return ((await response.json()) as {content: Array<{text: string}>}).content[0].text;
@@ -68,6 +68,16 @@ describe("Claude first, Gemini behind it", () => {
         assert.equal(await ask(w, PUBLIC), "from gemini");
         assert.equal(await ask(w, PUBLIC, BODY, true), "from claude");
         assert.deepEqual([llmProvider(PUBLIC), llmProvider(ALL)], ["gemini", "anthropic"]);
+    });
+
+    it("claude-first-chats: an animal's reply goes to Claude too, every other word of a person stays on Gemini", async () => {
+        const chats = envOf({...KEYS, LLM_PROVIDER: "claude-first-chats"});
+        const w = world(claudeSays);
+        assert.equal(await ask(w, chats, BODY, false, {}, true), "from claude");
+        assert.equal(await ask(w, chats, BODY, true), "from claude");
+        assert.equal(await ask(w, chats), "from gemini");
+        assert.equal(await ask(w, PUBLIC, BODY, false, {}, true), "from gemini");
+        assert.equal(llmProvider(chats), "gemini"); // Whoever asks "who answers the rest" hears Gemini.
     });
 
     it("a photo never goes to Claude while its gate is shut", async () => {

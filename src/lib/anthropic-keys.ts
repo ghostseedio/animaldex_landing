@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import {answerClaudeFirst, carriesMedia, claudeFirstMode, claudeShape, claudeTimeMs, isClaudeFirst} from "./claude-first";
+import {answerClaudeFirst, carriesMedia, claudeFirstMode, claudeShape, claudeTimeMs, isClaudeFirst, type CallKind} from "./claude-first";
 import {geminiMessagesResponse, isMessagesRequest, llmProvider} from "./gemini-bridge";
 
 // Every Claude key the server has, in the order they are tried, and a client
@@ -21,7 +21,7 @@ import {geminiMessagesResponse, isMessagesRequest, llmProvider} from "./gemini-b
 // Provider switch (owner 2026-12-20): LLM_PROVIDER=gemini (the default) answers
 // every Messages request with Gemini through gemini-bridge.ts, in this same
 // fetch, so no Claude request is sent. LLM_PROVIDER=anthropic goes back to
-// Claude with no other change. LLM_PROVIDER=claude-first (or claude-first-public)
+// Claude with no other change. LLM_PROVIDER=claude-first (or -chats, -public)
 // asks Claude and lets Gemini answer whatever Claude cannot: claude-first.ts.
 
 type Env = (name: string) => string | undefined;
@@ -87,14 +87,6 @@ function release(responses: Response[]) {
     for (const response of responses) void response.body?.cancel().catch(() => {});
 }
 
-export type CallKind = {
-    /**
-     * The call holds only facts about animals: no word, place, photo or detail of a person. It may go to Claude while
-     * people's own words may not yet (LLM_PROVIDER=claude-first-public).
-     */
-    publicContent?: boolean;
-};
-
 /**
  * A fetch for the Anthropic SDK (or a raw call that sends x-api-key) that sends a Messages request to whoever answers
  * (LLM_PROVIDER), and re-sends it with the next key when the key it sent is refused.
@@ -102,7 +94,7 @@ export type CallKind = {
 export function anthropicKeyFallbackFetch(base: typeof fetch = (input, init) => fetch(input, init), env: Env = defaultEnv, kind: CallKind = {}): typeof fetch {
     const claudeAlone = nextKeyFetch(base, env);
     return async (input, init) => {
-        const claudeFirst = isClaudeFirst(env, kind.publicContent);
+        const claudeFirst = isClaudeFirst(env, kind);
         if (!(claudeFirst || llmProvider(env) === "gemini") || !isMessagesRequest(input, init)) return claudeAlone(input, init);
         const body = init?.body;
         const text = typeof body === "string"
@@ -186,7 +178,7 @@ export function nextKeyFetch(base: typeof fetch = (input, init) => fetch(input, 
 type ClientOptions = NonNullable<ConstructorParameters<typeof Anthropic>[0]> & CallKind;
 
 /** `new Anthropic(options)` with the key fallback in its fetch; starts on `options.apiKey`, else the primary key. */
-export function anthropicClient({publicContent, ...options}: ClientOptions = {}): Anthropic {
+export function anthropicClient({publicContent, chat, ...options}: ClientOptions = {}): Anthropic {
     const base = (options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init))) as typeof fetch;
-    return new Anthropic({...options, apiKey: options.apiKey ?? anthropicApiKey(), fetch: anthropicKeyFallbackFetch(base, defaultEnv, {publicContent})});
+    return new Anthropic({...options, apiKey: options.apiKey ?? anthropicApiKey(), fetch: anthropicKeyFallbackFetch(base, defaultEnv, {publicContent, chat})});
 }

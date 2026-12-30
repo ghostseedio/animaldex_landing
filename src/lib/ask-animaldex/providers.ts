@@ -203,7 +203,7 @@ export function claudeAnswerSource(params: SourceParams & {
     fallback?: boolean;
 }): AnswerDeltaSource {
     return async (emit) => {
-        const client = anthropicClient({apiKey: params.key, timeout: 90_000, maxRetries: 0});
+        const client = anthropicClient({apiKey: params.key, timeout: 90_000, maxRetries: 0, chat: true});
         const stream = client.beta.messages.stream({
             model: params.model,
             max_tokens: params.maxTokens ?? 6000,
@@ -499,7 +499,7 @@ async function requestClaudeJSON(params: {
     // One retry: this is already the last resort for a reader whose stream
     // died, and a dropped connection (seen once on a cold dev server) is
     // worth one more try before the answer comes from another model.
-    const client = anthropicClient({apiKey: params.key, timeout: 60_000, maxRetries: 1});
+    const client = anthropicClient({apiKey: params.key, timeout: 60_000, maxRetries: 1, chat: true});
     const response = await client.beta.messages.create({
         model: params.model,
         max_tokens: 8000,

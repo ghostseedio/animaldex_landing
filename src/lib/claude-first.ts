@@ -8,13 +8,16 @@
  * - unset or "gemini": Gemini answers every Messages request (gemini-bridge.ts). Claude is not asked.
  * - "claude-first-public": Claude answers the calls whose caller says `publicContent: true` (facts about animals, no word,
  *   place or photo of a person). Everything else stays on Gemini.
- * - "claude-first": Claude answers every text call.
+ * - "claude-first-chats": that, and the replies an animal writes in a chat (`chat: true`; owner 2026-12-30: "Publish, then
+ *   switch"). The small reads around a reply stay on Gemini, the check for a person in danger too, and so do voice calls, the
+ *   journal, the Wild Profile and searches.
+ * - "claude-first": Claude answers every text call. Not used yet: the apps name OpenAI and Google beside the Wild Profile.
  * - "anthropic" or "claude": Claude alone, with no Gemini behind it (as before; the tests use it).
  *
  * Photos stay out in both modes until CAPTURE_ANTHROPIC_BACKUP=true: the app tells people that a photo and its place go to
  * Google and OpenAI (see analyze-capture/claude-vision.ts).
  *
- * "claude-first" also needs the privacy policy, the AI and Safety page and both apps' notes to name Anthropic first.
+ * People's words may go to Claude only while the privacy policy and the AI and Safety page name Anthropic (since 2026-12-30).
  */
 
 type Env = (name: string) => string | undefined;
@@ -29,17 +32,25 @@ function providerErrorCode(body: string): string {
   }
 }
 
-export type ClaudeFirstMode = "off" | "public" | "all";
+export type ClaudeFirstMode = "off" | "public" | "chats" | "all";
+
+/** What is in a call; its caller says so. */
+export type CallKind = {
+  /** Only facts about animals: no word, place, photo or detail of a person. */
+  publicContent?: boolean;
+  /** The reply an animal writes in a chat. */
+  chat?: boolean;
+};
 
 export function claudeFirstMode(env: Env): ClaudeFirstMode {
   const value = env("LLM_PROVIDER")?.trim().toLowerCase();
-  return value === "claude-first" ? "all" : value === "claude-first-public" ? "public" : "off";
+  return value === "claude-first" ? "all" : value === "claude-first-chats" ? "chats" : value === "claude-first-public" ? "public" : "off";
 }
 
 /** True when this call goes to Claude with Gemini behind it. */
-export function isClaudeFirst(env: Env, publicContent = false): boolean {
+export function isClaudeFirst(env: Env, kind: CallKind = {}): boolean {
   const mode = claudeFirstMode(env);
-  return mode === "all" || (mode === "public" && publicContent);
+  return mode === "all" || (mode !== "off" && kind.publicContent === true) || (mode === "chats" && kind.chat === true);
 }
 
 /** A picture or a file in the request: a person's photo, unless the owner has opened that gate. */
