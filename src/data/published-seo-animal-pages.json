@@ -34019,7 +34019,7 @@
       "normalizedIdentityKey": "minke_whale",
       "heroTitle": "Common Minke Whale — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-30",
       "featuredImage": {
         "src": "/api/species-images/common-minke-whale",
         "alt": "Common Minke Whale AnimalDex species guide",
@@ -34075,7 +34075,7 @@
         "animalDexNumber": 1816,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 82,
+          "size": 89,
           "speed": 54,
           "rarity": 62,
           "dominance": 62,
@@ -52243,7 +52243,7 @@
       "normalizedIdentityKey": "false_killer_whale",
       "heroTitle": "False Killer Whale — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-28T23:46:53.498724+00:00",
+      "updatedAt": "2026-12-30",
       "featuredImage": {
         "src": "/api/species-images/false-killer-whale",
         "alt": "False Killer Whale AnimalDex species guide",
@@ -52300,7 +52300,7 @@
         "animalDexNumber": 1863,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 74,
+          "size": 80,
           "speed": 70,
           "rarity": 65,
           "dominance": 76,
@@ -114101,7 +114101,7 @@
       "normalizedIdentityKey": "pilot_whale",
       "heroTitle": "Short-finned Pilot Whale — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-28T23:46:53.498724+00:00",
+      "updatedAt": "2026-12-30",
       "featuredImage": {
         "src": "/api/species-images/short-finned-pilot-whale",
         "alt": "Short-finned Pilot Whale AnimalDex species guide",
@@ -114156,7 +114156,7 @@
         "animalDexNumber": 1867,
         "identityKind": "species",
         "canonicalGameStats": {
-          "size": 77,
+          "size": 82,
           "speed": 55,
           "rarity": 55,
           "dominance": 72,

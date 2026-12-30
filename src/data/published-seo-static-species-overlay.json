@@ -2849,7 +2849,7 @@
       "animalDexNumber": 575,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 72,
+        "size": 80,
         "speed": 46,
         "rarity": 58,
         "dominance": 62,
@@ -2878,7 +2878,7 @@
         "femaleOffspringNotes": "Females give birth to a single calf and nurse it for a long period, so communication and close contact are central from the first breath.",
         "sexDifferenceNotes": "Males are generally larger, but both sexes share the vocal, social, ice-water intelligence that carries the principle."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-30"
     },
     "bengal-tiger": {
       "animalDexNumber": 794,
@@ -18623,7 +18623,7 @@
       "animalDexNumber": 675,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 76,
+        "size": 78,
         "speed": 45,
         "rarity": 74,
         "dominance": 58,
@@ -18653,7 +18653,7 @@
         "femaleOffspringNotes": "Roughly every three years, females give birth to single calves after long gestation. Pregnancy lasts around 14 to 15 months, and most calves are born between late spring and summer, about 1.6 metres long. They are nursed for a year or more.",
         "sexDifferenceNotes": "Among adults, males usually carry the long tusk; females rarely do. Males are also somewhat longer and heavier. When a female does grow a tusk it is usually shorter and thinner than a male's."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-30"
     },
     "nene": {
       "animalDexNumber": 932,
@@ -19868,7 +19868,7 @@
       "animalDexNumber": 208,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 82,
+        "size": 88,
         "speed": 78,
         "rarity": 52,
         "dominance": 98,
@@ -19898,7 +19898,7 @@
         "femaleOffspringNotes": "After a pregnancy of about 17 months, females give birth to single calves and may live long after reproduction. Calves suckle for a year or more, and a female typically has one every five years or so, stopping at around 40.",
         "sexDifferenceNotes": "Adult males are larger, typically about 6 to 8 metres long against about 5 to 7 for females, and carry a tall, upright dorsal fin up to about 1.8 metres high. A female's fin is roughly half that height and curves backwards."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-30"
     },
     "orchid-bee": {
       "animalDexNumber": 227,

@@ -228,6 +228,13 @@ module.exports = withNextIntl({
                 destination: "/id/tier-list",
                 permanent: true
             },
+            // The film that counted down an older order of this list was taken off on 30 December 2026: its page leads to the
+            // list. (Take this out when the list gets a new film.)
+            {
+                source: "/videos/ranking/biggest-animals",
+                destination: "/tier-list/biggest-animals",
+                permanent: true
+            },
             {
                 // Straight to English: /id/tier-list/<slug> itself 308s there.
                 source: "/id/rankings/:path*",
