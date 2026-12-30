@@ -86,13 +86,14 @@ export function withCatalogueAnimalFacts(entry: SpeciesEntry): SpeciesEntry {
     };
 }
 
-/** Facts of the catalogue that were written for its editors, in words for a reader. */
-const FOR_EDITORS: Record<string, string> = {
-    "Its long body makes it a strong real-species anchor for Korean dragon forms.": "Its long body is close to the dragons of Korean art, which look more like snakes than lizards."
+/** Facts of the catalogue in other words: one was written for its editors, one knew the brown bear only from the north of Asia. */
+const REWORDED: Record<string, string> = {
+    "Its long body makes it a strong real-species anchor for Korean dragon forms.": "Its long body is close to the dragons of Korean art, which look more like snakes than lizards.",
+    "Brown bears have the widest range of any living bear, spanning parts of North America, Europe, and northern Asia.": "Brown bears have the widest range of any living bear, spanning parts of North America, Europe, and Asia."
 };
 
 export function repairedFacts(facts: readonly string[]): string[] {
-    return facts.map((fact) => FOR_EDITORS[fact] ?? fact);
+    return facts.map((fact) => REWORDED[fact] ?? fact);
 }
 
 /** The catalogue's field guide without a slip of its own: a search and replace there turned "The lifespan lesson is" into "The lifespan why is". */

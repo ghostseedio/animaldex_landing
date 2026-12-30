@@ -33,6 +33,14 @@ test("the map card keeps its region", () => {
     }
 });
 
+test("a record that holds its habitat a second time gets its range", () => {
+    // Its map showed Africa, guessed from the word "savanna".
+    const frog = getPublishedSpeciesForContent("x-marked-snouted-tree-frog")!;
+    assert.match(frog.analysis.nativeRange, /^Brazil, Colombia/);
+    assert.match(frog.analysis.habitat, /savanna/);
+    assert.match(speciesDescription(frog, null), /Range: Brazil, Colombia, Venezuela, and the Guianas\./);
+});
+
 test("a range written in words is left alone", () => {
     const entry = getPublishedSpeciesForContent("honduran-white-bat")!;
     const written = {...entry, analysis: {...entry.analysis, nativeRange: "Caribbean lowlands from Honduras to Panama"}};

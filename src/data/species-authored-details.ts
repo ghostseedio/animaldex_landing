@@ -320,7 +320,7 @@ export const speciesAuthoredDetails: Record<string, SpeciesAuthoredDetails> = {
         ]
     },
     "common-tree-frog": {
-        summary: "The European tree frog (Hyla arborea) is a small climbing frog of Europe and western Asia, living in reedbeds, hedges and shrubby wetlands. It is about 3.5 to 5 cm long. It is one of the few European frogs that climbs, gripping plants with sticky toe pads.",
+        summary: "The European tree frog (Hyla arborea) is a small climbing frog found in much of Europe, living in reedbeds, hedges and shrubby wetlands. It is about 3.5 to 5 cm long. It is one of the few European frogs that climbs, gripping plants with sticky toe pads.",
         identification: [
             "Smooth, bright green back, though it can turn grey or brown.",
             "A dark stripe from the nostril through the eye and along the side, with an upward loop in front of the hind leg.",
