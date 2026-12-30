@@ -11151,7 +11151,7 @@
       "animalDexNumber": 825,
       "identityKind": "species",
       "canonicalGameStats": {
-        "size": 8,
+        "size": 5,
         "speed": 24,
         "rarity": 64,
         "dominance": 46,
