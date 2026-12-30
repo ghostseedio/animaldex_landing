@@ -20,7 +20,7 @@ import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import type {CompanionWords} from "@/lib/companion-bond";
 import type {ProfileArkLifeCounts, ProfileStatsInfoWords} from "@/lib/profile-stats-info";
 import {profileCollectingInfo} from "@/lib/profile-stats-info";
-import {profileNextAction, settingParts, trialsSplitLine, type Profile34Words, type ProfileLevelsSummary} from "@/lib/profile-34";
+import {profileNextAction, profileViewsHalves, settingParts, trialsSplitLine, type Profile34Words, type ProfileLevelsSummary} from "@/lib/profile-34";
 import {fillProfileWords, profileInsightTitle, type PageProfileWords} from "@/lib/page-profile-words";
 import type {ProfileBestForTag, ProfileInsight} from "@/data/public-profiles";
 import type {ProfileStatsWeek, ProfileViewStats} from "@/data/profile-authenticated";
@@ -218,6 +218,9 @@ export default function ProfileStatsTab(props: ProfileStatsTabProps) {
 
     // 4. The rest.
     const week = props.week;
+    const views = props.profileViews
+        ? profileViewsHalves(words, {week: n(props.profileViews.thisWeek), all: n(props.profileViews.allTime)}, locale)
+        : null;
     const weekRows: ReactNode[] = week ? (week.ark ? [
         <GroupRow key="trials" title={words.weekTrials} value={n(week.ark.steps)} />,
         <GroupRow key="powers" title={words.weekPowers} value={n(week.ark.powers)} />,
@@ -326,7 +329,7 @@ export default function ProfileStatsTab(props: ProfileStatsTabProps) {
                         {[
                             props.follows ? <GroupRow key="followers" title={words.followers} value={n(props.follows.followers)} onClick={props.onOpenFollows ? () => props.onOpenFollows?.("followers") : undefined} /> : null,
                             props.follows ? <GroupRow key="following" title={words.following2} value={n(props.follows.following)} onClick={props.onOpenFollows ? () => props.onOpenFollows?.("following") : undefined} /> : null,
-                            props.profileViews ? <GroupRow key="views" title={words.profileViews} value={fillPluralWords(words.profileViewsValue, {week: n(props.profileViews.thisWeek), all: n(props.profileViews.allTime)}, locale)} /> : null,
+                            views ? <GroupRow key="views" title={words.profileViews} detail={views.all} value={views.week} testId="stats-views" /> : null,
                             props.onCompare ? <GroupRow key="compare" title={words.compareWithYou} onClick={props.onCompare} /> : null
                         ]}
                     </GroupRows>
