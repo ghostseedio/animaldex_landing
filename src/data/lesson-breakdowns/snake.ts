@@ -156,7 +156,7 @@ export const snake: LessonBreakdown = {
     },
     article: {
         slug: "snake-symbolism",
-        summary: "A Mesopotamian epic, a Hindu scripture and a living Aboriginal tradition each see something different in the snake: stolen youth, release and the making of rivers. The science agrees with the shed skin and not with much of what was built on it.",
+        summary: "A Mesopotamian epic and a Hindu scripture each see something different in the snake: stolen youth and release. The science agrees with the shed skin and not with much of what was built on it.",
         linkText: "What people have believed about the snake, and how much holds up"
     },
     updatedAt: "2026-12-29"
