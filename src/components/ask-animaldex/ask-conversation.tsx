@@ -3974,6 +3974,12 @@ function AskConversation({
                                     words={talkWords}
                                     companionWords={words}
                                     appHref={page?.appHref ?? "/#download"}
+                                    // Its lesson in the simplest words, until it was asked for here.
+                                    onLesson={hints.principleName?.trim() && !quota.reached && !aiGate.blocked && !onCall
+                                        && !messages.some((message) => message.role === "user" && message.text.trim() === talkWords.capLesson)
+                                        ? () => submit(talkWords.capLesson, "chip")
+                                        : null}
+                                    busy={isSending && greetingState !== "loading"}
                                     onReveal={revealInThread}
                                 />
                             ) : null}

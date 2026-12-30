@@ -206,8 +206,8 @@ export const ASK_OPENER_WORDS_EN = {
     openerDecideTitle: "Help me decide",
     openerDecidePrompt: "I've got a decision I keep putting off. How would you handle it?",
     openerPowerTitle: "Your lesson",
-    openerPowerPromptNamed: "What's your lesson, {power}, in plain words?",
-    openerPowerPrompt: "What's your lesson, in plain words?"
+    // The same words as the button of the person's own animals (ark-order-hints `lesson.simple`; the owner, 2026-12-30).
+    openerPowerPrompt: "Explain your lesson like I'm 5"
 };
 
 export type AskOpenerWords = typeof ASK_OPENER_WORDS_EN;
@@ -238,12 +238,7 @@ export function askSuggestions(
         return [
             {title: words.openerWhoTitle, prompt: words.openerWhoPrompt},
             {title: words.openerDecideTitle, prompt: words.openerDecidePrompt},
-            {
-                title: words.openerPowerTitle,
-                prompt: principleName
-                    ? words.openerPowerPromptNamed.replace("{power}", principleName)
-                    : words.openerPowerPrompt
-            }
+            {title: words.openerPowerTitle, prompt: words.openerPowerPrompt}
         ];
     }
 

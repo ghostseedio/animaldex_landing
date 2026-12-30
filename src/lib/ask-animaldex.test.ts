@@ -643,7 +643,8 @@ test("a species thread opens with things a person would say, even when it has dy
     assert.deepEqual(withDynamics, withoutDynamics);
     // The same three the apps open with.
     assert.deepEqual(withDynamics.map((item) => item.title), ["Who are you?", "Help me decide", "Your lesson"]);
-    assert.equal(withDynamics[2].prompt, "What's your lesson, Collective Leverage, in plain words?");
+    // The words of the button in the person's own animals' chats (the owner, 2026-12-30), whatever its lesson is called.
+    assert.equal(withDynamics[2].prompt, "Explain your lesson like I'm 5");
     for (const {prompt} of withDynamics) {
         assert.doesNotMatch(prompt, /frequency|system/i, prompt);
     }

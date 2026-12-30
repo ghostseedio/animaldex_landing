@@ -8,6 +8,9 @@ import {isEmptyCompanionEvent, normalizeCompanionEvent, parseCompanionUpdate} fr
 import {askPublicReplySpecials} from "@/lib/ask-animaldex/special-messages";
 import {ASK_FOLLOW_UP_SENTINEL} from "@/lib/ask-animaldex/prompt";
 import {llmsText} from "@/lib/machine-copies/llms";
+import {ASK_OPENER_WORDS_EN} from "@/lib/ask-animaldex/subject";
+import {TALK_WORDS_EN, talkCapabilityWords, talkWords} from "@/lib/ask-animaldex/talk";
+import {TALK_LANDING_WORDS} from "@/lib/talk-landing";
 
 const readRepo = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 const base = {scope: "species" as const, animalName: "Red Fox", mode: "auto" as const, supportedVisuals: [], publicChat: true};
@@ -83,4 +86,27 @@ test("the public chat never says a step needs a capture: steps are offered right
         assert.doesNotMatch(en[key], /capture one in the app to start|to set steps/i, key);
     }
     assert.doesNotMatch(llmsText(), /Your step, Powers and debates need an account/);
+});
+
+test("every animal's chat offers its lesson in simple words, in one wording", () => {
+    const en = JSON.parse(readRepo("src/data/locales/en.json"));
+    const id = JSON.parse(readRepo("src/data/locales/id.json"));
+    const words = "Explain your lesson like I'm 5";
+    // A wild animal's chat, the chat's three openers and the 62 talk pages say what the button in the person's own
+    // animals' chats says (the apps' server words `talkidea.lesson.simple`).
+    assert.deepEqual([TALK_WORDS_EN.capLesson, ASK_OPENER_WORDS_EN.openerPowerPrompt, TALK_LANDING_WORDS.lessonSimply], [words, words, words]);
+    assert.deepEqual([en.talkPage.capLesson, en.askAnimalDex.openerPowerPrompt], [words, words]);
+    assert.equal(id.talkPage.capLesson, "Jelaskan pelajaranmu seolah aku masih 5 tahun");
+    assert.equal(id.askAnimalDex.openerPowerPrompt, id.talkPage.capLesson);
+    // The drawer gets it too, not only the Talk page.
+    assert.equal(talkCapabilityWords(talkWords(id.talkPage)).capLesson, id.talkPage.capLesson);
+
+    // On every talk page, though 23 of them do not know the lesson's name themselves (the chat does); in no FAQ.
+    assert.match(readRepo("src/app/[locale]/talk/[slug]/talk-landing.tsx"), /suggestions=\{\[\.\.\.page\.questions\.map\(\(item\) => item\.prompt\), words\.lessonSimply\]\.map\(/);
+
+    // The first of the row, sent as the person's own words; away once asked, and where nothing can be sent.
+    const row = readRepo("src/components/ask-animaldex/talk-capabilities.tsx");
+    assert.ok(row.indexOf("talk-capability-lesson") > 0 && row.indexOf("talk-capability-lesson") < row.indexOf("talk-capability-trials"));
+    const chat = readRepo("src/components/ask-animaldex/ask-conversation.tsx");
+    assert.match(chat, /onLesson=\{hints\.principleName\?\.trim\(\) && !quota\.reached && !aiGate\.blocked && !onCall\s+&& !messages\.some\(\(message\) => message\.role === "user" && message\.text\.trim\(\) === talkWords\.capLesson\)\s+\? \(\) => submit\(talkWords\.capLesson, "chip"\)/);
 });

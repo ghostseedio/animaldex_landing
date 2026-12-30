@@ -59,6 +59,8 @@ export const TALK_WORDS_EN = {
     capabilities: "What {name} can do",
     capTalk: "Talk",
     capTalkNote: "Available now",
+    /** The one chip that asks instead of opening something: sent as the person's own words (the owner, 2026-12-30). */
+    capLesson: "Explain your lesson like I'm 5",
     capTrials: "{animal}'s Trials",
     capTrialsNote: "Its own challenges",
     capStep: "Your Trial",
@@ -109,7 +111,7 @@ export type TalkWords = typeof TALK_WORDS_EN;
 
 /** What "What {name} can do" says: all the drawer needs of the Talk page's words (WEB-38). */
 export const TALK_CAPABILITY_KEYS = [
-    "capabilities", "capTalk", "capTalkNote", "capTrials", "capStep", "capStepNote", "capStepHere", "capDebates", "capDebatesNote", "capDebatesInApp", "capInApp", "capInAppNote",
+    "capabilities", "capTalk", "capTalkNote", "capLesson", "capTrials", "capStep", "capStepNote", "capStepHere", "capDebates", "capDebatesNote", "capDebatesInApp", "capInApp", "capInAppNote",
     "locked", "getApp", "catchForTrials", "noTrials"
 ] as const;
 

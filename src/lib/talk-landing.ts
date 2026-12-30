@@ -225,6 +225,8 @@ export const TALK_LANDING_WORDS = {
     sampleExchangeHint: "The reply below is the field guide's own line. In the chat, the {animal} answers in its own voice.",
     you: "You",
     questions: "Questions the {animal} can answer",
+    /** One more chip in the Ask box, no question of the page: the chat's own button (`capLesson`), so it stands in no FAQ. */
+    lessonSimply: "Explain your lesson like I'm 5",
     openChat: "Open the full chat",
     readGuide: "Read the {animal} field guide",
     getApp: "Keep the {animal} with you",

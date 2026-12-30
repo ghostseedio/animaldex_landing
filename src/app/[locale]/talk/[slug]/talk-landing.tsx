@@ -120,7 +120,7 @@ export default async function TalkLanding({page, locale}: {page: TalkLandingPage
 
                 {/*
                   The species page's Ask entry, as it is today: its chips are the three field-guide
-                  questions; the conversation it opens is the site-wide drawer, which meters the daily
+                  questions and the animal's lesson in simple words; the conversation it opens is the site-wide drawer, which meters the daily
                   limits (SPECIES_ASK_DAILY_LIMITS) and shows the sign-in prompt at the limit.
                   TODO(CC 2): once the inline Ask box and the "limit reached" panel land, mount them
                   here in place of the hand-off and wire the panel's store button to this page.
@@ -128,7 +128,7 @@ export default async function TalkLanding({page, locale}: {page: TalkLandingPage
                 <SpeciesAskAnimalDex
                     slug={page.slug}
                     animalName={page.name}
-                    suggestions={page.questions.map((item) => ({label: item.prompt, prompt: item.prompt}))}
+                    suggestions={[...page.questions.map((item) => item.prompt), words.lessonSimply].map((prompt) => ({label: prompt, prompt}))}
                     labels={{
                         title: t("askTitle"),
                         description: t("askDescription"),

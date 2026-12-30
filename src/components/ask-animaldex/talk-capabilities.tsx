@@ -10,13 +10,15 @@
  * it needs, the app, where they capture one of their own (an account alone
  * unlocks none: UX pass JRN-6, WEB-19). Talk itself is the message bar under
  * it, not a chip (visual first, no noise, 2026-11-01). Never a modal, never a
- * nag.
+ * nag. First of them, since 2026-12-30, the one question every animal can
+ * answer: its lesson in the simplest words. It is sent as the person's own.
  */
 
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AskSpecialBubble} from "@/components/ask-animaldex/ask-messenger";
 import {AskTrialsSection} from "@/components/ask-animaldex/ask-special";
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
 import {rememberStorePlacement} from "@/lib/store-links";
 import {talkCapabilityAction} from "@/lib/ask-animaldex/talk";
@@ -36,6 +38,8 @@ export default function TalkCapabilities({
     words,
     companionWords,
     appHref,
+    onLesson = null,
+    busy = false,
     onReveal
 }: {
     /** As the chat calls it. */
@@ -48,6 +52,10 @@ export default function TalkCapabilities({
     words: TalkCapabilityWords;
     companionWords: CompanionWords;
     appHref: string;
+    /** Asks for its lesson in simple words. Null where it has none, where it was asked for, or where nothing can be sent. */
+    onLesson?: (() => void) | null;
+    /** An answer is being written: nothing can be sent until it ends. */
+    busy?: boolean;
     /** Something opened here: the thread shows it, rather than staying on its newest message. */
     onReveal?: (element: HTMLElement) => void;
 }) {
@@ -105,11 +113,15 @@ export default function TalkCapabilities({
     return (
         <div ref={rootRef} className="flex scroll-mt-3 flex-col pt-2" data-testid="talk-capabilities">
             {/* One scrolling row of starter chips under the contact card (DESIGN.md section 3), never a second line. */}
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:justify-center" role="group" aria-label={fillWords(words.capabilities, {name})}>
-                <CapabilityChip icon={<FlagIcon />} label={fillWords(words.capTrials, {animal: name})} pressed={open === "trials"} onClick={() => toggle("trials")} testId="talk-capability-trials" />
-                <CapabilityChip icon={<StepIcon />} label={words.capStep} pressed={open === "step"} onClick={() => toggle("step")} testId="talk-capability-step" />
-                {/* 3.4 R9: Debates hidden (nobody used them); the chip and its app panel go with them. */}
-                {entryHidden("debates") ? null : <CapabilityChip icon={<LockIcon />} label={words.capDebates} quiet pressed={open === "app"} onClick={() => toggle("app")} title={words.locked} testId="talk-capability-app" />}
+            <div className="-mx-4 overflow-x-auto [scrollbar-width:none]" role="group" aria-label={fillWords(words.capabilities, {name})}>
+                {/* (Centred by its margins: a centred flex row that is too wide would lose its first chip on the left.) */}
+                <div className="flex w-max gap-1.5 px-4 sm:mx-auto">
+                    {onLesson ? <CapabilityChip icon={<TalkSign kind="lesson" />} label={words.capLesson} onClick={onLesson} disabled={busy} testId="talk-capability-lesson" /> : null}
+                    <CapabilityChip icon={<FlagIcon />} label={fillWords(words.capTrials, {animal: name})} pressed={open === "trials"} onClick={() => toggle("trials")} testId="talk-capability-trials" />
+                    <CapabilityChip icon={<StepIcon />} label={words.capStep} pressed={open === "step"} onClick={() => toggle("step")} testId="talk-capability-step" />
+                    {/* 3.4 R9: Debates hidden (nobody used them); the chip and its app panel go with them. */}
+                    {entryHidden("debates") ? null : <CapabilityChip icon={<LockIcon />} label={words.capDebates} quiet pressed={open === "app"} onClick={() => toggle("app")} title={words.locked} testId="talk-capability-app" />}
+                </div>
             </div>
             {open === "step" ? (
                 <p className="mx-auto max-w-[30rem] px-4 pt-3 text-center text-[13px] leading-5 text-ink-200" data-testid="talk-capability-step-panel">
@@ -143,12 +155,13 @@ export default function TalkCapabilities({
     );
 }
 
-function CapabilityChip({icon, label, quiet = false, pressed, onClick, title, testId}: {
+function CapabilityChip({icon, label, quiet = false, pressed, onClick, disabled = false, title, testId}: {
     icon: ReactNode;
     label: string;
     quiet?: boolean;
     pressed?: boolean;
     onClick: () => void;
+    disabled?: boolean;
     title?: string;
     testId?: string;
 }) {
@@ -156,10 +169,11 @@ function CapabilityChip({icon, label, quiet = false, pressed, onClick, title, te
         <button
             type="button"
             onClick={onClick}
+            disabled={disabled}
             aria-pressed={pressed}
             title={title}
             data-testid={testId}
-            className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold leading-4 transition-colors active:opacity-70 ${
+            className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold leading-4 transition-colors active:opacity-70 disabled:opacity-50 ${
                 pressed
                     ? "border-primary-300/55 bg-primary-400/[0.12] text-white"
                     : quiet
