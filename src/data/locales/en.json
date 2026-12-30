@@ -7463,9 +7463,9 @@
       "lesson": {
         "kicker": "Its lesson",
         "title": "Every animal has a lesson.",
-        "body": "The Komodo dragon's is {name}: waiting for the right moment is a kind of strength.",
+        "body": "The Komodo dragon's is {name}. A young one climbs and tries a lot. A big one lies still and waits for its moment.",
         "tick": "Lesson",
-        "quote": "Force lands harder when patience chooses the moment."
+        "quote": "Climb while you are small. Wait when you are big."
       },
       "trial": {
         "kicker": "Its Trial",

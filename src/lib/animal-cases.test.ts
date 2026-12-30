@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {ANIMAL_CASE_COLUMNS, caseClue, caseLabel, caseSourceLinks, caseTally, decodeAnimalCase} from "@/lib/animal-cases";
+import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {caseInText} from "@/lib/machine-copies/cases";
+
+const source = (short: string, url: string) => ({title: `${short} page`, who: short, year: "2020", url, short});
+const ROW = {
+    slug: "test-lizard",
+    animal_name: "test lizard",
+    scope: "All facts are about the test lizard.",
+    word: "Patience",
+    sentence: "It grows into waiting.",
+    dark_side: "Greed.",
+    motto: "Climb first.",
+    strongest_clues: [{clue: "h1", text: "The young climb."}],
+    does_not_fit: ["One team's study."],
+    plain: {text: "It climbs, then it waits.", example: "A new player runs a lot.", motto: "Climb first."},
+    opening: "When does the one turn into the other?",
+    sections: {
+        biology: {blocks: [{id: "b1", clue: "Iron on the teeth", label: "Fact", certainty: "one study", text: "The edges hold iron.", sources: ["s1", "s2"]}], tells_us: "It is built to bite."},
+        behavior: {blocks: [
+            {id: "h1", clue: "Up the tree", label: "Fact", certainty: "disputed", text: "The young run up a tree.", sources: ["s1", "missing"]},
+            {id: "h2", clue: "", label: "Fact", text: "A clue without a title is left out.", sources: []}
+        ], tells_us: null},
+        beliefs: {blocks: [{id: "f1", clue: "The twin", label: "Belief", people: "Islanders", place: "Komodo", period: "told today", text: "The dragon is a sister.", sources: ["s3"]}], not_found: ["Nothing in the Bible."]},
+        inner_readings: {blocks: [
+            {id: "i1", clue: "The child kept for later", label: "Belief", tradition: "Jung", kind: "said", text: "The child is hidden.", sources: ["s3"]},
+            {id: "i2", clue: "What goes up", label: "Our reading", tradition: "Jung", kind: "we_think", text: "It climbs by itself.", sources: []}
+        ]},
+        coincidences: {entries: [{clue: "Two halves", rating: "Fun", text: "Both have two.", sources: ["s3"]}], tells_us: "None of it proves anything."},
+        ideas: {entries: [{name: "Patience", sentence: "Wait long.", outcome: "Kept.", tests: [{clue: "b1", verdict: "partly", why: "Sharp."}, {clue: "h1", verdict: "against", why: "It climbs."}, {clue: "f1", verdict: "fits", why: "It waits."}]}], how_it_changed: "First one half, then both."},
+        neighbors: {entries: [{animal: "Pike", scientific_name: "Esox lucius", fits: "no", why: "It never climbs.", sources: ["s2"]}], tells_us: "Only this one changes."},
+        best_known: {entries: [{fact: "It is big.", found_in: ["s1", "s2", "s3"]}]}
+    },
+    sources: {s1: source("San Diego Zoo", "https://example.org/a"), s2: source("San Diego Zoo", "https://example.org/b"), s3: source("KITLV", "https://example.org/c"), s4: {title: "No address", url: "javascript:alert(1)"}},
+    qa: {score: 1},
+    internal: {our_data: ["a note to ourselves"]}
+};
+
+test("a row becomes a case; broken entries and unknown sources are left out", () => {
+    const data = decodeAnimalCase(ROW)!;
+    assert.deepEqual(data.parts.map((part) => [part.key, part.blocks.length]), [["biology", 1], ["behavior", 1], ["beliefs", 1], ["inner_readings", 2]]);
+    assert.deepEqual(caseClue(data, "h1")!.sources, ["s1"]);
+    assert.deepEqual(Object.keys(data.sources), ["s1", "s2", "s3"], "a source without a web address is no link");
+    assert.equal(caseClue(data, "h2"), null);
+    assert.deepEqual(data.notFound, ["Nothing in the Bible."]);
+});
+
+test("nothing private leaves the row", () => {
+    assert.doesNotMatch(JSON.stringify(decodeAnimalCase(ROW)), /note to ourselves|"qa"|internal/);
+    assert.doesNotMatch(ANIMAL_CASE_COLUMNS, /\b(qa|internal|qa_score)\b/);
+});
+
+test("a row with a hole in it is no case", () => {
+    for (const broken of [null, [], {}, {...ROW, sentence: " "}, {...ROW, sections: {}}, {...ROW, sections: "text"}]) assert.equal(decodeAnimalCase(broken), null);
+});
+
+test("a statement says what kind it is, and two pages of one house do not read the same", () => {
+    const data = decodeAnimalCase(ROW)!;
+    assert.equal(caseLabel(caseClue(data, "b1")!), "Fact, from one study");
+    assert.equal(caseLabel(caseClue(data, "h1")!), "Fact, still disputed");
+    assert.equal(caseLabel(caseClue(data, "f1")!), "Belief · Islanders · Komodo · told today");
+    assert.equal(caseLabel(caseClue(data, "i1")!), "Belief · Carl Jung", "what a thinker wrote carries the name");
+    assert.equal(caseLabel(caseClue(data, "i2")!), "Our reading", "what we make of it does not");
+    assert.deepEqual(caseSourceLinks(data, ["s1", "s2"]).map((link) => link.name), ["San Diego Zoo", "San Diego Zoo (2)"]);
+    assert.equal(caseTally(data.ideas.entries[0]), "1 fit, 1 partly, 1 against");
+});
+
+test("the text copy tells the same case with its sources", () => {
+    const text = caseInText(decodeAnimalCase(ROW)!).filter(Boolean).join("\n\n");
+    for (const line of ["## The case of the test lizard", "**What we concluded:** It grows into waiting.", "[San Diego Zoo](https://example.org/a), [San Diego Zoo (2)](https://example.org/b)", "## What does not fit", "Belief · Islanders · Komodo · told today"]) assert.ok(text.includes(line), line);
+    assert.doesNotMatch(text, /undefined|null|note to ourselves/);
+});
+
+test("only published cases are asked for, and an animal without one asks for no row", async () => {
+    const [realFetch, asked] = [globalThis.fetch, [] as string[]];
+    const kept = {url: process.env.SUPABASE_URL, key: process.env.SUPABASE_ANON_KEY};
+    Object.assign(process.env, {SUPABASE_URL: "https://cases.example", SUPABASE_ANON_KEY: "public"});
+    globalThis.fetch = (async (input: string) => {
+        asked.push(String(input));
+        return new Response(JSON.stringify(String(input).includes("select=slug&") ? [{slug: "test-lizard"}] : [ROW]), {status: 200});
+    }) as typeof fetch;
+    try {
+        assert.equal((await fetchAnimalCase("test-lizard", {revalidate: 60}))?.word, "Patience");
+        assert.equal(asked.length, 2);
+        assert.equal(await fetchAnimalCase("other-lizard", {revalidate: 60}), null);
+        assert.equal(asked.length, 3);
+        for (const url of asked) assert.match(url, /status=eq\.published/);
+        globalThis.fetch = (async () => new Response("no such table", {status: 404})) as typeof fetch;
+        assert.equal(await fetchAnimalCase("test-lizard", {revalidate: 60}), null, "without the table the page stands as it did");
+    } finally {
+        globalThis.fetch = realFetch;
+        for (const [name, value] of [["SUPABASE_URL", kept.url], ["SUPABASE_ANON_KEY", kept.key]] as const) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+});

@@ -168,7 +168,10 @@ test("Back brings the page back after a link to a place on it, and such a link o
     // Pressed just now, the page glides to the place; after Back it stands where the reader left it.
     const keepPlace = readRepo("src/app/[locale]/(composited)/_components/keep-place.tsx");
     assert.match(keepPlace, /if \(!event\.state\) return showNamedPlace\(\);\n\s+cameBackTo = event\.state\.entry;/);
-    assert.match(keepPlace, /if \(!was\) return showNamedPlace\(INSTANT\);/);
+    assert.match(keepPlace, /if \(!was\) \{\n\s+showNamedPlace\(INSTANT\);\n\s+return goWhenItComes\(\);/);
+    // While a fold slides open the browser cannot go to a place in it: such a fold opens at once.
+    assert.match(keepPlace, /fold\.dataset\.atOnce = "";/);
+    assert.match(readRepo("src/app/[locale]/_assets/globals.css"), /\.fold\[data-at-once\]::details-content \{ transition: none; \}/);
     // On Back to an address that names a place, Chrome goes to the place: put right in the next frame, before it is painted.
     assert.match(keepPlace, /if \(was\) requestAnimationFrame\(/);
     // The Ark's card links to a part of the animal's page that is drawn once its answer is in.

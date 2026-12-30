@@ -784,6 +784,9 @@ body:not(:has(#main)) { overscroll-behavior: none; }
 
 .fold[open]::details-content { height: auto; }
 
+/* A fold that is opened to go to a place in it (`KeepPlace`). */
+.fold[data-at-once]::details-content { transition: none; }
+
 /* A sheet: the browser's <dialog>, opened with `showModal`. `sheet-side` is the phone's menu, `sheet-foot` comes up from
    the foot of the screen and stands in the middle of a wide one. */
 :where(.sheet, .pop) { margin: 0; padding: 0; }

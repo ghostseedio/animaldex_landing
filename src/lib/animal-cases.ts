@@ -1,0 +1,203 @@
+/**
+ * An animal's full case (table `animal_cases`): what we asked, every clue with its sources, what people believe, the ideas we
+ * tested and the conclusion. The website, the apps and the chats read the same row; this file knows its shape and nothing else.
+ */
+import type {SourceLink} from "@/lib/sourced-content";
+
+export type CaseSource = {title: string; who: string; year: string; url: string; short: string};
+export type CaseBlock = {
+    id: string;
+    clue: string;
+    label: "Fact" | "Belief" | "Our reading";
+    text: string;
+    sources: string[];
+    certainty?: "settled" | "disputed" | "one study";
+    people?: string;
+    place?: string;
+    period?: string;
+};
+export type CasePart = {key: string; title: string; more: string; blocks: CaseBlock[]; tellsUs: string | null};
+export type CaseCoincidence = {clue: string; rating: "Strong" | "Fun" | "Reach"; text: string; sources: string[]};
+export type CaseIdea = {
+    name: string;
+    sentence: string;
+    outcome: string | null;
+    tests: {clue: string; verdict: "fits" | "partly" | "against"; why: string}[];
+};
+export type CaseNeighbor = {animal: string; scientificName: string; fits: "yes" | "partly" | "no"; why: string; sources: string[]};
+
+export type AnimalCase = {
+    slug: string;
+    name: string;
+    scope: string | null;
+    word: string;
+    sentence: string;
+    darkSide: string | null;
+    motto: string | null;
+    strongestClues: {clue: string; text: string}[];
+    doesNotFit: string[];
+    /** For a ten-year-old. (The everyday example of the case is the lesson's own: `applicationExample`.) */
+    plain: string | null;
+    opening: string | null;
+    parts: CasePart[];
+    coincidences: {entries: CaseCoincidence[]; tellsUs: string | null};
+    ideas: {entries: CaseIdea[]; howItChanged: string | null};
+    neighbors: {entries: CaseNeighbor[]; tellsUs: string | null};
+    bestKnown: {fact: string; sources: string[]}[];
+    notFound: string[];
+    sources: Record<string, CaseSource>;
+};
+
+/** The columns people may read. `qa` and `internal` are ours: they are never asked for. */
+export const ANIMAL_CASE_COLUMNS = "slug,animal_name,scope,word,sentence,dark_side,motto,strongest_clues,does_not_fit,plain,opening,sections,sources";
+
+/** The parts of the evidence, in the order they are told, and what a fold with the rest of them says ("8 more clues about its body"). */
+const PARTS: [key: string, title: string, more: string][] = [
+    ["biology", "Its body", "more clues about its body"],
+    ["behavior", "Its life", "more clues about its life"],
+    ["place", "Where it lives", "more clues about where it lives"],
+    ["names", "Its names", "more clues about its names"],
+    ["beliefs", "What people believe", "more beliefs and stories"],
+    ["inner_readings", "Old readings and inner meanings", "more old readings"]
+];
+
+/** Who speaks in an old reading, as its label says it. ("other" names its teller in the text.) */
+const TRADITIONS: Record<string, string> = {Jung: "Carl Jung", Theosophy: "Theosophy", Gnostic: "Gnostic", Kundalini: "Yoga", "Bill Donahue": "Bill Donahue"};
+
+type Bag = Record<string, unknown>;
+const bag = (value: unknown): Bag => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Bag : {};
+const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
+const words = (value: unknown): string | null => typeof value === "string" && value.trim() ? value.trim() : null;
+const oneOf = <T extends string>(value: unknown, allowed: readonly T[]): T | undefined => allowed.find((one) => one === value);
+
+function decodeSources(value: unknown): Record<string, CaseSource> {
+    const sources: Record<string, CaseSource> = {};
+    for (const [id, raw] of Object.entries(bag(value))) {
+        const source = bag(raw);
+        const title = words(source.title);
+        const url = words(source.url);
+        if (!title || !url || !/^https?:\/\//.test(url)) continue;
+        const who = words(source.who) ?? "";
+        sources[id] = {title, url, who, year: words(source.year) ?? "", short: words(source.short) ?? (who || title)};
+    }
+    return sources;
+}
+
+/** A row as the page draws it, or nothing: a case with a hole in it stays off the page, and the page stands without it. */
+export function decodeAnimalCase(row: unknown): AnimalCase | null {
+    const raw = bag(row);
+    const [slug, name, word, sentence] = [words(raw.slug), words(raw.animal_name), words(raw.word), words(raw.sentence)];
+    if (!slug || !name || !word || !sentence) return null;
+
+    const sources = decodeSources(raw.sources);
+    const known = (value: unknown) => list(value).filter((id): id is string => typeof id === "string" && id in sources);
+    const sections = bag(raw.sections);
+
+    const parts = PARTS.map(([key, title, more]): CasePart => {
+        const section = bag(sections[key]);
+        const blocks = list(section.blocks).flatMap((entry): CaseBlock[] => {
+            const block = bag(entry);
+            const [id, clue, text] = [words(block.id), words(block.clue), words(block.text)];
+            const label = oneOf(block.label, ["Fact", "Belief", "Our reading"] as const);
+            if (!id || !clue || !text || !label) return [];
+            return [{
+                id, clue, text, label,
+                sources: known(block.sources),
+                certainty: oneOf(block.certainty, ["settled", "disputed", "one study"] as const),
+                people: words(block.people) ?? TRADITIONS[words(block.tradition) ?? ""],
+                place: words(block.place) ?? undefined,
+                period: words(block.period) ?? undefined
+            }];
+        });
+        return {key, title, more, blocks, tellsUs: words(section.tells_us)};
+    }).filter((part) => part.blocks.length > 0);
+    if (parts.length === 0) return null;
+
+    return {
+        slug, name, word, sentence,
+        scope: words(raw.scope),
+        darkSide: words(raw.dark_side),
+        motto: words(raw.motto),
+        strongestClues: list(raw.strongest_clues).flatMap((entry) => {
+            const [clue, text] = [words(bag(entry).clue), words(bag(entry).text)];
+            return clue && text ? [{clue, text}] : [];
+        }),
+        doesNotFit: list(raw.does_not_fit).flatMap((entry) => words(entry) ?? []),
+        plain: words(bag(raw.plain).text),
+        opening: words(raw.opening),
+        parts,
+        coincidences: {
+            entries: list(bag(sections.coincidences).entries).flatMap((entry): CaseCoincidence[] => {
+                const one = bag(entry);
+                const [clue, text, rating] = [words(one.clue), words(one.text), oneOf(one.rating, ["Strong", "Fun", "Reach"] as const)];
+                return clue && text && rating ? [{clue, text, rating, sources: known(one.sources)}] : [];
+            }),
+            tellsUs: words(bag(sections.coincidences).tells_us)
+        },
+        ideas: {
+            entries: list(bag(sections.ideas).entries).flatMap((entry): CaseIdea[] => {
+                const one = bag(entry);
+                const [ideaName, ideaSentence] = [words(one.name), words(one.sentence)];
+                if (!ideaName || !ideaSentence) return [];
+                return [{
+                    name: ideaName,
+                    sentence: ideaSentence,
+                    outcome: words(one.outcome),
+                    tests: list(one.tests).flatMap((test) => {
+                        const {clue, why} = bag(test);
+                        const verdict = oneOf(bag(test).verdict, ["fits", "partly", "against"] as const);
+                        return words(clue) && words(why) && verdict ? [{clue: words(clue)!, why: words(why)!, verdict}] : [];
+                    })
+                }];
+            }),
+            howItChanged: words(bag(sections.ideas).how_it_changed)
+        },
+        neighbors: {
+            entries: list(bag(sections.neighbors).entries).flatMap((entry): CaseNeighbor[] => {
+                const one = bag(entry);
+                const [animal, why, fits] = [words(one.animal), words(one.why), oneOf(one.fits, ["yes", "partly", "no"] as const)];
+                return animal && why && fits ? [{animal, why, fits, scientificName: words(one.scientific_name) ?? "", sources: known(one.sources)}] : [];
+            }),
+            tellsUs: words(bag(sections.neighbors).tells_us)
+        },
+        bestKnown: list(bag(sections.best_known).entries).flatMap((entry) => {
+            const fact = words(bag(entry).fact);
+            return fact ? [{fact, sources: known(bag(entry).found_in)}] : [];
+        }),
+        notFound: [sections.beliefs, sections.inner_readings].flatMap((section) => list(bag(section).not_found).flatMap((entry) => words(entry) ?? [])),
+        sources
+    };
+}
+
+/** The sources of a statement as links. Two pages of one house get a number, so that no two links read the same. */
+export function caseSourceLinks(data: AnimalCase, ids: readonly string[]): SourceLink[] {
+    const seen = new Map<string, number>();
+    return ids.map((id) => {
+        const {short, url} = data.sources[id];
+        const count = (seen.get(short) ?? 0) + 1;
+        seen.set(short, count);
+        return {name: count > 1 ? `${short} (${count})` : short, url};
+    });
+}
+
+/** The words of a clue's title, for a list that points to it. */
+export function caseClue(data: AnimalCase, id: string): CaseBlock | null {
+    for (const part of data.parts) {
+        const block = part.blocks.find((one) => one.id === id);
+        if (block) return block;
+    }
+    return null;
+}
+
+/** What kind of statement it is, in the words a reader sees. A belief says whose, where and when. */
+export function caseLabel(block: CaseBlock): string {
+    if (block.label === "Fact") return block.certainty === "disputed" ? "Fact, still disputed" : block.certainty === "one study" ? "Fact, from one study" : "Fact";
+    if (block.label === "Belief") return ["Belief", block.people, block.place, block.period].filter(Boolean).join(" · ");
+    return "Our reading";
+}
+
+/** "3 fit, 4 partly, 6 against" */
+export function caseTally(idea: CaseIdea): string {
+    const count = (verdict: "fits" | "partly" | "against") => idea.tests.filter((test) => test.verdict === verdict).length;
+    return `${count("fits")} fit, ${count("partly")} partly, ${count("against")} against`;
+}

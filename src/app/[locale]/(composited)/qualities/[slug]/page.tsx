@@ -82,7 +82,7 @@ export default async function PrincipleDetailPage({params}: PrinciplePageProps) 
 
     const aboutKey = `descriptions.${principle.principleSlug}`;
     const about = t(aboutKey) === aboutKey ? t("descriptionFallback", {principle: principle.principle.toLowerCase()}) : t(aboutKey);
-    const appWords = appWordsOfQualityPage(principle.principleSlug);
+    const appWords = appWordsOfQualityPage(principle.principleSlug, principle.principle);
     const otherLessons = principle.lessons.slice(QUALITY_CARDS);
     const speciesItems = principle.lessons.slice(0, QUALITY_CARDS).map((lesson) => ({
         entry: getSpeciesBySlug(lesson.slug),

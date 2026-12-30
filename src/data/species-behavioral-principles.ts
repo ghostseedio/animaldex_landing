@@ -64,13 +64,14 @@ const CURATED_PROFILES: Record<string, CuratedBehavioralPrincipleProfile> = {
         bestFor: ["Creativity", "Adaptability", "Nervous System Awareness", "Uncertain Environments"]
     },
     snake: {
-        principle: "Coiled Transformation",
-        principleExpression: "Shed the old skin. Keep the life force.",
-        motto: "Shed the old skin.",
-        coreLesson: "Efficient power often comes from removing what is unnecessary and perfecting what remains.",
+        principle: "Clear-Eyed Renewal",
+        principleExpression: "First the fog, then the clear view, then out of the old skin.",
+        motto: "Don't leave in the fog. Wait until it clears, then go.",
+        coreLesson: "When you feel unclear, wait with big decisions until you see clearly again.",
         biologicalBasis:
-            "Snakes use limbless movement, forked-tongue chemosensing, flexible skulls, shedding, coiling, venom or constriction, and ground contact to symbolize transformation, instinct, and hidden force.",
-        bestFor: ["Transformation", "Instinct", "Hidden Power"]
+            "A clear scale covers each snake eye like a small window. Before a shed it turns cloudy for days, then clears, and only then does the old skin come off.",
+        applicationExample: "Your first week at a new school is a blur, so you do not decide yet that you hate it. One morning you know the way, and you walk in.",
+        bestFor: ["Renewal", "Patience", "Decision Quality"]
     },
     fox: {
         principle: "Clever Adaptation",
@@ -183,7 +184,7 @@ const CURATED_PROFILES: Record<string, CuratedBehavioralPrincipleProfile> = {
         principle: "Efficiency",
         motto: "Spend energy where leverage is highest.",
         coreLesson: "Conserve energy, then commit decisively when leverage is high.",
-        biologicalBasis: "Komodo dragons combine patient positioning, chemical sensing, and high-impact engagement to minimize wasted effort.",
+        biologicalBasis: "Komodo dragons are the largest living lizards. Young ones live mostly in trees and move around for small prey. In a field study, dragons above about 20 kilos moved less and changed to sitting and waiting for large prey such as deer.",
         bestFor: PRINCIPLE_BEST_FOR_MAP.Efficiency
     },
     "common-brush-tailed-possum": {

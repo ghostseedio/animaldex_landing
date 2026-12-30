@@ -4,6 +4,7 @@ import {getBehaviorLessonBySlug, getLocalPrincipleHubBySlug, getLocalPrincipleSl
 import closedSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {legendaryEarthBeastEntries} from "@/data/legendary-earth-beasts";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
+import {appWordsOfQualityPage} from "@/lib/quality-pages";
 
 // The rock formation "Naga Snake" is named after the king cobra. /animal-powers/king-cobra once showed the rock, and named the rock's page as its original.
 test("every published lesson is about the animal at its address", async () => {
@@ -59,9 +60,10 @@ test("no lesson's name becomes a quality with a page", () => {
 });
 
 // No lesson of ours says "Healing". The app calls it "Renewal", and its animals keep the page open.
-test("a quality page that only the app's word fills keeps its address, its name and its animals", () => {
+test("a quality page that only the app's word fills keeps its address and its animals, and goes by that word", () => {
     const hub = getLocalPrincipleHubBySlug("healing")!;
-    assert.equal(hub.principle, "Healing");
+    assert.equal(hub.principle, "Renewal");
     assert.ok(hub.lessons.length >= 30, String(hub.lessons.length));
-    assert.ok(hub.lessons.every((lesson) => lesson.slug !== "snake"));
+    assert.deepEqual(appWordsOfQualityPage("healing", hub.principle), [], "the page does not explain its own name");
+    assert.deepEqual(getLocalPrincipleSlugs().filter((page) => appWordsOfQualityPage(page).includes(getLocalPrincipleHubBySlug(page)!.principle)), ["healing"], "every other page goes by its own word");
 });

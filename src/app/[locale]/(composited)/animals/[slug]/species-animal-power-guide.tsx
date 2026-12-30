@@ -27,6 +27,8 @@ type SpeciesAnimalPowerGuideProps = {
     ownership: ReactNode;
     /** The Trial that gives this lesson, acted out, for the animals that have the clip. */
     trialScene?: ReactNode;
+    /** The short version of its case, where one is published. */
+    caseShort?: ReactNode;
     labels: {eyebrow: string; basis: string; example: string};
 };
 
@@ -49,6 +51,7 @@ export default function SpeciesAnimalPowerGuide({
     lessonHref,
     ownership,
     trialScene,
+    caseShort,
     labels
 }: SpeciesAnimalPowerGuideProps) {
     return (
@@ -76,6 +79,8 @@ export default function SpeciesAnimalPowerGuide({
                     {trialScene}
                 </div>
             </div>
+
+            {caseShort}
 
             {meaning ? (
                 <div id="meaning" className={FOLDS_CLASS}>

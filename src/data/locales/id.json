@@ -7465,9 +7465,9 @@
       "lesson": {
         "kicker": "Pelajarannya",
         "title": "Setiap hewan punya pelajaran.",
-        "body": "Pelajaran komodo adalah {name}: menunggu saat yang tepat juga sebuah kekuatan.",
+        "body": "Pelajaran komodo adalah {name}. Yang muda memanjat dan banyak mencoba. Yang besar diam dan menunggu saatnya.",
         "tick": "Pelajaran",
-        "quote": "Kekuatan mendarat lebih keras saat kesabaran memilih waktunya."
+        "quote": "Memanjatlah saat kecil. Menunggulah saat besar."
       },
       "trial": {
         "kicker": "Uji Cobanya",

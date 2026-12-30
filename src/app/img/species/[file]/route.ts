@@ -49,6 +49,7 @@ export async function GET(_request: Request, {params}: {params: {file: string}})
     });
 }
 
+/** Not kept anywhere: a new drawing's address that was asked for before its release stayed "not found" for an hour after it. */
 function notFound() {
-    return new NextResponse(null, {status: 404, headers: {"Cache-Control": "public, max-age=3600"}});
+    return new NextResponse(null, {status: 404, headers: {"Cache-Control": "no-store"}});
 }

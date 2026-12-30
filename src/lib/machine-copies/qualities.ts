@@ -18,7 +18,7 @@ export function qualityCopy(slug: string): string | null {
     const described = lessons.slice(0, DESCRIBED);
     const others = lessons.slice(DESCRIBED).map((lesson) => ({slug: lesson.slug, name: lesson.displayName}));
     const count = lessons.length === 1 ? "One animal on AnimalDex has" : `${lessons.length} animals on AnimalDex have`;
-    const appWords = appWordsOfQualityPage(slug);
+    const appWords = appWordsOfQualityPage(slug, quality.principle);
 
     return markdownDocument(
         {title: `${quality.principle}: animals that show it`, url, type: "animal quality", animals: lessons.length},

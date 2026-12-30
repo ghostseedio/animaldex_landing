@@ -27,6 +27,8 @@ import {articleAuthorship, ogCardImageUrl} from "@/lib/seo/structured-data";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {STORY_MEDIA_REVALIDATE_SECONDS} from "@/lib/species-story-media";
+import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import AnimalCaseSections from "./_components/animal-case";
 import LessonBreakdownSections from "./_components/lesson-breakdown";
 
 export const revalidate = false;
@@ -93,6 +95,8 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
         principleName: lesson.principleName,
         speciesProfileId: speciesEntry?.speciesProfileId
     });
+    // The full case, where one is published; the older breakdown, where one is written. English only, like their text.
+    const animalCase = params.locale === "en" ? await fetchAnimalCase(lesson.slug, {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : null;
 
     const relatedLessons = getLocalRelatedBehaviorLessons(params.slug, 3, lesson);
     const nextLessonSlug = getNextPublishedLessonSlug(lesson.slug);
@@ -225,10 +229,15 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                             lesson: lesson.coreLesson
                         })}
                     </p>
-                    {hasAnimalPage ? (
-                        <Link href={`/animals/${originalAnimalSlug(lesson.slug)}`} className="btn btn-main mt-2">
-                            {t("viewProfile", {animal: lesson.displayName})}
-                        </Link>
+                    {hasAnimalPage || animalCase ? (
+                        <div className="mt-2 flex flex-wrap gap-3">
+                            {hasAnimalPage ? (
+                                <Link href={`/animals/${originalAnimalSlug(lesson.slug)}`} className="btn btn-main">
+                                    {t("viewProfile", {animal: lesson.displayName})}
+                                </Link>
+                            ) : null}
+                            {animalCase ? <a href="#case" className="btn btn-second">See the full case</a> : null}
+                        </div>
                     ) : null}
                 </div>
             </header>
@@ -237,7 +246,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 <h2 className="part-title">{t("coreLessonEyebrow", {animal: lesson.displayName})}</h2>
                 <blockquote className="mt-4 text-[1.375rem] font-semibold leading-8 text-white md:text-2xl md:leading-9">{lesson.shortMotto || lesson.coreLesson}</blockquote>
                 {lesson.principleExpression ? <p className="mt-2 text-lg leading-8 text-ink-200">{lesson.principleExpression}</p> : null}
-                <p className="mt-3 text-base leading-7 text-ink-300">{t("coreLessonBody")}</p>
+                {animalCase ? null : <p className="mt-3 text-base leading-7 text-ink-300">{t("coreLessonBody")}</p>}
             </section>
 
             <section>
@@ -264,7 +273,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 <p className="mt-3 text-base leading-7 text-ink-300">{t("biologyNote")}</p>
             </section>
 
-            {params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
+            {animalCase ? <AnimalCaseSections data={animalCase} /> : params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
 
             {lesson.bestUseCases.length > 0 ? (
                 <section>

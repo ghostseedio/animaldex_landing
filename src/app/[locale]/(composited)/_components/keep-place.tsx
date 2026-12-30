@@ -53,12 +53,43 @@ function reopen(was: Left) {
  */
 function showNamedPlace(behavior?: ScrollBehavior) {
     const place = document.getElementById(window.location.hash.slice(1));
-    let shut = false;
-    for (let fold = place?.closest("details"); fold; fold = fold.parentElement?.closest("details")) {
-        shut = shut || !fold.open;
-        fold.open = true;
-    }
-    if (shut) place?.scrollIntoView({behavior});
+    const shut: HTMLDetailsElement[] = [];
+    for (let fold = place?.closest("details"); fold; fold = fold.parentElement?.closest("details")) if (!fold.open) shut.push(fold);
+    if (shut.length === 0) return;
+    // At once: while a fold still slides open, what it holds is hidden, and the browser goes nowhere (globals.css).
+    shut.forEach((fold) => { fold.dataset.atOnce = ""; fold.open = true; });
+    place?.scrollIntoView({behavior});
+    shut.forEach((fold) => { delete fold.dataset.atOnce; });
+}
+
+/** How long a place is looked for that is not on the page yet. */
+const WAITING = 10_000;
+/** What a reader does who no longer waits for it. */
+const MOVES = ["wheel", "touchmove", "keydown", "pointerdown"];
+
+/**
+ * Where a page was not fetched yet, the router brings its loading screen first, finds no such place there, and stays at the
+ * top. So the place is looked for until it comes, or until the reader moves. Gives back how to stop.
+ */
+function goWhenItComes() {
+    const name = window.location.hash.slice(1);
+    if (!name || document.getElementById(name)) return undefined;
+    const looking = new MutationObserver(() => {
+        const place = document.getElementById(name);
+        if (!place) return;
+        stop();
+        showNamedPlace(INSTANT);
+        place.scrollIntoView({behavior: INSTANT});
+    });
+    const late = window.setTimeout(() => stop(), WAITING);
+    const stop = () => {
+        looking.disconnect();
+        window.clearTimeout(late);
+        MOVES.forEach((move) => window.removeEventListener(move, stop));
+    };
+    MOVES.forEach((move) => window.addEventListener(move, stop, {passive: true}));
+    looking.observe(document.body, {childList: true, subtree: true});
+    return stop;
 }
 
 /**
@@ -74,7 +105,10 @@ export default function KeepPlace() {
         drawn.current = pathname;
         const was = howItStood();
         cameBackTo = undefined;
-        if (!was) return showNamedPlace(INSTANT);
+        if (!was) {
+            showNamedPlace(INSTANT);
+            return goWhenItComes();
+        }
         // At once, so that they stand open and do not slide; and again when the page's lists and tabs have taken what was picked
         // from the address (`useKept`), still before the paint.
         reopen(was);

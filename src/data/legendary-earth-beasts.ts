@@ -268,7 +268,7 @@ export const legendaryEarthBeastEntries: LegendaryEarthBeast[] = [
         legendaryType: "Geo-Legendary",
         tier: "S",
         power: "Apex Patience",
-        lesson: "Force lands harder when patience chooses the moment.",
+        lesson: "Try a lot while you are new. Once you are strong, pick your moment.",
         bestFor: ["Right Timing", "Dominance", "Discipline"],
         imageDirection: "huge monitor lizard with cracked stone scales, volcanic cliffs, canyon dust, sleeping-dragon posture.",
         imageAlt: "Stone Dragon — a massive Komodo dragon made of basalt and desert stone, lying like a sleeping mountain",

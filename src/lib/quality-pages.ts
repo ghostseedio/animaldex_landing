@@ -49,7 +49,7 @@ export function qualityPageSlug(quality: string): string | null {
     return isPublishedClosedSeoSlug("qualities", slug) ? slug : PAGE_OF_APP_WORD.get(slug) ?? null;
 }
 
-/** What the app calls the quality of a page, where it has other words for it. */
-export function appWordsOfQualityPage(page: string): readonly string[] {
-    return APP_WORDS[page] ?? [];
+/** What the app calls the quality of a page, where it has other words for it than the name the page goes by. */
+export function appWordsOfQualityPage(page: string, name?: string): readonly string[] {
+    return (APP_WORDS[page] ?? []).filter((word) => word !== name);
 }

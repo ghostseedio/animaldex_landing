@@ -4,6 +4,7 @@ import {notFound, permanentRedirect} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {nativeRangeFacts} from "@/app/[locale]/(composited)/animals/[slug]/native-range-map-card";
 import SpeciesArkSection, {loadSpeciesArk} from "@/app/[locale]/(composited)/animals/[slug]/species-ark-section";
+import SpeciesCaseShort from "@/app/[locale]/(composited)/animals/[slug]/species-case-short";
 import SpeciesGroupMembers, {hasPublishedTrial} from "@/app/[locale]/(composited)/animals/[slug]/species-group-members";
 import {
     AnimalStatsPanel,
@@ -96,6 +97,7 @@ import {buildSpeciesTextLinks, createSpeciesLinkMatcher, markSpeciesLinks, markS
 import {speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {STORY_MEDIA_REVALIDATE_SECONDS, getSpeciesStoryMedia} from "@/lib/species-story-media";
 import {buildSpeciesVideoSchemas, collectSpeciesVideoUrls} from "@/lib/species-video-schema";
+import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {getStaticSpeciesGroupMembers, getStaticSpeciesProfileId} from "@/lib/static-species-profiles";
 import {isBreedSpeciesEntry, speciesDisplayCategory} from "@/lib/species-breed";
@@ -197,9 +199,10 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         permanentRedirect(getLocalePath(locale, `/animals/${entry.slug}`));
     }
 
+    const lessonHref = isPublishedLessonSlug(entry.slug) ? `/animal-powers/${originalLessonSlug(entry.slug)}` : null;
     // Daily ISR: these fetches' revalidate lowers the route's `revalidate = false`.
     // The Power icons share the story media's window, so they add no extra rebuilds.
-    const [storyMedia, powerIconIndex, sightings, speciesGuides, heroArtSrc, speciesArk] = await Promise.all([
+    const [storyMedia, powerIconIndex, sightings, speciesGuides, heroArtSrc, speciesArk, animalCase] = await Promise.all([
         getSpeciesStoryMedia(entry.slug, locale),
         fetchAnimalPowerIconIndex({revalidate: STORY_MEDIA_REVALIDATE_SECONDS}),
         // Where explorers saw it, and the guides that cover it: both daily, like the page.
@@ -211,7 +214,9 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         // snapshot during the static build), so it skips the artwork route's 307.
         getSpeciesArtworkDirectUrl(entry.slug),
         // "In the Ark" (Part 4d): daily, like the page; null hides the section.
-        loadSpeciesArk({slug: entry.slug, speciesProfileId: entry.speciesProfileId ?? null}).catch(() => null)
+        loadSpeciesArk({slug: entry.slug, speciesProfileId: entry.speciesProfileId ?? null}).catch(() => null),
+        // The case behind its lesson: English only, like its text.
+        lessonHref && locale === "en" ? fetchAnimalCase(originalLessonSlug(entry.slug), {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : Promise.resolve(null)
     ]);
     const sightingPlaces = describeSightingPlaces(sightings, locale);
     const legendaryBeast = getLegendaryEarthBeast(entry.slug);
@@ -619,7 +624,8 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                         biomimicry: meaningSections.biomimicry,
                         basisQuestion: meaningSections.basisQuestion
                     }}
-                    lessonHref={isPublishedLessonSlug(entry.slug) ? `/animal-powers/${originalLessonSlug(entry.slug)}` : null}
+                    lessonHref={lessonHref}
+                    caseShort={animalCase && lessonHref ? <SpeciesCaseShort data={animalCase} href={lessonHref} /> : null}
                     ownership={(
                         <SpeciesPowerOwnership
                             speciesProfileId={entry.speciesProfileId}

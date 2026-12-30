@@ -15,7 +15,7 @@ import authoredLessonDetails from "@/data/published-species-lesson-details.json"
 import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotLessonBySlug} from "@/lib/published-seo-page-data";
-import {qualityPageSlug, toQualitySlug as toPrincipleSlug} from "@/lib/quality-pages";
+import {appWordsOfQualityPage, qualityPageSlug, toQualitySlug as toPrincipleSlug} from "@/lib/quality-pages";
 import {originalLessonSlug} from "@/lib/same-animal-pages";
 import {getCatalogSpeciesPower} from "@/lib/species-power";
 import {assertNoRemoteDuringSeoSsg} from "@/lib/seo-ssg-remote-guard";
@@ -628,6 +628,9 @@ function pickHubMotto(lessons: SpeciesBehaviorLesson[]) {
         ?? "";
 }
 
+/** The page a quality's word belongs to, also where it is the app's word for a page here ("Renewal"), and the word's own where there is none yet. */
+const hubSlugOf = (quality: string) => qualityPageSlug(quality) ?? toPrincipleSlug(quality);
+
 function getLessonHubQualities(lesson: SpeciesBehaviorLesson) {
     const qualities = lesson.bestUseCases
         .map((quality) => quality.trim())
@@ -635,7 +638,7 @@ function getLessonHubQualities(lesson: SpeciesBehaviorLesson) {
 
     if (qualities.length > 0) {
         return Array.from(new Map(
-            qualities.map((quality) => [toPrincipleSlug(quality), quality] as const)
+            qualities.map((quality) => [hubSlugOf(quality), quality] as const)
         ).values());
     }
 
@@ -697,7 +700,7 @@ function buildLocalPrincipleHub(normalized: string): PrincipleHub | null {
 
     for (const lesson of getLocalBehaviorLessonsForWebsite()) {
         const qualities = getLessonHubQualities(lesson);
-        const matchedQuality = qualities.find((quality) => toPrincipleSlug(quality) === normalized);
+        const matchedQuality = qualities.find((quality) => hubSlugOf(quality) === normalized);
         if (!matchedQuality && toPrincipleSlug(lesson.principleName) !== normalized) {
             continue;
         }
@@ -716,7 +719,8 @@ function buildLocalPrincipleHub(normalized: string): PrincipleHub | null {
     }
 
     return {
-        principle: principleName || titleCaseFromSlug(normalized),
+        // A page whose own word no lesson says any more is called what the app calls it: "Renewal" on /qualities/healing.
+        principle: principleName || appWordsOfQualityPage(normalized)[0] || titleCaseFromSlug(normalized),
         principleSlug: normalized,
         speciesCount: matching.length,
         speciesSlugs: matching.map((lesson) => lesson.slug),
@@ -743,7 +747,7 @@ export function getLocalPrincipleSlugs() {
     const names = new Map<string, number>();
     for (const lesson of getLocalBehaviorLessonsForWebsite()) {
         for (const quality of getLessonHubQualities(lesson)) {
-            const slug = toPrincipleSlug(quality);
+            const slug = hubSlugOf(quality);
             if (slug) {
                 slugs.add(slug);
             }

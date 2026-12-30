@@ -22,7 +22,8 @@ const KEPT = 1000;
 export async function GET(_request: Request, {params}: {params: {file: string}}) {
     const slug = parseSpeciesImageFile(params.file);
     const file = slug ? getSpeciesPictureFile(slug) : null;
-    if (!slug || !file || isOnlyRespelled(slug, file)) return new NextResponse(null, {status: 404, headers: {"Cache-Control": "public, max-age=3600"}});
+    // (Not kept anywhere, as with the big picture: a new drawing's address may be asked for before its release.)
+    if (!slug || !file || isOnlyRespelled(slug, file)) return new NextResponse(null, {status: 404, headers: {"Cache-Control": "no-store"}});
 
     const picture = finished.get(file) ?? await draw(slug, file).catch(() => null);
     // The storage did not answer. The map shows a dot there, and the next visitor asks again.
