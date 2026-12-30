@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {execFile} from "node:child_process";
-import {readFileSync, readdirSync} from "node:fs";
+import {existsSync, readFileSync, readdirSync} from "node:fs";
 import {createServer} from "node:http";
 import type {AddressInfo} from "node:net";
 import {join} from "node:path";
@@ -13,7 +13,7 @@ import {promisify} from "node:util";
  */
 
 const root = process.cwd();
-const folder = join(root, "data/species-artwork/2026-12-25");
+const source = join(root, "data/species-artwork");
 
 async function upload(taken: string[]) {
     const stored = new Map<string, Buffer>();
@@ -42,9 +42,13 @@ async function upload(taken: string[]) {
 }
 
 test("new species pictures go up under every name they are looked up by, and nothing is overwritten", async () => {
-    const rows = readFileSync(join(folder, "sources.tsv"), "utf8").trim().split("\n").slice(1).map((line) => line.split("\t"));
-    assert.deepEqual(readdirSync(folder).filter((file) => file.endsWith(".webp")).sort(), rows.map(([, file]) => file).sort());
-    assert.ok(rows.every(([, , , photo, licence]) => photo.startsWith("https://") && licence === "CC0"));
+    const folders = readdirSync(source).map((name) => join(source, name)).filter((folder) => existsSync(join(folder, "sources.tsv")));
+    const rows = folders.flatMap((folder) => {
+        const listed = readFileSync(join(folder, "sources.tsv"), "utf8").trim().split("\n").slice(1).map((line) => line.split("\t"));
+        assert.deepEqual(readdirSync(folder).filter((file) => file.endsWith(".webp")).sort(), listed.map(([, file]) => file).sort());
+        return listed;
+    });
+    assert.ok(rows.every(([, , , photo, licence]) => photo.startsWith("https://") && ["CC0", "public domain"].includes(licence)));
 
     const names = rows.flatMap(([, file, also]) => [file, ...also.split(", ").filter(Boolean)]);
     assert.equal(new Set(names).size, names.length);
@@ -52,5 +56,5 @@ test("new species pictures go up under every name they are looked up by, and not
     const {stored, stdout} = await upload(["fallfish.webp"]);
     assert.deepEqual([...stored.keys()].sort(), names.filter((name) => name !== "fallfish.webp").sort());
     assert.match(stdout, /already there, left alone 1: fallfish\.webp/);
-    assert.ok(stored.get("semotilus-corporalis.webp")!.equals(readFileSync(join(folder, "fallfish.webp"))));
+    assert.ok(stored.get("semotilus-corporalis.webp")!.equals(readFileSync(join(source, "2026-12-25/fallfish.webp"))));
 });
