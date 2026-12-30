@@ -261,12 +261,17 @@ export function hasSpeciesArtworkInSnapshot(slug: string): boolean {
 }
 
 /**
- * The name under which `/img/species/<name>.webp` has the picture of an animal, by the committed snapshot: its own
- * drawing, mostly under its slug (else `ARTWORK_ALIASES`), or for a group that of the member that stands for it
- * (`GROUP_ARTWORK`). Null when there is neither: never some relative's.
+ * The bucket file that is an animal's picture, by the committed snapshot: its own drawing, mostly under its slug (else
+ * `ARTWORK_ALIASES`), or for a group that of the member that stands for it (`GROUP_ARTWORK`). Null when there is
+ * neither: never some relative's.
  */
+export function getSpeciesPictureFile(slug: string): string | null {
+    return resolvePictureFileInIndex(getSnapshotIndex(), slug);
+}
+
+/** The name under which `/img/species/<name>.webp` has that picture. */
 export function getSpeciesPictureName(slug: string): string | null {
-    return resolvePictureFileInIndex(getSnapshotIndex(), slug)?.slice(0, -".webp".length) ?? null;
+    return getSpeciesPictureFile(slug)?.slice(0, -".webp".length) ?? null;
 }
 
 /**

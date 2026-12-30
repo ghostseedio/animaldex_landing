@@ -6,6 +6,7 @@ import Link from "@/app/[locale]/_components/link";
 import {PIN_COLOR} from "@/app/[locale]/(composited)/animal-map/_components/animal-map-pins";
 import {animalMapKind, fill, groupPlaceAnimals, type AnimalMapAnimal, type AnimalMapKind, type AnimalMapPlace} from "@/lib/animal-map";
 import {englishAnimalWord} from "@/lib/animal-map-other-names";
+import {mapAnimalPicture} from "@/lib/animal-map-paths";
 import type {AnimalMapWords} from "@/lib/animal-map-words";
 
 /** Places shown before "Show more". Beside the map the list scrolls in its own box; on a phone it is part of the page, so it stays short. */
@@ -31,6 +32,13 @@ export function KindMark({kind}: {kind: AnimalMapKind}) {
             style={kind === "country" ? undefined : {backgroundColor: PIN_COLOR[kind]}}
         />
     );
+}
+
+/** The animal as it stands on the map. Nothing for the few that nobody has drawn yet: on the map they are dots. */
+function MapAnimalPicture({slug}: {slug: string}) {
+    const [missing, setMissing] = useState<string | null>(null);
+    if (missing === slug) return null;
+    return <Image src={mapAnimalPicture(slug)} alt="" width={64} height={48} unoptimized onError={() => setMissing(slug)} className="h-12 w-16 shrink-0 object-contain" />;
 }
 
 /** One heading for whatever the panel shows. It takes the focus when a button opened it, so nobody is left on a button that is gone. */
@@ -86,7 +94,7 @@ export const PlaceListPanel = forwardRef<HTMLHeadingElement, ListPanelProps>(fun
         <div className="grid gap-3">
             <div>
                 <PanelHeading ref={heading}>{words.listTitle}</PanelHeading>
-                <p className={`mt-1 ${SMALL}`}>{words.listHint}</p>
+                <p className={`mt-1 ${SMALL}`}>{photos ? words.listHintDots : words.listHint}</p>
             </div>
             <p className="label-sm">{places.length ? fill(line, {count: names.count(places.length)}) : words.listNone}</p>
             <PlaceRows places={places} value={value} names={names} onPick={onPick} words={words} />
@@ -102,6 +110,8 @@ type PlacePanelProps = Names & {
     animals: readonly AnimalMapAnimal[];
     failed: boolean;
     onRetry: () => void;
+    /** The animal that stands for this place on the map. */
+    standing: {slug: string; name: string} | null;
     /** The animal somebody came from, when it is on this place's list. */
     cameFrom: string | null;
     nearby: AnimalMapPlace[];
@@ -112,7 +122,7 @@ type PlacePanelProps = Names & {
 
 /** One place: every animal on its list, by group, each a link to its page. */
 export const PlacePanel = forwardRef<HTMLHeadingElement, PlacePanelProps>(function PlacePanel(props, heading) {
-    const {locale, place, indexes, animals, failed, onRetry, cameFrom, nearby, words, onBack, onPick, placeName, placeDetail, count} = props;
+    const {locale, place, indexes, animals, failed, onRetry, standing, cameFrom, nearby, words, onBack, onPick, placeName, placeDetail, count} = props;
     const [filter, setFilter] = useState("");
     const groups = useMemo(() => groupPlaceAnimals(indexes ?? [], animals, filter, englishAnimalWord(filter, locale)), [animals, filter, indexes, locale]);
     const name = placeName(place);
@@ -147,6 +157,11 @@ export const PlacePanel = forwardRef<HTMLHeadingElement, PlacePanelProps>(functi
                     <p className={`mt-1 ${SMALL}`}>{place.photographed === 1 ? words.photographedOne : fill(words.photographedMany, {count: count(place.photographed)})}</p>
                 ) : null}
                 {cameFrom ? <p className={`mt-1 ${SMALL}`}>{fill(words.alsoHere, {animal: cameFrom})}</p> : null}
+                {standing ? (
+                    <Link href={`/animals/${standing.slug}`} className="mt-3 flex w-fit items-center gap-3 font-semibold text-white underline-offset-4 hover:underline">
+                        <MapAnimalPicture slug={standing.slug} />{fill(words.onTheMap, {animal: standing.name})}
+                    </Link>
+                ) : null}
             </div>
             <Link
                 href={`/locations/${place.slug}`}
@@ -251,10 +266,13 @@ export const AnimalPanel = forwardRef<HTMLHeadingElement, AnimalPanelProps>(func
         <article className="grid gap-4">
             <button type="button" onClick={onBack} className={`${quietButton} -my-2`}>{words.backToPlaces}</button>
             <div>
-                <PanelHeading ref={heading}>{name}</PanelHeading>
+                <div className="flex items-end justify-between gap-3">
+                    <PanelHeading ref={heading}>{name}</PanelHeading>
+                    <MapAnimalPicture slug={slug} />
+                </div>
                 <p className={`mt-1 ${SMALL}`}>{words.groups[group]}</p>
                 <p className="mt-3 font-semibold text-white">{total === 1 ? words.animalPlacesOne : fill(words.animalPlacesMany, {count: names.count(total)})}</p>
-                {places && places.length < total ? <p className={`mt-1 ${SMALL}`}>{fill(words.animalFiltered, {count: names.count(places.length)})}</p> : null}
+                {places && places.length < total ? <p className={`mt-1 ${SMALL}`}>{places.length === 1 ? words.animalFilteredOne : fill(words.animalFilteredMany, {count: names.count(places.length)})}</p> : null}
             </div>
             <Link href={`/animals/${slug}`} className="btn btn-second btn-sm w-fit">
                 {fill(words.animalPage, {animal: name})}

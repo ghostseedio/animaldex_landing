@@ -7,8 +7,8 @@
  */
 const en = {
     // The map
-    mapLabel: "World map with a pin for every place",
-    mapHelp: "Drag to move, use + and - to zoom. Every pin is also in the list, as a button.",
+    mapLabel: "World map with an animal or a dot for every place",
+    mapHelp: "Drag to move, use + and - to zoom. Every place is also in the list, as a button.",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     loadingMap: "Loading the map",
@@ -30,7 +30,7 @@ const en = {
     regionLabel: "Part of the world",
     allRegions: "Whole world",
     photosSwitch: "Photos by AnimalDex players",
-    photosOn: "Bigger pins: players have photographed more different animals there.",
+    photosOn: "Bigger dots: players have photographed more different animals there.",
     kinds: {country: "Countries", region: "Regions", island: "Islands", city: "Cities", park: "Parks and zoos"},
     types: {country: "Country", region: "Region", island: "Island", city: "City", park: "Park", safari: "Safari area", zoo: "Zoo"} as Record<string, string>,
     regions: {
@@ -59,7 +59,8 @@ const en = {
     listPhotos: "{count} places in view with photos by players, most animals photographed first",
     listPhotosOne: "1 place in view with photos by players",
     listNone: "No place in view. Zoom out or change the filters.",
-    listHint: "Choose a pin or a name to see all the animals on its list.",
+    listHint: "Choose an animal, a dot or a name to see all the animals of that place. Zoom in, and more of them appear on the map.",
+    listHintDots: "Choose a dot or a name to see all the animals of that place.",
     showMore: "Show more",
     showAll: "Show all {count}",
 
@@ -83,20 +84,22 @@ const en = {
     photoCredit: "Photo credit in the guide",
     nearby: "Nearest places",
     alsoHere: "{animal} lives here.",
+    onTheMap: "On the map: {animal}",
 
     // One animal
     animalPlacesOne: "Lives in 1 place on the map",
     animalPlacesMany: "Lives in {count} places on the map",
     animalPlacesHint: "Places where it is most typical come first.",
-    animalFiltered: "{count} of them match your filters.",
+    animalFilteredOne: "1 of them matches your filters.",
+    animalFilteredMany: "{count} of them match your filters.",
     animalPage: "About {animal}"
 };
 
 export type AnimalMapWords = typeof en;
 
 const id: AnimalMapWords = {
-    mapLabel: "Peta dunia dengan satu pin untuk setiap tempat",
-    mapHelp: "Geser untuk memindahkan peta, pakai + dan - untuk memperbesar atau memperkecil. Setiap pin juga ada di daftar sebagai tombol.",
+    mapLabel: "Peta dunia dengan seekor hewan atau satu titik untuk setiap tempat",
+    mapHelp: "Geser untuk memindahkan peta, pakai + dan - untuk memperbesar atau memperkecil. Setiap tempat juga ada di daftar sebagai tombol.",
     zoomIn: "Perbesar",
     zoomOut: "Perkecil",
     loadingMap: "Memuat peta",
@@ -116,7 +119,7 @@ const id: AnimalMapWords = {
     regionLabel: "Bagian dunia",
     allRegions: "Seluruh dunia",
     photosSwitch: "Foto pemain AnimalDex",
-    photosOn: "Pin lebih besar: pemain memotret lebih banyak jenis hewan di sana.",
+    photosOn: "Titik lebih besar: pemain memotret lebih banyak jenis hewan di sana.",
     kinds: {country: "Negara", region: "Wilayah", island: "Pulau", city: "Kota", park: "Taman dan kebun binatang"},
     types: {country: "Negara", region: "Wilayah", island: "Pulau", city: "Kota", park: "Taman", safari: "Kawasan safari", zoo: "Kebun binatang"},
     regions: {
@@ -144,7 +147,8 @@ const id: AnimalMapWords = {
     listPhotos: "{count} tempat terlihat dengan foto pemain, hewan terpotret terbanyak lebih dulu",
     listPhotosOne: "1 tempat terlihat dengan foto pemain",
     listNone: "Tidak ada tempat yang terlihat. Perkecil peta atau ubah filter.",
-    listHint: "Pilih pin atau nama untuk melihat semua hewan di daftarnya.",
+    listHint: "Pilih hewan, titik, atau nama untuk melihat semua hewan di tempat itu. Perbesar peta, dan lebih banyak hewan akan muncul.",
+    listHintDots: "Pilih titik atau nama untuk melihat semua hewan di tempat itu.",
     showMore: "Tampilkan lebih banyak",
     showAll: "Tampilkan semua {count}",
 
@@ -166,11 +170,13 @@ const id: AnimalMapWords = {
     photoCredit: "Kredit foto ada di panduan",
     nearby: "Tempat terdekat",
     alsoHere: "{animal} hidup di sini.",
+    onTheMap: "Di peta: {animal}",
 
     animalPlacesOne: "Hidup di 1 tempat di peta",
     animalPlacesMany: "Hidup di {count} tempat di peta",
     animalPlacesHint: "Tempat yang paling khas baginya ada di urutan atas.",
-    animalFiltered: "{count} di antaranya cocok dengan filtermu.",
+    animalFilteredOne: "1 di antaranya cocok dengan filtermu.",
+    animalFilteredMany: "{count} di antaranya cocok dengan filtermu.",
     animalPage: "Tentang {animal}"
 };
 
