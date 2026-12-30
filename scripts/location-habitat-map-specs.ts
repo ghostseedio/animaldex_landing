@@ -258,7 +258,7 @@ export const locationHabitatMapSpecs: LocationHabitatMapSpec[] = [
             {
                 id: "mangrove-bays",
                 name: "Mangrove bays & tidal flats",
-                habitat: "Sheltered inlets where mangrove monitors, crocodile country and wading birds overlap.",
+                habitat: "Sheltered inlets where water monitors, kingfishers and sea eagles hunt along the mangrove edge.",
                 label: {lat: -8.42, lng: 119.55},
                 area: around({lat: -8.42, lng: 119.55}, 0.05, 0.09),
                 classes: ["coast", "wetland"]
@@ -473,7 +473,7 @@ export const locationHabitatMapSpecs: LocationHabitatMapSpec[] = [
     {
         slug: "london-zoo",
         mapName: "London Zoo",
-        description: "London Zoo is compact and themed, so a visit is really four habitats in one walk: the big-cat and savanna side, the rainforest and mountain houses, the penguin and aquarium water, and the gardens and canal edge where wild London turns up uninvited.",
+        description: "London Zoo is compact and themed, so a visit is really four habitats in one walk: the big-cat and savanna side, the rainforest and mountain houses, the penguin pool and the ponds, and the gardens and canal edge where wild London turns up uninvited.",
         footnote: ZOO_FOOTNOTE,
         source: {
             kind: "manual",
@@ -509,8 +509,8 @@ export const locationHabitatMapSpecs: LocationHabitatMapSpec[] = [
             },
             {
                 id: "penguin-beach",
-                name: "Penguin Beach & the aquarium",
-                habitat: "The pool, the aquarium and the wetland-bird enclosures on the canal side.",
+                name: "Penguin Beach & water birds",
+                habitat: "The penguin pool and the ponds of the water birds.",
                 label: {lat: 51.5366, lng: -0.1504},
                 area: around({lat: 51.5366, lng: -0.1504}, 0.001, 0.0024),
                 classes: ["wetland", "marine", "coast"]
