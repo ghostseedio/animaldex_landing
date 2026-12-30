@@ -44,7 +44,7 @@
    ]
   },
   "african-skimmer": {
-   "summary": "The African skimmer is a slim, long-winged waterbird, about 38 cm long, of the large rivers, lakes and lagoons of sub-Saharan Africa. The lower half of its orange bill is much longer than the upper half, and the bird fishes by flying low over calm water with that half cutting through the surface. It nests on bare sandbanks, which appear when the rivers fall.",
+   "summary": "The African skimmer is a slim, long-winged waterbird of sub-Saharan Africa, about 38 cm long. It lives on large rivers, lakes and lagoons. The lower half of its orange bill is much longer than the upper half, and the bird fishes by flying low over calm water with that half cutting through the surface. It nests on bare sandbanks, which appear when the rivers fall.",
    "identification": [
     "Long, bright orange bill with a yellow tip; the lower half is much longer than the upper half.",
     "Black crown, hind neck and back; white forehead and underparts.",
@@ -66,7 +66,7 @@
     "The Indian skimmer (Rynchops albicollis) of southern Asia has a white nape that forms a collar between its black cap and its dark back.",
     "The black skimmer (Rynchops niger) of the Americas is larger, 40 to 50 cm long, with a bill that is red at the base and otherwise mainly black."
    ],
-   "habitat": "Large rivers with sandbanks, lake shores and coastal lagoons. It lives from Senegal to the northern Congo River and the southern Nile valley, and from southern Tanzania to the Zambezi valley, Angola and KwaZulu-Natal in South Africa.",
+   "habitat": "Large rivers with sandbanks, lakes and lagoons. It lives from Senegal to the northern Congo River and the southern Nile valley, and from southern Tanzania to the Zambezi valley, Angola and KwaZulu-Natal in South Africa.",
    "fieldGuide": {
     "dietSummary": "Almost only small river fish, among them tilapias, barbs and topminnows.",
     "predatorsSummary": "Monitor lizards and herons take eggs and chicks.",
@@ -77,7 +77,7 @@
    }
   },
   "africanized-honey-bee": {
-   "summary": "The Africanized honey bee is a cross between a honey bee from Africa and honey bees from Europe. It began in Brazil, where 26 swarms of African bees escaped from an apiary in 1957, and now lives through most of South and Central America and in the southern United States. It defends its nest faster and in greater numbers than a European honey bee.",
+   "summary": "The Africanized honey bee is a cross between African and European honey bees. It began in Brazil, where 26 swarms of African bees escaped from an apiary in 1957, and now lives through most of South and Central America and in the southern United States. It defends its nest faster and in greater numbers than a European honey bee.",
    "identification": [
     "Looks almost the same as a European honey bee; on average its wings are slightly shorter.",
     "Cannot be told apart for certain by eye: that takes measurements of the wings and body or a genetic test.",
@@ -159,7 +159,7 @@
    }
   },
   "american-goldfinch": {
-   "summary": "The American goldfinch is a small finch of weedy fields, roadsides and gardens in North America, 11 to 14 cm long. In summer the male is bright yellow with a black cap; in winter both sexes are olive-brown. It eats almost nothing but seeds and breeds later in the year than nearly all other birds of its continent.",
+   "summary": "The American goldfinch is a small finch of weedy fields, roadsides and gardens in North America. It is 11 to 14 cm long. In summer the male is bright yellow with a black cap; in winter both sexes are olive-brown. It eats almost nothing but seeds and breeds later in the year than nearly all other birds of its continent.",
    "identification": [
     "Summer male: bright yellow with a black cap, black wings and a white rump.",
     "Female: brownish above and dull yellow below, without a cap.",
@@ -260,7 +260,7 @@
    "summary": "The Assamese freshwater crab is a crab that lives in fresh water. The scientific name it has here, Barytelphusa assamensis, is not in the large catalogues of species, so which crab it is remains open."
   },
   "blue-spot-pansy": {
-   "summary": "The blue-spot pansy is a common butterfly of savannas, clearings and gardens in sub-Saharan Africa and Madagascar, also known as the dark blue pansy. It is black above with a large, shining blue spot on each hindwing, and 40 to 52 mm across the wings. Males often sit on open ground and chase every intruder from their territory.",
+   "summary": "The blue-spot pansy is a common butterfly of savannas and gardens in Africa and Madagascar. It is also known as the dark blue pansy. It is black above with a large, shining blue spot on each hindwing, and 40 to 52 mm across the wings. Males often sit on open ground and chase every intruder from their territory.",
    "identification": [
     "Large metallic blue spot on each black hindwing.",
     "Black forewings with white marks towards the tip.",
@@ -362,11 +362,11 @@
    }
   },
   "european-cowrie": {
-   "summary": "The European cowrie is a small sea snail with a glossy, ridged shell up to 15 mm long, reddish brown with three dark spots. It lives on rocky coasts from the Mediterranean to Shetland, among the sea squirts that it eats. The empty shells wash up on beaches, and in Orkney people collect them as groatie buckies.",
+   "summary": "The European cowrie is a small sea snail with a glossy, ridged shell up to 15 mm long. The shell is reddish brown with three dark spots. The snail lives on rocky coasts from the Mediterranean to Shetland, among the sea squirts that it eats. The empty shells wash up on beaches, and in Orkney people collect them as groatie buckies.",
    "identification": [
     "Glossy, lemon-shaped shell with 20 to 30 ridges across it.",
     "Reddish brown above, with three dark spots in a row.",
-    "White, flat underside with a narrow slit along its whole length.",
+    "White, flat underside with a narrow slit from end to end.",
     "Up to 12 or 15 mm long and about 8 mm wide.",
     "Young shells are white or pale, without the spots."
    ],
@@ -428,7 +428,7 @@
    }
   },
   "green-frog": {
-   "summary": "The green frog is a common frog of ponds, lakes, streams and ditches in eastern North America, 5 to 10 cm long. In the breeding season males hold territories along the shore and call with a note like the plucking of a loose banjo string. Its colour runs from green to brown, and a few frogs are blue.",
+   "summary": "The green frog is a common frog of ponds, lakes and streams in eastern North America. It is 5 to 10 cm long. In the breeding season males hold territories along the shore and call with a note like the plucking of a loose banjo string. Its colour runs from green to brown, and a few frogs are blue.",
    "identification": [
     "Two ridges of skin that run from the eyes about halfway down the back.",
     "Usually a green head; the body is green, brown or grey.",
@@ -483,7 +483,7 @@
     "The lemon pansy (Junonia lemonias) is brown with lemon-yellow spots and lines.",
     "The peacock pansy (Junonia almana) is rich orange-yellow with large eyespots."
    ],
-   "habitat": "Forest clearings, river banks, roadsides and the edges of farmland, from sea level to about 1,000 m. It lives from India and Nepal to southern China, and through Southeast Asia to Sulawesi and the Philippines.",
+   "habitat": "Forest clearings, river banks, roadsides and the edges of farmland, from the lowlands up to about 1,000 m. It lives from India and Nepal to southern China, and through Southeast Asia to Sulawesi and the Philippines.",
    "fieldGuide": {
     "dietSummary": "The caterpillars eat the leaves of low plants, above all of the acanthus family, such as Hygrophila, Barleria and Strobilanthes.",
     "predatorsSummary": null,
@@ -529,7 +529,7 @@
    }
   },
   "purple-sandpiper": {
-   "summary": "The purple sandpiper is a dark wader, 20 to 22 cm long, that spends the winter on rocky coasts on both sides of the North Atlantic. No other shorebird winters so far north. It breeds on tundra and bare mountains from Arctic Canada to Siberia, and its name comes from a faint purple gloss on its feathers.",
+   "summary": "The purple sandpiper is a dark wader that winters on rocky coasts around the North Atlantic. It is 20 to 22 cm long, and no other shorebird winters so far north. It breeds on tundra and bare mountains from Arctic Canada to Siberia, and its name comes from a faint purple gloss on its feathers.",
    "identification": [
     "Short yellow legs.",
     "Dark bill with a yellow base.",
@@ -550,6 +550,12 @@
    "lookalikes": [
     "The rock sandpiper (Calidris ptilocnemis), its closest relative, looks very similar but lives on the coasts of the North Pacific.",
     "The dunlin (Calidris alpina) is smaller, with black legs and a slightly down-curved black bill, and has a black belly in summer."
+   ],
+   "regions": [
+    "europe",
+    "north_america",
+    "north_atlantic",
+    "arctic_ocean"
    ],
    "habitat": "Rocky shores in winter, south to South Carolina and northern Iberia. It breeds on tundra in Arctic Canada, Greenland, Iceland, Svalbard and northern Siberia and on bare mountains in Scandinavia. A few pairs have nested in the Cairngorms of Scotland since 1978.",
    "fieldGuide": {
@@ -585,7 +591,7 @@
     "The European shag (Gulosus aristotelis) is larger, 68 to 78 cm long, and lives on sea coasts.",
     "The little cormorant (Microcarbo niger) of southern Asia is so similar that a stray pygmy cormorant near the Indus is hard to tell from it."
    ],
-   "habitat": "Lowland lakes, river deltas, reedy pools and rice fields with trees or bushes. It breeds from south-eastern Europe and Turkey to the Aral Sea and Tajikistan, and south to Israel and Iraq.",
+   "habitat": "Lowland lakes, river deltas, reedy pools and rice fields with trees or bushes. It breeds from south-eastern Europe and Turkey east to Tajikistan, and south to Israel and Iraq.",
    "fieldGuide": {
     "dietSummary": "Mostly fish up to 15 cm long, and now and then other water animals.",
     "predatorsSummary": null,
@@ -629,7 +635,7 @@
    }
   },
   "ruddy-turnstone": {
-   "summary": "The ruddy turnstone is a small, stocky wader that flips over stones and seaweed to reach the animals that hide underneath. It breeds near the coasts of the Arctic and northern Europe and spends the rest of the year on shores almost all over the world. In summer it has a chestnut and black back above bright orange legs.",
+   "summary": "The ruddy turnstone is a small, stocky wader that flips over stones and seaweed to find its prey. It breeds near the coasts of the Arctic and northern Europe and spends the rest of the year on shores almost all over the world. In summer it has a chestnut and black back above bright orange legs.",
    "identification": [
     "Short, bright orange legs.",
     "Dark, wedge-shaped bill that turns up slightly.",
@@ -650,6 +656,19 @@
    ],
    "lookalikes": [
     "The black turnstone (Arenaria melanocephala) of the Pacific coast of North America is black and white without any chestnut, and has dark legs."
+   ],
+   "regions": [
+    "arctic_ocean",
+    "europe",
+    "north_america",
+    "south_america",
+    "sub_saharan_africa",
+    "north_africa_middle_east",
+    "central_asia",
+    "south_asia",
+    "southeast_asia",
+    "east_asia",
+    "australia_oceania"
    ],
    "habitat": "Rocky and stony shores, beaches, breakwaters and jetties. It breeds on open tundra near the sea in Alaska, Arctic Canada, Greenland, northern Europe and Siberia. It winters on the coasts of the Americas, Europe, Africa, southern Asia, Australia and New Zealand.",
    "fieldGuide": {
@@ -696,7 +715,7 @@
    }
   },
   "white-headed-lapwing": {
-   "summary": "The white-headed lapwing, also called the white-crowned lapwing, is a wader of the sandbanks along large rivers in tropical Africa. It has yellow wattles on its face, yellow legs and a striking black and white pattern on its wings and tail. It defends its nest noisily against every intruder, even a hippopotamus.",
+   "summary": "The white-headed lapwing is a wader of the sandbanks along large rivers in tropical Africa. It is also called the white-crowned lapwing and has yellow wattles on its face, yellow legs and a striking black and white pattern on its wings and tail. It defends its nest noisily against every intruder, even a hippopotamus.",
    "identification": [
     "Yellow wattles hanging from a mostly grey face.",
     "White crown and white foreneck.",

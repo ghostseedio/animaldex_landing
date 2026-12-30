@@ -6,11 +6,11 @@ import {withArticle} from "@/lib/with-article";
 
 /** Places, peoples and persons in the names of our animals. */
 const PROPER_WORDS = new Set(`
-    abyssinian adelie african alaskan aldabra alula amano amazon amazonian amboina american amur andean anegada angoumois
+    abyssinian adelie african africanized alaskan aldabra alula amano amazon amazonian amboina american amur andean anegada angoumois
     ankole annam antarctic antillean arabian arctic argentine asian asiatic assamese atlantic atlas australasian australian
     bactrian bali balkan baluchistan banggai barbary bawean belize bengal bolivian bornean brazilian british burmese buru
     cairo caledonian california californian canada canadian cape caribbean carolina cayenne celebes chaco chihuahuan chilean
-    chinese chinook christmas congo coromandel cozumel cristobal cuban cyclodes dall damaraland danube denison diana dory eciton egyptian
+    chinese chinook christmas congo coromandel cozumel cristobal cuban cyclodes dall dalmatian damaraland danube denison diana dory eciton egyptian
     elysia english española ethiopian eupterote eurasian european fiji florida french gaboon galapagos galápagos gau german gila gouldian
     grant greek greenland guadalupe guianan gulf hawaiian hercules himalayan hispaniolan hoff honduran hottentot humboldt
     iberia iberian ili inca indian indo indochinese indonesian indus io irish isabella jamaican japanese java javan javanese jeju
