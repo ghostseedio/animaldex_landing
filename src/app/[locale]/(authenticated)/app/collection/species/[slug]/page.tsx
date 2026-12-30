@@ -1,3 +1,4 @@
+import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 import SpeciesViewClient from "@/app/[locale]/(authenticated)/app/collection/species/[slug]/species-view-client";
 import {getAppCaptures} from "@/data/authenticated-app";
@@ -12,6 +13,12 @@ import {isPersonRow} from "@/lib/home-photo-wall";
 import {getCaptureWords} from "@/loaders/capture-words";
 import {getCompanionWords} from "@/loaders/companion-words";
 import {getScopedTranslator} from "@/loaders/translation";
+
+export async function generateMetadata({params}: {params: {slug: string}}): Promise<Metadata> {
+    const entry = await getResolvedSpeciesBySlug(params.slug);
+    if (!entry) notFound();
+    return {title: entry.name};
+}
 
 /**
  * A species from the Collection, in the app (iOS `AnimalDexSpeciesDetailView`):

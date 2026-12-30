@@ -2,6 +2,9 @@ import {Suspense} from "react";
 import {AppPage} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import MissionsBoardView from "@/components/missions/missions-board";
 import MissionEventsSection from "./mission-events";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("appShell.missions");
 
 /** An async server component inside Suspense (this project's React types only know synchronous ones). */
 const MissionEvents = MissionEventsSection as unknown as (props: {locale: string}) => JSX.Element;

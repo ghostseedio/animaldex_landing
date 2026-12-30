@@ -66,7 +66,7 @@ export function GuideListRows({rows, noPhoto, moreLabel, listUrl, site}: {
                         <Link href={row.href}>
                             <span aria-hidden="true">
                                 {from + index < ROWS_WITH_PHOTOS || running
-                                    ? photos.map((src, n) => <img key={n} src={src} alt="" loading="lazy" decoding="async" className={PHOTO_ROOM[photos.length]?.[n]} />)
+                                    ? photos.map((src, n) => <img loading="lazy" key={n} src={src} alt="" decoding="async" className={PHOTO_ROOM[photos.length]?.[n]} />)
                                     : null}
                                 {photos.length === 0 ? noPhoto : null}
                             </span>

@@ -1,10 +1,11 @@
 import {NextRequest, NextResponse} from "next/server";
-import {SPECIES_NO_IMAGE_SRC} from "@/data/species-images";
+import {getCaptureSmallCopy, SPECIES_NO_IMAGE_SRC} from "@/data/species-images";
 import {respondWithCapturePhoto} from "@/lib/capture-photo-response";
 import {fetchStoredFile, resolveCaptureImageReference} from "@/lib/capture-storage-image";
 import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
 import {createDevRequestTimer, finishDevRequestTimer, timeDevStep} from "@/lib/dev-request-timing";
 import {getSiteUrl} from "@/lib/site";
+import {asksForSmallPhoto} from "@/lib/small-photo";
 import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
 
 function buildFallbackUrl(request: NextRequest) {
@@ -100,12 +101,17 @@ export async function GET(
                 ?? redirectWithBrowserCache(buildFallbackUrl(request));
         }
 
+        // A small box that names no file is sent the 640 px copy of the same photo, by the same rules.
+        const small = !hasDirectReference && asksForSmallPhoto(request.nextUrl.searchParams)
+            ? await getCaptureSmallCopy(captureId)
+            : null;
+
         // The owner gets the original; everyone else the branded copy (owner 12-11).
         return await timeDevStep(timer, "photo.respond", () =>
             respondWithCapturePhoto(request, {
                 captureId,
-                bucket: reference.imageBucket!,
-                path: reference.imagePath!,
+                bucket: small?.bucket ?? reference.imageBucket!,
+                path: small?.path ?? reference.imagePath!,
                 fallback: () => redirectWithBrowserCache(buildFallbackUrl(request))
             })
         );

@@ -1,7 +1,9 @@
+import {CREDIT_REASON_WORDS_EN, type CreditReasonWords} from "@/lib/credit-reason-words";
+
 /**
  * Credit history (iOS `CreditTransactionItem.humanLabel` and
  * `signedDeltaText`): each `credit_transactions` row as the line iOS shows,
- * in iOS's English. Pure; the read is `data/credit-history.ts`.
+ * in the reader's words. Pure; the read is `data/credit-history.ts`.
  */
 
 export type CreditTransaction = {
@@ -37,49 +39,103 @@ export function decodeCreditTransactions(raw: unknown): CreditTransaction[] {
     });
 }
 
-export function creditTransactionLabel(item: CreditTransaction): string {
+type ReasonKey = keyof CreditReasonWords;
+
+/** What each action of the ledger is called: first when it takes Credits, then when it gives them. */
+const ACTIONS: Record<string, [ReasonKey | null, ReasonKey | null]> = {
+    scan_analysis: ["scan", "scanBack"],
+    scan_analysis_refund: [null, "scanBack"],
+    capture_gate_refund_2026_11: [null, "scanBack"],
+    reanalysis: ["reanalysis", "reanalysisBack"],
+    premium_unlock: ["premium", "premiumBack"],
+    pro_monthly_credits: ["purchaseUndone", "proCredits"],
+    google_play_purchase: [null, "purchase"],
+    app_store_refund: ["purchaseUndone", "added"],
+    app_store_pro_refund: ["purchaseUndone", "added"],
+    google_play_refund: ["purchaseUndone", "added"],
+    paddle_pro_refund: ["purchaseUndone", "added"],
+    signup_starter: [null, "starter"],
+    referral_reward_inviter: [null, "referral"],
+    referral_reward_invitee: [null, "welcome"],
+    wild_unique_species_credit: [null, "firstCapture"],
+    holiday_gift: [null, "holidayGift"],
+    delay_gift: [null, "waitGift"],
+    stuck_photos_gift: [null, "stuckGift"],
+    admin_grant: [null, "team"],
+    ark_survival: [null, "arkEarnings"],
+    ark_earnings: [null, "arkEarnings"],
+    heart_heal: ["hearts", "added"],
+    ark_revive: ["hearts", "added"],
+    ark_upkeep: ["upkeep", "added"],
+    wild_release: ["released", "releasedBack"],
+    wild_release_refund: [null, "releasedBack"],
+    ark_dialogue_voice: ["arkVoices", "arkVoicesBack"],
+    ark_dialogue_voice_refund: [null, "arkVoicesBack"],
+    ark_gathering_voice: ["arkVoices", "arkVoicesBack"],
+    ark_gathering_voice_refund: [null, "arkVoicesBack"],
+    ark_gathering_live: ["arkMeeting", "arkMeetingBack"],
+    ark_gathering_live_refund: [null, "arkMeetingBack"],
+    // Old Applied Insight refreshes and paid chat messages are both the animal chat now.
+    applied_insight_refresh: ["chat", "chatBack"],
+    animal_chat_message: ["chat", "chatBack"],
+    animal_chat_refund: [null, "chatBack"],
+    animal_chat_speech: ["speech", "speechBack"],
+    animal_chat_speech_refund: [null, "speechBack"],
+    capture_gift: ["gift", "giftBack"],
+    capture_gift_refund: [null, "giftBack"],
+    debate_win: [null, "debateWon"],
+    animal_trial_reward: [null, "trial"],
+    animal_power_reward: [null, "power"],
+    fused_power_reward: [null, "fusedPower"],
+    training_reward: [null, "training"],
+    stat_boost: ["trainedStat", "trainedBack"],
+    health_restore: ["health", "healthBack"],
+    principle_fusion: ["fusion", "added"],
+    challenge_stake_escrow_debit: ["stake", "stakeBack"],
+    challenge_stake_draw_refund: [null, "stakeBack"],
+    challenge_stake_payout: [null, "payout"],
+    challenge_ai_payout: [null, "payout"],
+    challenge_ai_payout_reversal: ["payoutUndone", null],
+    capture_credit_offer_escrow: ["cardOffer", "cardOfferBack"],
+    capture_credit_offer_expired_refund: [null, "cardOfferBack"],
+    capture_credit_offer_payout: [null, "cardSold"],
+    animal_pack_purchase: ["packBought", null],
+    animal_pack_sale: [null, "packSold"],
+    wildlife_guide_purchase: ["guideBought", "guideBack"],
+    wildlife_guide_refund: [null, "guideBack"],
+    instagram_import_photo: ["instagram", "instagramBack"],
+    instagram_import_video: ["instagram", "instagramBack"],
+    instagram_import_screening: ["instagram", "instagramBack"],
+    instagram_import_release: [null, "instagramBack"],
+    balance_reconciliation: ["corrected", "corrected"],
+    anticheat_clawback: ["rules", null]
+};
+
+/** The line for a movement the table above does not know, by its kind. */
+function plainReason(reason: string, spent: boolean): ReasonKey {
+    switch (reason.toLowerCase()) {
+        case "analysis": return spent ? "scan" : "scanBack";
+        case "purchase": return "purchase";
+        case "grant": return "bonus";
+        case "refund": return "refund";
+        case "adjustment": return "adjustment";
+        default: return spent ? "used" : "added";
+    }
+}
+
+export function creditTransactionLabel(item: CreditTransaction, words: CreditReasonWords = CREDIT_REASON_WORDS_EN): string {
     const {delta, metadata} = item;
-    const action = metadata?.action ?? null;
     switch (metadata?.product_code) {
-        case "purchase_25": return "Purchased 25 credits";
-        case "purchase_100": return "Purchased 100 credits";
-        default: if (PRO_CODES.has(metadata?.product_code ?? "")) return "AnimalDex Pro";
+        case "purchase_25": return words.bought25;
+        case "purchase_100": return words.bought100;
+        default: if (PRO_CODES.has(metadata?.product_code ?? "")) return words.pro;
     }
-    // Debates (3.2): a public debate won, and a heart healed.
-    if (action === "debate_win") return "Debates";
-    if (action === "heart_heal") return delta < 0 ? "Hearts" : "Credits added";
-    switch (item.reason.toLowerCase()) {
-        case "analysis":
-            if (action === "reanalysis") return delta < 0 ? "Re-analysis" : "Re-analysis credit returned";
-            if (action === "premium_unlock") return delta < 0 ? "Unlocked deeper analysis" : "Premium analysis credit returned";
-            return delta < 0 ? "Scan" : "Scan credit returned";
-        case "purchase":
-            return "Purchase added";
-        case "grant":
-            if (action === "signup_starter") return "Starter credits";
-            if (action === "mission_reward") return metadata?.mission_title || "Mission reward";
-            if (action === "referral_reward_inviter") return "Referral reward";
-            if (action === "referral_reward_invitee") return "Referral welcome reward";
-            if (action === "challenge_stake_payout") return "Battle payout";
-            if (action === "wild_unique_species_credit") return "First wild capture";
-            return "Bonus granted";
-        case "refund":
-            return "Refund";
-        case "adjustment":
-            if (action === "stat_boost") {
-                const stat = metadata?.stat?.replace(/_/g, " ");
-                if (stat) return delta < 0 ? `Trained ${capitalizeWords(stat)}` : "Stat boost credit returned";
-                return delta < 0 ? "Trained animal stat" : "Stat boost credit returned";
-            }
-            if (action === "health_restore") return delta < 0 ? "Restored battle health" : "Battle health credit returned";
-            // Old Applied Insight refreshes and paid chat messages are both the animal chat now.
-            if (action === "applied_insight_refresh" || action === "animal_chat_message") return delta < 0 ? "Animal chat" : "Animal chat credit returned";
-            if (action === "challenge_stake_escrow_debit") return delta < 0 ? "Battle stake escrow" : "Battle stake returned";
-            if (action === "capture_gift") return delta < 0 ? "Sent a Gift" : "Gift credit returned";
-            return "Adjustment";
-        default:
-            return delta < 0 ? "Credits used" : "Credits added";
-    }
+    const action = metadata?.action ?? "";
+    const spent = delta < 0;
+    if (action === "mission_reward" && !spent) return metadata?.mission_title || words.mission;
+    const stat = action === "stat_boost" && spent ? metadata?.stat?.replace(/_/g, " ") : null;
+    if (stat) return words.trained.replace("{stat}", capitalizeWords(stat));
+    return words[ACTIONS[action]?.[spent ? 0 : 1] ?? plainReason(item.reason, spent)];
 }
 
 /** "+25", "-2", or "PRO" for a Pro purchase. */

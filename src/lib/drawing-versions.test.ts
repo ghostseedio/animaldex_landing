@@ -15,15 +15,18 @@ import {parseSpeciesImageFile, speciesImagePath} from "@/lib/species-image-path"
 const serverOnly = require.resolve("server-only");
 require.cache[serverOnly] = {id: serverOnly, filename: serverOnly, loaded: true, exports: {}} as unknown as NodeModule;
 
-/** The pictures of 30 December 2026, most of them in the place of one that showed another animal, under every name they are stored under. */
-const replaced = readFileSync(join(process.cwd(), "data/species-artwork/2026-12-30/sources.tsv"), "utf8").trim().split("\n").slice(1)
+/**
+ * The pictures of 30 December 2026 that took the place of others, under every name they are stored under: first those for
+ * the wrong animals, then the house fly (it showed a blow fly) and the Komodo dragon (a stray mark).
+ */
+const replaced = ["2026-12-30", "2026-12-30b"].flatMap((folder) => readFileSync(join(process.cwd(), `data/species-artwork/${folder}/sources.tsv`), "utf8").trim().split("\n").slice(1))
     .flatMap((line) => {
         const [, file, also] = line.split("\t");
         return [file, ...also.split(", ").filter(Boolean)].map((name) => name.slice(0, -".webp".length));
     });
 
 test("a replaced drawing has a new address wherever it is shown, and no other drawing has", () => {
-    assert.equal(replaced.length, 14);
+    assert.equal(replaced.length, 16);
     for (const name of replaced) {
         assert.equal(drawingVersion(name), 2, name);
         assert.equal(speciesImagePath(name), `/img/species/${name}.2.webp`);

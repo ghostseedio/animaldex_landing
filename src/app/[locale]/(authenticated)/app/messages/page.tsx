@@ -3,6 +3,9 @@ import MessagesInbox from "@/app/[locale]/(authenticated)/app/messages/messages-
 import {getCurrentUserId, getDirectMessageInbox} from "@/data/direct-messages";
 import {directMessageWords} from "@/lib/direct-message-words";
 import {loadLocaleMessages} from "@/loaders/locale";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("appShell.messages");
 
 /**
  * Messages with people (iOS `MessagesCenterView`): the inbox in one call

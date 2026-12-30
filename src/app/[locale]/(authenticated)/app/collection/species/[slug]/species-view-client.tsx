@@ -203,7 +203,7 @@ export default function SpeciesViewClient({
                         <div className="-mx-5 mt-5 flex items-center gap-3 border-y border-white/[0.08] px-5 py-4">
                             <div className="min-w-0 flex-1">
                                 <p className="text-[11px] font-semibold text-white/45">{words.latestCapture}</p>
-                                <p className="truncate text-base font-bold text-white">{latest.animalName}</p>
+                                <p className="text-base font-bold text-white">{latest.animalName}</p>
                                 {latestWhen ? <p className="text-xs text-white/50">{latestWhen}</p> : null}
                                 <div className="mt-1.5 flex min-w-0"><ArkLifeTag captureId={latest.captureId} /></div>
                             </div>

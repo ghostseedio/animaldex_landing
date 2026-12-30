@@ -20,7 +20,7 @@ const KEY = /^[a-z][a-z0-9_]{1,62}$/;
 /**
  * The switches the website reads: iOS `AppFeature`, every key. Off hides the
  * way in (the row, the button, the section); a link straight to one says
- * "Not available right now" (`PAUSED_FEATURE_TITLE`).
+ * "Not available right now" (`app/_components/paused-feature.tsx`).
  */
 export const WEB_FEATURE_FLAGS = [
     "talk_front_door",
@@ -55,8 +55,6 @@ export const WEB_FEATURE_FLAGS = [
     "season"
 ] as const;
 
-/** iOS `FeaturePause.title`. */
-export const PAUSED_FEATURE_TITLE = "Not available right now";
 export type WebFeatureFlag = typeof WEB_FEATURE_FLAGS[number];
 
 /** The RPC's answer as switches: only real keys with a boolean value. */

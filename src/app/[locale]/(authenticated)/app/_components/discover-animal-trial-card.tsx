@@ -84,7 +84,7 @@ function CollectorIdentity({collector}: {collector: DiscoverCollectorRef}) {
 export function AnimalTrialEvidence({item, className = ""}: {item: DiscoverAnimalTrialItem; className?: string}) {
     return item.evidenceSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.evidenceSrc} alt="" loading="lazy" className={`h-full w-full object-cover ${className}`} />
+        <img loading="lazy" src={item.evidenceSrc} alt="" className={`h-full w-full object-cover ${className}`} />
     ) : (
         <div
             aria-hidden="true"

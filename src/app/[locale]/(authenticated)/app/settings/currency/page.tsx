@@ -3,9 +3,11 @@ import {SettingsScreen} from "@/app/[locale]/(authenticated)/app/settings/_compo
 import {getCurrencyPreference} from "@/data/account-settings";
 import {fillSettingsWords} from "@/lib/settings-words";
 import {getSettingsWords} from "@/loaders/settings-words";
+import {pageTitle} from "@/loaders/app-page-title";
 
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appSettings.currency", "appSettings.settings");
 
 /** iOS `SettingsCurrencyView`: a display preference, remembered in this browser. */
 export default async function CurrencySettingsPage({params}: {params: {locale: string}}) {

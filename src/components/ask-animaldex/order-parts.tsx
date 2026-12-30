@@ -149,11 +149,11 @@ export function GettingReplay({label}: {label: string}) {
 export function PosterPicture({url, artUrl}: {url: string | null; artUrl: string | null}) {
     if (url) {
         // eslint-disable-next-line @next/next/no-img-element
-        return <img src={url} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" />;
+        return <img loading="lazy" src={url} alt="" decoding="async" className="block h-full w-full object-cover" />;
     }
     if (artUrl) {
         // eslint-disable-next-line @next/next/no-img-element
-        return <img src={artUrl} alt="" loading="lazy" decoding="async" className="block h-full w-full object-contain p-[18%] opacity-90" data-testid="order-poster-art" />;
+        return <img loading="lazy" src={artUrl} alt="" decoding="async" className="block h-full w-full object-contain p-[18%] opacity-90" data-testid="order-poster-art" />;
     }
     return null;
 }

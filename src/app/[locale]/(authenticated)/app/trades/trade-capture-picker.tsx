@@ -5,6 +5,7 @@ import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import type {AppCapture, AppDiscoverItem} from "@/data/authenticated-app";
 import {formatAppShortDateWithYear} from "@/lib/app-dates";
 import {fillAppMarketWords, type AppMarketWords} from "@/lib/app-market-words";
+import {smallPhoto} from "@/lib/small-photo";
 
 export type TradeCaptureOption = {
     id: string;
@@ -171,7 +172,7 @@ function CapturePickerSheet({
                                         onClick={() => onSelect(option.id)}
                                         className={`flex items-center gap-3 border p-3 text-left transition ${active ? "border-primary-400 bg-primary-400/10" : "border-white/[0.08] bg-white/[0.03] hover:border-white/18"}`}
                                     >
-                                        <img src={option.imageSrc} alt="" className="h-16 w-16 shrink-0 object-cover ring-1 ring-white/10" />
+                                        <img loading="lazy" src={smallPhoto(option.imageSrc)} alt="" className="h-16 w-16 shrink-0 object-cover ring-1 ring-white/10" />
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-sm font-bold text-white">{option.animalName}</p>
                                             <p className="mt-0.5 truncate text-xs text-white/45">{option.subtitle}</p>
@@ -234,7 +235,7 @@ export default function TradeCapturePicker({
                 >
                     {selected ? (
                         <>
-                            <img src={selected.imageSrc} alt="" className="h-14 w-14 shrink-0 object-cover ring-1 ring-white/10" />
+                            <img src={smallPhoto(selected.imageSrc)} alt="" className="h-14 w-14 shrink-0 object-cover ring-1 ring-white/10" />
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-bold text-white">{selected.animalName}</p>
                                 <p className="mt-0.5 truncate text-xs text-white/45">{selected.subtitle}</p>

@@ -6,11 +6,12 @@ import {AppEmpty, AppProgress, AppSurface} from "@/app/[locale]/(authenticated)/
 import {
     BINDER_SHELF_GROUPS,
     type BinderIndexSummary,
-    type BinderProgress,
-    type BinderShelfGroup
+    type BinderShelfGroup,
+    type BinderShelfItem
 } from "@/data/collection-binder-types";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
+import {smallPhoto} from "@/lib/small-photo";
 
 type DisplayMode = "shelf" | "covers";
 type SortMode =
@@ -24,7 +25,7 @@ function hexToCss(hex: string) {
     return `#${hex.replace(/^#/, "")}`;
 }
 
-function sortBinders(binders: BinderProgress[], sort: SortMode) {
+function sortBinders(binders: BinderShelfItem[], sort: SortMode) {
     const next = [...binders];
     switch (sort) {
         case "nearest":
@@ -47,7 +48,7 @@ function sortBinders(binders: BinderProgress[], sort: SortMode) {
     }
 }
 
-function BinderCoverCard({binder, words}: {binder: BinderProgress; words: AppHomeWords}) {
+function BinderCoverCard({binder, words}: {binder: BinderShelfItem; words: AppHomeWords}) {
     const accent = hexToCss(binder.definition.accentHex);
     return (
         <Link
@@ -56,8 +57,10 @@ function BinderCoverCard({binder, words}: {binder: BinderProgress; words: AppHom
         >
             <div className="relative aspect-[4/5] overflow-hidden bg-black">
                 <img
-                    src={binder.coverImageSrc}
+                    loading="lazy"
+                    src={smallPhoto(binder.coverImageSrc)}
                     alt=""
+                    decoding="async"
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
@@ -80,7 +83,7 @@ function BinderCoverCard({binder, words}: {binder: BinderProgress; words: AppHom
     );
 }
 
-function BinderSpineCard({binder}: {binder: BinderProgress}) {
+function BinderSpineCard({binder}: {binder: BinderShelfItem}) {
     const primary = hexToCss(binder.definition.primaryHex);
     const accent = hexToCss(binder.definition.accentHex);
     const secondary = hexToCss(binder.definition.secondaryHex);
@@ -124,7 +127,7 @@ function ShelfGroup({
     words
 }: {
     title: string;
-    binders: BinderProgress[];
+    binders: BinderShelfItem[];
     mode: DisplayMode;
     words: AppHomeWords;
 }) {
@@ -149,10 +152,13 @@ function ShelfGroup({
 export default function CollectionBindersPanel({
     binders,
     summary,
+    sortLabel,
     words: wordsProp
 }: {
-    binders: BinderProgress[];
+    binders: BinderShelfItem[];
     summary: BinderIndexSummary;
+    /** What the order list is called ("Sort by"): it is said, not shown. */
+    sortLabel: string;
     /** The shelf's words (`appHome`), English by default. */
     words?: AppHomeWords;
 }) {
@@ -202,6 +208,7 @@ export default function CollectionBindersPanel({
                             <button
                                 key={id}
                                 type="button"
+                                aria-pressed={mode === id}
                                 onClick={() => setMode(id)}
                                 className={`rounded-full px-3 py-1.5 text-xs font-black uppercase tracking-[0.08em] transition ${
                                     mode === id ? "bg-primary-400 text-black" : "bg-white/5 text-white/55 hover:bg-white/10"
@@ -211,6 +218,7 @@ export default function CollectionBindersPanel({
                             </button>
                         ))}
                         <select
+                            aria-label={sortLabel}
                             value={sort}
                             onChange={(event) => setSort(event.target.value as SortMode)}
                             className="rounded-full border border-white/10 bg-black px-3 py-1.5 text-xs font-bold text-white/70"

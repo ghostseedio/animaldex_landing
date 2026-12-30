@@ -542,9 +542,9 @@ export function MediaCarousel({
                 )
               ) : shouldLoadMedia ? (
                 <img
+                  loading="lazy"
                   src={asset.url}
                   alt={animalName}
-                  loading="lazy"
                   decoding="async"
                   className={`h-full w-full bg-black ${mediaFitClass}`}
                 />
@@ -990,11 +990,11 @@ function FeedTopOverlay({
         </div>
       </div>
 
-      <div className="ml-auto flex max-w-[154px] flex-col items-end gap-1.5">
+      <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
         {/* The Ark glyph alone (full colour aboard, grey not aboard) left of the index number; drawn only once the server has answered, so the number keeps its place. */}
         <div className="flex items-center gap-1.5">
           <ArkAboardGlyph captureId={captureId} />
-          <span className="rounded-full bg-black/[0.42] px-[9px] py-1.5 text-[0.62rem] font-black uppercase tracking-[0.14em] text-primary-200">
+          <span className="whitespace-nowrap rounded-full bg-black/[0.42] px-[9px] py-1.5 text-[0.62rem] font-black uppercase tracking-[0.14em] text-primary-200">
             {activityLabel}
           </span>
         </div>
@@ -1434,9 +1434,9 @@ function AlignmentCard({
           className="block overflow-hidden border border-white/10 bg-white/5"
         >
           <img
+            loading="lazy"
             src={item.imageSrc}
             alt={item.rewardedAnimalName}
-            loading="lazy"
             className="aspect-square h-full w-full object-cover"
           />
         </Link>
@@ -1484,9 +1484,9 @@ function FusionCard({
         <div className="flex items-center gap-3">
           <div className="h-16 w-16 overflow-hidden border border-white/10 bg-white/5">
             <img
+              loading="lazy"
               src={item.receiverImageSrc}
               alt={item.receiverAnimalName}
-              loading="lazy"
               className="h-full w-full object-cover"
             />
           </div>
@@ -1494,9 +1494,9 @@ function FusionCard({
           <div className="h-16 w-16 overflow-hidden border border-white/10 bg-white/5">
             {item.donorImageSrc ? (
               <img
+                loading="lazy"
                 src={item.donorImageSrc}
                 alt={item.donorAnimalName}
-                loading="lazy"
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -1563,9 +1563,9 @@ function ChallengeParticipantHero({
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
       <img
+        loading="lazy"
         src={participant.imageSrc}
         alt={participant.animalName}
-        loading="lazy"
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div
@@ -1730,9 +1730,9 @@ function TradeCard({
         <div className="border border-white/10 bg-white/[0.03] p-3">
           <div className="aspect-[4/3] overflow-hidden bg-white/5">
             <img
+              loading="lazy"
               src={item.offerer.imageSrc}
               alt={item.offerer.animalName}
-              loading="lazy"
               className="h-full w-full object-cover"
             />
           </div>
@@ -1751,9 +1751,9 @@ function TradeCard({
         <div className="border border-white/10 bg-white/[0.03] p-3">
           <div className="aspect-[4/3] overflow-hidden bg-white/5">
             <img
+              loading="lazy"
               src={item.receiver.imageSrc}
               alt={item.receiver.animalName}
-              loading="lazy"
               className="h-full w-full object-cover"
             />
           </div>

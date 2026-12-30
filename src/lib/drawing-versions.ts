@@ -21,6 +21,8 @@ const DRAWING_VERSIONS: Readonly<Record<string, number>> = {
     "giant-hatchetfish": 2,
     "green-fruit-piercing-moth": 2,
     "guadalupe-murrelet": 2,
+    "house-fly": 2,
+    "komodo-dragon": 2,
     "musk-deer": 2,
     // Never had another drawing, but its address was asked for before it had one, and Cloudflare keeps a "not found" as well.
     "physella-acuta": 2,

@@ -170,7 +170,7 @@ export default function CaptureMediaGallery({
                                         >
                                             {thumb ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
-                                                <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
+                                                <img loading="lazy" src={thumb} alt="" className="h-full w-full object-cover" />
                                             ) : (
                                                 <span className="grid h-full w-full place-items-center text-xs text-white/60">No preview</span>
                                             )}

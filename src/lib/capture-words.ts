@@ -18,7 +18,6 @@ export const CAPTURE_WORDS_EN = {
         /** iOS `cameraPrimingContent`. */
         primingTitle: "Point at any animal.",
         primingDetail: "AnimalDex identifies it, and it becomes yours to talk to.",
-        continue: "Continue",
         requestingCamera: "Starting the camera…",
         cameraRequiredTitle: "Camera access required",
         cameraRequiredDetail: "AnimalDex requires camera access for live scans. Enable Camera access in Settings before taking a photo or video.",

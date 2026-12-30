@@ -18,7 +18,9 @@ import {
 } from "@/lib/species-breed";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 import type {CaptureGradeBreakdown, CaptureGradeSource} from "@/lib/capture-grade";
+import {isSmallPhotoCopy} from "@/lib/capture-photo-credit";
 import {getCaptureContextLabel} from "@/lib/capture-setting-label";
+import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
 import {storedGradeFields} from "@/lib/stored-capture-grade";
 
 export {
@@ -67,6 +69,9 @@ type CaptureImageRow = {
     mime_type: string | null;
     media_kind: string | null;
     sort_order: number | null;
+    /** The 640 px copy the server keeps of it. */
+    card_640_storage_bucket: string | null;
+    card_640_storage_path: string | null;
 };
 
 const DISCOVER_FEED_IMAGE_SELECT = [
@@ -622,7 +627,7 @@ async function fetchCaptureImages(captureIds: string[]): Promise<CaptureImageRow
     }
 
     const searchParams = new URLSearchParams({
-        select: "capture_id,storage_bucket,storage_path,mime_type,media_kind,sort_order",
+        select: "capture_id,storage_bucket,storage_path,mime_type,media_kind,sort_order,card_640_storage_bucket,card_640_storage_path",
         capture_id: `in.(${captureIds.join(",")})`,
         media_kind: "eq.photo",
         mime_type: "like.image/%",
@@ -826,6 +831,20 @@ export async function getPublicCaptureImageReference(
     }
 
     return null;
+}
+
+/**
+ * The small copy (640 px) of the photo that stands for a card: of the same row `getPublicCaptureImageReference` reads, so
+ * a small box shows the picture the card shows. Null when there is no copy. Like that function it says nothing about who
+ * may see the file: the photo routes ask that before they answer.
+ */
+export async function getCaptureSmallCopy(captureId: string): Promise<{bucket: string; path: string} | null> {
+    const id = captureId.trim();
+    if (!id) return null;
+    const [image] = await fetchCaptureImages([id]);
+    const bucket = image?.card_640_storage_bucket?.trim() ?? "";
+    const path = image?.card_640_storage_path?.trim() ?? "";
+    return isServableCaptureMediaReference(bucket, path) && isSmallPhotoCopy(path) ? {bucket, path} : null;
 }
 
 async function fetchDiscoverFeedCapture(captureId: string): Promise<DiscoverFeedCandidate | null> {

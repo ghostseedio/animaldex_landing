@@ -7,6 +7,9 @@ import {isAppFeatureOn} from "@/lib/app-feature-flags";
 import {TALK_FRONT_DOOR_FLAG, talkFrontDoorWords} from "@/lib/talk-front-door";
 import {getAskDrawerLabels} from "@/loaders/ask-labels";
 import {talkWords} from "@/lib/ask-animaldex/talk";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("appShell.talk");
 
 /**
  * The Talk front door, only with its remote switch on (AnimalDex

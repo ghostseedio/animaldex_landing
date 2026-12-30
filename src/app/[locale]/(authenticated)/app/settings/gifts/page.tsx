@@ -7,9 +7,12 @@ import type {PublicProfileCapture} from "@/data/public-profiles";
 import {formatAnimalDexNumber} from "@/lib/profile-capture-grid";
 import {getLocalePath} from "@/lib/site";
 import {fillSettingsWords} from "@/lib/settings-words";
+import {smallPhoto} from "@/lib/small-photo";
 import {getSettingsWords} from "@/loaders/settings-words";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appSettings.gifts", "appSettings.settings");
 
 /** iOS `AnimalDexBandHeader`: an uppercase micro band over a flush grid. */
 function BandHeader({title}: {title: string}) {
@@ -30,10 +33,13 @@ function CaptureGrid({items, label, badge}: {
                         key={capture.id}
                         href={`/app/capture/${encodeURIComponent(capture.id)}`}
                         aria-label={label(capture)}
-                        className="group relative aspect-square overflow-hidden bg-black"
+                        className="group relative min-w-0 bg-[#141414]"
                     >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={capture.imageSrc} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                        <span className="block aspect-square overflow-hidden bg-black">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img loading="lazy" src={smallPhoto(capture.imageSrc)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                        </span>
+                        <span className="mx-2 my-1.5 text-[13px] font-semibold leading-[1.15rem] text-white line-clamp-2">{capture.animalName}</span>
                         {corner ? (
                             <span className="absolute left-[7px] top-[7px] rounded-full bg-black/55 px-[7px] py-1 text-[11px] font-extrabold leading-none tabular-nums text-[#FFD60A]">{corner}</span>
                         ) : capture.animalDexNumber != null ? (

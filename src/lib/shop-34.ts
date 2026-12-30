@@ -34,7 +34,6 @@ export function withdrawState(input: {
 }): WithdrawState {
     const {availableMinor, currency, setup, words} = input;
     if (availableMinor <= 0) return {action: null, reason: words.nothing};
-    const blocker = scrubConsumerPayoutCopy(setup?.blockerTitle ?? null) || words.notYet;
     if (setup?.setupComplete) {
         const corridor = setup.corridors?.find((c) => c.countryCode === setup.destinationCountry && (c.currencyCode ?? null) === (setup.destinationCurrency ?? null));
         const minimum = corridor?.minimumPayoutAmountMinor;
@@ -44,10 +43,11 @@ export function withdrawState(input: {
             return {action: null, reason: fillGuideWords(words.minimum, {amount: formatEarningsMinor(minimum, minimumCurrency, input.locale)})};
         }
         if (setup.payoutsEnabled && setup.canWithdraw) return {action: "request", reason: null};
-        return {action: null, reason: blocker};
+        return {action: null, reason: scrubConsumerPayoutCopy(setup.blockerTitle ?? null) || words.notYet};
     }
     const canSetUp = Boolean(setup?.setupProviderReady) && (setup?.corridors ?? []).some((c) => c.id && c.enabledForSetup && !c.comingSoon);
-    return canSetUp ? {action: "setup", reason: null} : {action: null, reason: blocker};
+    // Without a method the server's reason is "Add a payout method", which nobody can do here.
+    return canSetUp ? {action: "setup", reason: null} : {action: null, reason: words.notYet};
 }
 
 /**

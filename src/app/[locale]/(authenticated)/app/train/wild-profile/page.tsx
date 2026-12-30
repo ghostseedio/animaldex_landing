@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
-import {AppPageHeader, AppPrimaryLink} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
-import TrainBackLink from "@/app/[locale]/(authenticated)/app/train/train-back-link";
+import {AppPageHeader} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
+import trainBackLink from "@/app/[locale]/(authenticated)/app/train/train-back-link";
 import {getTrainWildProfileState} from "@/data/train-modules";
 import {formatAppLongDate} from "@/lib/app-dates";
 import StoreLink from "@/components/store/store-link";
 import {getScopedTranslator} from "@/loaders/translation";
+import {pageTitle} from "@/loaders/app-page-title";
+
+export const generateMetadata = pageTitle("wildProfile.title");
 
 const INTERVIEW_PATH = "/app/train/wild-profile/interview";
 const HERO_IMAGE = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/lion-identity-thumbnail.webp";
@@ -57,7 +60,7 @@ export default async function WildProfilePage({params}: {params: {locale: string
     return (
         <div className="space-y-8">
             <div>
-                <TrainBackLink />
+                {await trainBackLink(params.locale, "/app/profile", "appShell.profile")}
                 <div className="mt-5">
                     <AppPageHeader
                         eyebrow={t("eyebrow")}
@@ -104,8 +107,8 @@ export default async function WildProfilePage({params}: {params: {locale: string
                         <StoreLink store="app_store" placement="wild_profile" className="inline-flex border border-white/15 px-5 py-3 text-sm font-bold text-white/80 hover:border-white/30 hover:text-white">
                             {profile.hasInProgressInterview ? t("continueInApp") : t("useAppInstead")}
                         </StoreLink>
-                        <AppPrimaryLink href="/what-animal-am-i">{t("learnMore")}</AppPrimaryLink>
                     </div>
+                    <Link href="/what-animal-am-i" className="inline-flex min-h-11 items-center text-sm font-bold text-primary-200 underline underline-offset-4 hover:text-primary-100">{t("learnMore")}</Link>
                     <p className="text-xs leading-5 text-white/35">{t("privacyNote")}</p>
                 </section>
             ) : (

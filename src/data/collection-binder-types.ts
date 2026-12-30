@@ -41,6 +41,9 @@ export type BinderProgress = {
     href: string;
 };
 
+/** What the shelf shows of a binder. Its animals stay on the server: all binders together hold thousands. */
+export type BinderShelfItem = Omit<BinderProgress, "slots">;
+
 export type BinderIndexSummary = {
     binderCount: number;
     collectedSlots: number;

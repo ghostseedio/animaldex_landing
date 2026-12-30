@@ -13,8 +13,10 @@ import {normalizePublicHandle} from "@/lib/public-handle";
 import {arkPersonView, arkScoreShare, arkSignedChange, readArkScore} from "@/lib/ark-world";
 import {fillArkWords} from "@/lib/ark-words";
 import {arkNamedIconUrl} from "@/lib/ark-named-icon";
+import {pageProfileWords} from "@/lib/page-profile-words";
 import {getAbsoluteUrl, getLocalePath} from "@/lib/site";
 import {getArkWords} from "@/loaders/ark-words";
+import {loadLocaleMessages} from "@/loaders/locale";
 
 /**
  * /u/{handle}/ark (Ark 3.3, docs/ark-next.md Part 3): one person's animals in
@@ -131,6 +133,10 @@ export default async function PersonArkPage({params, searchParams}: Props) {
         : null;
     // Only a named founder's page lists stories: an anonymous Voyager's are never tied to a profile.
     const stories = founderPage?.founder ? arkFounderStories(founderPage) : null;
+    // The page of your own animals says "my", as its title does.
+    const storiesTitle = isSelf
+        ? pageProfileWords((await loadLocaleMessages(params.locale).catch(() => null))?.pageProfile).arkStoriesSelf
+        : words.founders.founder.storiesTitle;
     const number = (value: number) => new Intl.NumberFormat(params.locale).format(value);
     const count = (value: number, one: string, other: string) => fillArkWords(value === 1 ? one : other, {count: number(value)});
     const dateFormat = new Intl.DateTimeFormat(params.locale, {day: "numeric", month: "short", year: "numeric"});
@@ -190,7 +196,7 @@ export default async function PersonArkPage({params, searchParams}: Props) {
                             {view.named ? person.selfNamed : fillArkWords(person.selfPrivate, {label: view.label ?? ""})}
                         </p>
                     ) : null}
-                    <ul className="flex flex-col border-t border-white/[0.06]">
+                    <ul className="flex flex-col border-t border-white/[0.06] empty:hidden">
                         {view.species.map((species) => (
                             <li key={species.speciesProfileId || species.slug} className="flex flex-wrap items-center gap-3 border-b border-white/[0.06] py-3" data-testid="person-ark-species">
                                 <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#f6f1e7]">
@@ -220,7 +226,7 @@ export default async function PersonArkPage({params, searchParams}: Props) {
 
             {stories ? (
                 <section className="flex flex-col gap-3" aria-labelledby="person-ark-stories" data-testid="person-ark-stories">
-                    <h2 id="person-ark-stories" className="part-title-sm">{words.founders.founder.storiesTitle}</h2>
+                    <h2 id="person-ark-stories" className="part-title-sm">{storiesTitle}</h2>
                     {stories.length === 0 ? (
                         <p className="leading-7 text-ink-300" data-testid="person-ark-no-stories">{words.founders.founder.noStories}</p>
                     ) : (

@@ -221,7 +221,7 @@ export default function ProfileEditor({initial, isRequired, customCaptureCount, 
 
     return (
         <div className={`mx-auto w-full max-w-2xl ${isRequired ? "pb-32" : "pb-12"}`}>
-            <header className="sticky top-0 z-20 -mx-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center bg-black/95 px-2 py-1.5 backdrop-blur-xl md:mx-0 md:px-0">
+            <header className="sticky top-0 z-20 -mx-4 grid grid-cols-[4.5rem_1fr_4.5rem] items-center bg-black/95 px-2 py-1.5 backdrop-blur-xl md:mx-0 md:px-0">
                 {isRequired ? <span /> : (
                     <button
                         type="button"
@@ -238,17 +238,13 @@ export default function ProfileEditor({initial, isRequired, customCaptureCount, 
                         type="button"
                         onClick={() => void save()}
                         disabled={saving || !canSave}
-                        aria-label={words.save}
-                        className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-white/[0.08] disabled:hover:bg-transparent"
+                        aria-label={saving ? words.saving : undefined}
+                        className="grid h-11 min-w-11 place-items-center justify-self-end px-3 text-base font-bold transition hover:bg-white/[0.08] disabled:hover:bg-transparent"
                         style={{color: canSave ? NEON : "rgba(255,255,255,0.35)"}}
                     >
                         {saving ? (
                             <span className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-primary-400 border-t-transparent" aria-hidden="true" />
-                        ) : (
-                            <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
-                            </svg>
-                        )}
+                        ) : homeWords.profileSave}
                     </button>
                 )}
             </header>

@@ -10,8 +10,10 @@ import {appMarketWords} from "@/lib/app-market-words";
 import {pageProfileWords} from "@/lib/page-profile-words";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appGuides.s34ShopTitle");
 
 /**
  * "Your shop & earnings" (C34-PROFILE, CONTRACT §4 + §9): the author's guides as one grouped list, then Earnings with

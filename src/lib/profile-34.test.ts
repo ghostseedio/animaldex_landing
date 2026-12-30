@@ -47,7 +47,7 @@ test("Withdraw: nothing available, under the corridor's minimum, the server's bl
     assert.deepEqual(withdrawState({availableMinor: 2500, currency: "USD", setup: done, words: W}), {action: "request", reason: null});
     assert.deepEqual(withdrawState({availableMinor: 2500, currency: "USD", setup: {...done, canWithdraw: false, blockerTitle: "Your account is under review."}, words: W}), {action: null, reason: "Your account is under review."});
     assert.deepEqual(withdrawState({availableMinor: 2500, currency: "USD", setup: {setupProviderReady: true, corridors: [corridor]}, words: W}), {action: "setup", reason: null});
-    assert.deepEqual(withdrawState({availableMinor: 2500, currency: "USD", setup: {setupProviderReady: false}, words: W}), {action: null, reason: W.notYet});
+    assert.deepEqual(withdrawState({availableMinor: 2500, currency: "USD", setup: {setupProviderReady: false, blockerTitle: "Add a payout method"}, words: W}), {action: null, reason: W.notYet});
 });
 
 test("a guide's shop line: a price only while guide_sales is on and it is public", () => {

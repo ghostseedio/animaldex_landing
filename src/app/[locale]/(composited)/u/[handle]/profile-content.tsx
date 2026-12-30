@@ -52,7 +52,7 @@ import type {
 import ProfileSocialControls from "@/app/[locale]/(composited)/u/[handle]/profile-social-controls";
 import {formatAppInteger} from "@/lib/format-numbers";
 import ArkZooUpkeepRow from "@/components/ark/ark-zoo-upkeep-row";
-import {OwnerShopGuides, PublicShopGuides, type ProfileShopLabels} from "@/app/[locale]/(composited)/u/[handle]/profile-shop-guides";
+import {PublicShopGuides, type ProfileShopLabels} from "@/app/[locale]/(composited)/u/[handle]/profile-shop-guides";
 import {GUIDE_BAND, GuideBandHeader} from "@/components/wildlife-guides/guide-ui";
 import type {GuideBought} from "@/lib/virtual-wildlife-guides";
 import type {VirtualGuideProfile} from "@/data/virtual-wildlife-guides";

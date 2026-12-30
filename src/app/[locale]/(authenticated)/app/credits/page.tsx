@@ -3,8 +3,10 @@ import {getAuthenticatedSupabaseUser} from "@/data/authenticated-app";
 import {loadProPlanPrices} from "@/lib/paddle-prices";
 import {getScopedTranslator} from "@/loaders/translation";
 import {getCreditsWords} from "@/loaders/credits-words";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appShell.credits");
 
 const PROVIDER_LABELS: Record<string, string> = {apple: "Apple", google: "Google"};
 

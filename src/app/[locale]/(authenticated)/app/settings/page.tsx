@@ -84,7 +84,7 @@ export default async function SettingsPage({params}: {params: {locale: string}})
                 {overview.showsEarnings && !entryHidden("creatorEarnings") ? (
                     <>
                         <SettingsDivider />
-                        <SettingsNavigationRow href="/app/earnings" icon={SettingsIcons.earnings} title={w.earnings} subtitle={w.earningsSubtitle} />
+                        <SettingsNavigationRow href="/app/shop" icon={SettingsIcons.earnings} title={w.earnings} subtitle={w.earningsSubtitle} />
                     </>
                 ) : null}
             </SettingsSection>
@@ -100,7 +100,7 @@ export default async function SettingsPage({params}: {params: {locale: string}})
                                 <SettingsDivider />
                             </>
                         )}
-                        <SettingsNavigationRow href="/app/profile?tab=locations" icon={SettingsIcons.location} title={w.locations} />
+                        <SettingsNavigationRow href="/app/profile?tab=locations" icon={SettingsIcons.pin} title={w.locations} />
                         {entryHidden("guideSales") ? null : (
                             <>
                                 <SettingsDivider />

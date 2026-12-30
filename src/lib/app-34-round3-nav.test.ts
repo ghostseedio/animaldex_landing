@@ -104,9 +104,11 @@ test("R9: the hidden features have no way in", () => {
     const profile = read(`${PROFILE}/profile-content.tsx`);
     assert.match(profile, /entryHidden\("diary"\) \? \["history", "stats"\]/);
     // The routes themselves stay, so deep links open.
-    for (const page of ["debates/page.tsx", "trades/page.tsx", "earnings/page.tsx", "guides/page.tsx", "settings/gifts/page.tsx", "missions/page.tsx"]) {
+    for (const page of ["debates/page.tsx", "trades/page.tsx", "shop/page.tsx", "guides/page.tsx", "settings/gifts/page.tsx", "missions/page.tsx"]) {
         assert.ok(read(`${APP}/${page}`).length > 0, page);
     }
+    // Earnings have no page of their own any more. The server forwards at once: a page that forwards itself loads first.
+    assert.match(read("next.config.js"), /source: `\$\{prefix\}\/app\/earnings`,\s+destination: `\$\{prefix\}\/app\/shop`,\s+permanent: false/);
 });
 
 test("the privacy policy's link to the Diary's switch opens the Diary, whose tab is hidden", () => {
