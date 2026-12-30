@@ -168,7 +168,7 @@ const baliMap: LocationMap = {
                 {speciesSlug: "javan-myna", at: {lat: -8.478, lng: 115.198}},
                 {speciesSlug: "zebra-dove", at: {lat: -8.412, lng: 115.142}},
                 {speciesSlug: "spotted-dove", at: {lat: -8.386, lng: 115.286}},
-                {speciesSlug: "house-sparrow", at: {lat: -8.502, lng: 115.302}},
+                {speciesSlug: "eurasian-tree-sparrow", at: {lat: -8.502, lng: 115.302}},
                 {speciesSlug: "barn-owl", at: {lat: -8.286, lng: 115.108}},
                 {speciesSlug: "large-flying-fox", at: {lat: -8.252, lng: 115.244}},
                 {speciesSlug: "tokay-gecko", at: {lat: -8.508, lng: 115.14}},
@@ -177,7 +177,7 @@ const baliMap: LocationMap = {
                 {speciesSlug: "dragonfly", at: {lat: -8.33, lng: 115.155}},
                 {speciesSlug: "firefly", at: {lat: -8.286, lng: 115.29}},
                 {speciesSlug: "cicada", at: {lat: -8.47, lng: 115.32}},
-                {speciesSlug: "honey-bee", at: {lat: -8.386, lng: 115.362}},
+                {speciesSlug: "asian-honey-bee", at: {lat: -8.386, lng: 115.362}},
                 {speciesSlug: "mosquito", at: {lat: -8.418, lng: 115.242}},
                 {speciesSlug: "house-fly", at: {lat: -8.532, lng: 115.078}},
                 {speciesSlug: "termite", at: {lat: -8.356, lng: 115.33}},
@@ -208,7 +208,7 @@ const baliMap: LocationMap = {
                 {speciesSlug: "pygmy-seahorse", at: {lat: -8.258, lng: 115.628}},
                 {speciesSlug: "moray-eel", at: {lat: -8.372, lng: 115.516}},
                 {speciesSlug: "warty-frogfish", at: {lat: -8.33, lng: 115.668}},
-                {speciesSlug: "pufferfish", at: {lat: -8.212, lng: 115.52}},
+                {speciesSlug: "blackspotted-puffer", at: {lat: -8.212, lng: 115.52}},
                 {speciesSlug: "giant-trevally", at: {lat: -8.436, lng: 115.612}},
                 {speciesSlug: "blacktip-reef-shark", at: {lat: -8.292, lng: 115.688}}
             ]
@@ -225,7 +225,7 @@ const baliMap: LocationMap = {
                 {lat: -8.820, lng: 115.430}
             ],
             pins: [
-                {speciesSlug: "manta-ray", at: {lat: -8.812, lng: 115.532}},
+                {speciesSlug: "reef-manta-ray", at: {lat: -8.812, lng: 115.532}},
                 {speciesSlug: "ocean-sunfish", at: {lat: -8.756, lng: 115.612}},
                 {speciesSlug: "green-sea-turtle", at: {lat: -8.688, lng: 115.588}},
                 {speciesSlug: "hawksbill-sea-turtle", at: {lat: -8.716, lng: 115.652}},

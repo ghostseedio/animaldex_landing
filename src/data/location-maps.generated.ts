@@ -1,7 +1,10 @@
 /**
- * GENERATED FILE — do not edit by hand.
+ * GENERATED FILE, drawn in August 2026: npx tsx scripts/generateLocationHabitatMaps.ts
  *
- * Run: npx tsx scripts/generateLocationHabitatMaps.ts
+ * Its animals were corrected by hand on 30 December 2026: animals that do not live in the place, or not in that part
+ * of it, by the sighting records of GBIF. A new run draws the maps anew from the guides' lists of today and needs a
+ * habitat for every animal in them first (scripts/species-habitat-classes.ts); src/lib/location-maps.test.ts then
+ * names every animal that is not in its place's list.
  *
  * Outlines are simplified from Natural Earth (public domain) and are stylised, not
  * survey-accurate. Habitat zones live in scripts/location-habitat-map-specs.ts; the
@@ -457,8 +460,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "tiger", at: {lat: -6.2884, lng: 106.80012}},
                     {speciesSlug: "giraffe", at: {lat: -6.28928, lng: 106.86302}},
                     {speciesSlug: "reticulated-python", at: {lat: -6.27126, lng: 106.79446}},
-                    {speciesSlug: "asian-palm-civet", at: {lat: -6.27434, lng: 106.83294}},
-                    {speciesSlug: "sunda-pangolin", at: {lat: -6.27159, lng: 106.86396}}
+                    {speciesSlug: "asian-palm-civet", at: {lat: -6.27434, lng: 106.83294}}
                 ]
             },
             {
@@ -474,7 +476,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "barn-swallow", at: {lat: -6.22783, lng: 106.81733}},
-                    {speciesSlug: "honey-bee", at: {lat: -6.22295, lng: 106.84821}},
+                    {speciesSlug: "asian-honey-bee", at: {lat: -6.22295, lng: 106.84821}},
                     {speciesSlug: "zebra-dove", at: {lat: -6.22896, lng: 106.88557}},
                     {speciesSlug: "asian-common-toad", at: {lat: -6.16669, lng: 106.78599}},
                     {speciesSlug: "common-sun-skink", at: {lat: -6.16771, lng: 106.81072}},
@@ -566,7 +568,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "reticulated-python", at: {lat: -6.90987, lng: 106.4643}},
                     {speciesSlug: "tree-frog", at: {lat: -6.8826, lng: 106.56932}},
                     {speciesSlug: "asian-palm-civet", at: {lat: -6.88947, lng: 106.65628}},
-                    {speciesSlug: "flying-fox", at: {lat: -6.62077, lng: 106.35446}},
+                    {speciesSlug: "large-flying-fox", at: {lat: -6.62077, lng: 106.35446}},
                     {speciesSlug: "sunda-pangolin", at: {lat: -6.62449, lng: 106.43079}},
                     {speciesSlug: "javan-slow-loris", at: {lat: -6.61646, lng: 106.5606}}
                 ]
@@ -619,15 +621,13 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "barn-swallow", at: {lat: -7.1831, lng: 107.55736}},
                     {speciesSlug: "barn-owl", at: {lat: -7.19135, lng: 107.71698}},
-                    {speciesSlug: "honey-bee", at: {lat: -7.17474, lng: 107.81082}},
-                    {speciesSlug: "monarch-butterfly", at: {lat: -7.10709, lng: 107.49404}},
+                    {speciesSlug: "asian-honey-bee", at: {lat: -7.17474, lng: 107.81082}},
                     {speciesSlug: "common-sun-skink", at: {lat: -7.13638, lng: 107.63341}},
                     {speciesSlug: "common-house-gecko", at: {lat: -7.13379, lng: 107.72681}},
                     {speciesSlug: "javan-myna", at: {lat: -6.88887, lng: 107.38455}},
                     {speciesSlug: "common-myna", at: {lat: -6.87495, lng: 107.46854}},
-                    {speciesSlug: "house-sparrow", at: {lat: -6.88542, lng: 107.63862}},
-                    {speciesSlug: "house-fly", at: {lat: -6.88868, lng: 107.73225}},
-                    {speciesSlug: "house-centipede", at: {lat: -6.8639, lng: 107.829}}
+                    {speciesSlug: "eurasian-tree-sparrow", at: {lat: -6.88542, lng: 107.63862}},
+                    {speciesSlug: "house-fly", at: {lat: -6.88868, lng: 107.73225}}
                 ]
             }
         ],
@@ -869,14 +869,14 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -8.76, lng: 119.65}
                 ],
                 pins: [
-                    {speciesSlug: "boobook-owl", at: {lat: -8.72908, lng: 119.69769}},
-                    {speciesSlug: "sulphur-crested-cockatoo", at: {lat: -8.66377, lng: 119.71779}}
+                    {speciesSlug: "long-tailed-macaque", at: {lat: -8.72908, lng: 119.69769}},
+                    {speciesSlug: "javan-rusa-deer", at: {lat: -8.66377, lng: 119.71779}}
                 ]
             },
             {
                 id: "mangrove-bays",
                 name: "Mangrove bays & tidal flats",
-                habitat: "Sheltered inlets where mangrove monitors, crocodile country and wading birds overlap.",
+                habitat: "Sheltered inlets where water monitors, kingfishers and sea eagles hunt along the mangrove edge.",
                 label: {lat: -8.42, lng: 119.55},
                 area: [
                     {lat: -8.35124, lng: 119.42623},
@@ -886,12 +886,9 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "common-kingfisher", at: {lat: -8.45388, lng: 119.48816}},
-                    {speciesSlug: "crocodile", at: {lat: -8.45758, lng: 119.52177}},
                     {speciesSlug: "white-bellied-sea-eagle", at: {lat: -8.454, lng: 119.56514}},
                     {speciesSlug: "water-monitor", at: {lat: -8.45268, lng: 119.60315}},
-                    {speciesSlug: "mosquito", at: {lat: -8.3914, lng: 119.49708}},
-                    {speciesSlug: "mangrove-monitor", at: {lat: -8.38828, lng: 119.56384}},
-                    {speciesSlug: "saltwater-crocodile", at: {lat: -8.39139, lng: 119.60838}}
+                    {speciesSlug: "mosquito", at: {lat: -8.3914, lng: 119.49708}}
                 ]
             },
             {
@@ -907,7 +904,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "green-sea-turtle", at: {lat: -8.34893, lng: 119.79699}},
-                    {speciesSlug: "manta-ray", at: {lat: -8.35385, lng: 119.83048}},
+                    {speciesSlug: "reef-manta-ray", at: {lat: -8.35385, lng: 119.83048}},
                     {speciesSlug: "clownfish", at: {lat: -8.35341, lng: 119.86566}},
                     {speciesSlug: "sea-cucumber", at: {lat: -8.35442, lng: 119.90629}},
                     {speciesSlug: "dolphin", at: {lat: -8.28424, lng: 119.83001}},
@@ -929,8 +926,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "common-sun-skink", at: {lat: -8.66664, lng: 119.58}},
                     {speciesSlug: "common-house-gecko", at: {lat: -8.66687, lng: 119.62203}},
-                    {speciesSlug: "house-fly", at: {lat: -8.59793, lng: 119.57496}},
-                    {speciesSlug: "house-centipede", at: {lat: -8.59606, lng: 119.61764}}
+                    {speciesSlug: "house-fly", at: {lat: -8.59793, lng: 119.57496}}
                 ]
             }
         ],
@@ -1044,8 +1040,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "asian-weaver-ant", at: {lat: -6.79627, lng: 105.346}},
                     {speciesSlug: "asian-palm-civet", at: {lat: -6.74625, lng: 105.2875}},
                     {speciesSlug: "large-flying-fox", at: {lat: -6.74709, lng: 105.31482}},
-                    {speciesSlug: "sunda-pangolin", at: {lat: -6.74253, lng: 105.34962}},
-                    {speciesSlug: "sun-bear", at: {lat: -6.7461, lng: 105.38587}},
                     {speciesSlug: "javan-rhinoceros", at: {lat: -6.7219, lng: 105.28744}}
                 ]
             },
@@ -1062,7 +1056,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "barn-swallow", at: {lat: -6.6434, lng: 105.41109}},
-                    {speciesSlug: "monarch-butterfly", at: {lat: -6.59473, lng: 105.47019}}
+                    {speciesSlug: "banteng", at: {lat: -6.59473, lng: 105.47019}}
                 ]
             },
             {
@@ -1097,8 +1091,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "green-sea-turtle", at: {lat: -6.59033, lng: 105.16817}},
                     {speciesSlug: "clownfish", at: {lat: -6.58723, lng: 105.23324}},
-                    {speciesSlug: "dolphin", at: {lat: -6.53153, lng: 105.20454}},
-                    {speciesSlug: "manta-ray", at: {lat: -6.53023, lng: 105.25116}}
+                    {speciesSlug: "dolphin", at: {lat: -6.53153, lng: 105.20454}}
                 ]
             },
             {
@@ -1115,8 +1108,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "common-sun-skink", at: {lat: -6.88472, lng: 105.66284}},
                     {speciesSlug: "common-house-gecko", at: {lat: -6.88905, lng: 105.69701}},
-                    {speciesSlug: "javan-myna", at: {lat: -6.83169, lng: 105.66054}},
-                    {speciesSlug: "house-centipede", at: {lat: -6.83084, lng: 105.69826}}
+                    {speciesSlug: "javan-myna", at: {lat: -6.83169, lng: 105.66054}}
                 ]
             }
         ],
@@ -1236,7 +1228,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "rhinoceros-hornbill", at: {lat: 0.31738, lng: 113.89245}},
                     {speciesSlug: "sun-bear", at: {lat: 0.5418, lng: 114.57623}},
                     {speciesSlug: "binturong", at: {lat: 0.32496, lng: 114.98726}},
-                    {speciesSlug: "malayan-tapir", at: {lat: 0.83071, lng: 113.21999}},
                     {speciesSlug: "sunda-pangolin", at: {lat: 0.95841, lng: 113.92207}},
                     {speciesSlug: "king-cobra", at: {lat: 1.01404, lng: 114.53663}},
                     {speciesSlug: "atlas-moth", at: {lat: 0.97478, lng: 115.07073}},
@@ -1247,7 +1238,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "asian-palm-civet", at: {lat: 2.34501, lng: 114.40025}},
                     {speciesSlug: "lesser-mouse-deer", at: {lat: 2.33371, lng: 115.17448}},
                     {speciesSlug: "helmeted-hornbill", at: {lat: 2.73702, lng: 113.31761}},
-                    {speciesSlug: "clouded-leopard", at: {lat: 2.79055, lng: 113.88039}}
+                    {speciesSlug: "sunda-clouded-leopard", at: {lat: 2.79055, lng: 113.88039}}
                 ]
             },
             {
@@ -1471,7 +1462,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "barn-swallow", at: {lat: 1.28172, lng: 103.84543}},
-                    {speciesSlug: "honey-bee", at: {lat: 1.27877, lng: 103.87232}},
+                    {speciesSlug: "asian-honey-bee", at: {lat: 1.27877, lng: 103.87232}},
                     {speciesSlug: "javan-myna", at: {lat: 1.28394, lng: 103.92053}},
                     {speciesSlug: "asian-glossy-starling", at: {lat: 1.29668, lng: 103.8182}},
                     {speciesSlug: "house-crow", at: {lat: 1.29362, lng: 103.86281}},
@@ -1480,8 +1471,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "common-sun-skink", at: {lat: 1.29303, lng: 103.94429}},
                     {speciesSlug: "asian-common-toad", at: {lat: 1.33454, lng: 103.81938}},
                     {speciesSlug: "common-house-gecko", at: {lat: 1.33637, lng: 103.87357}},
-                    {speciesSlug: "american-cockroach", at: {lat: 1.33375, lng: 103.91611}},
-                    {speciesSlug: "small-bicolored-house-ant", at: {lat: 1.34778, lng: 103.83805}},
+                    {speciesSlug: "cockroach", at: {lat: 1.33375, lng: 103.91611}},
                     {speciesSlug: "house-fly", at: {lat: 1.35076, lng: 103.88661}}
                 ]
             }
@@ -1515,9 +1505,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "orangutan", at: {lat: 1.40463, lng: 103.78928}},
                     {speciesSlug: "ring-tailed-lemur", at: {lat: 1.40476, lng: 103.79099}},
-                    {speciesSlug: "giant-panda", at: {lat: 1.40512, lng: 103.78819}},
                     {speciesSlug: "tiger", at: {lat: 1.40512, lng: 103.78902}},
-                    {speciesSlug: "gorilla", at: {lat: 1.40504, lng: 103.79014}},
                     {speciesSlug: "oriental-pied-hornbill", at: {lat: 1.4051, lng: 103.79095}},
                     {speciesSlug: "long-tailed-macaque", at: {lat: 1.4054, lng: 103.79013}},
                     {speciesSlug: "asian-weaver-ant", at: {lat: 1.40548, lng: 103.79094}},
@@ -1575,8 +1563,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "common-myna", at: {lat: 1.40078, lng: 103.79607}},
                     {speciesSlug: "common-sun-skink", at: {lat: 1.40074, lng: 103.79688}},
                     {speciesSlug: "common-house-gecko", at: {lat: 1.4012, lng: 103.79534}},
-                    {speciesSlug: "house-fly", at: {lat: 1.40115, lng: 103.79793}},
-                    {speciesSlug: "multicolored-asian-lady-beetle", at: {lat: 1.40225, lng: 103.79623}}
+                    {speciesSlug: "house-fly", at: {lat: 1.40115, lng: 103.79793}}
                 ]
             }
         ],
@@ -1585,7 +1572,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
     "london-zoo": {
         locationSlug: "london-zoo",
         title: "Where to find each animal in London Zoo",
-        description: "London Zoo is compact and themed, so a visit is really four habitats in one walk: the big-cat and savanna side, the rainforest and mountain houses, the penguin and aquarium water, and the gardens and canal edge where wild London turns up uninvited.",
+        description: "London Zoo is compact and themed, so a visit is really four habitats in one walk: the big-cat and savanna side, the rainforest and mountain houses, the penguin pool and the ponds, and the gardens and canal edge where wild London turns up uninvited.",
         outline: [
             {lat: 51.5378, lng: -0.1596},
             {lat: 51.5381, lng: -0.1496},
@@ -1610,7 +1597,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "giraffe", at: {lat: 51.53235, lng: -0.15812}},
                     {speciesSlug: "meerkat", at: {lat: 51.53238, lng: -0.15743}},
                     {speciesSlug: "lion", at: {lat: 51.53259, lng: -0.15859}},
-                    {speciesSlug: "elephant", at: {lat: 51.53261, lng: -0.15696}},
                     {speciesSlug: "plains-zebra", at: {lat: 51.53259, lng: -0.15642}},
                     {speciesSlug: "lycaenid-butterfly", at: {lat: 51.53284, lng: -0.15912}},
                     {speciesSlug: "common-buzzard", at: {lat: 51.53284, lng: -0.15851}},
@@ -1633,7 +1619,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "tiger", at: {lat: 51.53727, lng: -0.15875}},
                     {speciesSlug: "gorilla", at: {lat: 51.53722, lng: -0.15818}},
                     {speciesSlug: "ring-tailed-lemur", at: {lat: 51.53721, lng: -0.15749}},
-                    {speciesSlug: "red-panda", at: {lat: 51.5373, lng: -0.15689}},
                     {speciesSlug: "european-robin", at: {lat: 51.53733, lng: -0.15605}},
                     {speciesSlug: "great-tit", at: {lat: 51.53757, lng: -0.15831}},
                     {speciesSlug: "eurasian-jay", at: {lat: 51.53751, lng: -0.15738}},
@@ -1642,8 +1627,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
             },
             {
                 id: "penguin-beach",
-                name: "Penguin Beach & the aquarium",
-                habitat: "The pool, the aquarium and the wetland-bird enclosures on the canal side.",
+                name: "Penguin Beach & water birds",
+                habitat: "The penguin pool and the ponds of the water birds.",
                 label: {lat: 51.5366, lng: -0.1504},
                 area: [
                     {lat: 51.538, lng: -0.153},
@@ -1675,7 +1660,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "house-sparrow", at: {lat: 51.5326, lng: -0.15194}},
                     {speciesSlug: "european-hedgehog", at: {lat: 51.53259, lng: -0.15095}},
                     {speciesSlug: "red-fox", at: {lat: 51.5326, lng: -0.15003}},
-                    {speciesSlug: "asian-common-toad", at: {lat: 51.53255, lng: -0.14905}},
+                    {speciesSlug: "common-european-toad", at: {lat: 51.53255, lng: -0.14905}},
                     {speciesSlug: "snail", at: {lat: 51.53285, lng: -0.15191}},
                     {speciesSlug: "earwig", at: {lat: 51.53274, lng: -0.15141}},
                     {speciesSlug: "house-mouse", at: {lat: 51.53276, lng: -0.15051}},
@@ -1837,7 +1822,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -7.2, lng: 31.4}
                 ],
                 pins: [
-                    {speciesSlug: "common-house-gecko", at: {lat: -6.56371, lng: 32.7878}},
+                    {speciesSlug: "tropical-house-gecko", at: {lat: -6.56371, lng: 32.7878}},
                     {speciesSlug: "house-fly", at: {lat: -4.70803, lng: 32.33847}}
                 ]
             }
@@ -1940,9 +1925,9 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "atlas-moth", at: {lat: 27.99731, lng: 102.37331}},
                     {speciesSlug: "golden-pheasant", at: {lat: 28.33287, lng: 105.363}},
                     {speciesSlug: "chinese-hwamei", at: {lat: 31.98508, lng: 101.97171}},
-                    {speciesSlug: "chinese-cobra", at: {lat: 33.2536, lng: 100.88428}},
                     {speciesSlug: "asiatic-black-bear", at: {lat: 33.13061, lng: 103.63808}},
-                    {speciesSlug: "tree-frog", at: {lat: 33.57013, lng: 105.31663}}
+                    {speciesSlug: "tree-frog", at: {lat: 33.57013, lng: 105.31663}},
+                    {speciesSlug: "red-panda", at: {lat: 34.45313, lng: 100.74365}}
                 ]
             },
             {
@@ -1957,8 +1942,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 29.6, lng: 82.5}
                 ],
                 pins: [
-                    {speciesSlug: "snow-leopard", at: {lat: 31.36709, lng: 85.72528}},
-                    {speciesSlug: "red-panda", at: {lat: 34.01493, lng: 89.83025}}
+                    {speciesSlug: "snow-leopard", at: {lat: 31.36709, lng: 85.72528}}
                 ]
             },
             {
@@ -1977,11 +1961,10 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "red-crowned-crane", at: {lat: 27.649, lng: 116.36333}},
                     {speciesSlug: "chinese-giant-salamander", at: {lat: 28.4984, lng: 110.59907}},
                     {speciesSlug: "mandarin-duck", at: {lat: 28.72718, lng: 114.34361}},
-                    {speciesSlug: "chinese-crocodile-lizard", at: {lat: 28.67425, lng: 118.43436}},
                     {speciesSlug: "chinese-pond-heron", at: {lat: 31.1367, lng: 110.81155}},
                     {speciesSlug: "chinese-softshell-turtle", at: {lat: 31.51794, lng: 116.00752}},
                     {speciesSlug: "water-deer", at: {lat: 31.24963, lng: 118.42767}},
-                    {speciesSlug: "chinese-water-dragon", at: {lat: 32.77349, lng: 112.96024}}
+                    {speciesSlug: "chinese-cobra", at: {lat: 33.37212, lng: 112.53293}}
                 ]
             },
             {
@@ -1996,7 +1979,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 41, lng: 108.5}
                 ],
                 pins: [
-                    {speciesSlug: "chinese-mantis", at: {lat: 42.19565, lng: 112.34548}}
+                    {speciesSlug: "steppe-eagle", at: {lat: 45.57925, lng: 113.5}}
                 ]
             },
             {
@@ -2016,9 +1999,10 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "asian-common-toad", at: {lat: 32.6128, lng: 119.87919}},
                     {speciesSlug: "eurasian-magpie", at: {lat: 33.85209, lng: 115.86628}},
                     {speciesSlug: "common-myna", at: {lat: 34.08409, lng: 117.10158}},
-                    {speciesSlug: "brown-marmorated-stink-bug", at: {lat: 33.97549, lng: 118.27191}},
+                    {speciesSlug: "shield-stink-bug", at: {lat: 33.97549, lng: 118.27191}},
                     {speciesSlug: "common-house-gecko", at: {lat: 33.87176, lng: 121.27784}},
-                    {speciesSlug: "red-fox", at: {lat: 36.84463, lng: 115.99039}}
+                    {speciesSlug: "red-fox", at: {lat: 36.84463, lng: 115.99039}},
+                    {speciesSlug: "chinese-mantis", at: {lat: 37.3836, lng: 120.00423}}
                 ]
             }
         ],
@@ -2178,8 +2162,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "red-fox", at: {lat: 50.48888, lng: 6.80281}},
                     {speciesSlug: "european-hedgehog", at: {lat: 50.49603, lng: 7.16935}},
                     {speciesSlug: "common-blackbird", at: {lat: 50.57132, lng: 7.62516}},
-                    {speciesSlug: "asian-common-toad", at: {lat: 50.57152, lng: 7.94848}},
-                    {speciesSlug: "vespula-vulgaris", at: {lat: 51.28232, lng: 6.37987}},
+                    {speciesSlug: "common-european-toad", at: {lat: 50.57152, lng: 7.94848}},
+                    {speciesSlug: "european-wasp-german-wasp", at: {lat: 51.28232, lng: 6.37987}},
                     {speciesSlug: "snail", at: {lat: 51.30361, lng: 7.13534}},
                     {speciesSlug: "paper-wasp", at: {lat: 51.29786, lng: 7.52849}},
                     {speciesSlug: "earwig", at: {lat: 51.29118, lng: 7.93763}},
@@ -2282,8 +2266,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "great-hornbill", at: {lat: 11.44423, lng: 76.06227}},
                     {speciesSlug: "giant-malabar-squirrel", at: {lat: 11.18937, lng: 77.23239}},
                     {speciesSlug: "tree-frog", at: {lat: 14.10237, lng: 74.42801}},
-                    {speciesSlug: "asian-palm-civet", at: {lat: 13.54505, lng: 75.35886}},
-                    {speciesSlug: "red-slender-loris", at: {lat: 13.59734, lng: 76.48038}}
+                    {speciesSlug: "asian-palm-civet", at: {lat: 13.54505, lng: 75.35886}}
                 ]
             },
             {
@@ -2315,7 +2298,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "elephant", at: {lat: 26.50952, lng: 81.56717}},
                     {speciesSlug: "leopard", at: {lat: 26.40198, lng: 83.89513}},
-                    {speciesSlug: "fork-tailed-drongo", at: {lat: 28.30202, lng: 81.1759}},
                     {speciesSlug: "indian-rock-python", at: {lat: 28.25958, lng: 83.84101}}
                 ]
             },
@@ -2525,8 +2507,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "cicada", at: {lat: 43.07725, lng: 141.91908}},
                     {speciesSlug: "sika-deer", at: {lat: 42.94063, lng: 143.30342}},
-                    {speciesSlug: "japanese-bush-warbler", at: {lat: 44.27419, lng: 141.81477}},
-                    {speciesSlug: "japanese-marten", at: {lat: 44.45231, lng: 143.52112}}
+                    {speciesSlug: "japanese-bush-warbler", at: {lat: 44.27419, lng: 141.81477}}
                 ]
             },
             {
@@ -2542,7 +2523,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "japanese-serow", at: {lat: 35.79963, lng: 137.18229}},
-                    {speciesSlug: "japanese-macaque", at: {lat: 36.87999, lng: 138.04791}}
+                    {speciesSlug: "japanese-macaque", at: {lat: 36.87999, lng: 138.04791}},
+                    {speciesSlug: "japanese-marten", at: {lat: 37.77527, lng: 137.6}}
                 ]
             },
             {
@@ -2580,7 +2562,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "dolphin", at: {lat: 32.88408, lng: 135.56069}},
                     {speciesSlug: "giant-pacific-octopus", at: {lat: 32.87666, lng: 137.08609}},
-                    {speciesSlug: "pufferfish", at: {lat: 33.93011, lng: 135.69206}}
+                    {speciesSlug: "stars-and-stripes-pufferfish", at: {lat: 33.93011, lng: 135.69206}}
                 ]
             },
             {
@@ -2597,8 +2579,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "barn-swallow", at: {lat: 34.61861, lng: 138.7953}},
                     {speciesSlug: "eurasian-tree-sparrow", at: {lat: 34.5903, lng: 140.09514}},
-                    {speciesSlug: "paper-wasp", at: {lat: 35.73174, lng: 138.89428}},
-                    {speciesSlug: "common-house-gecko", at: {lat: 35.67299, lng: 140.26116}}
+                    {speciesSlug: "paper-wasp", at: {lat: 35.73174, lng: 138.89428}}
                 ]
             }
         ],
@@ -2743,7 +2724,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "koala", at: {lat: -34.70442, lng: 148.63412}},
                     {speciesSlug: "tasmanian-devil", at: {lat: -35.30597, lng: 150.80839}},
                     {speciesSlug: "laughing-kookaburra", at: {lat: -31.18214, lng: 148.90245}},
-                    {speciesSlug: "frilled-lizard", at: {lat: -31.15301, lng: 150.64117}}
+                    {speciesSlug: "frilled-lizard", at: {lat: -31.15301, lng: 150.64117}},
+                    {speciesSlug: "platypus", at: {lat: -28.76787, lng: 149.8}}
                 ]
             },
             {
@@ -2775,7 +2757,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -15.3, lng: 128.5}
                 ],
                 pins: [
-                    {speciesSlug: "platypus", at: {lat: -14.72258, lng: 131.6631}}
+                    {speciesSlug: "saltwater-crocodile", at: {lat: -11.747, lng: 132}}
                 ]
             },
             {
@@ -2908,22 +2890,18 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "scarlet-macaw", at: {lat: -6.80808, lng: -66.86701}},
-                    {speciesSlug: "mantled-howler-monkey", at: {lat: -6.82275, lng: -64.32862}},
                     {speciesSlug: "toco-toucan", at: {lat: -7.15781, lng: -59.94424}},
                     {speciesSlug: "poison-dart-frog", at: {lat: -5.62642, lng: -66.95882}},
-                    {speciesSlug: "atlas-moth", at: {lat: -5.67421, lng: -62.21746}},
-                    {speciesSlug: "green-anole", at: {lat: -5.73347, lng: -58.39819}},
                     {speciesSlug: "great-horned-owl", at: {lat: -4.57037, lng: -69.23754}},
                     {speciesSlug: "green-iguana", at: {lat: -4.74758, lng: -64.97982}},
-                    {speciesSlug: "common-marmoset", at: {lat: -4.71855, lng: -56.49481}},
                     {speciesSlug: "spectacled-owl", at: {lat: -3.75328, lng: -67.0534}},
                     {speciesSlug: "southern-tamandua", at: {lat: -3.21371, lng: -56.41548}},
                     {speciesSlug: "capuchin-monkey", at: {lat: -2.17973, lng: -68.22526}},
-                    {speciesSlug: "brazilian-wandering-spider", at: {lat: -2.18301, lng: -64.10642}},
                     {speciesSlug: "leafcutter-ant", at: {lat: -2.0323, lng: -60.58456}},
                     {speciesSlug: "jaguarundi", at: {lat: -2.09859, lng: -58.15972}},
                     {speciesSlug: "golden-silk-orb-weaver", at: {lat: -0.83946, lng: -68.39994}},
-                    {speciesSlug: "amazon-milk-frog", at: {lat: -1.31605, lng: -62.20195}}
+                    {speciesSlug: "amazon-milk-frog", at: {lat: -1.31605, lng: -62.20195}},
+                    {speciesSlug: "black-caiman", at: {lat: 1.28934, lng: -65.14674}}
                 ]
             },
             {
@@ -2958,7 +2936,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "capybara", at: {lat: -19.10571, lng: -57.81043}},
                     {speciesSlug: "green-anaconda", at: {lat: -15.91607, lng: -57.7216}},
-                    {speciesSlug: "black-caiman", at: {lat: -15.95293, lng: -55.30832}}
+                    {speciesSlug: "black-howler-monkey", at: {lat: -19.81133, lng: -54.95912}}
                 ]
             },
             {
@@ -2990,8 +2968,10 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "great-kiskadee", at: {lat: -24.91598, lng: -47.47759}},
-                    {speciesSlug: "common-house-gecko", at: {lat: -24.88534, lng: -44.58335}},
-                    {speciesSlug: "house-fly", at: {lat: -21.88182, lng: -47.32038}}
+                    {speciesSlug: "tropical-house-gecko", at: {lat: -24.88534, lng: -44.58335}},
+                    {speciesSlug: "house-fly", at: {lat: -21.88182, lng: -47.32038}},
+                    {speciesSlug: "brazilian-wandering-spider", at: {lat: -26.20826, lng: -46.04996}},
+                    {speciesSlug: "common-marmoset", at: {lat: -21.45582, lng: -49.11024}}
                 ]
             }
         ],
@@ -3210,13 +3190,12 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "moose", at: {lat: 51.64855, lng: -92.75451}},
                     {speciesSlug: "northern-flicker", at: {lat: 53.39211, lng: -99.76746}},
                     {speciesSlug: "pileated-woodpecker", at: {lat: 53.46581, lng: -92.61115}},
-                    {speciesSlug: "red-squirrel", at: {lat: 53.20334, lng: -88.54581}},
+                    {speciesSlug: "american-red-squirrel", at: {lat: 53.20334, lng: -88.54581}},
                     {speciesSlug: "eastern-gray-squirrel", at: {lat: 53.75563, lng: -85.03358}},
                     {speciesSlug: "white-tailed-deer", at: {lat: 55.02422, lng: -100.20521}},
                     {speciesSlug: "wood-frog", at: {lat: 56.61428, lng: -95.86586}},
-                    {speciesSlug: "asiatic-black-bear", at: {lat: 56.48318, lng: -85.66459}},
-                    {speciesSlug: "american-marten", at: {lat: 58.23558, lng: -96.64546}},
-                    {speciesSlug: "northern-walkingstick", at: {lat: 57.70826, lng: -92.19166}}
+                    {speciesSlug: "american-black-bear", at: {lat: 56.48318, lng: -85.66459}},
+                    {speciesSlug: "american-marten", at: {lat: 58.23558, lng: -96.64546}}
                 ]
             },
             {
@@ -3263,7 +3242,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "common-nighthawk", at: {lat: 49.06817, lng: -104.36932}},
-                    {speciesSlug: "common-eastern-bumble-bee", at: {lat: 51.90373, lng: -107.86914}}
+                    {speciesSlug: "bumblebee", at: {lat: 51.90373, lng: -107.86914}}
                 ]
             },
             {
@@ -3317,7 +3296,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "american-robin", at: {lat: 42.54211, lng: -78.39685}},
                     {speciesSlug: "bronze-ground-beetle", at: {lat: 42.46316, lng: -76.3937}},
                     {speciesSlug: "common-house-spider", at: {lat: 45.46195, lng: -76.76726}},
-                    {speciesSlug: "house-fly", at: {lat: 45.45917, lng: -75.68634}}
+                    {speciesSlug: "house-fly", at: {lat: 45.45917, lng: -75.68634}},
+                    {speciesSlug: "walking-stick", at: {lat: 42.25625, lng: -73.0745}}
                 ]
             }
         ],
@@ -3421,7 +3401,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "white-tailed-deer", at: {lat: 39.35492, lng: -80.2285}},
                     {speciesSlug: "eastern-gray-squirrel", at: {lat: 39.18593, lng: -77.14409}},
                     {speciesSlug: "american-toad", at: {lat: 40.77901, lng: -82.34315}},
-                    {speciesSlug: "bobcat", at: {lat: 40.9747, lng: -80.57768}}
+                    {speciesSlug: "bobcat", at: {lat: 40.9747, lng: -80.57768}},
+                    {speciesSlug: "brown-recluse", at: {lat: 33.59902, lng: -80.10172}}
                 ]
             },
             {
@@ -3439,8 +3420,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "monarch-butterfly", at: {lat: 40.30114, lng: -101.84617}},
                     {speciesSlug: "american-bison", at: {lat: 40.11987, lng: -99.36929}},
                     {speciesSlug: "red-tailed-hawk", at: {lat: 43.72597, lng: -101.79713}},
-                    {speciesSlug: "eastern-cottontail", at: {lat: 43.93553, lng: -99.55773}},
-                    {speciesSlug: "field-cricket", at: {lat: 43.91921, lng: -97.99543}}
+                    {speciesSlug: "eastern-cottontail", at: {lat: 43.93553, lng: -99.55773}}
                 ]
             },
             {
@@ -3510,7 +3490,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "north-american-raccoon", at: {lat: 40.14743, lng: -76.44396}},
                     {speciesSlug: "american-robin", at: {lat: 39.90819, lng: -73.71169}},
                     {speciesSlug: "jumping-spider", at: {lat: 40.05982, lng: -71.90051}},
-                    {speciesSlug: "brown-recluse", at: {lat: 42.61387, lng: -77.07457}},
                     {speciesSlug: "common-house-spider", at: {lat: 42.73948, lng: -74.8792}}
                 ]
             }
@@ -3600,10 +3579,10 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "tiger", at: {lat: 17.90136, lng: 98.36423}},
                     {speciesSlug: "king-cobra", at: {lat: 17.84435, lng: 98.70869}},
-                    {speciesSlug: "rhinoceros-hornbill", at: {lat: 17.77462, lng: 99.22639}},
+                    {speciesSlug: "great-hornbill", at: {lat: 17.77462, lng: 99.22639}},
                     {speciesSlug: "reticulated-python", at: {lat: 17.85117, lng: 99.5852}},
                     {speciesSlug: "atlas-moth", at: {lat: 17.87098, lng: 99.95324}},
-                    {speciesSlug: "siamang", at: {lat: 18.27285, lng: 98.77491}},
+                    {speciesSlug: "lar-gibbon", at: {lat: 18.27285, lng: 98.77491}},
                     {speciesSlug: "asian-weaver-ant", at: {lat: 18.19869, lng: 99.1028}},
                     {speciesSlug: "asian-honey-bee", at: {lat: 18.25388, lng: 99.6903}},
                     {speciesSlug: "tree-frog", at: {lat: 19.13653, lng: 99.29682}},
@@ -3623,8 +3602,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 15.4, lng: 99.1}
                 ],
                 pins: [
-                    {speciesSlug: "elephant", at: {lat: 15.97531, lng: 99.6917}},
-                    {speciesSlug: "striped-blister-beetle", at: {lat: 16.84455, lng: 100.86677}}
+                    {speciesSlug: "elephant", at: {lat: 15.97531, lng: 99.6917}}
                 ]
             },
             {
@@ -3694,8 +3672,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "oriental-magpie-robin", at: {lat: 13.96044, lng: 101.92245}},
                     {speciesSlug: "asian-common-toad", at: {lat: 13.9776, lng: 102.41196}},
                     {speciesSlug: "common-house-gecko", at: {lat: 15.245, lng: 101.11707}},
-                    {speciesSlug: "common-sun-skink", at: {lat: 15.18465, lng: 101.92642}},
-                    {speciesSlug: "house-centipede", at: {lat: 15.19645, lng: 102.53717}}
+                    {speciesSlug: "common-sun-skink", at: {lat: 15.18465, lng: 101.92642}}
                 ]
             }
         ],
@@ -3805,7 +3782,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "scarlet-macaw", at: {lat: 17.20965, lng: -90.80047}},
                     {speciesSlug: "mantled-howler-monkey", at: {lat: 17.3652, lng: -89.31889}},
                     {speciesSlug: "boa-constrictor", at: {lat: 17.13334, lng: -88.41588}},
-                    {speciesSlug: "coati", at: {lat: 18.18053, lng: -91.72201}},
                     {speciesSlug: "ocelot", at: {lat: 18.07789, lng: -90.10147}},
                     {speciesSlug: "great-horned-owl", at: {lat: 18.23788, lng: -89.09666}},
                     {speciesSlug: "green-iguana", at: {lat: 18.01406, lng: -87.67278}},
@@ -3813,7 +3789,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "leafcutter-ant", at: {lat: 20.38044, lng: -90.23417}},
                     {speciesSlug: "cicada", at: {lat: 20.41262, lng: -89.12674}},
                     {speciesSlug: "jaguarundi", at: {lat: 20.30006, lng: -87.41019}},
-                    {speciesSlug: "three-toed-sloth", at: {lat: 21.11533, lng: -90.81638}}
+                    {speciesSlug: "belize-crocodile", at: {lat: 18.14621, lng: -92.50515}}
                 ]
             },
             {
@@ -3844,7 +3820,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "axolotl", at: {lat: 19.93176, lng: -102.93969}},
-                    {speciesSlug: "american-alligator", at: {lat: 19.7488, lng: -100.70922}},
                     {speciesSlug: "black-crowned-night-heron", at: {lat: 21.34732, lng: -103.32462}},
                     {speciesSlug: "american-bullfrog", at: {lat: 21.49759, lng: -101.73851}}
                 ]
@@ -3980,17 +3955,13 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "scarlet-macaw", at: {lat: -8.51099, lng: -75.79636}},
-                    {speciesSlug: "atlas-moth", at: {lat: -8.74684, lng: -74.9843}},
                     {speciesSlug: "squirrel-monkey", at: {lat: -8.67666, lng: -73.82348}},
                     {speciesSlug: "poison-dart-frog", at: {lat: -8.05425, lng: -76.54901}},
-                    {speciesSlug: "blue-crowned-motmot", at: {lat: -7.96425, lng: -74.9814}},
                     {speciesSlug: "harpy-eagle", at: {lat: -8.10365, lng: -73.03812}},
-                    {speciesSlug: "mantled-howler-monkey", at: {lat: -5.89972, lng: -76.35076}},
                     {speciesSlug: "green-iguana", at: {lat: -5.95602, lng: -75.23411}},
-                    {speciesSlug: "didelphis-marsupialis", at: {lat: -6.03574, lng: -74.50662}},
+                    {speciesSlug: "opossum", at: {lat: -6.03574, lng: -74.50662}},
                     {speciesSlug: "amazon-milk-frog", at: {lat: -6.0734, lng: -73.29439}},
-                    {speciesSlug: "jaguarundi", at: {lat: -5.44735, lng: -75.7915}},
-                    {speciesSlug: "toco-toucan", at: {lat: -5.2528, lng: -73.81294}}
+                    {speciesSlug: "jaguarundi", at: {lat: -5.44735, lng: -75.7915}}
                 ]
             },
             {
@@ -4023,7 +3994,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "capybara", at: {lat: -5.08919, lng: -74.00737}},
                     {speciesSlug: "green-anaconda", at: {lat: -5.05528, lng: -73.23283}},
                     {speciesSlug: "hoatzin", at: {lat: -3.62629, lng: -74.05709}},
-                    {speciesSlug: "north-american-river-otter", at: {lat: -3.58803, lng: -73.22886}}
+                    {speciesSlug: "giant-otter", at: {lat: -3.58803, lng: -73.22886}}
                 ]
             },
             {
@@ -4038,7 +4009,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -13.2, lng: -71.1}
                 ],
                 pins: [
-                    {speciesSlug: "giant-anteater", at: {lat: -12.55673, lng: -70.47048}}
+                    {speciesSlug: "giant-anteater", at: {lat: -12.55673, lng: -70.47048}},
+                    {speciesSlug: "toco-toucan", at: {lat: -10.7038, lng: -69.9}}
                 ]
             },
             {
@@ -4068,7 +4040,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -12.92599, lng: -78.12599}
                 ],
                 pins: [
-                    {speciesSlug: "common-house-gecko", at: {lat: -12.5602, lng: -77.32602}},
                     {speciesSlug: "house-fly", at: {lat: -11.22495, lng: -77.11013}}
                 ]
             }
@@ -4217,8 +4188,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "african-civet", at: {lat: 0.09213, lng: 37.69183}},
                     {speciesSlug: "common-genet", at: {lat: 0.01604, lng: 38.03757}},
                     {speciesSlug: "green-mamba", at: {lat: 0.34184, lng: 37.08373}},
-                    {speciesSlug: "giant-african-millipede", at: {lat: 0.38684, lng: 37.40436}},
-                    {speciesSlug: "emperor-scorpion", at: {lat: 0.36046, lng: 37.80255}}
+                    {speciesSlug: "giant-african-millipede", at: {lat: 0.38684, lng: 37.40436}}
                 ]
             },
             {
@@ -4234,10 +4204,9 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "house-crow", at: {lat: -3.09741, lng: 37.46042}},
-                    {speciesSlug: "american-cockroach", at: {lat: -3.0489, lng: 37.79247}},
+                    {speciesSlug: "cockroach", at: {lat: -3.0489, lng: 37.79247}},
                     {speciesSlug: "house-fly", at: {lat: -3.03973, lng: 38.11006}},
-                    {speciesSlug: "common-house-gecko", at: {lat: -2.15432, lng: 37.3907}},
-                    {speciesSlug: "house-centipede", at: {lat: -2.17481, lng: 37.73128}}
+                    {speciesSlug: "tropical-house-gecko", at: {lat: -2.15432, lng: 37.3907}}
                 ]
             }
         ],
@@ -4318,7 +4287,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -21.9, lng: 47.95}
                 ],
                 pins: [
-                    {speciesSlug: "ring-tailed-lemur", at: {lat: -20.41112, lng: 48.33855}},
                     {speciesSlug: "cicada", at: {lat: -20.65639, lng: 48.55138}},
                     {speciesSlug: "aye-aye", at: {lat: -20.35738, lng: 48.77942}},
                     {speciesSlug: "fossa", at: {lat: -20.45203, lng: 49.03684}},
@@ -4326,9 +4294,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "madagascar-day-gecko", at: {lat: -19.68768, lng: 49.0373}},
                     {speciesSlug: "tomato-frog", at: {lat: -19.71025, lng: 49.25097}},
                     {speciesSlug: "indri", at: {lat: -18.00938, lng: 48.35884}},
-                    {speciesSlug: "madagascar-ground-boa", at: {lat: -18.23915, lng: 48.78201}},
-                    {speciesSlug: "madagascar-hissing-cockroach", at: {lat: -18.04446, lng: 49.06825}},
-                    {speciesSlug: "giant-african-millipede", at: {lat: -18.03642, lng: 49.31558}}
+                    {speciesSlug: "madagascar-ground-boa", at: {lat: -18.23915, lng: 48.78201}}
                 ]
             },
             {
@@ -4343,7 +4309,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -25.4, lng: 43.7}
                 ],
                 pins: [
-                    {speciesSlug: "ploughshare-tortoise", at: {lat: -23.43418, lng: 45.80174}}
+                    {speciesSlug: "ring-tailed-lemur", at: {lat: -23.17785, lng: 45.2}}
                 ]
             },
             {
@@ -4358,7 +4324,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -22.1, lng: 43.5}
                 ],
                 pins: [
-                    {speciesSlug: "barn-owl", at: {lat: -20.85063, lng: 44.04548}}
+                    {speciesSlug: "barn-owl", at: {lat: -20.85063, lng: 44.04548}},
+                    {speciesSlug: "ploughshare-tortoise", at: {lat: -18.8776, lng: 44.4}}
                 ]
             },
             {
@@ -4478,9 +4445,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "indian-peafowl", at: {lat: 6.56103, lng: 80.60841}},
-                    {speciesSlug: "king-cobra", at: {lat: 6.5267, lng: 80.75276}},
                     {speciesSlug: "sloth-bear", at: {lat: 6.54531, lng: 80.83365}},
-                    {speciesSlug: "reticulated-python", at: {lat: 6.65465, lng: 80.53331}},
                     {speciesSlug: "atlas-moth", at: {lat: 6.63297, lng: 80.67032}},
                     {speciesSlug: "sri-lanka-frogmouth", at: {lat: 6.64423, lng: 80.76688}},
                     {speciesSlug: "tree-frog", at: {lat: 6.64276, lng: 80.92285}},
@@ -4516,7 +4481,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 7.93, lng: 79.93}
                 ],
                 pins: [
-                    {speciesSlug: "common-kingfisher", at: {lat: 8.52109, lng: 80.2891}}
+                    {speciesSlug: "common-kingfisher", at: {lat: 8.52109, lng: 80.2891}},
+                    {speciesSlug: "indian-rock-python", at: {lat: 8.10335, lng: 80.08508}}
                 ]
             },
             {
@@ -4781,15 +4747,13 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "scarlet-macaw", at: {lat: -2.44672, lng: -76.78496}},
                     {speciesSlug: "poison-dart-frog", at: {lat: -2.70925, lng: -76.36855}},
-                    {speciesSlug: "atlas-moth", at: {lat: -2.07696, lng: -77.09668}},
                     {speciesSlug: "tree-frog", at: {lat: -1.91598, lng: -76.36501}},
                     {speciesSlug: "green-iguana", at: {lat: -1.89603, lng: -75.83752}},
-                    {speciesSlug: "mantled-howler-monkey", at: {lat: -0.83628, lng: -76.97337}},
                     {speciesSlug: "ocelot", at: {lat: -0.76338, lng: -76.68703}},
-                    {speciesSlug: "white-faced-capuchin", at: {lat: -0.88054, lng: -76.16332}},
                     {speciesSlug: "emerald-toucanet", at: {lat: -0.83054, lng: -75.83873}},
                     {speciesSlug: "emerald-tree-boa", at: {lat: -0.08111, lng: -76.76771}},
-                    {speciesSlug: "amazon-milk-frog", at: {lat: -0.27127, lng: -76.44371}}
+                    {speciesSlug: "amazon-milk-frog", at: {lat: -0.27127, lng: -76.44371}},
+                    {speciesSlug: "capybara", at: {lat: -0.07302, lng: -75.69965}}
                 ]
             },
             {
@@ -4804,8 +4768,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -1.7, lng: -80.35}
                 ],
                 pins: [
-                    {speciesSlug: "capybara", at: {lat: -0.98878, lng: -80.00165}},
-                    {speciesSlug: "common-basilisk", at: {lat: -1.00567, lng: -79.48322}}
+                    {speciesSlug: "mantled-howler-monkey", at: {lat: -0.0258, lng: -79.7}},
+                    {speciesSlug: "white-faced-capuchin", at: {lat: -0.09757, lng: -80.18068}}
                 ]
             },
             {
@@ -4911,7 +4875,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "white-nosed-coati", at: {lat: 9.99594, lng: -83.34001}},
                     {speciesSlug: "green-iguana", at: {lat: 9.99442, lng: -83.2122}},
                     {speciesSlug: "three-toed-sloth", at: {lat: 10.29617, lng: -83.64563}},
-                    {speciesSlug: "pecari-tajacu", at: {lat: 10.29354, lng: -83.49654}},
+                    {speciesSlug: "collared-peccary", at: {lat: 10.29354, lng: -83.49654}},
                     {speciesSlug: "spider-monkey", at: {lat: 10.32434, lng: -83.23324}},
                     {speciesSlug: "leafcutter-ant", at: {lat: 10.31311, lng: -83.11154}},
                     {speciesSlug: "ocelot", at: {lat: 10.44033, lng: -83.8872}},
@@ -4977,8 +4941,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 8.7, lng: -85.3}
                 ],
                 pins: [
-                    {speciesSlug: "green-sea-turtle", at: {lat: 8.95718, lng: -84.83273}},
-                    {speciesSlug: "clownfish", at: {lat: 9.29396, lng: -84.27609}}
+                    {speciesSlug: "green-sea-turtle", at: {lat: 8.95718, lng: -84.83273}}
                 ]
             },
             {
@@ -5184,9 +5147,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 68.48648, lng: 23.22065}
                 ],
                 pins: [
-                    {speciesSlug: "polar-bear", at: {lat: 69.0237, lng: 24.92807}},
-                    {speciesSlug: "reindeer", at: {lat: 68.94062, lng: 27.10885}},
-                    {speciesSlug: "musk-ox", at: {lat: 69.77135, lng: 24.84998}}
+                    {speciesSlug: "reindeer", at: {lat: 68.94062, lng: 27.10885}}
                 ]
             },
             {
@@ -5221,7 +5182,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 60.1, lng: 5.9}
                 ],
                 pins: [
-                    {speciesSlug: "common-raven", at: {lat: 61.05201, lng: 7.45498}}
+                    {speciesSlug: "common-raven", at: {lat: 61.05201, lng: 7.45498}},
+                    {speciesSlug: "musk-ox", at: {lat: 62.33307, lng: 6.60622}}
                 ]
             },
             {
@@ -5252,7 +5214,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 58.024, lng: 6.9176}
                 ],
                 pins: [
-                    {speciesSlug: "barn-owl", at: {lat: 58.2447, lng: 7.75506}},
+                    {speciesSlug: "tawny-owl", at: {lat: 58.2447, lng: 7.75506}},
                     {speciesSlug: "european-goldfinch", at: {lat: 58.261, lng: 8.10103}},
                     {speciesSlug: "common-buzzard", at: {lat: 58.23208, lng: 8.50827}},
                     {speciesSlug: "western-honey-bee", at: {lat: 58.94493, lng: 7.82062}},
@@ -5368,7 +5330,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "helmeted-guineafowl", at: {lat: -23.53582, lng: 31.37026}},
                     {speciesSlug: "leopard-tortoise", at: {lat: -23.48754, lng: 31.86205}},
                     {speciesSlug: "african-bullfrog", at: {lat: -22.97023, lng: 30.82804}},
-                    {speciesSlug: "african-rock-python", at: {lat: -22.96458, lng: 31.3104}}
+                    {speciesSlug: "african-rock-python", at: {lat: -22.96458, lng: 31.3104}},
+                    {speciesSlug: "giant-african-millipede", at: {lat: -26.15585, lng: 30.98686}}
                 ]
             },
             {
@@ -5401,8 +5364,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -34.45, lng: 21.8}
                 ],
                 pins: [
-                    {speciesSlug: "african-harrier-hawk", at: {lat: -34.012, lng: 23.04549}},
-                    {speciesSlug: "giant-african-millipede", at: {lat: -33.13932, lng: 23.42087}}
+                    {speciesSlug: "african-harrier-hawk", at: {lat: -34.012, lng: 23.04549}}
                 ]
             },
             {
@@ -5417,7 +5379,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: -30.7, lng: 25.8}
                 ],
                 pins: [
-                    {speciesSlug: "common-house-gecko", at: {lat: -29.9644, lng: 26.88631}},
+                    {speciesSlug: "tropical-house-gecko", at: {lat: -29.9644, lng: 26.88631}},
                     {speciesSlug: "house-fly", at: {lat: -28.88817, lng: 28.40239}}
                 ]
             }
@@ -5527,7 +5489,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "gerenuk", at: {lat: -5.42681, lng: 36.32155}},
-                    {speciesSlug: "honey-badger", at: {lat: -4.40428, lng: 36.75562}}
+                    {speciesSlug: "honey-badger", at: {lat: -4.40428, lng: 36.75562}},
+                    {speciesSlug: "mohol-bushbaby", at: {lat: -4.25403, lng: 36.00618}}
                 ]
             },
             {
@@ -5543,8 +5506,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "vervet-monkey", at: {lat: -8.1175, lng: 35.85872}},
-                    {speciesSlug: "african-civet", at: {lat: -8.14479, lng: 36.54387}},
-                    {speciesSlug: "mohol-bushbaby", at: {lat: -7.19819, lng: 36.28579}}
+                    {speciesSlug: "african-civet", at: {lat: -8.14479, lng: 36.54387}}
                 ]
             },
             {
@@ -5561,7 +5523,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "hippopotamus", at: {lat: -8.9097, lng: 38.1157}},
                     {speciesSlug: "african-fish-eagle", at: {lat: -8.88252, lng: 38.81989}},
-                    {speciesSlug: "water-monitor", at: {lat: -7.87908, lng: 38.32803}}
+                    {speciesSlug: "nile-monitor", at: {lat: -7.87908, lng: 38.32803}}
                 ]
             },
             {
@@ -5579,7 +5541,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "pied-crow", at: {lat: -6.14456, lng: 38.44431}},
                     {speciesSlug: "house-crow", at: {lat: -6.09142, lng: 39.2444}},
                     {speciesSlug: "house-fly", at: {lat: -5.05291, lng: 38.44378}},
-                    {speciesSlug: "common-house-gecko", at: {lat: -5.09377, lng: 39.26843}}
+                    {speciesSlug: "tropical-house-gecko", at: {lat: -5.09377, lng: 39.26843}}
                 ]
             }
         ],
@@ -5859,7 +5821,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "common-blackbird", at: {lat: 50.89901, lng: -0.42378}},
                     {speciesSlug: "eurasian-magpie", at: {lat: 51.83877, lng: -1.58232}},
                     {speciesSlug: "house-sparrow", at: {lat: 51.791, lng: -0.9146}},
-                    {speciesSlug: "asian-common-toad", at: {lat: 51.85301, lng: -0.474}},
+                    {speciesSlug: "common-european-toad", at: {lat: 51.85301, lng: -0.474}},
                     {speciesSlug: "common-house-spider", at: {lat: 51.88801, lng: 0.16442}}
                 ]
             }
@@ -6059,9 +6021,9 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "common-swift", at: {lat: 39.87787, lng: -4.13437}},
                     {speciesSlug: "common-wall-lizard", at: {lat: 39.86619, lng: -2.556}},
                     {speciesSlug: "european-hedgehog", at: {lat: 40.50678, lng: -3.87616}},
-                    {speciesSlug: "asian-common-toad", at: {lat: 40.48587, lng: -3.00162}},
+                    {speciesSlug: "common-european-toad", at: {lat: 40.48587, lng: -3.00162}},
                     {speciesSlug: "paper-wasp", at: {lat: 40.48667, lng: -2.55368}},
-                    {speciesSlug: "common-house-gecko", at: {lat: 40.77884, lng: -3.71272}},
+                    {speciesSlug: "common-wall-gecko", at: {lat: 40.77884, lng: -3.71272}},
                     {speciesSlug: "common-house-spider", at: {lat: 40.73944, lng: -3.31267}}
                 ]
             }
@@ -6296,13 +6258,12 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "snow-leopard", at: {lat: 35.35571, lng: 70.75648}},
                     {speciesSlug: "golden-eagle", at: {lat: 35.37142, lng: 71.70814}},
                     {speciesSlug: "markhor", at: {lat: 35.80573, lng: 70.15301}},
-                    {speciesSlug: "bharal", at: {lat: 35.86888, lng: 71.20185}},
-                    {speciesSlug: "musk-deer", at: {lat: 35.74003, lng: 71.77116}},
-                    {speciesSlug: "alpine-ibex", at: {lat: 35.82017, lng: 72.50862}},
+                    {speciesSlug: "siberian-ibex", at: {lat: 35.82017, lng: 72.50862}},
                     {speciesSlug: "peregrine-falcon", at: {lat: 36.64211, lng: 69.89785}},
                     {speciesSlug: "eurasian-eagle-owl", at: {lat: 36.55435, lng: 70.72462}},
                     {speciesSlug: "marco-polo-sheep", at: {lat: 36.56461, lng: 71.85757}},
-                    {speciesSlug: "pallass-cat", at: {lat: 36.93518, lng: 70.52174}}
+                    {speciesSlug: "pallass-cat", at: {lat: 36.93518, lng: 70.52174}},
+                    {speciesSlug: "leopard", at: {lat: 37.38155, lng: 71.43168}}
                 ]
             },
             {
@@ -6334,7 +6295,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 35.75648, lng: 64.11296}
                 ],
                 pins: [
-                    {speciesSlug: "leopard", at: {lat: 36.30016, lng: 65.01895}},
                     {speciesSlug: "barn-swallow", at: {lat: 36.28009, lng: 65.72206}},
                     {speciesSlug: "hoopoe", at: {lat: 36.19141, lng: 66.91832}},
                     {speciesSlug: "steppe-eagle", at: {lat: 37.18472, lng: 65.21423}},
@@ -6446,7 +6406,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "striped-hyena", at: {lat: 30.51254, lng: 34.70805}},
-                    {speciesSlug: "desert-locust", at: {lat: 30.92138, lng: 35.0736}}
+                    {speciesSlug: "desert-locust", at: {lat: 30.92138, lng: 35.0736}},
+                    {speciesSlug: "desert-hedgehog", at: {lat: 30.46075, lng: 35.16448}}
                 ]
             },
             {
@@ -6462,8 +6423,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "european-robin", at: {lat: 32.73779, lng: 35.18016}},
-                    {speciesSlug: "european-badger", at: {lat: 32.76304, lng: 35.37192}},
-                    {speciesSlug: "european-hornet", at: {lat: 32.95857, lng: 35.26408}}
+                    {speciesSlug: "european-badger", at: {lat: 32.76304, lng: 35.37192}}
                 ]
             },
             {
@@ -6481,7 +6441,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "common-kingfisher", at: {lat: 33.02059, lng: 35.51694}},
                     {speciesSlug: "great-egret", at: {lat: 33.04974, lng: 35.7219}},
                     {speciesSlug: "little-egret", at: {lat: 33.22811, lng: 35.53104}},
-                    {speciesSlug: "australian-green-tree-frog", at: {lat: 33.23341, lng: 35.74067}}
+                    {speciesSlug: "tree-frog", at: {lat: 33.23341, lng: 35.74067}}
                 ]
             },
             {
@@ -6539,12 +6499,11 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 pins: [
                     {speciesSlug: "house-sparrow", at: {lat: 31.53597, lng: 35.25576}},
                     {speciesSlug: "common-swift", at: {lat: 31.5376, lng: 35.39705}},
-                    {speciesSlug: "common-house-gecko", at: {lat: 31.63855, lng: 35.13651}},
+                    {speciesSlug: "mediterranean-house-gecko", at: {lat: 31.63855, lng: 35.13651}},
                     {speciesSlug: "house-mouse", at: {lat: 31.68383, lng: 35.33142}},
                     {speciesSlug: "house-centipede", at: {lat: 31.66384, lng: 35.48609}},
                     {speciesSlug: "house-fly", at: {lat: 31.89002, lng: 35.14431}},
-                    {speciesSlug: "armadillidium-vulgare", at: {lat: 31.92397, lng: 35.32961}},
-                    {speciesSlug: "european-hedgehog", at: {lat: 31.91425, lng: 35.50749}},
+                    {speciesSlug: "common-pill-woodlouse", at: {lat: 31.92397, lng: 35.32961}},
                     {speciesSlug: "silverfish", at: {lat: 32.01503, lng: 35.22718}}
                 ]
             }
@@ -6631,20 +6590,15 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "scarlet-macaw", at: {lat: -2.62672, lng: -72.91889}},
                     {speciesSlug: "poison-dart-frog", at: {lat: -2.70308, lng: -72.1389}},
                     {speciesSlug: "squirrel-monkey", at: {lat: -2.79976, lng: -71.46387}},
-                    {speciesSlug: "toco-toucan", at: {lat: -2.56411, lng: -70.92751}},
                     {speciesSlug: "glass-frog", at: {lat: -1.97915, lng: -73.38235}},
                     {speciesSlug: "three-toed-sloth", at: {lat: -2.04955, lng: -72.34589}},
                     {speciesSlug: "harpy-eagle", at: {lat: -2.22891, lng: -71.52529}},
                     {speciesSlug: "kinkajou", at: {lat: -2.10777, lng: -70.50586}},
-                    {speciesSlug: "central-american-agouti", at: {lat: -2.04356, lng: -69.79093}},
-                    {speciesSlug: "didelphis-marsupialis", at: {lat: -1.56969, lng: -72.92255}},
+                    {speciesSlug: "opossum", at: {lat: -1.56969, lng: -72.92255}},
                     {speciesSlug: "ocelot", at: {lat: -1.45157, lng: -72.28912}},
                     {speciesSlug: "tayra", at: {lat: -1.60936, lng: -71.57959}},
                     {speciesSlug: "spectacled-owl", at: {lat: -1.56291, lng: -70.90354}},
                     {speciesSlug: "boa-constrictor", at: {lat: -1.46805, lng: -70.22827}},
-                    {speciesSlug: "white-faced-capuchin", at: {lat: -0.89228, lng: -73.37724}},
-                    {speciesSlug: "emerald-toucanet", at: {lat: -1.08579, lng: -69.75999}},
-                    {speciesSlug: "green-anole", at: {lat: -0.32039, lng: -73.45214}},
                     {speciesSlug: "tree-frog", at: {lat: -0.52503, lng: -72.69362}}
                 ]
             },
@@ -6660,7 +6614,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 3.6, lng: -76.6}
                 ],
                 pins: [
-                    {speciesSlug: "spectacled-bear", at: {lat: 4.71543, lng: -76.00538}}
+                    {speciesSlug: "spectacled-bear", at: {lat: 4.71543, lng: -76.00538}},
+                    {speciesSlug: "emerald-toucanet", at: {lat: 6.4179, lng: -75.8}}
                 ]
             },
             {
@@ -6691,7 +6646,10 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "capybara", at: {lat: 8.26269, lng: -75.1637}},
-                    {speciesSlug: "common-basilisk", at: {lat: 9.22878, lng: -74.18929}}
+                    {speciesSlug: "common-basilisk", at: {lat: 9.22878, lng: -74.18929}},
+                    {speciesSlug: "keel-billed-toucan", at: {lat: 7.7343, lng: -74.2085}},
+                    {speciesSlug: "white-faced-capuchin", at: {lat: 9.6396, lng: -75.0437}},
+                    {speciesSlug: "central-american-agouti", at: {lat: 7.56, lng: -74.93}}
                 ]
             },
             {
@@ -6833,13 +6791,11 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 64.4, lng: -20.6}
                 ],
                 pins: [
-                    {speciesSlug: "walrus", at: {lat: 64.65771, lng: -19.47882}},
                     {speciesSlug: "snowy-owl", at: {lat: 64.63441, lng: -18.78186}},
                     {speciesSlug: "reindeer", at: {lat: 64.6929, lng: -18.36847}},
                     {speciesSlug: "common-raven", at: {lat: 64.67982, lng: -17.76881}},
                     {speciesSlug: "snow-bunting", at: {lat: 65.15479, lng: -19.44735}},
-                    {speciesSlug: "arctic-fox", at: {lat: 65.14664, lng: -18.77633}},
-                    {speciesSlug: "mountain-hare", at: {lat: 65.12801, lng: -18.25336}}
+                    {speciesSlug: "arctic-fox", at: {lat: 65.14664, lng: -18.77633}}
                 ]
             },
             {
@@ -6875,14 +6831,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "bumblebee", at: {lat: 63.95014, lng: -21.31582}},
                     {speciesSlug: "house-sparrow", at: {lat: 63.93624, lng: -20.86911}},
                     {speciesSlug: "house-mouse", at: {lat: 64.10673, lng: -22.87125}},
-                    {speciesSlug: "field-cricket", at: {lat: 64.10114, lng: -22.33695}},
-                    {speciesSlug: "western-honey-bee", at: {lat: 64.09005, lng: -21.83124}},
-                    {speciesSlug: "common-house-spider", at: {lat: 64.07399, lng: -20.922}},
-                    {speciesSlug: "green-lacewing", at: {lat: 64.11473, lng: -20.46374}},
-                    {speciesSlug: "jumping-spider", at: {lat: 64.48047, lng: -22.84089}},
                     {speciesSlug: "house-fly", at: {lat: 64.50174, lng: -22.32578}},
-                    {speciesSlug: "snail", at: {lat: 64.51459, lng: -21.83456}},
-                    {speciesSlug: "red-fox", at: {lat: 64.53703, lng: -21.24521}}
+                    {speciesSlug: "snail", at: {lat: 64.51459, lng: -21.83456}}
                 ]
             }
         ],
@@ -6972,10 +6922,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "dromedary-camel", at: {lat: 24.77228, lng: 55.54932}},
-                    {speciesSlug: "addax", at: {lat: 24.77055, lng: 55.62468}},
-                    {speciesSlug: "caracal", at: {lat: 24.77271, lng: 55.69758}},
                     {speciesSlug: "arabian-oryx", at: {lat: 24.80925, lng: 55.50389}},
-                    {speciesSlug: "desert-horned-viper", at: {lat: 24.81677, lng: 55.74961}},
                     {speciesSlug: "arabian-sand-boa", at: {lat: 24.85397, lng: 55.48123}},
                     {speciesSlug: "desert-hedgehog", at: {lat: 24.89387, lng: 55.56265}},
                     {speciesSlug: "desert-locust", at: {lat: 24.88045, lng: 55.68572}}
@@ -7049,8 +6996,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "common-myna", at: {lat: 25.24361, lng: 55.22305}},
                     {speciesSlug: "house-crow", at: {lat: 25.24152, lng: 55.25328}},
                     {speciesSlug: "red-fox", at: {lat: 25.29513, lng: 55.16657}},
-                    {speciesSlug: "common-house-gecko", at: {lat: 25.29854, lng: 55.19918}},
-                    {speciesSlug: "american-cockroach", at: {lat: 25.29612, lng: 55.23857}},
+                    {speciesSlug: "cockroach", at: {lat: 25.29612, lng: 55.23857}},
                     {speciesSlug: "house-fly", at: {lat: 25.31631, lng: 55.1795}},
                     {speciesSlug: "silverfish", at: {lat: 25.31459, lng: 55.22268}}
                 ]
@@ -7189,8 +7135,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "eurasian-jay", at: {lat: 57.61216, lng: 87.06493}},
                     {speciesSlug: "red-squirrel", at: {lat: 57.60575, lng: 102.92734}},
                     {speciesSlug: "brown-bear", at: {lat: 57.50534, lng: 108.92539}},
-                    {speciesSlug: "roe-deer", at: {lat: 58.68396, lng: 79.35169}},
-                    {speciesSlug: "european-badger", at: {lat: 58.9256, lng: 111.32273}},
                     {speciesSlug: "pine-marten", at: {lat: 62.09898, lng: 79.95043}},
                     {speciesSlug: "eurasian-lynx", at: {lat: 61.5507, lng: 85.63683}},
                     {speciesSlug: "tree-frog", at: {lat: 61.88234, lng: 91.97774}},
@@ -7247,7 +7191,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "common-buzzard", at: {lat: 49.08171, lng: 44.26804}},
                     {speciesSlug: "western-honey-bee", at: {lat: 48.87187, lng: 47.92}},
                     {speciesSlug: "field-cricket", at: {lat: 54.07455, lng: 41.00952}},
-                    {speciesSlug: "crane-fly", at: {lat: 54.08211, lng: 48.07333}}
+                    {speciesSlug: "crane-fly", at: {lat: 54.08211, lng: 48.07333}},
+                    {speciesSlug: "roe-deer", at: {lat: 48.81388, lng: 53.68645}}
                 ]
             },
             {
@@ -7262,7 +7207,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 42.57, lng: 41.8}
                 ],
                 pins: [
-                    {speciesSlug: "common-frog", at: {lat: 44.17783, lng: 44.52469}},
                     {speciesSlug: "damselfly", at: {lat: 43.94873, lng: 49.44307}},
                     {speciesSlug: "mosquito", at: {lat: 47.76358, lng: 46.20323}}
                 ]
@@ -7299,7 +7243,9 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "common-blackbird", at: {lat: 55.0769, lng: 34.29012}},
                     {speciesSlug: "paper-wasp", at: {lat: 54.78714, lng: 36.73665}},
                     {speciesSlug: "european-hedgehog", at: {lat: 55.17074, lng: 39.52231}},
-                    {speciesSlug: "common-house-spider", at: {lat: 59.03526, lng: 35.12225}}
+                    {speciesSlug: "common-house-spider", at: {lat: 59.03526, lng: 35.12225}},
+                    {speciesSlug: "common-frog", at: {lat: 59.66716, lng: 40.72815}},
+                    {speciesSlug: "european-badger", at: {lat: 59.40044, lng: 30.7263}}
                 ]
             }
         ],
@@ -7381,7 +7327,6 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {speciesSlug: "snow-leopard", at: {lat: 35.41593, lng: 74.40114}},
                     {speciesSlug: "markhor", at: {lat: 35.4219, lng: 74.98106}},
                     {speciesSlug: "bharal", at: {lat: 35.37249, lng: 75.71372}},
-                    {speciesSlug: "musk-deer", at: {lat: 35.41147, lng: 76.24973}},
                     {speciesSlug: "golden-eagle", at: {lat: 36.46734, lng: 74.54154}}
                 ]
             },
@@ -7398,7 +7343,8 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                 ],
                 pins: [
                     {speciesSlug: "wolf", at: {lat: 34.15293, lng: 72.04364}},
-                    {speciesSlug: "indian-peafowl", at: {lat: 35.02138, lng: 72.34189}}
+                    {speciesSlug: "indian-peafowl", at: {lat: 35.02138, lng: 72.34189}},
+                    {speciesSlug: "leopard", at: {lat: 33.89434, lng: 72.83414}}
                 ]
             },
             {
@@ -7413,7 +7359,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 30, lng: 72}
                 ],
                 pins: [
-                    {speciesSlug: "leopard", at: {lat: 30.75187, lng: 72.80096}}
+                    {speciesSlug: "hoopoe", at: {lat: 32.0091, lng: 73.2}}
                 ]
             },
             {
@@ -7428,7 +7374,7 @@ export const generatedLocationMaps: Record<string, LocationMap> = {
                     {lat: 26.1, lng: 63.6}
                 ],
                 pins: [
-                    {speciesSlug: "indian-star-tortoise", at: {lat: 27.43857, lng: 66.63166}}
+                    {speciesSlug: "urial", at: {lat: 28.8265, lng: 65.8}}
                 ]
             },
             {

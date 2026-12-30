@@ -121,7 +121,7 @@ test("under its other name an animal keeps that name and its picture", async () 
     const [trials] = pagesWith(animalTrials, animalTrialsPagination, (slug) => slug === "gal-pagos-tortoise");
     const rows: [string, Record<string, string>, RegExp][] = [
         ["a ranking", {slug: "best-hunters"}, /<a href="\/animals\/brown-bear"><img src="\/img\/species\/grizzly-bear\.webp"[^>]*>Grizzly Bear<\/a>/],
-        ["a place", {slug: "afghanistan"}, /<a href="\/animals\/siberian-musk-deer"><img src="[^"]*\/alpine-musk-deer\.webp"[^>]*>Siberian Musk Deer ?</],
+        ["a place", {slug: "kenya"}, /<a href="\/animals\/secretarybird"><img src="\/img\/species\/secretarybird\.webp"[^>]*>Secretarybird ?</],
         ["Animal Trials", {page: trials}, /<summary class="who"><img src="[^"]*\/gal-pagos-tortoise[^>]*>(?:(?!<summary)[\s\S])*?<span>Galápagos Tortoise (?:(?!<summary)[\s\S])*<a href="\/animals\/galapagos-tortoise"[^>]*>Galápagos Tortoise /]
     ];
     for (const [kind, params, row] of rows) assert.ok(row.test(await pageOf(kinds[kind].load(), params)), kind);
