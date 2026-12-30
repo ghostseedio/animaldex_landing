@@ -135,6 +135,12 @@ module.exports = withNextIntl({
                 destination: `${prefix}/blog/page/:page`,
                 permanent: true
             })),
+            // Earnings stand on "Your shop & earnings", as in the iPhone app. Links in older e-mails still name their own page.
+            ...["", "/id"].map((prefix) => ({
+                source: `${prefix}/app/earnings`,
+                destination: `${prefix}/app/shop`,
+                permanent: false
+            })),
             // Page 1 of a paged hub (src/data/hub-pagination.ts) is the hub itself.
             ...[
                 ["/animal-trials", "/animal-trials"],
