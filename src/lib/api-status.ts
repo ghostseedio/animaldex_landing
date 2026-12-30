@@ -1,7 +1,7 @@
 import {API_PROVIDERS, classifyProviderReply, higgsfieldCreditFailure, monthStartUTC, sumAnthropicCostReport, sumOpenAICosts, type ApiHealth, type ApiProvider} from "@/lib/api-status-core";
 import {higgsfieldAuthorization, keyframePayload, textToImagePath} from "@/lib/content-video/higgsfield";
 import {listContentVideos, spentTodayUSD} from "@/lib/content-video/store";
-import {anthropicApiKey, anthropicKeyFallbackFetch} from "@/lib/anthropic-keys";
+import {anthropicApiKey, GEMINI_BRIDGE_KEY, nextKeyFetch} from "@/lib/anthropic-keys";
 
 // /admin/api-status: a one-token probe per AI provider (a fraction of a cent
 // each; Higgsfield's is a free price estimate), plus spend where the provider
@@ -40,8 +40,9 @@ function message(result: {health: ApiHealth; status: number; body: string}) {
 
 async function claude(now: Date): Promise<ApiStatus> {
     const key = anthropicApiKey();
-    if (!key) return {provider: "claude", health: "not_configured", message: "CLAUDE_API_KEY is not set", latencyMs: null, monthSpendUSD: null, spendSource: null};
-    const result = await probe(() => anthropicKeyFallbackFetch()("https://api.anthropic.com/v1/messages", {
+    if (!key || key === GEMINI_BRIDGE_KEY) return {provider: "claude", health: "not_configured", message: "CLAUDE_CREDITS_API_KEY is not set", latencyMs: null, monthSpendUSD: null, spendSource: null};
+    // Claude itself, with no Gemini behind it: this page has to show when its credit has run out.
+    const result = await probe(() => nextKeyFetch()("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
         body: JSON.stringify({model: process.env.API_STATUS_CLAUDE_MODEL?.trim() || "claude-haiku-5-5", max_tokens: 1, messages: [{role: "user", content: "ping"}]}),

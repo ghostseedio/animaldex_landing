@@ -342,7 +342,7 @@ function fusionProviders(): FusionProvider[] {
         providers.push({
             name: "claude",
             generate: async ({systemPrompt, userPrompt}) => {
-                const client = anthropicClient({apiKey: claudeKey});
+                const client = anthropicClient({apiKey: claudeKey, publicContent: true, timeout: 90_000, maxRetries: 1});
                 const response = await client.beta.messages.create({
                     model: process.env.CLAUDE_PRINCIPLE_FUSION_MODEL?.trim() || "claude-opus-5-5",
                     max_tokens: 16000,

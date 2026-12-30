@@ -49,10 +49,13 @@ export const DEFAULT_GEMINI_LITE_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const SKIP_SIGNATURE = "skip_thought_signature_validator";
 
-/** "gemini" unless LLM_PROVIDER says "anthropic" (or "claude"). */
+/**
+ * Who is asked first for a person's own words: "gemini" unless LLM_PROVIDER says "claude-first" (Claude, with Gemini behind
+ * it) or "anthropic"/"claude" (Claude alone). "claude-first-public" is "gemini" here: claude-first.ts.
+ */
 export function llmProvider(env: BridgeEnv): "gemini" | "anthropic" {
   const value = env("LLM_PROVIDER")?.trim().toLowerCase();
-  return value === "anthropic" || value === "claude" ? "anthropic" : "gemini";
+  return value === "anthropic" || value === "claude" || value === "claude-first" ? "anthropic" : "gemini";
 }
 
 /** True for a Messages create/stream request (not count_tokens or batches). */
