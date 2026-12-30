@@ -92,18 +92,22 @@ export default function ArkFoodChainExplorer({variant, entries, index, initial, 
     useEffect(() => {
         if (state !== "idle" || !selected || variant !== "full") return;
         const panel = panelRef.current;
-        if (panel && window.matchMedia("(max-width: 1023px)").matches && asked.current === selected) panel.scrollIntoView({block: "nearest", behavior: "smooth"});
+        if (panel && window.matchMedia("(max-width: 1023px)").matches && asked.current === selected) {
+            panel.scrollIntoView({block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+        }
     }, [selected, state, variant]);
 
     const entry = selected ? loaded[selected] : undefined;
     const selectedName = list.find((species) => species.id === selected)?.name ?? entry?.species.name ?? "";
+    // `full` on a phone: one row to swipe through, so the answer stands right under it. The whole list wraps, once asked for.
+    const swipes = variant === "full" && !showAll;
 
     return (
         <div className={variant === "full" ? "grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12" : "flex flex-col gap-5"}>
             <div className="min-w-0">
                 {variant === "full" ? (
                     <>
-                        <label htmlFor={`${id}-search`} className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-300">{words.searchLabel}</label>
+                        <label htmlFor={`${id}-search`} className="label">{words.searchLabel}</label>
                         <input
                             id={`${id}-search`}
                             type="search"
@@ -111,39 +115,39 @@ export default function ArkFoodChainExplorer({variant, entries, index, initial, 
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder={words.searchPlaceholder}
                             autoComplete="off"
-                            className="mt-2 block min-h-11 w-full rounded-full border border-line-300 bg-surface-900 px-4 text-base text-white placeholder:text-ink-400 focus:border-primary-300 focus:outline-none"
+                            className="field mt-2"
                         />
-                        <p className="mt-3 text-[13px] text-ink-400">{words.listHint}</p>
+                        <p className="mt-3 text-sm text-ink-300">{words.listHint}</p>
                     </>
                 ) : null}
-                <ul aria-label={variant === "full" ? words.listTitle : words.chooseLabel} className={variant === "full" ? "mt-3 flex flex-wrap gap-2" : "flex flex-wrap gap-2"}>
+                <ul aria-label={variant === "full" ? words.listTitle : words.chooseLabel} className={`flex gap-2 ${variant === "full" ? "mt-3" : ""} ${swipes ? "-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-8 md:px-8 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0" : "flex-wrap"}`}>
                     {shown.map((species) => {
                         const active = species.id === selected;
                         return (
-                            <li key={species.id}>
+                            <li key={species.id} className="shrink-0">
                                 <button
                                     type="button"
                                     aria-pressed={active}
                                     aria-controls={`${id}-panel`}
                                     onClick={() => void choose(species)}
-                                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors ${active ? "border-primary-400 bg-primary-400 text-canvas-950" : "border-line-300 text-white hover:border-primary-300"}`}
+                                    className="chip chip-link"
                                 >
                                     {species.name}
-                                    <span className={active ? "text-canvas-950/70" : "font-semibold text-ink-400"}>{species.aboard.toLocaleString(locale)}</span>
+                                    <span className={active ? undefined : "font-normal text-ink-300"}>{species.aboard.toLocaleString(locale)}</span>
                                 </button>
                             </li>
                         );
                     })}
                 </ul>
                 {variant === "full" && !query.trim() && !showAll && matches.length > LIST_FIRST ? (
-                    <button type="button" onClick={() => setShowAll(true)} className="mt-3 min-h-11 text-sm font-bold text-primary-200 underline-offset-4 hover:underline">
+                    <button type="button" onClick={() => setShowAll(true)} className="btn btn-second btn-sm mt-4">
                         {words.showAll.replace("{count}", matches.length.toLocaleString(locale))}
                     </button>
                 ) : null}
-                {variant === "full" && query.trim() && !matches.length ? <p className="mt-3 text-sm text-ink-300">{words.noMatch}</p> : null}
+                {variant === "full" && query.trim() && !matches.length ? <p className="mt-3 text-ink-300">{words.noMatch}</p> : null}
             </div>
 
-            <div ref={panelRef} id={`${id}-panel`} aria-live="polite" className="min-w-0 border border-line-300 bg-surface-900/70 p-5 md:p-7">
+            <div ref={panelRef} id={`${id}-panel`} aria-live="polite" className={`box min-w-0 md:p-6 ${variant === "full" ? "scroll-mt-20 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto" : ""}`}>
                 {entry ? (
                     <ArkFoodChainPanel
                         entry={entry}
@@ -156,9 +160,9 @@ export default function ArkFoodChainExplorer({variant, entries, index, initial, 
                         {...(variant === "compact" ? {maxPerList: COMPACT_MAX, moreHref: `/ark/food-chain?species=${encodeURIComponent(entry.species.slug)}`} : {})}
                     />
                 ) : state === "error" ? (
-                    <p className="text-[15px] text-ink-300">{words.error}</p>
+                    <p className="text-ink-300">{words.error}</p>
                 ) : selected ? (
-                    <p className="text-[15px] text-ink-300">
+                    <p className="text-ink-300">
                         <span className="font-bold text-white">{selectedName}</span> · {words.loading}
                     </p>
                 ) : null}

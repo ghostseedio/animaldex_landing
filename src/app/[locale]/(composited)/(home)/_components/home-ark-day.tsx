@@ -111,11 +111,12 @@ export default function HomeArkDay({frames, words, locale}: {frames: HomeArkDayF
 
     if (still) {
         return (
-            <ol className="theme-dark mx-auto grid w-full max-w-[86rem] grid-cols-1 gap-4 px-4 sm:grid-cols-2 md:px-8 lg:grid-cols-4">
+            // The day as a strip that is pushed sideways with a finger (the browser's own scrolling and stops) or the arrow keys; a grid where there is room.
+            <ol tabIndex={0} className="theme-dark mx-auto flex w-full max-w-[88rem] snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2 md:px-8 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible">
                 {frames.map((frame) => (
-                    <li key={frame.key} className="relative aspect-[4/3] overflow-hidden rounded-sm bg-[#0b1d2e]">
+                    <li key={frame.key} className="relative grid w-[82%] shrink-0 snap-start items-end overflow-hidden rounded-control before:aspect-[4/3] before:w-full before:content-[''] before:[grid-area:1/1] bg-[#0b1d2e] sm:w-[44%] lg:w-auto">
                         <Frame frame={frame} active eager={false} />
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4">
+                        <div className="relative bg-gradient-to-t from-black/80 to-transparent p-4 [grid-area:1/1]">
                             <Readout frame={frame} awake={awakeAt(frame)} words={words} locale={locale} small />
                         </div>
                     </li>
@@ -132,7 +133,7 @@ export default function HomeArkDay({frames, words, locale}: {frames: HomeArkDayF
                     <Frame key={frame.key} frame={frame} active={i === index} eager={i < 2} />
                 ))}
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(4,10,8,0.85)_0%,rgba(4,10,8,0.35)_30%,rgba(4,10,8,0)_55%)]" />
-                <div className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[86rem] flex-col gap-6 px-4 pb-8 md:px-8 md:pb-12">
+                <div className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[88rem] flex-col gap-6 px-4 pb-8 md:px-8 md:pb-12">
                     <div aria-live="polite">
                         <Readout frame={current} awake={awakeAt(current)} words={words} locale={locale} />
                     </div>
@@ -148,7 +149,7 @@ export default function HomeArkDay({frames, words, locale}: {frames: HomeArkDayF
                                 />
                             ))}
                         </div>
-                        <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.16em] text-white/60">
+                        <div className="flex justify-between text-[0.8125rem] font-medium text-white/75">
                             <span>00:00</span>
                             <span className="hidden sm:inline">{words.date}</span>
                             <span>24:00</span>

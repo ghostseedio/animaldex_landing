@@ -1,6 +1,8 @@
 import {Metadata} from "next";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
+import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {getBlogPost} from "@/data/blog";
@@ -10,6 +12,7 @@ import {
     getSharedQuality
 } from "@/data/species-behavior-lessons";
 import {getSpeciesBySlug} from "@/data/species";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {getSpeciesImageAltText} from "@/data/species-images";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAbsoluteUrl} from "@/lib/site";
@@ -177,285 +180,164 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
         }))
     };
 
+    const alsoAbout = [
+        ...(hasAnimalPage ? [{href: `/animals/${originalAnimalSlug(lesson.slug)}`, label: t("animalProfileLink", {animal: lesson.displayName})}] : []),
+        ...(symbolismPost ? [{href: `/blog/${symbolismPost.slug}`, label: t("relatedSymbolism", {animal: lesson.displayName}), note: t("relatedMeanings")}] : []),
+        ...(quality ? [{href: `/qualities/${qualityPageSlug(quality)}`, label: quality, note: t("relatedPrinciples")}] : []),
+        {href: "/animal-wisdom", label: t("exploreWisdom")},
+        {href: "/animals", label: t("browseEncyclopedia")}
+    ];
+
     return (
-        <article className="mx-auto flex w-full max-w-[88rem] flex-col gap-14 px-4 py-12 md:gap-20 md:px-8 md:py-20">
+        <article className="page flex flex-col gap-12 md:gap-16">
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{__html: JSON.stringify([articleSchema, faqSchema, breadcrumbSchema])}}
             />
 
-            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-ink-300">
-                <Link href="/animal-wisdom" className="hover:text-primary-100">{t("breadcrumbWisdom")}</Link>
-                <span aria-hidden="true">/</span>
-                <Link href="/animal-powers" className="hover:text-primary-100">{t("breadcrumbLessons")}</Link>
-                <span aria-hidden="true">/</span>
-                <span className="text-ink-100">{lesson.displayName}</span>
-            </nav>
-
-            <section className="relative overflow-hidden light:border-line-200 light:bg-none light:bg-surface-900 light:shadow-[0_24px_70px_rgba(12,26,17,0.08)] bg-[radial-gradient(circle_at_12%_10%,rgba(180,139,72,0.15),transparent_33%),linear-gradient(135deg,rgba(27,36,29,0.98),rgba(10,15,12,0.98))] p-5 shadow-2xl shadow-black/20 md:p-10 lg:p-12">
-                <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-                    <div className="order-2 flex flex-col items-start gap-6 lg:order-1">
-                        <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-100/80">
-                                {t("detailEyebrow", {principle: lesson.principleName})}
-                            </p>
-                            <h1 className="mt-4 max-w-3xl font-display text-4xl font-bold leading-[1.08] tracking-tight text-white md:text-5xl lg:text-6xl">
-                                {t("detailHeroTitle", {animal: lesson.displayName})}
-                            </h1>
-                            <p className="mt-5 max-w-2xl text-lg leading-8 text-ink-100 md:text-xl">
-                                {t("detailSubtitle", {
-                                    animal: lesson.displayName,
-                                    principle: lesson.principleName,
-                                    lesson: lesson.coreLesson
-                                })}
-                            </p>
-                            {lesson.principleExpression ? (
-                                <p className="mt-4 max-w-2xl border-l-2 border-amber-300/40 pl-4 text-sm leading-6 text-ink-300 md:text-base">
-                                    {lesson.principleExpression}
-                                </p>
-                            ) : null}
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                            <span className="rounded-full bg-amber-200/10 px-3 py-1.5 text-sm font-semibold text-amber-100">
-                                {t("animalLessonPill")}
-                            </span>
-                            <span className="rounded-full bg-white/[0.07] px-3 py-1.5 text-sm font-semibold text-white">
-                                <AnimalPowerIcon svg={powerIconSvg} className="text-primary-300" />
-                                {lesson.principleName}
-                            </span>
-                            <span className="rounded-full bg-primary-400/[0.09] px-3 py-1.5 text-sm font-semibold text-primary-100">
-                                {t("groundedPill")}
-                            </span>
-                        </div>
-
-                        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                            {hasAnimalPage ? (
-                                <Link href={`/animals/${originalAnimalSlug(lesson.slug)}`} className="flex min-h-[3.25rem] items-center justify-center rounded-2xl bg-primary-400 px-6 font-bold text-canvas-950 transition-colors hover:bg-primary-300">
-                                    {t("viewProfile", {animal: lesson.displayName})}
-                                </Link>
-                            ) : null}
-                            <Link href="/animal-wisdom" className="flex min-h-[3.25rem] items-center justify-center rounded-2xl border border-white/15 px-6 font-bold text-white transition-colors hover:border-primary-400 hover:text-primary-100">
-                                {t("exploreWisdom")}
-                            </Link>
-                        </div>
-                    </div>
-
-                    <div className="order-1 lg:order-2">
-                        <div className="  bg-black/20 light:bg-canvas-950 p-3 shadow-2xl shadow-black/30 light:shadow-black/10">
-                            <div className="relative overflow-hidden ">
-                                <SpeciesPicture
-                                    slug={lesson.slug}
-                                    alt={speciesEntry ? getSpeciesImageAltText(speciesEntry, "featured") : `${lesson.displayName} animal lesson image on AnimalDex`}
-                                    imageFile={lesson.imageFile}
-                                    priority
-                                    className="aspect-[4/3] "
-                                    sizes="(min-width: 1024px) 40vw, 100vw"
-                                    // The whole animal, above the label laid over the bottom.
-                                    imageClassName="object-contain px-[8%] pb-24 pt-5"
-                                />
-                                <div className="theme-dark absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent px-5 pb-5 pt-16">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-100">{t("imageLabel")}</p>
-                                    <p className="mt-1 text-lg font-semibold text-white">
-                                        <AnimalPowerIcon svg={powerIconSvg} className="text-primary-300" />
-                                        {t("principleChip", {principle: lesson.principleName})}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <header className="grid items-center gap-x-12 gap-y-4 md:grid-cols-2">
+                <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 text-sm text-ink-300 md:col-span-2 [&_a:hover]:text-white [&_a]:py-1">
+                    <Link href="/animal-wisdom">{t("breadcrumbWisdom")}</Link>
+                    <span aria-hidden="true">/</span>
+                    <Link href="/animal-powers">{t("breadcrumbLessons")}</Link>
+                    <span aria-hidden="true">/</span>
+                    <span className="text-ink-100">{lesson.displayName}</span>
+                </nav>
+                <SpeciesPicture
+                    slug={lesson.slug}
+                    alt={speciesEntry ? getSpeciesImageAltText(speciesEntry, "featured") : `${lesson.displayName} animal lesson image on AnimalDex`}
+                    imageFile={lesson.imageFile}
+                    priority
+                    className="aspect-[4/3] w-full rounded-control bg-white/[0.06]"
+                    sizes="(min-width: 768px) 45vw, 100vw"
+                    imageClassName="object-contain p-6"
+                />
+                <div className="mt-2 flex flex-col items-start gap-3">
+                    <h1 className="page-title">{t("detailHeroTitle", {animal: lesson.displayName})}</h1>
+                    <p className="text-xl font-semibold text-white">
+                        <AnimalPowerIcon svg={powerIconSvg} size="1.3em" gap="0.4em" />
+                        {t("principleChip", {principle: lesson.principleName})}
+                    </p>
+                    <p className="max-w-xl text-lg leading-8 text-ink-200">
+                        {t("detailSubtitle", {
+                            animal: lesson.displayName,
+                            principle: lesson.principleName,
+                            lesson: lesson.coreLesson
+                        })}
+                    </p>
+                    {hasAnimalPage ? (
+                        <Link href={`/animals/${originalAnimalSlug(lesson.slug)}`} className="btn btn-main mt-2">
+                            {t("viewProfile", {animal: lesson.displayName})}
+                        </Link>
+                    ) : null}
                 </div>
+            </header>
+
+            <section className="max-w-3xl">
+                <h2 className="part-title">{t("coreLessonEyebrow", {animal: lesson.displayName})}</h2>
+                <blockquote className="mt-4 text-[1.375rem] font-semibold leading-8 text-white md:text-2xl md:leading-9">{lesson.shortMotto || lesson.coreLesson}</blockquote>
+                {lesson.principleExpression ? <p className="mt-2 text-lg leading-8 text-ink-200">{lesson.principleExpression}</p> : null}
+                <p className="mt-3 text-base leading-7 text-ink-300">{t("coreLessonBody")}</p>
             </section>
 
-            <section className="mx-auto w-full max-w-4xl  bg-amber-200/[0.07] px-6 py-7 md:px-10 md:py-9">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-100">{t("quickAnswerTitle")}</h2>
-                <p className="mt-4 text-lg leading-8 text-ink-100 md:text-xl md:leading-9">
-                    {t("quickAnswerCopy", {
-                        animal: lesson.displayName,
-                        principle: lesson.principleName,
-                        lesson: lesson.coreLesson,
-                        biology: lesson.biologicalBasis
-                    })}
-                </p>
-            </section>
-
-            <section className="border-t border-white/[0.08] pt-10 md:pt-16">
-                <div className="grid gap-7 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
+            <section>
+                <h2 className="part-title">{t("applicationExampleTitle")}</h2>
+                <div className="mt-5 grid gap-x-12 gap-y-5 md:grid-cols-3">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-100/80">
-                            {t("coreLessonEyebrow", {animal: lesson.displayName})}
-                        </p>
-                        <h2 className="mt-3 font-display text-3xl font-bold text-white md:text-4xl">{t("coreLessonTitle")}</h2>
+                        <h3 className="label">{t("scenarioLabel")}</h3>
+                        <p className="mt-1 text-lg leading-8 text-ink-200">{lesson.applicationExample || lesson.coreLesson}</p>
                     </div>
-                    <div className="max-w-3xl">
-                        <blockquote className="font-display text-3xl font-semibold leading-tight text-white md:text-5xl">
-                            {lesson.shortMotto || lesson.coreLesson}
-                        </blockquote>
-                        <p className="mt-7 text-xl leading-9 text-ink-100 md:text-2xl md:leading-10">{lesson.coreLesson}</p>
-                        <p className="mt-5 text-base leading-7 text-ink-300 md:text-lg md:leading-8">{t("coreLessonBody")}</p>
-                    </div>
-                </div>
-            </section>
-
-            <section className="  bg-[linear-gradient(145deg,rgba(180,139,72,0.13),rgba(42,72,51,0.16))] p-6 md:p-10">
-                <div className="grid gap-8 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-14">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-100/80">{t("realLifeExample")}</p>
-                        <h2 className="mt-3 font-display text-3xl font-bold text-white md:text-4xl">{t("applicationExampleTitle")}</h2>
+                        <h3 className="label">{t("animalLessonLabel")}</h3>
+                        <p className="mt-1 text-lg leading-8 text-ink-200">{lesson.coreLesson}</p>
                     </div>
-                    <div className="grid gap-5">
-                        <div>
-                            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-300">{t("scenarioLabel")}</h3>
-                            <p className="mt-2 text-lg leading-8 text-ink-100">{lesson.applicationExample || lesson.coreLesson}</p>
-                        </div>
-                        <div className="border-t border-white/[0.09] pt-5">
-                            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-300">{t("animalLessonLabel")}</h3>
-                            <p className="mt-2 text-lg leading-8 text-ink-100">{lesson.coreLesson}</p>
-                        </div>
-                        <div className="border-t border-white/[0.09] pt-5">
-                            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-100">{t("simpleActionLabel")}</h3>
-                            <p className="mt-2 text-xl font-semibold text-white">{lesson.shortMotto || lesson.principleExpression || lesson.coreLesson}</p>
-                        </div>
+                    <div>
+                        <h3 className="label">{t("simpleActionLabel")}</h3>
+                        <p className="mt-1 text-lg font-semibold leading-8 text-white">{lesson.shortMotto || lesson.principleExpression || lesson.coreLesson}</p>
                     </div>
                 </div>
             </section>
 
-            <section className="grid gap-8  bg-surface-900/55 p-6 md:p-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-14">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("biologicalBasisTitle")}</h2>
-                <div>
-                    <p className="text-lg leading-8 text-ink-100 md:text-xl md:leading-9">{lesson.biologicalBasis}</p>
-                    <p className="mt-6 border-l-2 border-primary-400/35 pl-4 text-sm leading-6 text-ink-300">{t("biologyNote")}</p>
-                </div>
+            <section className="max-w-3xl">
+                <h2 className="part-title">{t("biologicalBasisTitle")}</h2>
+                <p className="mt-3 text-lg leading-8 text-ink-200">{lesson.biologicalBasis}</p>
+                <p className="mt-3 text-base leading-7 text-ink-300">{t("biologyNote")}</p>
             </section>
 
             {params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
 
             {lesson.bestUseCases.length > 0 ? (
                 <section>
-                    <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("bestForTitle")}</h2>
-                    <p className="mt-3 max-w-2xl text-lg leading-8 text-ink-200">{t("bestForDescription")}</p>
-                    <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {lesson.bestUseCases.map((item) => (
-                            <div key={item} className="flex min-h-[4.5rem] items-center  bg-white/[0.055] px-5 py-4 text-base font-semibold text-ink-100">
-                                <span className="mr-3 text-amber-200">—</span>{item}
-                            </div>
-                        ))}
-                    </div>
+                    <h2 className="part-title">{t("bestForTitle")}</h2>
+                    <p className="part-intro">{t("bestForDescription")}</p>
+                    <ul className="mt-4 flex flex-wrap gap-2">
+                        {lesson.bestUseCases.map((item) => <li key={item} className="chip">{item}</li>)}
+                    </ul>
                 </section>
             ) : null}
 
-            <section className="border-t border-white/[0.08] pt-10 md:pt-16">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("faqTitle")}</h2>
-                <div className="mt-7 divide-y divide-white/[0.09] border-y border-white/[0.09]">
-                    {faqItems.map((item, index) => (
-                        <details key={item.question} className="group py-5" open={index === 0}>
-                            <summary className="flex cursor-pointer list-none items-center justify-between gap-5 text-lg font-semibold text-white md:text-xl">
-                                {item.question}
-                                <span className="text-primary-200 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
-                            </summary>
-                            <p className="max-w-3xl pt-4 text-base leading-7 text-ink-200 md:text-lg md:leading-8">{item.answer}</p>
-                        </details>
-                    ))}
-                </div>
-            </section>
+            <div>
+                <FaqList title={t("faqTitle")} items={faqItems} />
+                <details className="fold max-w-3xl">
+                    <summary><h2>{t("quickAnswerTitle")}</h2></summary>
+                    <p>
+                        {t("quickAnswerCopy", {
+                            animal: lesson.displayName,
+                            principle: lesson.principleName,
+                            lesson: lesson.coreLesson,
+                            biology: lesson.biologicalBasis
+                        })}
+                    </p>
+                </details>
+            </div>
 
-            <section>
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">
-                    {t("relatedIndexesTitle", {animal: lesson.displayName})}
-                </h2>
-                <div className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    {hasAnimalPage ? (
-                        <Link href={`/animals/${originalAnimalSlug(lesson.slug)}`} className="rounded-3xl bg-white/[0.055] p-5 transition-transform hover:-translate-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-300">AnimalDex</p>
-                            <p className="mt-2 text-lg font-semibold text-white">{t("animalProfileLink", {animal: lesson.displayName})}</p>
-                        </Link>
-                    ) : null}
-                    {symbolismPost ? (
-                        <Link href={`/blog/${symbolismPost.slug}`} className="rounded-3xl bg-amber-200/[0.07] p-5 transition-transform hover:-translate-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-100/80">{t("relatedMeanings")}</p>
-                            <p className="mt-2 text-lg font-semibold text-white">{t("relatedSymbolism", {animal: lesson.displayName})}</p>
-                        </Link>
-                    ) : null}
-                    {quality ? (
-                        <Link href={`/qualities/${qualityPageSlug(quality)}`} className="rounded-3xl bg-primary-400/[0.07] p-5 transition-transform hover:-translate-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-100">{t("relatedPrinciples")}</p>
-                            <p className="mt-2 text-lg font-semibold text-white">{quality}</p>
-                        </Link>
-                    ) : null}
-                    <Link href="/animal-wisdom" className="rounded-3xl bg-white/[0.055] p-5 transition-transform hover:-translate-y-1">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-300">AnimalDex</p>
-                        <p className="mt-2 text-lg font-semibold text-white">{t("animalWisdomLink")}</p>
-                    </Link>
-                </div>
-
-                {sharedQuality && relatedLessons.length > 0 ? (
-                    <div className="mt-10">
-                        <h3 className="font-display text-2xl font-bold text-white md:text-3xl">
-                            {t("relatedLessonsTitle", {principle: sharedQuality})}
-                        </h3>
-                        <p className="mt-2 text-ink-200">{t("relatedLessonsDescription", {principle: sharedQuality})}</p>
-                        <div className="mt-5 grid gap-4 md:grid-cols-3">
-                            {relatedLessons.map((relatedLesson) => (
-                                <article key={relatedLesson.slug} className="overflow-hidden  bg-surface-900/55">
-                                    <Link href={`/animal-powers/${relatedLesson.slug}`} className="block">
-                                        <SpeciesPicture
-                                            slug={relatedLesson.slug}
-                                            alt={`${relatedLesson.displayName} lesson from nature`}
-                                            imageFile={relatedLesson.imageFile}
-                                            className="aspect-[16/9]"
-                                            sizes="(min-width: 768px) 30vw, 100vw"
-                                        />
-                                    </Link>
-                                    <div className="p-5">
-                                        <h4 className="font-display text-2xl font-bold text-white">{relatedLesson.displayName}</h4>
-                                        <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-200">{relatedLesson.coreLesson}</p>
-                                        <Link href={`/animal-powers/${relatedLesson.slug}`} className="mt-4 inline-block text-sm font-semibold text-primary-200 hover:text-primary-100">
-                                            {t("openLesson")} →
-                                        </Link>
+            {sharedQuality && relatedLessons.length > 0 ? (
+                <section>
+                    <h2 className="part-title">{t("relatedLessonsTitle", {principle: sharedQuality})}</h2>
+                    <p className="part-intro">{t("relatedLessonsDescription", {principle: sharedQuality})}</p>
+                    <ul className="picks mt-4">
+                        {relatedLessons.map((related) => (
+                            <li key={related.slug}>
+                                <Link href={`/animal-powers/${related.slug}`}>
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={speciesPictureSrc(related.slug)} alt={`${related.displayName} lesson from nature`} width={64} height={64} loading="lazy" decoding="async" />
+                                    <div>
+                                        <h3>{related.displayName}</h3>
+                                        <p>{related.coreLesson}</p>
                                     </div>
-                                </article>
-                            ))}
-                        </div>
-                    </div>
-                ) : null}
-            </section>
-
-            <section className="light:border-line-200 light:bg-none light:bg-surface-900 light:shadow-[0_24px_70px_rgba(12,26,17,0.08)] bg-[radial-gradient(circle_at_50%_0%,rgba(53,181,89,0.18),transparent_42%),linear-gradient(145deg,rgba(25,41,29,0.98),rgba(10,16,12,0.98))] px-6 py-10 text-center md:px-12 md:py-14">
-                <h2 className="mx-auto max-w-3xl font-display text-3xl font-bold text-white md:text-5xl">{t("ctaTitle")}</h2>
-                <p className="mx-auto mt-4 max-w-3xl text-lg leading-8 text-ink-200 md:text-xl">{t("ctaBody")}</p>
-                <StoreLinks className="!mt-7" />
-                <Link href="/animals" className="mt-6 inline-block font-semibold text-primary-200 hover:text-primary-100" underline>
-                    {t("browseEncyclopedia")}
-                </Link>
-            </section>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
 
             {nextLesson ? (
-                <section aria-labelledby="next-animal-lesson-title">
-                    <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-ink-300">{t("nextLessonEyebrow")}</p>
-                    <Link
-                        href={`/animal-powers/${nextLesson.slug}`}
-                        className="group grid overflow-hidden rounded-[1.75rem] bg-white/[0.055] transition-all duration-200 hover:-translate-y-1 hover:bg-white/[0.075] sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-center"
-                    >
-                        <SpeciesPicture
-                            slug={nextLesson.slug}
-                            alt={`${nextLesson.displayName} lesson from nature`}
-                            imageFile={nextLesson.imageFile}
-                            className="aspect-[16/8] sm:aspect-square"
-                            sizes="(min-width: 640px) 160px, 100vw"
-                        />
-                        <div className="p-5 sm:px-7 sm:py-5">
-                            <p className="text-xs font-semibold uppercase tracking-[0.17em] text-amber-100/80">{nextLesson.principleName}</p>
-                            <h2 id="next-animal-lesson-title" className="mt-2 font-display text-2xl font-bold text-white md:text-3xl">
-                                {t("nextLessonTitle", {animal: nextLesson.displayName})}
-                            </h2>
-                            <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-200 md:text-base">{nextLesson.shortMotto || nextLesson.coreLesson}</p>
-                        </div>
-                        <span className="mx-5 mb-5 flex min-h-[3rem] items-center justify-center  bg-primary-400 px-5 font-bold text-canvas-950 transition-colors group-hover:bg-primary-300 sm:mx-7 sm:mb-0" aria-hidden="true">
-                            {t("nextLessonButton")} →
-                        </span>
-                    </Link>
+                <section>
+                    <h2 className="part-title">{t("nextLessonButton")}</h2>
+                    <ul className="picks mt-4">
+                        <li>
+                            <Link href={`/animal-powers/${nextLesson.slug}`}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={speciesPictureSrc(nextLesson.slug)} alt={`${nextLesson.displayName} lesson from nature`} width={64} height={64} loading="lazy" decoding="async" />
+                                <div>
+                                    <h3>{t("nextLessonTitle", {animal: nextLesson.displayName})}</h3>
+                                    <p>{nextLesson.principleName}</p>
+                                    <p>{nextLesson.shortMotto || nextLesson.coreLesson}</p>
+                                </div>
+                            </Link>
+                        </li>
+                    </ul>
                 </section>
             ) : null}
+
+            <section className="max-w-3xl">
+                <h2 className="part-title">{t("ctaTitle")}</h2>
+                <p className="part-intro">{t("ctaBody")}</p>
+                <StoreLinks className="!mt-5 !justify-start" />
+            </section>
+
+            <NextLinks title={t("relatedIndexesTitle", {animal: lesson.displayName})} links={alsoAbout} />
         </article>
     );
 }

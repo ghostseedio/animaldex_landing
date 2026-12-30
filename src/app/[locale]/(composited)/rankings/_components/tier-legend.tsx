@@ -15,6 +15,7 @@ const definitions: Record<string, string> = {
     E: "edge cases or low-fit entries in expanded lists"
 };
 
+/** What the letters mean: a fold for the page's list of folds. */
 export default function TierLegend({tiers, words}: TierLegendProps) {
     const uniqueTiers = Array.from(new Set(tiers)).sort((left, right) => "SABCDE".indexOf(left) - "SABCDE".indexOf(right));
 
@@ -23,19 +24,21 @@ export default function TierLegend({tiers, words}: TierLegendProps) {
     }
 
     return (
-        <section className="rounded-lg border border-line-300/80 bg-surface-900/70 p-5">
-            <h2 className="font-display text-2xl font-bold text-white">Tier guide</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-300">
-                Tier labels summarize category fit for this list. They are not interchangeable across unrelated measurements such as speed, bite force, cognition, or body size.
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {uniqueTiers.map((tier) => (
-                    <div key={tier} className="flex items-start gap-3 rounded-md border border-line-400 bg-canvas-900/40 p-3">
-                        <TierBadge tier={tier} />
-                        <p className="text-sm leading-6 text-ink-200">{words?.[tier] ?? definitions[tier] ?? definitions.E}</p>
-                    </div>
-                ))}
+        <details className="fold">
+            <summary><h2>Tier guide</h2></summary>
+            <div>
+                <p>
+                    Tier labels summarize category fit for this list. They are not interchangeable across unrelated measurements such as speed, bite force, cognition, or body size.
+                </p>
+                <dl className="mt-4 flex flex-col gap-3">
+                    {uniqueTiers.map((tier) => (
+                        <div key={tier} className="flex items-start gap-3">
+                            <dt><TierBadge tier={tier} /></dt>
+                            <dd className="pt-1">{words?.[tier] ?? definitions[tier] ?? definitions.E}</dd>
+                        </div>
+                    ))}
+                </dl>
             </div>
-        </section>
+        </details>
     );
 }

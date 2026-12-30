@@ -216,6 +216,14 @@ export function resolveOwnArtworkFileInIndex(index: ArtworkIndex, slug: string):
 }
 
 /**
+ * Whether a drawing was found only because the letters are the same: `lion1` and `l-i-o-n` find the lion too. For an address
+ * that must not have endless other ways to write it.
+ */
+export function isOnlyRespelled(slug: string, file: string): boolean {
+    return file !== `${slug}.webp` && compactKey(file.slice(0, -".webp".length)) === compactKey(slug);
+}
+
+/**
  * The drawing of what a page is about: the species' own, or for a group that of
  * the member that stands for it (`GROUP_ARTWORK`). Null when there is neither.
  */

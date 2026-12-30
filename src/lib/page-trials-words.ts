@@ -12,8 +12,6 @@ export const PAGE_TRIALS_WORDS_EN = {
     /** The closing "Next: ..." line: link text and the joins between the links. */
     nextPowers: "animal lessons",
     nextEncyclopedia: "browse the encyclopedia",
-    nextOr: ", or",
-    nextEnd: ".",
 
     /** /animal-trials: metadata (page 1, then pages 2..n). */
     trialsTitle: "Animal Trials: Biomimicry Challenges Drawn From Animal Behaviour",
@@ -39,10 +37,6 @@ export const PAGE_TRIALS_WORDS_EN = {
     trialsHeroTitle: "Take on the trials real animals face",
     trialsHeroLeadOne: "You cannot copy a kingfisher’s bill or a tern’s migration. You can copy the rule each one follows — commit before you verify, spend nothing on the attempts that do not matter, hold position until the moment is actually there. That is biomimicry: borrowing a strategy evolution already tested, rather than the body that carries it.",
     trialsHeroLeadTwo: "Each Trial below names what a real species does, then states that strategy as something you can run in about ten minutes.",
-    trialsStatTrials: "Trials",
-    trialsStatSpecies: "Species",
-    trialsStatSlow: "Slow and steady",
-    trialsStatFast: "Fast and intense",
 
     /** /animal-trials: the header of pages 2..n and the paged list. */
     trialsPagedTitle: "Every Animal Trial — page {page} of {total}",
@@ -51,12 +45,9 @@ export const PAGE_TRIALS_WORDS_EN = {
     trialsListIntro: "What each Trial asks you to do, and what it does for you. Reading a Trial needs no account.",
     trialsListCount: "{count} Trials across {species} species. Showing {from}–{to}.",
     trialsPaginationLabel: "Trial pages",
-    trialsNextLead: "Next: read",
     trialsNextFrequencies: "the animal frequencies",
-    trialsNextSep: ", the",
 
     /** One Trial's card. */
-    cardTheTrial: "The Trial",
     cardWhyItHelps: "Why it helps",
     cardMinutes: "{minutes} min",
     cardDifficulty: "Difficulty {difficulty}",
@@ -138,13 +129,9 @@ export const PAGE_TRIALS_WORDS_EN = {
     freqCardWaveLabel: "{name} behaviour rhythm",
     freqNextLead: "Next:",
     freqNextTrials: "take on the animal trials",
-    freqNextSep: ", discover the",
-    /** The opening explainer (components/explainers/frequency-explainer.tsx): its chrome; the lessons are the data's. */
-    freqExplainerEyebrow: "Frequency, read as a lesson",
+    /** Four signatures explained, one under the other (animal-frequencies-view.tsx); their lessons are the data's. */
     freqExplainerTitle: "Every animal runs at a tempo. The tempo tells you how to live its lesson.",
     freqExplainerDescription: "How often an animal commits effort, and how long each commitment lasts, is its frequency. Here are four, each traced from a real species' behaviour.",
-    freqExplainerPause: "Pause",
-    freqExplainerPlay: "Play",
     freqExplainerSeenIn: "Seen in {domain}"
 };
 

@@ -12,23 +12,18 @@ export type RouteMapPoint = {
 };
 
 type NearbyRouteMapProps = {
-    /** Null before the visitor sets a location — the map still renders, zoomed out. */
-    origin?: RouteMapPoint | null;
-    destination?: RouteMapPoint | null;
-    venues?: RouteMapPoint[];
-    className?: string;
+    origin: RouteMapPoint;
+    destination: RouteMapPoint | null;
+    venues: RouteMapPoint[];
+    /** Its size. */
+    className: string;
 };
 
 /**
  * Leaflet is imported at runtime only — it touches `window` on import, so it
  * cannot be part of the server bundle.
  */
-export default function NearbyRouteMap({
-    origin,
-    destination,
-    venues = [],
-    className = "h-[22rem] w-full"
-}: NearbyRouteMapProps) {
+export default function NearbyRouteMap({origin, destination, venues, className}: NearbyRouteMapProps) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<LeafletMap | null>(null);
     const layersRef = useRef<Array<Marker | Polyline>>([]);
@@ -57,12 +52,6 @@ export default function NearbyRouteMap({
 
             for (const layer of layersRef.current) layer.remove();
             layersRef.current = [];
-
-            if (!origin) {
-                // No origin yet: show the whole world so the tool reads as a map.
-                map.setView([18, 12], 2);
-                return;
-            }
 
             const pin = (color: string, glyph: string) => leaflet.divIcon({
                 className: "",
@@ -124,8 +113,9 @@ export default function NearbyRouteMap({
         mapRef.current = null;
     }, []);
 
+    // `isolate` keeps the map's own layers (up to 1000) below the menu and the site's bar.
     return (
-        <div className={`overflow-hidden border border-white/12 ${MAP_DARK_TILE_CLASS} ${className}`}>
+        <div className={`isolate overflow-hidden rounded-control ${MAP_DARK_TILE_CLASS} ${className}`}>
             <div ref={containerRef} className="h-full w-full" />
         </div>
     );

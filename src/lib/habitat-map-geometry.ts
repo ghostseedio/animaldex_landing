@@ -8,6 +8,8 @@ export const HABITAT_VIEW_WIDTH = 1000;
 export const HABITAT_VIEW_HEIGHT = 620;
 export const HABITAT_LABEL_FONT_SIZE = 17;
 export const HABITAT_LABEL_HEIGHT = 28;
+/** On a phone the drawing is a third of its size and a name on it cannot be read: a number in a disc this wide stands there instead. */
+export const HABITAT_NUMBER_SIZE = 66;
 const PADDING = 46;
 /** Display font runs narrow; enough to size the chip without measuring text. */
 const LABEL_CHAR_WIDTH = HABITAT_LABEL_FONT_SIZE * 0.53;
@@ -92,11 +94,11 @@ export function toBlobPath(points: GeoPoint[], project: (point: GeoPoint) => {x:
 }
 
 /**
- * Nudges label chips apart vertically so two zones whose centres sit close together stay
- * readable. Chips only ever move within the frame, and the order top-to-bottom is kept.
+ * Nudges label chips (or the numbers that stand in their place on a phone) apart vertically so two zones whose centres
+ * sit close together stay readable. They only ever move within the frame, and the order top-to-bottom is kept.
  */
-export function separateLabels(labels: Array<{x: number; y: number; width: number}>) {
-    const gap = HABITAT_LABEL_HEIGHT + 4;
+export function separateLabels(labels: Array<{x: number; y: number; width: number}>, height = HABITAT_LABEL_HEIGHT) {
+    const gap = height + 4;
     const order = labels
         .map((label, index) => ({index, ...label}))
         .sort((a, b) => a.y - b.y);
@@ -111,14 +113,14 @@ export function separateLabels(labels: Array<{x: number; y: number; width: numbe
         }
     }
 
-    const maxY = HABITAT_VIEW_HEIGHT - HABITAT_LABEL_HEIGHT / 2 - 4;
+    const maxY = HABITAT_VIEW_HEIGHT - height / 2 - 4;
     const overflow = Math.max(0, (order[order.length - 1]?.y ?? 0) - maxY);
     const resolved = labels.map((label) => ({...label}));
 
     for (const entry of order) {
         resolved[entry.index] = {
             x: entry.x,
-            y: Math.max(HABITAT_LABEL_HEIGHT / 2 + 4, entry.y - overflow),
+            y: Math.max(height / 2 + 4, entry.y - overflow),
             width: entry.width
         };
     }

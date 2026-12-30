@@ -1,11 +1,13 @@
 "use client";
 
-import {useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
 import dynamic from "next/dynamic";
+import {type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
+
+const MAP_SIZE = "h-[18rem] w-full md:h-[24rem]";
 
 const NearbyRouteMap = dynamic(
     () => import("@/app/[locale]/(composited)/locations/_components/nearby-route-map"),
-    {ssr: false, loading: () => <div className="h-[22rem] w-full animate-pulse  border border-white/12 bg-white/[0.03]" />}
+    {ssr: false, loading: () => <div className={`${MAP_SIZE} animate-pulse rounded-control bg-white/[0.06]`} />}
 );
 
 export type NearbyExplorerCopy = {
@@ -19,7 +21,6 @@ export type NearbyExplorerCopy = {
     animalPlaceholder: string;
     findButton: string;
     findingButton: string;
-    setLocationFirst: string;
     guideLoading: string;
     guideTitle: string;
     bandsTitle: string;
@@ -33,9 +34,8 @@ export type NearbyExplorerCopy = {
     safetyTitle: string;
     errorMessage: string;
     rateLimited: string;
-    changeLocation: string;
-    mapEmptyTitle: string;
-    mapEmptyBody: string;
+    /** What to do first, while no place is set. */
+    start: string;
     scopeLabels: Record<string, string>;
 };
 
@@ -85,40 +85,58 @@ type NearbyWildlifeExplorerProps = {
 };
 
 const STORAGE_KEY = "animaldex.locations.origin.v1";
+const NO_PLACES: {typed: string; places: Place[]} = {typed: "", places: []};
+/** What was found under a field: buttons in the page, not a menu over it. */
+const FINDS = "mt-2 flex flex-wrap gap-2 [&>li]:max-w-full [&_button]:max-w-full [&_button]:[text-align:start]";
+const SMALL = "text-[0.9375rem] leading-6 text-ink-300";
 
+/** The places of that name. Null: no answer, because the reader is offline or typed on. */
+async function searchPlaces(typed: string, signal?: AbortSignal): Promise<Place[] | null> {
+    try {
+        const response = await fetch(`/api/locations/geocode?q=${encodeURIComponent(typed)}`, {signal});
+        if (!response.ok) return null;
+        return ((await response.json()) as {places?: Place[]}).places ?? [];
+    } catch {
+        return null;
+    }
+}
+
+/** Two fields and a button: where you are, which animal. The answer, the map and what lives around you come under them. */
 export default function NearbyWildlifeExplorer({locale, animalNames, copy}: NearbyWildlifeExplorerProps) {
+    const id = useId();
+    const animalInput = useRef<HTMLInputElement | null>(null);
     const [place, setPlace] = useState<Place | null>(null);
-    const [placeQuery, setPlaceQuery] = useState("");
-    const [placeOptions, setPlaceOptions] = useState<Place[]>([]);
-    const [placeSearching, setPlaceSearching] = useState(false);
+    const [placeText, setPlaceText] = useState("");
+    const [placeFinds, setPlaceFinds] = useState(NO_PLACES);
     const [locating, setLocating] = useState(false);
     const [locationError, setLocationError] = useState<string | null>(null);
 
-    const [animalQuery, setAnimalQuery] = useState("");
+    const [animalText, setAnimalText] = useState("");
+    /** The name that was picked or looked up: nothing more to suggest for it. */
+    const [animalSettled, setAnimalSettled] = useState("");
     const [animalHits, setAnimalHits] = useState<Array<{slug: string; name: string; scientificName: string; artworkUrl: string}>>([]);
-    const [animalOpen, setAnimalOpen] = useState(false);
-    const [animalActive, setAnimalActive] = useState(-1);
-    const animalBoxRef = useRef<HTMLDivElement | null>(null);
-    const animalListboxId = useId();
     const [guide, setGuide] = useState<Guide | null>(null);
     const [guideLoading, setGuideLoading] = useState(false);
     const [result, setResult] = useState<LookupResult | null>(null);
     const [lookupState, setLookupState] = useState<"idle" | "loading" | "error" | "rate-limited">("idle");
-    const guideRequestRef = useRef<string | null>(null);
 
     useEffect(() => {
         try {
             const raw = window.localStorage.getItem(STORAGE_KEY);
-            if (raw) setPlace(JSON.parse(raw) as Place);
+            if (!raw) return;
+            const stored = JSON.parse(raw) as Place;
+            setPlace(stored);
+            setPlaceText(stored.label);
         } catch {
             // Ignore unreadable storage.
         }
     }, []);
 
-    const persistPlace = useCallback((next: Place) => {
-        setPlace(next);
-        setPlaceOptions([]);
-        setPlaceQuery("");
+    const choosePlace = useCallback((next: Place) => {
+        // The same place again leaves its guide alone, also one that is still on its way.
+        setPlace((now) => now?.label === next.label && now.latitude === next.latitude && now.longitude === next.longitude ? now : next);
+        setPlaceText(next.label);
+        setPlaceFinds(NO_PLACES);
         setLocationError(null);
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -130,10 +148,6 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
     // Pull the ambient guide whenever the origin changes, like the app's tab does.
     useEffect(() => {
         if (!place) return;
-        const key = `${place.latitude.toFixed(3)},${place.longitude.toFixed(3)}`;
-        if (guideRequestRef.current === key) return;
-        guideRequestRef.current = key;
-
         let cancelled = false;
         setGuideLoading(true);
         setGuide(null);
@@ -151,8 +165,9 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
                         locale
                     })
                 });
-                if (!response.ok || cancelled) return;
-                setGuide((await response.json()) as Guide);
+                if (!response.ok) return;
+                const found = (await response.json()) as Guide;
+                if (!cancelled) setGuide(found);
             } catch {
                 // Guide is supplementary; the animal search still works.
             } finally {
@@ -167,44 +182,31 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
 
     // Suggest places as the visitor types instead of making them hit enter.
     useEffect(() => {
-        if (place) return;
-        const trimmed = placeQuery.trim();
-        if (trimmed.length < 3) {
-            setPlaceOptions([]);
-            setPlaceSearching(false);
+        const typed = placeText.trim();
+        if (typed === place?.label || typed.length < 3) {
+            setPlaceFinds(NO_PLACES);
             return;
         }
 
         const controller = new AbortController();
-        setPlaceSearching(true);
         const timer = window.setTimeout(async () => {
-            try {
-                const response = await fetch(
-                    `/api/locations/geocode?q=${encodeURIComponent(trimmed)}`,
-                    {signal: controller.signal}
-                );
-                if (!response.ok) return;
-                const payload = (await response.json()) as {places?: Place[]};
-                setPlaceOptions(payload.places ?? []);
-                setLocationError(payload.places?.length ? null : copy.noPlacesFound);
-            } catch {
-                // Aborted or offline: keep whatever is on screen.
-            } finally {
-                setPlaceSearching(false);
-            }
+            const places = await searchPlaces(typed, controller.signal);
+            if (!places || controller.signal.aborted) return;
+            setPlaceFinds({typed, places});
+            setLocationError(places.length ? null : copy.noPlacesFound);
         }, 320);
 
         return () => {
             controller.abort();
             window.clearTimeout(timer);
         };
-    }, [copy.noPlacesFound, place, placeQuery]);
+    }, [copy.noPlacesFound, place, placeText]);
 
     // Animal suggestions over the whole catalog, local matches first so the
     // list never sits empty while the request is in flight.
     useEffect(() => {
-        const trimmed = animalQuery.trim();
-        if (trimmed.length < 2) {
+        const typed = animalText.trim();
+        if (typed.length < 2 || animalText === animalSettled) {
             setAnimalHits([]);
             return;
         }
@@ -213,7 +215,7 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
         const timer = window.setTimeout(async () => {
             try {
                 const response = await fetch(
-                    `/api/comparisons/animals?q=${encodeURIComponent(trimmed)}&limit=8`,
+                    `/api/comparisons/animals?q=${encodeURIComponent(typed)}&limit=8`,
                     {signal: controller.signal}
                 );
                 if (!response.ok) return;
@@ -221,7 +223,6 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
                     animals?: Array<{slug: string; name: string; scientificName: string; artworkUrl: string}>;
                 };
                 setAnimalHits(payload.animals ?? []);
-                setAnimalActive(-1);
             } catch {
                 // Local matches still stand.
             }
@@ -231,15 +232,7 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
             controller.abort();
             window.clearTimeout(timer);
         };
-    }, [animalQuery]);
-
-    useEffect(() => {
-        const onPointerDown = (event: MouseEvent) => {
-            if (!animalBoxRef.current?.contains(event.target as Node)) setAnimalOpen(false);
-        };
-        document.addEventListener("mousedown", onPointerDown);
-        return () => document.removeEventListener("mousedown", onPointerDown);
-    }, []);
+    }, [animalSettled, animalText]);
 
     const useBrowserLocation = useCallback(() => {
         if (!navigator.geolocation) {
@@ -256,14 +249,14 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
                     const response = await fetch(`/api/locations/geocode?lat=${latitude}&lon=${longitude}`);
                     const payload = (await response.json()) as {places?: Place[]};
                     const resolved = payload.places?.[0];
-                    persistPlace(resolved ?? {
+                    choosePlace(resolved ?? {
                         label: `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`,
                         latitude,
                         longitude,
                         countryCode: null
                     });
                 } catch {
-                    persistPlace({
+                    choosePlace({
                         label: `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`,
                         latitude,
                         longitude,
@@ -279,12 +272,9 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
             },
             {timeout: 10000, maximumAge: 300000}
         );
-    }, [copy.locationDenied, persistPlace]);
+    }, [choosePlace, copy.locationDenied]);
 
-    const findAnimal = useCallback(async () => {
-        const animalName = animalQuery.trim();
-        if (!animalName || !place) return;
-
+    const findAnimal = async (origin: Place, animalName: string) => {
         setLookupState("loading");
         setResult(null);
 
@@ -293,10 +283,10 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
-                    latitude: place.latitude,
-                    longitude: place.longitude,
+                    latitude: origin.latitude,
+                    longitude: origin.longitude,
                     animalName,
-                    placeLabel: place.label,
+                    placeLabel: origin.label,
                     locale
                 })
             });
@@ -315,11 +305,32 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
         } catch {
             setLookupState("error");
         }
-    }, [animalQuery, locale, place]);
+    };
+
+    const submit = async (event: FormEvent) => {
+        event.preventDefault();
+        const typed = placeText.trim();
+        let origin = place;
+        // A place typed but not picked: the first one of that name.
+        if (typed !== place?.label) {
+            const places = placeFinds.typed === typed ? placeFinds.places : await searchPlaces(typed);
+            origin = places?.[0] ?? null;
+            if (origin) choosePlace(origin);
+            else setLocationError(copy.noPlacesFound);
+        }
+        if (!origin) return;
+        const animalName = animalText.trim();
+        if (!animalName) {
+            animalInput.current?.focus();
+            return;
+        }
+        setAnimalSettled(animalText);
+        await findAnimal(origin, animalName);
+    };
 
     const animalSuggestions = useMemo(() => {
-        const normalized = animalQuery.trim().toLowerCase();
-        if (normalized.length < 2) return [];
+        const normalized = animalText.trim().toLowerCase();
+        if (normalized.length < 2 || animalText === animalSettled) return [];
 
         const scored = animalNames
             .map((name) => {
@@ -332,32 +343,23 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
             .filter((item): item is {name: string; score: number} => item !== null)
             .sort((left, right) => right.score - left.score || left.name.localeCompare(right.name));
 
-        const merged: Array<{name: string; scientificName: string | null; artworkUrl: string | null}> = [];
-        const seen = new Set<string>();
-
-        for (const hit of animalHits) {
-            const key = hit.name.toLowerCase();
-            if (seen.has(key)) continue;
-            seen.add(key);
-            merged.push({name: hit.name, scientificName: hit.scientificName, artworkUrl: hit.artworkUrl});
+        const merged = new Map<string, {name: string; artworkUrl: string | null}>();
+        for (const {name, artworkUrl} of [...animalHits, ...scored.map(({name}) => ({name, artworkUrl: null}))]) {
+            const key = name.toLowerCase();
+            if (!merged.has(key)) merged.set(key, {name, artworkUrl});
         }
-        for (const item of scored) {
-            const key = item.name.toLowerCase();
-            if (seen.has(key)) continue;
-            seen.add(key);
-            merged.push({name: item.name, scientificName: null, artworkUrl: null});
-        }
+        return Array.from(merged.values()).slice(0, 8);
+    }, [animalHits, animalNames, animalSettled, animalText]);
 
-        return merged.slice(0, 8);
-    }, [animalHits, animalNames, animalQuery]);
-
-    const venuePoints = (guide?.venues ?? [])
+    // The map draws again when these change, and not at every letter that is typed.
+    const destination = useMemo(() => result ? {latitude: result.latitude, longitude: result.longitude, label: result.placeName} : null, [result]);
+    const venuePoints = useMemo(() => (guide?.venues ?? [])
         .filter((venue) => venue.latitude != null && venue.longitude != null)
         .map((venue) => ({
             latitude: venue.latitude as number,
             longitude: venue.longitude as number,
             label: venue.name
-        }));
+        })), [guide]);
 
     const bands = useMemo(() => {
         if (!guide) return [];
@@ -373,385 +375,206 @@ export default function NearbyWildlifeExplorer({locale, animalNames, copy}: Near
             .map((key) => ({key, ...grouped.get(key)!}));
     }, [guide]);
 
+    const searching = lookupState === "loading";
+    const status = lookupState === "rate-limited" ? copy.rateLimited
+        : lookupState === "error" ? copy.errorMessage
+            : guideLoading ? copy.guideLoading
+                : place ? "" : copy.start;
+
     return (
-        <section className="  border border-white/12 bg-gradient-to-br from-white/[0.06] to-primary-400/[0.04] p-5 md:p-8">
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+            {/* (`dialog`: sent before the script is there it goes nowhere, and nobody's place lands in the address.) */}
+            <form
+                method="dialog"
+                role="search"
+                aria-label={copy.animalLabel}
+                toolname="find_animal_near_place"
+                tooldescription="Find the nearest credible place to see an animal, starting from a city, park or address"
+                onSubmit={submit}
+                className="grid max-w-5xl gap-x-4 gap-y-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            >
                 <div>
-                    <label className="mb-2 block text-xs font-bold uppercase tracking-[0.18em] text-ink-400">
-                        {copy.locationLabel}
-                    </label>
-                    {place ? (
-                        <div className="flex items-center gap-3  border border-white/12 bg-black/25 px-4 py-3 light:bg-surface-900">
-                            <span className="text-primary-300" aria-hidden="true">◎</span>
-                            <span className="min-w-0 flex-1 truncate text-sm text-white">{place.label}</span>
-                            <button
-                                type="button"
-                                onClick={() => setPlace(null)}
-                                className="shrink-0 text-xs font-bold text-primary-300 hover:text-primary-200"
-                            >
-                                {copy.changeLocation}
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="relative space-y-2">
-                            <form
-                                onSubmit={(event) => event.preventDefault()}
-                                className="flex gap-2"
-                            >
-                                <div className="relative min-w-0 flex-1">
-                                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400">
-                                        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
-                                            <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.7" />
-                                            <path d="m13.5 13.5 3 3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-                                        </svg>
-                                    </span>
-                                    <input
-                                        value={placeQuery}
-                                        onChange={(event) => setPlaceQuery(event.target.value)}
-                                        placeholder={copy.locationPlaceholder}
-                                        enterKeyHint="search"
-                                        className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.035] pl-10 pr-3 text-base text-white outline-none transition placeholder:text-ink-400 focus:border-primary-400/60 sm:text-sm"
-                                    />
-                                    {placeSearching ? (
-                                        <span className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-white/20 border-t-primary-300" aria-hidden="true" />
-                                    ) : null}
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={useBrowserLocation}
-                                    disabled={locating}
-                                    aria-label={copy.useMyLocation}
-                                    title={copy.useMyLocation}
-                                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.035] text-ink-200 transition hover:border-primary-400/50 hover:text-white disabled:opacity-50"
-                                >
-                                    {locating ? (
-                                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/25 border-t-primary-300" aria-hidden="true" />
-                                    ) : (
-                                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                                            <circle cx="12" cy="12" r="3.4" stroke="currentColor" strokeWidth="1.8" />
-                                            <circle cx="12" cy="12" r="7.6" stroke="currentColor" strokeWidth="1.5" opacity="0.55" />
-                                            <path d="M12 1.8v2.6M12 19.6v2.6M22.2 12h-2.6M4.4 12H1.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                                        </svg>
-                                    )}
-                                </button>
-                            </form>
-
-                            {placeOptions.length ? (
-                                <ul className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden  border border-white/12 bg-[#0d1310] shadow-2xl shadow-black/50 light:bg-surface-900 light:shadow-black/15">
-                                    {placeOptions.map((option) => (
-                                        <li key={`${option.latitude},${option.longitude}`}>
-                                            <button
-                                                type="button"
-                                                onClick={() => persistPlace(option)}
-                                                className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition hover:bg-white/[0.06]"
-                                            >
-                                                <span className="mt-0.5 shrink-0 text-primary-300" aria-hidden="true">◎</span>
-                                                <span className="min-w-0 flex-1 text-sm leading-5 text-ink-200">{option.label}</span>
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : null}
-
-                            {locationError ? (
-                                <p className="text-xs font-semibold text-amber-300">{locationError}</p>
-                            ) : null}
-                        </div>
-                    )}
+                    <label htmlFor={`${id}-place`} className="label block">{copy.locationLabel}</label>
+                    <input
+                        id={`${id}-place`}
+                        name="place"
+                        type="search"
+                        required
+                        value={placeText}
+                        onChange={(event) => setPlaceText(event.target.value)}
+                        placeholder={copy.locationPlaceholder}
+                        autoComplete="off"
+                        enterKeyHint="search"
+                        toolparamdescription="Where to start: a city, a park or an address"
+                        className="field mt-2"
+                    />
+                    {placeFinds.places.length ? (
+                        <ul className={FINDS}>
+                            {placeFinds.places.map((found) => (
+                                <li key={`${found.latitude},${found.longitude}`}>
+                                    <button type="button" onClick={() => choosePlace(found)} className="chip chip-link">{found.label}</button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                    {locationError ? <p role="alert" className="mt-2 text-[0.9375rem] font-semibold text-amber-300">{locationError}</p> : null}
+                    <button type="button" onClick={useBrowserLocation} disabled={locating} className="btn btn-second btn-sm mt-2">
+                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                            <path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z" strokeLinejoin="round" />
+                            <circle cx="12" cy="10" r="2.6" />
+                        </svg>
+                        {locating ? copy.locating : copy.useMyLocation}
+                    </button>
                 </div>
 
                 <div>
-                    <label className="mb-2 block text-xs font-bold uppercase tracking-[0.18em] text-ink-400">
-                        {copy.animalLabel}
-                    </label>
-                    <div ref={animalBoxRef} className="relative">
-                        <form
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                setAnimalOpen(false);
-                                void findAnimal();
-                            }}
-                            className="flex gap-2"
-                        >
-                            <div className="relative min-w-0 flex-1">
-                                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400">
-                                    <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
-                                        <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.7" />
-                                        <path d="m13.5 13.5 3 3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-                                    </svg>
-                                </span>
-                                <input
-                                    value={animalQuery}
-                                    onChange={(event) => {
-                                        setAnimalQuery(event.target.value);
-                                        setAnimalOpen(true);
-                                    }}
-                                    onFocus={() => setAnimalOpen(true)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === "Escape") {
-                                            setAnimalOpen(false);
-                                        } else if (event.key === "ArrowDown") {
-                                            event.preventDefault();
-                                            setAnimalOpen(true);
-                                            setAnimalActive((index) => Math.min(index + 1, animalSuggestions.length - 1));
-                                        } else if (event.key === "ArrowUp") {
-                                            event.preventDefault();
-                                            setAnimalActive((index) => Math.max(index - 1, -1));
-                                        } else if (event.key === "Enter" && animalActive >= 0) {
-                                            event.preventDefault();
-                                            const choice = animalSuggestions[animalActive];
-                                            if (choice) {
-                                                setAnimalQuery(choice.name);
-                                                setAnimalOpen(false);
-                                                setAnimalActive(-1);
-                                            }
-                                        }
-                                    }}
-                                    placeholder={copy.animalPlaceholder}
-                                    enterKeyHint="search"
-                                    role="combobox"
-                                    aria-expanded={animalOpen && animalSuggestions.length > 0}
-                                    aria-controls={animalListboxId}
-                                    aria-autocomplete="list"
-                                    className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.035] pl-10 pr-3 text-base text-white outline-none transition placeholder:text-ink-400 focus:border-primary-400/60 sm:text-sm"
-                                />
+                    <label htmlFor={`${id}-animal`} className="label block">{copy.animalLabel}</label>
+                    <input
+                        ref={animalInput}
+                        id={`${id}-animal`}
+                        name="animal"
+                        type="search"
+                        value={animalText}
+                        onChange={(event) => setAnimalText(event.target.value)}
+                        placeholder={copy.animalPlaceholder}
+                        autoComplete="off"
+                        enterKeyHint="search"
+                        toolparamdescription="The animal's name, such as Komodo dragon"
+                        className="field mt-2"
+                    />
+                    {animalSuggestions.length ? (
+                        <ul className={FINDS}>
+                            {animalSuggestions.map(({name, artworkUrl}) => (
+                                <li key={name}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setAnimalText(name);
+                                            setAnimalSettled(name);
+                                        }}
+                                        className="chip chip-link"
+                                    >
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        {artworkUrl ? <img src={artworkUrl} alt="" loading="lazy" className="-ml-1 h-7 w-7 object-contain" /> : null}
+                                        {name}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                </div>
+
+                {/* As far down as the fields' labels are high. */}
+                <button type="submit" disabled={searching} className="btn btn-main md:mt-7 md:self-start md:px-8">
+                    {searching ? copy.findingButton : copy.findButton}
+                </button>
+                <p role="status" className={`${SMALL} md:col-span-3`}>{status}</p>
+            </form>
+
+            <div aria-live="polite">
+                {result && place ? (
+                    <article className="mt-8 max-w-3xl">
+                        <p className="label">{copy.resultTitle}</p>
+                        <h2 className="part-title mt-1">{result.placeName}</h2>
+                        <dl className="mt-4 grid grid-cols-3 gap-3 border-y border-white/10 py-4 [&_dd]:mt-1 [&_dd]:text-[1.0625rem] [&_dd]:font-semibold [&_dd]:leading-6 [&_dd]:text-white">
+                            <div>
+                                <dt className="label-sm">{copy.distanceLabel}</dt>
+                                <dd>{result.distanceKm.toLocaleString()} km · {result.bearing}</dd>
                             </div>
-                            <button
-                                type="submit"
-                                disabled={!place || !animalQuery.trim() || lookupState === "loading"}
-                                aria-label={lookupState === "loading" ? copy.findingButton : copy.findButton}
-                                title={lookupState === "loading" ? copy.findingButton : copy.findButton}
-                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-400 text-black transition hover:bg-primary-300 disabled:cursor-not-allowed disabled:opacity-45"
-                            >
-                                {lookupState === "loading" ? (
-                                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/25 border-t-black" aria-hidden="true" />
-                                ) : (
-                                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                                        <path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                                        <circle cx="12" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.8" />
-                                    </svg>
-                                )}
-                            </button>
-                        </form>
-
-                        {animalOpen && animalSuggestions.length && animalQuery.trim() ? (
-                            <ul
-                                id={animalListboxId}
-                                role="listbox"
-                                className="absolute left-0 right-0 top-full z-30 mt-2 max-h-72 overflow-y-auto overscroll-contain  border border-white/12 bg-[#0d1310] p-1 shadow-2xl shadow-black/50 light:bg-surface-900 light:shadow-black/15"
-                            >
-                                {animalSuggestions.map((item, index) => (
-                                    <li key={item.name} role="option" aria-selected={index === animalActive}>
-                                        <button
-                                            type="button"
-                                            onMouseEnter={() => setAnimalActive(index)}
-                                            onClick={() => {
-                                                setAnimalQuery(item.name);
-                                                setAnimalOpen(false);
-                                                setAnimalActive(-1);
-                                            }}
-                                            className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition ${index === animalActive ? "bg-primary-400/12" : "hover:bg-white/[0.05]"}`}
-                                        >
-                                            {item.artworkUrl ? (
-                                                // eslint-disable-next-line @next/next/no-img-element
-                                                <img
-                                                    src={item.artworkUrl}
-                                                    alt=""
-                                                    loading="lazy"
-                                                    className="h-9 w-9 shrink-0 rounded-lg bg-white/[0.06] object-contain p-0.5"
-                                                />
-                                            ) : (
-                                                <span className="h-9 w-9 shrink-0 rounded-lg bg-white/[0.06]" aria-hidden="true" />
-                                            )}
-                                            <span className="min-w-0 flex-1">
-                                                <span className="block truncate text-sm font-bold text-white">{item.name}</span>
-                                                {item.scientificName ? (
-                                                    <span className="block truncate text-xs italic text-ink-500">{item.scientificName}</span>
-                                                ) : null}
-                                            </span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
+                            <div>
+                                <dt className="label-sm">{copy.likelihoodLabel}</dt>
+                                <dd className="capitalize">{result.likelihood}</dd>
+                            </div>
+                            <div>
+                                <dt className="label-sm">{copy.scopeLabels.title}</dt>
+                                <dd>{copy.scopeLabels[result.distanceScope] ?? result.distanceScope}</dd>
+                            </div>
+                        </dl>
+                        {result.reason ? (
+                            <>
+                                <h3 className="label mt-5">{copy.tipsTitle}</h3>
+                                <p className="mt-1 max-w-[44rem] text-base leading-7 text-ink-200">{result.reason}</p>
+                            </>
                         ) : null}
-                    </div>
-                    {!place ? <p className="mt-2 text-xs text-ink-400">{copy.setLocationFirst}</p> : null}
-                </div>
-            </div>
-
-            {/* The map is always on screen so the tool reads as map-based before
-                anything is typed; it fills in once an origin exists. `isolate`
-                keeps the map's own layers (up to 1000) and the card on it below
-                the menu, the header and the suggestion lists. */}
-            <div className="relative isolate mt-7">
-                <NearbyRouteMap
-                    origin={place ? {latitude: place.latitude, longitude: place.longitude, label: place.label} : null}
-                    destination={result ? {
-                        latitude: result.latitude,
-                        longitude: result.longitude,
-                        label: result.placeName
-                    } : null}
-                    venues={venuePoints}
-                />
-
-                {!place ? (
-                    <div className="theme-dark pointer-events-none absolute inset-0 z-[500] flex items-center justify-center  bg-gradient-to-t from-black/70 via-black/30 to-transparent p-6">
-                        <div className="pointer-events-auto max-w-sm  border border-white/12 bg-[#0d1310]/90 p-5 text-center backdrop-blur-sm">
-                            <p className="font-display text-lg font-bold text-white">{copy.mapEmptyTitle}</p>
-                            <p className="mt-1.5 text-sm leading-6 text-ink-300">{copy.mapEmptyBody}</p>
-                            <button
-                                type="button"
-                                onClick={useBrowserLocation}
-                                disabled={locating}
-                                className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-400 px-5 py-2.5 text-sm font-bold text-black transition hover:bg-primary-300 disabled:opacity-50"
-                            >
-                                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="3.4" stroke="currentColor" strokeWidth="1.8" />
-                                    <circle cx="12" cy="12" r="7.6" stroke="currentColor" strokeWidth="1.5" opacity="0.55" />
-                                    <path d="M12 1.8v2.6M12 19.6v2.6M22.2 12h-2.6M4.4 12H1.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                                </svg>
-                                {locating ? copy.locating : copy.useMyLocation}
-                            </button>
-                        </div>
-                    </div>
+                        {result.safetyNote ? (
+                            <>
+                                <h3 className="label mt-5">{copy.safetyTitle}</h3>
+                                <p className="mt-1 max-w-[44rem] text-base leading-7 text-ink-200">{result.safetyNote}</p>
+                            </>
+                        ) : null}
+                        <a
+                            href={`https://www.google.com/maps/dir/?api=1&origin=${place.latitude},${place.longitude}&destination=${result.latitude},${result.longitude}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-second mt-5"
+                        >
+                            {copy.directionsButton}
+                        </a>
+                    </article>
                 ) : null}
             </div>
 
             {place ? (
-                <div className="mt-7 space-y-7">
-                    {lookupState === "error" || lookupState === "rate-limited" ? (
-                        <p className="  border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-200">
-                            {lookupState === "rate-limited" ? copy.rateLimited : copy.errorMessage}
-                        </p>
-                    ) : null}
-
-                    {result ? (
-                        <article className="  border border-primary-400/25 bg-primary-400/[0.06] p-6">
-                            <p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{copy.resultTitle}</p>
-                            <h3 className="mt-2 font-display text-2xl font-bold text-white md:text-3xl">{result.placeName}</h3>
-
-                            <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-                                <div>
-                                    <p className="text-xs uppercase tracking-[0.14em] text-ink-400">{copy.distanceLabel}</p>
-                                    <p className="font-display text-xl font-bold text-white">
-                                        {result.distanceKm.toLocaleString()} km · {result.bearing}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-xs uppercase tracking-[0.14em] text-ink-400">{copy.likelihoodLabel}</p>
-                                    <p className="font-display text-xl font-bold capitalize text-white">{result.likelihood}</p>
-                                </div>
-                                <div>
-                                    <p className="text-xs uppercase tracking-[0.14em] text-ink-400">{copy.scopeLabels.title}</p>
-                                    <p className="font-display text-xl font-bold text-white">
-                                        {copy.scopeLabels[result.distanceScope] ?? result.distanceScope}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {result.reason ? (
-                                <div className="mt-5">
-                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-400">{copy.tipsTitle}</p>
-                                    <p className="mt-2 text-base leading-7 text-ink-100">{result.reason}</p>
-                                </div>
-                            ) : null}
-
-                            {result.safetyNote ? (
-                                <div className="mt-4  border border-amber-400/25 bg-amber-400/5 p-4">
-                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">{copy.safetyTitle}</p>
-                                    <p className="mt-1.5 text-sm leading-6 text-amber-100">{result.safetyNote}</p>
-                                </div>
-                            ) : null}
-
-                            <a
-                                href={`https://www.google.com/maps/dir/?api=1&origin=${place.latitude},${place.longitude}&destination=${result.latitude},${result.longitude}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-5 inline-flex rounded-full bg-primary-400 px-6 py-2.5 text-sm font-bold text-black transition hover:bg-primary-300"
-                            >
-                                {copy.directionsButton} ↗
-                            </a>
-                        </article>
-                    ) : null}
-
-                    {guideLoading ? (
-                        <p className="text-sm font-semibold text-ink-300">{copy.guideLoading}</p>
-                    ) : null}
-
-                    {guide?.placeSummary ? (
-                        <div>
-                            <p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{copy.guideTitle}</p>
-                            <p className="mt-2 max-w-3xl text-base leading-7 text-ink-200">{guide.placeSummary}</p>
-                        </div>
-                    ) : null}
-
-                    {bands.length ? (
-                        <div>
-                            <p className="mb-4 text-xs font-black uppercase tracking-[0.22em] text-primary-200">{copy.bandsTitle}</p>
-                            <div className="grid gap-4 md:grid-cols-2">
-                                {bands.map((band) => (
-                                    <article key={band.key} className="  border border-white/10 bg-white/[0.03] p-5">
-                                        <p className="text-sm font-bold text-white">{band.label}</p>
-                                        <ul className="mt-3 space-y-2">
-                                            {band.animals.slice(0, 8).map((animal) => (
-                                                <li key={`${band.key}-${animal.commonName}`} className="text-sm text-ink-200">
-                                                    <span className="font-semibold text-white">{animal.commonName}</span>
-                                                    <span className="text-ink-400"> · {animal.likelihood}</span>
-                                                    {animal.notes ? <span className="block text-xs text-ink-400">{animal.notes}</span> : null}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </article>
-                                ))}
-                            </div>
-                        </div>
-                    ) : null}
-
-                    {guide?.venues.length ? (
-                        <div>
-                            <p className="mb-4 text-xs font-black uppercase tracking-[0.22em] text-primary-200">{copy.venuesTitle}</p>
-                            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                {guide.venues.map((venue) => (
-                                    <article key={venue.name} className="overflow-hidden  border border-white/10 bg-white/[0.03]">
-                                        {venue.googlePhotoUri ? (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={venue.googlePhotoUri} alt="" loading="lazy" className="h-32 w-full object-cover" />
-                                        ) : null}
-                                        <div className="p-5">
-                                            <div className="flex items-start justify-between gap-3">
-                                                <p className="font-display text-lg font-bold text-white">{venue.name}</p>
-                                                {venue.openNow != null ? (
-                                                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.65rem] font-black uppercase ${venue.openNow ? "bg-primary-400/20 text-primary-100" : "bg-white/10 text-ink-400"}`}>
-                                                        {copy.openNow}
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                            {venue.approxDistanceLabel ? (
-                                                <p className="mt-1 text-xs text-ink-400">{venue.approxDistanceLabel}</p>
-                                            ) : null}
-                                            {venue.notes ? <p className="mt-2 text-sm leading-6 text-ink-200">{venue.notes}</p> : null}
-                                            {venue.notableAnimals.length ? (
-                                                <p className="mt-3 text-xs text-ink-400">{venue.notableAnimals.slice(0, 5).join(" · ")}</p>
-                                            ) : null}
-                                            {venue.googleMapsUri ? (
-                                                <a
-                                                    href={venue.googleMapsUri}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer nofollow"
-                                                    className="mt-3 inline-block text-sm font-bold text-primary-200 hover:text-primary-100"
-                                                >
-                                                    {copy.directionsButton} →
-                                                </a>
-                                            ) : null}
-                                        </div>
-                                    </article>
-                                ))}
-                            </div>
-                        </div>
-                    ) : null}
+                <div className="mt-8">
+                    <NearbyRouteMap origin={place} destination={destination} venues={venuePoints} className={MAP_SIZE} />
                 </div>
             ) : null}
-        </section>
+
+            {guide?.placeSummary ? (
+                <section className="mt-8">
+                    <h2 className="part-title-sm">{copy.guideTitle}</h2>
+                    <p className="mt-2 max-w-[44rem] text-base leading-7 text-ink-200">{guide.placeSummary}</p>
+                </section>
+            ) : null}
+
+            {bands.length ? (
+                <section className="mt-8">
+                    <h2 className="part-title-sm">{copy.bandsTitle}</h2>
+                    <div className="mt-4 grid gap-x-10 gap-y-6 md:grid-cols-2">
+                        {bands.map((band) => (
+                            <div key={band.key}>
+                                <h3 className="label">{band.label}</h3>
+                                <ul className="mt-2 border-t border-white/10 [&>li]:border-b [&>li]:border-white/10 [&>li]:py-2">
+                                    {band.animals.slice(0, 8).map((animal) => (
+                                        <li key={`${band.key}-${animal.commonName}`} className={SMALL}>
+                                            <b className="font-semibold text-white">{animal.commonName}</b> · {animal.likelihood}
+                                            {animal.notes ? <span className="block">{animal.notes}</span> : null}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            ) : null}
+
+            {guide?.venues.length ? (
+                <section className="mt-8">
+                    <h2 className="part-title-sm">{copy.venuesTitle}</h2>
+                    <ul className="mt-4 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                        {guide.venues.map((venue) => {
+                            const facts = [venue.openNow ? copy.openNow : null, venue.approxDistanceLabel].filter(Boolean).join(" · ");
+                            return (
+                                <li key={venue.name} className={SMALL}>
+                                    {venue.googlePhotoUri ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={venue.googlePhotoUri} alt="" loading="lazy" className="mb-2 h-40 w-full rounded-control object-cover" />
+                                    ) : null}
+                                    <h3 className="font-sans text-[1.0625rem] font-semibold text-white">{venue.name}</h3>
+                                    {facts ? <p>{facts}</p> : null}
+                                    {venue.notes ? <p className="mt-1 text-ink-200">{venue.notes}</p> : null}
+                                    {venue.notableAnimals.length ? <p className="mt-1">{venue.notableAnimals.slice(0, 5).join(" · ")}</p> : null}
+                                    {venue.googleMapsUri ? (
+                                        <a href={venue.googleMapsUri} target="_blank" rel="noopener noreferrer nofollow" className="link mt-1 inline-block py-1">
+                                            {copy.directionsButton}
+                                        </a>
+                                    ) : null}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            ) : null}
+        </div>
     );
 }

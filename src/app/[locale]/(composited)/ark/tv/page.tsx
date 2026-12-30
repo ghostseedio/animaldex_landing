@@ -43,12 +43,13 @@ export default async function ArkTvPage({params, searchParams}: Props) {
     const {language, messages} = await getArkMessages(arkLanguage(searchParams.lang) ?? locale);
     const words = arkTvPlayerWordsOf(messages.ark);
     return (
-        <main className="w-full bg-canvas-950 pb-16 text-ink-100" dir={arkDirection(language)} lang={language}>
-            <div className="mx-auto w-full max-w-5xl px-4 pt-6 md:px-8 md:pt-10">
-                <h1 className="font-display text-3xl font-black leading-tight tracking-tight text-white md:text-4xl">Ark TV</h1>
-                <p className="mb-5 mt-2 text-[16px] leading-6 text-ink-200">{words.tv.subtitle}</p>
-                <ArkTvLoader words={words} />
-            </div>
-        </main>
+        <div className="page max-w-5xl" dir={arkDirection(language)} lang={language}>
+            <header className="page-head mb-6">
+                <h1>Ark TV</h1>
+                <p>{words.tv.subtitle}</p>
+            </header>
+            {/* (The screen stays black in the light theme too, so its words stay light.) */}
+            <div className="theme-dark"><ArkTvLoader words={words} /></div>
+        </div>
     );
 }

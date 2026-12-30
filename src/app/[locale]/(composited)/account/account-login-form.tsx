@@ -1,7 +1,7 @@
 "use client";
 
 import {FormEvent, useEffect, useState} from "react";
-import {useRouter, useSearchParams} from "next/navigation";
+import {useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {COMMUNITY_GUIDELINES_HREF, SIGNUP_TERMS_FIELD, SIGNUP_TERMS_SHOWN, TERMS_HREF} from "@/lib/signup-terms";
 
@@ -32,17 +32,7 @@ type AccountLoginFormProps = {
     redirectTo: string;
 };
 
-/** Square edges throughout, as on the hub pages: no rounded containers. */
-const FIELD_CLASS = "flex h-12 items-center gap-3 rounded-xl border border-line-300 bg-transparent px-4 transition-colors focus-within:border-primary-400";
-const OAUTH_CLASS = "flex h-12 items-center justify-center gap-3 rounded-full px-5 text-[0.9375rem] font-bold transition-colors disabled:cursor-wait disabled:opacity-60";
-
-function FieldIcon({path}: {path: string}) {
-    return (
-        <svg aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-ink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-            <path d={path} strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-    );
-}
+const OAUTH_CLASS = "flex h-12 items-center justify-center gap-3 rounded-control px-5 text-[0.9375rem] font-bold transition-colors disabled:cursor-wait disabled:opacity-60";
 
 /** The Terms line with its links in place of `{terms}`, `{guidelines}` and `{privacy}`. */
 function TermsLine({template, termsLink, guidelinesLink, privacyLink}: {template: string; termsLink: string; guidelinesLink: string; privacyLink: string}) {
@@ -53,7 +43,7 @@ function TermsLine({template, termsLink, guidelinesLink, privacyLink}: {template
         "{privacy}": {href: "/legal/privacy", label: privacyLink}
     };
     return (
-        <p className="text-xs leading-5 text-ink-400" data-testid="signup-terms-line">
+        <p className="text-[13px] leading-6 text-ink-300" data-testid="signup-terms-line">
             {template.split(/(\{terms\}|\{guidelines\}|\{privacy\})/).map((part, index) => links[part] ? (
                 <Link key={index} href={links[part].href} className={linkClass}>{links[part].label}</Link>
             ) : part)}
@@ -133,7 +123,6 @@ function OAuthButton({provider, redirectTo, className, children}: {
 }
 
 export default function AccountLoginForm({labels, redirectTo}: AccountLoginFormProps) {
-    const router = useRouter();
     const searchParams = useSearchParams();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -167,8 +156,8 @@ export default function AccountLoginForm({labels, redirectTo}: AccountLoginFormP
                 return;
             }
 
-            router.push(redirectTo);
-            router.refresh();
+            // A page of its own, and not the router: the header then knows the reader, and what the visit kept in memory is gone.
+            window.location.assign(redirectTo);
         } catch {
             setErrorMessage(labels.errorGeneric);
             setIsSubmitting(false);
@@ -177,13 +166,10 @@ export default function AccountLoginForm({labels, redirectTo}: AccountLoginFormP
 
     return (
         <div className="mx-auto w-full max-w-[28rem]">
-            <form onSubmit={handleSubmit} className="flex flex-col border border-line-300 bg-canvas-950">
-                <div className="border-b border-line-300 px-6 py-6 sm:px-8">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-400">{labels.loginFormEyebrow ?? "Account"}</p>
-                    <h2 className="mt-2 font-display text-3xl leading-tight text-white">{labels.loginFormTitle}</h2>
-                </div>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-6 rounded-control bg-canvas-950 p-6 sm:p-8">
+                <h2 className="part-title">{labels.loginFormTitle}</h2>
 
-                <div className="flex flex-col gap-3 px-6 pt-6 sm:px-8">
+                <div className="flex flex-col gap-3">
                     <OAuthButton
                         provider="google"
                         redirectTo={redirectTo}
@@ -205,46 +191,40 @@ export default function AccountLoginForm({labels, redirectTo}: AccountLoginFormP
                     <TermsLine template={labels.termsLine} termsLink={labels.termsLink} guidelinesLink={labels.guidelinesLink} privacyLink={labels.privacyLink} />
                 </div>
 
-                <div className="flex items-center gap-3 px-6 py-6 sm:px-8">
+                <div className="flex items-center gap-3">
                     <span className="h-px flex-1 bg-line-300" />
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-400">{labels.emailSeparator}</span>
+                    <span className="label-sm">{labels.emailSeparator}</span>
                     <span className="h-px flex-1 bg-line-300" />
                 </div>
 
-                <div className="flex flex-col gap-5 px-6 sm:px-8">
+                <div className="flex flex-col gap-5">
                     <label className="flex flex-col gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-300">{labels.emailLabel}</span>
-                        <span className={FIELD_CLASS}>
-                            <FieldIcon path="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                            <input
-                                type="email"
-                                autoComplete="email"
-                                required
-                                value={email}
-                                onChange={(event) => setEmail(event.target.value)}
-                                placeholder={labels.emailPlaceholder ?? "you@example.com"}
-                                className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-ink-400"
-                            />
-                        </span>
+                        <span className="label">{labels.emailLabel}</span>
+                        <input
+                            type="email"
+                            autoComplete="email"
+                            required
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            placeholder={labels.emailPlaceholder ?? "you@example.com"}
+                            className="field"
+                        />
                     </label>
 
                     <label className="flex flex-col gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-300">{labels.passwordLabel}</span>
-                        <span className={FIELD_CLASS}>
-                            <FieldIcon path="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            <input
-                                type="password"
-                                autoComplete="current-password"
-                                required
-                                value={password}
-                                onChange={(event) => setPassword(event.target.value)}
-                                className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-ink-400"
-                            />
-                        </span>
+                        <span className="label">{labels.passwordLabel}</span>
+                        <input
+                            type="password"
+                            autoComplete="current-password"
+                            required
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                            className="field"
+                        />
                     </label>
 
                     {displayedError ? (
-                        <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm leading-6 text-rose-100 light:text-rose-800">
+                        <p role="alert" className="rounded-control bg-rose-400/10 px-4 py-3 text-[15px] text-rose-100 light:text-rose-800">
                             {displayedError}
                         </p>
                     ) : null}
@@ -252,23 +232,23 @@ export default function AccountLoginForm({labels, redirectTo}: AccountLoginFormP
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="inline-flex h-12 items-center justify-center rounded-full bg-primary-400 px-5 text-[0.9375rem] font-bold text-canvas-950 transition-colors duration-150 hover:bg-primary-100 focus-visible:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                        className="btn btn-main"
                     >
                         {isSubmitting ? labels.loading : labels.submit}
                     </button>
                 </div>
 
-                <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line-300 px-6 py-5 sm:px-8">
-                    <p className="w-full text-sm text-ink-300">{labels.downloadPrompt}</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/10 pt-5">
+                    <p className="mb-2 w-full text-[15px] text-ink-300">{labels.downloadPrompt}</p>
                     <Link
                         href="/#download"
-                        className="inline-flex h-11 items-center rounded-full border border-line-300 px-4 text-sm font-semibold text-white transition-colors hover:border-primary-400 hover:text-primary-100"
+                        className="btn btn-second btn-sm"
                     >
                         {labels.downloadApp}
                     </Link>
                     <Link
                         href="/animals"
-                        className="text-sm font-semibold text-primary-200 underline-offset-4 transition-colors hover:text-primary-100 hover:underline focus-visible:underline"
+                        className="link inline-block py-2.5 text-[15px]"
                     >
                         {labels.browseAnimalsLink}
                     </Link>

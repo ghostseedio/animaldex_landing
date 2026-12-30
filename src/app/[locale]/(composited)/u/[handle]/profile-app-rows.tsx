@@ -111,7 +111,7 @@ export default function ProfileOwnTopBar({localePrefix, words = APP_NAV_WORDS_EN
             <Link
                 href={`${localePrefix}/ark`}
                 aria-label={aliveText ? `${words.ark}, ${aliveText}` : words.ark}
-                className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-white/[0.1] px-3 text-white transition-colors hover:bg-white/[0.14]"
+                className="btn btn-second btn-sm min-w-11"
                 data-testid="profile-ark-chip"
             >
                 <ArkIcon />
@@ -121,7 +121,7 @@ export default function ProfileOwnTopBar({localePrefix, words = APP_NAV_WORDS_EN
             <Link href={`${localePrefix}/app/messages`} aria-label={messagesLabel} title={words.messages} className={ROUND} data-testid="profile-messages">
                 <AppIcon name="message" className="h-[19px] w-[19px]" />
                 {unreadMessageCount > 0 ? (
-                    <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-red-500 px-1 text-center text-[0.6rem] font-black leading-[1.1rem] text-white">{unreadMessageCount > 99 ? "99+" : unreadMessageCount}</span>
+                    <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-tag bg-red-500 px-1 text-center text-[0.6rem] font-black leading-[1.1rem] text-white">{unreadMessageCount > 99 ? "99+" : unreadMessageCount}</span>
                 ) : null}
             </Link>
             <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
@@ -141,7 +141,7 @@ export default function ProfileOwnTopBar({localePrefix, words = APP_NAV_WORDS_EN
                     {unreadCount > 0 ? <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary-400 ring-2 ring-canvas-950" /> : null}
                 </button>
                 {open ? (
-                    <div id={menuId} role="menu" aria-label={settingsLabel} className="absolute right-0 top-[calc(100%+0.375rem)] z-30 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-white/[0.1] bg-[#141414] py-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)]" data-testid="profile-menu">
+                    <div id={menuId} role="menu" aria-label={settingsLabel} className="absolute right-0 top-[calc(100%+0.375rem)] z-30 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-white/[0.1] bg-[#141414] py-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)] light:bg-surface-900" data-testid="profile-menu">
                         <MenuRow href={`${localePrefix}/app/settings`} icon={<SettingsIcon />} title={settingsLabel} testId="profile-row-settings" onNavigate={() => close()} />
                         <MenuRow href={`${localePrefix}/app/notifications`} icon={<AppIcon name="bell" className="h-[18px] w-[18px]" />} title={words.notifications} value={unreadCount > 0 ? String(unreadCount > 99 ? "99+" : unreadCount) : null} testId="profile-row-notifications" onNavigate={() => close()} />
                         <MenuRow href={`${localePrefix}/app/missions`} icon={<AppIcon name="mission" className="h-[18px] w-[18px]" />} title={words.missions} testId="profile-row-missions" onNavigate={() => close()} />

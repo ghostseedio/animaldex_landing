@@ -162,7 +162,7 @@ function FusedPowerRow({
                 {chips.map((chip) => (
                     <span
                         key={chip}
-                        className="inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-black"
+                        className="inline-flex items-center rounded-tag border px-2.5 py-1 text-[10px] font-black"
                         style={item.earned
                             ? {color: NEON_TEXT, backgroundColor: `${NEON}24`, borderColor: `${NEON}59`}
                             : {color: "rgba(255,255,255,0.6)", backgroundColor: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.12)"}}
@@ -170,7 +170,7 @@ function FusedPowerRow({
                         {chip}
                     </span>
                 ))}
-                <span className={`text-[10px] font-black uppercase tracking-[0.1em] ${item.earned ? "" : "text-white/45"}`} style={item.earned ? {color: NEON_TEXT} : undefined}>
+                <span className={`text-[0.8125rem] font-semibold ${item.earned ? "" : "text-white/60"}`} style={item.earned ? {color: NEON_TEXT} : undefined}>
                     {item.earned ? null : <span aria-hidden="true">🔒 </span>}
                     {boostStateText(item.earned, words)}
                 </span>
@@ -238,7 +238,7 @@ function MiniStepper({stage, words}: {stage: FusedStage; words: FusedWords}) {
                             <span className="h-0.5 w-4 shrink-0 rounded-full" style={{backgroundColor: done || current ? `${NEON}8C` : "rgba(255,255,255,0.12)"}} />
                         ) : null}
                         <span
-                            className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-black ${done || current ? "" : "border border-white/20 text-white/40"}`}
+                            className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-black ${done || current ? "" : "border border-white/20 text-white/60"}`}
                             style={done
                                 ? {backgroundColor: NEON, color: "rgba(0,0,0,0.85)"}
                                 : current
@@ -247,7 +247,7 @@ function MiniStepper({stage, words}: {stage: FusedStage; words: FusedWords}) {
                         >
                             {done ? "✓" : index + 1}
                         </span>
-                        <span className={`whitespace-nowrap text-[11px] font-bold ${current ? "text-white" : done ? "text-white/70" : "text-white/40"}`}>
+                        <span className={`whitespace-nowrap text-[11px] font-bold ${current ? "text-white" : done ? "text-white/70" : "text-white/60"}`}>
                             {step.label}
                         </span>
                     </li>
@@ -291,7 +291,7 @@ function TrainingStage({
                 {power?.teacherPart ? (
                     <p className="text-sm leading-6 text-white/70">{teachesLine(item.teacherName, power.teacherPart, words)}</p>
                 ) : null}
-                {power?.example ? <p className="text-[11px] leading-5 text-white/45">{power.example}</p> : null}
+                {power?.example ? <p className="text-[11px] leading-5 text-white/60">{power.example}</p> : null}
             </div>
             <p className="text-[11px] font-black" style={{color: NEON_TEXT}}>{fusedTrainingRewardLine(item, words)}</p>
             {item.trainingLocked ? (
@@ -416,7 +416,7 @@ function ProvingStage({
                                 role="tab"
                                 aria-selected={selected}
                                 onClick={() => setRoute(option.id)}
-                                className={`relative flex-1 px-3 py-[13px] text-sm font-bold transition-colors ${selected ? "text-white" : "text-white/40"}`}
+                                className={`relative flex-1 px-3 py-[13px] text-sm font-bold transition-colors ${selected ? "text-white" : "text-white/60"}`}
                                 style={selected ? {backgroundImage: "linear-gradient(to bottom, rgba(255,255,255,0.02), rgba(167,244,50,0.14))"} : undefined}
                             >
                                 {option.title}
@@ -527,7 +527,7 @@ function TrialRoute({
             <div className="flex flex-col gap-1.5">
                 <p className="text-base font-bold leading-6 text-white">{trial.title}</p>
                 {trial.instructions ? <p className="text-sm leading-6 text-white/70">{trial.instructions}</p> : null}
-                {minutes ? <p className="text-[10px] font-bold text-white/45">{minutes}</p> : null}
+                {minutes ? <p className="text-[10px] font-bold text-white/60">{minutes}</p> : null}
             </div>
             <div className="flex flex-col gap-1.5">
                 {trial.proofPrompt ? <p className="text-sm leading-6 text-white/60">{trial.proofPrompt}</p> : null}

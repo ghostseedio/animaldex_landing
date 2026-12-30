@@ -1,8 +1,10 @@
 "use client";
 
-import {memo, useMemo, useState} from "react";
+import {memo, useMemo} from "react";
+import {useKept} from "@/app/[locale]/(composited)/_components/use-kept";
 import {usePlainLinks} from "@/app/[locale]/(composited)/locations/_components/use-plain-links";
 import {filterRankingRows, type PackedRankingRows, type RankingListRow, unpackRankingRows} from "@/app/[locale]/(composited)/rankings/_components/ranking-table-rows";
+import {SUMMARY_ARROW} from "@/app/[locale]/(composited)/rankings/_components/summary-arrow";
 
 export type RankingTableText = {
     title: string;
@@ -13,7 +15,6 @@ export type RankingTableText = {
         metric: string;
         tier: string;
         whyItRanks: string;
-        readSpecies: string;
         search: string;
         searchPlaceholder: string;
         tierFilter: string;
@@ -21,7 +22,6 @@ export type RankingTableText = {
         all: string;
         showing: string;
         of: string;
-        backToTop: string;
     };
 };
 
@@ -32,40 +32,44 @@ type RankingTableViewProps = RankingTableText & PackedRankingRows & {
 };
 
 /**
- * What the rows look like, said once on their body: with 250 animals the same classes on every cell were half the page.
- * Each row is a card on a phone and a line of the table from `lg`. The cells are known by their place, counted from the
- * end where a list without tiers has one less: rank, animal (the `th`), tier, number, reason, link.
+ * What the rows look like, said once on the table: with 250 animals the same classes on every cell were half the page.
+ * On a phone a row is the rank and the picture with the words beside them; from `lg` it is a line of a table. The cells
+ * are known by their place, the tier's counted from the end, because a list without tiers has none: rank, animal (the
+ * `th`), tier, number, reason. The row with an id is a tier's title.
  */
-const ROWS = [
-    "grid gap-3 [&_td]:p-0 [&_th]:p-0 lg:table-row-group lg:[&_td]:px-4 lg:[&_td]:py-3 lg:[&_th]:px-4 lg:[&_th]:py-3",
-    "[&>tr]:relative [&>tr]:flex [&>tr]:scroll-mt-24 [&>tr]:flex-wrap [&>tr]:items-center [&>tr]:gap-2 [&>tr]:rounded-lg [&>tr]:border [&>tr]:border-line-300 [&>tr]:bg-surface-900/75 [&>tr]:p-4 [&>tr]:[padding-inline-start:4.25rem]",
-    "lg:[&>tr]:table-row lg:[&>tr]:scroll-mt-48 lg:[&>tr]:border-0 lg:[&>tr]:border-b lg:[&>tr]:border-line-400 lg:[&>tr]:bg-transparent lg:[&>tr]:transition-colors lg:[&>tr:hover]:bg-surface-800/55 lg:[&>tr:last-child]:border-b-0",
-    // The rank, in the card's corner.
-    "[&_td:first-child]:absolute [&_td:first-child]:top-4 [&_td:first-child]:[inset-inline-start:1rem] [&_td:first-child]:flex [&_td:first-child]:h-10 [&_td:first-child]:w-10 [&_td:first-child]:items-center [&_td:first-child]:justify-center [&_td:first-child]:rounded-md [&_td:first-child]:border [&_td:first-child]:border-line-300 [&_td:first-child]:bg-canvas-900 [&_td:first-child]:text-sm [&_td:first-child]:font-bold [&_td:first-child]:text-white",
-    "lg:[&_td:first-child]:static lg:[&_td:first-child]:table-cell lg:[&_td:first-child]:h-auto lg:[&_td:first-child]:w-auto lg:[&_td:first-child]:border-0 lg:[&_td:first-child]:bg-transparent lg:[&_td:first-child]:text-base lg:[&_td:first-child]:font-semibold",
-    // The animal. (The picture's inset is a length: a percentage would be of the whole link.)
-    "[&_th]:mb-1 [&_th]:basis-full [&_th]:font-semibold [&_th]:text-white [&_th]:[text-align:start] [&_th>a]:flex [&_th>a]:items-center [&_th>a]:gap-3",
-    "[&_img]:h-12 [&_img]:w-12 [&_img]:shrink-0 [&_img]:rounded-md [&_img]:border [&_img]:border-line-300 [&_img]:bg-surface-800/60 [&_img]:object-contain [&_img]:p-[3.68px] lg:[&_img]:h-11 lg:[&_img]:w-11 lg:[&_img]:p-[3.36px]",
-    // The tier, in the colours of TierBadge.
-    "[&_td:nth-last-child(4)]:flex lg:[&_td:nth-last-child(4)]:table-cell [&_b]:inline-flex [&_b]:h-8 [&_b]:min-w-[2rem] [&_b]:items-center [&_b]:justify-center [&_b]:rounded-md [&_b]:border [&_b]:px-2.5 [&_b]:text-sm [&_b]:font-bold",
+const TABLE = [
+    "block w-full lg:table lg:table-fixed lg:border-collapse [&_tbody]:block lg:[&_tbody]:table-row-group",
+    "[&_td]:p-0 [&_td]:align-top [&_[scope=row]]:p-0 [&_[scope=row]]:align-top lg:[&_td]:py-2 lg:[&_td]:[padding-inline-end:1.5rem] lg:[&_[scope=row]]:py-2 lg:[&_[scope=row]]:[padding-inline-end:1.5rem]",
+    "[&_tbody>tr:not([id])]:relative [&_tbody>tr:not([id])]:grid [&_tbody>tr:not([id])]:min-h-[4.5rem] [&_tbody>tr:not([id])]:grid-cols-[minmax(0,1fr)_auto] [&_tbody>tr:not([id])]:content-center [&_tbody>tr:not([id])]:gap-x-3 [&_tbody>tr:not([id])]:border-t [&_tbody>tr:not([id])]:border-white/10 [&_tbody>tr:not([id])]:py-2.5 [&_tbody>tr:not([id])]:[padding-inline-start:6.5rem] lg:[&_tbody>tr:not([id])]:table-row",
+    // The rank
+    "[&_td:first-child]:absolute [&_td:first-child]:top-[1.625rem] [&_td:first-child]:[inset-inline-start:0] [&_td:first-child]:text-[0.8125rem] [&_td:first-child]:font-semibold [&_td:first-child]:leading-5 [&_td:first-child]:text-ink-300 lg:[&_td:first-child]:static lg:[&_td:first-child]:text-base lg:[&_td:first-child]:leading-[3rem]",
+    // The animal
+    "[&_[scope=row]]:text-[1.0625rem] [&_[scope=row]]:font-semibold [&_[scope=row]]:leading-6 [&_[scope=row]]:text-white [&_[scope=row]]:[text-align:start] [&_[scope=row]>a]:block hover:[&_[scope=row]>a]:underline hover:[&_[scope=row]>a]:underline-offset-4 lg:[&_[scope=row]>a]:flex lg:[&_[scope=row]>a]:min-h-[3rem] lg:[&_[scope=row]>a]:items-center lg:[&_[scope=row]>a]:gap-4",
+    "[&_img]:absolute [&_img]:top-3 [&_img]:[inset-inline-start:2.75rem] [&_img]:h-12 [&_img]:w-12 [&_img]:shrink-0 [&_img]:rounded-control [&_img]:bg-white/[0.06] [&_img]:object-contain [&_img]:p-1 lg:[&_img]:static",
+    // The tier, in the colours of TierBadge
+    "[&_b]:inline-flex [&_b]:h-6 [&_b]:min-w-[1.5rem] [&_b]:items-center [&_b]:justify-center [&_b]:rounded-tag [&_b]:border [&_b]:px-1.5 [&_b]:text-sm [&_b]:font-bold lg:[&_b]:mt-3",
     "[&_.tier-S]:border-primary-200/50 [&_.tier-S]:bg-primary-500/20 [&_.tier-S]:text-primary-100 [&_.tier-A]:border-emerald-300/40 [&_.tier-A]:bg-emerald-400/10 [&_.tier-A]:text-emerald-100 [&_.tier-B]:border-sky-300/30 [&_.tier-B]:bg-sky-400/10 [&_.tier-B]:text-sky-100",
-    "[&_.tier-C]:border-amber-200/30 [&_.tier-C]:bg-amber-300/10 [&_.tier-C]:text-amber-100 [&_.tier-D]:border-orange-300/30 [&_.tier-D]:bg-orange-400/10 [&_.tier-D]:text-orange-100 [&_.tier-E]:border-stone-300/25 [&_.tier-E]:bg-stone-300/10 [&_.tier-E]:text-stone-100",
-    // The number: a tag on the card.
-    "[&_td:nth-last-child(3)]:rounded-md [&_td:nth-last-child(3)]:border [&_td:nth-last-child(3)]:border-line-400 [&_td:nth-last-child(3)]:bg-canvas-900/50 [&_td:nth-last-child(3)]:px-2.5 [&_td:nth-last-child(3)]:py-1 [&_td:nth-last-child(3)]:text-sm [&_td:nth-last-child(3)]:font-semibold [&_td:nth-last-child(3)]:text-primary-100",
-    "lg:[&_td:nth-last-child(3)]:border-0 lg:[&_td:nth-last-child(3)]:bg-transparent lg:[&_td:nth-last-child(3)]:px-4 lg:[&_td:nth-last-child(3)]:py-3 lg:[&_td:nth-last-child(3)]:text-base",
-    // The reason, and under it (closer to the tags when there is none) how sure the number is and where it comes from.
-    "[&_td:nth-last-child(2)]:mt-1 [&_td:nth-last-child(2)]:basis-full [&_td:nth-last-child(2)]:text-sm [&_td:nth-last-child(2)]:leading-6 [&_td:nth-last-child(2)]:text-ink-200 [&_td:empty]:hidden lg:[&_td:empty]:table-cell",
-    "[&_p]:-mt-1 [&_p]:flex [&_p]:flex-wrap [&_p]:gap-x-3 [&_p]:text-ink-300 [&_span+p]:mt-2 lg:[&_p]:mt-0 lg:[&_span+p]:mt-0 [&_p>strong]:font-semibold [&_p>strong]:text-white [&_p>a]:underline",
-    // The link, with the line that grows under it (the same as `underline` on Link draws).
-    "[&_a]:transition-colors [&_a:focus-visible]:text-primary-100 [&_a:hover]:text-primary-100 [&_td:last-child]:basis-full [&_td:last-child]:text-primary-200 [&_td:last-child>a]:mt-1 [&_td:last-child>a]:inline-block [&_td:last-child>a]:text-sm [&_td:last-child>a]:font-semibold lg:[&_td:last-child>a]:inline",
-    "after:[&_td:last-child>a]:mt-1 after:[&_td:last-child>a]:block after:[&_td:last-child>a]:h-1 after:[&_td:last-child>a]:scale-x-0 after:[&_td:last-child>a]:rounded-full after:[&_td:last-child>a]:bg-primary-200 after:[&_td:last-child>a]:transition-transform after:[&_td:last-child>a]:duration-300 after:[&_td:last-child>a]:ease-in-out after:[&_td:last-child>a]:content-[''] after:[&_td:last-child>a:hover]:scale-x-100"
+    "[&_.tier-C]:border-amber-200/30 [&_.tier-C]:bg-amber-300/10 [&_.tier-C]:text-amber-100 [&_.tier-D]:border-orange-300/30 [&_.tier-D]:bg-orange-400/10 [&_.tier-D]:text-orange-100 [&_.tier-E]:border-white/25 [&_.tier-E]:bg-white/10 [&_.tier-E]:text-ink-100",
+    // The number and the reason, which is one line until it is opened
+    "[&_td:nth-last-child(-n+2)]:col-span-2 [&_td:nth-last-child(2)]:text-[0.9375rem] [&_td:nth-last-child(2)]:leading-5 [&_td:nth-last-child(2)]:text-ink-100 lg:[&_td:nth-last-child(2)]:pt-[1.375rem]",
+    "[&_td:last-child]:text-sm [&_td:last-child]:leading-6 [&_td:last-child]:text-ink-300 lg:[&_td:last-child]:pt-5 lg:[&_td:last-child]:[padding-inline-end:0]",
+    SUMMARY_ARROW,
+    "[&_summary]:block [&_summary]:truncate [&_summary]:[padding-inline-end:1.75rem] [&_details[open]>summary]:whitespace-normal after:[&_summary]:top-[0.4rem]",
+    // How sure the number is, and where it comes from: one line in a closed row, with a long name cut off at its end
+    "[&_p]:flex [&_p]:flex-wrap [&_p]:gap-x-3 [&_p>strong]:font-semibold [&_p>strong]:text-white [&_p>a]:underline [&_p>a]:underline-offset-4",
+    "[&_td>p>a:only-of-type]:min-w-0 [&_td>p>a:only-of-type]:flex-1 [&_td>p>a:only-of-type]:truncate"
 ].join(" ");
 
-const FIELD = "min-h-[42px] rounded-md border border-line-300 bg-surface-900 px-3 text-base text-white outline-none transition-colors focus:border-primary-400";
+const Row = memo(function Row({row, showTier}: {row: RankingListRow; showTier: boolean}) {
+    const source = row.status ? (
+        <p>
+            <strong>{row.status}</strong>
+            {row.sources?.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
+        </p>
+    ) : null;
 
-const Row = memo(function Row({row, id, showTier, readLabel}: {row: RankingListRow; id?: string; showTier: boolean; readLabel: string}) {
     return (
-        <tr id={id}>
+        <tr>
             <td>{`#${row.rank}`}</td>
             <th scope="row">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -73,16 +77,7 @@ const Row = memo(function Row({row, id, showTier, readLabel}: {row: RankingListR
             </th>
             {showTier ? <td><b className={`tier-${row.tier}`}>{row.tier}</b></td> : null}
             <td>{row.metric}</td>
-            <td>
-                {row.status && row.reason ? <span>{row.reason}</span> : row.reason}
-                {row.status ? (
-                    <p>
-                        <strong>{row.status}</strong>
-                        {row.sources?.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
-                    </p>
-                ) : null}
-            </td>
-            <td><a href={row.href}>{readLabel}</a></td>
+            <td>{row.reason ? <details><summary>{row.reason}</summary>{source}</details> : source}</td>
         </tr>
     );
 });
@@ -102,110 +97,91 @@ function itemListJson(rows: RankingListRow[], origin: string) {
  */
 export default function RankingTableView({title, description, labels, rows, tiers, domains, showTier, idPrefix, itemListOrigin}: RankingTableViewProps) {
     const headingId = `${idPrefix}ranking-table-heading`;
-    const searchId = `${idPrefix}animal-ranking-search`;
-    const [query, setQuery] = useState("");
-    const [tier, setTier] = useState("all");
-    const [domain, setDomain] = useState("all");
-    const [showBackToTop, setShowBackToTop] = useState(false);
+    const [query, setQuery] = useKept(`${idPrefix}q`);
+    const [pickedTier, setTier] = useKept(`${idPrefix}tier`, "all");
+    const [pickedDomain, setDomain] = useKept(`${idPrefix}group`, "all");
+    const tier = tiers.includes(pickedTier) ? pickedTier : "all";
+    const domain = domains.includes(pickedDomain) ? pickedDomain : "all";
     const openPlainLink = usePlainLinks();
     const list = useMemo(() => unpackRankingRows({rows, tiers, domains}), [rows, tiers, domains]);
     const itemList = useMemo(() => itemListOrigin ? itemListJson(list, itemListOrigin) : null, [list, itemListOrigin]);
     const shown = filterRankingRows(list, {query, tier, domain});
-    // The jump links go to the first row of their tier that is there.
-    const firstOfTier = new Map(shown.map((row) => [row.tier, row] as const).reverse());
+    // One group of rows for each tier that has any; a list without tiers is one group.
+    const groups = (showTier ? tiers : [""])
+        .map((name) => ({name, rows: showTier ? shown.filter((row) => row.tier === name) : shown}))
+        .filter((group) => group.rows.length > 0);
 
     return (
         <section className="flex flex-col gap-5" aria-labelledby={headingId}>
-            <div className="flex flex-col gap-2">
-                <h2 id={headingId} className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h2>
-                <p className="max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{description}</p>
+            <div>
+                <h2 id={headingId} className="part-title">{title}</h2>
+                <p className="part-intro">{description}</p>
             </div>
 
-            {showTier ? (
-                <div className="flex flex-wrap gap-2" aria-label="Tier jump links">
-                    {tiers.map((item) => (
-                        <a
-                            key={item}
-                            href={`#tier-${item}`}
-                            className="min-h-[40px] rounded-md border border-line-300 bg-surface-900 px-3 py-2 text-sm font-semibold text-ink-200 transition-colors hover:border-primary-500/60 hover:text-primary-100 focus-visible:text-primary-100"
-                        >
-                            {`${item} tier`}
-                        </a>
-                    ))}
-                </div>
-            ) : null}
-
-            <div className="sticky top-[73px] z-20 flex flex-col gap-3 rounded-lg border border-line-300 bg-canvas-900/95 p-3 backdrop-blur lg:flex-row lg:items-end">
-                <div className="flex min-w-[14rem] flex-1 flex-col gap-2">
-                    <label htmlFor={searchId} className="text-sm font-semibold text-white">{labels.search}</label>
-                    <input
-                        id={searchId}
-                        type="search"
-                        value={query}
-                        placeholder={labels.searchPlaceholder}
-                        onChange={(event) => setQuery(event.target.value)}
-                        onFocus={() => setShowBackToTop(true)}
-                        className={`${FIELD} placeholder:text-ink-400`}
-                    />
-                </div>
+            <form
+                role="search"
+                toolname={`${idPrefix}filter_ranking`}
+                tooldescription={`Find animals in this ranked list: ${title}`}
+                onSubmit={(event) => event.preventDefault()}
+                className="flex max-w-3xl flex-wrap gap-2"
+            >
+                <input
+                    id={`${idPrefix}animal-ranking-search`}
+                    name="q"
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    aria-label={labels.search}
+                    placeholder={labels.searchPlaceholder}
+                    toolparamdescription="A word of an animal's name, its number or why it ranks"
+                    className="field min-w-0 flex-[2_1_16rem]"
+                />
                 {domains.length > 0 ? (
-                    <label className="flex flex-col gap-2 text-sm font-semibold text-white">
-                        {labels.domainFilter}
-                        <select value={domain} onChange={(event) => setDomain(event.target.value)} onFocus={() => setShowBackToTop(true)} className={FIELD}>
-                            <option value="all">{labels.all}</option>
-                            {domains.map((item) => <option key={item} value={item}>{item}</option>)}
-                        </select>
-                    </label>
+                    <select name="group" value={domain} onChange={(event) => setDomain(event.target.value)} aria-label={labels.domainFilter} className="field min-w-0 flex-[1_1_8rem]">
+                        <option value="all">{`${labels.domainFilter}: ${labels.all}`}</option>
+                        {domains.map((item) => <option key={item} value={item}>{item}</option>)}
+                    </select>
                 ) : null}
                 {showTier ? (
-                    <label className="flex flex-col gap-2 text-sm font-semibold text-white">
-                        {labels.tierFilter}
-                        <select value={tier} onChange={(event) => setTier(event.target.value)} onFocus={() => setShowBackToTop(true)} className={FIELD}>
-                            <option value="all">{labels.all}</option>
-                            {tiers.map((item) => <option key={item} value={item}>{item}</option>)}
-                        </select>
-                    </label>
+                    <select name="tier" value={tier} onChange={(event) => setTier(event.target.value)} aria-label={labels.tierFilter} className="field min-w-0 flex-[1_1_8rem]">
+                        <option value="all">{`${labels.tierFilter}: ${labels.all}`}</option>
+                        {tiers.map((item) => <option key={item} value={item}>{item}</option>)}
+                    </select>
                 ) : null}
-                <p className="text-sm text-ink-300 lg:ml-auto lg:pb-3" aria-live="polite">{`${labels.showing} ${shown.length} ${labels.of} ${list.length}`}</p>
-            </div>
+            </form>
 
-            <div onClick={openPlainLink} className="lg:overflow-x-auto lg:rounded-lg lg:border lg:border-line-300 lg:bg-surface-900/75">
-                <table className="block w-full border-collapse lg:table lg:min-w-[960px]" aria-labelledby={headingId}>
-                    {/* The cards of a phone have no column names to show, but a screen reader still reads them out. */}
-                    <thead className="sr-only text-xs uppercase tracking-[0.16em] text-ink-300 lg:not-sr-only lg:bg-surface-900 [&_th]:px-4 [&_th]:py-3 [&_th]:font-semibold [&_th]:[text-align:start]">
-                        <tr className="border-b border-line-300">
-                            <th scope="col" className="w-24">{labels.rank}</th>
-                            <th scope="col">{labels.animal}</th>
-                            {showTier ? <th scope="col" className="w-24">{labels.tier}</th> : null}
-                            <th scope="col" className="w-56">{labels.metric}</th>
-                            <th scope="col">{labels.whyItRanks}</th>
-                            <th scope="col" className="w-40">{labels.readSpecies}</th>
-                        </tr>
-                    </thead>
-                    <tbody className={ROWS}>
-                        {shown.map((row) => (
-                            <Row
-                                key={`${row.rank}-${row.href}`}
-                                row={row}
-                                id={showTier && firstOfTier.get(row.tier) === row ? `tier-${row.tier}` : undefined}
-                                showTier={showTier}
-                                readLabel={labels.readSpecies}
-                            />
-                        ))}
+            {showTier ? (
+                <nav aria-label="Tier jump links" className="flex flex-wrap gap-2">
+                    {groups.map(({name}) => <a key={name} href={`#tier-${name}`} className="chip chip-link">{`${name} tier`}</a>)}
+                </nav>
+            ) : null}
+
+            <p className="label" aria-live="polite">{`${labels.showing} ${shown.length} ${labels.of} ${list.length}`}</p>
+
+            <table onClick={openPlainLink} className={TABLE} aria-labelledby={headingId}>
+                {/* The rows of a phone have no column names to show, but a screen reader still reads them out. */}
+                <thead className="sr-only text-sm text-ink-300 lg:not-sr-only [&_th]:pb-2 [&_th]:font-semibold [&_th]:[text-align:start]">
+                    <tr>
+                        <th scope="col" className="w-[4.5rem]">{labels.rank}</th>
+                        <th scope="col" className="w-[23%]">{labels.animal}</th>
+                        {showTier ? <th scope="col" className="w-20">{labels.tier}</th> : null}
+                        <th scope="col" className="w-[19%]">{labels.metric}</th>
+                        <th scope="col">{labels.whyItRanks}</th>
+                    </tr>
+                </thead>
+                {groups.map((group) => (
+                    <tbody key={group.name}>
+                        {showTier ? (
+                            <tr id={`tier-${group.name}`} className="block scroll-mt-20 lg:table-row">
+                                <th colSpan={5} scope="rowgroup" className="part-title-sm block pb-3 pt-7 [text-align:start] lg:table-cell">{`${group.name} tier`}</th>
+                            </tr>
+                        ) : null}
+                        {group.rows.map((row) => <Row key={`${row.rank}-${row.href}`} row={row} showTier={showTier} />)}
                     </tbody>
-                </table>
-            </div>
+                ))}
+            </table>
 
             {itemList ? <script type="application/ld+json" dangerouslySetInnerHTML={{__html: itemList}} /> : null}
-
-            {showBackToTop && (
-                <a
-                    href="#top"
-                    className="fixed bottom-4 right-4 z-30 rounded-md border border-primary-400/60 bg-canvas-900 px-4 py-3 text-sm font-semibold text-primary-100 shadow-lg transition-colors hover:bg-surface-800 focus-visible:bg-surface-800"
-                >
-                    {labels.backToTop}
-                </a>
-            )}
         </section>
     );
 }

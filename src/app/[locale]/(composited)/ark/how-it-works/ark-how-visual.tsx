@@ -78,11 +78,13 @@ const STYLE = `
 @media (prefers-reduced-motion: reduce) {
   .ark-how-fly, .ark-how-flash, .ark-how-bob, .ark-how-fill, .ark-how-star, .ark-how-dash, .ark-how-pop, .ark-how-beat, .ark-how-spin, .ark-how-grow { animation: none; }
   .ark-how-fly { transform: translate(var(--fx), var(--fy)); }
+  .ark-how-flash { opacity: 0; }
   .ark-how-pop { transform: none; opacity: 1; }
 }
 `;
 
-const STAGE = "relative aspect-[16/10] w-full overflow-hidden rounded-[1.4rem] bg-[radial-gradient(120%_90%_at_50%_0%,rgba(200,250,99,0.10),transparent_55%),linear-gradient(180deg,#18201b,#101512)] ring-1 ring-white/[0.09]";
+/** Each picture is a dark scene, in the light theme too. */
+const STAGE = "theme-dark relative aspect-[16/10] w-full overflow-hidden rounded-control bg-[radial-gradient(120%_90%_at_50%_0%,rgba(200,250,99,0.10),transparent_55%),linear-gradient(180deg,#18201b,#101512)] ring-1 ring-white/[0.09]";
 
 function Capture() {
     return (
@@ -91,10 +93,10 @@ function Capture() {
             {/* The 3D Ark, far right; a phone, left, catching a fox; the fox flies aboard. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/ark/poster/wild-wide.webp" alt="" loading="lazy" className="absolute inset-y-0 right-0 h-full w-[58%] object-cover [mask-image:linear-gradient(to_right,transparent,#000_35%)] rtl:left-0 rtl:right-auto rtl:[mask-image:linear-gradient(to_left,transparent,#000_35%)]" />
-            <div className="absolute left-[9%] top-1/2 flex aspect-[10/17] h-[78%] -translate-y-1/2 items-center justify-center rounded-[1.1rem] border-[3px] border-white/85 bg-[#0d120f] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.8)] rtl:left-auto rtl:right-[9%]">
+            <div className="absolute left-[9%] top-1/2 flex aspect-[10/17] h-[78%] -translate-y-1/2 items-center justify-center rounded-control border-[3px] border-white/85 bg-[#0d120f] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.8)] rtl:left-auto rtl:right-[9%]">
                 <span className="absolute top-1.5 h-1 w-6 rounded-full bg-white/40" />
                 <svg viewBox="0 0 40 40" className="absolute h-[70%] w-[70%] text-primary-300" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true"><path d="M3 12V3h9M28 3h9v9M37 28v9h-9M12 37H3v-9" /></svg>
-                <span className="ark-how-flash absolute inset-0 rounded-[0.9rem] bg-white" />
+                <span className="ark-how-flash absolute inset-0 rounded-control bg-white" />
                 <span className="ark-how-fly relative" style={{"--fx": "clamp(7rem, 26vw, 15rem)", "--fy": "-0.6rem"} as React.CSSProperties}>
                     <Icon slug="red-fox" size={52} />
                 </span>
@@ -112,7 +114,7 @@ function Islands({words}: {words: ArkHowWords}) {
                     {slugs.map((slug) => <Icon key={slug} slug={slug} size={40} />)}
                 </div>
             </div>
-            <span className="absolute bottom-[4%] rounded-full bg-black/45 px-2.5 py-0.5 text-[12px] font-bold text-white backdrop-blur">{label}</span>
+            <span className="absolute bottom-[4%] rounded-tag bg-black/70 px-2.5 py-0.5 text-[13px] font-bold text-white">{label}</span>
         </div>
     );
     return (
@@ -128,7 +130,7 @@ function Thrive() {
     return (
         <div className={`${STAGE} flex flex-col items-center justify-center gap-[7%]`}>
             <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1 rounded-2xl rounded-bl-md bg-white px-3 py-2.5 shadow-lg rtl:rounded-bl-2xl rtl:rounded-br-md" aria-hidden="true"><i className="block h-1.5 w-1.5 rounded-full bg-canvas-900/70" /><i className="block h-1.5 w-1.5 rounded-full bg-canvas-900/50" /><i className="block h-1.5 w-1.5 rounded-full bg-canvas-900/30" /></span>
+                <span className="flex items-center gap-1 rounded-2xl rounded-bl-tag bg-white px-3 py-2.5 shadow-lg rtl:rounded-bl-2xl rtl:rounded-br-tag" aria-hidden="true"><i className="block h-1.5 w-1.5 rounded-full bg-canvas-900/70" /><i className="block h-1.5 w-1.5 rounded-full bg-canvas-900/50" /><i className="block h-1.5 w-1.5 rounded-full bg-canvas-900/30" /></span>
                 <svg viewBox="0 0 48 12" className="h-3 w-12 text-primary-300 rtl:rotate-180" aria-hidden="true"><path d="M2 6h40" stroke="currentColor" strokeWidth={2.5} strokeDasharray="4 4" className="ark-how-dash" /><path d="M40 1l6 5-6 5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" /></svg>
                 <Icon slug="meerkat" size={58} />
             </div>
@@ -191,7 +193,7 @@ function Time({twoWeeks}: {twoWeeks: string}) {
             {/* One explainer, no "Ark year" (owner 2026-11-20): a whole year of an animal's life fits in two of your weeks. */}
             <div className="flex flex-col items-center gap-2 text-center">
                 <span className="ark-how-grow inline-flex"><Icon slug="african-bush-elephant" size={52} /></span>
-                <span className="rounded-full bg-primary-400 px-3.5 py-1 text-[15px] font-extrabold text-canvas-950">{twoWeeks}</span>
+                <span className="rounded-tag bg-primary-400 px-3.5 py-1 text-[15px] font-extrabold text-canvas-950">{twoWeeks}</span>
             </div>
         </div>
     );

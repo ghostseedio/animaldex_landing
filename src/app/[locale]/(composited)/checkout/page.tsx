@@ -28,11 +28,10 @@ export default async function CheckoutPaymentLinkPage({params}: {params: {locale
     const clientToken = configError ? "" : getPaddleClientToken();
 
     return (
-        <div className="flex min-h-[70vh] items-center justify-center bg-[#07100B] px-6 py-16 text-center">
+        <div className="page flex min-h-[70vh] items-center justify-center text-center">
             <div className="max-w-lg">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary-200">AnimalDex</p>
-                <h1 className="mt-4 font-display text-4xl font-bold text-white">{t("checkoutTitle")}</h1>
-                <p className="mt-4 text-sm leading-6 text-white/70">
+                <h1 className="page-title">{t("checkoutTitle")}</h1>
+                <p className="mt-4 text-base leading-7 text-ink-200">
                     {configError
                         ? t("checkoutNotEnabled")
                         : t("checkoutIntro")}

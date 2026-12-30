@@ -6,6 +6,9 @@ const renamedSpeciesSlugs = require("./src/data/renamed-species-slugs.json");
 const movedGuides = require("./src/data/moved-guides.json");
 const edgeCache = require("./src/data/edge-cache.json");
 
+/** Where the framed parts of an article fetch the site's fonts (src/app/_components/rendered-code-frame.tsx names it, too). */
+const FRAME_FONTS = "/frame-fonts";
+
 // Mirrors src/lib/comparison-slug.ts, which next.config.js cannot import.
 const COMPARISON_TYPE_SUFFIXES = ["speed", "strength", "intelligence", "stealth", "durability", "agility"];
 
@@ -228,6 +231,13 @@ module.exports = withNextIntl({
                 destination: "/id/tier-list",
                 permanent: true
             },
+            // The film that counted down an older order of this list was taken off on 30 December 2026: its page leads to the
+            // list. (Take this out when the list gets a new film.)
+            {
+                source: "/videos/ranking/biggest-animals",
+                destination: "/tier-list/biggest-animals",
+                permanent: true
+            },
             {
                 // Straight to English: /id/tier-list/<slug> itself 308s there.
                 source: "/id/rankings/:path*",
@@ -423,6 +433,12 @@ module.exports = withNextIntl({
                 source: "/:path*",
                 headers: securityHeaders
             },
+            // The parts that draw themselves in an article run in a sandboxed frame, which has no origin
+            // (rendered-code-frame.tsx): a browser gives it the site's fonts only when the files say anybody may use them.
+            {
+                source: `${FRAME_FONTS}/:file*`,
+                headers: [{key: "Access-Control-Allow-Origin", value: "*"}]
+            },
             // The operations panel is never a search result or a shared cache
             // entry, whatever a page's own metadata says.
             ...["/admin", "/admin/:path*", "/api/admin/:path*"].map((source) => ({
@@ -451,6 +467,11 @@ module.exports = withNextIntl({
             },
             {
                 source: "/:prefix(id)?/:section(animals|locations)/:rest*",
+                headers: [{key: "X-Robots-Tag", value: "noimageai"}]
+            },
+            // (The Ark's rules as plain text are our own words, and /llms.txt sends AI readers to them. The last rule counts.)
+            {
+                source: "/ark/how-it-works.md",
                 headers: [{key: "X-Robots-Tag", value: "noimageai"}]
             },
             // The name Cloudflare throws stored pages away by (scripts/edge-cache.sh purge; Cloudflare removes the header
@@ -574,6 +595,12 @@ module.exports = withNextIntl({
                 source: "/.well-known/assetlinks.json",
                 destination: "/api/assetlinks"
             },
+            // The site's fonts a second time, for the sandboxed frames of the articles. (The answers at their first address are
+            // stored for weeks at Cloudflare and on the server, without the header such a frame needs.)
+            {
+                source: `${FRAME_FONTS}/:file([\\w.-]+\\.woff2)`,
+                destination: "/_next/static/media/:file"
+            },
             // Plain-text copies of the guides for AI assistants and scripts: "/animals/red-fox.md" (src/lib/machine-copies).
             // The route itself knows which guides there are, and says so in a line of text for any other address.
             {
@@ -582,7 +609,7 @@ module.exports = withNextIntl({
             },
             // The pages that have one: COPY_PAGES in src/lib/machine-copies/paths.ts (machine-copies.test.ts compares them).
             {
-                source: "/:page(animals|locations|how-it-works|advice-fatigue).md",
+                source: "/:page(animals|locations|animal-powers|comparisons|animal-hybrids|pokemon-animals|tier-list|qualities|blog|legendary-earth-beasts|index|how-it-works|ark|about|support|advice-fatigue).md",
                 destination: "/md/:page"
             }
         ];

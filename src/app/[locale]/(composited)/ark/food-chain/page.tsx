@@ -1,7 +1,6 @@
 import type {Metadata} from "next";
-import Link from "@/app/[locale]/_components/link";
 import ArkFoodChainExplorer from "@/components/ark/ark-food-chain-explorer";
-import TextPage, {TextSection} from "@/components/seo/text-page";
+import TextPage, {LinkRow, TEXT_LOOK, TextSection} from "@/components/seo/text-page";
 import {arkFoodChainSpeciesList, readArkFoodChainAboard, readArkFoodChainFeatured} from "@/data/ark-food-chain";
 import {readPublicArk} from "@/data/ark-public";
 import {localeConfig} from "@/i18n";
@@ -66,6 +65,8 @@ export default async function ArkFoodChainPage({params}: Props) {
     const featured = read ? await readArkFoodChainFeatured(read, 1) : [];
     const first = featured[0] ?? null;
     const index = read ? arkFoodChainSpeciesList(read) : [];
+    // With no live read the sentence in the list's place says so: once is enough.
+    const live = arkCountsLine(snapshot, word(page, "live"), "", ark, locale) || null;
     const jsonLd: JsonLd[] = [
         webPageJsonLd({
             locale,
@@ -84,16 +85,14 @@ export default async function ArkFoodChainPage({params}: Props) {
         <TextPage
             crumbs={crumbs}
             crumbsLabel={word(seo, "breadcrumbLabel")}
-            eyebrow={word(page, "eyebrow")}
             title={word(page, "title")}
             intro={<p>{word(page, "intro")}</p>}
-            live={arkCountsLine(snapshot, word(page, "live"), word(page, "unavailable"), ark, locale)}
+            live={live}
             jsonLd={jsonLd}
-            wide
         >
             {read && first ? (
                 <section aria-labelledby="food-chain-explorer" className="flex flex-col gap-5">
-                    <h2 id="food-chain-explorer" className="font-display text-2xl font-extrabold tracking-tight text-white md:text-3xl">{word(page, "listTitle")}</h2>
+                    <h2 id="food-chain-explorer" className="part-title">{word(page, "listTitle")}</h2>
                     <ArkFoodChainExplorer
                         variant="full"
                         entries={[first]}
@@ -107,20 +106,18 @@ export default async function ArkFoodChainPage({params}: Props) {
                     />
                 </section>
             ) : (
-                <p className="text-base text-ink-300">{word(page, "unavailable")}</p>
+                <p className={TEXT_LOOK}>{word(page, "unavailable")}</p>
             )}
 
             <TextSection id="how-links-are-made" title={word(page, "howTitle")}>
-                <p className="max-w-3xl text-base leading-7 text-ink-200 md:text-lg md:leading-8">{word(page, "howBody")}</p>
-                <p className="text-[13px] text-ink-400">{word(page, "note")}</p>
-                <p className="flex flex-wrap gap-x-6 gap-y-1">
-                    <Link href="/ark/how-it-works#food" className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-200 underline-offset-4 hover:underline">
-                        {word(page, "howLink")} <span aria-hidden="true">→</span>
-                    </Link>
-                    <Link href={ECOSYSTEM_SIMULATION_PATH} className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-200 underline-offset-4 hover:underline">
-                        {word(page, "simulationLink")} <span aria-hidden="true">→</span>
-                    </Link>
-                </p>
+                <p className={TEXT_LOOK}>{word(page, "howBody")}</p>
+                <p className="label-sm">{word(page, "note")}</p>
+                <LinkRow
+                    links={[
+                        {href: "/ark/how-it-works#food", label: word(page, "howLink")},
+                        {href: ECOSYSTEM_SIMULATION_PATH, label: word(page, "simulationLink")}
+                    ]}
+                />
             </TextSection>
         </TextPage>
     );

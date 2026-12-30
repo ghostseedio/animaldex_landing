@@ -20,8 +20,18 @@ export const COPY_FAMILIES = [
 
 export type CopyFamily = typeof COPY_FAMILIES[number];
 
-/** Single pages with a copy: the two indexes ("/animals.md") and the pages that are only words. */
-export const COPY_PAGES = ["animals", "locations", "how-it-works", "advice-fatigue"] as const;
+/** Single pages with a copy: the list of every family ("/animals.md" for "/animals"), and the pages that say what AnimalDex is. */
+export const COPY_PAGES = [
+    ...COPY_FAMILIES,
+    "legendary-earth-beasts",
+    "index",
+    "how-it-works",
+    "ark",
+    "ark/how-it-works",
+    "about",
+    "support",
+    "advice-fatigue"
+] as const;
 
 export type CopyPage = typeof COPY_PAGES[number];
 
@@ -48,8 +58,12 @@ const NOT_GUIDES: ReadonlySet<string> = new Set([
 const GUIDE_RE = new RegExp(`^/(${COPY_FAMILIES.join("|")})/([a-z0-9]+(?:-[a-z0-9]+)*)/?$`);
 const PAGE_RE = new RegExp(`^/(${COPY_PAGES.join("|")})/?$`);
 
-/** The guide or page an address belongs to when it has a copy; null for everything else (nested pages, "/id/...", tools). */
+/**
+ * The guide or page an address belongs to when it has a copy; null for everything else (nested pages, "/id/...", tools).
+ * The home page has no name in its address: its copy is "/index.md".
+ */
 export function copyTargetFor(pathname: string): CopyTarget | null {
+    if (pathname === "/") return {page: "index"};
     const page = pathname.match(PAGE_RE);
     if (page) return {page: page[1] as CopyPage};
     const guide = pathname.match(GUIDE_RE);
@@ -59,19 +73,27 @@ export function copyTargetFor(pathname: string): CopyTarget | null {
 
 /** "/animals/red-fox" for a target: the page's own address. */
 export function pagePathOf(target: CopyTarget): string {
+    return "page" in target && target.page === "index" ? "/" : copyNameOf(target);
+}
+
+/** The address of a copy, without its ending: "/index" for the home page (no page stands there itself), else the page's own. */
+function copyNameOf(target: CopyTarget): string {
     return "page" in target ? `/${target.page}` : `/${target.family}/${target.slug}`;
 }
 
+/** What the page at a visitor's address has a copy of. */
+const targetOfPage = (pathname: string) => pathname === "/index" ? null : copyTargetFor(pathname);
+
 /** "/animals/red-fox" → "/animals/red-fox.md"; null when the page has no copy. */
 export function markdownPathFor(pathname: string): string | null {
-    const target = copyTargetFor(pathname);
-    return target ? `${pagePathOf(target)}.md` : null;
+    const target = targetOfPage(pathname);
+    return target ? `${copyNameOf(target)}.md` : null;
 }
 
 /** The route handler that answers a request for Markdown at the page's own address; null when the page has no copy. */
 export function negotiatedCopyRoute(pathname: string): string | null {
-    const target = copyTargetFor(pathname);
-    return target ? `${NEGOTIATED_COPY_ROUTE_ROOT}${pagePathOf(target)}` : null;
+    const target = targetOfPage(pathname);
+    return target ? `${NEGOTIATED_COPY_ROUTE_ROOT}${copyNameOf(target)}` : null;
 }
 
 /** "/md/animals/red-fox" is a route, not an address: the public one is "/animals/red-fox.md". Null for any other path. */
@@ -80,5 +102,6 @@ export function publicPathOfCopyRoute(pathname: string): string | null {
     const inner = pathname.startsWith(`${NEGOTIATED_COPY_ROUTE_ROOT}/`)
         ? pathname.slice(NEGOTIATED_COPY_ROUTE_ROOT.length)
         : pathname.slice(COPY_ROUTE_ROOT.length);
-    return markdownPathFor(inner);
+    const target = copyTargetFor(inner);
+    return target && `${copyNameOf(target)}.md`;
 }

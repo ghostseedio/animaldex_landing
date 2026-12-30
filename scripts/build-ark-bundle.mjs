@@ -158,7 +158,7 @@ let uiCss = "";
     const config = require(path.join(root, "tailwind.config.js"));
     const postcss = require("postcss");
     const tailwind = require("tailwindcss");
-    const css = await postcss([tailwind({...config, content: files.map((file) => ({raw: readFileSync(file, "utf8"), extension: path.extname(file).slice(1)})), corePlugins: {...(config.corePlugins || {}), preflight: false}}), require("autoprefixer")]).process(input, {from: undefined});
+    const css = await postcss([tailwind({...config, safelist: [], content: files.map((file) => ({raw: readFileSync(file, "utf8"), extension: path.extname(file).slice(1)})), corePlugins: {...(config.corePlugins || {}), preflight: false}}), require("autoprefixer")]).process(input, {from: undefined});
     uiCss = minify ? (await transform(css.css, {loader: "css", minify: true})).code : css.css;
     console.log(`public/ark/ark-ui.css: ${(uiCss.length / 1024).toFixed(0)} KB (${files.length} files)`);
 }

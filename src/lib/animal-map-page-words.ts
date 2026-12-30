@@ -3,7 +3,7 @@
  * the heads of the directory and the questions. Server only; the map's own words are in animal-map-words.ts.
  *
  * {places}, {listed}, {animals}, {byHand}, {byHandPlaces} and {date} are filled in from the data, so no number in here can go stale.
- * {places} are all pins on the map, {listed} the ones with a list of animals: a zoo has a guide, but no list of wild animals.
+ * {places} are all places on the map, {listed} the ones with a list of animals: a zoo has a guide, but no list of wild animals.
  *
  * Only what comes from a sighting record may be called recorded: {byHand} animals on the lists were added by hand, because
  * they live in the place and no open record shows it.
@@ -12,18 +12,19 @@ const en = {
     metaTitle: "Animal Map of the World: Animals in {listed} Places",
     metaDescription: "See which animals live where. Open any of {listed} places on the world map for its full list of animals, or pick an animal to see all its places.",
     title: "Animal map of the world",
-    intro: "Every pin is a place. Open one for its full list of animals, or search for an animal to see all its places.",
+    intro: "Every animal and every dot on this map is a place. Open one for its full list of animals, or search for an animal to see all its places.",
     introCounts: "The map covers {places} places (countries, regions, islands, cities and parks) and {animals} different animals. The lists are made from open sighting records shared through {source}, read on {date}. A few animals were added by hand: they live in a place, but no open record shows it.",
     locationsLink: "All location guides",
     animalsLink: "All animals",
 
     howTitle: "How to use the map",
     how: [
-        "Choose a pin, or type the name of a place or an animal into the search box.",
+        "Choose an animal or a dot, or type the name of a place or an animal into the search box.",
+        "Zoom in to see more animals. A map of the whole world has room for some of them only; the other places are dots until you come closer.",
         "For a place you get its full list of animals, sorted into mammals, birds, reptiles and other groups. Each name opens that animal's page.",
-        "For an animal, only the places where it lives stay lit, and a list names them.",
+        "For an animal, its picture stands on the places where it lives, all other places fade, and a list names every one of them.",
         "Use the buttons above the map to show only countries, regions, islands, cities or parks, and the menu to show one part of the world.",
-        "Turn on \"Photos by AnimalDex players\" to size the pins by how many different animals players have photographed in each place."
+        "Turn on \"Photos by AnimalDex players\" to see dots only, sized by how many different animals players have photographed in each place."
     ],
 
     directoryTitle: "Animals by place",
@@ -49,6 +50,10 @@ const en = {
         {
             question: "Where do the lists come from?",
             answer: "From GBIF, the Global Biodiversity Information Facility. Museums, universities and nature-watching projects around the world share their sightings there. We use sightings from the year 2000 on that are shared under CC0 or CC BY 4.0. The lists on this page were made on {date}. {byHand} entries in {byHandPlaces} places were added by hand: the animal lives there, but no open record shows it. Sightings of threatened animals are often kept secret."
+        },
+        {
+            question: "How was the animal that stands for a place chosen?",
+            answer: "By hand, from the place's own list: an animal the place is known for, or one that lives in few other places. It is not always the most common animal there. A zoo has no list of wild animals, so its animal comes from its guide. Open the place to see all the others."
         },
         {
             question: "Does an animal on a list live there in the wild?",
@@ -82,18 +87,19 @@ const id: AnimalMapPageWords = {
     metaTitle: "Peta Hewan Dunia: Hewan di {listed} Tempat",
     metaDescription: "Lihat hewan apa hidup di mana. Buka salah satu dari {listed} tempat di peta dunia untuk melihat daftar lengkap hewannya, atau pilih satu hewan.",
     title: "Peta hewan dunia",
-    intro: "Setiap pin adalah sebuah tempat. Buka satu pin untuk melihat daftar lengkap hewannya, atau cari seekor hewan untuk melihat semua tempatnya.",
+    intro: "Setiap hewan dan setiap titik di peta ini adalah sebuah tempat. Buka satu untuk melihat daftar lengkap hewannya, atau cari seekor hewan untuk melihat semua tempatnya.",
     introCounts: "Peta ini mencakup {places} tempat (negara, wilayah, pulau, kota, dan taman) dan {animals} hewan yang berbeda. Daftarnya dibuat dari catatan pengamatan terbuka yang dibagikan lewat {source}, dibaca pada {date}. Beberapa hewan kami tambahkan sendiri: mereka hidup di suatu tempat, tetapi tidak ada catatan terbuka yang menunjukkannya.",
     locationsLink: "Semua panduan lokasi",
     animalsLink: "Semua hewan",
 
     howTitle: "Cara memakai peta",
     how: [
-        "Pilih sebuah pin, atau ketik nama tempat atau hewan di kotak pencarian.",
+        "Pilih seekor hewan atau sebuah titik, atau ketik nama tempat atau hewan di kotak pencarian.",
+        "Perbesar peta untuk melihat lebih banyak hewan. Peta seluruh dunia hanya cukup untuk sebagian hewan; tempat lainnya berupa titik sampai kamu mendekat.",
         "Untuk sebuah tempat, kamu melihat daftar lengkap hewannya, dibagi menjadi mamalia, burung, reptil, dan kelompok lain. Setiap nama membuka halaman hewan itu.",
-        "Untuk seekor hewan, hanya tempat ia hidup yang tetap menyala, dan sebuah daftar menyebutkan semuanya.",
+        "Untuk seekor hewan, gambarnya berdiri di tempat-tempat ia hidup, semua tempat lain memudar, dan sebuah daftar menyebutkan semuanya.",
         "Pakai tombol di atas peta untuk menampilkan hanya negara, wilayah, pulau, kota, atau taman, dan menu untuk satu bagian dunia.",
-        "Nyalakan \"Foto pemain AnimalDex\" untuk mengatur ukuran pin menurut banyaknya hewan berbeda yang dipotret pemain di setiap tempat."
+        "Nyalakan \"Foto pemain AnimalDex\" untuk melihat titik saja, dengan ukuran menurut banyaknya hewan berbeda yang dipotret pemain di setiap tempat."
     ],
 
     directoryTitle: "Hewan menurut tempat",
@@ -119,6 +125,10 @@ const id: AnimalMapPageWords = {
         {
             question: "Dari mana daftarnya berasal?",
             answer: "Dari GBIF, Global Biodiversity Information Facility. Museum, universitas, dan proyek pengamatan alam di seluruh dunia membagikan catatan pengamatan mereka di sana. Kami memakai pengamatan sejak tahun 2000 yang dibagikan dengan lisensi CC0 atau CC BY 4.0. Daftar di halaman ini dibuat pada {date}. Sebanyak {byHand} entri di {byHandPlaces} tempat kami tambahkan sendiri: hewannya hidup di sana, tetapi tidak ada catatan terbuka yang menunjukkannya. Pengamatan hewan terancam sering dirahasiakan."
+        },
+        {
+            question: "Bagaimana hewan untuk setiap tempat dipilih?",
+            answer: "Kami memilihnya satu per satu dari daftar tempat itu sendiri: hewan yang membuat tempat itu dikenal, atau yang hidup di sedikit tempat lain. Hewan itu tidak selalu yang paling umum di sana. Kebun binatang tidak punya daftar hewan liar, jadi hewannya diambil dari panduannya. Buka tempatnya untuk melihat semua hewan lainnya."
         },
         {
             question: "Apakah hewan di daftar benar-benar hidup liar di sana?",

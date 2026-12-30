@@ -11,7 +11,7 @@
  */
 
 import TalkSign from "@/components/ask-animaldex/talk-sign";
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
 import {StepRecordEntry} from "@/components/companions/step-views";
@@ -101,7 +101,7 @@ function Glyph({name, className = "h-3 w-3"}: {name: "people" | "bubble" | "walk
 function StatusChip({status, words}: {status: ProblemDiaryStatus; words: ProblemDiaryWords}) {
     const tone = status === "done"
         ? "bg-primary-400/[0.14] text-primary-300"
-        : status === "moved_on" ? "bg-white/[0.07] text-white/45" : "bg-[#1F1F1F] text-white";
+        : status === "moved_on" ? "bg-white/[0.07] text-white/60" : "bg-[#1F1F1F] text-white";
     return (
         <span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold leading-none ${tone}`}>
             {diaryStatusText(status, words)}
@@ -113,7 +113,7 @@ function StatusChip({status, words}: {status: ProblemDiaryStatus; words: Problem
 function AnimalArt({entry, size}: {entry: ProblemDiaryEntry; size: number}) {
     if (entry.slug) return <AskAnimalFace url={getSpeciesArtworkRoute(entry.slug)} size={size} />;
     return (
-        <span className="grid shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/40" style={{width: size, height: size}}>
+        <span className="grid shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/60" style={{width: size, height: size}}>
             <Glyph name="paw" className="h-1/3 w-1/3" />
         </span>
     );
@@ -139,7 +139,7 @@ function SkeletonRows() {
 function Message({icon, title, action}: {icon: "warning" | "book"; title: string; action?: React.ReactNode}) {
     return (
         <div className="flex flex-col items-center gap-2.5 px-8 py-10 text-center">
-            <span className="text-white/40"><Glyph name={icon} className="h-[22px] w-[22px]" /></span>
+            <span className="text-white/60"><Glyph name={icon} className="h-[22px] w-[22px]" /></span>
             <p className="text-[17px] font-semibold text-white">{title}</p>
             {action}
         </div>
@@ -179,7 +179,7 @@ function DiaryRow({entry, words, arkWords, locale, onOpen}: {
                 <StatusChip status={entry.status} words={words} />
                 {state ? <ArkStateChip state={state} words={arkWords} /> : null}
                 {when ? (
-                    <span className="whitespace-nowrap text-[11px] text-white/40">{when}</span>
+                    <span className="whitespace-nowrap text-[11px] text-white/60">{when}</span>
                 ) : null}
             </span>
             <span className="absolute bottom-0 right-0 h-px bg-white/[0.08]" style={{left: GUTTER + ART + ART_GAP}} aria-hidden="true" />
@@ -199,7 +199,7 @@ function eventGlyph(event: ProblemDiaryEvent) {
     }
 }
 
-const CHIP = "inline-flex min-h-8 items-center gap-1.5 self-start rounded-full px-3.5 text-xs font-bold transition";
+const CHIP = "inline-flex min-h-8 items-center gap-1.5 self-start rounded-control px-3.5 text-xs font-bold transition";
 
 /** One moment in a problem's story, on a thin line from the one before. */
 function EventRow({event, isLast, entry, words, locale, onOpenStep}: {
@@ -247,7 +247,7 @@ function EventRow({event, isLast, entry, words, locale, onOpenStep}: {
                         {words.didIt}
                     </Link>
                 ) : null}
-                {at ? <p className="text-[11px] text-white/40">{at}</p> : null}
+                {at ? <p className="text-[11px] text-white/60">{at}</p> : null}
             </div>
         </div>
     );
@@ -271,7 +271,7 @@ function DiaryNextMove({entry, captureId, words}: {entry: ProblemDiaryEntry; cap
     );
 }
 
-const ACTION = "inline-flex min-h-8 items-center gap-1.5 self-start rounded-full px-3.5 text-xs font-bold transition disabled:opacity-50";
+const ACTION = "inline-flex min-h-8 items-center gap-1.5 self-start rounded-control px-3.5 text-xs font-bold transition disabled:opacity-50";
 
 /** One problem's story, as a pushed screen: back, the animal's name, the problem, then what happened. */
 function DiaryEntryScreen({entry, words, companionWords, locale, onChange, onClose}: {
@@ -309,23 +309,28 @@ function DiaryEntryScreen({entry, words, companionWords, locale, onChange, onClo
     const name = diaryAnimalName(entry);
     const started = formatDate(entry.startedAt, locale, {day: "numeric", month: "long", year: "numeric"});
 
+    const screen = useRef<HTMLDialogElement>(null);
+
     useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape" && !openedStep) onClose();
-        };
-        window.addEventListener("keydown", onKey);
-        const previous = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-        return () => {
-            window.removeEventListener("keydown", onKey);
-            document.body.style.overflow = previous;
-        };
-    }, [onClose, openedStep]);
+        if (!screen.current?.open) screen.current?.showModal();
+    }, []);
 
     return (
-        <div role="dialog" aria-modal="true" aria-label={name} className="fixed inset-0 z-[70] flex flex-col bg-[#07100B]" data-testid="diary-entry">
+        <dialog
+            ref={screen}
+            aria-label={name}
+            onClose={onClose}
+            onCancel={(event) => {
+                // Escape leaves the step that is open over the entry first.
+                if (!openedStep) return;
+                event.preventDefault();
+                setOpenedStep(null);
+            }}
+            className="theme-dark m-0 h-full max-h-none w-full max-w-none flex-col border-0 bg-[#07100B] p-0 open:flex"
+            data-testid="diary-entry"
+        >
             <header className="grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center border-b border-white/[0.06] px-2 py-1.5">
-                <button type="button" onClick={onClose} aria-label={words.back} className="grid h-11 w-11 place-items-center rounded-full text-white transition hover:bg-white/[0.08]">
+                <button type="button" onClick={() => screen.current?.close()} aria-label={words.back} className="grid h-11 w-11 place-items-center rounded-full text-white transition hover:bg-white/[0.08]">
                     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
                 </button>
                 <h2 className="truncate text-center text-[17px] font-bold text-white">{name}</h2>
@@ -338,7 +343,7 @@ function DiaryEntryScreen({entry, words, companionWords, locale, onChange, onClo
                             <AnimalArt entry={entry} size={56} />
                             <div className="flex flex-col items-start gap-1">
                                 <StatusChip status={entry.status} words={words} />
-                                {started ? <p className="text-[11px] text-white/40">{started}</p> : null}
+                                {started ? <p className="text-[11px] text-white/60">{started}</p> : null}
                             </div>
                         </div>
                         <h3 className="font-display text-2xl font-bold leading-tight text-white">{entry.problem}</h3>
@@ -382,7 +387,7 @@ function DiaryEntryScreen({entry, words, companionWords, locale, onChange, onClo
                     onClose={() => setOpenedStep(null)}
                 />
             ) : null}
-        </div>
+        </dialog>
     );
 }
 
@@ -473,7 +478,7 @@ function DiaryVisibilityBand({visibility, teen, hasEntries, words, onChange}: {
             ) : null}
             {/* What others see, always said (iOS ff32eac8): the diary itself only while public. */}
             {!teen && !(noticeOpen && isPublic) ? (
-                <p className="text-[11px] leading-4 text-white/45" data-testid="diary-visibility-caption">{isPublic ? words.publicCaption : words.privateNotice}</p>
+                <p className="text-[11px] leading-4 text-white/60" data-testid="diary-visibility-caption">{isPublic ? words.publicCaption : words.privateNotice}</p>
             ) : null}
             {problem ? <p role="alert" className="text-[11px] leading-4 text-white/60">{problem}</p> : null}
         </div>
@@ -545,7 +550,7 @@ export function ProfileDiaryTab({words, companionWords, locale}: {
                 icon="warning"
                 title={words.loadFailed}
                 action={(
-                    <button type="button" onClick={() => void reload()} className="mt-1 inline-flex min-h-9 items-center rounded-full px-4 text-xs font-black text-black transition hover:brightness-105" style={{backgroundColor: NEON}}>
+                    <button type="button" onClick={() => void reload()} className="mt-1 inline-flex min-h-9 items-center rounded-control px-4 text-xs font-black text-black transition hover:brightness-105" style={{backgroundColor: NEON}}>
                         {words.tryAgain}
                     </button>
                 )}

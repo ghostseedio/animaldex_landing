@@ -73,6 +73,15 @@ export function identityKindTone(raw: string | null | undefined): IdentityKindTo
     }
 }
 
+/** What a field guide is about, in plain words, when that is not one species. */
+export function guideSubject(raw: string | null | undefined): string | null {
+    const kind = normalizeIdentityKind(raw);
+    if (kind === "domestic_parent") return "Domestic animal";
+    if (kind === "cross_breed" || kind === "hybrid") return "A crossbreed";
+    if (kind === "breed" || kind === "variant") return "A breed";
+    return REFINABLE_IDENTITY_KINDS.has(kind) ? "A group of species" : null;
+}
+
 /**
  * Builds the Identity level sheet/tooltip copy, matching iOS IdentityKindInfoResolver
  * fallbacks when no catalog/capture explanation is supplied.

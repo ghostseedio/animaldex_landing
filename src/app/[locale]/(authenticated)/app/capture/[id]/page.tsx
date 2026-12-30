@@ -131,7 +131,6 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
             humanContext={capture.humanContext}
             labels={{
                 title: t("nativeRangeCardTitle"),
-                description: t("nativeRangeCardDescription"),
                 missingAssets: t("nativeRangeMissingAssets")
             }}
         />

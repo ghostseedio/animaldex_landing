@@ -1,126 +1,35 @@
 "use client";
 
-import {useMemo, useState} from "react";
-import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
-import Link from "@/app/[locale]/_components/link";
-import ContentImageFigure from "@/app/[locale]/(composited)/_components/content-image-figure";
-import {
-    beastMatchesHubFilter,
-    legendaryEarthBeastHubFilters,
-    type LegendaryBeastCard,
-    type LegendaryEarthBeastHubFilterId
-} from "@/lib/legendary-beast-filters";
-import {fillTopics, type PageTopicsWords} from "@/lib/page-topics-words";
+import {useKept} from "@/app/[locale]/(composited)/_components/use-kept";
+import BeastTiles, {type BeastTileWords} from "@/app/[locale]/(composited)/legendary-earth-beasts/_components/beast-tiles";
+import {beastMatchesHubFilter, type LegendaryBeastCard, type LegendaryEarthBeastHubFilterId} from "@/lib/legendary-beast-filters";
+import {fillTopics} from "@/lib/page-topics-words";
 
 type LegendaryEarthBeastsHubGridProps = {
     beasts: LegendaryBeastCard[];
-    words: PageTopicsWords;
+    filters: Array<{id: LegendaryEarthBeastHubFilterId; label: string}>;
+    /** The id of the sentence that says what the filters are for. */
+    filtersNoteId: string;
+    /** "Showing {shown} of {total} Legendary Earth Beasts" */
+    showing: string;
+    words: BeastTileWords;
 };
 
-/** The filter chip's words, by the filter's id (the data keeps the English label as a fallback). */
-const FILTER_WORD_KEYS: Record<LegendaryEarthBeastHubFilterId, keyof PageTopicsWords> = {
-    all: "legendaryFilterAll",
-    mythic: "legendaryFilterMythic",
-    geo: "legendaryFilterGeo",
-    cultural: "legendaryFilterCultural",
-    sacred: "legendaryFilterSacred",
-    "dragon-serpent": "legendaryFilterDragonSerpent",
-    "mammal-titans": "legendaryFilterMammalTitans",
-    "ocean-beasts": "legendaryFilterOceanBeasts"
-};
-
-function FilterChip({
-    label,
-    selected,
-    onClick
-}: {
-    label: string;
-    selected: boolean;
-    onClick: () => void;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={selected
-                ? "rounded-full border border-primary-400/50 bg-primary-500/15 px-4 py-2 text-sm font-medium text-primary-100 transition-colors"
-                : "rounded-full border border-line-300 bg-surface-800/70 px-4 py-2 text-sm text-ink-200 hover:border-primary-500/30 hover:text-white transition-colors"}
-        >
-            {label}
-        </button>
-    );
-}
-
-export default function LegendaryEarthBeastsHubGrid({beasts, words}: LegendaryEarthBeastsHubGridProps) {
-    const [activeFilter, setActiveFilter] = useState<LegendaryEarthBeastHubFilterId>("all");
-
-    const filteredBeasts = useMemo(
-        () => beasts.filter((beast) => beastMatchesHubFilter(beast, activeFilter)),
-        [activeFilter, beasts]
-    );
+/** All the beasts, and a row of chips that leaves some of them out. */
+export default function LegendaryEarthBeastsHubGrid({beasts, filters, filtersNoteId, showing, words}: LegendaryEarthBeastsHubGridProps) {
+    const [picked, setActive] = useKept("type", "all");
+    const active = filters.find((filter) => filter.id === picked)?.id ?? "all";
+    const shown = beasts.filter((beast) => beastMatchesHubFilter(beast, active));
 
     return (
-        <div className="flex flex-col gap-8">
-            <div className="flex flex-wrap gap-2">
-                {legendaryEarthBeastHubFilters.map((filter) => (
-                    <FilterChip
-                        key={filter.id}
-                        label={words[FILTER_WORD_KEYS[filter.id]] ?? filter.label}
-                        selected={activeFilter === filter.id}
-                        onClick={() => setActiveFilter(filter.id)}
-                    />
+        <>
+            <div role="group" aria-labelledby={filtersNoteId} className="mt-4 flex flex-wrap gap-2">
+                {filters.map((filter) => (
+                    <button key={filter.id} type="button" className="chip chip-link" aria-pressed={filter.id === active} onClick={() => setActive(filter.id)}>{filter.label}</button>
                 ))}
             </div>
-
-            <p className="text-ink-300 text-sm md:text-base">
-                {fillTopics(words.legendaryGridShowing, {shown: filteredBeasts.length, total: beasts.length})}
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {filteredBeasts.map((beast) => (
-                    <Link
-                        key={beast.slug}
-                        href={`/legendary-earth-beasts/${beast.slug}`}
-                        className="group overflow-hidden rounded-4xl border border-line-300 bg-surface-900/80 backdrop-blur hover:border-primary-500/50 transition-colors"
-                    >
-                        <div className="border-b border-line-300/80">
-                            <ContentImageFigure
-                                image={beast.featuredImage}
-                                sizes="(min-width: 1280px) 28vw, (min-width: 768px) 45vw, 100vw"
-                            />
-                        </div>
-                        <div className="p-5 md:p-6 flex flex-col gap-3">
-                            <div className="flex flex-wrap gap-2">
-                                <span className="rounded-full border border-primary-500/25 bg-primary-500/5 px-3 py-1 text-primary-200 text-xs">
-                                    {beast.legendaryType}
-                                </span>
-                                {SHOWS_BATTLE_TIER ? (
-                                    <span className="rounded-full border border-line-300 px-3 py-1 text-ink-300 text-xs">
-                                        {fillTopics(words.legendaryGridTier, {tier: beast.tier})}
-                                    </span>
-                                ) : null}
-                                {beast.respectful ? (
-                                    <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-amber-200 text-xs">
-                                        {words.legendaryRespectful}
-                                    </span>
-                                ) : null}
-                            </div>
-                            <h3 className="font-display font-bold text-3xl text-white group-hover:text-primary-100 transition-colors">
-                                {beast.legendaryFormName}
-                            </h3>
-                            <p className="text-ink-300 text-sm uppercase tracking-[0.16em]">
-                                {beast.displayName} · {beast.scientificName}
-                            </p>
-                            <p className="text-ink-200 text-base leading-7">
-                                {beast.place}
-                            </p>
-                            <p className="text-ink-300 text-sm md:text-base leading-7">
-                                {words.legendaryGridPower}{" "}<span className="text-white">{beast.power}</span>
-                            </p>
-                        </div>
-                    </Link>
-                ))}
-            </div>
-        </div>
+            <p className="label mb-3 mt-5" aria-live="polite">{fillTopics(showing, {shown: shown.length, total: beasts.length})}</p>
+            <BeastTiles beasts={shown} words={words} className="sm:grid-cols-3 lg:grid-cols-5" firstScreen={2} />
+        </>
     );
 }

@@ -2,6 +2,7 @@ import {Metadata} from "next";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {EarnContentLink} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
+import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import SupportArticleFeedback from "@/app/[locale]/(composited)/support/_components/support-article-feedback";
 import {getSupportContent} from "@/data/support-content";
 import {readSurvivalPublicFlow, requireSurvivalPublicFlow, type SurvivalPublicFlow} from "@/lib/survival-public-config";
@@ -121,76 +122,53 @@ export default async function SupportArticlePage({params}: ArticlePageProps) {
     };
 
     return (
-        <div className="relative w-full overflow-hidden bg-canvas-950">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[24rem] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(33,192,94,0.08),transparent_62%)]" />
+        <article className="page flex flex-col gap-12 md:gap-16">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
-            <article className="relative mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 md:px-8 md:py-14">
-                <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
-
-                <header className="flex flex-col gap-4">
-                    <nav aria-label="Breadcrumb" className="text-sm text-ink-400">
-                        <ol className="flex flex-wrap items-center gap-2">
-                            <li><Link href="/support" className="hover:text-primary-200">{content.eyebrow}</Link></li>
-                            <li aria-hidden="true" className="text-primary-200/35">/</li>
-                            <li><Link href={`/support#${article.categorySlug}`} className="hover:text-primary-200">{article.categoryTitle}</Link></li>
+            {/* The question, and its answer straight under it. */}
+            <div>
+                <header className="page-head">
+                    <nav aria-label="Breadcrumb" className="text-sm text-ink-300">
+                        <ol className="flex flex-wrap items-center gap-x-2 [&_a:hover]:text-white [&_a]:inline-block [&_a]:py-1">
+                            <li><Link href="/support">{content.eyebrow}</Link></li>
+                            <li aria-hidden="true">/</li>
+                            <li><Link href={`/support#${article.categorySlug}`}>{article.categoryTitle}</Link></li>
                         </ol>
                     </nav>
-                    <p className="text-[0.68rem] font-black uppercase tracking-[0.24em] text-primary-200">{article.categoryTitle}</p>
-                    <h1 className="font-display text-4xl font-black uppercase leading-[0.94] tracking-[0.03em] text-white md:text-5xl">
-                        {article.title}
-                    </h1>
-                    <p className="text-lg leading-relaxed text-ink-200">{article.summary}</p>
-                    <p className="text-xs uppercase tracking-[0.18em] text-ink-500">{content.articleUpdatedLabel} <time dateTime={article.updatedAt.slice(0, 10)}>{updated}</time></p>
+                    <h1 className="break-words">{article.title}</h1>
                 </header>
-
-                <div className="prose-support space-y-4 text-base leading-relaxed text-ink-100 md:text-lg">
+                <div className="mt-5 flex max-w-[44rem] flex-col gap-4 text-[1.0625rem] leading-8 text-ink-200">
                     {article.body.split(/\n\n+/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                     {article.linkHref && article.linkLabel ? (
-                        <p>
-                            <EarnContentLink href={article.linkHref} source="support" className="font-semibold text-primary-200 underline underline-offset-4 hover:text-white">
-                                {article.linkLabel}
-                            </EarnContentLink>
-                        </p>
+                        <p><EarnContentLink href={article.linkHref} source="support" className="link">{article.linkLabel}</EarnContentLink></p>
                     ) : null}
+                    <p className="label-sm">{content.articleUpdatedLabel} <time dateTime={article.updatedAt.slice(0, 10)}>{updated}</time></p>
                 </div>
+            </div>
 
-                <SupportArticleFeedback
-                    articleId={article.id}
-                    yesLabel={content.feedbackYes}
-                    noLabel={content.feedbackNo}
-                    prompt={content.feedbackPrompt}
-                    thanksYes={content.feedbackThanksYes}
-                    thanksNo={content.feedbackThanksNo}
-                    stillStuckLabel={content.feedbackStillStuck}
-                    escalationDescription={content.feedbackEscalationDescription}
-                    talkToSupportLabel={content.talkToSupportLabel}
-                    talkToSupportHref={talkToSupportHref}
-                    statsSummaryTemplate={content.feedbackStatsSummary}
-                    statsFirstLabel={content.feedbackStatsFirst}
-                    initialStats={{
-                        helpfulCount: feedbackStats.helpfulCount,
-                        unhelpfulCount: feedbackStats.unhelpfulCount,
-                        helpfulnessPercent: feedbackStats.helpfulnessPercent
-                    }}
-                />
+            <SupportArticleFeedback
+                articleId={article.id}
+                yesLabel={content.feedbackYes}
+                noLabel={content.feedbackNo}
+                prompt={content.feedbackPrompt}
+                thanksYes={content.feedbackThanksYes}
+                thanksNo={content.feedbackThanksNo}
+                stillStuckLabel={content.feedbackStillStuck}
+                escalationDescription={content.feedbackEscalationDescription}
+                talkToSupportLabel={content.talkToSupportLabel}
+                talkToSupportHref={talkToSupportHref}
+                statsSummaryTemplate={content.feedbackStatsSummary}
+                statsFirstLabel={content.feedbackStatsFirst}
+                initialStats={{
+                    helpfulCount: feedbackStats.helpfulCount,
+                    unhelpfulCount: feedbackStats.unhelpfulCount,
+                    helpfulnessPercent: feedbackStats.helpfulnessPercent
+                }}
+            />
 
-                {related.length ? (
-                    <section aria-labelledby="related-articles-title">
-                        <h2 id="related-articles-title" className="font-display text-sm font-black uppercase tracking-[0.22em] text-ink-400">
-                            {content.relatedArticlesLabel}
-                        </h2>
-                        <ul className="mt-4 space-y-3">
-                            {related.map((item) => (
-                                <li key={item.id}>
-                                    <Link href={getSupportArticlePath(item)} className="block rounded-2xl border border-white/[0.07] bg-[#071B0F]/80 light:bg-surface-900 px-4 py-4 transition-colors hover:border-primary-200/30 hover:text-white">
-                                        <span className="font-display text-lg font-bold text-white">{item.title}</span>
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                ) : null}
-            </article>
-        </div>
+            {related.length ? (
+                <NextLinks title={content.relatedArticlesLabel} links={related.map((item) => ({href: getSupportArticlePath(item), label: item.title}))} />
+            ) : null}
+        </article>
     );
 }

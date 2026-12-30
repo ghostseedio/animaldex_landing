@@ -8,7 +8,7 @@ export default function MoreAnimals({animals}: {animals: string}) {
     return (
         <ul
             onClick={usePlainLinks()}
-            className="mt-6 gap-x-6 text-sm sm:columns-2 lg:columns-3 xl:columns-4 [&_a:hover]:text-primary-100 [&_a]:font-semibold [&_a]:text-ink-100 [&_li]:break-inside-avoid [&_li]:py-1"
+            className="mt-4 columns-2 gap-x-6 text-[0.9375rem] leading-5 text-ink-200 lg:columns-3 xl:columns-4 [&_a:hover]:text-white [&_a]:block [&_a]:py-1.5 [&_li]:break-inside-avoid"
         >
             {unpackNames(animals).map(([slug, name]) => <li key={slug}><a href={`/animal-powers/${slug}`}>{name}</a></li>)}
         </ul>

@@ -1,12 +1,11 @@
 "use client";
 
-import {useCallback, useMemo, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import type {ComparisonComment} from "@/data/comparison-engagement";
 import {useHeaderAuth} from "@/app/[locale]/(composited)/_components/header-auth-provider";
 
 export type ComparisonCommentsCopy = {
-    eyebrow: string;
     title: string;
     description: string;
     placeholder: string;
@@ -28,8 +27,6 @@ export type ComparisonCommentsCopy = {
 type ComparisonCommentsProps = {
     slug: string;
     signInHref: string;
-    isSignedIn: boolean;
-    initialComments: ComparisonComment[];
     maxLength: number;
     copy: ComparisonCommentsCopy;
 };
@@ -38,23 +35,39 @@ function initialsFor(name: string) {
     return name.trim().charAt(0).toUpperCase() || "A";
 }
 
-export default function ComparisonComments({
-    slug,
-    signInHref,
-    isSignedIn,
-    initialComments,
-    maxLength,
-    copy
-}: ComparisonCommentsProps) {
+/**
+ * What readers say about the two. The page is a static file, so the comments are read when a reader opens the fold (or
+ * comes back to #comments after signing in), and "no comments yet" is said only when that is known.
+ */
+export default function ComparisonComments({slug, signInHref, maxLength, copy}: ComparisonCommentsProps) {
     const {session} = useHeaderAuth();
-    const signedIn = isSignedIn || Boolean(session.user);
-    const [comments, setComments] = useState(initialComments);
+    const signedIn = Boolean(session.user);
+    const fold = useRef<HTMLDetailsElement>(null);
+    const asked = useRef(false);
+    /** null: not read yet. */
+    const [comments, setComments] = useState<ComparisonComment[] | null>(null);
     const [draft, setDraft] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [reported, setReported] = useState<string[]>([]);
 
-    const remaining = useMemo(() => maxLength - draft.length, [draft.length, maxLength]);
+    const load = useCallback(() => {
+        if (asked.current || !fold.current?.open) return;
+        asked.current = true;
+        fetch(`/api/comparisons/comments?slug=${encodeURIComponent(slug)}`, {cache: "no-store"})
+            .then((response) => {
+                if (!response.ok) throw new Error(`comments: ${response.status}`);
+                return response.json() as Promise<{comments?: ComparisonComment[]}>;
+            })
+            // A comment posted in the meantime has brought the list already.
+            .then((payload) => setComments((current) => current ?? payload.comments ?? null))
+            .catch(() => {
+                asked.current = false;
+            });
+    }, [slug]);
+
+    // The browser opens the fold for a link to #comments before this code has loaded.
+    useEffect(load, [load]);
 
     const submit = useCallback(async () => {
         const body = draft.trim();
@@ -122,118 +135,71 @@ export default function ComparisonComments({
     }, []);
 
     return (
-        <section id="comments" className="scroll-mt-28 space-y-6">
-            <div>
-                <p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{copy.eyebrow}</p>
-                <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{copy.title}</h2>
-                <p className="mt-3 max-w-2xl text-base leading-7 text-ink-200">{copy.description}</p>
-            </div>
-
-            {signedIn ? (
-                <div className="  border border-line-300 bg-surface-900/60 p-5 md:p-6">
-                    <label className="block">
-                        <span className="sr-only">{copy.placeholder}</span>
+        <details ref={fold} onToggle={load} suppressHydrationWarning className="fold mt-6 max-w-3xl border-t border-white/10">
+            <summary><h2>{copy.title}</h2></summary>
+            <div id="comments" className="!max-w-none scroll-mt-32">
+                <p>{copy.description}</p>
+                {signedIn ? (
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            void submit();
+                        }}
+                        className="mt-3"
+                    >
                         <textarea
                             value={draft}
-                            onChange={(event) => setDraft(event.target.value.slice(0, maxLength))}
+                            onChange={(event) => setDraft(event.target.value)}
+                            aria-label={copy.placeholder}
                             placeholder={copy.placeholder}
-                            rows={4}
-                            className="w-full resize-y rounded-2xl border border-white/10 bg-black/25 p-4 text-base leading-6 text-white outline-none placeholder:text-ink-400 focus:border-primary-400/60"
+                            maxLength={maxLength}
+                            rows={3}
+                            className="field [field-sizing:content]"
                         />
-                    </label>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-xs text-ink-400">
-                            {copy.remaining.replace("{count}", String(remaining))} · {copy.linksStrippedHint}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={submit}
-                            disabled={busy || draft.trim().length < 2}
-                            className="rounded-full bg-primary-400 px-6 py-2.5 text-sm font-bold text-black transition hover:bg-primary-300 disabled:cursor-not-allowed disabled:opacity-45"
-                        >
-                            {busy ? copy.submitting : copy.submit}
-                        </button>
-                    </div>
-                    {error ? <p className="mt-3 text-sm font-semibold text-amber-300">{error}</p> : null}
-                </div>
-            ) : (
-                <div className="flex flex-wrap items-center justify-between gap-4  border border-line-300 bg-surface-900/60 p-5 md:p-6">
-                    <p className="text-base text-ink-200">{copy.signedOutPrompt}</p>
-                    <Link
-                        href={signInHref}
-                        className="rounded-full bg-primary-400 px-6 py-2.5 text-sm font-bold text-black transition hover:bg-primary-300"
-                    >
-                        {copy.signIn}
-                    </Link>
-                </div>
-            )}
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                            <span className="text-sm text-ink-300">{copy.remaining.replace("{count}", String(maxLength - draft.length))} · {copy.linksStrippedHint}</span>
+                            <button type="submit" disabled={busy || draft.trim().length < 2} className="btn btn-main btn-sm">{busy ? copy.submitting : copy.submit}</button>
+                        </div>
+                    </form>
+                ) : (
+                    <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {copy.signedOutPrompt}
+                        <Link href={signInHref} className="btn btn-second btn-sm">{copy.signIn}</Link>
+                    </p>
+                )}
+                {error ? <p role="alert" className="mt-3 font-semibold text-amber-300">{error}</p> : null}
 
-            {comments.length ? (
-                <ol className="space-y-4">
-                    {comments.map((comment) => (
-                        <li key={comment.id} className="  border border-line-300 bg-white/[0.025] p-5">
-                            <div className="flex items-start gap-3">
+                {comments?.length ? (
+                    <ol className="rows mt-5">
+                        {comments.map((comment) => (
+                            <li key={comment.id} className="flex items-start gap-3 py-4">
                                 {comment.authorAvatarUrl ? (
                                     // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                        src={comment.authorAvatarUrl}
-                                        alt=""
-                                        loading="lazy"
-                                        className="h-10 w-10 shrink-0 rounded-full object-cover"
-                                    />
+                                    <img src={comment.authorAvatarUrl} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full object-cover" />
                                 ) : (
-                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-400/20 font-bold text-primary-100">
-                                        {initialsFor(comment.authorName)}
-                                    </span>
+                                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 font-semibold text-ink-100">{initialsFor(comment.authorName)}</span>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-baseline gap-x-2">
-                                        {comment.authorUsername ? (
-                                            <Link
-                                                href={`/u/${comment.authorUsername}`}
-                                                className="font-bold text-white hover:text-primary-100"
-                                            >
-                                                {comment.authorName}
-                                            </Link>
-                                        ) : (
-                                            <span className="font-bold text-white">{comment.authorName}</span>
-                                        )}
-                                        <time dateTime={comment.createdAt} className="text-xs text-ink-400">
-                                            {new Date(comment.createdAt).toLocaleDateString()}
-                                        </time>
-                                    </div>
-                                    <p className="mt-2 whitespace-pre-line text-base leading-7 text-ink-200">{comment.body}</p>
-                                    <div className="mt-3 flex gap-4 text-xs font-semibold">
-                                        {comment.isOwn || Boolean(session.username && comment.authorUsername === session.username) ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => remove(comment.id)}
-                                                disabled={busy}
-                                                className="text-ink-400 transition hover:text-amber-300 disabled:opacity-50"
-                                            >
-                                                {copy.delete}
-                                            </button>
-                                        ) : signedIn ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => report(comment.id)}
-                                                disabled={reported.includes(comment.id)}
-                                                className="text-ink-500 transition hover:text-amber-300 disabled:text-ink-500"
-                                            >
-                                                {reported.includes(comment.id) ? copy.reported : copy.report}
-                                            </button>
-                                        ) : null}
-                                    </div>
+                                    <p className="flex flex-wrap items-baseline gap-x-2 leading-6">
+                                        {comment.authorUsername
+                                            ? <Link href={`/u/${comment.authorUsername}`} className="font-semibold text-white hover:text-primary-200">{comment.authorName}</Link>
+                                            : <span className="font-semibold text-white">{comment.authorName}</span>}
+                                        <time dateTime={comment.createdAt} className="text-sm text-ink-300">{new Date(comment.createdAt).toLocaleDateString()}</time>
+                                    </p>
+                                    <p className="mt-1 whitespace-pre-line leading-6">{comment.body}</p>
+                                    {comment.isOwn || Boolean(session.username && comment.authorUsername === session.username) ? (
+                                        <button type="button" onClick={() => remove(comment.id)} disabled={busy} className="btn btn-text btn-sm -ml-3.5">{copy.delete}</button>
+                                    ) : signedIn ? (
+                                        <button type="button" onClick={() => report(comment.id)} disabled={reported.includes(comment.id)} className="btn btn-text btn-sm -ml-3.5">
+                                            {reported.includes(comment.id) ? copy.reported : copy.report}
+                                        </button>
+                                    ) : null}
                                 </div>
-                            </div>
-                        </li>
-                    ))}
-                </ol>
-            ) : (
-                <p className="  border border-line-300 bg-white/[0.02] px-6 py-10 text-center text-ink-300">
-                    {copy.empty}
-                </p>
-            )}
-        </section>
+                            </li>
+                        ))}
+                    </ol>
+                ) : comments ? <p className="mt-4 text-ink-300">{copy.empty}</p> : null}
+            </div>
+        </details>
     );
 }

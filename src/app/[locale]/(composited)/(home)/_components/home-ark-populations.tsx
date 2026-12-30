@@ -54,6 +54,14 @@ function dayChange(times: number[], values: number[]): number {
     return values[values.length - 1] - values[i];
 }
 
+/** A line as it is, or as two when it is wider than the room (about 6.6 px a letter at 13 px). */
+function twoLines(text: string, room: number): string[] {
+    if (text.length * 6.6 <= room) return [text];
+    const middle = text.length / 2;
+    const cut = [...text.matchAll(/ /g)].map((match) => match.index ?? 0).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
+    return cut ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
+}
+
 function TotalChart({series, words, locale}: {series: ArkPopulationSeries; words: HomeArkPopulationsWords; locale: string}) {
     const [ref, width] = useWidth();
     const [hover, setHover] = useState<number | null>(null);
@@ -87,7 +95,7 @@ function TotalChart({series, words, locale}: {series: ArkPopulationSeries; words
                     {ticks.map((tick) => (
                         <g key={tick}>
                             <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-line-200" strokeWidth={1} />
-                            <text x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-ink-300 text-[11px] [font-variant-numeric:tabular-nums]">
+                            <text x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-ink-300 text-[13px] [font-variant-numeric:tabular-nums]">
                                 {tick.toLocaleString(locale)}
                             </text>
                         </g>
@@ -99,16 +107,15 @@ function TotalChart({series, words, locale}: {series: ArkPopulationSeries; words
                         {series.total[last].toLocaleString(locale)}
                     </text>
                     {showBurst && burst > 0 ? (
-                        // Said beside the rise, to its left (the line is still at the foot there), with a leader to its middle.
-                        <g>
-                            <line x1={x(burst - 1) - 4} x2={(x(burst - 1) + x(burst)) / 2} y1={y(series.total[burst] / 2)} y2={y(series.total[burst] / 2)} className="stroke-ink-400" strokeWidth={1} />
-                            <text x={x(burst - 1) - 10} y={y(series.total[burst] / 2)} dy="0.32em" textAnchor="end" className="fill-ink-300 text-[12px]">
-                                {words.backfill}
-                            </text>
-                        </g>
+                        // Said to the right of the rise, under the line, where there is always room (two lines on a narrow screen).
+                        <text x={x(burst) + 10} y={y(series.total[burst] / 2)} className="fill-ink-200 text-[13px]">
+                            {twoLines(words.backfill, plotW - x(burst) + PAD.left - 16).map((part, i) => (
+                                <tspan key={i} x={x(burst) + 10} dy={i ? "1.35em" : "0.32em"}>{part}</tspan>
+                            ))}
+                        </text>
                     ) : null}
-                    <text x={PAD.left} y={HEIGHT - 6} className="fill-ink-300 text-[11px]">{words.axisStart}</text>
-                    <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" className="fill-ink-300 text-[11px]">{words.axisNow}</text>
+                    <text x={PAD.left} y={HEIGHT - 6} className="fill-ink-300 text-[13px]">{words.axisStart}</text>
+                    <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" className="fill-ink-300 text-[13px]">{words.axisNow}</text>
                     {hover !== null ? (
                         <g pointerEvents="none">
                             <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={y(0)} className="stroke-ink-300" strokeWidth={1} />
@@ -131,7 +138,7 @@ function TotalChart({series, words, locale}: {series: ArkPopulationSeries; words
             )}
             {hover !== null && width > 0 ? (
                 <div
-                    className="pointer-events-none absolute top-2 z-10 min-w-[10rem] rounded-sm border border-line-200 bg-canvas-950/95 px-3 py-2 text-xs shadow-lg"
+                    className="pointer-events-none absolute top-2 z-10 min-w-[10rem] rounded-control border border-line-200 bg-canvas-950/95 px-3 py-2 text-[0.8125rem] shadow-lg"
                     style={{left: Math.min(Math.max(x(hover) - 80, 0), Math.max(width - 170, 0))}}
                 >
                     <p className="text-ink-300">{date(hover)}</p>
@@ -180,25 +187,27 @@ export default function HomeArkPopulations({words, locale}: {words: HomeArkPopul
         <div className="flex flex-col gap-10">
             <figure className="flex flex-col gap-3">
                 <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-300">{words.total}</span>
+                    <span className="text-[0.9375rem] font-semibold text-ink-300">{words.total}</span>
                     <span className="text-sm text-ink-300">{changeText(dayChange(times, series.total))}</span>
                 </figcaption>
                 <TotalChart series={series} words={words} locale={locale} />
             </figure>
             <div className="flex flex-col gap-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-300">{words.legend}</p>
+                <p className="text-[0.9375rem] font-semibold text-ink-300">{words.legend}</p>
                 <ul className="grid grid-cols-2 gap-px border-y border-line-200 bg-line-200 sm:grid-cols-3 lg:grid-cols-6">
                     {series.species.map((row, i) => (
                         <li key={row.key} className="flex flex-col gap-2 bg-canvas-950 px-3 py-4">
                             <p className="truncate text-sm font-semibold text-white" title={row.name}>{row.name}</p>
                             <p className="font-display text-3xl font-bold leading-none text-white [font-variant-numeric:tabular-nums]">{row.count.toLocaleString(locale)}</p>
                             <Spark times={times} values={series.counts[i]} />
-                            <p className="text-xs text-ink-300">{changeText(dayChange(times, series.counts[i]))}</p>
+                            <p className="text-[0.8125rem] text-ink-300">{changeText(dayChange(times, series.counts[i]))}</p>
                         </li>
                     ))}
                 </ul>
             </div>
-            <table className="sr-only">
+            {/* The table is hidden inside a box of its own: a table takes no notice of a width, and by itself it made the page 1,035 px wide on a phone. */}
+            <div className="sr-only">
+            <table>
                 <caption>{words.total}</caption>
                 <thead>
                     <tr>
@@ -217,6 +226,7 @@ export default function HomeArkPopulations({words, locale}: {words: HomeArkPopul
                     ))}
                 </tbody>
             </table>
+            </div>
         </div>
     );
 }

@@ -31,7 +31,7 @@ export function CaptureValidityBand({notice, retakeLabel}: {notice: CaptureValid
             {notice.retake ? (
                 <Link
                     href="/app/capture"
-                    className="inline-flex w-fit min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold"
+                    className="inline-flex w-fit min-h-9 items-center gap-1.5 rounded-control px-3 text-xs font-bold"
                     style={{backgroundColor: "rgba(250,184,61,0.16)", color: tone.icon}}
                 >
                     <AppIcon name="camera" className="h-3.5 w-3.5" />
@@ -51,7 +51,7 @@ export function AppearsInBinders({binders, words = CAPTURE_WORDS_EN.card}: {bind
     if (!binders.length) return null;
     return (
         <section className="flex flex-col font-sans" data-testid="appears-in-binders">
-            <h3 className="px-5 pb-2 pt-5 text-xs font-semibold uppercase tracking-[0.1em] text-white/50">{words.appearsIn}</h3>
+            <h3 className="label px-5 pb-2 pt-5">{words.appearsIn}</h3>
             {binders.map((binder, index) => (
                 <Link
                     key={binder.id}
@@ -63,7 +63,7 @@ export function AppearsInBinders({binders, words = CAPTURE_WORDS_EN.card}: {bind
                         <AppIcon name="collection" className="h-3.5 w-3.5" />
                     </span>
                     <span className="min-w-0 flex-1 text-[15px] text-white">{binder.title}</span>
-                    <AppIcon name="chevron" className="h-3.5 w-3.5 shrink-0 text-white/35" />
+                    <AppIcon name="chevron" className="h-3.5 w-3.5 shrink-0 text-white/60" />
                     <span className={`absolute bottom-0 right-0 h-px bg-white/[0.08] ${index < binders.length - 1 ? "left-16" : "left-0"}`} />
                 </Link>
             ))}

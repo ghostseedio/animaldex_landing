@@ -188,7 +188,7 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose, words = 
     return (
         <section aria-label={words.askAnimalDex} className="border-b border-white/10">
             <div className={`${GUIDE_BAND} flex items-center justify-between gap-3 px-[18px] py-2.5`}>
-                <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.08em]" style={{color: GUIDE_NEON}}>
+                <span className="label flex items-center gap-2" style={{color: GUIDE_NEON}}>
                     <GuideGlyph name="sparkles" className="h-4 w-4" />
                     {words.askAnimalDex}
                 </span>
@@ -221,7 +221,7 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose, words = 
                     className={`${GUIDE_BAND} px-[18px] py-3.5`}
                     style={message.role === "user" ? {backgroundColor: "rgba(31,31,31,0.35)"} : undefined}
                 >
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.1em]" style={{color: message.role === "user" ? "rgba(255,255,255,0.42)" : GUIDE_NEON}}>
+                    <p className="label-sm" style={{color: message.role === "user" ? "rgba(255,255,255,0.42)" : GUIDE_NEON}}>
                         {message.role === "user" ? words.you : words.askAnimalDex}
                     </p>
                     <p className={`mt-1.5 whitespace-pre-line text-sm leading-6 ${message.isNotice ? "text-white/60" : "text-white"}`}>{message.text}</p>
@@ -245,10 +245,10 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose, words = 
                                             <p className="text-sm font-semibold text-white">{fillGuideWords(words.agentDeleteQuestion, {title: confirmation.guideTitle?.trim() || words.thisGuide})}</p>
                                             <p className="mt-1 text-xs leading-5 text-white/60">{words.agentDeleteNote}</p>
                                             <div className="mt-2.5 flex flex-wrap gap-2.5">
-                                                <button type="button" disabled={sending} onClick={() => void run(message.id, confirmation)} className="rounded-full bg-red-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-400 disabled:opacity-50">
+                                                <button type="button" disabled={sending} onClick={() => void run(message.id, confirmation)} className="rounded-control bg-red-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-400 disabled:opacity-50">
                                                     {words.deleteGuide}
                                                 </button>
-                                                <button type="button" disabled={sending} onClick={() => setPendingDelete(null)} className="rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-white hover:bg-white/[0.06]">
+                                                <button type="button" disabled={sending} onClick={() => setPendingDelete(null)} className="rounded-control border border-white/20 px-4 py-2 text-xs font-bold text-white hover:bg-white/[0.06]">
                                                     {words.cancel}
                                                 </button>
                                             </div>
@@ -259,7 +259,7 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose, words = 
                                             type="button"
                                             disabled={sending}
                                             onClick={() => setPendingDelete({messageId: message.id, confirmation})}
-                                            className="w-fit rounded-full border border-red-400/60 px-4 py-2 text-xs font-bold text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+                                            className="w-fit rounded-control border border-red-400/60 px-4 py-2 text-xs font-bold text-red-300 hover:bg-red-500/10 disabled:opacity-50"
                                         >
                                             {title}
                                         </button>
@@ -271,7 +271,7 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose, words = 
                                         type="button"
                                         disabled={sending}
                                         onClick={() => void run(message.id, confirmation)}
-                                        className="w-fit rounded-full px-4 py-2 text-xs font-extrabold text-black hover:opacity-90 disabled:opacity-50"
+                                        className="w-fit rounded-control px-4 py-2 text-xs font-extrabold text-black hover:opacity-90 disabled:opacity-50"
                                         style={{backgroundColor: GUIDE_NEON}}
                                     >
                                         {title}

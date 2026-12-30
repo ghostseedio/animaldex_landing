@@ -3,20 +3,26 @@ import {getAbsoluteAssetUrl} from "@/lib/site";
 
 /** The guides change with a deploy, so a copy may be kept for a day and shown for a week more while a new one is fetched. */
 const COPY_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
+/** The articles, the Help texts and the Ark's rules can change without one: an hour. */
+const CHANGING_CACHE = "public, max-age=3600, stale-while-revalidate=86400";
 /** An address without a copy may get one with the next deploy. */
 const MISSING_CACHE = "public, max-age=3600";
 
 const TEXT_TYPE = "text/plain; charset=utf-8";
 
 /** A copy at its own address ("/animals/red-fox.md"). The page itself is the one search engines should show. */
-export function copyResponse(markdown: string, pageUrl: string): Response {
+export function copyResponse(markdown: string, pageUrl: string, cache = COPY_CACHE): Response {
     return new Response(markdown, {
         headers: {
             "Content-Type": "text/markdown; charset=utf-8",
             "Link": `<${pageUrl}>; rel="canonical"`,
-            "Cache-Control": COPY_CACHE
+            "Cache-Control": cache
         }
     });
+}
+
+export function changingCopyResponse(markdown: string, pageUrl: string): Response {
+    return copyResponse(markdown, pageUrl, CHANGING_CACHE);
 }
 
 /**

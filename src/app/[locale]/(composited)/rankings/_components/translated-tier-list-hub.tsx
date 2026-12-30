@@ -2,13 +2,13 @@ import {Metadata} from "next";
 import {redirect} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import TierListFilters from "@/app/[locale]/(composited)/rankings/_components/tier-list-filters";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
 import {
     buildTierListHubFaqSchema,
     getTierListHubAnswers,
     getTierListHubLeaders,
-    TierListHubFaq,
     TierListHubFaqItem,
-    TierListHubIntro,
+    TierListHubFolds,
     TierListHubLanguageLinks,
     TierListHubQuickAnswers
 } from "@/app/[locale]/(composited)/rankings/_components/tier-list-hub-sections";
@@ -27,6 +27,7 @@ import {
 } from "@/data/tier-list-hub-translations";
 import PageOffer from "@/components/store/page-offer";
 import {contentThumb} from "@/data/content-thumbnails";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteAssetUrl} from "@/lib/site";
 import {translatedListPath} from "@/lib/translated-lists";
@@ -85,6 +86,7 @@ export default function TranslatedTierListHub({language}: {language: TranslatedT
         href: translatedListPath(answer.slug, language) ?? answer.href,
         label: copy.lists[answer.slug].label,
         leader: answer.names[0],
+        picture: speciesPictureSrc(answer.leaderSlug),
         followedBy: copy.followedBy(answer.names[1], answer.names[2])
     }));
     const faqItems: TierListHubFaqItem[] = [
@@ -99,7 +101,6 @@ export default function TranslatedTierListHub({language}: {language: TranslatedT
         })
     ];
     const sortedPages = sortRankingPagesForHub(rankingPages);
-    const dateFormatter = new Intl.DateTimeFormat(copy.htmlLang, {month: "short", day: "numeric", year: "numeric"});
     const cards = sortedPages.map((page) => {
         const categoryLabel = copy.categories[page.category] ?? page.category;
         const rankedSpeciesCount = page.statRankingKey
@@ -119,8 +120,6 @@ export default function TranslatedTierListHub({language}: {language: TranslatedT
                 width: page.featuredImage.width,
                 height: page.featuredImage.height
             },
-            rankedSpeciesCount,
-            updatedLabel: dateFormatter.format(new Date(page.updatedAt || page.publishedAt)),
             methodologyLabel: categoryLabel
         };
     });
@@ -148,62 +147,43 @@ export default function TranslatedTierListHub({language}: {language: TranslatedT
     return (
         // The root layout owns <html lang> (it is the next-intl locale, "en"),
         // so the translated content declares its own language here.
-        <section lang={copy.htmlLang} className="mx-auto flex w-full max-w-[86rem] flex-col gap-10 overflow-hidden px-4 py-10 md:px-8 md:py-14">
+        <div lang={copy.htmlLang} className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, itemListSchema, faqSchema])}} />
 
-            <header className="w-[calc(100vw-2rem)] max-w-full border-b border-line-300 pb-8 md:w-auto md:max-w-5xl">
-                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-primary-200">{copy.eyebrow}</p>
-                <h1 className="mt-4 max-w-full break-words font-display text-3xl font-bold leading-[1.08] text-white md:max-w-4xl md:text-5xl lg:text-6xl">
-                    {copy.title}
-                </h1>
+            <header className="page-head">
+                <h1>{copy.title}</h1>
+                <p>{copy.englishNotice}</p>
+                {/* The lists that have a page of their own in this language. */}
                 {Object.entries(copy.ownLists ?? {}).map(([slug, label]) => (
-                    <p key={slug} className="mt-5 text-base leading-7 md:text-lg">
-                        <Link href={translatedListPath(slug, language)!} className="text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">{label}</Link>
-                    </p>
+                    <p key={slug}><Link href={translatedListPath(slug, language)!} className="link">{label}</Link></p>
                 ))}
-                <p className="mt-5 max-w-full text-base leading-8 text-ink-200 md:max-w-3xl md:text-lg">
-                    {copy.englishNotice}
-                </p>
-                <div className="mt-6">
-                    <TierListHubLanguageLinks label={copy.otherLanguages} current={language} />
-                </div>
             </header>
+
+            <TierListFilters
+                items={cards}
+                title={copy.allListsTitle}
+                intro={copy.allListsDescription}
+                allLabel={copy.filterAll}
+                searchLabel={copy.searchLabel}
+                searchPlaceholder={copy.searchLabel}
+                resultSingularLabel={copy.resultSingular}
+                resultPluralLabel={copy.resultPlural}
+            />
 
             <PageOffer placement="page_tier-list" utmContent="hub" uiSource="list_hub_offer" language={language} />
 
-            <TierListHubIntro title={copy.introTitle} paragraphs={copy.intro} />
-
-            <TierListHubQuickAnswers
-                title={copy.quickAnswersTitle}
-                description={copy.quickAnswersDescription}
-                items={quickAnswerItems}
-                viewListLabel={copy.viewList}
+            <TierListHubFolds
+                items={[
+                    {title: copy.introTitle, paragraphs: copy.intro},
+                    {title: copy.methodologyTitle, paragraphs: [copy.methodologyDescription]}
+                ]}
             />
 
-            <section className="flex flex-col gap-6">
-                <div className="w-[calc(100vw-2rem)] max-w-full md:w-auto">
-                    <h2 className="font-display text-3xl font-bold text-white">{copy.allListsTitle}</h2>
-                    <p className="mt-3 max-w-3xl text-base leading-7 text-ink-300">{copy.allListsDescription}</p>
-                </div>
-                <TierListFilters
-                    items={cards}
-                    allLabel={copy.filterAll}
-                    searchLabel={copy.searchLabel}
-                    searchPlaceholder={copy.searchLabel}
-                    resultSingularLabel={copy.resultSingular}
-                    resultPluralLabel={copy.resultPlural}
-                    actionLabel={copy.viewRanking}
-                    rankedSpeciesLabel={copy.rankedSpeciesLabel}
-                    methodLabel={copy.methodLabel}
-                />
-            </section>
+            <TierListHubQuickAnswers title={copy.quickAnswersTitle} description={copy.quickAnswersDescription} items={quickAnswerItems} />
 
-            <section className="w-[calc(100vw-2rem)] max-w-full rounded-lg border border-line-300 bg-surface-900/75 p-5 md:w-auto md:p-6">
-                <h2 className="font-display text-3xl font-bold text-white">{copy.methodologyTitle}</h2>
-                <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{copy.methodologyDescription}</p>
-            </section>
+            <FaqList title={copy.faqTitle} items={faqItems} />
 
-            <TierListHubFaq title={copy.faqTitle} items={faqItems} />
-        </section>
+            <TierListHubLanguageLinks label={copy.otherLanguages} current={language} />
+        </div>
     );
 }

@@ -5,7 +5,6 @@ import {useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 
 export type ComparisonGeneratingCopy = {
-    idleEyebrow: string;
     idleDescription: string;
     startLabel: string;
     eyebrow: string;
@@ -237,128 +236,51 @@ export default function ComparisonGenerating({
         };
     }, [copy.steps.length, status]);
 
-    const failed = status === "error" || status === "rate-limited";
     // Back to this page after signing in.
     const signInHref = `/account?next=${encodeURIComponent(`${basePath}/${slug}`)}`;
 
+    const browse = <Link href="/comparisons" className={`btn ${status === "off" ? "btn-main" : "btn-second"}`}>{copy.browseLabel}</Link>;
+    const [title, description] = status === "off"
+        ? [copy.offTitle, copy.offDescription]
+        : status === "sign-in"
+            ? [copy.signInTitle, copy.signInDescription]
+            : status === "rate-limited"
+                ? [copy.rateLimitTitle, copy.rateLimitDescription]
+                : status === "error"
+                    ? [copy.errorTitle, copy.errorDescription]
+                    // While it is being looked up, nothing is promised yet.
+                    : [copy.title, status === "working" ? copy.description : status === "idle" ? copy.idleDescription : null];
+
     return (
-        <div className="mx-auto flex w-full max-w-[52rem] flex-col items-center px-4 py-20 text-center md:py-28">
-            <div className="flex w-full items-center justify-center gap-4 md:gap-8">
-                <figure className="flex flex-col items-center gap-3">
-                    <span className={`relative h-24 w-24 overflow-hidden  border border-white/12 bg-surface-800/70 md:h-32 md:w-32 ${status === "working" ? "animate-pulse" : ""}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={animalAArtwork} alt="" className="h-full w-full object-contain p-[8%]" />
-                    </span>
-                    <figcaption className="max-w-[9rem] truncate text-sm font-bold text-white">{animalAName}</figcaption>
-                </figure>
-
-                <span className="font-display text-4xl font-black italic tracking-[-0.08em] text-primary-200 md:text-6xl" aria-hidden="true">VS</span>
-
-                <figure className="flex flex-col items-center gap-3">
-                    <span className={`relative h-24 w-24 overflow-hidden  border border-white/12 bg-surface-800/70 md:h-32 md:w-32 ${status === "working" ? "animate-pulse" : ""}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={animalBArtwork} alt="" className="h-full w-full object-contain p-[8%]" />
-                    </span>
-                    <figcaption className="max-w-[9rem] truncate text-sm font-bold text-white">{animalBName}</figcaption>
-                </figure>
+        <div className="page">
+            <div className="page-head">
+                <ul className="mb-6 grid max-w-md grid-cols-2 gap-3">
+                    {([[animalAName, animalAArtwork], [animalBName, animalBArtwork]] as const).map(([name, artwork]) => (
+                        <li key={name}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={artwork} alt="" className="box aspect-square w-full object-contain" />
+                            <span className="mt-2 block font-semibold text-white">{name}</span>
+                        </li>
+                    ))}
+                </ul>
+                <h1>{title}</h1>
+                {description ? <p>{description}</p> : null}
             </div>
 
-            {status === "off" ? (
-                <>
-                    <h1 className="mt-10 font-display text-3xl font-bold text-white md:text-4xl">{copy.offTitle}</h1>
-                    <p className="mt-3 max-w-[34rem] text-base leading-7 text-ink-200">{copy.offDescription}</p>
-                    <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                        <Link
-                            href="/comparisons"
-                            className="rounded-full bg-primary-400 px-6 py-3 text-sm font-bold text-black transition hover:bg-primary-300"
-                        >
-                            {copy.browseLabel}
-                        </Link>
-                    </div>
-                </>
-            ) : status === "sign-in" ? (
-                <>
-                    <h1 className="mt-10 font-display text-3xl font-bold text-white md:text-4xl">{copy.signInTitle}</h1>
-                    <p className="mt-3 max-w-[34rem] text-base leading-7 text-ink-200">{copy.signInDescription}</p>
-                    <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                        <Link
-                            href={signInHref}
-                            className="rounded-full bg-primary-400 px-6 py-3 text-sm font-bold text-black transition hover:bg-primary-300"
-                        >
-                            {copy.signInLabel}
-                        </Link>
-                        <Link
-                            href="/comparisons"
-                            className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-ink-200 transition hover:border-white/35 hover:text-white"
-                        >
-                            {copy.browseLabel}
-                        </Link>
-                    </div>
-                </>
-            ) : failed ? (
-                <>
-                    <h1 className="mt-10 font-display text-3xl font-bold text-white md:text-4xl">
-                        {status === "rate-limited" ? copy.rateLimitTitle : copy.errorTitle}
-                    </h1>
-                    <p className="mt-3 max-w-[34rem] text-base leading-7 text-ink-200">
-                        {status === "rate-limited" ? copy.rateLimitDescription : copy.errorDescription}
-                    </p>
-                    <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                        {status === "error" ? (
-                            <button
-                                type="button"
-                                onClick={() => setAttempt((value) => value + 1)}
-                                className="rounded-full bg-primary-400 px-6 py-3 text-sm font-bold text-black transition hover:bg-primary-300"
-                            >
-                                {copy.retryLabel}
-                            </button>
-                        ) : null}
-                        <Link
-                            href="/comparisons"
-                            className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-ink-200 transition hover:border-white/35 hover:text-white"
-                        >
-                            {copy.browseLabel}
-                        </Link>
-                    </div>
-                </>
-            ) : status !== "working" ? (
-                <>
-                    <p className="mt-10 text-xs font-bold uppercase tracking-[0.24em] text-primary-200">{copy.idleEyebrow}</p>
-                    <h1 className="mt-3 font-display text-3xl font-bold text-white md:text-4xl">{copy.title}</h1>
-                    <p className="mt-3 max-w-[34rem] text-base leading-7 text-ink-200">{copy.idleDescription}</p>
-                    <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                        <button
-                            type="button"
-                            onClick={() => void generate()}
-                            disabled={status !== "idle"}
-                            className="rounded-full bg-primary-400 px-6 py-3 text-sm font-bold text-black transition hover:bg-primary-300 disabled:opacity-50"
-                        >
-                            {copy.startLabel}
-                        </button>
-                        <Link
-                            href="/comparisons"
-                            className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-ink-200 transition hover:border-white/35 hover:text-white"
-                        >
-                            {copy.browseLabel}
-                        </Link>
-                    </div>
-                </>
+            {status === "working" ? (
+                <div className="mt-6 max-w-md" role="status" aria-live="polite">
+                    {/* (Nobody knows how long it takes: a bar without a value runs to and fro by itself.) */}
+                    <progress aria-label={copy.eyebrow} className="w-full" />
+                    <p className="mt-2 font-semibold text-white">{copy.steps[stepIndex]}</p>
+                    <p className="mt-1 text-sm text-ink-300">{copy.elapsedLabel.replace("{seconds}", String(seconds))}</p>
+                </div>
             ) : (
-                <>
-                    <p className="mt-10 text-xs font-bold uppercase tracking-[0.24em] text-primary-200">{copy.eyebrow}</p>
-                    <h1 className="mt-3 font-display text-3xl font-bold text-white md:text-4xl">{copy.title}</h1>
-                    <p className="mt-3 max-w-[34rem] text-base leading-7 text-ink-200">{copy.description}</p>
-
-                    <div className="mt-9 w-full max-w-[26rem]" role="status" aria-live="polite">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                            <div className="h-full w-1/3 animate-[comparisonProgress_1.6s_ease-in-out_infinite] rounded-full bg-primary-400" />
-                        </div>
-                        <p className="mt-4 text-sm font-semibold text-white">{copy.steps[stepIndex]}</p>
-                        <p className="mt-1 text-xs text-ink-400">{copy.elapsedLabel.replace("{seconds}", String(seconds))}</p>
-                    </div>
-
-                    <style>{"@keyframes comparisonProgress{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}"}</style>
-                </>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                    {status === "sign-in" ? <Link href={signInHref} className="btn btn-main">{copy.signInLabel}</Link> : null}
+                    {status === "error" ? <button type="button" onClick={() => setAttempt((value) => value + 1)} className="btn btn-main">{copy.retryLabel}</button> : null}
+                    {status === "idle" ? <button type="button" onClick={() => void generate()} className="btn btn-main">{copy.startLabel}</button> : null}
+                    {browse}
+                </div>
             )}
         </div>
     );

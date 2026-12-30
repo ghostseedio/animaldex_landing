@@ -5,6 +5,7 @@ import Footer from "@/app/[locale]/(composited)/_components/footer";
 import React from "react";
 import AdminEditShortcut from "@/app/[locale]/(composited)/_components/admin-edit-shortcut";
 import ContentViewBeacon from "@/app/[locale]/(composited)/_components/content-view-beacon";
+import KeepPlace from "@/app/[locale]/(composited)/_components/keep-place";
 import {HeaderAuthProvider} from "@/app/[locale]/(composited)/_components/header-auth-provider";
 import {answerPages} from "@/data/answer-pages";
 import {getCompiledPageSummaries} from "@/lib/admin-content";
@@ -30,6 +31,7 @@ export default async function CompositedLayout(
             <Footer t={t} />
             <AdminEditShortcut editablePageSlugs={answerPages.map((page) => page.slug)} />
             <ContentViewBeacon pageSlugs={pageSlugs} />
+            <KeepPlace />
         </HeaderAuthProvider>
     )
 }

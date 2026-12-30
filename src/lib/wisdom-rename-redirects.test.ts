@@ -57,5 +57,6 @@ test("Oct 2026 Animal Wisdom rename: every old URL 301s to its new home in one h
         assert.equal(resolve(redirects, path), null, path);
     }
     const rewrites: Array<{source: string}> = await config.rewrites();
-    assert.ok(!rewrites.some((rewrite) => /powers|qualities/.test(rewrite.source)));
+    // (The pages' plain-text copies at `<page>.md` are another file, not the page under an old name.)
+    assert.ok(!rewrites.some((rewrite) => !rewrite.source.endsWith(".md") && /powers|qualities/.test(rewrite.source)));
 });

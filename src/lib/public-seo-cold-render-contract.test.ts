@@ -49,7 +49,8 @@ test("public animal and lesson detail pages do not fan out remote SEO work", () 
     );
     assert.match(pageResolver, /getSnapshotLessonBySlug/);
     assert.doesNotMatch(pageResolver, /await|fetch|fetchCatalogLessonBySlug/);
-    assert.match(animals, /getChallengesForSpecies/);
+    // Its pairs come from the checked-in snapshot, not from the database.
+    assert.match(animals, /getComparisonsOfAnimal/);
     assert.match(animals, /createEmptyPublicSpeciesGrowthContext/);
     assert.doesNotMatch(animals, /getSpeciesImageReferences/);
     assert.doesNotMatch(animals, /getMergedChallengesForSpecies/);

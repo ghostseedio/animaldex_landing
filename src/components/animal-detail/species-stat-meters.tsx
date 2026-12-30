@@ -9,37 +9,27 @@ const STAT_LABELS: Array<{key: keyof SpeciesStats; label: string}> = [
 ];
 
 /**
- * The five canonical stats for one species.
+ * The five canonical stats for one species, each out of 100: the browser's own <meter>, so a screen reader and a machine
+ * read the number and its range from the bar itself.
  *
- * Every bar measures the same thing on the same 0–100 scale, so this is a single
+ * Every bar measures the same thing on the same scale, so this is a single
  * series: one hue throughout, no legend, and the value direct-labelled on each row
  * rather than an axis. A radar plot was the obvious temptation and the wrong one —
  * it makes area, not length, carry the number, and the shape changes meaning with
  * the order of the spokes.
- *
- * Square bar ends, matching the flat surfaces used across these pages.
  */
 export default function SpeciesStatMeters({stats}: {stats: SpeciesStats}) {
     return (
-        <figure className="m-0 flex flex-col gap-5">
-            <div className="flex flex-col gap-3.5">
-                {STAT_LABELS.map(({key, label}) => {
-                    const value = Math.max(0, Math.min(100, Math.round(Number(stats[key]) || 0)));
-
-                    return (
-                        <div key={key} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-3 sm:grid-cols-[9rem_1fr_3rem] sm:gap-4">
-                            <span className="text-[13px] font-semibold text-ink-200 sm:text-sm">{label}</span>
-                            <span className="relative block h-2 bg-white/[0.06]">
-                                <span
-                                    className="absolute inset-y-0 left-0 bg-primary-400"
-                                    style={{width: `${value}%`}}
-                                />
-                            </span>
-                            <span className="text-right font-mono text-[13px] tabular-nums text-white sm:text-sm">{value}</span>
-                        </div>
-                    );
-                })}
-            </div>
-        </figure>
+        <dl className="flex flex-col gap-3 text-ink-100 [&>div]:grid [&>div]:grid-cols-[7rem_minmax(0,1fr)] [&>div]:items-center [&>div]:gap-4 [&_dd]:grid [&_dd]:grid-cols-[minmax(0,1fr)_2rem] [&_dd]:items-center [&_dd]:gap-3 [&_dd]:tabular-nums">
+            {STAT_LABELS.map(({key, label}) => {
+                const value = Math.max(0, Math.min(100, Math.round(Number(stats[key]) || 0)));
+                return (
+                    <div key={key}>
+                        <dt>{label}</dt>
+                        <dd><meter className="meter" min={0} max={100} value={value} aria-label={label}>{value}/100</meter> {value}</dd>
+                    </div>
+                );
+            })}
+        </dl>
     );
 }

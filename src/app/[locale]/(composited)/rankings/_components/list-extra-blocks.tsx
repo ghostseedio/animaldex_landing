@@ -8,11 +8,11 @@ export function ListJumpLinks({blocks, label = "On this page"}: {blocks: readonl
     if (blocks.length === 0) return null;
 
     return (
-        <nav aria-label={label} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base leading-7">
-            <span className="text-ink-300">{label}:</span>
+        <nav aria-label={label} className="flex flex-wrap items-center gap-2">
+            <span className="label mr-1">{label}</span>
             {blocks.map((block) => {
                 const {id, title} = block.kind === "table" ? block.table : block;
-                return <a key={id} href={`#${id}`} className="text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">{title}</a>;
+                return <a key={id} href={`#${id}`} className="chip chip-link">{title}</a>;
             })}
         </nav>
     );
@@ -25,15 +25,15 @@ export default function ListExtraBlocks({blocks, ...labels}: {blocks?: readonly 
             {blocks?.map((block) => block.kind === "photos" ? <ListPhotoGrid key={block.id} block={block} /> : block.kind === "table" ? (block.more ? (
                 <SourcedSection key={block.table.id} id={block.table.id} title={block.table.title} intro={block.table.intro}>
                     <SourcedTableView table={block.table} {...labels} />
-                    <Link href={block.more.href} className="w-fit text-sm font-semibold text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100">{block.more.text}</Link>
+                    <Link href={block.more.href} className="link w-fit">{block.more.text}</Link>
                 </SourcedSection>
             ) : <SourcedTableSection key={block.table.id} table={block.table} {...labels} />) : (
                 <SourcedSection key={block.id} id={block.id} title={block.title} intro={block.intro}>
-                    <div className="flex max-w-3xl flex-col gap-6">
+                    <div className="flex max-w-[44rem] flex-col gap-8">
                         {block.items.map((item) => (
                             <div key={item.question} className="flex flex-col gap-2">
-                                <h3 className="text-xl font-semibold text-white">{item.question}</h3>
-                                <p className="text-base leading-7 text-ink-200">{item.answer}</p>
+                                <h3 className="part-title-sm">{item.question}</h3>
+                                <p className="leading-7 text-ink-200">{item.answer}</p>
                                 {item.sources?.length ? <SourceLinks sources={item.sources} /> : null}
                             </div>
                         ))}

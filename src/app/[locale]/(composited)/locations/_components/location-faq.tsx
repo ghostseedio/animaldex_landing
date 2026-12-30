@@ -14,15 +14,15 @@ type LocationFaqProps = {
 /** The questions and their structured data, both from the same texts, so that the page's data carries each once. */
 export default function LocationFaq({title, items, pageUrl, locale, place}: LocationFaqProps) {
     return (
-        <section className="border border-line-300 bg-surface-900/75 p-5 md:p-6">
+        <section className="max-w-3xl">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: schemaScript(faqPageSchema({pageUrl, locale, place, items}))}} />
-            <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h2>
-            <div className="mt-5 grid gap-3 [&>div]:border [&>div]:border-line-400 [&>div]:bg-canvas-900/40 [&>div]:p-4 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-white [&_p]:mt-2 [&_p]:text-base [&_p]:leading-7 [&_p]:text-ink-200">
+            <h2 className="part-title">{title}</h2>
+            <div className="mt-5 border-t border-white/10">
                 {items.map(([question, answer]) => (
-                    <div key={question}>
-                        <h3>{question}</h3>
+                    <details key={question} className="fold">
+                        <summary><h3>{question}</h3></summary>
                         <p>{answer}</p>
-                    </div>
+                    </details>
                 ))}
             </div>
         </section>

@@ -27,7 +27,6 @@ import {arkCrisesFixture} from "@/lib/ark-crises-fixture";
  * error says "can't check right now".
  */
 
-const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8fa63]";
 const REFRESH_MS = 60_000;
 
 type Props = {words: ArkEndangeredWords; locale: string; lang: string | null; highlight: string | null; fixture: string | null};
@@ -37,9 +36,7 @@ function Band({crisis, words}: {crisis: ArkCrisis; words: ArkEndangeredWords}) {
     if (crisis.status !== "open") return null;
     const last = crisis.band === "last";
     return (
-        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold leading-tight ${last ? "bg-[#ff8a5b]/20 text-[#ffb08f]" : "bg-[#f2c14e]/20 text-[#f7d37a]"}`}>
-            {arkCrisisBandWord(words, crisis)}
-        </span>
+        <p className={`mt-1.5 text-[15px] font-semibold ${last ? "text-red-300" : "text-amber-200"}`}>{arkCrisisBandWord(words, crisis)}</p>
     );
 }
 
@@ -55,32 +52,32 @@ function Card({crisis, words, locale, now, highlighted}: {crisis: ArkCrisis; wor
             data-band={crisis.band}
             data-status={crisis.status}
             aria-label={arkCrisisSummary(words, crisis, now, locale)}
-            className={`flex flex-col gap-4 rounded-2xl border bg-white/[0.04] p-4 md:p-5 ${highlighted ? "border-primary-300 ring-2 ring-primary-300/60" : "border-line-300"}`}
+            className={`box flex flex-col gap-3 ${highlighted ? "ring-2 ring-primary-300" : ""}`}
         >
-            <div className="flex items-start gap-3">
-                <span className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f6f1e7] ${open ? "" : "opacity-70 grayscale"}`}>
-                    <ArkSpeciesIcon src={crisis.modelSlug ? arkNamedIconUrl(crisis.modelSlug) : ARK_PLACEHOLDER_ICON} size={56} className="h-[86%] w-[86%] object-contain" />
-                </span>
-                <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <h3 className="min-w-0 break-words font-display text-lg font-extrabold leading-tight text-white">{crisis.name}</h3>
-                        <Band crisis={crisis} words={words} />
-                    </div>
-                    {crisis.scientificName ? <p className="mt-0.5 text-[13px] italic leading-snug text-ink-300">{crisis.scientificName}</p> : null}
+            <div className="flex items-center gap-4">
+                <ArkSpeciesIcon
+                    src={crisis.modelSlug ? arkNamedIconUrl(crisis.modelSlug) : ARK_PLACEHOLDER_ICON}
+                    size={96}
+                    className={`h-[96px] w-[96px] shrink-0 object-contain ${open ? "" : "opacity-70 grayscale"}`}
+                />
+                <div className="min-w-0">
+                    <h3 className="part-title-sm break-words">{crisis.name}</h3>
+                    {crisis.scientificName ? <p className="mt-0.5 text-[15px] italic text-ink-300">{crisis.scientificName}</p> : null}
+                    <Band crisis={crisis} words={words} />
                 </div>
             </div>
 
             {open ? (
-                <p className="flex flex-wrap gap-x-3 gap-y-1 text-[15px] font-semibold leading-snug text-white">
+                <p className="flex flex-wrap gap-x-3 gap-y-1 font-semibold text-white">
                     <span>{words.wildCount.replace("{count}", crisis.wildCount.toLocaleString(locale))}</span>
                     <span className="text-ink-300" aria-hidden="true">·</span>
                     <span>{words.openFor.replace("{duration}", arkCrisisDuration(crisis.openedAt, now, locale))}</span>
                 </p>
             ) : (
                 <div className="flex flex-col gap-1">
-                    <p className="text-[15px] font-semibold leading-snug text-white">{crisis.status === "saved" ? words.saved : words.lost}</p>
+                    <p className="font-semibold text-white">{crisis.status === "saved" ? words.saved : words.lost}</p>
                     {savedBy ? (
-                        <p data-saved-by className="text-[14px] leading-snug text-ink-200">
+                        <p data-saved-by className="text-[15px] text-ink-200">
                             {savedBy}
                         </p>
                     ) : null}
@@ -88,23 +85,18 @@ function Card({crisis, words, locale, now, highlighted}: {crisis: ArkCrisis; wor
             )}
 
             {crisis.habitat || countries.length ? (
-                <dl className="flex flex-col gap-2 text-[14px] leading-snug text-ink-200">
+                <dl className="flex flex-col gap-2 text-[15px] leading-snug text-ink-200">
                     {crisis.habitat ? (
-                        <div className="flex gap-2"><dt className="w-20 shrink-0 font-bold text-ink-300">{words.habitat}</dt><dd className="min-w-0 flex-1">{crisis.habitat}</dd></div>
+                        <div className="flex gap-2"><dt className="w-20 shrink-0 text-ink-300">{words.habitat}</dt><dd className="min-w-0 flex-1">{crisis.habitat}</dd></div>
                     ) : null}
                     {countries.length ? (
-                        <div className="flex gap-2"><dt className="w-20 shrink-0 font-bold text-ink-300">{words.foundIn}</dt><dd className="min-w-0 flex-1">{countries.join(", ")}</dd></div>
+                        <div className="flex gap-2"><dt className="w-20 shrink-0 text-ink-300">{words.foundIn}</dt><dd className="min-w-0 flex-1">{countries.join(", ")}</dd></div>
                     ) : null}
                 </dl>
             ) : null}
 
             {seeIt ? (
-                <Link
-                    href={seeIt}
-                    className={`inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-primary-400 px-5 font-display text-[13px] font-bold uppercase tracking-[0.06em] text-canvas-950 transition-colors hover:bg-primary-300 ${FOCUS}`}
-                >
-                    {words.seeInArk} <span aria-hidden="true">→</span>
-                </Link>
+                <Link href={seeIt} className="btn btn-sm btn-second mt-1 w-fit">{words.seeInArk}</Link>
             ) : null}
         </li>
     );
@@ -112,9 +104,9 @@ function Card({crisis, words, locale, now, highlighted}: {crisis: ArkCrisis; wor
 
 function Skeleton() {
     return (
-        <ul aria-hidden="true" className="grid gap-4 md:grid-cols-2">
+        <ul aria-hidden="true" className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {[0, 1, 2].map((one) => (
-                <li key={one} className="h-44 animate-pulse rounded-2xl border border-line-300 bg-white/[0.03] motion-reduce:animate-none" />
+                <li key={one} className="h-44 animate-pulse rounded-control bg-white/[0.06] motion-reduce:animate-none" />
             ))}
         </ul>
     );
@@ -159,12 +151,12 @@ export default function ArkEndangeredList({words, locale, lang, highlight, fixtu
     }
     if (answer.state === "error") {
         return (
-            <div role="status" data-ark-endangered="error" className="flex flex-col items-start gap-4 rounded-2xl border border-line-300 bg-white/[0.04] p-5">
-                <p className="text-base leading-7 text-ink-100">{words.unavailable}</p>
+            <div role="status" data-ark-endangered="error" className="flex flex-col items-start gap-4">
+                <p className="text-ink-100">{words.unavailable}</p>
                 <button
                     type="button"
                     onClick={() => void load()}
-                    className={`inline-flex min-h-11 items-center rounded-full border border-primary-200/50 px-5 font-display text-[13px] font-bold uppercase tracking-[0.06em] text-primary-200 transition-colors hover:border-primary-200 hover:text-white ${FOCUS}`}
+                    className="btn btn-sm btn-second"
                 >
                     {words.retry}
                 </button>
@@ -173,14 +165,14 @@ export default function ArkEndangeredList({words, locale, lang, highlight, fixtu
     }
     if (!answer.crises.length) {
         return (
-            <div role="status" data-ark-endangered="empty" className="flex flex-col gap-2 rounded-2xl border border-line-300 bg-white/[0.04] p-6 md:p-8">
-                <p className="font-display text-xl font-extrabold leading-snug text-white md:text-2xl">{words.empty}</p>
-                <p className="max-w-xl text-base leading-7 text-ink-200">{words.emptyHint}</p>
+            <div role="status" data-ark-endangered="empty">
+                <p className="part-title">{words.empty}</p>
+                <p className="part-intro">{words.emptyHint}</p>
             </div>
         );
     }
     return (
-        <ul aria-label={words.listLabel} data-ark-endangered={answer.crises.length} className="grid gap-4 md:grid-cols-2">
+        <ul aria-label={words.listLabel} data-ark-endangered={answer.crises.length} className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {answer.crises.map((crisis) => (
                 <Card key={crisis.id} crisis={crisis} words={words} locale={locale} now={now} highlighted={crisis.id === highlight} />
             ))}

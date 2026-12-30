@@ -6,6 +6,7 @@ import {localeConfig} from "@/i18n";
 import {Metadata} from "next";
 import Cursor from "@/app/[locale]/_components/cursor";
 import NavigationProgress from "@/app/[locale]/_components/navigation-progress";
+import JumpEntries from "@/app/_components/jump-entries";
 import {loadLocaleMessages} from "@/loaders/locale";
 import GoogleAnalytics from "@/components/analytics/google-analytics";
 import CampaignAttribution from "@/app/[locale]/_components/campaign-attribution";
@@ -20,6 +21,7 @@ import {getAskLauncherWords} from "@/loaders/ask-labels";
 import {getAiGateWords} from "@/loaders/ai-gate-words";
 import {AiChatGateProvider} from "@/components/ai-gate/ai-chat-gate";
 import ThemeScript from "@/components/theme/theme-script";
+import {THEME_COLOR} from "@/lib/theme";
 import CaptureMediaGuard from "@/components/capture-media-guard/capture-media-guard";
 
 // 192 px rendition of /images/logo.webp (400 px, 132 KB), which every page
@@ -54,11 +56,11 @@ export default async function RootLayout(
 
     // noinspection HtmlRequiredTitleElement
     return (
-        <html data-theme="dark" suppressHydrationWarning lang={locale} className="scroll-smooth selection:bg-primary-200 selection:text-canvas-950">
+        <html data-theme="dark" suppressHydrationWarning lang={locale}>
         <head>
             <ThemeScript />
         </head>
-        <body className={`${fontClassName} font-sans font-medium overscroll-none`} style={fontCssVariables}>
+        <body className={`${fontClassName} font-sans font-medium`} style={fontCssVariables}>
             <GoogleAnalytics />
             <CampaignAttribution />
             <AuthEventReporter />
@@ -66,6 +68,7 @@ export default async function RootLayout(
             <Cursor />
             <CaptureMediaGuard />
             <NavigationProgress />
+            <JumpEntries />
             <AiChatGateProvider words={gateWords}>
                 <AskAnimalDexProvider locale={locale}>
                     {children}
@@ -99,7 +102,7 @@ export async function generateMetadata({params: {locale: reqLocale}}: RootLayout
             "facebook-domain-verification": "hi8zc0bm4dg7qrn95luj9isnn21ldo"
         },
         colorScheme: "dark light",
-        themeColor: "#21C05E",
+        themeColor: THEME_COLOR.dark,
         category: "education",
         applicationName: title,
         appLinks: {

@@ -44,7 +44,7 @@ export default function GuideGateSheet({name, guides, locale, words, onClose}: {
                 role="dialog"
                 aria-modal="true"
                 aria-label={title}
-                className="w-full max-w-[440px] overflow-hidden rounded-t-card bg-[#1f1f21] pb-[max(env(safe-area-inset-bottom),16px)] shadow-[0_24px_60px_rgba(0,0,0,0.6)] focus:outline-none sm:rounded-card sm:pb-4"
+                className="w-full max-w-[440px] overflow-hidden rounded-t-sheet bg-[#1f1f21] pb-[max(env(safe-area-inset-bottom),16px)] shadow-[0_24px_60px_rgba(0,0,0,0.6)] focus:outline-none sm:rounded-card sm:pb-4"
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="px-5 pb-4 pt-6">

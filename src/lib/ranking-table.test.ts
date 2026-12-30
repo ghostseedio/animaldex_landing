@@ -28,8 +28,8 @@ const draw = (element: ReactElement) => renderToStaticMarkup(createElement(AppRo
 const count = (text: string, part: string) => text.split(part).length - 1;
 const plain = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&quot;/g, "\"").replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const all = (html: string, pattern: RegExp) => Array.from(html.matchAll(pattern), (match) => match[1]);
-const bodyOf = (html: string) => /<tbody[^>]*>([\s\S]*?)<\/tbody>/.exec(html)![1];
-const rowsOf = (html: string) => all(bodyOf(html), /<tr[^>]*>([\s\S]*?)<\/tr>/g);
+/** The animals' rows of every tier. (A tier's title is a row too, the one with an id.) */
+const rowsOf = (html: string) => all(html, /<tbody>([\s\S]*?)<\/tbody>/g).flatMap((body) => all(body, /<tr>([\s\S]*?)<\/tr>/g));
 const cellsOf = (row: string) => all(row, /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g);
 
 /** The first element of a kind in what a page returns. */
@@ -40,8 +40,8 @@ function findElement(node: ReactNode, type: unknown): ReactElement | null {
 }
 
 const labels = {
-    rank: "Rank", animal: "Animal", metric: "Number", tier: "Tier", whyItRanks: "Why it ranks", readSpecies: "Read species guide", search: "Search animals",
-    searchPlaceholder: "Search", tierFilter: "Tier", domainFilter: "Movement", all: "All", showing: "Showing", of: "of", backToTop: "Back to top"
+    rank: "Rank", animal: "Animal", metric: "Number", tier: "Tier", whyItRanks: "Why it ranks", search: "Search animals",
+    searchPlaceholder: "Search", tierFilter: "Tier", domainFilter: "Movement", all: "All", showing: "Showing", of: "of"
 };
 const words = {title: "The list", description: "What it ranks.", labels};
 const fox: RankingTableItem = {rank: 1, tier: "S", speciesSlug: "red-fox", speciesName: "Red Fox", iconSrc: "/img/species/red-fox.webp", primaryMetric: "Fast & quiet", shortReason: "It hears a mouse under the snow.", domain: "Land"};
@@ -65,15 +65,15 @@ for (const [slug, many, perRow, perRowSent] of [["strongest-animals", 100, 700, 
             const row = rows[index];
             assert.deepEqual(cellsOf(row).map(plain), [`#${item.rank}`, item.speciesName, item.tier, item.primaryMetric,
                 // A sourced row also says how sure it is and names its sources, after the reason.
-                [item.shortReason, item.status, ...(item.sources ?? []).map((source) => source.name)].filter(Boolean).join(""), "Read species guide"]);
-            assert.equal(count(row, `href="/animals/${item.speciesSlug}"`), 2, "the name and the guide link");
+                [item.shortReason, item.status, ...(item.sources ?? []).map((source) => source.name)].filter(Boolean).join("")]);
+            assert.equal(count(row, `href="/animals/${item.speciesSlug}"`), 1, "the picture and the name are its link");
             assert.equal(count(row, `<th scope="row">`), 1);
             assert.ok(row.includes(`<img src="${item.iconSrc}" alt="" loading="lazy"`), item.speciesSlug);
             assert.deepEqual(all(row, /class="([^"]*)"/g), [`tier-${item.tier}`], "a row carries no styling but its tier");
         });
 
         // Outside the rows an animal stands only in the list for search engines, by name.
-        const outside = html.replace(bodyOf(html), "").replace(/<script[\s\S]*?<\/script>/g, "");
+        const outside = html.replace(/<tbody>[\s\S]*?<\/tbody>/g, "").replace(/<script[\s\S]*?<\/script>/g, "");
         for (const item of items) assert.ok(!outside.includes(item.speciesName) && !(item.shortReason && plain(outside).includes(item.shortReason)), item.speciesName);
         const [list, ...others] = all(html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map((text) => JSON.parse(text));
         assert.deepEqual(others, []);
@@ -120,10 +120,10 @@ test("the search and the two filters take rows away, and nothing else does", () 
 test("each tier can be jumped to, and has the colours of its badge", () => {
     const html = draw(createElement(RankingTable, {...words, items: [fox, goose, pallas]}));
     assert.deepEqual(all(html, /href="#(tier-[A-Z])"/g), ["tier-S", "tier-A"]);
-    assert.deepEqual(all(html, / id="(tier-[A-Z])"/g), ["tier-S", "tier-A"], "the first animal of each tier");
+    assert.deepEqual(all(html, / id="(tier-[A-Z])"/g), ["tier-S", "tier-A"], "the title of each tier");
     assert.match(html, /Showing 3 of 3/);
 
-    const looks = new Set(plain(/<tbody class="([^"]*)"/.exec(html)![1]).split(" "));
+    const looks = new Set(plain(/<table class="([^"]*)"/.exec(html)![1]).split(" "));
     const badge = readFileSync(join(process.cwd(), "src/app/[locale]/(composited)/rankings/_components/tier-badge.tsx"), "utf8");
     const colours = Array.from(badge.matchAll(/^ {4}([SABCDE]): "([^"]+)"/gm));
     assert.equal(colours.length, 6);
@@ -137,10 +137,10 @@ test("lists without tiers, two on one page: no tier anywhere, ids of their own, 
     const ids = all(html, / id="([^"]*)"/g);
     assert.deepEqual(ids, ["kinds-ranking-table-heading", "kinds-animal-ranking-search", "animals-ranking-table-heading", "animals-animal-ranking-search"]);
     for (const target of all(html, / (?:for|aria-labelledby)="([^"]*)"/g)) assert.ok(ids.includes(target), target);
-    assert.equal(count(html, `<th scope="col"`), 10, "five columns each");
+    assert.equal(count(html, `<th scope="col"`), 8, "four columns each");
     assert.equal(count(html, "<select"), 2, "the group filter only");
-    assert.deepEqual(rowsOf(html).map((row) => cellsOf(row).map(plain)), [["#1", "Red Fox", "Fast & quiet", fox.shortReason, "Read species guide"]]);
-    assert.equal(count(html, `href="${getLocalePath("id", "/ark?focus=red-fox")}"`), 2);
+    assert.deepEqual(rowsOf(html).map((row) => cellsOf(row).map(plain)), [["#1", "Red Fox", "Fast & quiet", fox.shortReason], ["#1", "Canada Goose", "Fast & quiet", fox.shortReason]]);
+    assert.equal(count(html, `href="${getLocalePath("id", "/ark?focus=red-fox")}"`), 1);
     assert.doesNotMatch(html, /application\/ld\+json/, "these pages print their own list");
 });
 
@@ -163,12 +163,12 @@ test("the cards show each animal once, and what stands after the first card stay
     const cards = all(html, /<article>([\s\S]*?)<\/article>/g);
     assert.equal(cards.length, 2);
     assert.match(html, /<\/article><aside>The offer<\/aside><article>/);
-    assert.equal(plain(cards[0]), `#1${fox.primaryMetric}Red Fox${fox.shortReason}A small dog of the north.Read`);
-    assert.equal(count(cards[1], `href="${getLocalePath("id", "/ark?focus=canada-goose")}"`), 3, "the picture, the name and the last link");
+    assert.equal(plain(cards[0]), `#1 Red Fox${fox.primaryMetric}${fox.shortReason}A small dog of the north.Read`);
+    assert.equal(count(cards[1], `href="${getLocalePath("id", "/ark?focus=canada-goose")}"`), 2, "the picture and the last link");
     assert.doesNotMatch(cards.join(""), /class=/);
 
-    const lessons = draw(createElement(RankingLessonCardList, {cards: [{rank: 1, name: "Red Fox", slug: "red-fox", principle: "Listening", lesson: "Wait, then jump.", bestFor: "patience", readLabel: "Read the lesson"}, {rank: 2, name: "Canada Goose", slug: "canada-goose", principle: "Taking turns", lesson: "Let another lead."}], principleLabel: "Principle", bestForLabel: "Best for"}));
-    assert.deepEqual(all(lessons, /<article>([\s\S]*?)<\/article>/g).map(plain), ["#1Red FoxPrinciple: ListeningWait, then jump.Best for: patienceRead the lesson", "#2Canada GoosePrinciple: Taking turnsLet another lead."]);
+    const lessons = draw(createElement(RankingLessonCardList, {cards: [{rank: 1, name: "Red Fox", slug: "red-fox", icon: fox.iconSrc, principle: "Listening", lesson: "Wait, then jump.", bestFor: "patience", readLabel: "Read the lesson"}, {rank: 2, name: "Canada Goose", slug: "canada-goose", icon: goose.iconSrc, principle: "Taking turns", lesson: "Let another lead."}], principleLabel: "Principle", bestForLabel: "Best for"}));
+    assert.deepEqual(all(lessons, /<article>([\s\S]*?)<\/article>/g).map(plain), ["#1 Red FoxPrinciple: ListeningWait, then jump.Best for: patienceRead the lesson", "#2 Canada GoosePrinciple: Taking turnsLet another lead."]);
     assert.deepEqual(all(lessons, /href="([^"]*)"/g), ["/animals/red-fox", "/animal-powers/red-fox", "/animals/canada-goose"]);
 });
 

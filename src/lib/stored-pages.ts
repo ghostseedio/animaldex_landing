@@ -21,6 +21,12 @@ export function pageAboveMadeUpAddress(pathname: string): string | null {
     return above && (pathname.startsWith(`/${locale}/`) ? `/${locale}${above}` : above);
 }
 
+/** A place's address that names no place. (The names of the articles and of the tier lists the middleware does not know.) */
+export function isUnknownPlace(pathname: string): boolean {
+    const [family, place, ...deeper] = splitLocalePath(pathname).appPath.split("/").filter(Boolean);
+    return family === "locations" && Boolean(place) && deeper.length === 0 && !LOCATIONS.has(place);
+}
+
 function nearestPage([family, first, second, ...deeper]: string[]): string | null {
     if (!first || deeper.length > 0) return null;
     if (family === "support") return second && !HELP_ARTICLES.has(`${first}/${second}`) ? "/support" : null;

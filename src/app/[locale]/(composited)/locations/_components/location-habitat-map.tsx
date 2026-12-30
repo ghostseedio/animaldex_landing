@@ -3,7 +3,7 @@ import HabitatMapDrawing, {
     type HabitatZone
 } from "@/app/[locale]/(composited)/locations/_components/habitat-map-drawing";
 import type {LocationMap} from "@/data/location-maps";
-import {buildProjection, habitatLabelWidth, separateLabels, toBlobPath, toPath} from "@/lib/habitat-map-geometry";
+import {buildProjection, HABITAT_NUMBER_SIZE, habitatLabelWidth, separateLabels, toBlobPath, toPath} from "@/lib/habitat-map-geometry";
 import {fillLocationsWords, type PageLocationsWords} from "@/lib/page-locations-words";
 import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {speciesImagePath} from "@/lib/species-image-path";
@@ -36,6 +36,7 @@ export default function LocationHabitatMap({map, species, zoneLabel, speciesCoun
         ...project(zone.label),
         width: habitatLabelWidth(zone.name)
     })));
+    const numbers = separateLabels(map.zones.map((zone) => ({...project(zone.label), width: HABITAT_NUMBER_SIZE})), HABITAT_NUMBER_SIZE);
     const zones = map.zones.map((zone, index): HabitatZone => {
         const pins = zone.pins.flatMap((pin): HabitatPin[] => {
             const entry = species.get(pin.speciesSlug);
@@ -60,6 +61,7 @@ export default function LocationHabitatMap({map, species, zoneLabel, speciesCoun
             count: speciesCountLabel(pins.length),
             area: toBlobPath(zone.area, project),
             label: [Math.round(x), Math.round(y), Math.round(width)],
+            number: [Math.round(numbers[index].x), Math.round(numbers[index].y)],
             pins
         };
     });

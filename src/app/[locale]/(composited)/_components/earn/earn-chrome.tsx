@@ -50,7 +50,7 @@ export function EarnPrimaryCta({
             event={event}
             label={label}
             external={external}
-            className="inline-flex min-h-[3.1rem] items-center justify-center rounded-full bg-primary-400 px-7 font-display text-sm font-bold uppercase tracking-[0.14em] text-canvas-950 transition-colors hover:bg-primary-200"
+            className="btn btn-main"
         >
             {children}
         </EarnTrackLink>
@@ -139,7 +139,7 @@ export function EarnGhostCta({
             href={href}
             event={event}
             label={label}
-            className="inline-flex min-h-[3.1rem] items-center justify-center rounded-full border border-primary-200/35 px-7 font-display text-sm font-bold uppercase tracking-[0.14em] text-primary-200 transition-colors hover:border-primary-200/70 hover:text-white"
+            className="btn btn-second"
         >
             {children}
         </EarnTrackLink>

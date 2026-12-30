@@ -5,7 +5,7 @@ import {getLocalePath} from "@/lib/site";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {pageTrialsWords} from "@/lib/page-trials-words";
 import {pageHubPaginationWords} from "@/lib/page-hub-pagination-words";
-import AnimalFrequenciesView, {animalFrequenciesPageCount, buildAnimalFrequenciesMetadata, loadAnimalFrequenciesIcons} from "@/app/[locale]/(composited)/animal-frequencies/animal-frequencies-view";
+import AnimalFrequenciesView, {animalFrequenciesPageCount, buildAnimalFrequenciesMetadata} from "@/app/[locale]/(composited)/animal-frequencies/animal-frequencies-view";
 
 export const revalidate = 86400;
 
@@ -34,5 +34,5 @@ export default async function AnimalFrequenciesPagedPage({params}: {params: Para
     if (page === 1) redirect(getLocalePath(params.locale, animalFrequenciesPagination.pagePath(1)));
     const messages = await loadLocaleMessages(params.locale);
     const words = pageTrialsWords(messages.pageTrials);
-    return <AnimalFrequenciesView locale={params.locale} page={page} icons={await loadAnimalFrequenciesIcons(page)} words={words} pagingWords={pageHubPaginationWords(messages.pageHubPagination)} />;
+    return <AnimalFrequenciesView locale={params.locale} page={page} words={words} pagingWords={pageHubPaginationWords(messages.pageHubPagination)} />;
 }

@@ -33,6 +33,8 @@ const SIGHTING_COLOR = "#a7f432";
 const PLACE_COLOR = "#21C05E";
 const SIGHTING_SIZE = 34;
 const PLACE_SIZE = 18;
+/** What a finger needs at least: the dots are smaller and stand in the middle of it. */
+const TOUCH_SIZE = 24;
 
 const KIND_COLOR: Record<string, string> = {
     zoo: "#38bdf8",
@@ -45,14 +47,14 @@ const KIND_COLOR: Record<string, string> = {
 };
 const placeColor = (kind: string) => KIND_COLOR[kind] ?? PLACE_COLOR;
 
-const dot = (color: string, size: number, ring: number, glow: number) =>
-    `<span style="display:block;width:${size}px;height:${size}px;border-radius:9999px;background:${color};box-shadow:0 0 0 ${ring}px rgba(4,20,10,.75),0 0 ${glow}px ${color}88"></span>`;
+const dot = (color: string, size: number, ring: number) =>
+    `<span style="display:grid;place-items:center;width:${TOUCH_SIZE}px;height:${TOUCH_SIZE}px"><span style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};box-shadow:0 0 0 ${ring}px rgba(4,20,10,.75)"></span></span>`;
 
 const popup = (title: string, detail: string, link?: {href: string; label: string}) => `
     <div style="min-width:170px">
-        <strong style="display:block;font-size:13px;margin-bottom:2px">${escapeHtml(title)}</strong>
-        ${detail ? `<span style="display:block;font-size:11px;opacity:.75;line-height:1.5">${escapeHtml(detail)}</span>` : ""}
-        ${link ? `<a href="${escapeHtml(link.href)}" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700">${escapeHtml(link.label)} →</a>` : ""}
+        <strong style="display:block;font-size:14px;margin-bottom:2px">${escapeHtml(title)}</strong>
+        ${detail ? `<span style="display:block;font-size:13px;line-height:1.5">${escapeHtml(detail)}</span>` : ""}
+        ${link ? `<a href="${escapeHtml(link.href)}" style="display:inline-block;margin-top:6px;font-size:13px;font-weight:700">${escapeHtml(link.label)}</a>` : ""}
     </div>`;
 
 export default function LocationWildlifeMap({center, zoom, places, sightings, captures, labels}: LocationWildlifeMapProps) {
@@ -74,15 +76,14 @@ export default function LocationWildlifeMap({center, zoom, places, sightings, ca
             map = leaflet.map(element, {zoomControl: true, scrollWheelZoom: false});
             leaflet.tileLayer(MAP_TILE_URL, {maxZoom: MAP_TILE_MAX_ZOOM, attribution: MAP_TILE_ATTRIBUTION}).addTo(map);
             const at = (lat: number, lng: number): [number, number] => [lat, besideLongitude(lng, middle.lng)];
+            const dotIcon = (html: string) => leaflet.divIcon({className: "", html, iconSize: [TOUCH_SIZE, TOUCH_SIZE], iconAnchor: [TOUCH_SIZE / 2, TOUCH_SIZE / 2]});
 
             for (const [animal, lat, lng, detail, href] of pins.captures) {
-                const icon = leaflet.divIcon({className: "", html: dot(CAPTURE_COLOR, 11, 2, 8), iconSize: [11, 11], iconAnchor: [5, 5]});
-                leaflet.marker(at(lat, lng), {icon, title: animal, zIndexOffset: -1000}).addTo(map).bindPopup(popup(animal, detail, {href, label: words.openCapture}));
+                leaflet.marker(at(lat, lng), {icon: dotIcon(dot(CAPTURE_COLOR, 11, 2)), title: animal, zIndexOffset: -1000}).addTo(map).bindPopup(popup(animal, detail, {href, label: words.openCapture}));
             }
 
             for (const [name, kind, lat, lng, animals] of pins.places) {
-                const icon = leaflet.divIcon({className: "", html: dot(placeColor(kind), PLACE_SIZE, 3, 12), iconSize: [PLACE_SIZE, PLACE_SIZE], iconAnchor: [PLACE_SIZE / 2, PLACE_SIZE / 2]});
-                leaflet.marker(at(lat, lng), {icon, title: name}).addTo(map).bindPopup(popup(name, animals));
+                leaflet.marker(at(lat, lng), {icon: dotIcon(dot(placeColor(kind), PLACE_SIZE, 3)), title: name}).addTo(map).bindPopup(popup(name, animals));
             }
 
             const half = SIGHTING_SIZE / 2;
@@ -147,11 +148,11 @@ export default function LocationWildlifeMap({center, zoom, places, sightings, ca
 
     return (
         <div>
-            <div className={`isolate h-[24rem] w-full overflow-hidden border border-white/12 bg-surface-900 md:h-[30rem] ${MAP_DARK_TILE_CLASS}`}>
+            <div className={`isolate h-[24rem] w-full overflow-hidden rounded-control bg-white/[0.06] md:h-[30rem] ${MAP_DARK_TILE_CLASS}`}>
                 <div ref={containerRef} className="h-full w-full" />
             </div>
             {legend.length ? (
-                <ul aria-label={labels.legend} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-200 [&>li]:flex [&>li]:items-center [&>li]:gap-2 [&_i]:h-3 [&_i]:w-3 [&_i]:shrink-0 [&_i]:rounded-full">
+                <ul aria-label={labels.legend} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[0.9375rem] text-ink-200 [&>li]:flex [&>li]:items-center [&>li]:gap-2 [&_i]:h-3 [&_i]:w-3 [&_i]:shrink-0 [&_i]:rounded-full">
                     {legend.map(([label, colors, ring]) => (
                         <li key={label}>
                             <span aria-hidden="true" className="flex gap-1">

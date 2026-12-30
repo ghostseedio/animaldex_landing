@@ -116,9 +116,9 @@ function ArkNames({species, max = 8}: {species: ArkFoodChainSpecies[]; max?: num
                 <span key={item.id}>
                     {index > 0 ? ", " : null}
                     {item.page ? (
-                        <Link href={item.page} className="font-semibold text-primary-200 underline-offset-4 hover:underline">{item.name}</Link>
+                        <Link href={item.page} className="link">{item.name}</Link>
                     ) : (
-                        <span className="font-semibold text-white">{item.name}</span>
+                        <span className="font-semibold text-ink-100">{item.name}</span>
                     )}
                 </span>
             ))}
@@ -140,11 +140,11 @@ function DietNames({links}: {links: ArkFoodLink[]}) {
                 <span key={`${link.name}-${index}`}>
                     {index > 0 ? ", " : null}
                     {link.slug && isPublishedAnimalSlug(link.slug) ? (
-                        <Link href={`/animals/${link.slug}`} className="font-semibold text-primary-200 underline-offset-4 hover:underline">
+                        <Link href={`/animals/${link.slug}`} className="link">
                             {link.name}
                         </Link>
                     ) : (
-                        <span className="font-semibold text-white">{link.name}</span>
+                        <span className="font-semibold text-ink-100">{link.name}</span>
                     )}
                 </span>
             ))}
@@ -164,8 +164,8 @@ export default function SpeciesArkSection({slug, speciesProfileId, name, ark}: P
     const arkPredators = chain ? uniqueSpecies(chain.eatenBy.map((item) => item.predator)) : [];
     const lostNow = Boolean(ark.lost && !ark.lost.backAboard);
     return (
-        <section id="ark" aria-labelledby="species-ark-title" className="scroll-mt-28 border border-white/10 bg-surface-900/55 p-5 md:p-8">
-            <h2 id="species-ark-title" className="font-display text-3xl font-bold text-white md:text-4xl">{copy.title}</h2>
+        <section id="ark" aria-labelledby="species-ark-title" className="max-w-[52rem] scroll-mt-24">
+            <h2 id="species-ark-title" className="part-title">{copy.title}</h2>
             <SpeciesArkCount
                 speciesProfileId={speciesProfileId}
                 slug={slug}
@@ -177,10 +177,10 @@ export default function SpeciesArkSection({slug, speciesProfileId, name, ark}: P
             {ark.lostWords ? <SpeciesArkLost speciesProfileId={speciesProfileId} slug={slug} initial={ark.lost ?? null} words={ark.lostWords} /> : null}
             {/* Mate wanted (DECISIONS 573): the last of its kind aboard, while a mate can still save it (read in the browser). */}
             {lostNow ? null : <SpeciesArkAlone speciesProfileId={speciesProfileId} slug={slug} words={arkAloneWords(words.alone)} locale="en" />}
-            {ark.trend ? <p className="mt-1 text-base text-ink-200">{ark.trend}</p> : null}
-            <p className="mt-2 max-w-3xl text-base leading-7 text-ink-200">{copy.body}</p>
+            {ark.trend ? <p className="mt-1 text-ink-200">{ark.trend}</p> : null}
+            <p className="mt-2 leading-7 text-ink-200">{copy.body}</p>
             {eats.length || eatenBy.length ? (
-                <dl className="mt-4 flex max-w-3xl flex-col gap-1.5 text-base leading-7">
+                <dl className="mt-4 flex flex-col gap-1.5 leading-7">
                     {eats.length ? (
                         <div>
                             <dt className="inline text-ink-300">{copy.eats}: </dt>
@@ -196,7 +196,7 @@ export default function SpeciesArkSection({slug, speciesProfileId, name, ark}: P
                 </dl>
             ) : null}
             {arkPrey.length || arkPredators.length ? (
-                <dl className="mt-3 flex max-w-3xl flex-col gap-1.5 text-base leading-7">
+                <dl className="mt-3 flex flex-col gap-1.5 leading-7">
                     {arkPrey.length ? (
                         <div>
                             <dt className="inline text-ink-300">{extra.arkEats}: </dt>
@@ -211,25 +211,15 @@ export default function SpeciesArkSection({slug, speciesProfileId, name, ark}: P
                     ) : null}
                 </dl>
             ) : null}
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Link
-                href={count ? `/ark?focus=${encodeURIComponent(focusSlug)}` : "/ark"}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary-200/60 px-5 text-sm font-bold text-white transition-colors hover:border-primary-400 hover:bg-primary-400 hover:text-canvas-950"
-            >
-                {count ? fillArkWords(copy.see, {animal: name}) : copy.seeArk}
-                <span aria-hidden="true">→</span>
-            </Link>
-            {ark.foodChain && extra.foodChain ? (
-                <Link href={`/ark/food-chain?species=${encodeURIComponent(ark.foodChain.species.slug)}`} className="text-sm font-bold text-primary-200 underline-offset-4 hover:underline">
-                    {extra.foodChain} <span aria-hidden="true">→</span>
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link href={count ? `/ark?focus=${encodeURIComponent(focusSlug)}` : "/ark"} className="btn btn-second">
+                    {count ? fillArkWords(copy.see, {animal: name}) : copy.seeArk}
                 </Link>
-            ) : null}
-            {/* The one sitewide way to the page for people searching for an animal simulation (owner, 2026-11-27). */}
-            {extra.simulation ? (
-                <Link href={ANIMAL_SIMULATION_PATH} className="text-sm font-bold text-primary-200 underline-offset-4 hover:underline">
-                    {extra.simulation} <span aria-hidden="true">→</span>
-                </Link>
-            ) : null}
+                {ark.foodChain && extra.foodChain ? (
+                    <Link href={`/ark/food-chain?species=${encodeURIComponent(ark.foodChain.species.slug)}`} className="link">{extra.foodChain}</Link>
+                ) : null}
+                {/* The one sitewide way to the page for people searching for an animal simulation (owner, 2026-11-27). */}
+                {extra.simulation ? <Link href={ANIMAL_SIMULATION_PATH} className="link">{extra.simulation}</Link> : null}
             </div>
         </section>
     );

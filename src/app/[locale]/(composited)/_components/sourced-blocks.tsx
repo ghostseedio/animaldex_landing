@@ -9,7 +9,7 @@ import type {CreditedPhoto, CreditedVideo, PhotoCredit, SourcedCell, SourcedTabl
 // The sourced parts of lists, matchups, lesson pages and articles: a table with a source for every row, a photo with its
 // maker, somebody else's film with its credit. All of it is plain HTML from the server.
 
-const SOURCE = "text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100";
+const SOURCE = "link !font-normal";
 
 /** The sources of a statement, each a link to the page that holds the fact. */
 export function SourceLinks({sources}: {sources: readonly SourceLink[]}) {
@@ -23,24 +23,28 @@ export function SourceLinks({sources}: {sources: readonly SourceLink[]}) {
 /** A section with its heading, straight on the page. `id` is where a link can jump to. */
 export function SourcedSection({id, title, intro, children}: {id?: string; title: string; intro?: string; children: ReactNode}) {
     return (
-        <section id={id} className="flex min-w-0 scroll-mt-28 flex-col gap-5">
-            <div className="flex flex-col gap-3">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h2>
-                {intro ? <p className="max-w-3xl text-base leading-7 text-ink-200 md:text-lg md:leading-8">{intro}</p> : null}
+        <section id={id} className="flex min-w-0 scroll-mt-24 flex-col gap-5">
+            <div>
+                <h2 className="part-title">{title}</h2>
+                {intro ? <p className="part-intro">{intro}</p> : null}
             </div>
             {children}
         </section>
     );
 }
 
-/** Said once for the whole table. On a phone every row is a block of lines, each with the name of its column before it. */
+/**
+ * Said once for the whole table. On a phone every row is a block of lines, each with the name of its column before it;
+ * the rank stands beside the name, and the sources beside the word "Source" where they fit.
+ */
 const TABLE = [
-    "sourced-table block w-full border-collapse text-base leading-7 text-ink-200 md:table",
+    "sourced-table block w-full border-collapse text-base leading-6 text-ink-200 md:table md:leading-7",
     "[&_thead]:sr-only md:[&_thead]:not-sr-only [&_tbody]:block md:[&_tbody]:table-row-group [&_th]:[text-align:start]",
-    "[&_thead_th]:px-3 [&_thead_th]:py-3 [&_thead_th]:text-sm [&_thead_th]:font-semibold [&_thead_th]:text-ink-300",
-    "[&_tr]:border-b [&_tr]:border-line-400 [&_tbody_tr]:block [&_tbody_tr]:py-4 md:[&_tbody_tr]:table-row md:[&_tbody_tr]:py-0",
-    "[&_tbody_th]:block [&_tbody_th]:font-semibold [&_tbody_th]:text-white md:[&_tbody_th]:table-cell md:[&_tbody_th]:px-3 md:[&_tbody_th]:py-3 md:[&_tbody_th]:align-top",
-    "[&_td]:mt-1 [&_td]:block md:[&_td]:mt-0 md:[&_td]:table-cell md:[&_td]:px-3 md:[&_td]:py-3 md:[&_td]:align-top",
+    "[&_thead_th]:py-3 [&_thead_th]:[padding-inline-end:1.5rem] [&_thead_th]:text-sm [&_thead_th]:font-semibold [&_thead_th]:text-ink-300",
+    "[&_tr]:border-b [&_tr]:border-white/10 [&_tbody_tr]:grid [&_tbody_tr]:grid-cols-[auto_minmax(0,1fr)] [&_tbody_tr]:items-center [&_tbody_tr]:gap-x-3 [&_tbody_tr]:py-3 [&_tbody_tr>*]:col-span-2 md:[&_tbody_tr]:table-row md:[&_tbody_tr]:py-0",
+    "[&_td:first-child]:col-span-1 [&_td:first-child]:mt-0 [&_td:first-child]:text-ink-300 before:[&_td:first-child]:hidden [&_td:first-child+th]:col-span-1",
+    "[&_tbody_th]:block [&_tbody_th]:font-semibold [&_tbody_th]:text-white md:[&_tbody_th]:table-cell md:[&_tbody_th]:py-3 md:[&_tbody_th]:[padding-inline-end:1.5rem] md:[&_tbody_th]:align-top",
+    "[&_td]:mt-1 [&_td]:block md:[&_td]:mt-0 md:[&_td]:table-cell md:[&_td]:py-3 md:[&_td]:[padding-inline-end:1.5rem] md:[&_td]:align-top",
     "before:[&_td]:text-sm before:[&_td]:font-semibold before:[&_td]:text-ink-300 before:[&_td]:content-[attr(data-label)_':_'] md:before:[&_td]:hidden"
 ].join(" ");
 
@@ -62,13 +66,13 @@ function RowName({cell, speciesSlug}: {cell: SourcedCell; speciesSlug?: string})
     const name = (
         <span className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={speciesPictureSrc(speciesSlug)} alt="" width={44} height={44} loading="lazy" decoding="async" className="h-11 w-11 shrink-0 object-contain" />
-            <span>{typeof cell === "string" ? cell : cell.text}</span>
+            <img src={speciesPictureSrc(speciesSlug)} alt="" width={44} height={44} loading="lazy" decoding="async" className="h-[44px] w-[44px] shrink-0 object-contain" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{typeof cell === "string" ? cell : cell.text}</span>
         </span>
     );
 
     return isPublishedAnimalSlug(speciesSlug)
-        ? <Link href={`/animals/${originalAnimalSlug(speciesSlug)}`} className="transition-colors hover:text-primary-100 focus-visible:text-primary-100">{name}</Link>
+        ? <Link href={`/animals/${originalAnimalSlug(speciesSlug)}`} className="flex min-h-11 w-fit max-w-full items-center decoration-primary-400/60 underline-offset-4 hover:underline">{name}</Link>
         : name;
 }
 
@@ -82,11 +86,11 @@ export function SourcedTableView({table, rankLabel = "Rank", sourceLabel = "Sour
     return (
         <div className="flex min-w-0 flex-col gap-3">
             <div className="md:overflow-x-auto">
-                <table className={TABLE} aria-label={table.title}>
+                <table className={withSources ? `${TABLE} [&_td:last-child>span]:inline-flex md:[&_td:last-child>span]:flex` : TABLE} aria-label={table.title}>
                     <thead>
                         <tr>
                             {table.ranked ? <th scope="col">{rankLabel}</th> : null}
-                            {table.columns.map((column) => <th key={column} scope="col">{column}</th>)}
+                            {table.columns.map((column) => column ? <th key={column} scope="col">{column}</th> : <td key="corner" />)}
                             {withSources ? <th scope="col">{sourceLabel}</th> : null}
                         </tr>
                     </thead>
@@ -102,7 +106,7 @@ export function SourcedTableView({table, rankLabel = "Rank", sourceLabel = "Sour
                     </tbody>
                 </table>
             </div>
-            {table.note ? <p className="max-w-3xl text-sm leading-6 text-ink-300">{table.note}</p> : null}
+            {table.note ? <p className="max-w-[44rem] text-sm leading-6 text-ink-300">{table.note}</p> : null}
             {table.noteSources?.length ? <SourceLinks sources={table.noteSources} /> : null}
         </div>
     );
@@ -136,7 +140,7 @@ export function CreditedFigure({photo, sizes, priority = false, eager = false}: 
     return (
         <figure className="min-w-0">
             <div className="relative">
-                <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes={sizes} priority={priority} loading={eager && !priority ? "eager" : undefined} className="h-auto w-full rounded-lg" />
+                <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes={sizes} priority={priority} loading={eager && !priority ? "eager" : undefined} className="h-auto w-full rounded-control" />
                 {photo.marks?.map((mark, index) => (
                     <span
                         key={mark.text}
@@ -165,7 +169,7 @@ export function CreditedFigure({photo, sizes, priority = false, eager = false}: 
 export function CreditedVideoFigure({video}: {video: CreditedVideo}) {
     return (
         <figure className="min-w-0">
-            <div className="aspect-video overflow-hidden rounded-lg bg-black">
+            <div className="aspect-video overflow-hidden rounded-control bg-black">
                 <iframe
                     src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?rel=0`}
                     title={video.title}
@@ -191,9 +195,9 @@ export function CreditedVideoFigure({video}: {video: CreditedVideo}) {
 /** What we read into the facts ourselves, marked as that. */
 export function OwnReading({children}: {children: ReactNode}) {
     return (
-        <div className="max-w-3xl border-l-2 border-primary-400/50 pl-4 text-base leading-7 text-ink-200 [border-inline-start-width:2px]">
-            <p className="text-sm font-semibold text-primary-100">AnimalDex&apos;s own reading</p>
-            <div className="mt-1 flex flex-col gap-3">{children}</div>
+        <div className="box max-w-[44rem] leading-7 text-ink-200">
+            <p className="label">AnimalDex&apos;s own reading</p>
+            <div className="mt-2 flex flex-col gap-3">{children}</div>
         </div>
     );
 }

@@ -51,7 +51,7 @@ export default function CardLessonCheckBand({speciesProfileId, reloadToken = 0, 
     const passed = status === "passed";
     return (
         <section className="flex flex-col gap-1.5 border-b border-white/[0.08] px-5 py-5" data-testid="card-lesson-check-band" data-status={status}>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/50">{words.lessonCheckBand}</h3>
+            <h3 className="label-sm">{words.lessonCheckBand}</h3>
             <p className="flex items-center gap-2 text-[15px] leading-6" style={{color: passed ? LEVEL_NEON : "rgba(255,255,255,0.7)"}}>
                 <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     {passed ? <><path d="M10 2.4 12 4l2.5-.1.8 2.4 2 1.5-.9 2.4.9 2.4-2 1.5-.8 2.4-2.5-.1L10 17.6 8 16l-2.5.1-.8-2.4-2-1.5.9-2.4-.9-2.4 2-1.5.8-2.4L8 4 10 2.4Z" /><path d="m7.2 10.2 2 2 3.8-4" /></> : <><path d="m2.5 7.8 7.5-3.6 7.5 3.6-7.5 3.6Z" /><path d="M5.6 9.4v3.4c0 1 2 2 4.4 2s4.4-1 4.4-2V9.4" /><path d="M17.5 7.8v4.4" /></>}

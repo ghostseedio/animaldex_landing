@@ -1,6 +1,7 @@
 import {Metadata} from "next";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {getSpeciesBySlug} from "@/data/species";
 import {getSpeciesImageAltText} from "@/data/species-images";
@@ -31,8 +32,15 @@ type PrinciplePageProps = {
     };
 };
 
-/** Shown as cards; the animals after them are a list of names. */
+/** Shown with a picture; the animals after them are a list of names. */
 const QUALITY_CARDS = 18;
+
+/** One animal: its picture leads to the animal, its words to the lesson. Said once, on the list. */
+const animalsLook = [
+    "mt-3 grid grid-cols-1 gap-x-8 md:grid-cols-2 xl:grid-cols-3 [&>li]:flex [&>li]:gap-4 [&>li]:border-t [&>li]:border-white/10 [&>li]:py-4",
+    "[&_h2]:font-sans [&_h2]:text-[1.0625rem] [&_h2]:font-semibold [&_h2]:leading-[1.375rem] [&_h2]:text-white",
+    "[&_p]:mt-1 [&_p]:text-[0.9375rem] [&_p]:leading-[1.375rem] [&_p]:text-ink-200 [&_p:last-child]:text-ink-300"
+].join(" ");
 
 export async function generateMetadata({params}: PrinciplePageProps): Promise<Metadata> {
     const t = await getScopedTranslator(params.locale, "qualities");
@@ -106,104 +114,66 @@ export default async function PrincipleDetailPage({params}: PrinciplePageProps) 
     };
 
     return (
-        <section className="w-full max-w-[88rem] mx-auto px-4 md:px-8 py-16 md:py-24 flex flex-col gap-10">
+        <div className="page flex flex-col gap-12 md:gap-16">
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{__html: JSON.stringify([breadcrumbSchema])}}
             />
-            <Link href="/qualities" className="text-primary-200 hover:text-primary-100 transition-colors w-fit" underline>
-                {t("back")}
-            </Link>
 
-            <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <p className="text-primary-200 font-medium uppercase tracking-[0.18em] text-sm">{t("eyebrow")}</p>
-                <h1 className="font-display font-bold text-5xl md:text-6xl text-white">{principle.principle}</h1>
-                <p className="text-ink-200 text-lg md:text-xl">{about}</p>
-                <p className="text-ink-300">{t("clusterIntro")}</p>
-                {appWords.length > 0 ? <p className="text-ink-300">{t("appWords", {names: appWords.join(", ")})}</p> : null}
-                <p className="text-ink-300">{t("speciesCount", {count: principle.speciesCount})}</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
-                {speciesItems.map(({entry, lesson}, index) => {
-                    const detailHref = isPublishedAnimalSlug(lesson.slug) ? `/animals/${lesson.slug}` : `/animal-powers/${lesson.slug}`;
-                    const displayName = entry?.name ?? lesson.displayName;
-                    const imageAlt = entry
-                        ? getSpeciesImageAltText(entry, "thumbnail")
-                        : `${lesson.displayName} animal lesson image on AnimalDex`;
-                    const principleName = lesson.principleName;
-                    const motto = lesson.shortMotto;
-                    const coreLesson = lesson.coreLesson;
-                    const biologicalBasis = lesson.biologicalBasis;
-
-                    return (
-                        <article
-                            key={lesson.slug}
-                            className="  border border-line-300 bg-surface-900/80 backdrop-blur p-5 flex flex-col gap-4"
-                        >
-                            <Link href={detailHref} className="block">
+            <div>
+                <header className="page-head">
+                    <nav aria-label="Breadcrumb" className="flex text-sm text-ink-300 [&_a:hover]:text-white [&_a]:py-1">
+                        <Link href="/qualities">{t("eyebrow")}</Link>
+                    </nav>
+                    <h1>{principle.principle}</h1>
+                    <p>{about}</p>
+                </header>
+                <p className="label mt-8">{t("speciesCount", {count: principle.speciesCount})}</p>
+                <ul className={animalsLook}>
+                    {speciesItems.map(({entry, lesson}, index) => (
+                        <li key={lesson.slug}>
+                            <Link href={isPublishedAnimalSlug(lesson.slug) ? `/animals/${lesson.slug}` : `/animal-powers/${lesson.slug}`} className="shrink-0">
                                 <SpeciesPicture
                                     slug={lesson.slug}
-                                    alt={imageAlt}
+                                    alt={entry ? getSpeciesImageAltText(entry, "thumbnail") : `${lesson.displayName} animal lesson image on AnimalDex`}
                                     imageFile={lesson.imageFile}
                                     priority={index < 3}
-                                    className="aspect-[4/3]  border border-line-300"
-                                    sizes="(min-width: 1536px) 27vw, (min-width: 768px) 42vw, 100vw"
+                                    className="h-[96px] w-[96px] rounded-control bg-white/[0.06]"
+                                    sizes="96px"
                                 />
                             </Link>
-                            <div className="flex flex-col gap-3">
-                                <h2 className="font-display font-bold text-2xl text-white">{displayName}</h2>
-                                <p className="text-primary-200 text-sm uppercase tracking-[0.16em]">
-                                    {t("speciesPrincipleLabel")}: {principleName}
-                                </p>
-                                {motto ? <p className="text-primary-200">{motto}</p> : null}
-                                <p className="text-ink-200">{coreLesson}</p>
-                                {biologicalBasis ? <p className="text-ink-300 text-sm">{biologicalBasis}</p> : null}
-                            </div>
-                            <div className="flex flex-wrap gap-3 mt-auto">
-                                {isPublishedAnimalSlug(lesson.slug) ? (
-                                    <Link
-                                        href={`/animals/${lesson.slug}`}
-                                        underline
-                                        className="text-primary-200 hover:text-primary-100 transition-colors"
-                                    >
-                                        {t("openAnimal")}
-                                    </Link>
-                                ) : null}
-                                <Link
-                                    href={`/animal-powers/${lesson.slug}`}
-                                    underline
-                                    className="text-primary-200 hover:text-primary-100 transition-colors"
-                                >
-                                    {t("openLesson")}
-                                </Link>
-                            </div>
-                        </article>
-                    );
-                })}
+                            <Link href={`/animal-powers/${lesson.slug}`} className="min-w-0 flex-1">
+                                <h2>{entry?.name ?? lesson.displayName}</h2>
+                                <p className="font-semibold !text-ink-100">{t("speciesPrincipleLabel")}: {lesson.principleName}</p>
+                                {lesson.shortMotto ? <p>{lesson.shortMotto}</p> : null}
+                                <p>{lesson.coreLesson}</p>
+                                {lesson.biologicalBasis ? <p className="line-clamp-2 md:line-clamp-none">{lesson.biologicalBasis}</p> : null}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
             </div>
 
             {otherLessons.length > 0 ? (
                 <section>
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{t("moreAnimals", {principle: principle.principle})}</h2>
+                    <h2 className="part-title">{t("moreAnimals", {principle: principle.principle})}</h2>
                     <MoreAnimals animals={packNames(otherLessons.map((lesson) => [lesson.slug, lesson.displayName] as const))} />
                 </section>
             ) : null}
 
-            <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{t("relatedIndexesTitle")}</h2>
-                <div className="flex flex-wrap gap-3">
-                    <Link href="/animals" className="rounded-full border border-primary-500/30 px-3 py-1 text-primary-200 hover:text-primary-100">
-                        {t("relatedSpecies")}
-                    </Link>
-                    <Link href="/animal-powers" className="rounded-full border border-primary-500/30 px-3 py-1 text-primary-200 hover:text-primary-100">
-                        {t("relatedLessons")}
-                    </Link>
-                    <Link href="/animal-symbolism" className="rounded-full border border-primary-500/30 px-3 py-1 text-primary-200 hover:text-primary-100">
-                        {t("relatedSymbolism")}
-                    </Link>
-                </div>
-            </section>
-        </section>
+            <div className="flex max-w-2xl flex-col gap-3 leading-7 text-ink-300">
+                <p>{t("clusterIntro")}</p>
+                {appWords.length > 0 ? <p>{t("appWords", {names: appWords.join(", ")})}</p> : null}
+            </div>
+
+            <NextLinks
+                title={t("relatedIndexesTitle")}
+                links={[
+                    {href: "/animals", label: t("relatedSpecies")},
+                    {href: "/animal-powers", label: t("relatedLessons")},
+                    {href: "/animal-symbolism", label: t("relatedSymbolism")}
+                ]}
+            />
+        </div>
     );
 }

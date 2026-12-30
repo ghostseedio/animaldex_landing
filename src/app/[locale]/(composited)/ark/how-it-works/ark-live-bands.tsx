@@ -74,10 +74,10 @@ export default async function ArkLiveBands({locale}: {locale: string}) {
 
     return (
         <div lang={locale} dir="ltr" className="bg-canvas-950 pb-24 md:pb-32">
-            <div className="mx-auto w-full max-w-[86rem] px-4 md:px-8">
+            <div className="mx-auto w-full max-w-[88rem] px-4 md:px-8">
                 {/* Who is aboard right now (the public read and the event log). */}
                 <section aria-labelledby="ark-live-numbers-title" className="pt-10 md:pt-14">
-                    <h2 id="ark-live-numbers-title" className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-300">{t("numbers.title")}</h2>
+                    <h2 id="ark-live-numbers-title" className="mb-4 font-sans text-[1.0625rem] font-semibold text-ink-200">{t("numbers.title")}</h2>
                     <HomeLiveNumbers
                         locale={locale}
                         words={{
@@ -101,30 +101,30 @@ export default async function ArkLiveBands({locale}: {locale: string}) {
                     />
                 </section>
 
-                <section aria-labelledby="ark-live-day-title" className="pt-24 md:pt-32">
-                    <SectionHead id="ark-live-day-title" index="01" eyebrow={t("day.eyebrow")} title={t("day.title")} intro={t("day.intro")} />
+                <section aria-labelledby="ark-live-day-title" className="pt-20 md:pt-32">
+                    <SectionHead id="ark-live-day-title" title={t("day.title")} intro={t("day.intro")} />
                 </section>
             </div>
             <div className="mt-10 md:mt-14">
                 <HomeArkDay frames={dayFrames} locale={locale} words={{awake: t("day.awake"), awakeLabel: t("day.awakeLabel"), date: t("day.date")}} />
             </div>
-            <div className="mx-auto w-full max-w-[86rem] px-4 md:px-8">
+            <div className="mx-auto w-full max-w-[88rem] px-4 md:px-8">
                 {foodChains.length ? (
-                    <section aria-labelledby="ark-live-food-title" className="pt-24 md:pt-32">
-                        <SectionHead id="ark-live-food-title" index="02" eyebrow={t("foodChain.eyebrow")} title={t("foodChain.title")} />
+                    <section aria-labelledby="ark-live-food-title" className="pt-20 md:pt-32">
+                        <SectionHead id="ark-live-food-title" title={t("foodChain.title")} />
                         <div className="mt-10 md:mt-14">
                             <HomeFoodChains chains={foodChains} locale={locale} arkHref={getLocalePath(locale, "/ark")} words={{eats: t("foodChain.eats"), seeInArk: (animal) => t("foodChain.seeInArk", {animal})}} />
                         </div>
                         <p className="mt-10">
-                            <Link href="/ark/food-chain" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary-200/60 px-5 text-sm font-bold text-white transition-colors hover:border-primary-400 hover:bg-primary-400 hover:text-canvas-950">
-                                {t("foodChain.more")} <span aria-hidden="true">→</span>
+                            <Link href="/ark/food-chain" className="btn btn-second btn-sm">
+                                {t("foodChain.more")}
                             </Link>
                         </p>
                     </section>
                 ) : null}
 
-                <section aria-labelledby="ark-live-population-title" className="pt-24 md:pt-32">
-                    <SectionHead id="ark-live-population-title" index="03" eyebrow={t("population.eyebrow")} title={t("population.title")} intro={t("population.intro")} />
+                <section aria-labelledby="ark-live-population-title" className="pt-20 md:pt-32">
+                    <SectionHead id="ark-live-population-title" title={t("population.title")} intro={t("population.intro")} />
                     <div className="mt-10 md:mt-14">
                         <HomeArkPopulations
                             locale={locale}
@@ -143,15 +143,8 @@ export default async function ArkLiveBands({locale}: {locale: string}) {
                 </section>
 
                 {rhythmPick ? (
-                    <section aria-labelledby="ark-live-rhythm-title" className="pt-24 md:pt-32">
-                        <header className="grid gap-y-4 border-t border-line-200 pt-3 md:grid-cols-12 md:gap-x-8">
-                            <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-300 md:col-span-12">
-                                <span className="text-primary-200 [font-variant-numeric:tabular-nums]">04</span>
-                                <span>{t("rhythm.eyebrow")}</span>
-                            </p>
-                            <h2 id="ark-live-rhythm-title" className="font-display text-[2.5rem] font-bold leading-[0.95] tracking-tight text-white [text-wrap:balance] md:col-span-7 md:text-6xl">{t("rhythm.title")}</h2>
-                            <p className="max-w-xl self-end text-base leading-relaxed text-ink-200 md:col-span-5 md:text-lg">{t("rhythm.line")}</p>
-                        </header>
+                    <section aria-labelledby="ark-live-rhythm-title" className="pt-20 md:pt-32">
+                        <SectionHead id="ark-live-rhythm-title" title={t("rhythm.title")} intro={t("rhythm.line")} />
                         <div className="mt-8 md:mt-10">
                             <HomeRhythm
                                 pick={rhythmPick}
@@ -159,12 +152,9 @@ export default async function ArkLiveBands({locale}: {locale: string}) {
                             />
                         </div>
                         {/* What the dotted line is, for anyone who has never heard the term: an "i", the question, the plainest answer. */}
-                        <details className="group mt-3 max-w-2xl">
-                            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-white/75 transition-colors hover:text-white [&::-webkit-details-marker]:hidden">
-                                <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/45 font-serif text-[12px] font-bold italic leading-none group-open:border-primary-400 group-open:text-primary-200">i</span>
-                                <span className="underline decoration-white/25 underline-offset-4">{t("rhythm.whatTitle")}</span>
-                            </summary>
-                            <p className="pb-1 pl-7 text-sm leading-relaxed text-ink-200">{t("rhythm.whatBody")}</p>
+                        <details className="fold mt-3 max-w-2xl">
+                            <summary>{t("rhythm.whatTitle")}</summary>
+                            <p className="pb-4 text-base leading-relaxed text-ink-200">{t("rhythm.whatBody")}</p>
                         </details>
                     </section>
                 ) : null}

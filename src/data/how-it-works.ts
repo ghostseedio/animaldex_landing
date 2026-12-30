@@ -9,7 +9,7 @@ import {formatAnimalCount} from "@/lib/animal-count";
  */
 
 export const HOW_IT_WORKS_PATH = "/how-it-works";
-export const HOW_IT_WORKS_UPDATED = "2026-12-26";
+export const HOW_IT_WORKS_UPDATED = "2026-12-29";
 
 export type HowItWorksDetail = {
     id: "your-step" | "trials" | "ark";
@@ -17,6 +17,8 @@ export type HowItWorksDetail = {
     title: string;
     paragraphs: string[];
 };
+
+export type HowItWorksStep = {title: string; body: string; pictureAlt: string};
 
 export type HowItWorksContent = {
     metaTitle: string;
@@ -27,6 +29,10 @@ export type HowItWorksContent = {
     intro: string;
     primaryCta: string;
     articleCta: string;
+    /** The app's loop, in its order: photograph it, learn its lesson, watch it live on the Ark. */
+    steps: [HowItWorksStep, HowItWorksStep, HowItWorksStep];
+    /** The fold under a step that holds the rest of it. */
+    stepMore: string;
     pointsEyebrow: string;
     pointsTitle: string;
     pointsDescription: string;
@@ -57,6 +63,12 @@ const en: HowItWorksContent = {
     intro: "Know your animals. Steer yourself. Every animal's instinct is a little bit in us too: learn its lesson, and you steer, not the instinct.",
     primaryCta: "Talk to an animal",
     articleCta: "Why it matters: advice fatigue",
+    steps: [
+        {title: "Photograph it", body: "Use the app's camera, or pick a photo or video you took yourself. AnimalDex tells you which animal it is, and it becomes yours to talk to.", pictureAlt: "A Komodo dragon's head, close up, photographed by an AnimalDex player"},
+        {title: "Learn its lesson", body: "Bring it something real: a decision, a habit, a conversation you keep putting off. It takes a side, from its own life, and gives you one Trial to try.", pictureAlt: ""},
+        {title: "Watch it live on the Ark", body: "One of its kind joins the Ark, a shared animal world. It lives, eats and raises young there by its field guide, and each Trial that works keeps it thriving.", pictureAlt: "A Komodo dragon in the Ark, ringed, in the wild island's grassland"}
+    ],
+    stepMore: "More about this step",
     pointsEyebrow: "How the animals work",
     pointsTitle: "Six things every animal does",
     pointsDescription: `The same six hold for all ${formatAnimalCount("en")} animals, from a garden snail to a snow leopard.`,
@@ -116,6 +128,12 @@ const id: HowItWorksContent = {
     intro: "Kenali hewanmu. Arahkan dirimu. Naluri setiap hewan juga sedikit ada di diri kita: petik pelajarannya, dan kamu yang pegang kendali, bukan nalurinya.",
     primaryCta: "Bicara dengan seekor hewan",
     articleCta: "Mengapa ini penting: lelah nasihat",
+    steps: [
+        {title: "Foto dia", body: "Pakai kamera aplikasinya, atau pilih foto atau video yang kamu ambil sendiri. AnimalDex memberi tahu hewan apa itu, dan ia jadi milikmu untuk diajak bicara.", pictureAlt: "Kepala komodo dari dekat, difoto oleh pemain AnimalDex"},
+        {title: "Petik pelajarannya", body: "Bawakan sesuatu yang nyata: keputusan, kebiasaan, percakapan yang terus kamu tunda. Ia memilih satu sisi, dari hidupnya sendiri, lalu memberimu satu langkah untuk dicoba.", pictureAlt: ""},
+        {title: "Tonton hidupnya di Bahtera", body: "Satu dari jenisnya bergabung dengan Bahtera, dunia hewan bersama. Di sana ia hidup, makan, dan membesarkan anak menurut panduan lapangannya, dan setiap langkah yang berhasil membuatnya berkembang.", pictureAlt: "Seekor komodo di Bahtera, dilingkari, di padang rumput pulau liar"}
+    ],
+    stepMore: "Selengkapnya tentang langkah ini",
     pointsEyebrow: "Cara kerja hewan-hewannya",
     pointsTitle: "Enam hal yang dilakukan setiap hewan",
     pointsDescription: `Keenamnya berlaku untuk semua ${formatAnimalCount("id")} hewan, dari siput kebun sampai macan tutul salju.`,

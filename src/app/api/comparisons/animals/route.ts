@@ -3,7 +3,7 @@ import {searchComparableAnimals} from "@/data/comparison-animals";
 
 export const runtime = "nodejs";
 
-/** Type-ahead source for the public "compare any two animals" builder. */
+/** Type-ahead for an animal's name (the places explorer). The picker on /comparisons lists the published pairs instead. */
 export async function GET(request: Request) {
     const {searchParams} = new URL(request.url);
     const query = (searchParams.get("q") ?? "").trim();

@@ -13,7 +13,6 @@ export type NotifyWords = {
     invalid: string;
 };
 
-const LIME = "#B6F23C";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -21,7 +20,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * visitor), a hidden honeypot, one privacy line. On a product page the chosen colour and size go along. Posts to
  * /api/shop/notify; any failure (including the server piece not being applied yet) just says "Try again later".
  */
-export function MerchNotifyForm({words, locale, captureId, color, size, choice, align = "start"}: {
+export function MerchNotifyForm({words, locale, captureId, color, size, choice}: {
     words: NotifyWords;
     locale: string;
     captureId?: string;
@@ -29,7 +28,6 @@ export function MerchNotifyForm({words, locale, captureId, color, size, choice, 
     size?: string;
     /** Shown above the field on product pages: what we'll note (colour · size). */
     choice?: string;
-    align?: "start" | "center";
 }) {
     const [email, setEmail] = useState("");
     const [state, setState] = useState<"idle" | "busy" | "done">("idle");
@@ -76,27 +74,23 @@ export function MerchNotifyForm({words, locale, captureId, color, size, choice, 
         setState("idle");
     };
 
-    const center = align === "center";
-
     if (state === "done") {
-        return (
-            <p role="status" className={`text-base font-semibold leading-6 ${center ? "text-center" : ""}`} style={{color: LIME}}>
-                {words.success}
-            </p>
-        );
+        return <p role="status" className="text-base font-semibold text-primary-200">{words.success}</p>;
     }
 
     return (
+        // (`dialog`: sent before the script is there it goes nowhere, and no e-mail address lands in the page's own.)
         <form
+            method="dialog"
             noValidate
-            className={`relative w-full ${center ? "mx-auto max-w-md" : ""}`}
+            className="relative w-full max-w-xl"
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit(event.currentTarget);
             }}
         >
-            {choice ? <p className="mb-2 text-xs text-white/55">{choice}</p> : null}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            {choice ? <p className="label mb-2">{choice}</p> : null}
+            <div className="flex flex-col gap-3 sm:flex-row">
                 <input
                     type="email"
                     name="email"
@@ -111,7 +105,8 @@ export function MerchNotifyForm({words, locale, captureId, color, size, choice, 
                     }}
                     placeholder={words.placeholder}
                     aria-label={words.placeholder}
-                    className={`w-full flex-1 rounded-none border-0 border-b border-white/25 bg-transparent px-0 py-2.5 text-[15px] text-white placeholder-white/40 outline-none focus:border-[#B6F23C] ${center ? "text-center sm:text-left" : ""}`}
+                    aria-invalid={message ? true : undefined}
+                    className="field sm:flex-1"
                 />
                 <input
                     type="text"
@@ -122,17 +117,12 @@ export function MerchNotifyForm({words, locale, captureId, color, size, choice, 
                     defaultValue=""
                     className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
                 />
-                <button
-                    type="submit"
-                    disabled={state === "busy"}
-                    className="shrink-0 rounded-full px-7 py-3 text-base font-extrabold text-[#0C2A16] disabled:opacity-60"
-                    style={{backgroundColor: LIME}}
-                >
+                <button type="submit" disabled={state === "busy"} className="btn btn-main shrink-0">
                     {state === "busy" ? words.busy : words.cta}
                 </button>
             </div>
-            {message ? <p role="alert" className="mt-2 text-sm text-red-300">{message}</p> : null}
-            <p className={`mt-3 text-xs leading-5 text-white/50 ${center ? "text-center" : ""}`}>{words.privacy}</p>
+            {message ? <p role="alert" className="mt-2 text-base text-red-300">{message}</p> : null}
+            <p className="label-sm mt-3">{words.privacy}</p>
         </form>
     );
 }

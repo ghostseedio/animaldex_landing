@@ -12,8 +12,8 @@ export default function DisagreeStill({example, className = ""}: {example: Disag
         <figure aria-label={example.label} className={`flex w-full min-w-0 flex-col gap-4 ${className}`}>
             <div className="flex justify-end pl-12">
                 <p
-                    className="max-w-full px-4 py-2.5 text-[15px] font-semibold leading-6 text-white"
-                    style={{backgroundColor: "var(--ask-bubble-out)", borderRadius: "19px 19px 6px 19px"}}
+                    className="max-w-full rounded-control rounded-br-tag px-4 py-2.5 text-base font-semibold leading-6 text-white"
+                    style={{backgroundColor: "var(--ask-bubble-out)"}}
                 >
                     {example.question}
                 </p>
@@ -25,19 +25,19 @@ export default function DisagreeStill({example, className = ""}: {example: Disag
                             <AskAnimalFace url={animal.image} size={36} className="ring-1 ring-primary-400/30" />
                             <span className="min-w-0">
                                 <span className="block truncate font-display text-base font-bold leading-tight text-white">{animal.name}</span>
-                                <span className="block truncate text-[11px] font-semibold text-primary-200">{animal.power}</span>
+                                <span className="block truncate text-[0.8125rem] font-medium text-ink-300">{animal.power}</span>
                             </span>
                         </div>
                         <p
-                            className="px-4 py-2.5 text-[15px] leading-6 text-white"
-                            style={{backgroundColor: "var(--ask-bubble-in)", borderRadius: "6px 19px 19px 19px"}}
+                            className="rounded-control rounded-tl-tag px-4 py-2.5 text-base leading-6 text-white"
+                            style={{backgroundColor: "var(--ask-bubble-in)"}}
                         >
                             {animal.reply}
                         </p>
                     </div>
                 ))}
             </div>
-            <figcaption className="text-xs leading-5 text-ink-400">{example.caption}</figcaption>
+            <figcaption className="text-[0.8125rem] leading-5 text-ink-300">{example.caption}</figcaption>
         </figure>
     );
 }

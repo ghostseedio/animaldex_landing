@@ -2,9 +2,7 @@
 
 import type {ComponentType} from "react";
 import Image from "next/image";
-import IdentityKindChip from "@/app/[locale]/(composited)/animals/identity-kind-chip";
-import IntentCtaCard from "@/app/[locale]/(composited)/_components/intent-cta-card";
-import RelatedSpeciesSection from "@/app/[locale]/(composited)/animals/[slug]/related-species-section";
+import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import NativeRangeMapView from "@/app/[locale]/(composited)/animals/[slug]/native-range-map-view";
 import SpeciesAnimalPowerGuide from "@/app/[locale]/(composited)/animals/[slug]/species-animal-power-guide";
 import SpeciesArkAlone from "@/app/[locale]/(composited)/animals/[slug]/species-ark-alone";
@@ -12,19 +10,17 @@ import SpeciesArkCount from "@/app/[locale]/(composited)/animals/[slug]/species-
 import SpeciesArkLost from "@/app/[locale]/(composited)/animals/[slug]/species-ark-lost";
 import SpeciesAskAnimalDex from "@/app/[locale]/(composited)/animals/[slug]/species-ask-animaldex";
 import SpeciesAtAGlanceCard from "@/app/[locale]/(composited)/animals/[slug]/species-at-a-glance";
-import SpeciesCardRow from "@/app/[locale]/(composited)/animals/[slug]/species-card-row";
-import SpeciesCompareCards from "@/app/[locale]/(composited)/animals/[slug]/species-compare-cards";
 import SpeciesDetailTabs from "@/app/[locale]/(composited)/animals/[slug]/species-detail-tabs";
 import SpeciesEncyclopediaAnalytics from "@/app/[locale]/(composited)/animals/[slug]/species-encyclopedia-analytics";
 import SpeciesEncyclopediaNav from "@/app/[locale]/(composited)/animals/[slug]/species-encyclopedia-nav";
+import SpeciesLinkList from "@/app/[locale]/(composited)/animals/[slug]/species-link-list";
 import SpeciesPlaces from "@/app/[locale]/(composited)/animals/[slug]/species-places";
-import SpeciesQuickFacts from "@/app/[locale]/(composited)/animals/[slug]/species-quick-facts";
 import SpeciesRankingsSection from "@/app/[locale]/(composited)/animals/[slug]/species-rankings-section";
-import SpeciesStoryMediaSection, {StoryPlayer, StoryVideo} from "@/app/[locale]/(composited)/animals/[slug]/species-story-media";
+import SpeciesStory from "@/app/[locale]/(composited)/animals/[slug]/species-story";
+import SpeciesTrialScene, {StoryPlayer, StoryVideo} from "@/app/[locale]/(composited)/animals/[slug]/species-story-media";
 import SpeciesTalkOnArrival from "@/app/[locale]/(composited)/animals/[slug]/species-talk-on-arrival";
 import SpeciesUnderstandGuide from "@/app/[locale]/(composited)/animals/[slug]/species-understand-guide";
 import AnimalStatsPanel from "@/components/animal-detail/animal-stats-panel";
-import AnimalStoryCard from "@/components/animal-detail/animal-story-card";
 import SpeciesPlayPower from "@/components/animal-detail/species-play/species-play-power";
 import SpeciesPowerOwnership from "@/components/animal-detail/species-play/species-power-ownership";
 import SpeciesStatMeters from "@/components/animal-detail/species-stat-meters";
@@ -45,34 +41,30 @@ import {AppDownloadLink} from "@/components/store/store-link";
  */
 const PARTS = {
     AnimalStatsPanel,
-    AnimalStoryCard,
     AppDownloadLink,
     AskSubjectBridge,
-    IdentityKindChip,
     Image,
-    IntentCtaCard,
     NativeRangeMapView,
-    RelatedSpeciesSection,
     SpeciesAnimalPowerGuide,
     SpeciesArkAlone,
     SpeciesArkCount,
     SpeciesArkLost,
     SpeciesAskAnimalDex,
     SpeciesAtAGlanceCard,
-    SpeciesCardRow,
-    SpeciesCompareCards,
     SpeciesDetailTabs,
     SpeciesEncyclopediaAnalytics,
     SpeciesEncyclopediaNav,
+    SpeciesLinkList,
     SpeciesPlaces,
     SpeciesPlayPower,
     SpeciesPowerOwnership,
-    SpeciesQuickFacts,
     SpeciesRankingsSection,
     SpeciesStatMeters,
-    SpeciesStoryMediaSection,
+    SpeciesStory,
+    SpeciesTrialScene,
     SpeciesTalkOnArrival,
     SpeciesUnderstandGuide,
+    StoreLinks,
     StoryPlayer,
     StoryVideo,
     SystemDynamicsSection

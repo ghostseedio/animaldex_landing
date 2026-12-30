@@ -360,7 +360,7 @@ export default function TalkFrontDoorBand({
         >
             <form onSubmit={onSubmit}>
                 <label htmlFor={`${rowId}-field`} className="sr-only">{words.placeholder}</label>
-                <div className="flex items-end gap-2 rounded-[22px] border border-white/12 bg-white/[0.05] py-1.5 pl-4 pr-1.5 transition-colors focus-within:border-primary-300/45">
+                <div className="flex items-end gap-2 rounded-control border border-white/12 bg-white/[0.05] py-1.5 pl-4 pr-1.5 transition-colors focus-within:border-primary-300/45">
                     <textarea
                         id={`${rowId}-field`}
                         ref={fieldRef}

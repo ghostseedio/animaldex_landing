@@ -103,7 +103,7 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
         if (scene && host) scene.select(host.animalId, true);
         else if (host) window.location.assign(getLocalePath(locale, `/ark?focus=${encodeURIComponent(host.animalId)}`));
     };
-    const button = "w-full bg-primary-400 px-4 py-3 text-sm font-bold text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-60";
+    const button = "btn btn-main btn-sm w-full";
     const quiet = "flex-1 border border-white/15 px-3 py-2.5 text-sm font-semibold text-ink-100 transition-colors hover:text-white";
     const paid = g.creditCost !== null && g.creditCost > 0 ? (g.creditCost === 1 ? words.paidOne : words.paid.replace("{n}", String(g.creditCost))) : null;
 
@@ -112,7 +112,7 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
             <div ref={scroller} onScroll={measure} className="min-h-0 flex-1 overflow-y-auto">
                 {/* The order card: where it stands, the track, who comes. */}
                 <section className="border-b border-white/10 px-4 py-3" aria-live="polite">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-primary-300">{words.liveLabel}</p>
+                    <p className="label-sm">{words.liveLabel}</p>
                     <p className="mt-1 text-[15px] font-semibold leading-snug text-white" data-testid="ark-gathering-live-status">{status}</p>
                     <ol className="mt-2 flex gap-1" aria-hidden="true">
                         {[true, g.members.every((m) => m.arrivedAt !== null || m.missing) || g.circleFrom !== null, over].map((done, i) => (
@@ -132,7 +132,7 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
                     </ul>
                     {g.declined.length ? (
                         <div className="mt-3">
-                            <p className="text-[11px] font-bold uppercase tracking-wide text-ink-400">{words.wontCome}</p>
+                            <p className="label-sm">{words.wontCome}</p>
                             <ul className="mt-1 space-y-1">
                                 {g.declined.map((d, i) => (
                                     <li key={i} className="text-[13.5px] leading-snug text-ink-200" data-decline={d.reason}>{arkLiveDeclineText(d, words, now)}</li>
@@ -153,7 +153,7 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
                             <li key={line.n} data-line={index} aria-current={lit ? "true" : undefined} className={`flex gap-3 px-4 py-2.5 transition-colors ${lit ? "bg-white/[0.06]" : ""}`}>
                                 <Face one={speaker} />
                                 <div className="min-w-0 flex-1">
-                                    <p className={`text-[11px] font-bold uppercase tracking-wide ${speaker?.host ? "text-primary-300" : "text-[#9fb0ff]"}`}>{speaker?.host ? name : speaker?.species}</p>
+                                    <p className={`text-[0.8125rem] font-semibold ${speaker?.host ? "text-primary-300" : "text-[#9fb0ff]"}`}>{speaker?.host ? name : speaker?.species}</p>
                                     <p className="text-[15px] leading-6">
                                         {lit && line.words.length
                                             ? line.words.map((token, w) => <span key={w} className={w === at!.word ? "text-primary-300" : undefined}>{w ? " " : ""}{token.text}</span>)

@@ -1,8 +1,7 @@
 "use client";
 
-import {useEffect, useRef, useState, useSyncExternalStore} from "react";
+import {useEffect, useRef, useSyncExternalStore} from "react";
 import Link from "@/app/[locale]/_components/link";
-import {useHeaderMenu} from "@/app/[locale]/(composited)/_components/header-menu";
 
 /**
  * The Ark's band in the site's menu (the owner, 12-05, UI clean-up: "this entire top bar could be put into the main
@@ -60,21 +59,21 @@ export function ArkMenuFill(props: ArkMenuState) {
     return null;
 }
 
-function ArkMenuBody({state, onPick}: {state: ArkMenuState; onPick?: () => void}) {
+function ArkMenuBody({state}: {state: ArkMenuState}) {
     return (
         <>
-            <p className="font-display text-[17px] font-extrabold leading-tight text-white">{state.title}</p>
+            <p className="text-[1.0625rem] font-semibold leading-6 text-white">{state.title}</p>
             {state.figures ? (
                 <dl className="mt-2 flex items-start gap-5" data-testid="ark-menu-figures">
                     {state.figures.map((figure) => (
                         <div key={figure.label} className="flex flex-col-reverse items-start">
-                            <dt className="text-[10.5px] font-semibold uppercase leading-4 tracking-[0.12em] text-ink-400">{figure.label}</dt>
-                            <dd className="font-display text-[16px] font-extrabold leading-5 tabular-nums text-white">{figure.value}</dd>
+                            <dt className="text-[0.8125rem] font-medium leading-5 text-ink-300">{figure.label}</dt>
+                            <dd className="text-[1.0625rem] font-semibold leading-6 tabular-nums text-white">{figure.value}</dd>
                         </div>
                     ))}
                 </dl>
             ) : null}
-            <Link href={state.howHref} onClick={onPick} className="mt-2 inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap font-sans text-[13px] font-bold text-primary-300 transition-colors hover:text-primary-200">
+            <Link href={state.howHref} className="mt-1 inline-flex min-h-[2.75rem] items-center gap-1.5 whitespace-nowrap text-[0.9375rem] font-semibold text-primary-200 hover:text-primary-300">
                 {state.how}
                 <span aria-hidden="true" className="[[dir=rtl]_&]:rotate-180">→</span>
             </Link>
@@ -85,39 +84,24 @@ function ArkMenuBody({state, onPick}: {state: ArkMenuState; onPick?: () => void}
 /** The phone's drawer: the Ark section first, over the site's links. */
 export function HeaderArkSection() {
     const state = useArkMenu();
-    const {setOpen} = useHeaderMenu();
     if (!state) return null;
     return (
-        <section data-testid="ark-menu-section" className="border-b border-line-300 py-3">
-            <ArkMenuBody state={state} onPick={() => setOpen(false)} />
+        <section data-testid="ark-menu-section" className="border-t border-white/10 pt-3">
+            <ArkMenuBody state={state} />
         </section>
     );
 }
 
-/** From xl up (no drawer there): one small button beside the language switch; its panel holds the same section. */
+/** From xl up (no drawer there): one small button beside the language switch; its panel (the browser's popover) holds the same section. */
 export function HeaderArkButton() {
     const state = useArkMenu();
-    const [open, setOpen] = useState(false);
     const box = useRef<HTMLDivElement | null>(null);
-    useEffect(() => {
-        if (!open) return;
-        const outside = (event: PointerEvent) => {
-            if (box.current && !box.current.contains(event.target as Node)) setOpen(false);
-        };
-        const escape = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setOpen(false);
-        };
-        document.addEventListener("pointerdown", outside);
-        document.addEventListener("keydown", escape);
-        return () => {
-            document.removeEventListener("pointerdown", outside);
-            document.removeEventListener("keydown", escape);
-        };
-    }, [open]);
+    const panel = useRef<HTMLDivElement | null>(null);
     useEffect(() => {
         const open = () => {
             if (!box.current || box.current.offsetParent === null) return false;
-            setOpen(true);
+            if (!panel.current?.showPopover) return false;
+            if (!panel.current.matches(":popover-open")) panel.current.showPopover();
             // (The keyboard follows: the More menu that asked has closed.)
             box.current.querySelector("button")?.focus();
             return true;
@@ -129,27 +113,18 @@ export function HeaderArkButton() {
     }, []);
     if (!state) return null;
     return (
-        <div ref={box} className="relative hidden xl:block">
-            <button
-                type="button"
-                onClick={() => setOpen((now) => !now)}
-                aria-expanded={open}
-                aria-label={state.title}
-                title={state.title}
-                data-testid="ark-menu-button"
-                className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-400 ${open ? "border-primary-400 text-white" : "border-line-100 text-ink-200 hover:border-primary-400 hover:text-white"}`}
-            >
-                <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
+        <div ref={box} className="pop-box hidden xl:block">
+            <button type="button" popovertarget="ark-menu" aria-label={state.title} title={state.title} data-testid="ark-menu-button" className="btn-icon">
+                <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
                     <circle cx="10" cy="10" r="7.5" />
                     <path d="M10 9v4.5M10 6.4v.1" />
                 </svg>
             </button>
-            {open ? (
-                // (Opaque: a nested backdrop blur ghosts the page through a header panel.)
-                <div data-testid="ark-menu-panel" className="absolute end-0 top-[calc(100%+0.75rem)] z-50 w-[19rem] border border-line-200 bg-canvas-950 p-4 font-normal shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)]">
-                    <ArkMenuBody state={state} onPick={() => setOpen(false)} />
-                </div>
-            ) : null}
+            <div ref={panel} id="ark-menu" popover="auto" data-testid="ark-menu-panel" className="pop w-[19rem] p-4 pb-2 font-sans font-normal" onClick={(event) => {
+                if ((event.target as Element).closest("a")) event.currentTarget.hidePopover?.();
+            }}>
+                <ArkMenuBody state={state} />
+            </div>
         </div>
     );
 }

@@ -7,20 +7,15 @@ type RankingBreadcrumbsProps = {
     }>;
 };
 
+/** The way back, over a page's title (so the page itself is not in it). */
 export default function RankingBreadcrumbs({items}: RankingBreadcrumbsProps) {
     return (
-        <nav aria-label="Breadcrumb" className="text-sm text-ink-300">
-            <ol className="flex flex-wrap items-center gap-2">
+        <nav aria-label="Breadcrumb">
+            <ol className="flex flex-wrap items-center gap-x-2 text-sm text-ink-300 [&_a:hover]:text-white [&_a]:inline-block [&_a]:py-1">
                 {items.map((item, index) => (
-                    <li key={`${item.label}-${index}`} className="flex items-center gap-2">
-                        {index > 0 && <span aria-hidden="true" className="text-line-300">/</span>}
-                        {item.href ? (
-                            <Link href={item.href} className="transition-colors hover:text-primary-100 focus-visible:text-primary-100">
-                                {item.label}
-                            </Link>
-                        ) : (
-                            <span className="text-white" aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</span>
-                        )}
+                    <li key={item.label} className="flex items-center gap-2">
+                        {index > 0 ? <span aria-hidden="true">/</span> : null}
+                        {item.href ? <Link href={item.href}>{item.label}</Link> : item.label}
                     </li>
                 ))}
             </ol>

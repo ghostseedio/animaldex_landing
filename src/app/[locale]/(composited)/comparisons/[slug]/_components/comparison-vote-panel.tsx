@@ -5,13 +5,11 @@ import type {ComparisonVoteSide, ComparisonVoteTally} from "@/data/comparison-en
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 
 export type ComparisonVoteCopy = {
-    eyebrow: string;
     title: string;
     description: string;
     votedLabel: string;
     changeHint: string;
     totalVotes: string;
-    noVotesYet: string;
     errorMessage: string;
     rateLimitMessage: string;
     votePrompt: string;
@@ -125,18 +123,14 @@ export default function ComparisonVotePanel({
     const hasVotes = tally.totalVotes > 0;
 
     return (
-        <section id="vote" className="scroll-mt-28  border border-line-300 bg-surface-900/60 p-6 md:p-8">
-            <p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{copy.eyebrow}</p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">{copy.title}</h2>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-ink-200">
-                {vote ? copy.changeHint : copy.description}
-            </p>
+        <section id="vote" className="scroll-mt-24">
+            <h2 className="part-title">{copy.title}</h2>
+            <p className="part-intro">{vote ? copy.changeHint : copy.description}</p>
 
-            <div className="mt-7 grid gap-4 sm:grid-cols-2">
+            <div className="mt-5 grid max-w-3xl grid-cols-2 gap-3">
                 {options.map((option) => {
                     const selected = vote === option.side;
                     const percentage = share(tally, option.side);
-                    const count = option.side === "animalA" ? tally.animalAVotes : tally.animalBVotes;
 
                     return (
                         <button
@@ -145,42 +139,24 @@ export default function ComparisonVotePanel({
                             onClick={() => castVote(option.side)}
                             aria-pressed={selected}
                             disabled={pending !== null}
-                            className={`group relative overflow-hidden rounded-3xl border p-5 text-left transition disabled:cursor-wait ${selected ? "border-primary-400 bg-primary-400/10" : "border-line-300 bg-black/20 light:bg-surface-900 hover:border-primary-400/50"}`}
+                            className={`box flex min-w-0 flex-col text-left transition-colors hover:bg-white/10 disabled:cursor-wait ${selected ? "ring-2 ring-primary-400" : ""}`}
                         >
-                            <div className="flex items-center gap-4">
-                                <span className="relative h-16 w-16 shrink-0 overflow-hidden  bg-surface-800/70">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={option.artwork} alt="" loading="lazy" className="h-full w-full object-contain p-[8%]" />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate font-display text-xl font-bold text-white">{option.name}</span>
-                                    <span className="mt-0.5 block text-sm font-semibold text-ink-300">
-                                        {hasVotes ? `${percentage}% · ${count.toLocaleString()}` : copy.votePrompt}
-                                    </span>
-                                </span>
-                                {selected ? (
-                                    <span className="shrink-0 rounded-full bg-primary-400 px-3 py-1 text-xs font-black uppercase tracking-[0.1em] text-black">
-                                        {copy.votedLabel}
-                                    </span>
-                                ) : null}
-                            </div>
-
-                            <span className="mt-4 block h-2 w-full overflow-hidden rounded-full bg-white/10">
-                                <span
-                                    className={`block h-full rounded-full transition-[width] duration-500 ${selected ? "bg-primary-400" : "bg-white/35"}`}
-                                    style={{width: `${hasVotes ? percentage : 0}%`}}
-                                />
+                            {/* eslint-disable-next-line @next/next/no-img-element -- The drawing's own address, small and lazy. */}
+                            <img src={option.artwork} alt="" width={240} height={180} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-contain" />
+                            <span className="mt-2 block text-[1.0625rem] font-semibold leading-snug text-white">{option.name}</span>
+                            <span className="mt-0.5 block text-[0.9375rem] leading-5 text-ink-300">
+                                {selected ? <span className="font-semibold text-primary-200">{copy.votedLabel}</span> : null}
+                                {selected && hasVotes ? " · " : null}
+                                {hasVotes ? `${percentage}%` : selected ? null : copy.votePrompt}
                             </span>
+                            {hasVotes ? <meter min={0} max={100} value={percentage} aria-hidden="true" className={`meter mt-2 ${selected ? "" : "meter-quiet"}`} /> : null}
                         </button>
                     );
                 })}
             </div>
 
-            <p className="mt-5 text-sm font-semibold text-ink-300" aria-live="polite">
-                {hasVotes ? copy.totalVotes.replace("{count}", tally.totalVotes.toLocaleString()) : copy.noVotesYet}
-            </p>
-
-            {error ? <p className="mt-2 text-sm font-semibold text-amber-300">{error}</p> : null}
+            <p className="mt-3 text-[0.9375rem] text-ink-300" aria-live="polite">{hasVotes ? copy.totalVotes.replace("{count}", tally.totalVotes.toLocaleString()) : null}</p>
+            {error ? <p role="alert" className="mt-2 font-semibold text-amber-300">{error}</p> : null}
         </section>
     );
 }

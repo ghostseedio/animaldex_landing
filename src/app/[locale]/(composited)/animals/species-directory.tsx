@@ -4,10 +4,10 @@
 import {Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {usePathname, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import {useBeforePaint} from "@/app/[locale]/(composited)/_components/use-kept";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
-import {getSpeciesImageAltText} from "@/lib/species-image-public";
-import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
-import {speciesDirectorySearchMatch} from "@/lib/species-life-stage-policy";
+import {getSpeciesImageAltText, SPECIES_NO_IMAGE_SRC} from "@/lib/species-image-public";
+import {formatAnimalDexNumber, getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {
     asksForFirstList,
@@ -17,36 +17,23 @@ import {
     type DirectoryFilters,
     type DirectoryTileEntry
 } from "@/lib/species-directory-request";
-// Type-only: erased at build time, so the catalog never reaches this chunk.
-import type {SpeciesEntry} from "@/data/species";
 import {
-    getSpeciesRarityStatusKey,
     SPECIES_DIRECTORY_SORT_OPTIONS,
-    SPECIES_DIRECTORY_PAGE_SIZE,
     SPECIES_DIRECTORY_PAGE_SIZES,
-    isSpeciesDirectoryPageSize,
-    isSpeciesDirectoryTierFilter,
     getDefaultSpeciesDirectorySortOrder,
     type SpeciesDirectorySort,
     type SpeciesDirectorySortOrder,
-    type SpeciesDirectoryTierFilter,
     type SpeciesDirectoryPageSize,
     type SpeciesRarityStatusKey
 } from "@/data/species-directory-options";
-import SpeciesRegionMap from "./species-region-map";
-import {getNativeRangeRegionLabel, getNativeRangeRegionLabelFor, type NativeRangeRegionKey, resolveNativeRangePresentation} from "@/data/native-range";
+// Type-only: erased at build time, so the map of every region never reaches this chunk.
+import type {NativeRangeRegionKey} from "@/data/native-range";
 
 type SpeciesDirectoryCopy = {
     readSpecies: string;
     filtersButton: string;
-    closeFiltersButton: string;
     locationLabel: string;
-    locationDescription: string;
     allRegions: string;
-    mapAriaLabel: string;
-    mapActiveLabel: string;
-    openLocationFilter: string;
-    closeLocationFilter: string;
     statusLabel: string;
     alphabetLabel: string;
     sortLabel: string;
@@ -55,7 +42,6 @@ type SpeciesDirectoryCopy = {
     filterAll: string;
     resultsSummary: string;
     perPageLabel: string;
-    loadingMore: string;
     paginationLabel: string;
     paginationPrevious: string;
     paginationNext: string;
@@ -63,30 +49,18 @@ type SpeciesDirectoryCopy = {
     noResultsTitle: string;
     noResultsDescription: string;
     clearFilters: string;
-    sortOptions: Record<SpeciesDirectorySort, {title: string; detail: string}>;
+    sortTitles: Record<SpeciesDirectorySort, string>;
     rarityStatuses: Record<SpeciesRarityStatusKey, string>;
 };
 
-
 type SpeciesDirectoryProps = {
-    locale: string;
     /** The entries are the real first list, so it stays. False only when the page was stored without the database. */
     holdsFirstList: boolean;
     speciesEntries: DirectoryTileEntry[];
-    capturedSpecies: Record<string, boolean>;
-    speciesImages: Record<string, string>;
-    publicCaptureSpecies: Record<string, boolean>;
-    currentPage: number;
     totalPages: number;
     total: number;
-    currentQuery: string;
-    currentLetter: string;
-    currentRegion: NativeRangeRegionKey | "all";
-    currentLocation: string | "all";
-    currentStatus: SpeciesRarityStatusKey | "all";
-    currentSort: SpeciesDirectorySort;
-    currentOrder: SpeciesDirectorySortOrder;
-    currentTier: SpeciesDirectoryTierFilter;
+    /** The regions to choose from, with their names. */
+    regions: Array<[NativeRangeRegionKey, string]>;
     copy: SpeciesDirectoryCopy;
 };
 
@@ -110,16 +84,30 @@ type DirectoryPageResponse = {
  */
 const inFlightDirectoryRequests = new Map<string, Promise<DirectoryPageResponse>>();
 
+/**
+ * The last answers of this visit. Back from an animal shows the list the reader left at once, and not the first list until the
+ * same answer has come again. It is asked again all the same, for what has changed since.
+ */
+const answered = new Map<string, DirectoryPageResponse>();
+const ANSWERS_KEPT = 12;
+/** An answer with a visitor's own photos counts only while they are signed in. */
+const answerName = (url: string) => `${requestHasSupabaseAuthCookie(document.cookie) ? "own " : ""}${url}`;
+
 function fetchDirectoryPage(url: string) {
     const existing = inFlightDirectoryRequests.get(url);
     if (existing) return existing;
 
+    const name = answerName(url);
     const request = (async () => {
         const response = await fetch(url);
         if (!response.ok) {
             throw new Error(`Failed to load animals (${response.status})`);
         }
-        return await response.json() as DirectoryPageResponse;
+        const payload = await response.json() as DirectoryPageResponse;
+        answered.delete(name);
+        answered.set(name, payload);
+        if (answered.size > ANSWERS_KEPT) answered.delete(Array.from(answered.keys())[0]);
+        return payload;
     })().finally(() => {
         inFlightDirectoryRequests.delete(url);
     });
@@ -170,14 +158,8 @@ function PageChevron({
     onClick: () => void;
 }) {
     return (
-        <button
-            type="button"
-            onClick={onClick}
-            disabled={disabled}
-            aria-label={label}
-            className="inline-flex h-10 w-10 items-center justify-center border border-line-300 text-ink-200 transition-colors hover:border-primary-500/45 hover:text-white disabled:pointer-events-none disabled:opacity-35"
-        >
-            <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="btn-icon disabled:pointer-events-none disabled:opacity-35">
+            <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d={direction === "previous" ? "M12.5 4 6.5 10l6 6" : "M7.5 4l6 6-6 6"} />
             </svg>
         </button>
@@ -187,25 +169,23 @@ function PageChevron({
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const rarityOrder: SpeciesRarityStatusKey[] = ["relatively-common", "uncommon", "rare", "very-rare"];
 
-function ActiveFilterChip({
-    label,
-    onRemove
-}: {
-    label: string;
-    onRemove: () => void;
-}) {
+/** One picker of the filter menu: the browser's own, with its name above it. */
+function Picker({label, value, onChange, children}: {label: string; value: string; onChange: (value: string) => void; children: ReactNode}) {
     return (
-        <span className="inline-flex max-w-full items-center gap-1 border border-primary-400/35 bg-primary-400/12 py-1 pl-3 pr-1 text-xs font-semibold text-primary-100">
+        <label className="flex flex-col gap-1.5">
+            <span className="label-sm">{label}</span>
+            <select value={value} onChange={(event) => onChange(event.target.value)} className="field">{children}</select>
+        </label>
+    );
+}
+
+/** What the list is filtered by. A tap takes it away. */
+function ActiveFilterChip({label, onRemove}: {label: string; onRemove: () => void}) {
+    return (
+        <button type="button" onClick={onRemove} aria-label={`Remove ${label}`} className="chip chip-link max-w-full">
             <span className="min-w-0 truncate">{label}</span>
-            <button
-                type="button"
-                onClick={onRemove}
-                aria-label={`Remove ${label}`}
-                className="grid h-6 w-6 shrink-0 place-items-center text-primary-100/80 transition-colors hover:bg-primary-400/20 hover:text-white"
-            >
-                <span aria-hidden="true" className="text-sm leading-none">×</span>
-            </button>
-        </span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m3 3 10 10M13 3 3 13" /></svg>
+        </button>
     );
 }
 
@@ -216,158 +196,9 @@ function isSortStatKey(sort: SpeciesDirectorySort): sort is SortStatKey {
     return (SORT_STAT_KEYS as readonly string[]).includes(sort);
 }
 
-const SORT_OPTION_ICONS: Record<SpeciesDirectorySort, {badge: string; tint: string; icon: ReactNode}> = {
-    number: {
-        badge: "#",
-        tint: "#A7F432",
-        icon: (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M5 8.5h14M5 15.5h14M9.5 4.5 7.5 19.5M16.5 4.5 14.5 19.5" strokeLinecap="round" />
-            </svg>
-        )
-    },
-    rarity: {
-        badge: "RAR",
-        tint: "rgba(251, 146, 60, 0.92)",
-        icon: (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="m12 3.5 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.8 7.2 18.4l.9-5.4-3.9-3.8 5.4-.8L12 3.5Z" strokeLinejoin="round" />
-            </svg>
-        )
-    },
-    dominance: {
-        badge: "DOM",
-        tint: "rgba(239, 68, 68, 0.92)",
-        icon: (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M12 3.5 19 7v5.2c0 4.2-2.8 7.8-7 8.8-4.2-1-7-4.6-7-8.8V7l7-3.5Z" strokeLinejoin="round" />
-                <path d="M9.2 12.2 11 14l3.8-3.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-        )
-    },
-    speed: {
-        badge: "SPD",
-        tint: "#A7F432",
-        icon: (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M13 3.5 6.5 13.2h5L11 20.5 17.5 10.8h-5L13 3.5Z" strokeLinejoin="round" />
-            </svg>
-        )
-    },
-    size: {
-        badge: "SIZE",
-        tint: "#a78bfa",
-        icon: (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M8 4.5H4.5V8M16 4.5h3.5V8M8 19.5H4.5V16M16 19.5h3.5V16" strokeLinecap="round" strokeLinejoin="round" />
-                <rect x="8.5" y="8.5" width="7" height="7" rx="1.2" />
-            </svg>
-        )
-    },
-    intelligence: {
-        badge: "INT",
-        tint: "rgba(34, 211, 238, 0.92)",
-        icon: (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M9.5 17.5h5M10.2 20h3.6M8.2 14.8c-1.7-1-2.7-2.7-2.7-4.7A5.5 5.5 0 0 1 12 4.6a5.5 5.5 0 0 1 6.5 5.5c0 2-1 3.7-2.7 4.7l-.6 1.2H8.8l-.6-1.2Z" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-        )
-    },
-    name: {
-        badge: "A–Z",
-        tint: "#94a3b8",
-        icon: (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="m7.5 17.5 3-10h1.2l3 10M8.4 14.2h5.4M16.2 7.5H19M16.8 12H19M16.2 16.5H19" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-        )
-    }
-};
-
 function getCanonicalSortStatValue(entry: DirectoryTileEntry, sort: SortStatKey): number | null {
     const value = Number(entry.databaseSource?.canonicalGameStats?.[sort]);
     return Number.isFinite(value) ? value : null;
-}
-
-function SortStatChip({sort, value}: {sort: SortStatKey; value: number}) {
-    const meta = SORT_OPTION_ICONS[sort];
-    const displayValue = Number.isInteger(value) ? String(value) : value.toFixed(1);
-
-    return (
-        <span
-            className="inline-flex max-w-full items-center gap-0.5 border bg-black/80 px-1.5 py-1 text-[9px] font-black uppercase leading-none tracking-[0.02em]"
-            style={{
-                color: meta.tint,
-                borderColor: `color-mix(in srgb, ${meta.tint} 45%, transparent)`
-            }}
-            title={`${meta.badge} ${displayValue}`}
-        >
-            <span aria-hidden="true" className="[&>svg]:h-2.5 [&>svg]:w-2.5">
-                {meta.icon}
-            </span>
-            <span className="hidden sm:inline">{meta.badge}</span>
-            <span className="font-black tabular-nums normal-case tracking-normal text-white/95">
-                {displayValue}
-            </span>
-        </span>
-    );
-}
-
-/**
- * Mirrors the iOS catalog card: the active sort (or the rarity band filter)
- * decides which canonical stat rides alongside the AnimalDex number.
- */
-function resolveThumbnailStatKey(
-    sort: SpeciesDirectorySort,
-    status: SpeciesRarityStatusKey | "all"
-): SortStatKey | null {
-    if (isSortStatKey(sort)) {
-        return sort;
-    }
-
-    return status !== "all" ? "rarity" : null;
-}
-
-function getLocationChipLabel(entry: SpeciesEntry) {
-    const presentation = resolveNativeRangePresentation(entry);
-
-    if (presentation.kind === "hidden") {
-        return null;
-    }
-
-    if (presentation.kind === "textOnly") {
-        return presentation.title;
-    }
-
-    const [firstRegion, ...restRegions] = presentation.descriptor.regions;
-
-    if (!firstRegion) {
-        return null;
-    }
-
-    return restRegions.length > 0
-        ? `${getNativeRangeRegionLabelFor(entry, firstRegion)} +${restRegions.length}`
-        : getNativeRangeRegionLabelFor(entry, firstRegion);
-}
-
-function CatalogPawPlaceholder({muted = false}: {muted?: boolean}) {
-    return (
-        <div
-            className={[
-                "flex h-full w-full items-center justify-center",
-                muted ? "text-white/20" : "text-primary-200/70"
-            ].join(" ")}
-            aria-hidden="true"
-        >
-            <svg viewBox="0 0 24 24" className="h-8 w-8 sm:h-9 sm:w-9" fill="currentColor">
-                <ellipse cx="12" cy="17.5" rx="5.2" ry="4.4" />
-                <circle cx="7.1" cy="10.2" r="2.35" />
-                <circle cx="10.4" cy="7.6" r="2.35" />
-                <circle cx="13.6" cy="7.6" r="2.35" />
-                <circle cx="16.9" cy="10.2" r="2.35" />
-            </svg>
-        </div>
-    );
 }
 
 /**
@@ -379,180 +210,91 @@ function DirectorySearchParamsReader({onChange}: {onChange: (search: string) => 
     const searchParams = useSearchParams();
     const search = searchParams.toString();
 
-    useEffect(() => {
+    useBeforePaint(() => {
         onChange(search);
     }, [onChange, search]);
 
     return null;
 }
 
-/** Placeholder tile so a re-sort or a page fetch fills visible slots straight
- *  away instead of leaving the grid looking frozen. */
-function CatalogSkeletonTile() {
-    return (
-        <div aria-hidden="true" className="relative aspect-square w-full overflow-hidden bg-surface-900">
-            <span className="absolute inset-0 animate-pulse bg-surface-800/70" />
-        </div>
-    );
-}
-
-function CatalogGlyphThumbnail({
-    entry,
-    animalDexNumber,
-    captured,
-    imageSrc,
-    hasPublicCapture,
-    statKey
-}: {
-    entry: DirectoryTileEntry;
-    animalDexNumber: number | null;
-    captured: boolean;
-    imageSrc: string;
-    hasPublicCapture: boolean;
-    statKey: SortStatKey | null;
-}) {
-    const imageAlt = getSpeciesImageAltText(entry, "thumbnail");
-    const statValue = statKey ? getCanonicalSortStatValue(entry, statKey) : null;
-    const targetImageSrc = !captured && !hasPublicCapture
-        ? entry.artworkUrl ?? getSpeciesArtworkRoute(entry.slug, 240)
-        : `${imageSrc}${imageSrc.includes("?") ? "&" : "?"}thumbnail=1`;
-    // A tile's picture can change in place (a signed-in visitor's own photo). Pointing
-    // the live <img> at the new URL straight away empties the tile until it has
-    // loaded, so decode the replacement first, then swap.
-    const [displaySrc, setDisplaySrc] = useState(targetImageSrc);
-    // Kept per-src rather than as a boolean so a swap re-arms the loading state.
-    const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+/** An animal's picture: its drawing, or the visitor's own photo of one they have caught. Without either, its first letter. */
+function AnimalPicture({entry, ownPhoto}: {entry: DirectoryTileEntry; ownPhoto: string | null}) {
+    const wanted = ownPhoto ?? entry.artworkUrl ?? getSpeciesArtworkRoute(entry.slug, 240);
+    // A visitor's own photo arrives after the page. It is loaded first and then swapped in, so the tile is never empty.
+    const [shown, setShown] = useState(wanted);
+    // Kept by address, not as yes or no: a new picture gets its own chances.
+    const [triedTwice, setTriedTwice] = useState<string | null>(null);
+    const [failed, setFailed] = useState<string | null>(null);
 
     useEffect(() => {
-        if (targetImageSrc === displaySrc) return undefined;
+        if (wanted === shown) return undefined;
 
         let cancelled = false;
         const preload = new window.Image();
-        // On error too: the <img> re-requests it and surfaces the paw placeholder.
         const swap = () => {
-            if (!cancelled) setDisplaySrc(targetImageSrc);
+            if (!cancelled) setShown(wanted);
         };
         preload.onload = swap;
         preload.onerror = swap;
-        preload.src = targetImageSrc;
+        preload.src = wanted;
 
         return () => {
             cancelled = true;
         };
-    }, [targetImageSrc, displaySrc]);
+    }, [wanted, shown]);
 
-    // A burst of tiles can momentarily overwhelm the image endpoint; latching on the
-    // first error left every affected tile showing the generic paw icon for good.
-    // One silent retry, and only then the placeholder.
-    const [retriedSrc, setRetriedSrc] = useState<string | null>(null);
-    const showPlaceholder = failedSrc === displaySrc;
-    const isLoaded = loadedSrc === displaySrc;
+    if (failed === shown || shown === SPECIES_NO_IMAGE_SRC) {
+        return <span aria-hidden="true" className="grid aspect-square place-items-center rounded-control bg-white/[0.06] font-display text-4xl font-bold text-ink-300">{entry.name.charAt(0)}</span>;
+    }
 
     return (
-        <div className="theme-dark relative aspect-square w-full overflow-hidden bg-surface-900">
-            {!showPlaceholder && !isLoaded ? (
-                <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-surface-800/70" />
-            ) : null}
-            {showPlaceholder ? <CatalogPawPlaceholder muted={!captured} /> : (
-                <img
-                    src={displaySrc}
-                    alt={imageAlt}
-                    // Lazy on every tile: an eager one is fetched ahead of the stylesheet, and 24 of them held back
-                    // the page's text. The tiles on the first screen start as soon as the page is laid out.
-                    loading="lazy"
-                    decoding="async"
-                    ref={(node) => {
-                        // A cached image can finish before React attaches onLoad.
-                        if (node?.complete && node.naturalWidth > 0) {
-                            setLoadedSrc(displaySrc);
-                        }
-                    }}
-                    onLoad={() => setLoadedSrc(displaySrc)}
-                    onError={(event) => {
-                        if (retriedSrc === displaySrc) {
-                            setFailedSrc(displaySrc);
-                            return;
-                        }
-                        setRetriedSrc(displaySrc);
-                        const image = event.currentTarget;
-                        // Re-request past the browser's negative cache for this URL.
-                        window.setTimeout(() => {
-                            image.src = `${displaySrc}${displaySrc.includes("?") ? "&" : "?"}retry=1`;
-                        }, 400);
-                    }}
-                    className={`relative h-full w-full transition duration-300 group-hover:scale-[1.02] ${captured || hasPublicCapture ? "object-cover" : "object-contain p-[40.5%] brightness-0 invert opacity-70"} ${!captured && hasPublicCapture ? "grayscale contrast-[.82] brightness-[.92]" : ""}`}
-                />
-            )}
-            {!captured && hasPublicCapture ? (
-                <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white/95 drop-shadow-md" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current">
-                        <path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4V7Z" />
-                    </svg>
-                </span>
-            ) : null}
-            <div className="pointer-events-none absolute inset-x-1.5 top-1.5 flex items-start justify-end gap-1">
-                {statKey && statValue != null ? (
-                    <SortStatChip sort={statKey} value={statValue} />
-                ) : null}
-            </div>
-            {/* Name plate. `truncate` keeps it to a single line and clips with an
-                ellipsis at the tile edge rather than breaking a species name across
-                two lines or mid-word; the gradient stops it sitting on busy photos. */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-1.5 bg-gradient-to-t from-black/85 via-black/55 to-transparent px-1.5 pb-1.5 pt-6">
-                <span className="min-w-0 flex-1 truncate text-[10px] font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] sm:text-[11px]">
-                    {entry.name}
-                </span>
-                {animalDexNumber && animalDexNumber > 0 ? (
-                    <span className="shrink-0 font-mono text-[9px] font-bold leading-none tabular-nums text-primary-200/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-                        {String(animalDexNumber).padStart(3, "0")}
-                    </span>
-                ) : null}
-            </div>
-        </div>
+        <img
+            src={shown}
+            alt={getSpeciesImageAltText(entry, "thumbnail")}
+            // Lazy on every tile: an eager one is fetched ahead of the stylesheet, and 24 of them held back
+            // the page's text. The tiles on the first screen start as soon as the page is laid out.
+            loading="lazy"
+            decoding="async"
+            onError={(event) => {
+                // Many tiles at once can be too much for the picture store: ask a second time before giving up.
+                if (triedTwice === shown) {
+                    setFailed(shown);
+                    return;
+                }
+                setTriedTwice(shown);
+                const image = event.currentTarget;
+                window.setTimeout(() => {
+                    image.src = `${shown}${shown.includes("?") ? "&" : "?"}retry=1`;
+                }, 400);
+            }}
+            className={ownPhoto && shown === ownPhoto ? "!p-0 !object-cover" : undefined}
+        />
     );
 }
 
-export default function SpeciesDirectory({
-    holdsFirstList,
-    speciesEntries,
-    capturedSpecies,
-    speciesImages,
-    publicCaptureSpecies,
-    currentPage,
-    totalPages,
-    total,
-    currentQuery,
-    currentLetter,
-    currentRegion,
-    currentLocation,
-    currentStatus,
-    currentSort,
-    currentOrder,
-    currentTier,
-    copy
-}: SpeciesDirectoryProps) {
+/** Which stat a tile shows under the name: the one the list is sorted by, or rarity while the list is filtered by it. */
+function shownStat(sort: SpeciesDirectorySort, status: SpeciesRarityStatusKey | "all"): SortStatKey | null {
+    if (isSortStatKey(sort)) return sort;
+    return status === "all" ? null : "rarity";
+}
+
+/** Nothing caught: what the stored page knows of a visitor. */
+function nothingCaught(entries: DirectoryTileEntry[]): Record<string, boolean> {
+    return Object.fromEntries(entries.map((entry) => [entry.slug, false]));
+}
+
+const NO_FILTERS = parseDirectorySearch("");
+
+export default function SpeciesDirectory({holdsFirstList, speciesEntries, totalPages, total, regions, copy}: SpeciesDirectoryProps) {
     const pathname = usePathname();
     // Null until the browser reports the query string. Reading useSearchParams here
     // would opt this whole subtree out of server rendering, so it lives in a child
     // behind its own boundary and the grid renders from props on the server.
     const [directorySearchKey, setDirectorySearchKey] = useState<string | null>(null);
-    const defaultOrder = getDefaultSpeciesDirectorySortOrder(currentSort);
-    const [locationFilterOpen, setLocationFilterOpen] = useState(currentRegion !== "all");
-    const [filtersOpen, setFiltersOpen] = useState(
-        currentLetter !== "all"
-            || currentRegion !== "all"
-            || currentLocation !== "all"
-            || currentStatus !== "all"
-            || currentSort !== "number"
-            || currentOrder !== defaultOrder
-            || currentTier !== "all"
-    );
     const [entries, setEntries] = useState(speciesEntries);
-    const [capturedState, setCapturedState] = useState(capturedSpecies);
-    const [speciesImageState, setSpeciesImageState] = useState(speciesImages);
-    const [publicCaptureState, setPublicCaptureState] = useState(publicCaptureSpecies);
-    const [page, setPage] = useState(currentPage);
+    const [capturedState, setCapturedState] = useState(() => nothingCaught(speciesEntries));
+    const [speciesImageState, setSpeciesImageState] = useState<Record<string, string>>({});
+    const [page, setPage] = useState(1);
     const [pageCount, setPageCount] = useState(totalPages);
     const [totalCount, setTotalCount] = useState(total);
     const [isApplyingFilters, setIsApplyingFilters] = useState(false);
@@ -561,7 +303,7 @@ export default function SpeciesDirectory({
     const [filteredPlace, setFilteredPlace] = useState<DirectoryPageResponse["location"]>(undefined);
     // One-slot cache for the next page, warmed once the page buttons are near.
     const prefetchRef = useRef<{url: string; payload: Promise<DirectoryPageResponse>} | null>(null);
-    const [overrideFilters, setOverrideFilters] = useState<ReturnType<typeof parseDirectorySearch> | null>(null);
+    const [chosen, setChosen] = useState<DirectoryFilters>(NO_FILTERS);
     /** Guards against a second page request while one is already in flight. */
     const requestLockRef = useRef(false);
     /** Last server-rendered page adopted, so re-renders do not reset client state. */
@@ -572,69 +314,32 @@ export default function SpeciesDirectory({
     /** The page buttons have been near the screen, so the next page may be asked for ahead. */
     const [pagerReached, setPagerReached] = useState(false);
     /** The list the page brought, kept so that clearing the filters or going back shows it again without a request. */
-    const firstListRef = useRef({holdsFirstList, speciesEntries, capturedSpecies, speciesImages, publicCaptureSpecies, totalPages, total});
-    firstListRef.current = {holdsFirstList, speciesEntries, capturedSpecies, speciesImages, publicCaptureSpecies, totalPages, total};
-    const activeQuery = overrideFilters?.query ?? currentQuery;
-    const activeLetter = overrideFilters?.letter ?? currentLetter;
-    const activeRegion = overrideFilters?.region ?? currentRegion;
-    const activeLocation = overrideFilters?.location ?? currentLocation;
-    const activeStatus = overrideFilters?.status ?? currentStatus;
-    const activeSort = overrideFilters?.sort ?? currentSort;
-    const activeOrder = overrideFilters?.order ?? currentOrder;
-    const activeTier = overrideFilters?.tier ?? currentTier;
-    const activePerPage = overrideFilters?.perPage ?? SPECIES_DIRECTORY_PAGE_SIZE;
+    const firstListRef = useRef({holdsFirstList, speciesEntries, totalPages, total});
+    firstListRef.current = {holdsFirstList, speciesEntries, totalPages, total};
     // Memoised so the request URL it produces is referentially stable; the page
     // switch and the prefetch both depend on it.
-    const activeFilters = useMemo<DirectoryFilters>(() => ({
-        query: activeQuery,
-        letter: activeLetter,
-        region: activeRegion,
-        location: activeLocation,
-        status: activeStatus,
-        sort: activeSort,
-        order: activeOrder,
-        tier: activeTier,
-        page,
-        perPage: activePerPage
-    }), [activeQuery, activeLetter, activeRegion, activeLocation, activeStatus, activeSort, activeOrder, activeTier, page, activePerPage]);
-    const filterKey = [
-        currentQuery,
-        currentLetter,
-        currentRegion,
-        currentLocation,
-        currentStatus,
-        currentSort,
-        currentOrder,
-        currentTier
-    ].join("|");
+    const activeFilters = useMemo<DirectoryFilters>(() => ({...chosen, page}), [chosen, page]);
 
-    useEffect(() => {
-        if (currentRegion !== "all") {
-            setLocationFilterOpen(true);
-        }
-    }, [currentRegion]);
-
-    useEffect(() => {
+    useBeforePaint(() => {
         // These props are fresh objects on every server render, so depending on their
         // identity meant any re-render threw away everything the client had loaded:
         // a later page collapsed back to the first, and a signed-in visitor's catches
-        // were locked again. Only adopt the server's page when it actually describes a
+        // were gone again. Only adopt the server's page when it actually describes a
         // new one.
-        const serverPage = `${filterKey}|${currentPage}|${totalPages}|${total}|${speciesEntries.length}`;
+        const serverPage = `${totalPages}|${total}|${speciesEntries.length}`;
         if (serverPageRef.current === serverPage) return;
         serverPageRef.current = serverPage;
 
         setEntries(speciesEntries);
-        setCapturedState(capturedSpecies);
-        setSpeciesImageState(speciesImages);
-        setPublicCaptureState(publicCaptureSpecies);
-        setPage(currentPage);
+        setCapturedState(nothingCaught(speciesEntries));
+        setSpeciesImageState({});
+        setPage(1);
         setPageCount(totalPages);
         setTotalCount(total);
         setLoadError(null);
         requestLockRef.current = false;
         directoryRequestIdRef.current += 1;
-    }, [filterKey, speciesEntries, capturedSpecies, speciesImages, publicCaptureSpecies, currentPage, totalPages, total]);
+    }, [speciesEntries, totalPages, total]);
 
     const applyDirectoryFilters = useCallback(async (filters: DirectoryFilters) => {
         const requestId = directoryRequestIdRef.current + 1;
@@ -643,47 +348,58 @@ export default function SpeciesDirectory({
 
         const first = firstListRef.current;
         if (first.holdsFirstList && asksForFirstList(filters)) {
+            const nothing = {capturedSpecies: nothingCaught(first.speciesEntries), speciesImages: {}};
             requestLockRef.current = false;
             setIsApplyingFilters(false);
             setEntries(first.speciesEntries);
-            setCapturedState(first.capturedSpecies);
-            setSpeciesImageState(first.speciesImages);
-            setPublicCaptureState(first.publicCaptureSpecies);
+            setCapturedState(nothing.capturedSpecies);
+            setSpeciesImageState(nothing.speciesImages);
             setPage(1);
             setPageCount(first.totalPages);
             setTotalCount(first.total);
             setLoadError(null);
 
-            // What this visitor has caught is the one thing the stored page cannot know: it opens their locks and
+            // What this visitor has caught is the one thing the stored page cannot know: it brings their own photos and
             // leaves the list as it is. Without it the list is complete, so a failure is not shown.
             if (requestHasSupabaseAuthCookie(document.cookie)) {
-                const answer = await fetchDirectoryPage(buildDirectoryRequestUrl(filters, 1)).catch(() => null);
-                if (answer && requestId === directoryRequestIdRef.current) {
-                    const own = withOwnCaptures(first, answer);
+                const url = buildDirectoryRequestUrl(filters, 1);
+                const addOwn = (answer: DirectoryPageResponse | null | undefined) => {
+                    if (!answer || requestId !== directoryRequestIdRef.current) return;
+                    const own = withOwnCaptures(nothing, answer);
                     setCapturedState(own.capturedSpecies);
                     setSpeciesImageState(own.speciesImages);
-                }
+                };
+                addOwn(answered.get(answerName(url)));
+                addOwn(await fetchDirectoryPage(url).catch(() => null));
             }
             return;
         }
 
-        requestLockRef.current = true;
-        setIsApplyingFilters(true);
-
-        try {
-            const payload = await fetchDirectoryPage(buildDirectoryRequestUrl(filters, filters.page));
-            if (requestId !== directoryRequestIdRef.current) {
-                return;
-            }
+        const adopt = (payload: DirectoryPageResponse) => {
             setEntries(payload.entries);
             setCapturedState(payload.capturedSpecies);
             setSpeciesImageState(payload.speciesImages);
-            setPublicCaptureState(payload.publicCaptureSpecies);
             setFilteredPlace(payload.location);
             setPage(payload.currentPage);
             setPageCount(payload.totalPages);
             setTotalCount(payload.total);
             setLoadError(null);
+        };
+        const url = buildDirectoryRequestUrl(filters, filters.page);
+        const known = answered.get(answerName(url));
+        if (known) adopt(known);
+        requestLockRef.current = true;
+        setIsApplyingFilters(!known);
+
+        try {
+            const payload = await fetchDirectoryPage(url);
+            if (requestId !== directoryRequestIdRef.current) {
+                return;
+            }
+            adopt(payload);
+        } catch (error) {
+            // (A list that stands there already stays.)
+            if (!known) throw error;
         } finally {
             // Never leave the lock or the pending flag set.
             requestLockRef.current = false;
@@ -691,15 +407,35 @@ export default function SpeciesDirectory({
         }
     }, []);
 
-    useEffect(() => {
-        if (directorySearchKey === null) return;
-        const filters = parseDirectorySearch(directorySearchKey ? `?${directorySearchKey}` : "");
-        setOverrideFilters(filters);
-        void applyDirectoryFilters(filters).catch((error) => {
-            setLoadError(error instanceof Error ? error.message : "Failed to load animals");
-        });
-    }, [applyDirectoryFilters, directorySearchKey]);
+    const showError = useCallback((error: unknown) => {
+        setLoadError(error instanceof Error ? error.message : "Failed to load animals");
+    }, []);
 
+    /** The query the list was last asked for. What the router says of it afterwards is no news. */
+    const askedRef = useRef<string | null>(null);
+
+    // Before the paint: a list this visit has already shown stands there at once, and the reader lands where they were.
+    useBeforePaint(() => {
+        if (directorySearchKey === null || directorySearchKey === askedRef.current) return;
+        askedRef.current = directorySearchKey;
+        const filters = parseDirectorySearch(directorySearchKey ? `?${directorySearchKey}` : "");
+        setChosen(filters);
+        void applyDirectoryFilters(filters).catch(showError);
+    }, [applyDirectoryFilters, directorySearchKey, showError]);
+
+    /** Shows a list and writes its address into the bar, so that it can be shared and the back button works. */
+    const show = (filters: DirectoryFilters, history: "push" | "replace") => {
+        setChosen(filters);
+        const params = new URLSearchParams(buildDirectoryRequestUrl(filters, filters.page).split("?")[1]);
+        if (filters.page === 1) params.delete("page");
+        const queryString = params.toString();
+        askedRef.current = queryString;
+        // The router's own entry travels with the new address, and the router is told of it. With an empty entry, Back from
+        // an animal changed the address and left the animal on the screen, and Back to the page before did nothing.
+        window.history[history === "push" ? "pushState" : "replaceState"](window.history.state, "", queryString ? `${pathname}?${queryString}` : pathname);
+        window.dispatchEvent(new PopStateEvent("popstate", {state: window.history.state}));
+        void applyDirectoryFilters(filters).catch(showError);
+    };
 
     /**
      * Discrete pages rather than an endless append.
@@ -710,43 +446,16 @@ export default function SpeciesDirectory({
      * 2385 species. A page lives in the URL now, so it is shareable and the back
      * button works.
      */
-    const goToPage = useCallback((nextPage: number) => {
+    const goToPage = (nextPage: number) => {
         const target = Math.min(Math.max(1, nextPage), Math.max(1, pageCount));
         if (target === page || isApplyingFilters) return;
-
-        const nextFilters = {...activeFilters, page: target};
-        setOverrideFilters(nextFilters);
-
-        const params = new URLSearchParams(buildDirectoryRequestUrl(nextFilters, target).split("?")[1]);
-        params.delete("page");
-        if (target > 1) params.set("page", String(target));
-        const queryString = params.toString();
-        window.history.pushState(null, "", queryString ? `${pathname}?${queryString}` : pathname);
-
         gridRef.current?.scrollIntoView({block: "start"});
+        show({...activeFilters, page: target}, "push");
+    };
 
-        void applyDirectoryFilters(nextFilters).catch((error) => {
-            setLoadError(error instanceof Error ? error.message : "Failed to load animals");
-        });
-    }, [activeFilters, applyDirectoryFilters, isApplyingFilters, page, pageCount, pathname]);
-
-    const setPerPage = useCallback((nextPerPage: SpeciesDirectoryPageSize) => {
-        if (nextPerPage === activePerPage) return;
-
-        // Page 4 of 50-per-page is a different slice from page 4 of 500, so changing
-        // the size returns to the first page rather than to a meaningless offset.
-        const nextFilters = {...activeFilters, perPage: nextPerPage, page: 1};
-        setOverrideFilters(nextFilters);
-
-        const params = new URLSearchParams(buildDirectoryRequestUrl(nextFilters, 1).split("?")[1]);
-        params.delete("page");
-        const queryString = params.toString();
-        window.history.pushState(null, "", queryString ? `${pathname}?${queryString}` : pathname);
-
-        void applyDirectoryFilters(nextFilters).catch((error) => {
-            setLoadError(error instanceof Error ? error.message : "Failed to load animals");
-        });
-    }, [activeFilters, activePerPage, applyDirectoryFilters, pathname]);
+    // Any change of filter, order or size starts again at the first page: page 7 of the old list means nothing in the new one.
+    const pushFilters = (change: Partial<DirectoryFilters>) => show({...activeFilters, ...change, page: 1}, "replace");
+    const clearFilters = () => pushFilters({...NO_FILTERS, perPage: activeFilters.perPage});
 
     const hasPager = entries.length > 0 && pageCount > 1;
     useEffect(() => {
@@ -760,7 +469,7 @@ export default function SpeciesDirectory({
         return () => observer.disconnect();
     }, [hasPager, pagerReached]);
 
-    // Warm the next page so the forward chevron feels instant, once the visitor has come down to it.
+    // Warm the next page so the forward button feels instant, once the visitor has come down to it.
     useEffect(() => {
         if (!pagerReached || page >= pageCount || isApplyingFilters) return undefined;
 
@@ -786,505 +495,167 @@ export default function SpeciesDirectory({
         };
     }, [activeFilters, isApplyingFilters, page, pageCount, pagerReached]);
 
-    function pushFilters({
-        nextQuery = activeQuery,
-        nextLetter = activeLetter,
-        nextRegion = activeRegion,
-        nextLocation = activeLocation,
-        nextStatus = activeStatus,
-        nextSort = activeSort,
-        nextOrder = activeOrder,
-        nextTier = activeTier
-    }: {
-        nextQuery?: string;
-        nextLetter?: string;
-        nextRegion?: NativeRangeRegionKey | "all";
-        nextLocation?: string | "all";
-        nextStatus?: SpeciesRarityStatusKey | "all";
-        nextSort?: SpeciesDirectorySort;
-        nextOrder?: SpeciesDirectorySortOrder;
-        nextTier?: SpeciesDirectoryTierFilter;
-    }) {
-        const params = new URLSearchParams();
+    const {query, letter, region, location, status, sort, order, tier, perPage} = activeFilters;
+    const statKey = shownStat(sort, status);
 
-        if (nextQuery.trim()) {
-            params.set("q", nextQuery.trim());
-        }
-
-        if (nextLetter !== "all") {
-            params.set("letter", nextLetter);
-        }
-
-        if (nextRegion !== "all") {
-            params.set("region", nextRegion);
-        }
-
-        if (nextLocation !== "all") {
-            params.set("location", nextLocation);
-        }
-
-        if (nextStatus !== "all") {
-            params.set("status", nextStatus);
-        }
-
-        if (nextSort !== "number") {
-            params.set("sort", nextSort);
-        }
-
-        if (nextOrder !== getDefaultSpeciesDirectorySortOrder(nextSort)) {
-            params.set("order", nextOrder);
-        }
-
-        if (nextTier !== "all") {
-            params.set("tier", nextTier);
-        }
-
-        const queryString = params.toString();
-        const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
-        const nextFilters = {
-            query: nextQuery,
-            letter: nextLetter,
-            region: nextRegion,
-            location: nextLocation,
-            status: nextStatus,
-            sort: nextSort,
-            order: nextOrder,
-            tier: nextTier,
-            // Any filter change starts again at the first page: page 7 of the old
-            // result set means nothing in the new one.
-            page: 1,
-            perPage: activePerPage
-        };
-        setOverrideFilters(nextFilters);
-        window.history.replaceState(null, "", nextUrl);
-        void applyDirectoryFilters(nextFilters).catch((error) => {
-            setLoadError(error instanceof Error ? error.message : "Failed to load animals");
-        });
-    }
-
-    const hasActiveFilters = Boolean(
-        activeQuery
-            || activeLetter !== "all"
-            || activeRegion !== "all"
-            || activeLocation !== "all"
-            || activeStatus !== "all"
-            || activeSort !== "number"
-            || activeOrder !== getDefaultSpeciesDirectorySortOrder(activeSort)
-            || activeTier !== "all"
-    );
-
-    const thumbnailStatKey = resolveThumbnailStatKey(activeSort, activeStatus);
-
-    const resultsSummary = copy.resultsSummary
-        .replace("{count}", String(entries.length))
-        .replace("{total}", String(totalCount));
-
-    const sortDirectionLabel = activeSort === "name"
-        ? (activeOrder === "asc" ? "A → Z" : "Z → A")
-        : activeOrder === "asc"
-            ? copy.sortAscendingLabel
-            : copy.sortDescendingLabel;
+    /** "Speed · High → low". The site's own order needs no direction. */
+    const sortName = (option: SpeciesDirectorySort, direction: SpeciesDirectorySortOrder) => {
+        if (option === "number" && direction === "asc") return copy.sortTitles.number;
+        const words = option === "name"
+            ? (direction === "asc" ? "A → Z" : "Z → A")
+            : direction === "asc" ? copy.sortAscendingLabel : copy.sortDescendingLabel;
+        return `${copy.sortTitles[option]} · ${words}`;
+    };
 
     const activeFilterChips: Array<{key: string; label: string; clear: () => void}> = [];
-
-    if (activeQuery.trim()) {
-        activeFilterChips.push({
-            key: "query",
-            label: activeQuery.trim(),
-            clear: () => pushFilters({nextQuery: ""})
-        });
-    }
-
-    if (activeLetter !== "all") {
-        activeFilterChips.push({
-            key: "letter",
-            label: `${copy.alphabetLabel} ${activeLetter}`,
-            clear: () => pushFilters({nextLetter: "all"})
-        });
-    }
-
-    if (activeRegion !== "all") {
-        activeFilterChips.push({
-            key: "region",
-            label: `${copy.locationLabel}: ${getNativeRangeRegionLabel(activeRegion)}`,
-            clear: () => pushFilters({nextRegion: "all"})
-        });
-    }
-
-    if (activeLocation !== "all") {
-        // Until the answer is there: "costa-rica" as "Costa Rica".
-        const locationTitle = filteredPlace?.slug === activeLocation
-            ? filteredPlace.name
-            : activeLocation.replace(/-/g, " ").replace(/(^| )[a-z]/g, (letter) => letter.toUpperCase());
-        activeFilterChips.push({
-            key: "location",
-            label: locationTitle,
-            clear: () => pushFilters({nextLocation: "all"})
-        });
-    }
-
-    if (activeStatus !== "all") {
-        activeFilterChips.push({
-            key: "status",
-            label: `${copy.statusLabel}: ${copy.rarityStatuses[activeStatus]}`,
-            clear: () => pushFilters({nextStatus: "all"})
-        });
-    }
-
-    if (activeSort !== "number" || activeOrder !== getDefaultSpeciesDirectorySortOrder(activeSort)) {
-        activeFilterChips.push({
-            key: "sort",
-            label: `${copy.sortOptions[activeSort].title} · ${sortDirectionLabel}`,
-            clear: () => pushFilters({nextSort: "number", nextOrder: "asc"})
-        });
-    }
-
-    if (activeTier !== "all") {
-        activeFilterChips.push({
-            key: "tier",
-            label: activeTier === "S" ? "Tier S · Legendary" : `Tier ${activeTier}`,
-            clear: () => pushFilters({nextTier: "all"})
-        });
-    }
+    const addChip = (key: string, on: boolean, label: () => string, clear: Partial<DirectoryFilters>) => {
+        if (on) activeFilterChips.push({key, label: label(), clear: () => pushFilters(clear)});
+    };
+    addChip("query", Boolean(query.trim()), () => query.trim(), {query: ""});
+    addChip("letter", letter !== "all", () => `${copy.alphabetLabel}: ${letter}`, {letter: "all"});
+    addChip("region", region !== "all", () => `${copy.locationLabel}: ${regions.find(([key]) => key === region)?.[1] ?? region}`, {region: "all"});
+    // Until the answer is there: "costa-rica" as "Costa Rica".
+    addChip("location", location !== "all", () => filteredPlace?.slug === location
+        ? filteredPlace.name
+        : location.replace(/-/g, " ").replace(/(^| )[a-z]/g, (first) => first.toUpperCase()), {location: "all"});
+    addChip("status", status !== "all", () => `${copy.statusLabel}: ${copy.rarityStatuses[status as SpeciesRarityStatusKey]}`, {status: "all"});
+    addChip("tier", tier !== "all", () => tier === "S" ? "Tier S · Legendary" : `Tier ${tier}`, {tier: "all"});
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-5">
             <Suspense fallback={null}>
                 <DirectorySearchParamsReader onChange={setDirectorySearchKey} />
             </Suspense>
-            <div className="flex items-center justify-between gap-4 border-y border-line-300 py-4">
-                <p className="text-sm md:text-base text-ink-300">
-                    {resultsSummary}
-                </p>
-                <div className="flex items-center gap-4">
-                    <label className="flex items-center gap-2 text-sm text-ink-300">
-                        <span className="hidden sm:inline">{copy.perPageLabel}</span>
-                        <select
-                            value={activePerPage}
-                            onChange={(event) => setPerPage(Number(event.target.value) as SpeciesDirectoryPageSize)}
-                            aria-label={copy.perPageLabel}
-                            className="h-9 border border-line-300 bg-surface-900 px-2 font-mono text-sm tabular-nums text-white transition-colors hover:border-primary-500/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-200"
-                        >
-                            {SPECIES_DIRECTORY_PAGE_SIZES.map((size) => (
-                                <option key={size} value={size}>{size}</option>
-                            ))}
-                        </select>
-                    </label>
-                    {hasActiveFilters ? (
-                        <button
-                            type="button"
-                            onClick={() => pushFilters({
-                                nextQuery: "",
-                                nextLetter: "all",
-                                nextRegion: "all",
-                                nextLocation: "all",
-                                nextStatus: "all",
-                                nextSort: "number",
-                                nextOrder: "asc",
-                                nextTier: "all"
-                            })}
-                            className="inline-flex items-center gap-1.5 text-sm text-primary-200 transition-colors hover:text-primary-100"
-                        >
-                            <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                                <path d="M4.5 5.5h11M7.5 5.5V4h5v1.5M6.5 7.5l.6 8h5.8l.6-8M8.5 8.5v5M11.5 8.5v5" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                            {copy.clearFilters}
-                        </button>
-                    ) : null}
-                    <button
-                        type="button"
-                        onClick={() => setFiltersOpen((open) => !open)}
-                        aria-expanded={filtersOpen}
-                        className="inline-flex items-center gap-2 border border-line-300 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-primary-400"
+
+            <div className="flex flex-wrap items-center gap-3">
+                <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+                    <span className="label-sm sr-only shrink-0 sm:not-sr-only">{copy.sortLabel}</span>
+                    <select
+                        value={`${sort}:${order}`}
+                        onChange={(event) => {
+                            const [nextSort, nextOrder] = event.target.value.split(":") as [SpeciesDirectorySort, SpeciesDirectorySortOrder];
+                            pushFilters({sort: nextSort, order: nextOrder});
+                        }}
+                        className="field min-w-0 sm:w-auto"
                     >
+                        {SPECIES_DIRECTORY_SORT_OPTIONS.flatMap(({id}) => {
+                            const usual = getDefaultSpeciesDirectorySortOrder(id);
+                            return [usual, usual === "asc" ? "desc" as const : "asc" as const].map((direction) => (
+                                <option key={`${id}:${direction}`} value={`${id}:${direction}`}>{sortName(id, direction)}</option>
+                            ));
+                        })}
+                    </select>
+                </label>
+
+                <div className="pop-box">
+                    <button type="button" popovertarget="animal-filters" className="btn btn-second">
                         <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                             <path d="M3.5 5h13M6 10h8M8.5 15h3" strokeLinecap="round" />
                         </svg>
-                        {filtersOpen ? copy.closeFiltersButton : copy.filtersButton}
-                        <svg
-                            viewBox="0 0 20 20"
-                            className={`h-3.5 w-3.5 shrink-0 transition-transform ${filtersOpen ? "rotate-180" : ""}`}
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            aria-hidden="true"
-                        >
-                            <path d="m6 8 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
+                        {copy.filtersButton}
                     </button>
+                    <div id="animal-filters" popover="auto" className="pop">
+                        <div className="flex w-72 flex-col gap-4 p-4">
+                            <Picker label={copy.locationLabel} value={region} onChange={(value) => pushFilters({region: value as DirectoryFilters["region"]})}>
+                                <option value="all">{copy.allRegions}</option>
+                                {regions.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+                            </Picker>
+                            <Picker label={copy.statusLabel} value={status} onChange={(value) => pushFilters({status: value as DirectoryFilters["status"]})}>
+                                <option value="all">{copy.filterAll}</option>
+                                {rarityOrder.map((key) => <option key={key} value={key}>{copy.rarityStatuses[key]}</option>)}
+                            </Picker>
+                            <Picker label={copy.alphabetLabel} value={letter} onChange={(value) => pushFilters({letter: value})}>
+                                <option value="all">{copy.filterAll}</option>
+                                {alphabet.map((key) => <option key={key} value={key}>{key}</option>)}
+                            </Picker>
+                        </div>
+                    </div>
                 </div>
+
+                <p role="status" className="w-full text-[0.9375rem] text-ink-300 sm:ml-auto sm:w-auto">
+                    {copy.resultsSummary.replace("{count}", String(entries.length)).replace("{total}", String(totalCount))}
+                </p>
             </div>
 
             {activeFilterChips.length > 0 ? (
-                <div className="-mt-4 flex flex-wrap items-center gap-2">
-                    {activeFilterChips.map((chip) => (
-                        <ActiveFilterChip key={chip.key} label={chip.label} onRemove={chip.clear} />
-                    ))}
-                </div>
-            ) : null}
-
-            {filtersOpen ? (
-                <div className="border border-line-300 bg-surface-900/65 p-5 md:p-6 flex flex-col gap-6">
-                    <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-6">
-                        <div className="flex flex-col gap-3">
-                            <div className="flex flex-col gap-1">
-                                <p className="text-sm uppercase tracking-[0.16em] font-medium text-primary-200">{copy.locationLabel}</p>
-                                <p className="text-sm text-ink-300">{copy.locationDescription}</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setLocationFilterOpen((open) => !open)}
-                                className="flex items-center justify-between gap-3 border border-line-300 bg-surface-950 px-4 py-3 text-left transition-colors hover:border-primary-400"
-                            >
-                                <span className="text-white font-medium">
-                                    {locationFilterOpen ? copy.closeLocationFilter : copy.openLocationFilter}
-                                </span>
-                                <span className="text-sm text-ink-300">
-                                    {activeRegion === "all" ? copy.allRegions : getNativeRangeRegionLabel(activeRegion)}
-                                </span>
-                            </button>
-                        </div>
-
-                        <div className="flex flex-col gap-3">
-                            <p className="text-sm uppercase tracking-[0.16em] font-medium text-primary-200">{copy.statusLabel}</p>
-                            <div className="flex flex-wrap gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => pushFilters({nextStatus: "all"})}
-                                    className={`border px-3 py-1.5 text-sm transition-colors ${
-                                        activeStatus === "all"
-                                            ? "border-primary-400 bg-primary-500/20 text-white"
-                                            : "border-line-300 text-ink-300 hover:border-primary-400 hover:text-white"
-                                    }`}
-                                >
-                                    {copy.filterAll}
-                                </button>
-                                {rarityOrder.map((statusKey) => (
-                                    <button
-                                        key={statusKey}
-                                        type="button"
-                                        onClick={() => pushFilters({nextStatus: statusKey})}
-                                        className={`border px-3 py-1.5 text-sm transition-colors ${
-                                            activeStatus === statusKey
-                                                ? "border-primary-400 bg-primary-500/20 text-white"
-                                                : "border-line-300 text-ink-300 hover:border-primary-400 hover:text-white"
-                                        }`}
-                                    >
-                                        {copy.rarityStatuses[statusKey]}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {locationFilterOpen ? (
-                        <SpeciesRegionMap
-                            currentRegion={activeRegion}
-                            onSelectRegion={(region) => pushFilters({nextRegion: region})}
-                            allLabel={copy.allRegions}
-                            mapAriaLabel={copy.mapAriaLabel}
-                            mapActiveLabel={copy.mapActiveLabel}
-                        />
-                    ) : null}
-
-                    <div className="flex flex-col gap-3">
-                        <p className="text-sm uppercase tracking-[0.16em] font-medium text-primary-200">{copy.sortLabel}</p>
-                        <div className="space-y-2">
-                            {SPECIES_DIRECTORY_SORT_OPTIONS.map((option) => {
-                                const labels = copy.sortOptions[option.id];
-                                const selected = activeSort === option.id;
-                                const meta = SORT_OPTION_ICONS[option.id];
-                                const directionLabel = option.id === "name"
-                                    ? (activeOrder === "asc" ? "A → Z" : "Z → A")
-                                    : activeOrder === "asc"
-                                        ? copy.sortAscendingLabel
-                                        : copy.sortDescendingLabel;
-
-                                return (
-                                    <button
-                                        key={option.id}
-                                        type="button"
-                                        onClick={() => {
-                                            if (selected) {
-                                                pushFilters({
-                                                    nextSort: option.id,
-                                                    nextOrder: activeOrder === "asc" ? "desc" : "asc"
-                                                });
-                                                return;
-                                            }
-
-                                            pushFilters({
-                                                nextSort: option.id,
-                                                nextOrder: getDefaultSpeciesDirectorySortOrder(option.id)
-                                            });
-                                        }}
-                                        className={`flex w-full items-start gap-3 border px-4 py-3 text-left transition-colors ${
-                                            selected
-                                                ? "border-primary-400 bg-primary-500/15 text-white"
-                                                : "border-line-300 text-ink-300 hover:border-primary-400 hover:text-white"
-                                        }`}
-                                    >
-                                        <span
-                                            className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center border ${
-                                                selected
-                                                    ? "border-primary-400/40 bg-primary-400/15 text-primary-100"
-                                                    : "border-white/10 bg-white/[0.04] text-white/55"
-                                            }`}
-                                            style={selected ? {color: meta.tint} : undefined}
-                                            aria-hidden="true"
-                                        >
-                                            {meta.icon}
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="flex flex-wrap items-center gap-2">
-                                                <span className="text-sm font-semibold text-white">{labels.title}</span>
-                                                <span
-                                                    className="px-1.5 py-0.5 text-[0.58rem] font-black uppercase tracking-[0.12em]"
-                                                    style={{
-                                                        color: meta.tint,
-                                                        backgroundColor: `${meta.tint}22`
-                                                    }}
-                                                >
-                                                    {meta.badge}
-                                                </span>
-                                                {selected ? (
-                                                    <span className="border border-primary-400/30 bg-primary-400/10 px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-primary-100">
-                                                        {directionLabel}
-                                                    </span>
-                                                ) : null}
-                                            </span>
-                                            <span className="mt-1 block text-xs leading-5 text-ink-300">{labels.detail}</span>
-                                        </span>
-                                        {selected ? (
-                                            <span className="mt-1 shrink-0 text-primary-200" aria-hidden="true">
-                                                {activeOrder === "asc" ? "↑" : "↓"}
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col gap-3">
-                        <p className="text-sm uppercase tracking-[0.16em] font-medium text-primary-200">{copy.alphabetLabel}</p>
-                        <div className="flex gap-2 overflow-x-auto pb-2">
-                            <button
-                                type="button"
-                                onClick={() => pushFilters({nextLetter: "all"})}
-                                className={`shrink-0 border px-3 py-1.5 text-sm transition-colors ${
-                                    activeLetter === "all"
-                                        ? "border-primary-400 bg-primary-500/20 text-white"
-                                        : "border-line-300 text-ink-300 hover:border-primary-400 hover:text-white"
-                                }`}
-                            >
-                                {copy.filterAll}
-                            </button>
-                            {alphabet.map((letter) => (
-                                <button
-                                    key={letter}
-                                    type="button"
-                                    onClick={() => pushFilters({nextLetter: letter})}
-                                    className={`h-9 min-w-9 shrink-0 border px-3 text-sm transition-colors ${
-                                        activeLetter === letter
-                                            ? "border-primary-400 bg-primary-500/20 text-white"
-                                            : "border-line-300 text-ink-300 hover:border-primary-400 hover:text-white"
-                                    }`}
-                                >
-                                    {letter}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {activeFilterChips.map((chip) => <ActiveFilterChip key={chip.key} label={chip.label} onRemove={chip.clear} />)}
+                    <button type="button" onClick={clearFilters} className="btn btn-text btn-sm">{copy.clearFilters}</button>
                 </div>
             ) : null}
 
             {entries.length > 0 ? (
-                <div
-                    ref={gridRef}
-                    aria-busy={isApplyingFilters}
-                    // Three across on a phone rather than four: at four columns a tile is ~95px
-                    // wide and almost every species name truncates to two words.
-                    className="grid grid-cols-3 gap-0 overflow-hidden bg-black light:bg-transparent sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"
-                >
-                    {entries.map((entry) => (
-                        <Link
-                            key={entry.slug}
-                            href={`/animals/${entry.pageSlug ?? entry.slug}`}
-                            className="group block bg-black focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary-200"
-                            aria-label={`${copy.readSpecies}: ${entry.name}`}
-                        >
-                            <CatalogGlyphThumbnail
-                                entry={entry}
-                                animalDexNumber={getAnimalDexNumberFromEntry(entry)}
-                                captured={capturedState[entry.slug] ?? false}
-                                imageSrc={speciesImageState[entry.slug]}
-                                hasPublicCapture={publicCaptureState[entry.slug] ?? false}
-                                statKey={thumbnailStatKey}
-                            />
-                        </Link>
-                    ))}
-                    {isApplyingFilters
-                        ? Array.from({length: 16}, (_, index) => <CatalogSkeletonTile key={`pending-${index}`} />)
-                        : null}
+                <div ref={gridRef} aria-busy={isApplyingFilters} className={`tiles tiles-small scroll-mt-28 transition-opacity ${isApplyingFilters ? "opacity-50" : ""}`}>
+                    {entries.map((entry) => {
+                        const number = getAnimalDexNumberFromEntry(entry);
+                        const stat = statKey ? getCanonicalSortStatValue(entry, statKey) : null;
+                        return (
+                            <Link key={entry.slug} href={`/animals/${entry.pageSlug ?? entry.slug}`} aria-label={`${copy.readSpecies}: ${entry.name}`}>
+                                <AnimalPicture entry={entry} ownPhoto={capturedState[entry.slug] ? speciesImageState[entry.slug] ?? null : null} />
+                                <p>{entry.name}</p>
+                                {statKey && stat != null
+                                    ? <p>{copy.sortTitles[statKey]} {Number.isInteger(stat) ? stat : stat.toFixed(1)}</p>
+                                    : number ? <p>{formatAnimalDexNumber(number)}</p> : null}
+                            </Link>
+                        );
+                    })}
                 </div>
             ) : (
-                <div className="border border-line-300 bg-surface-900/80 backdrop-blur p-8 md:p-10 text-center flex flex-col gap-3">
-                    <h2 className="font-display font-bold text-3xl text-white">{copy.noResultsTitle}</h2>
-                    <p className="text-ink-200 text-lg">{copy.noResultsDescription}</p>
-                    <div className="flex justify-center">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                pushFilters({nextQuery: "", nextLetter: "all", nextRegion: "all", nextLocation: "all", nextStatus: "all", nextSort: "number", nextOrder: "asc", nextTier: "all"});
-                            }}
-                            className="text-primary-200 text-lg hover:text-primary-100 transition-colors"
-                        >
-                            {copy.clearFilters}
-                        </button>
-                    </div>
+                <div>
+                    <h2 className="part-title-sm">{copy.noResultsTitle}</h2>
+                    <p className="part-intro">{copy.noResultsDescription}</p>
+                    <button type="button" onClick={clearFilters} className="btn btn-second mt-4">{copy.clearFilters}</button>
                 </div>
             )}
 
             {hasPager ? (
-                <nav ref={pagerRef} aria-label={copy.paginationLabel} className="flex items-center justify-center gap-1 border-t border-line-300 pt-6">
-                    <PageChevron
-                        direction="previous"
-                        label={copy.paginationPrevious}
-                        disabled={page <= 1 || isApplyingFilters}
-                        onClick={() => goToPage(page - 1)}
-                    />
+                <nav ref={pagerRef} aria-label={copy.paginationLabel} className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 pt-2">
+                    <div className="flex max-w-full items-center gap-1">
+                        <PageChevron
+                            direction="previous"
+                            label={copy.paginationPrevious}
+                            disabled={page <= 1 || isApplyingFilters}
+                            onClick={() => goToPage(page - 1)}
+                        />
 
-                    <ol className="flex items-center gap-1">
-                        {buildPageWindow(page, pageCount).map((entryPage, index) => (
-                            entryPage === null ? (
-                                <li key={`gap-${index}`} aria-hidden="true" className="px-1.5 text-sm text-ink-400">…</li>
-                            ) : (
-                                <li key={entryPage}>
-                                    <button
-                                        type="button"
-                                        onClick={() => goToPage(entryPage)}
-                                        aria-current={entryPage === page ? "page" : undefined}
-                                        disabled={isApplyingFilters}
-                                        className={`inline-flex h-10 min-w-10 items-center justify-center px-3 font-mono text-sm tabular-nums transition-colors disabled:cursor-not-allowed ${
-                                            entryPage === page
-                                                ? "border border-primary-400 bg-primary-400/12 font-bold text-white"
-                                                : "border border-line-300 text-ink-200 hover:border-primary-500/45 hover:text-white"
-                                        }`}
-                                    >
-                                        {entryPage}
-                                    </button>
-                                </li>
-                            )
-                        ))}
-                    </ol>
+                        <ol className="flex min-w-0 flex-wrap items-center justify-center gap-1">
+                            {buildPageWindow(page, pageCount).map((entryPage, index) => (
+                                entryPage === null ? (
+                                    <li key={`gap-${index}`} aria-hidden="true" className="px-0.5 text-ink-300">…</li>
+                                ) : (
+                                    <li key={entryPage}>
+                                        <button
+                                            type="button"
+                                            onClick={() => goToPage(entryPage)}
+                                            aria-current={entryPage === page ? "page" : undefined}
+                                            disabled={isApplyingFilters}
+                                            className="chip chip-link min-w-[2.5rem] justify-center text-[0.9375rem] tabular-nums"
+                                        >
+                                            {entryPage}
+                                        </button>
+                                    </li>
+                                )
+                            ))}
+                        </ol>
 
-                    <PageChevron
-                        direction="next"
-                        label={copy.paginationNext}
-                        disabled={page >= pageCount || isApplyingFilters}
-                        onClick={() => goToPage(page + 1)}
-                    />
+                        <PageChevron
+                            direction="next"
+                            label={copy.paginationNext}
+                            disabled={page >= pageCount || isApplyingFilters}
+                            onClick={() => goToPage(page + 1)}
+                        />
+                    </div>
+
+                    <label className="flex items-center gap-2">
+                        <span className="label-sm">{copy.perPageLabel}</span>
+                        <select
+                            value={perPage}
+                            onChange={(event) => pushFilters({perPage: Number(event.target.value) as SpeciesDirectoryPageSize})}
+                            className="field w-auto"
+                        >
+                            {SPECIES_DIRECTORY_PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+                        </select>
+                    </label>
 
                     <p aria-live="polite" className="sr-only">
                         {copy.paginationPage.replace("{page}", String(page)).replace("{total}", String(pageCount))}
@@ -1292,9 +663,7 @@ export default function SpeciesDirectory({
                 </nav>
             ) : null}
 
-            {loadError ? (
-                <p className="text-center text-sm font-semibold text-primary-200">{loadError}</p>
-            ) : null}
+            {loadError ? <p role="alert" className="font-semibold text-ink-100">{loadError}</p> : null}
         </div>
     );
 }

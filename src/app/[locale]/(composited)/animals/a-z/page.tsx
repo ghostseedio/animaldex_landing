@@ -84,20 +84,13 @@ export default async function SpeciesIndexPage({params}: SpeciesIndexPageProps) 
     ]);
 
     return (
-        <div className="mx-auto w-full max-w-[88rem] px-4 pb-20 pt-10 md:px-8 md:pb-28 md:pt-14">
+        <div className="page flex flex-col gap-6">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([schema, breadcrumbs])}} />
-            <header className="max-w-[46rem]">
-                <Link href="/animals" className="text-xs font-bold uppercase tracking-[0.24em] text-primary-200 underline-offset-4 hover:underline">{t("title")}</Link>
-                <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-white md:text-5xl">{words.speciesIndexTitle}</h1>
-                <p className="mt-3 text-base leading-7 text-ink-200 md:text-lg">{fillHubIndex(words.speciesIndexIntro, {count: count.toLocaleString(locale)})}</p>
+            <header className="page-head">
+                <nav aria-label="Breadcrumb"><Link href="/animals" className="link">{t("title")}</Link></nav>
+                <h1>{words.speciesIndexTitle}</h1>
+                <p>{fillHubIndex(words.speciesIndexIntro, {count: count.toLocaleString(locale)})}</p>
             </header>
-            <nav aria-label={words.speciesIndexGroupsLabel} className="mt-7 flex flex-wrap gap-2">
-                {groups.map((group) => (
-                    <a key={group.id} href={`#${group.id}`} className="border border-line-300 bg-surface-900 px-3 py-2 text-sm font-semibold text-ink-200 transition-colors hover:border-primary-400 hover:text-white">
-                        {group.title} <span className="text-ink-400">{group.count}</span>
-                    </a>
-                ))}
-            </nav>
             <SpeciesIndexList groups={groups} />
         </div>
     );

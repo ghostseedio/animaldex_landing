@@ -42,10 +42,8 @@ export default async function ArkFoodChainSection({locale, limit = 6, headingLev
     const arkHref = getLocalePath(locale, "/ark");
     return (
         <section aria-labelledby={`${id}-title`} className={className}>
-            <div className="flex max-w-3xl flex-col gap-2">
-                <Heading id={`${id}-title`} className="font-display text-3xl font-extrabold tracking-tight text-white md:text-4xl">{word(page, "compactTitle")}</Heading>
-                <p className="text-base leading-relaxed text-ink-200">{word(page, "compactIntro")}</p>
-            </div>
+            <Heading id={`${id}-title`} className="part-title">{word(page, "compactTitle")}</Heading>
+            <p className="part-intro">{word(page, "compactIntro")}</p>
             <div className="mt-6">
                 <ArkFoodChainExplorer
                     variant="compact"
@@ -57,11 +55,9 @@ export default async function ArkFoodChainSection({locale, limit = 6, headingLev
                     panelHeadingLevel={(headingLevel + 1) as 3 | 4}
                 />
             </div>
-            <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                <Link href="/ark/food-chain" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary-200/60 px-5 font-bold text-white transition-colors hover:border-primary-400 hover:bg-primary-400 hover:text-canvas-950">
-                    {word(page, "compactMore")} <span aria-hidden="true">→</span>
-                </Link>
-                <span className="text-[13px] text-ink-400">{word(page, "note")}</span>
+            <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Link href="/ark/food-chain" className="btn btn-second">{word(page, "compactMore")}</Link>
+                <span className="text-sm text-ink-300">{word(page, "note")}</span>
             </p>
         </section>
     );

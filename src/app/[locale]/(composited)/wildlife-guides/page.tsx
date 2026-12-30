@@ -79,12 +79,10 @@ export default async function WildlifeGuidesPage({params}: Props) {
             <GuideListPage
                 locale={params.locale}
                 path="/wildlife-guides"
-                eyebrow="Virtual guides"
                 title="Wildlife Guides"
                 purpose={APP_GUIDES_WORDS_EN.purposeLine}
                 intro="Each guide is one place, written from an explorer's own wild sightings there: the animals they found, how rare they are and the months they saw them. Open a guide to see what it covers."
-                links={places.map((place) => ({href: `/wildlife-guides/${place.slug}`, label: `${place.name} · ${place.count}`}))}
-                linksTitle="Places"
+                places={{title: "Places", links: places.map((place) => ({href: `/wildlife-guides/${place.slug}`, label: `${place.name} · ${place.count}`}))}}
                 guides={guides}
                 listTitle="All guides"
                 emptyTitle="Guides are on their way"

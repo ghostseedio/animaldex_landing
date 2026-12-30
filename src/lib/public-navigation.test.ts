@@ -82,7 +82,7 @@ test("public navigation keeps existing SEO routes", () => {
     // once guides became virtual.
     const everyNavHref = [
         ...productLinks, ...exploreAnimalLinks, ...animalWisdomLinks, ...resourceLinks,
-        ...headerNavLinks, ...footerColumns.flatMap((column) => column.links ?? []), ...footerLegalLinks
+        ...headerNavLinks, ...footerColumns.flatMap((column) => column.links), ...footerLegalLinks
     ].map((link) => link.href);
     for (const retired of ["/become-a-wildlife-guide", "/wildlife-experiences", "/creator-rewards"]) {
         assert.ok(!everyNavHref.includes(retired), `${retired} should not be in public navigation`);
@@ -118,7 +118,7 @@ test("the header is The Ark · Browse animals · How it works, Get the app and T
         assert.ok(!headerNavLinks.some((link) => link.href === hub), `${hub} should not be in the header`);
     }
     // The pages stay live and in the footer: the search hubs most people arrive through.
-    const footerHrefs = footerColumns.flatMap((column) => column.links ?? []).map((link) => link.href);
+    const footerHrefs = footerColumns.flatMap((column) => column.links).map((link) => link.href);
     for (const hub of ["/animals", ANIMAL_MAP_HREF, "/animal-powers", "/comparisons", "/tier-list", "/animal-hybrids", "/what-animal-am-i", HOW_IT_WORKS_HREF, ARK_HREF, "/ark/how-it-works", "/ark/food-chain", "/about"]) {
         assert.ok(footerHrefs.includes(hub), `${hub} should stay in the footer`);
     }
@@ -133,18 +133,12 @@ test("the header is The Ark · Browse animals · How it works, Get the app and T
 test("header and footer consume the shared public navigation data", () => {
     const header = readRepo("src/app/[locale]/(composited)/_components/header.tsx");
     const footer = readRepo("src/app/[locale]/(composited)/_components/footer.tsx");
-    const dropdown = readRepo("src/app/[locale]/(composited)/_components/header-dropdown.tsx");
     assert.match(header, /headerNavLinks/);
     assert.match(header, /HeaderMobileNav/);
-    assert.doesNotMatch(header, /mobileNavSections|headerDropdowns/);
+    assert.match(header, /drawerExploreLinks/);
     assert.match(footer, /footerColumns/);
     assert.match(footer, /footerLegalLinks/);
     assert.equal(footerColumns.length, 4);
-    // The dropdown is out of the header, and kept accessible for when a menu returns.
-    assert.match(dropdown, /aria-expanded/);
-    assert.match(dropdown, /aria-haspopup/);
-    assert.match(dropdown, /onPointerEnter=\{onRootPointerEnter\}/);
-    assert.match(dropdown, /pointerType !== "mouse"/);
 });
 
 test("nav labels match the published category names", () => {
@@ -176,13 +170,12 @@ test("nav labels match the published category names", () => {
     assert.equal(en.nav.footerGroups.help, "Help");
     assert.equal(en.nav.footerGroups.product, "AnimalDex");
     assert.notEqual(en.nav.animalWisdom, "Animal Guide");
-    assert.equal(en.nav.moreNav, "More");
 
     // Every label key the navigation renders must exist in both locales.
     const id = JSON.parse(readRepo("src/data/locales/id.json"));
     const keys = [
         ...productLinks, ...exploreAnimalLinks, ...animalWisdomLinks, ...resourceLinks,
-        ...headerNavLinks, howItWorksNavLink, ...footerColumns.flatMap((column) => column.links ?? []), ...footerLegalLinks
+        ...headerNavLinks, howItWorksNavLink, ...footerColumns.flatMap((column) => column.links), ...footerLegalLinks
     ].map((link) => link.labelKey).concat(footerColumns.map((column) => column.titleKey.replace(/^footerGroups\./, "")));
     const label = (messages: {nav: Record<string, unknown> & {footerGroups: Record<string, unknown>}}, key: string) =>
         messages.nav[key] ?? messages.nav.footerGroups[key];
@@ -192,29 +185,26 @@ test("nav labels match the published category names", () => {
     }
 });
 
-test("the mobile drawer shows every link exactly once", () => {
-    // Find your animals at the top; Talk to an animal, then Get the app beside the account, pinned at the foot.
-    const drawerHrefs = [...[...headerNavLinks, ...drawerExploreLinks].map((link) => link.href), ...PINNED_DRAWER_HREFS];
+test("the phone's menu shows every link exactly once", () => {
+    // The header's pages, then a few of the footer's; the web app, then Get the app beside the account, pinned at the foot.
+    const drawerHrefs = [...headerNavLinks, ...drawerExploreLinks].map((link) => link.href).concat(PINNED_DRAWER_HREFS);
     assert.deepEqual(PINNED_DRAWER_HREFS, [WEB_APP_HREF, START_COLLECTION_HREF]);
     assert.equal(new Set(drawerHrefs).size, drawerHrefs.length);
     assert.ok(productLinks.some((link) => link.href === START_COLLECTION_HREF));
     assert.ok(productLinks.some((link) => link.href === WEB_APP_HREF));
-    // Still reachable from the footer, the sitemap and in-page links, only not in the drawer.
+    // Still reachable from the footer, the sitemap and in-page links, only not in the menu.
     for (const href of [LOCATIONS_HREF, ANIMAL_FREQUENCIES_HREF, ANIMAL_TRIALS_HREF, blogNavLink.href, ADVICE_FATIGUE_HREF, EARN_ON_ANIMALDEX_HREF, INSTAGRAM_WILDLIFE_ARCHIVE_HREF]) {
-        assert.ok(!drawerHrefs.includes(href), `${href} left the drawer`);
+        assert.ok(!drawerHrefs.includes(href), `${href} left the menu`);
     }
-    const header = readRepo("src/app/[locale]/(composited)/_components/header.tsx");
-    assert.match(header, /topLinks=\{navLinks\}/);
-    assert.match(header, /moreGroups=\{\[\]\}/);
-    // Under them, quieter, four of the footer's pages by the same names (owner 2026-12-29: a few of them, not all).
+    // Under the header's own links, quieter, four of the footer's pages by the same names (owner 2026-12-29: a few of them, not all).
     assert.deepEqual(drawerExploreLinks.map((link) => link.href), [ANIMAL_MAP_HREF, "/comparisons", "/animal-powers", "/tier-list"]);
     const footerLinks = footerColumns.flatMap((column) => column.links ?? []);
     for (const link of drawerExploreLinks) {
         assert.equal(footerLinks.find((other) => other.href === link.href)?.labelKey, link.labelKey, `${link.href} has one name`);
     }
-    assert.ok(header.indexOf("translateLinks(t, drawerExploreLinks)") > header.indexOf("topLinks={navLinks}"));
+    const header = readRepo("src/app/[locale]/(composited)/_components/header.tsx");
+    assert.match(header, /topLinks=\{headerNavLinks\} exploreTitle=\{t\(drawerExploreTitleKey\(locale\)\)\} exploreLinks=\{drawerExploreLinks\}/);
     // In every language the heading and the links are all different words.
-    assert.match(header, /t\(drawerExploreTitleKey\(locale\)\)/);
     for (const locale of ["en", "id"]) {
         const {nav} = JSON.parse(readRepo(`src/data/locales/${locale}.json`));
         const word = (key: string): string => key.split(".").reduce((node, part) => node[part], nav);
@@ -224,21 +214,20 @@ test("the mobile drawer shows every link exactly once", () => {
     }
 });
 
-test("mobile drawer uses an accessible accordion and pins Talk, then Get the app beside the account", () => {
-    const mobileNav = readRepo("src/app/[locale]/(composited)/_components/header-mobile-nav.tsx");
+test("the phone's menu is the browser's own dialog, in the page from the start, the web app pinned over Get the app and the account", () => {
     const menu = readRepo("src/app/[locale]/(composited)/_components/header-menu.tsx");
     const id = JSON.parse(readRepo("src/data/locales/id.json"));
-    const pinnedCta = menu.indexOf("href={talkHref}");
-    const pinnedAuth = menu.indexOf("{mobileAuth}", pinnedCta);
-
-    assert.match(mobileNav, /aria-expanded/);
-    assert.match(mobileNav, /aria-controls/);
-    assert.match(mobileNav, /DEFAULT_MOBILE_ACCORDION_ID/);
-    assert.match(mobileNav, /type="button"/);
-    assert.ok(pinnedCta > -1);
-    assert.ok(pinnedAuth > pinnedCta);
-    assert.ok(menu.indexOf("href={secondaryCtaHref}", pinnedCta) > pinnedCta);
-    assert.equal(id.nav.moreNav, "Lainnya");
+    // Opened and closed by the browser, before any script has run; the click handlers are for a browser that cannot.
+    assert.match(menu, /<dialog ref=\{menu\} id=\{MENU_ID\} closedby="any" aria-label=\{mobileNavigationLabel\}/);
+    assert.match(menu, /commandfor=\{MENU_ID\}\s+command="show-modal"/);
+    assert.match(menu, /commandfor=\{MENU_ID\}\s+command="close"/);
+    assert.match(menu, /menu\.current\?\.showModal\(\)/);
+    assert.match(menu, /menu\.current\?\.close\(\)/);
+    assert.doesNotMatch(menu, /createPortal|role="dialog"|addEventListener|body\.style/);
+    const pinned = menu.indexOf("href={ctaHref}");
+    assert.ok(pinned > -1);
+    assert.ok(menu.indexOf("href={secondaryCtaHref}") > pinned);
+    assert.ok(menu.indexOf("{mobileAuth}", pinned) > menu.indexOf("href={secondaryCtaHref}"));
     assert.equal(id.nav.talkToAnAnimal, "Bicara dengan hewan");
     assert.equal(id.nav.getTheApp, "Unduh aplikasi");
 });
@@ -251,4 +240,13 @@ test("a link opens the new page at its very top: smooth scrolling never outranks
 
     assert.ok(rules.length > 0);
     assert.deepEqual(rules.filter((rule) => rule.includes("smooth") && rule.includes("!important")), []);
+});
+
+test("the language menu and the Ark's are the browser's own popovers", () => {
+    for (const [file, name] of [["locale-toggle.tsx", "language-menu"], ["header-ark-section.tsx", "ark-menu"]]) {
+        const source = readRepo(`src/app/[locale]/(composited)/_components/${file}`);
+        assert.match(source, new RegExp(`popovertarget="${name}"`), file);
+        assert.match(source, new RegExp(`id="${name}" popover="auto"`), file);
+        assert.doesNotMatch(source, /addEventListener\("(pointerdown|keydown)"/, file);
+    }
 });

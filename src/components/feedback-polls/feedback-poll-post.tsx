@@ -75,7 +75,7 @@ export default function FeedbackPollPost({poll, locale, onDismiss}: {poll: Feedb
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M4 5h16v11H8l-4 4V5Z" /><path d="M9 10h6" />
                 </svg>
-                <span className="truncate text-[10px] font-black uppercase tracking-[0.14em]">{words.label}</span>
+                <span className="label-sm truncate">{words.label}</span>
                 <span className="flex-1" />
                 {state !== "thanks" || !hasAnswer ? (
                     <button type="button" onClick={dismiss} className="min-h-8 shrink-0 px-1 text-[12px] font-bold text-white/55 hover:text-white" data-testid="feedback-poll-dismiss">
@@ -83,7 +83,7 @@ export default function FeedbackPollPost({poll, locale, onDismiss}: {poll: Feedb
                     </button>
                 ) : null}
             </div>
-            <h2 className="mt-3 line-clamp-2 font-display text-xl font-black leading-7 text-white">{poll.title}</h2>
+            <h2 className="part-title-sm mt-3 line-clamp-2">{poll.title}</h2>
             {poll.intro ? <p className="mt-1.5 line-clamp-3 text-[14px] leading-[22px] text-white/65">{poll.intro}</p> : null}
 
             {state === "thanks" ? (
@@ -104,7 +104,7 @@ export default function FeedbackPollPost({poll, locale, onDismiss}: {poll: Feedb
                                 <legend className="sr-only">{question.prompt}</legend>
                                 <span className="flex items-baseline gap-2">
                                     <span className="min-w-0 flex-1 text-[14px] font-bold leading-5 text-white">{question.prompt}</span>
-                                    <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.08em] text-white/40">{question.multiple ? words.chooseAny : words.chooseOne}</span>
+                                    <span className="label-sm shrink-0">{question.multiple ? words.chooseAny : words.chooseOne}</span>
                                 </span>
                                 <span className="flex flex-wrap gap-2">
                                     {question.options.map((option) => {
@@ -129,7 +129,7 @@ export default function FeedbackPollPost({poll, locale, onDismiss}: {poll: Feedb
                             <label className={BAND}>
                                 <span className="flex items-baseline gap-2">
                                     <span className="min-w-0 flex-1 text-[14px] font-bold leading-5 text-white">{poll.freeTextPrompt}</span>
-                                    <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.08em] text-white/40">{words.optional}</span>
+                                    <span className="label-sm shrink-0">{words.optional}</span>
                                 </span>
                                 <textarea
                                     value={freeText}
@@ -146,7 +146,7 @@ export default function FeedbackPollPost({poll, locale, onDismiss}: {poll: Feedb
                         type="button"
                         onClick={() => void send()}
                         disabled={!feedbackPollCanSend(poll, choices, freeText) || state === "sending"}
-                        className="mt-4 min-h-11 rounded-full bg-primary-400 px-6 text-[14px] font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500 disabled:opacity-40"
+                        className="btn btn-main btn-sm mt-4"
                         data-testid="feedback-poll-send"
                     >
                         {state === "sending" ? "…" : hasAnswer ? words.update : words.send}

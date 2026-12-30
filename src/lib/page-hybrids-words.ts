@@ -26,16 +26,10 @@ export const PAGE_HYBRIDS_WORDS_EN = {
     gridTitle: "Hybrids and fusions",
     gridLead: "Hybrids imagine two animals as one creature; fusions are made in the AnimalDex app, where one animal learns a lesson from another.",
 
-    /** The fusion explainer under the intro (src/components/explainers/fusion-explainer.tsx). */
-    explainerEyebrow: "How a fusion works",
+    /** What a fusion is, in a fold (animal-hybrids/page.tsx), and a fusion's own lesson. */
     explainerTitle: "One animal keeps its lesson and learns another's.",
     explainerDescription: "A hybrid imagines two animals as one creature. A fusion keeps both real: the first animal keeps its own lesson and learns a new one from the second.",
-    explainerPause: "Pause",
-    explainerPlay: "Play",
-    explainerKeeps: "Keeps its lesson",
-    explainerTeaches: "Teaches its lesson",
     learnedPower: "Learned lesson",
-    seeFusion: "See the fusion",
 
     /** The five fusion stats (formatFusionStat in src/data/animal-fusions.ts). */
     statSpeed: "Speed",
@@ -52,7 +46,6 @@ export const PAGE_HYBRIDS_WORDS_EN = {
     fuseLearnerHint: "Keeps its own lesson",
     fuseTeacher: "Teacher",
     fuseTeacherHint: "Teaches one lesson",
-    fuseSwap: "⇄ Swap",
     fuseSwapLabel: "Swap learner and teacher",
     fuseSearchPlaceholder: "Search animals",
     fusePower: "Lesson: {principle}",
@@ -82,7 +75,6 @@ export const PAGE_HYBRIDS_WORDS_EN = {
     gridShowing: "Showing {from}–{to} of {total} hybrids and fusions",
     artworkAlt: "{name} artwork",
     fusionBadge: "Fusion",
-    readHybrid: "Read the hybrid profile",
     ultimateAbility: "Ultimate ability",
 
     /** One hybrid's page (animal-hybrids/[slug]/page.tsx). */
@@ -94,7 +86,6 @@ export const PAGE_HYBRIDS_WORDS_EN = {
     hybridVideoFootnote: "AI-generated imagery of an imagined animal. It does not exist.",
     hybridArtworkAlt: "{name} artwork for {title}",
     parentBehavior: "Parent behavior",
-    viewGuide: "View animal guide",
     viabilityTitle: "Could this hybrid really exist?",
     lookTitle: "How it might look",
     behaveTitle: "How it might behave",
@@ -126,7 +117,6 @@ export const PAGE_HYBRIDS_WORDS_EN = {
     fusionNoReverse: "The {donor} learning from the {receiver} would produce a different lesson. {link}.",
     fusionNoReverseLink: "Fuse the reverse pair",
     sameAsHybrid: "Same two animals as a hybrid creature",
-    hybridCardTitle: "{title}: {name}",
     relatedFusions: "Related fusions"
 };
 

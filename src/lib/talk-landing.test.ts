@@ -247,6 +247,16 @@ test("the talk route serves the landing from the snapshot and keeps the chat for
     const sw = read("app/[locale]/talk/[slug]/talk-landing-switch.tsx");
     assert.match(sw, /return <TalkChat key=\{slug\} slug=\{slug\} name=\{name\} power=\{power\} locale=\{locale\} \/>;/);
     assert.match(sw, /talkLandingWantsChat\(window\.location\.search, document\.cookie\)/);
+    // Every way into the chat leads to this same page, which mounts nothing anew: the switch looks at the address after
+    // each drawing (no dependency list), and a new query draws it again, on Back and Forward too (a finished build draws
+    // nothing by itself there; the development server does). The Ask box and its questions, which open the site-wide chat
+    // elsewhere, open this one.
+    assert.match(landing, /<OpenChatLink href=\{`\$\{path\}\?chat=1`\}>/);
+    assert.match(sw, /\.finally\(\(\) => setOpening\(false\)\);\n {4}\}\);/);
+    assert.match(sw, /const query = useSearchParams\(\);\n {4}useIsomorphicLayoutEffect\(redraw, \[query, redraw\]\);/);
+    assert.match(sw, /<Suspense fallback=\{null\}><OnNewQuery redraw=\{redraw\} \/><\/Suspense>/, "in a boundary of its own, or the landing would be missing from the HTML");
+    assert.match(sw, /addEventListener\(SPECIES_ASK_EVENT, onAsk\)/);
+    assert.match(sw, /\?ask=\$\{encodeURIComponent\(question\.slice\(0, 900\)\)\}/);
 
     const data = read("data/talk-landing-pages.ts");
     assert.doesNotMatch(data, /talk-animals|supabase|fetch\(/, "built from the snapshots alone");

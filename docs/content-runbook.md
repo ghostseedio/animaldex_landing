@@ -27,7 +27,8 @@ If a future request says "add 20 more animals" or "create 5 more blog posts", us
 - Species page renderer: `src/app/[locale]/(composited)/animals/[slug]/page.tsx`
 - Blog page renderer: `src/app/[locale]/(composited)/blog/[slug]/page.tsx`
 - Systems section renderer: `src/app/[locale]/(composited)/_components/systems-intelligence-section.tsx`
-- Content image renderer: `src/app/[locale]/(composited)/_components/content-image-figure.tsx`
+- Content image renderer: `src/app/[locale]/(composited)/blog/_components/article-figure.tsx`
+- How a page looks and which shared parts it uses: `docs/design/site-look.md`
 
 ## Voice And Tone
 
@@ -75,14 +76,14 @@ Do not frame animal behavior as spiritual guidance. Keep the lens biological, st
 
 Section title:
 
-- `Systems Intelligence & Hidden Purpose`
+- `What they are built for`
 
 Required labels:
 
-- `System Role`
-- `Specialized Hardware`
-- `Systems Script`
-- `Strategic Insight`
+- `Role`
+- `The body`
+- `Its part in nature`
+- `What to take from it`
 
 Required fields:
 
@@ -103,10 +104,10 @@ Required fields:
 
 Animal: Komodo Dragon
 
-- System Role: `The Island Apex Regulator`
-- Specialized Hardware: heavy skeletal build, bite mechanics, chemical sensing, heat-efficient metabolism
-- Systems Script: regulates prey pressure and removes weak links in a constrained island ecosystem
-- Strategic Insight: conserve premium energy and move hard only when timing and leverage are real
+- Role: `The Island Apex Regulator`
+- The body: heavy skeletal build, bite mechanics, chemical sensing, heat-efficient metabolism
+- Its part in nature: regulates prey pressure and removes weak links in a constrained island ecosystem
+- What to take from it: conserve premium energy and move hard only when timing and leverage are real
 
 ## Species Page Rules
 

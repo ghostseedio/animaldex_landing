@@ -15,11 +15,11 @@ function PhotoPair({photos, priority = false}: {photos: readonly [CreditedPhoto,
 
 function Answers({items}: {items: readonly ShortAnswer[]}) {
     return (
-        <div className="flex max-w-3xl flex-col gap-5">
+        <div className="flex max-w-[44rem] flex-col gap-8">
             {items.map((item) => (
                 <div key={item.question} className="flex flex-col gap-2">
-                    <h3 className="font-display text-2xl font-bold text-white">{item.question}</h3>
-                    <p className="text-base leading-7 text-ink-200 md:text-lg md:leading-8">{item.answer}</p>
+                    <h3 className="part-title-sm">{item.question}</h3>
+                    <p className="leading-7 text-ink-200">{item.answer}</p>
                     {item.sources?.length ? <SourceLinks sources={item.sources} /> : null}
                 </div>
             ))}
@@ -29,7 +29,7 @@ function Answers({items}: {items: readonly ShortAnswer[]}) {
 
 export default function MatchupGuideSections({guide}: {guide: MatchupGuide}) {
     return (
-        <div className="flex min-w-0 flex-col gap-10">
+        <div className="flex min-w-0 flex-col gap-12 md:gap-16">
             <SourcedSection title={guide.photosTitle} intro={guide.photosIntro}>
                 <PhotoPair photos={guide.photos} />
             </SourcedSection>

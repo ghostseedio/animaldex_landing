@@ -5,15 +5,18 @@ import ArkSeoSummary from "@/app/[locale]/(composited)/ark/ark-seo-summary";
 import ArkIntro, {ARK_INTRO_HEIGHT} from "@/app/[locale]/(composited)/ark/ark-intro";
 import {readArkRecentArrivals} from "@/data/ark-recent-arrivals";
 import {getPageWords, word} from "@/loaders/page-words";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {ABOUT_PATH, ARK_FOOD_CHAIN_PATH, ARK_HOW_IT_WORKS_PATH, ARK_RENDER_IMAGE} from "@/lib/seo/ark-pages";
 import {clampMetaDescription} from "@/lib/seo/page-metadata";
 import {arkJsonLd, breadcrumbJsonLd, jsonLdHtml, siteNavigationJsonLd, webPageJsonLd, type JsonLd} from "@/lib/seo/structured-data";
+import ArkFoodChainSection from "@/components/ark/ark-food-chain-section";
 import ArkExplainer from "@/components/survival/ark-explainer";
 import ArkView, {type ArkFixtureLife} from "@/app/[locale]/(composited)/ark/ark-view";
 import {readPublicArk} from "@/data/ark-public";
 import {readArkVoyage} from "@/data/ark-voyage";
 import {localeConfig} from "@/i18n";
 import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
+import {arkEndangeredWords} from "@/lib/ark-crises";
 import {arkFocusSlug, arkOgImagePath, arkSpeciesShare} from "@/lib/ark-seo";
 import {fillArkWords} from "@/lib/ark-words";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
@@ -192,7 +195,8 @@ export async function generateMetadata({params, searchParams}: Props): Promise<M
             languages: localeConfig.locales.reduce((languages, item) => {
                 languages[item] = getLocalePath(item, "/ark");
                 return languages;
-            }, {"x-default": getLocalePath(localeConfig.defaultLocale, "/ark")} as Record<string, string>)
+            }, {"x-default": getLocalePath(localeConfig.defaultLocale, "/ark")} as Record<string, string>),
+            types: locale === localeConfig.defaultLocale ? markdownAlternateTypes("/ark") : undefined
         },
         openGraph: {
             type: "website",
@@ -587,8 +591,12 @@ export default async function ArkPage({params, searchParams}: Props) {
             newest={arrivals?.[0] ? {name: arrivals[0].name, slug: arrivals[0].slug, at: arrivals[0].at} : null}
             fixtureHearts={heartsFixture?.hearts ?? null}
         />
-        <ArkAbout snapshot={snapshot} words={words} locale={wordsLocale} speciesPages={speciesPages} />
-        {await ArkSeoSummary({locale})}
+        <div className="pb-14 md:pb-20">
+            <ArkAbout snapshot={snapshot} words={words} locale={wordsLocale} speciesPages={speciesPages}>
+                {await ArkSeoSummary({locale, endangered: arkEndangeredWords(words.endangered).title})}
+            </ArkAbout>
+            {await ArkFoodChainSection({locale, limit: 6, headingLevel: 2, revalidate: 300, className: "mx-auto w-full max-w-[88rem] px-4 pt-14 md:px-8 md:pt-20"})}
+        </div>
         </>
     );
     // Another language than the site's: its own lang and direction, so screen readers and right-to-left scripts read it right.

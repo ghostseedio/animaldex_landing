@@ -1,8 +1,9 @@
 "use client";
 
 import StoreLink from "@/components/store/store-link";
-import {useEffect, useId, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {createPortal} from "react-dom";
+import {closeOnBackdrop} from "@/lib/close-on-backdrop";
 import {APP_HOME_WORDS_EN, type AppHomeWords} from "@/lib/app-home-words";
 
 /** The sheet's own words (`appHome`); English when a page gives none. */
@@ -157,6 +158,21 @@ async function copyText(value: string) {
     await navigator.clipboard.writeText(value);
 }
 
+/**
+ * A phone has a share sheet of its own, with the reader's apps and people in it: that one opens there. A computer gets
+ * the one below, with the networks and the code to embed the page. True when the phone took it.
+ */
+export async function shareByPhone(page: {url: string; title: string; text?: string}) {
+    if (typeof navigator.share !== "function" || !window.matchMedia("(pointer: coarse)").matches) return false;
+    try {
+        await navigator.share(page);
+        return true;
+    } catch (error) {
+        // (Closed without sharing is an answer too.)
+        return error instanceof DOMException && error.name === "AbortError";
+    }
+}
+
 export default function ShareSheet({
     open,
     onClose,
@@ -184,14 +200,11 @@ export default function ShareSheet({
     const encodedText = encodeURIComponent(shareBody);
     const encodedTitle = encodeURIComponent(title);
 
+    const sheet = useRef<HTMLDialogElement>(null);
+
     useEffect(() => {
-        if (!open) return undefined;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") onClose();
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, [open, onClose]);
+        if (open && !sheet.current?.open) sheet.current?.showModal();
+    }, [open]);
 
     useEffect(() => {
         if (!open) {
@@ -256,58 +269,46 @@ export default function ShareSheet({
         }
     }
 
-    // Portalled to <body>: a fixed overlay rendered inside a transformed or
-    // blurred ancestor (the profile header) is trapped and clipped by it.
+    // In <body>, so that it takes nothing of its looks from the card its button stands in.
     return createPortal(
-        <div
-            className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 md:items-center md:p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            onClick={onClose}
-        >
-            <div
-                className="max-h-[94vh] w-full max-w-xl overflow-y-auto border border-white/10 bg-black p-5 shadow-2xl md: "
-                onClick={(event) => event.stopPropagation()}
-            >
-                <div className="mb-5 flex items-center justify-between gap-4">
+        <dialog ref={sheet} closedby="any" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby={titleId} className="sheet sheet-foot">
+            <div className="p-4 md:p-6">
+                <div className="mb-5 flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <h2 id={titleId} className="text-lg font-bold text-white">
+                        <h2 id={titleId} className="part-title-sm">
                             {panel === "embed" ? words.shareEmbed : panel === "repost" ? words.shareRepost : words.shareHeading}
                         </h2>
-                        {panel === "options" ? (
-                            <p className="mt-1 line-clamp-2 text-sm text-white/45">{title}</p>
-                        ) : null}
+                        {panel === "options" ? <p className="mt-1 line-clamp-2 text-ink-300">{title}</p> : null}
                     </div>
                     <button
                         type="button"
                         onClick={() => {
                             if (panel === "options") {
-                                onClose();
+                                sheet.current?.close();
                                 return;
                             }
                             setPanel("options");
                             setStatus(null);
                         }}
-                        className="text-sm font-semibold text-primary-400"
+                        className="btn btn-text btn-sm -mr-3 -mt-1 shrink-0"
                     >
                         {panel === "options" ? words.close : words.back}
                     </button>
                 </div>
 
                 {panel === "options" ? (
-                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    <div className="grid grid-cols-3 gap-y-4 sm:grid-cols-4">
                         {SHARE_OPTIONS.map((option) => (
                             <button
                                 key={option.id}
                                 type="button"
                                 onClick={() => void handleOption(option.id)}
-                                className="flex flex-col items-center gap-2 border border-white/[0.06] bg-white/[0.03] px-2 py-3 text-center transition hover:border-white/15 hover:bg-white/[0.06]"
+                                className="group flex flex-col items-center gap-2 text-center active:opacity-75"
                             >
-                                <span className="grid h-11 w-11 place-items-center rounded-full bg-white/[0.06] text-white">
+                                <span className="grid h-[48px] w-[48px] place-items-center rounded-full bg-white/[0.08] text-white transition-colors group-hover:bg-white/[0.14]">
                                     <ShareGlyph id={option.id} />
                                 </span>
-                                <span className="text-[0.72rem] font-bold text-white/75">{optionName(option, words)}</span>
+                                <span className="text-[0.8125rem] font-medium text-ink-200">{optionName(option, words)}</span>
                             </button>
                         ))}
                     </div>
@@ -315,16 +316,16 @@ export default function ShareSheet({
 
                 {panel === "embed" ? (
                     <div className="space-y-4">
-                        <p className="text-sm leading-6 text-white/55">{embedDescription}</p>
+                        <p className="leading-7 text-ink-200">{embedDescription}</p>
                         <textarea
                             readOnly
                             value={buildEmbedCode(url, title)}
-                            className="min-h-[8.5rem] w-full border border-white/10 bg-[#121212] p-4 font-mono text-xs leading-5 text-white/70 outline-none"
+                            className="field min-h-[8.5rem] font-mono !text-[0.8125rem] !leading-5"
                         />
                         <button
                             type="button"
                             onClick={() => void copyEmbed()}
-                            className="inline-flex min-h-[3rem] w-full items-center justify-center bg-primary-400 px-5 text-sm font-black text-black transition hover:bg-primary-300"
+                            className="btn btn-main w-full"
                         >
                             {words.shareCopyEmbedCode}
                         </button>
@@ -333,7 +334,7 @@ export default function ShareSheet({
 
                 {panel === "repost" ? (
                     <div className="space-y-4">
-                        <p className="text-sm leading-6 text-white/55">{repostDescription}</p>
+                        <p className="leading-7 text-ink-200">{repostDescription}</p>
                         <div className="flex flex-col gap-2 sm:flex-row">
                             <button
                                 type="button"
@@ -345,7 +346,7 @@ export default function ShareSheet({
                                         setStatus(words.shareLinkCopyFailed);
                                     }
                                 }}
-                                className="inline-flex min-h-[3rem] flex-1 items-center justify-center bg-primary-400 px-5 text-sm font-black text-black transition hover:bg-primary-300"
+                                className="btn btn-main flex-1"
                             >
                                 {words.shareCopyLink}
                             </button>
@@ -354,7 +355,7 @@ export default function ShareSheet({
                                 placement="share_sheet"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-[3rem] flex-1 items-center justify-center border border-white/15 px-5 text-sm font-bold text-white transition hover:border-primary-300 hover:text-primary-100"
+                                className="btn btn-second flex-1"
                             >
                                 {words.shareOpenAppStore}
                             </StoreLink>
@@ -362,13 +363,9 @@ export default function ShareSheet({
                     </div>
                 ) : null}
 
-                {status ? (
-                    <p className="mt-4 text-center text-sm font-semibold text-primary-200" aria-live="polite">
-                        {status}
-                    </p>
-                ) : null}
+                <p role="status" className="text-center font-semibold text-primary-300 [&:not(:empty)]:mt-4">{status}</p>
             </div>
-        </div>,
+        </dialog>,
         document.body
     );
 }

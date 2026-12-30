@@ -29,24 +29,22 @@ export type VideoPageViewProps = {
 
 export default function VideoPageView({videoUrl, posterUrl, title, kindLabel, lines, powerLine, jsonLd, top, children, locale = "en"}: VideoPageViewProps) {
     return (
-        <article className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 md:px-8 md:py-14">
+        <article className="page flex flex-col gap-5">
             {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd).replace(/</g, "\\u003c")}} /> : null}
             {top}
-            <div className="grid gap-6 md:grid-cols-[minmax(0,22rem)_1fr] md:items-start md:gap-12">
-                <div className="relative mx-auto w-full max-w-[22rem] overflow-hidden bg-black ring-1 ring-white/10">
+            <div className="grid gap-6 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:gap-x-12">
+                <div className="relative w-full max-w-[22rem] self-start overflow-hidden rounded-control bg-black">
                     <video src={videoUrl} poster={posterUrl ?? undefined} controls playsInline preload="metadata" className="block aspect-[9/16] max-h-[78vh] w-full bg-black object-contain md:max-h-none md:object-cover">
                         {title}
                     </video>
                     <ClipCaptions videoUrl={videoUrl} locale={locale} />
                 </div>
-                <div className="flex flex-col gap-4 border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm md:p-7">
-                    {kindLabel ? <p className="text-xs font-black uppercase tracking-[.2em] text-primary-200">{kindLabel}</p> : null}
-                    <h1 className="font-display text-3xl leading-tight text-white sm:text-4xl">{title}</h1>
-                    {lines.map((line, index) => (
-                        <p key={index} className={index === 0 ? "text-lg leading-8 text-ink-100" : "text-sm leading-6 text-ink-300"}>{line}</p>
-                    ))}
-                    {powerLine ? <p className="border-l-2 border-primary-400 pl-3 text-base font-bold leading-7 text-primary-100">{powerLine}</p> : null}
-                    {children ? <div className="mt-1 flex flex-wrap items-center gap-3">{children}</div> : null}
+                <div className="page-head">
+                    {kindLabel ? <div className="label mb-2">{kindLabel}</div> : null}
+                    <h1>{title}</h1>
+                    {lines.map((line, index) => <p key={index}>{line}</p>)}
+                    {powerLine ? <p className="!font-semibold !text-white">{powerLine}</p> : null}
+                    {children ? <div className="mt-6 flex flex-wrap items-center gap-2">{children}</div> : null}
                 </div>
             </div>
         </article>

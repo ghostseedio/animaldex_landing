@@ -68,7 +68,7 @@ function PowerChip({moment, words}: {moment: ArkMoment; words: ArkMomentWords}) 
     if (!line) return null;
     return (
         <p
-            className="flex min-h-[26px] max-w-full items-center gap-1.5 self-start rounded-full bg-primary-400/15 px-2.5 py-1 text-[12px] font-bold leading-4 text-primary-100 ring-1 ring-primary-400/25"
+            className="flex min-h-[26px] max-w-full items-center gap-1.5 self-start rounded-tag bg-primary-400/15 px-2.5 py-1 text-[12px] font-bold leading-4 text-primary-100 ring-1 ring-primary-400/25"
             aria-label={`${words.powerLabel}: ${line}`}
             data-testid="ark-moment-power"
         >
@@ -81,7 +81,7 @@ function PowerChip({moment, words}: {moment: ArkMoment; words: ArkMomentWords}) 
 /** The small label at the top: "ARK · 2h ago", uppercase, white. */
 function ArkLabel({words, ago}: {words: ArkMomentWords; ago: string | null}) {
     return (
-        <span className="min-w-0 flex-1 truncate text-[12px] font-black uppercase tracking-[0.14em] text-white/85" data-testid="ark-moment-label">
+        <span className="label min-w-0 flex-1 truncate" data-testid="ark-moment-label">
             {words.label}
             {ago ? ` · ${ago}` : ""}
         </span>
@@ -92,13 +92,13 @@ function ArkLabel({words, ago}: {words: ArkMomentWords; ago: string | null}) {
 function MomentWords({moment, words, caption}: {moment: ArkMoment; words: ArkMomentWords; caption: ArkMomentCaption}) {
     return (
         <>
-            <h2 className="line-clamp-3 font-display text-[22px] font-black leading-7 text-white">{caption.title}</h2>
+            <h2 className="part-title-sm line-clamp-3">{caption.title}</h2>
             <p className="text-[14px] font-semibold leading-5 text-white/[0.82]" data-testid="ark-moment-facts">{caption.facts}</p>
             <div className="mt-1 flex"><PowerChip moment={moment} words={words} /></div>
             {caption.credit ? <p className="text-[13px] font-bold leading-5 text-primary-200" data-testid="ark-moment-credit">{caption.credit}</p> : null}
             <Link
                 href={arkMomentHref(moment)}
-                className="pointer-events-auto mt-2.5 flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-primary-400 px-6 text-[15px] font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500"
+                className="btn btn-main flex pointer-events-auto mt-2.5"
                 data-testid="ark-moment-open"
             >
                 {moment.focusAnimalId ? words.seeInArk : words.openArk}
@@ -247,7 +247,7 @@ export default function ArkMomentPost({
                             data-testid="ark-moment-icon"
                         />
                     ) : (
-                        <ArkMark className={`h-24 w-24 ${extinct ? "text-white/30" : "text-white/70"}`} />
+                        <ArkMark className={`h-[96px] w-[96px] ${extinct ? "text-white/30" : "text-white/70"}`} />
                     )}
                 </div>
             )}
@@ -268,7 +268,7 @@ export default function ArkMomentPost({
                                 if (videoRef.current) videoRef.current.muted = !next;
                             }}
                             aria-label={soundOn ? homeWords.muteVideo : homeWords.unmuteVideo}
-                            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full bg-black/[0.46] px-2.5 text-white/90 ring-1 ring-white/[0.08]"
+                            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-control bg-black/[0.46] px-2.5 text-white/90 ring-1 ring-white/[0.08]"
                             data-testid="ark-moment-sound"
                         >
                             <AppIcon name={soundOn ? "volume" : "volumeOff"} className="h-3 w-3" />

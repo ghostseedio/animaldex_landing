@@ -72,7 +72,6 @@ export default async function GuideLocationCategoryPage({params}: Props) {
             <GuideListPage
                 locale={params.locale}
                 path={`/wildlife-guides/${page.slug}/${category}`}
-                eyebrow={`${label} · virtual guides`}
                 title={`${label} guides in ${page.name}`}
                 intro={`Virtual guides to ${page.name} whose animals are mostly ${label.toLowerCase()}, each written from an explorer's own wild sightings there.`}
                 back={{href: `/wildlife-guides/${page.slug}`, label: `Wildlife Guides in ${page.name}`}}

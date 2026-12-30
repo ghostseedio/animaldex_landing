@@ -1,7 +1,7 @@
 import {Metadata} from "next";
 import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import {notFound} from "next/navigation";
-import type {ReactNode} from "react";
+import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import {getRelatedUseCases, getUseCase} from "@/data/use-cases";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
@@ -9,12 +9,17 @@ import {localeConfig} from "@/i18n";
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {pageTopicsWords} from "@/lib/page-topics-words";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import {appDestinationHref, INSTAGRAM_WEB_IMPORT_LIVE} from "@/lib/instagram-import";
 import {getSupportArticleBySlugs, getSupportArticlePath} from "@/lib/support-articles";
 import UseCaseProductCta from "@/app/[locale]/(composited)/use-cases/_components/use-case-product-cta";
 import InstagramImportIntro from "@/app/[locale]/(composited)/use-cases/_components/instagram-import-intro";
+import UseCaseList, {photoForUseCase} from "@/app/[locale]/(composited)/use-cases/_components/use-case-list";
 import {withOgCard} from "@/lib/og/og-image";
+
+const listLook = "mt-4 flex max-w-[44rem] list-disc flex-col gap-1.5 pl-5 text-[1.0625rem] leading-7 text-ink-200 marker:text-ink-400";
+const pairsLook = "grid gap-6 [&_h3]:font-sans [&_h3]:text-[1.0625rem] [&_h3]:font-semibold [&_h3]:text-white [&_p]:mt-1 [&_p]:text-base [&_p]:leading-7 [&_p]:text-ink-200";
 
 export function generateStaticParams() {
     return [
@@ -78,6 +83,7 @@ export async function generateMetadata({params}: UseCasePageProps): Promise<Meta
 export default async function UseCasePage({params}: UseCasePageProps) {
     const {locale, slug} = params;
     const t = await getScopedTranslator(locale, "useCases");
+    const talk = await getScopedTranslator(locale, "collectorPages");
     const words = pageTopicsWords((await loadLocaleMessages(locale)).pageTopics);
     const entry = getUseCase(slug);
 
@@ -150,409 +156,161 @@ export default async function UseCasePage({params}: UseCasePageProps) {
         }
         : null;
 
+    const photo = photoForUseCase(entry.slug);
+
+    /** The page's own action; where it has none, talking is the way in (DECISIONS §8). */
+    const actions = productHref && entry.productCta ? (
+        <div className="flex flex-wrap items-center gap-2">
+            <UseCaseProductCta
+                href={productHref}
+                label={importCtaLabel ?? entry.productCta.label}
+                event={entry.productCta.event ?? "use_case_product_cta"}
+                extraEvents={isImportPage ? ["casual_archive_to_import"] : []}
+                source={isImportPage ? "import_use_case" : entry.productCta.event}
+            />
+            {secondaryHref && entry.secondaryCta ? (
+                <UseCaseProductCta
+                    href={secondaryHref}
+                    label={entry.secondaryCta.label}
+                    event={entry.secondaryCta.event ?? "use_case_secondary_cta"}
+                    source={entry.secondaryCta.event}
+                    variant="secondary"
+                />
+            ) : null}
+            {entry.experienceCta ? (
+                <UseCaseProductCta
+                    href={entry.experienceCta.href}
+                    label={entry.experienceCta.label}
+                    event={entry.experienceCta.event ?? "use_case_experience_cta"}
+                    variant="secondary"
+                />
+            ) : null}
+        </div>
+    ) : <Link href="/talk" className="btn btn-main">{talk("talkButton")}</Link>;
+
     return (
-        <article className="w-full max-w-[88rem] mx-auto px-4 md:px-8 py-10 md:py-16">
+        <article className="page flex flex-col gap-12 md:gap-16">
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{__html: JSON.stringify([schema, faqSchema, breadcrumbSchema, howToSchema].filter(Boolean))}}
             />
 
-            <header className="max-w-4xl mx-auto text-center flex flex-col items-center gap-5">
-                <Link href="/use-cases" className="text-primary-200 hover:text-primary-100 text-sm" underline>
-                    {t("back")}
-                </Link>
-
-                <p className="text-primary-200 text-xs md:text-sm uppercase tracking-[0.22em]">
-                    {entry.shortLabel}
-                </p>
-
-                {entry.heroTitle ? (
-                    <>
-                        <p className={`max-w-xl text-primary-200 ${isImportPage ? "text-sm font-semibold leading-snug md:text-base" : "text-sm uppercase tracking-[0.22em]"}`}>
-                            {entry.heroEyebrow}
-                        </p>
-                        <h1 className="font-display font-bold text-4xl md:text-6xl text-white leading-[0.95]">
-                            {entry.heroTitle}
-                        </h1>
-                    </>
-                ) : (
-                    <h1 className="font-display font-bold text-4xl md:text-6xl text-white leading-[0.95]">
-                        {entry.title}
-                    </h1>
-                )}
-
-                <p className="text-base md:text-xl text-ink-200 leading-8 max-w-3xl">
-                    {entry.description}
-                </p>
-
-                {productHref && entry.productCta ? (
-                    <div className="flex flex-col items-center gap-3 pt-2">
-                        <UseCaseProductCta
-                            href={productHref}
-                            label={importCtaLabel ?? entry.productCta.label}
-                            event={entry.productCta.event ?? "use_case_product_cta"}
-                            extraEvents={isImportPage ? ["casual_archive_to_import"] : []}
-                            source={isImportPage ? "import_use_case" : entry.productCta.event}
-                        />
-                        {secondaryHref && entry.secondaryCta ? (
-                            <UseCaseProductCta
-                                href={secondaryHref}
-                                label={entry.secondaryCta.label}
-                                event={entry.secondaryCta.event ?? "use_case_secondary_cta"}
-                                source={entry.secondaryCta.event}
-                                variant="secondary"
-                            />
-                        ) : null}
-                        {entry.experienceCta ? (
-                            <UseCaseProductCta
-                                href={entry.experienceCta.href}
-                                label={entry.experienceCta.label}
-                                event={entry.experienceCta.event ?? "use_case_experience_cta"}
-                                variant="secondary"
-                            />
-                        ) : null}
-                        <StoreLinks variant="text" />
-                    </div>
+            {/* What it is, a photo of it, and one thing to do. */}
+            <div className="grid items-start gap-x-12 gap-y-6 md:grid-cols-2 md:grid-rows-[auto_1fr]">
+                <header className="page-head">
+                    <nav className="flex flex-wrap items-center gap-x-2 text-sm text-ink-300">
+                        <Link href="/use-cases" className="py-1 hover:text-white">{t("back")}</Link>
+                        <span aria-hidden="true">/</span>
+                        <span>{entry.shortLabel}</span>
+                    </nav>
+                    {entry.heroTitle && entry.heroEyebrow ? <p className="!mb-2 !mt-0 font-semibold">{entry.heroEyebrow}</p> : null}
+                    <h1 className="break-words">{entry.heroTitle ?? entry.title}</h1>
+                    <p>{entry.description}</p>
+                </header>
+                {photo ? (
+                    <figure className="md:col-start-2 md:row-span-2 md:row-start-1">
+                        <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} priority className="aspect-[16/9] w-full rounded-control object-cover md:aspect-[3/2]" sizes="(min-width: 1408px) 40rem, (min-width: 768px) 46vw, 100vw" />
+                        {photo.caption ? <figcaption className="label-sm mt-2">{photo.caption}</figcaption> : null}
+                    </figure>
                 ) : null}
+                <div>
+                    {actions}
+                    {entry.limitationNote ? <p className="mt-4 max-w-[44rem] text-[0.9375rem] leading-6 text-ink-300">{entry.limitationNote}</p> : null}
+                    {importSupport ? <p className="mt-3"><Link href={getSupportArticlePath(importSupport)} className="link">{words.useCaseImportHow}</Link></p> : null}
+                </div>
+            </div>
 
-                {entry.limitationNote ? (
-                    <p className="max-w-2xl text-sm leading-6 text-ink-300">{entry.limitationNote}</p>
-                ) : null}
-
-                {importSupport && !isImportPage ? (
-                    <Link href={getSupportArticlePath(importSupport)} className="text-sm text-primary-200" underline>
-                        {words.useCaseImportHow}
-                    </Link>
-                ) : null}
-
-            </header>
-
-            {entry.steps?.length ? (
-                <section className="mx-auto mt-10 max-w-5xl md:mt-14">
-                    {isImportPage && productHref ? (
-                        <InstagramImportIntro productHref={productHref} words={words} />
-                    ) : null}
-                    {isImportPage && INSTAGRAM_WEB_IMPORT_LIVE ? (
-                        <section aria-labelledby="web-first-heading" className="mb-8  border border-primary-400/20 bg-primary-400/[0.06] p-5">
-                            <h2 id="web-first-heading" className="font-display text-2xl font-bold text-white">
-                                {words.useCaseWebFirstTitle}
-                            </h2>
-                            <p className="mt-2 text-sm leading-6 text-ink-200">
-                                {words.useCaseWebFirstBody}
-                            </p>
-                        </section>
-                    ) : null}
-                    {isImportPage ? null : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {entry.steps.map((step, index) => (
-                        <div key={step.title} className="  border border-primary-500/20 bg-primary-950/20 p-5">
-                            <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-primary-200">
-                                {String(index + 1).padStart(2, "0")}
-                            </p>
-                            <h2 className="mt-2 font-display text-2xl font-bold text-white">{step.title}</h2>
-                            <p className="mt-2 text-sm leading-6 text-ink-200">{step.body}</p>
-                        </div>
-                    ))}
-                    </div>
-                    )}
+            {isImportPage && entry.steps?.length ? <InstagramImportIntro title={entry.heroTitle} words={words} /> : null}
+            {isImportPage && entry.steps?.length && INSTAGRAM_WEB_IMPORT_LIVE ? (
+                <section aria-labelledby="web-first-heading">
+                    <h2 id="web-first-heading" className="part-title-sm">{words.useCaseWebFirstTitle}</h2>
+                    <p className="part-intro">{words.useCaseWebFirstBody}</p>
                 </section>
             ) : null}
 
-            {entry.audiences?.length && !isImportPage ? (
-                <section className="mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {entry.audiences.map((audience) => (
-                        <div key={audience.title} className="  border border-white/10 bg-white/[0.03] p-5">
-                            <h2 className="font-display text-xl font-bold text-white">{audience.title}</h2>
-                            <p className="mt-2 text-sm leading-6 text-ink-200">{audience.body}</p>
-                        </div>
-                    ))}
-                </section>
-            ) : null}
+            <div className="grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_16rem]">
+                <div className="flex min-w-0 flex-col gap-12 md:gap-16 [&>*]:scroll-mt-24">
+                    {!isImportPage && entry.steps?.length ? (
+                        <ol className={`${pairsLook} sm:grid-cols-2`}>
+                            {entry.steps.map((step) => <li key={step.title}><h3>{step.title}</h3><p>{step.body}</p></li>)}
+                        </ol>
+                    ) : null}
 
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-10 md:mt-14">
-                <StatCard label={t("audienceLabel")} value={entry.audience} />
-                <StatCard label={t("updatedLabel")} value={<time dateTime={entry.updatedAt}>{formatDate(locale, entry.updatedAt)}</time>} />
-                <StatCard label={words.useCasePath} value={entry.shortLabel} />
-            </section>
+                    <section id="actions">
+                        <h2 className="part-title">{t("actionsTitle")}</h2>
+                        <ul className={listLook}>
+                            {entry.keyActions.map((action, index) => <li key={index}>{action}</li>)}
+                        </ul>
+                        <dl className="mt-8 max-w-[44rem] border-t border-white/10 text-base leading-7 text-ink-200 [&>div]:grid [&>div]:gap-x-6 [&>div]:border-b [&>div]:border-white/10 [&>div]:py-3 sm:[&>div]:grid-cols-[8rem_minmax(0,1fr)] [&_dt]:font-semibold [&_dt]:text-white">
+                            <div><dt>{t("audienceLabel")}</dt><dd>{entry.audience}</dd></div>
+                            <div><dt>{t("updatedLabel")}</dt><dd><time dateTime={entry.updatedAt}>{formatDate(locale, entry.updatedAt)}</time></dd></div>
+                        </dl>
+                    </section>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[18rem_1fr] gap-6 mt-8 md:mt-12">
-                <aside className="hidden lg:block">
-                    <div className="sticky top-24  border border-line-300 bg-surface-900/70 backdrop-blur p-5">
-                        <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-4">
-                            {words.useCaseOnThisPage}
-                        </p>
-
-                        <nav className="flex flex-col gap-2 text-sm">
-                            <a href="#overview" className="text-ink-200 hover:text-white transition-colors">{words.useCaseOverview}</a>
-                            <a href="#actions" className="text-ink-200 hover:text-white transition-colors">{words.useCaseNavActions}</a>
-                            <a href="#difference" className="text-ink-200 hover:text-white transition-colors">{words.useCaseNavDifference}</a>
-                            <a href="#faq" className="text-ink-200 hover:text-white transition-colors">{words.faq}</a>
-                            {related.length > 0 && (
-                                <a href="#related" className="text-ink-200 hover:text-white transition-colors">{words.useCaseNavRelated}</a>
-                            )}
-                        </nav>
-
-                        <div className="mt-6 pt-5 border-t border-line-300/70">
-                            <p className="text-white font-display font-bold text-xl">
-                                {words.useCaseReadyTitle}
-                            </p>
-                            <p className="text-ink-300 text-sm mt-2">
-                                {words.useCaseReadyBody}
-                            </p>
-                            <div className="mt-4">
-                                <StoreLinks variant="text" />
-                            </div>
-                        </div>
-                    </div>
-                </aside>
-
-                <div className="flex flex-col gap-6">
-                    <section
-                        id="overview"
-                        className="  border border-line-300 bg-surface-900/70 backdrop-blur overflow-hidden"
-                    >
-                        <div className="p-6 md:p-10 border-b border-line-300/70">
-                            <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-3">
-                                {words.useCaseOverview}
-                            </p>
-                            <h2 className="font-display font-bold text-3xl md:text-5xl text-white">
-                                {words.useCaseBuiltTitle}
-                            </h2>
-                        </div>
-
-                        <div className="divide-y divide-line-300/70">
-                            {entry.sections.map((section, index) => (
-                                <section key={section.title} className="p-6 md:p-10">
-                                    <div className="flex flex-col md:flex-row gap-5 md:gap-8">
-                                        <div className="md:w-56 shrink-0">
-                                            <span className="text-primary-200 text-xs font-semibold tracking-[0.18em]">
-                                                {String(index + 1).padStart(2, "0")}
-                                            </span>
-                                            <h3 className="font-display font-bold text-2xl md:text-3xl text-white mt-2">
-                                                {section.title}
-                                            </h3>
-                                        </div>
-
-                                        <div className="flex flex-col gap-4 max-w-3xl">
-                                            {section.paragraphs.map((paragraph, paragraphIndex) => (
-                                                <p key={paragraphIndex} className="text-ink-200 text-base md:text-lg leading-8">
-                                                    {paragraph}
-                                                </p>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </section>
-                            ))}
-                        </div>
+                    <section id="difference">
+                        <h2 className="part-title">{t("differenceTitle")}</h2>
+                        <ul className={listLook}>
+                            {entry.whyDifferent.map((point, index) => <li key={index}>{point}</li>)}
+                        </ul>
                     </section>
 
                     {isImportPage ? (
-                        <section
-                            aria-labelledby="past-new-heading"
-                            className="grid grid-cols-1 gap-3 md:grid-cols-2"
-                        >
-                            <h2 id="past-new-heading" className="sr-only">{words.useCasePastNewHeading}</h2>
-                            <article aria-labelledby="past-encounters-heading" className="  border border-white/10 bg-white/[0.03] p-5">
-                                <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-primary-200">{words.useCasePastEyebrow}</p>
-                                <h3 id="past-encounters-heading" className="mt-2 font-display text-xl font-bold text-white">
-                                    {words.useCasePastTitle}
-                                </h3>
-                                <p className="mt-2 text-sm leading-6 text-ink-200">
-                                    {words.useCasePastBody}
-                                </p>
-                            </article>
-                            <article aria-labelledby="new-encounters-heading" className="  border border-white/10 bg-white/[0.03] p-5">
-                                <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-primary-200">{words.useCaseNewEyebrow}</p>
-                                <h3 id="new-encounters-heading" className="mt-2 font-display text-xl font-bold text-white">
-                                    {words.useCaseNewTitle}
-                                </h3>
-                                <p className="mt-2 text-sm leading-6 text-ink-200">
-                                    {words.useCaseNewBody}
-                                </p>
-                            </article>
+                        <section aria-labelledby="past-new-heading">
+                            <h2 id="past-new-heading" className="part-title">{words.useCasePastNewHeading}</h2>
+                            <div className={`${pairsLook} mt-5 md:grid-cols-2`}>
+                                <div><h3 id="past-encounters-heading">{words.useCasePastTitle}</h3><p>{words.useCasePastBody}</p></div>
+                                <div><h3 id="new-encounters-heading">{words.useCaseNewTitle}</h3><p>{words.useCaseNewBody}</p></div>
+                            </div>
                         </section>
                     ) : null}
 
-                    {isImportPage && entry.audiences?.length ? (
-                        <section aria-labelledby="import-audiences-heading" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            <h2 id="import-audiences-heading" className="sr-only">{words.useCaseImportAudiencesHeading}</h2>
-                            {entry.audiences.map((audience) => (
-                                <article key={audience.title} className="  border border-white/10 bg-white/[0.03] p-5">
-                                    <h3 className="font-display text-xl font-bold text-white">{audience.title}</h3>
-                                    <p className="mt-2 text-sm leading-6 text-ink-200">{audience.body}</p>
-                                </article>
-                            ))}
-                        </section>
-                    ) : null}
-
-                    <section
-                        id="actions"
-                        className="  border border-line-300 bg-surface-900/70 backdrop-blur p-6 md:p-10"
-                    >
-                        <SectionHeading eyebrow={words.useCasePracticalEyebrow} title={t("actionsTitle")} />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-6">
-                            {entry.keyActions.map((action, index) => (
-                                <div
-                                    key={index}
-                                    className="  border border-line-300/80 bg-surface-800/50 p-5"
-                                >
-                                    <div className="w-8 h-8 rounded-full bg-primary-500/10 border border-primary-500/25 flex items-center justify-center text-primary-200 text-sm mb-4">
-                                        ✓
+                    <section id="overview" className="max-w-[44rem]">
+                        <h2 className="part-title">{words.useCaseBuiltTitle}</h2>
+                        <div className="mt-5 border-t border-white/10">
+                            {entry.audiences?.length ? (
+                                <details className="fold">
+                                    <summary><h3 id="import-audiences-heading">{words.useCaseImportAudiencesHeading}</h3></summary>
+                                    <div className="flex flex-col gap-4 [&_h4]:font-sans [&_h4]:font-semibold [&_h4]:text-white">
+                                        {entry.audiences.map((audience) => <div key={audience.title}><h4>{audience.title}</h4><p>{audience.body}</p></div>)}
                                     </div>
-                                    <p className="text-ink-100 text-base md:text-lg leading-7">{action}</p>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-
-                    <section
-                        id="difference"
-                        className="  border border-primary-500/25 bg-primary-950/20 backdrop-blur p-6 md:p-10"
-                    >
-                        <SectionHeading eyebrow={words.useCaseWhyEyebrow} title={t("differenceTitle")} />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-6">
-                            {entry.whyDifferent.map((point, index) => (
-                                <div
-                                    key={index}
-                                    className="  border border-primary-500/20 bg-black/20 p-5 light:bg-surface-900"
-                                >
-                                    <p className="text-ink-100 text-base md:text-lg leading-7">{point}</p>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-
-                    <section
-                        id="faq"
-                        className="  border border-line-300 bg-surface-900/70 backdrop-blur p-6 md:p-10"
-                    >
-                        <SectionHeading eyebrow={words.useCaseQuestionsEyebrow} title={t("faqTitle")} />
-
-                        <div className="flex flex-col gap-3 mt-6">
-                            {entry.faq.map((item, index) => (
-                                <details
-                                    key={index}
-                                    className="group  border border-line-300/80 bg-surface-800/50 p-5"
-                                >
-                                    <summary className="cursor-pointer list-none flex items-start justify-between gap-4">
-                                        <h3 className="text-white text-lg md:text-xl font-semibold">
-                                            {item.question}
-                                        </h3>
-                                        <span className="text-primary-200 group-open:rotate-45 transition-transform">+</span>
-                                    </summary>
-                                    <p className="text-ink-200 text-base md:text-lg leading-7 mt-4">
-                                        {item.answer}
-                                    </p>
+                                </details>
+                            ) : null}
+                            {entry.sections.map((section) => (
+                                <details key={section.title} className="fold">
+                                    <summary><h3>{section.title}</h3></summary>
+                                    {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                                 </details>
                             ))}
                         </div>
                     </section>
 
-                    {related.length > 0 && (
-                        <section id="related" className="flex flex-col gap-4">
-                            <SectionHeading eyebrow={words.useCaseExploreNextEyebrow} title={t("relatedTitle")} />
+                    <div id="faq"><FaqList title={t("faqTitle")} items={entry.faq} /></div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                {related.map((item) => (
-                                    <article
-                                        key={item.slug}
-                                        className="group  border border-line-300 bg-surface-900/70 backdrop-blur p-5 flex flex-col gap-4 hover:border-primary-500/40 transition-colors"
-                                    >
-                                        <p className="text-primary-200 text-xs uppercase tracking-[0.18em]">
-                                            {words.useCaseRelatedPath}
-                                        </p>
-                                        <h3 className="font-display font-bold text-2xl text-white group-hover:text-primary-100 transition-colors">
-                                            {item.title}
-                                        </h3>
-                                        <p className="text-ink-200 text-base leading-7">
-                                            {item.description}
-                                        </p>
-                                        <Link
-                                            href={`/use-cases/${item.slug}`}
-                                            className="mt-auto text-primary-200 hover:text-primary-100 transition-colors"
-                                            underline
-                                        >
-                                            {t("readCase")}
-                                        </Link>
-                                    </article>
-                                ))}
-                            </div>
-                        </section>
-                    )}
-
-                    <section className="  border border-primary-500/25 bg-gradient-to-br from-primary-500/15 via-surface-900 to-surface-900 backdrop-blur p-8 md:p-12 text-center">
-                        <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-3">
-                            {words.useCaseStartNow}
-                        </p>
-                        <h2 className="font-display font-bold text-3xl md:text-5xl text-white">
-                            {entry.productCta ? entry.productCta.label : t("ctaTitle")}
-                        </h2>
-                        <p className="text-ink-200 text-base md:text-xl leading-8 mt-4 max-w-2xl mx-auto">
-                            {entry.limitationNote ?? t("ctaDescription")}
-                        </p>
-                        <div className="mt-7 flex flex-col items-center gap-3">
-                            {productHref && entry.productCta ? (
-                                <UseCaseProductCta
-                                    href={productHref}
-                                    label={importCtaLabel ?? entry.productCta.label}
-                                    event={entry.productCta.event ?? "use_case_product_cta"}
-                                    extraEvents={isImportPage ? ["casual_archive_to_import"] : []}
-                                    source={isImportPage ? "import_use_case" : entry.productCta.event}
-                                />
-                            ) : null}
-                            {secondaryHref && entry.secondaryCta ? (
-                                <UseCaseProductCta
-                                    href={secondaryHref}
-                                    label={entry.secondaryCta.label}
-                                    event={entry.secondaryCta.event ?? "use_case_secondary_cta"}
-                                    source={entry.secondaryCta.event}
-                                    variant="secondary"
-                                />
-                            ) : null}
-                            {entry.experienceCta ? (
-                                <UseCaseProductCta
-                                    href={entry.experienceCta.href}
-                                    label={entry.experienceCta.label}
-                                    event={entry.experienceCta.event ?? "use_case_experience_cta"}
-                                    variant="secondary"
-                                />
-                            ) : null}
-                            <StoreLinks variant="text" />
-                            {importSupport ? (
-                                <Link href={getSupportArticlePath(importSupport)} className="text-sm text-primary-200" underline>
-                                    {words.useCaseImportHow}
-                                </Link>
-                            ) : null}
-                        </div>
+                    <section className="flex flex-col items-start gap-4">
+                        <h2 className="part-title">{t("ctaTitle")}</h2>
+                        <p className="max-w-[44rem] text-[1.0625rem] leading-7 text-ink-200">{t("ctaDescription")}</p>
+                        {actions}
+                        <StoreLinks variant="text" className="!mt-0 -ml-4 !justify-start" />
                     </section>
                 </div>
+
+                <nav aria-label={words.useCaseOnThisPage} className="sticky top-24 hidden self-start lg:block">
+                    <ul className="text-[0.9375rem] leading-5 text-ink-300 [&_a:hover]:text-ink-100 [&_a]:block [&_a]:py-2">
+                        <li><a href="#actions">{words.useCaseNavActions}</a></li>
+                        <li><a href="#difference">{words.useCaseNavDifference}</a></li>
+                        <li><a href="#overview">{words.useCaseOverview}</a></li>
+                        <li><a href="#faq">{words.faq}</a></li>
+                        {related.length > 0 ? <li><a href="#related">{words.useCaseNavRelated}</a></li> : null}
+                    </ul>
+                </nav>
             </div>
+
+            {related.length > 0 ? (
+                <section id="related" className="scroll-mt-24">
+                    <h2 className="part-title">{t("relatedTitle")}</h2>
+                    <UseCaseList entries={related} />
+                </section>
+            ) : null}
         </article>
-    );
-}
-
-function SectionHeading({eyebrow, title}: {eyebrow: string; title: string}) {
-    return (
-        <div>
-            <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-3">
-                {eyebrow}
-            </p>
-            <h2 className="font-display font-bold text-3xl md:text-4xl text-white">
-                {title}
-            </h2>
-        </div>
-    );
-}
-
-function StatCard({label, value}: {label: string; value: ReactNode}) {
-    return (
-        <div className="  border border-line-300 bg-surface-900/70 backdrop-blur p-5">
-            <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-2">
-                {label}
-            </p>
-            <p className="text-white font-display font-bold text-xl leading-7">
-                {value}
-            </p>
-        </div>
     );
 }

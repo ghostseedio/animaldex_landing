@@ -27,7 +27,7 @@ export type AnimalChatStillProps = {
     className?: string;
 };
 
-const CHIP = "inline-flex min-h-9 items-center justify-center rounded-full px-[14px] py-1.5 text-xs leading-4";
+const CHIP = "inline-flex min-h-9 items-center justify-center rounded-control px-[14px] py-1.5 text-xs leading-4";
 
 /**
  * One conversation as a still, drawn by the chat's own pieces: the person's
@@ -50,7 +50,7 @@ export default function AnimalChatStill({label, youLabel, you, animal, note, ste
     return (
         <figure
             aria-label={label}
-            className={`flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line-200 bg-canvas-950 shadow-[0_30px_90px_rgba(0,0,0,0.35)] light:shadow-[0_20px_60px_rgba(12,26,17,0.10)] ${className}`}
+            className={`flex min-w-0 flex-col overflow-hidden rounded-control border border-line-200 bg-canvas-950 ${className}`}
         >
             {/* The animal, as the top of its chat shows it. */}
             <div className="flex items-start gap-3 border-b border-line-300 px-4 py-3.5">
@@ -58,7 +58,7 @@ export default function AnimalChatStill({label, youLabel, you, animal, note, ste
                 <div className="min-w-0">
                     <p className="truncate font-display text-lg font-bold leading-tight text-white">{animal.name}</p>
                     <p className="truncate text-xs font-semibold text-primary-200">{animal.power}</p>
-                    {note ? <p className="mt-1 text-[11px] leading-4 text-ink-400">{note}</p> : null}
+                    {note ? <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-300">{note}</p> : null}
                 </div>
             </div>
             <div className="flex flex-col gap-3 px-3 py-4">

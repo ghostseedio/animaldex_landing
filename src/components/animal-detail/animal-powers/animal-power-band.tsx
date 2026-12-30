@@ -93,7 +93,7 @@ function Row({
                 className="flex min-h-11 w-full items-center gap-3 text-left"
             >
                 <span className="text-sm font-semibold text-white">{title}</span>
-                <span aria-hidden="true" className={`ml-auto text-[10px] font-bold text-white/40 transition-transform ${isOpen ? "rotate-90" : ""}`}>›</span>
+                <span aria-hidden="true" className={`ml-auto text-[10px] font-bold text-white/60 transition-transform ${isOpen ? "rotate-90" : ""}`}>›</span>
             </button>
             {isOpen ? <div className="flex flex-col gap-3 pb-4 text-sm leading-6 text-white/70">{children}</div> : null}
         </div>
@@ -149,13 +149,13 @@ export default function AnimalPowerBand({
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                     <span className="flex items-center gap-2">
                         <TalkSign kind="lesson" />
-                        <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-white">{words.animalPower}</h3>
+                        <h3 className="label">{words.animalPower}</h3>
                     </span>
                     {/* Earned state, as a quiet label beside the section title.
                         State only — the action lives at the close of the band. */}
                     {power ? (
                         <span
-                            className="ml-auto flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.1em]"
+                            className="label-sm ml-auto flex items-center gap-1.5"
                             style={{color: isEarned ? NEON : "rgba(255,255,255,0.4)"}}
                         >
                             <span aria-hidden="true">{isEarned ? "✓" : "○"}</span>
@@ -245,7 +245,7 @@ export default function AnimalPowerBand({
                                         <p>{practice.instruction}</p>
                                         {practice.animalConnection ? <p className="text-white/55">{practice.animalConnection}</p> : null}
                                         {practice.timeframe ? (
-                                            <p className="text-[10px] uppercase tracking-[0.12em] text-white/40">{practice.timeframe}</p>
+                                            <p className="label-sm">{practice.timeframe}</p>
                                         ) : null}
                                     </div>
                                 ))}
@@ -278,7 +278,7 @@ export default function AnimalPowerBand({
             {/* Earned: what earning opened, and what can be opened. */}
             {isEarned ? (
                 <div className="flex flex-col gap-2 pt-1">
-                    <p className="text-[10px] font-black uppercase tracking-[0.12em]" style={{color: NEON}}>{words.unlocked}</p>
+                    <p className="label-sm" style={{color: NEON}}>{words.unlocked}</p>
                     {(entryHidden("debates") ? [words.fusion] : [words.debates, words.fusion]).map((title) => (
                         <p key={title} aria-label={fillCaptureWords(words.unlockedItem, {title})} className="flex items-center gap-[7px] text-xs text-white/60">
                             <span aria-hidden="true" className="text-[10px] font-black" style={{color: NEON}}>✓</span>

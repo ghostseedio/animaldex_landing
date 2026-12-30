@@ -408,7 +408,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
 
     // One entry (owner 2026-12-19, as iOS): "Gather nearby animals"; typing a question in the optional field turns it into an ask.
     const title = words.gather;
-    const button = "w-full bg-primary-400 px-4 py-3 text-sm font-bold text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-60";
+    const button = "btn btn-main btn-sm w-full";
     const quiet = "w-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-ink-100 transition-colors hover:text-white";
     const byId = new Map((gathering?.participants ?? []).map((one) => [one.animalId, one]));
     const calledBy = (one: ArkGatheringParticipant | undefined) => one?.nickname ? `${one.nickname} · ${one.species}` : one?.species ?? "";
@@ -489,7 +489,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                             )}
                             {earlier.length ? (
                                 <section className="border-t border-white/10">
-                                    <h3 className="px-4 pt-3 text-[11px] font-bold uppercase tracking-wide text-ink-400">{words.earlier}</h3>
+                                    <h3 className="label-sm px-4 pt-3">{words.earlier}</h3>
                                     <ul>
                                         {earlier.map((one) => (
                                             <li key={one.id} className="flex items-center gap-2 px-4">
@@ -513,7 +513,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                         <p role="status" className="px-4 py-8 text-center text-sm text-ink-300">{words.finding}</p>
                     ) : view.at === "found" ? (
                         <div className="px-4 py-4">
-                            <p className="text-[11px] font-bold uppercase tracking-wide text-ink-400">{words.with}</p>
+                            <p className="label-sm">{words.with}</p>
                             <ul className="mt-1">
                                 {view.companions.map((one) => (
                                     <li key={one.animalId} className="flex items-center gap-3 py-2">
@@ -538,7 +538,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                                     <li key={one.n} data-line={index} data-speaker={speaker?.isYou ? "you" : "other"} aria-current={lit ? "true" : undefined} className={`flex gap-3 px-4 py-2.5 transition-colors ${lit ? "bg-white/[0.06]" : ""}`}>
                                         <Face one={speaker} size={40} />
                                         <div className="min-w-0 flex-1">
-                                            <p className={`text-[11px] font-bold uppercase tracking-wide ${speaker?.isYou ? "text-primary-300" : "text-[#9fb0ff]"}`}>
+                                            <p className={`text-[0.8125rem] font-semibold ${speaker?.isYou ? "text-primary-300" : "text-[#9fb0ff]"}`}>
                                                 {calledBy(speaker)}
                                                 {speaker?.isYou ? <span className="ml-1.5 font-semibold normal-case tracking-normal text-ink-400">{words.yours}</span> : null}
                                             </p>

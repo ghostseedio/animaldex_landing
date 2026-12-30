@@ -60,10 +60,10 @@ export default function HomeHero({caption, real, card, children}: {caption: stri
                 </div>
             </div>
 
-            <div className="relative mx-auto w-full max-w-[86rem] px-4 pb-10 md:px-8 md:pb-14 lg:pb-16">{children}</div>
+            <div className="relative mx-auto w-full max-w-[88rem] px-4 pb-10 md:px-8 md:pb-14 lg:pb-16">{children}</div>
 
             {/* The figure's caption: what the picture is. */}
-            <div className="absolute inset-x-0 top-0 mx-auto flex w-full max-w-[86rem] items-start justify-between gap-3 px-4 pt-5 md:px-8 md:pt-6">
+            <div className="absolute inset-x-0 top-0 mx-auto flex w-full max-w-[88rem] items-start justify-between gap-3 px-4 pt-5 md:px-8 md:pt-6">
                 <p className="flex min-h-8 min-w-0 items-center gap-2 overflow-hidden rounded-sm bg-black/35 px-2.5 py-1.5 text-[10px] font-bold uppercase leading-tight tracking-[0.14em] text-white/85 backdrop-blur-md sm:text-[11px] sm:tracking-[0.16em]">{caption}</p>
             </div>
         </section>

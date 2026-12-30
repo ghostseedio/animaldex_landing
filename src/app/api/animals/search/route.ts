@@ -1,9 +1,13 @@
 import {NextResponse} from "next/server";
+import type {ChallengeComparisonType} from "@/data/challenges";
 import {databaseSpeciesCanonicalSlug} from "@/data/database-species-pages";
 import {
     normalizeSearchQuery,
-    runUniversalSearch
+    runUniversalSearch,
+    type UniversalSearchComparisonHit
 } from "@/data/universal-search";
+import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
+import {buildComparisonSlug, canonicalUnpublishedComparisonSlug, reversedComparisonSlug} from "@/lib/comparison-slug";
 import {publishedAnimalPageSlug} from "@/lib/published-animal-page";
 import {checkRateLimit, getRequestIdentifier} from "@/lib/rate-limit";
 
@@ -12,6 +16,13 @@ export const runtime = "nodejs";
 // Every miss costs an AI round trip on the shared function.
 const SEARCH_LIMIT = 20;
 const SEARCH_WINDOW_MS = 10 * 60 * 1000;
+
+/** The pair's own page, in either order; else /compare, which shows a pair written since the pages were last made. */
+function comparisonPath(hit: UniversalSearchComparisonHit) {
+    const slug = buildComparisonSlug(hit.animal_a_slug, hit.animal_b_slug, (hit.comparison_type || "battle") as ChallengeComparisonType);
+    const published = [slug, reversedComparisonSlug(slug)].find((item) => item && isPublishedClosedSeoSlug("comparisons", item));
+    return published ? `/comparisons/${published}` : `/compare/${canonicalUnpublishedComparisonSlug(slug) ?? slug}`;
+}
 
 export async function POST(request: Request) {
     let body: {query?: string; locale?: string; latitude?: number; longitude?: number};
@@ -57,5 +68,7 @@ export async function POST(request: Request) {
         })
     }));
 
-    return NextResponse.json({...response, species}, {headers: {"Cache-Control": "no-store"}});
+    const comparisons = response.comparisons.map((hit) => ({...hit, page_path: comparisonPath(hit)}));
+
+    return NextResponse.json({...response, species, comparisons}, {headers: {"Cache-Control": "no-store"}});
 }

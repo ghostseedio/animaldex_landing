@@ -19,7 +19,7 @@ function Message({text, actionLabel, onAction}: {text: string; actionLabel: stri
             <div className="flex max-w-sm flex-col items-center gap-4 text-center">
                 <svg viewBox="0 0 24 24" className="h-7 w-7 text-primary-400" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2.5 9 9.5-4.5L21.5 9 12 13.5Z" /><path d="M6.5 11.2v4.3c0 1.2 2.5 2.5 5.5 2.5s5.5-1.3 5.5-2.5v-4.3" /><path d="M21.5 9v5.5" /></svg>
                 <p className="text-[17px] font-semibold leading-6 text-white">{text}</p>
-                <button type="button" onClick={onAction} className="min-h-12 w-full rounded-full bg-primary-400 px-5 text-[15px] font-black text-black hover:bg-primary-300" autoFocus>{actionLabel}</button>
+                <button type="button" onClick={onAction} className="btn btn-main w-full" autoFocus>{actionLabel}</button>
             </div>
         </div>
     );

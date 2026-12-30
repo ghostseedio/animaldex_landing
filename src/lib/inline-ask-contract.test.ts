@@ -46,7 +46,9 @@ test("the inline Ask box keeps the tier lists and comparisons static: data after
         const rounded = (source.match(/(?<![\w-])(?:[a-z0-9]+:)*rounded(?:-[\w[\]./-]+)?(?![\w[-])/g) ?? []).filter((match) => match !== "rounded-full");
         assert.deepEqual(rounded, [], `${name} stays square`);
     }
-    assert.match(buttons, /detectStorePlatform\(navigator\.userAgent/);
+    // A phone sees its own store's button alone, from the first paint on: the stylesheet hides the other one.
+    assert.match(buttons, /data-store-only=\{store\}/);
+    assert.match(read("app/[locale]/_assets/globals.css"), /:root\[data-store="app_store"\] \[data-store-only="google_play"\],\s*:root\[data-store="google_play"\] \[data-store-only="app_store"\] \{ display: none; \}/);
     assert.match(buttons, /utmContent=\{utmContent\}/);
     assert.match(buttons, /uiSource=\{uiSource\}/);
 

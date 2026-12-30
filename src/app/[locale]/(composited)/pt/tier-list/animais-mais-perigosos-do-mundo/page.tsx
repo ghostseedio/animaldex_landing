@@ -57,8 +57,6 @@ export function generateMetadata({params}: {params: {locale: string}}): Metadata
     };
 }
 
-const LINK = "text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100 focus-visible:text-primary-100";
-
 export default function DangerousAnimalsInPortuguesePage({params}: {params: {locale: string}}) {
     onlyAtItsOwnAddress(params.locale);
     const list = getRankingPage(DANGEROUS_PT_LIST)!;
@@ -107,31 +105,29 @@ export default function DangerousAnimalsInPortuguesePage({params}: {params: {loc
 
     return (
         // The root layout owns <html lang>, which is the site's language, so the translated page names its own here.
-        <article lang={copy.htmlLang} className="mx-auto flex w-full max-w-[86rem] flex-col gap-10 px-4 py-10 md:px-8 md:py-14">
+        <article lang={copy.htmlLang} className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schemas)}} />
 
-            <RankingBreadcrumbs items={[{href: "/", label: "AnimalDex"}, {href: HUB_PATH, label: copy.hub}, {label: copy.title}]} />
-
-            <header className="flex flex-col gap-5 border-b border-line-300 pb-8 md:pb-10">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary-200">{copy.category}</p>
-                <h1 className="max-w-5xl break-words font-display text-3xl font-bold leading-[1.05] text-white md:text-5xl lg:text-6xl">{copy.title}</h1>
-                <p className="max-w-3xl text-base leading-8 text-ink-200 md:text-lg">{copy.answer}</p>
-                <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-300">
+            <header className="page-head">
+                <RankingBreadcrumbs items={[{href: HUB_PATH, label: copy.hub}, {label: copy.category}]} />
+                <h1>{copy.title}</h1>
+                <p>{copy.answer}</p>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.9375rem] leading-6 text-ink-300">
                     <span>{`${copy.updated} ${new Intl.DateTimeFormat(copy.htmlLang, {dateStyle: "long", timeZone: "UTC"}).format(new Date(updatedAt))}`}</span>
-                    <Link href={ENGLISH_PATH} hrefLang="en" lang="en" className={LINK}>{copy.english}</Link>
-                </p>
+                    <Link href={ENGLISH_PATH} hrefLang="en" lang="en" className="link">{copy.english}</Link>
+                </div>
             </header>
 
-            <section aria-labelledby="os-dez-primeiros" className="flex flex-col gap-5">
-                <h2 id="os-dez-primeiros" className="font-display text-3xl font-bold text-white md:text-4xl">{copy.topTen}</h2>
-                <ol className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+            <section aria-labelledby="os-dez-primeiros">
+                <h2 id="os-dez-primeiros" className="part-title">{copy.topTen}</h2>
+                <ol className="tiles mt-5 lg:grid-cols-5">
                     {ranked.slice(0, 10).map((animal) => (
                         <li key={animal.speciesSlug}>
-                            <Link href={animal.href} hrefLang="en" className="group flex flex-col items-start gap-1">
+                            <Link href={animal.href} hrefLang="en">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={speciesPictureSrc(animal.speciesSlug)} alt="" width={160} height={160} decoding="async" className="h-32 w-32 object-contain md:h-40 md:w-40" />
-                                <span className="text-lg font-semibold leading-6 text-white transition-colors group-hover:text-primary-100">{`${animal.rank}. ${animal.name}`}</span>
-                                <span className="text-sm leading-6 text-ink-300">{animal.metric}</span>
+                                <img src={speciesPictureSrc(animal.speciesSlug)} alt="" width={240} height={240} decoding="async" />
+                                <h3>{`${animal.rank}. ${animal.name}`}</h3>
+                                <p>{animal.metric}</p>
                             </Link>
                         </li>
                     ))}
@@ -144,9 +140,7 @@ export default function DangerousAnimalsInPortuguesePage({params}: {params: {loc
 
             <ListExtraBlocks blocks={sections} rankLabel={copy.labels.rank} sourceLabel={copy.labels.source} />
 
-            <p className="border-t border-line-300 pt-6 text-base leading-7">
-                <Link href={HUB_PATH} className={LINK}>{copy.allLists}</Link>
-            </p>
+            <Link href={HUB_PATH} className="link w-fit">{copy.allLists}</Link>
         </article>
     );
 }

@@ -17,7 +17,7 @@ export default function HomeFoodChains({chains, locale, arkHref, words}: {chains
                         <Fragment key={species.id}>
                             {index > 0 ? (
                                 <span className="flex h-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-0.5 sm:h-20">
-                                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary-200">{words.eats}</span>
+                                    <span className="label-sm">{words.eats}</span>
                                     <svg aria-hidden="true" viewBox="0 0 32 12" className="h-3 w-7 text-primary-200" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M1 6h28M24 1l6 5-6 5" /></svg>
                                 </span>
                             ) : null}

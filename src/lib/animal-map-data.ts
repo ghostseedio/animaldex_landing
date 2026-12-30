@@ -9,6 +9,7 @@
  * Server only by weight: the browser gets the two data files (/data/animal-map.json and /data/animal-map-lists.json).
  */
 import {createHash} from "crypto";
+import {getMapAnimal, inMapOrder} from "@/data/animal-map-animals";
 import {getLocationCaptureProof} from "@/data/location-captures";
 import {getLocationCoordinate} from "@/data/location-coordinates";
 import {getLocationAncestors, getLocationCountry, getLocationCountryCode} from "@/data/location-family";
@@ -53,8 +54,9 @@ export function buildAnimalMap(): AnimalMap {
     const table = Array.from(seen.values()).sort((a, b) => b.places - a.places || a.animal.slug.localeCompare(b.animal.slug));
     const position = new Map(table.map((entry, index) => [entry.animal.slug, index]));
 
-    const places = listed.map(({page, spot, animals}): AnimalMapPlace => {
+    const places = inMapOrder(listed.map(({page, spot, animals}): AnimalMapPlace => {
         const country = locationCountryCode(page);
+        const animal = getMapAnimal(page);
         const photographed = getLocationCaptureProof(page.slug)?.speciesCount ?? 0;
         return {
             slug: page.slug,
@@ -65,11 +67,12 @@ export function buildAnimalMap(): AnimalMap {
             lat: round(spot.lat),
             lng: round(spot.lng),
             ...(page.featuredImage?.src ? {picture: page.featuredImage.src} : {}),
+            ...(animal ? {animal} : {}),
             animals: animals.length,
             ...(photographed > 0 ? {photographed} : {}),
             ...(isEnglishOnlyLocation(page.slug) ? {englishOnly: true as const} : {})
         };
-    });
+    }));
     const numbered = (pick: (animal: PlaceAnimal, place: string) => boolean): AnimalMapLists => Object.fromEntries(listed
         .map(({page, animals}): [string, number[]] => [page.slug, animals.filter((animal) => pick(animal, page.slug)).map((animal) => position.get(animal.slug) as number)])
         .filter(([, indexes]) => indexes.length > 0));

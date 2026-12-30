@@ -1,4 +1,4 @@
-import {Fragment, type ReactNode} from "react";
+import type {ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
 import TierBadge from "@/app/[locale]/(composited)/rankings/_components/tier-badge";
@@ -7,7 +7,6 @@ type TierListSummaryProps = {
     title: string;
     answer: string;
     clarification: string;
-    readSpeciesLabel: string;
     items: Array<{
         rank: number;
         tier: string;
@@ -20,47 +19,51 @@ type TierListSummaryProps = {
     afterFirst?: ReactNode;
 };
 
-export default function TierListSummary({title, answer, clarification, readSpeciesLabel, items, afterFirst}: TierListSummaryProps) {
+/** The list's question, answered with a picture: its #1 animal, large, and the next two under it. */
+export default function TierListSummary({title, answer, clarification, items, afterFirst}: TierListSummaryProps) {
+    const [first, ...others] = items;
+
     return (
-        <section className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(28rem,1fr)]" aria-labelledby="quick-answer">
-            <div className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
-                <h2 id="quick-answer" className="font-display text-3xl font-bold text-white">{title}</h2>
-                <p className="mt-4 text-lg leading-8 text-white">{answer}</p>
-                <p className="mt-4 text-base leading-7 text-ink-300">{clarification}</p>
+        <section aria-labelledby="quick-answer" className="grid grid-cols-1 gap-x-12 gap-y-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+            <h2 id="quick-answer" className="part-title lg:col-start-2">{title}</h2>
+            {first ? (
+                <Link href={`/animals/${first.speciesSlug}`} className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+                    <SpeciesArtworkImage
+                        slug={first.speciesSlug}
+                        alt={`${first.speciesName} animal icon`}
+                        src={first.iconSrc}
+                        priority
+                        className="aspect-[4/3] w-full rounded-control bg-white/[0.06]"
+                        sizes="(min-width: 1024px) 45vw, 100vw"
+                        imageClassName="object-contain p-6"
+                    />
+                    <span className="mt-3 flex items-center justify-between gap-3">
+                        <span className="part-title-sm min-w-0">{`#${first.rank} ${first.speciesName}`}</span>
+                        <TierBadge tier={first.tier} />
+                    </span>
+                    <span className="block text-base leading-6 text-ink-300">{first.primaryMetric}</span>
+                </Link>
+            ) : null}
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-2">
+                <p className="text-lg leading-7 text-white">{answer}</p>
+                <p className="text-base leading-7 text-ink-300">{clarification}</p>
+                {afterFirst}
             </div>
-            <div className="rounded-lg border border-line-300 bg-surface-900/75 p-4">
-                <div className="flex flex-col gap-3">
-                    {items.map((item, index) => (
-                        <Fragment key={`${item.rank}-${item.speciesSlug}`}>
-                        <article className="grid grid-cols-[auto_1fr] gap-3 rounded-md border border-line-400 bg-canvas-900/45 p-3 sm:grid-cols-[auto_1fr_auto] sm:items-center">
-                            <span className="flex h-11 w-11 items-center justify-center rounded-md border border-line-300 bg-surface-800 text-sm font-bold text-white">
-                                #{item.rank}
-                            </span>
-                            <div className="min-w-0">
-                                <Link href={`/animals/${item.speciesSlug}`} className="flex items-center gap-3 font-semibold text-white transition-colors hover:text-primary-100 focus-visible:text-primary-100">
-                                    <SpeciesArtworkImage
-                                        slug={item.speciesSlug}
-                                        alt={`${item.speciesName} animal icon`}
-                                        src={item.iconSrc}
-                                        className="h-12 w-12 shrink-0 rounded-md border border-line-300"
-                                        sizes="48px"
-                                    />
-                                    <span>{item.speciesName}</span>
-                                </Link>
-                                <p className="mt-1 text-sm leading-6 text-ink-300">{item.primaryMetric}</p>
+            <ul className="picks lg:col-span-2">
+                {others.map((item) => (
+                    <li key={item.rank}>
+                        <Link href={`/animals/${item.speciesSlug}`}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={item.iconSrc} alt={`${item.speciesName} animal icon`} width={64} height={64} loading="lazy" decoding="async" />
+                            <div className="min-w-0 flex-1">
+                                <h3>{`#${item.rank} ${item.speciesName}`}</h3>
+                                <p>{item.primaryMetric}</p>
                             </div>
-                            <div className="col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end">
-                                <TierBadge tier={item.tier} />
-                                <Link href={`/animals/${item.speciesSlug}`} className="text-sm font-semibold text-primary-200 transition-colors hover:text-primary-100 focus-visible:text-primary-100">
-                                    {readSpeciesLabel}
-                                </Link>
-                            </div>
-                        </article>
-                        {index === 0 ? afterFirst : null}
-                        </Fragment>
-                    ))}
-                </div>
-            </div>
+                            <TierBadge tier={item.tier} />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }

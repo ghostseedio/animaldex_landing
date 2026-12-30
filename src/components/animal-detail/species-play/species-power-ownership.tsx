@@ -60,7 +60,7 @@ export default function SpeciesPowerOwnership({
             ? bondPowerLine({power: {name: power.principleName, earned: true, via: power.earnedVia, at: power.earnedAt}}, animalName, words)
             : labels.owner;
 
-    const buttonClass = "inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-primary-400 px-5 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300";
+    const buttonClass = "btn btn-second btn-sm w-fit";
 
     return (
         <div className="mt-5 flex flex-col gap-3" data-testid="species-power-ownership">

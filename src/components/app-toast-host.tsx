@@ -27,7 +27,7 @@ export default function AppToastHost() {
     return (
         <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top,0px))] z-[95] flex justify-center px-4" role="status" aria-live="polite" data-testid="app-toast-host">
             {toast ? (
-                <span key={`${toast.lead ?? ""}${toast.text}`} className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/55 px-4 py-2 text-[13px] font-semibold leading-5 text-white ring-1 ring-white/15 backdrop-blur-xl" data-testid="app-toast">
+                <span key={`${toast.lead ?? ""}${toast.text}`} className="inline-flex max-w-full items-center gap-2 rounded-tag bg-black/55 px-4 py-2 text-[13px] font-semibold leading-5 text-white ring-1 ring-white/15 backdrop-blur-xl" data-testid="app-toast">
                     {toast.lead ? <span className="shrink-0 font-black text-primary-400">{toast.lead}</span> : null}
                     <span className="min-w-0 truncate">{toast.text}</span>
                 </span>

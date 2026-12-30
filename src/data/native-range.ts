@@ -237,7 +237,13 @@ const REGION_FILTER_ALIASES: Partial<Record<NativeRangeRegionKey, NativeRangeReg
     arctic_antarctic: ["arctic_ocean", "southern_ocean"]
 };
 
-export const NATIVE_RANGE_WORLD_BASE_ASSET = "/images/native-range/world_base.svg";
+/**
+ * The drawings' version, part of their address: Cloudflare and browsers keep /images for seven days, so a drawing that
+ * changes needs a new number here (web-public-pass.test.ts watches the files).
+ */
+const DRAWINGS = "?v=2";
+
+export const NATIVE_RANGE_WORLD_BASE_ASSET = `/images/native-range/world_base.svg${DRAWINGS}`;
 
 function nativeRangeMapping({
     specific = [],
@@ -741,7 +747,7 @@ export function getNativeRangeOverlayAssetPath(region: NativeRangeRegionKey) {
         return null;
     }
 
-    return `/images/native-range/range_${resolvedRegion}.svg`;
+    return `/images/native-range/range_${resolvedRegion}.svg${DRAWINGS}`;
 }
 
 export function getAvailableNativeRangeRegions(regions: NativeRangeRegionKey[]) {

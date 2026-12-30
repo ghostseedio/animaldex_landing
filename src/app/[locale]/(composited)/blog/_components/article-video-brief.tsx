@@ -23,11 +23,9 @@ function clock(seconds: number) {
 }
 
 /**
- * The article's short video, set as an editorial "short version" module
- * rather than an embed dropped into the text: a framed 9:16 player beside a
- * headline and the video's key moments, each of which jumps the player to it.
- * Nothing autoplays; the first tap plays with sound (the captions are burned
- * in for anyone who mutes it).
+ * The page's short video, "the short version": its poster beside what it is about, and under them its key moments, each
+ * of which jumps the player to it. Nothing plays by itself; the first tap plays with sound (the captions are burned in
+ * for anyone who mutes it), and on a phone the picture then grows to the width of the screen.
  *
  * The module sits below the first screen, and a browser fetches a `poster` as soon as it reads the tag, ahead of the
  * page's own first picture. So the poster is asked for only once the reader is near it, at the size it is shown.
@@ -73,12 +71,9 @@ export default function ArticleVideoBrief({
     const activeChapter = chapters.reduce((active, chapter, index) => (current + 0.05 >= chapter.start ? index : active), -1);
 
     return (
-        <section
-            aria-labelledby="article-video-heading"
-            className="mb-10 overflow-hidden rounded-[1.75rem] border border-[color:var(--rule)] bg-[color:var(--paper-900)] md:mb-12"
-        >
-            <div className="grid gap-6 p-4 sm:p-6 md:grid-cols-[minmax(0,16rem)_1fr] md:items-center md:gap-10 md:p-8">
-                <div className="relative mx-auto w-full max-w-[13.5rem] overflow-hidden sm:max-w-[16rem] rounded-[1.25rem] bg-black shadow-[0_24px_60px_-28px_rgba(0,0,0,0.65)] ring-1 ring-[color:var(--rule)]">
+        <section aria-labelledby="article-video-heading" className="mb-10 md:mb-12">
+            <div className={`grid gap-x-4 gap-y-3 md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-10 ${started ? "" : "grid-cols-[min(42%,11rem)_minmax(0,1fr)]"}`}>
+                <div className={`relative self-start overflow-hidden rounded-control bg-black md:row-span-2 ${started ? "max-w-[20rem]" : ""}`}>
                     <video
                         ref={videoRef}
                         src={videoUrl}
@@ -97,56 +92,51 @@ export default function ArticleVideoBrief({
                             type="button"
                             onClick={() => play()}
                             aria-label={`Play the video: ${headline}`}
-                            className="group absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-black/70 via-black/0 to-black/0 p-4 text-left"
+                            className="absolute inset-0 grid place-items-center"
                         >
-                            <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[color:var(--lime)] text-[#0b0f0a] shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-transform group-hover:scale-105 group-focus-visible:scale-105">
+                            <span className="grid h-14 w-14 place-items-center rounded-full bg-[#A7F432] text-[#07100B]">
                                 <svg viewBox="0 0 24 24" aria-hidden="true" className="ml-1 h-7 w-7 fill-current"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" /></svg>
                             </span>
-                            {durationSeconds ? (
-                                <span className="self-start rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold tabular-nums text-white backdrop-blur-sm">
-                                    {clock(durationSeconds)}
-                                </span>
-                            ) : null}
                         </button>
                     ) : null}
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-4">
-                    <p className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--lime)]">
+                <div className="min-w-0 self-center md:self-end">
+                    <p className="label-sm !m-0">
                         {kicker}{durationSeconds ? ` · ${clock(durationSeconds)}` : ""}
                     </p>
-                    <h2 id="article-video-heading" className="!m-0 max-w-[22ch] font-display text-[1.75rem] font-bold leading-[1.08] tracking-[-0.015em] text-[color:var(--text-100)] [text-wrap:balance] md:text-[2.125rem]">
+                    <h2 id="article-video-heading" className="part-title-sm !mx-0 !mb-0 !mt-1.5 max-w-[24ch] md:max-w-[32ch]">
                         {headline}
                     </h2>
-                    <p className="!m-0 max-w-[48ch] text-[15px] leading-relaxed text-[color:var(--text-300)]">
+                    <p className="!mx-0 !mb-0 !mt-2 max-w-[48ch] text-[0.9375rem] leading-6 text-ink-300">
                         {blurb}
                     </p>
+                </div>
 
+                <div className="col-span-full min-w-0 md:col-span-1 md:col-start-2">
                     {chapters.length > 0 ? (
-                        <ol className="!m-0 flex list-none flex-col border-t border-[color:var(--rule)] !p-0">
-                            {chapters.map((chapter, index) => (
-                                <li key={`${chapter.start}-${chapter.label}`} className="!m-0 border-b border-[color:var(--rule)] !p-0">
-                                    <button
-                                        type="button"
-                                        onClick={() => play(chapter.start)}
-                                        aria-current={started && index === activeChapter ? "true" : undefined}
-                                        className="group flex w-full items-baseline gap-4 py-2.5 text-left transition-colors"
-                                    >
-                                        <span className={`w-10 shrink-0 text-[12px] font-semibold tabular-nums ${started && index === activeChapter ? "text-[color:var(--lime)]" : "text-[color:var(--text-400)]"}`}>
-                                            {clock(chapter.start)}
-                                        </span>
-                                        <span className={`text-[15px] font-semibold leading-snug transition-colors group-hover:text-[color:var(--text-100)] ${started && index === activeChapter ? "text-[color:var(--text-100)]" : "text-[color:var(--text-200)]"}`}>
+                        <ol className="rows !m-0 max-w-[36rem] list-none !p-0">
+                            {chapters.map((chapter, index) => {
+                                const active = started && index === activeChapter;
+                                return (
+                                    <li key={`${chapter.start}-${chapter.label}`} className="!m-0 !p-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => play(chapter.start)}
+                                            aria-current={active ? "true" : undefined}
+                                            className={`flex min-h-11 w-full items-center gap-3 py-2 text-left text-[0.9375rem] font-semibold leading-5 hover:text-white ${active ? "text-white" : "text-ink-200"}`}
+                                        >
+                                            <span className={`w-9 shrink-0 text-[0.8125rem] tabular-nums ${active ? "text-primary-400" : "text-ink-300"}`}>
+                                                {clock(chapter.start)}
+                                            </span>
                                             {chapter.label}
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
+                                        </button>
+                                    </li>
+                                );
+                            })}
                         </ol>
                     ) : null}
-
-                    <p className="!m-0 text-[12px] leading-5 text-[color:var(--text-400)]">
-                        {footnote}
-                    </p>
+                    <p className="label-sm !mx-0 !mb-0 !mt-3 max-w-[36rem]">{footnote}</p>
                 </div>
             </div>
         </section>

@@ -42,42 +42,44 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
 }
 
 const colors = [
-    {name: "brandingColorLime", value: "#A7F432", className: "bg-primary-400", text: "text-canvas-950"},
-    {name: "brandingColorGreen", value: "#21C05E", className: "bg-[#21C05E]", text: "text-canvas-950"},
-    {name: "brandingColorForest", value: "#0D2A16", className: "bg-[#0D2A16]", text: "text-[#FFFFFF]"},
-    {name: "brandingColorBlack", value: "#07100B", className: "bg-[#07100B]", text: "text-[#FFFFFF]"},
-    {name: "brandingColorWhite", value: "#FFFFFF", className: "bg-white", text: "text-canvas-950"},
-    {name: "brandingColorMuted", value: "#A8B0AA", className: "bg-[#A8B0AA]", text: "text-canvas-950"}
-] satisfies Array<{name: keyof PageEarnWords; value: string; className: string; text: string}>;
+    {name: "brandingColorLime", value: "#A7F432"},
+    {name: "brandingColorGreen", value: "#21C05E"},
+    {name: "brandingColorForest", value: "#0D2A16"},
+    {name: "brandingColorBlack", value: "#07100B"},
+    {name: "brandingColorWhite", value: "#FFFFFF"},
+    {name: "brandingColorMuted", value: "#A8B0AA"}
+] satisfies Array<{name: keyof PageEarnWords; value: string}>;
 
 function DownloadIcon() {
-    return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16" /></svg>;
-}
-
-function CheckIcon() {
-    return <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 fill-none stroke-current stroke-2"><path d="m5 12 4 4L19 6" /></svg>;
+    return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 fill-none stroke-current stroke-2"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16" /></svg>;
 }
 
 const brandBase = "/brand";
 
-/** One download link: the file's own name is the label (SVG, PNG, ICO), the surrounding row says what it is. */
-function FileLink({href, label, name}: {href: string; label: string; name?: string}) {
+/** The files of one drawing, a small button each: the kind of file is on it, and what it is of is said to who cannot see the row. */
+function Files({of, files}: {of: string; files: ReadonlyArray<readonly [label: string, href: string]>}) {
     return (
-        <a href={href} download={name} className="inline-flex items-center gap-1.5 font-bold text-primary-200 hover:text-primary-100">
-            <DownloadIcon />{label}
-        </a>
+        <span className="flex flex-wrap gap-2">
+            {files.map(([label, href]) => (
+                <a key={href} href={`${brandBase}/${href}`} download className="chip chip-link" aria-label={`${of} · ${label}`}>{label}</a>
+            ))}
+        </span>
     );
 }
 
-/** The four logo variations (primary, secondary, brandmark, favicon): each shown on its dark ground. */
-function VariationHeading({n, name, title}: {n: number; name: string; title: string}) {
-    return (
-        <div>
-            <p className="text-xs font-bold uppercase tracking-[.18em] text-ink-300">{`${n} · ${name}`}</p>
-            <h3 className="mt-2 font-display text-2xl font-bold text-white md:text-3xl">{title}</h3>
-        </div>
-    );
-}
+/** The logo on its dark ground, first the widest one. The favicon is shown again at the sizes a browser uses. */
+const variations = [
+    {name: "brandingVarPrimary", title: "brandingVarPrimaryTitle", note: "brandingVarPrimaryNote", file: "logo/primary-dark", width: 1017, height: 306},
+    {name: "brandingVarSecondary", title: "brandingVarSecondaryTitle", note: "brandingVarSecondaryNote", file: "logo/secondary-dark", width: 819, height: 643},
+    {name: "brandingVarBrandmark", title: "brandingVarBrandmarkTitle", note: "brandingVarBrandmarkNote", file: "logo/brandmark-dark", width: 1024, height: 1024}
+] satisfies Array<{name: keyof PageEarnWords; title: keyof PageEarnWords; note: keyof PageEarnWords; file: string; width: number; height: number}>;
+
+const variationsLook = "mt-6 grid gap-x-12 gap-y-10 md:grid-cols-2 [&_h3]:font-sans [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:leading-7 [&_h3]:text-white [&_h3+p]:mb-4 [&_h3+p]:mt-1 [&_h3+p]:text-base [&_h3+p]:leading-7 [&_h3+p]:text-ink-200";
+/** The ground the logo is drawn on: the brand's near black, in both themes. */
+const groundLook = "theme-dark mb-4 flex h-48 items-center justify-center gap-6 rounded-control bg-[#07100B] p-6 ring-1 ring-inset ring-white/10 md:h-64";
+const iconsLook = "mt-5 grid gap-x-4 gap-y-8 [&_h4]:mb-2 [&_h4]:mt-3 [&_h4]:font-sans [&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-white [&_img]:border [&_img]:border-white/10";
+const rulesLook = "mt-3 flex flex-col gap-2.5 text-[1.0625rem] leading-7 text-ink-200 [&>li]:flex [&>li]:gap-3 [&_svg]:mt-1 [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-2";
+const textLook = "mt-3 max-w-[44rem] text-[1.0625rem] leading-7 text-ink-200";
 
 const versions = [
     {id: "dark", name: "brandingVersionDark", frame: ""},
@@ -119,279 +121,205 @@ export default async function BrandingPage({params}: {params: {locale: string}})
         }
     };
 
+    const svg = words.brandingDownloadSvg;
+    const png = words.brandingDownloadPng;
+    const kinds = [
+        ["primary", words.brandingVarPrimary],
+        ["secondary", words.brandingVarSecondary],
+        ["brandmark", words.brandingVarBrandmark]
+    ] as const;
+
     return (
-        <div className="overflow-hidden">
+        <div className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
-            <header className="relative px-4 pb-20 pt-16 md:px-8 md:pb-28 md:pt-24">
-                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(167,244,50,.18),transparent_48%)]" />
-                <div className="relative mx-auto flex max-w-6xl flex-col items-center text-center">
-                    <p className="font-display text-sm font-bold uppercase tracking-[.24em] text-primary-200">{words.brandingEyebrow}</p>
-                    <h1 className="mt-5 max-w-5xl font-display text-5xl font-extrabold leading-[.95] tracking-tight text-white md:text-7xl lg:text-8xl">
-                        {words.brandingTitle}
-                    </h1>
-                    <p className="mt-7 max-w-3xl font-display text-lg font-semibold leading-8 text-ink-200 md:text-xl">
-                        {words.brandingIntro}
-                    </p>
-                    {/* The one motto (owner, 2026-12-10): the only tagline, slogan or sign-off the brand uses. */}
-                    <p className="mt-6 text-xs font-bold uppercase tracking-[.22em] text-ink-300">{words.brandingMottoLabel}</p>
-                    <p className="mt-1 font-display text-2xl font-extrabold uppercase tracking-tight text-white md:text-3xl">{words.brandingTypeDisplaySample}</p>
-                    <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row">
-                        <a href={`${brandBase}/animaldex-brand-kit.zip`} download className="inline-flex items-center gap-2 rounded-full bg-primary-400 px-6 py-3.5 font-bold text-canvas-950 transition hover:bg-primary-300">
-                            <DownloadIcon />{` ${words.brandingDownloadKit}`}
-                        </a>
-                        <a href={`${brandBase}/logo/primary-dark.svg`} download className="inline-flex items-center gap-2 rounded-full px-5 py-3.5 font-bold text-primary-200 ring-1 ring-white/20 transition hover:text-primary-100 hover:ring-white/40">
-                            <DownloadIcon />{` ${words.brandingDownloadPrimary}`}
-                        </a>
-                    </div>
-                    <p className="mt-4 max-w-xl text-sm leading-6 text-ink-300">{words.brandingKitNote}</p>
+            <header className="page-head">
+                <h1>{words.brandingTitle}</h1>
+                <p>{words.brandingIntro}</p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                    <a href={`${brandBase}/animaldex-brand-kit.zip`} download className="btn btn-main"><DownloadIcon />{words.brandingDownloadKit}</a>
+                    <a href={`${brandBase}/logo/primary-dark.svg`} download className="btn btn-second"><DownloadIcon />{words.brandingDownloadPrimary}</a>
+                </div>
+                <div className="mt-3 max-w-[36rem]">
+                    <p className="label-sm">{words.brandingKitNote}</p>
+                </div>
+                {/* The one motto (owner, 2026-12-10): the only tagline, slogan or sign-off the brand uses. */}
+                <div className="mt-7">
+                    <p className="label">{words.brandingMottoLabel}</p>
+                    <p className="part-title-sm mt-1">{words.brandingTypeDisplaySample}</p>
                 </div>
             </header>
 
-            <div className="mx-auto flex max-w-7xl flex-col gap-24 px-4 pb-24 md:px-8 md:pb-32">
-                <section aria-labelledby="official-logo">
-                    <div className="mb-8 max-w-3xl">
-                        <p className="text-xs font-bold uppercase tracking-[.22em] text-primary-200">{words.brandingAssetsEyebrow}</p>
-                        <h2 id="official-logo" className="mt-3 font-display text-4xl font-bold text-white md:text-6xl">{words.brandingAssetsTitle}</h2>
-                        <p className="mt-4 text-lg leading-8 text-ink-200">{words.brandingAssetsIntro}</p>
-                    </div>
-
-                    <div className="theme-dark grid gap-5 lg:grid-cols-2">
-                        <article className="flex flex-col justify-between gap-8 bg-canvas-950 p-7 ring-1 ring-white/10 md:p-10 lg:col-span-2">
-                            <VariationHeading n={1} name={words.brandingVarPrimary} title={words.brandingVarPrimaryTitle} />
-                            <div className="flex justify-center">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/logo/primary-dark.svg`} alt={`${words.brandingVarPrimary} · ${words.brandingVersionDark}`} width={1017} height={306} fetchPriority="high" className="h-auto w-full max-w-3xl" />
-                            </div>
-                            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-                                <p className="max-w-2xl text-sm leading-6 text-ink-300">{words.brandingVarPrimaryNote}</p>
-                                <div className="flex shrink-0 gap-6">
-                                    <FileLink href={`${brandBase}/logo/primary-dark.svg`} label={words.brandingDownloadSvg} />
-                                    <FileLink href={`${brandBase}/logo/primary-dark.png`} label={words.brandingDownloadPng} />
-                                </div>
-                            </div>
-                        </article>
-
-                        <article className="flex flex-col justify-between gap-8 bg-canvas-950 p-7 ring-1 ring-white/10 md:p-10">
-                            <VariationHeading n={2} name={words.brandingVarSecondary} title={words.brandingVarSecondaryTitle} />
-                            <div className="flex justify-center">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/logo/secondary-dark.svg`} alt={`${words.brandingVarSecondary} · ${words.brandingVersionDark}`} width={819} height={643} loading="lazy" className="h-auto w-full max-w-sm" />
-                            </div>
-                            <div className="flex flex-col gap-5">
-                                <p className="text-sm leading-6 text-ink-300">{words.brandingVarSecondaryNote}</p>
-                                <div className="flex gap-6">
-                                    <FileLink href={`${brandBase}/logo/secondary-dark.svg`} label={words.brandingDownloadSvg} />
-                                    <FileLink href={`${brandBase}/logo/secondary-dark.png`} label={words.brandingDownloadPng} />
-                                </div>
-                            </div>
-                        </article>
-
-                        <article className="flex flex-col justify-between gap-8 bg-canvas-950 p-7 ring-1 ring-white/10 md:p-10">
-                            <VariationHeading n={3} name={words.brandingVarBrandmark} title={words.brandingVarBrandmarkTitle} />
-                            <div className="flex justify-center">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/logo/brandmark-dark.svg`} alt={`${words.brandingVarBrandmark} · ${words.brandingVersionDark}`} width={1024} height={1024} loading="lazy" className="h-auto w-full max-w-[18rem]" />
-                            </div>
-                            <div className="flex flex-col gap-5">
-                                <p className="text-sm leading-6 text-ink-300">{words.brandingVarBrandmarkNote}</p>
-                                <div className="flex gap-6">
-                                    <FileLink href={`${brandBase}/logo/brandmark-dark.svg`} label={words.brandingDownloadSvg} />
-                                    <FileLink href={`${brandBase}/logo/brandmark-dark.png`} label={words.brandingDownloadPng} />
-                                </div>
-                            </div>
-                        </article>
-
-                        <article className="flex flex-col justify-between gap-8 bg-canvas-950 p-7 ring-1 ring-white/10 md:p-10 lg:col-span-2">
-                            <VariationHeading n={4} name={words.brandingVarFavicon} title={words.brandingVarFaviconTitle} />
-                            <div className="flex items-end justify-center gap-8 sm:gap-12">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/favicon/favicon.svg`} alt={words.brandingVarFavicon} width={160} height={160} loading="lazy" className="h-32 w-32 sm:h-40 sm:w-40" />
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/favicon/favicon.svg`} alt="" width={48} height={48} loading="lazy" className="h-12 w-12" />
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/favicon/favicon.svg`} alt="" width={32} height={32} loading="lazy" className="h-8 w-8" />
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/favicon/favicon.svg`} alt="" width={16} height={16} loading="lazy" className="h-4 w-4" />
-                            </div>
-                            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-                                <p className="max-w-2xl text-sm leading-6 text-ink-300">{words.brandingVarFaviconNote}</p>
-                                <div className="flex shrink-0 gap-6">
-                                    <FileLink href={`${brandBase}/favicon/favicon.svg`} label={words.brandingDownloadSvg} />
-                                    <FileLink href={`${brandBase}/favicon/favicon-512.png`} label={words.brandingDownloadPng} />
-                                    <FileLink href={`${brandBase}/favicon/favicon.ico`} label={words.brandingDownloadIco} />
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-
-                    <div className="mt-20">
-                        <h3 className="font-display text-3xl font-bold text-white md:text-4xl">{words.brandingVersionsTitle}</h3>
-                        <p className="mt-3 max-w-3xl text-base leading-7 text-ink-300">{words.brandingVersionsNote}</p>
-                        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            {versions.map((version) => {
-                                const name = words[version.name];
-                                return (
-                                    <article key={version.id} className="flex flex-col bg-surface-900/70 ring-1 ring-white/10">
-                                        <div className={`flex aspect-[10/3] items-center justify-center ${version.frame}`}>
-                                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                                            <img src={`${brandBase}/logo/primary-${version.id}.svg`} alt={`${words.brandingVarPrimary} · ${name}`} width={1017} height={306} loading="lazy" className="h-full w-full object-contain" />
-                                        </div>
-                                        <div className="flex flex-1 flex-col gap-3 p-5">
-                                            <h4 className="font-display text-xl font-bold text-white">{name}</h4>
-                                            <ul className="space-y-1.5 text-sm text-ink-300">
-                                                {([
-                                                    ["primary", words.brandingVarPrimary],
-                                                    ["secondary", words.brandingVarSecondary],
-                                                    ["brandmark", words.brandingVarBrandmark]
-                                                ] as const).map(([kind, kindName]) => (
-                                                    <li key={kind} className="flex items-center justify-between gap-3">
-                                                        <span>{kindName}</span>
-                                                        <span className="flex gap-4">
-                                                            <a href={`${brandBase}/logo/${kind}-${version.id}.svg`} download className="font-bold text-primary-200 hover:text-primary-100">{words.brandingDownloadSvg}</a>
-                                                            <a href={`${brandBase}/logo/${kind}-${version.id}.png`} download className="font-bold text-primary-200 hover:text-primary-100">{words.brandingDownloadPng}</a>
-                                                        </span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    </article>
-                                );
-                            })}
-                            <article className="flex flex-col justify-between gap-6 bg-gradient-to-br from-primary-500/20 to-surface-900 p-6 ring-1 ring-white/10">
-                                <div>
-                                    <h4 className="font-display text-xl font-bold text-white">{words.brandingKitCardTitle}</h4>
-                                    <p className="mt-2 text-sm leading-6 text-ink-200">{words.brandingKitCardBody}</p>
-                                </div>
-                                <a href={`${brandBase}/animaldex-brand-kit.zip`} download className="inline-flex items-center gap-2 self-start rounded-full bg-primary-400 px-5 py-3 text-sm font-bold text-canvas-950 transition hover:bg-primary-300">
-                                    <DownloadIcon />{` ${words.brandingDownloadKit}`}
-                                </a>
-                            </article>
-                        </div>
-                    </div>
-
-                    <div className="mt-20">
-                        <h3 className="font-display text-3xl font-bold text-white md:text-4xl">{words.brandingAppIconsTitle}</h3>
-                        <p className="mt-3 max-w-3xl text-base leading-7 text-ink-300">{words.brandingAppIconsNote}</p>
-                        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                            {appIcons.map((icon) => (
-                                <article key={icon.file} className="flex flex-col gap-4 bg-surface-900/70 p-5 ring-1 ring-white/10">
+            <section aria-labelledby="official-logo" className="flex flex-col gap-12">
+                <div>
+                    <h2 id="official-logo" className="part-title">{words.brandingAssetsTitle}</h2>
+                    <p className="part-intro">{words.brandingAssetsIntro}</p>
+                    <ul className={variationsLook}>
+                        {variations.map((item, index) => (
+                            <li key={item.name}>
+                                <div className={groundLook}>
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={`${brandBase}/app-icons/${icon.png}`} alt={words[icon.name]} width={160} height={160} loading="lazy" className={`mx-auto h-auto w-full max-w-[10rem] ring-1 ring-white/15 ${icon.frame} ${icon.ground}`} />
-                                    <h4 className="text-lg font-bold text-white">{words[icon.name]}</h4>
-                                    <div className="flex gap-5 text-sm">
-                                        <FileLink href={`${brandBase}/app-icons/${icon.file}.svg`} label={words.brandingDownloadSvg} />
-                                        <FileLink href={`${brandBase}/app-icons/${icon.png}`} label={words.brandingDownloadPng} />
-                                    </div>
-                                </article>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="mt-20">
-                        <h3 className="font-display text-3xl font-bold text-white md:text-4xl">{words.brandingSocialTitle}</h3>
-                        <p className="mt-3 max-w-3xl text-base leading-7 text-ink-300">{words.brandingSocialNote}</p>
-                        <div className="mt-8 grid items-start gap-4 md:grid-cols-[1fr_2fr]">
-                            <article className="flex flex-col gap-4 bg-surface-900/70 p-5 ring-1 ring-white/10">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/social/avatar-1080.png`} alt={words.brandingSocialAvatar} width={1080} height={1080} loading="lazy" className="mx-auto h-auto w-full max-w-[16rem] rounded-full ring-1 ring-white/15" />
-                                <h4 className="text-lg font-bold text-white">{words.brandingSocialAvatar}</h4>
-                                <FileLink href={`${brandBase}/social/avatar-1080.png`} label={words.brandingDownloadPng} />
-                            </article>
-                            <article className="flex flex-col gap-4 bg-surface-900/70 p-5 ring-1 ring-white/10">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={`${brandBase}/social/og-1200x630.png`} alt={words.brandingSocialOg} width={1200} height={630} loading="lazy" className="h-auto w-full ring-1 ring-white/15" />
-                                <h4 className="text-lg font-bold text-white">{words.brandingSocialOg}</h4>
-                                <FileLink href={`${brandBase}/social/og-1200x630.png`} label={words.brandingDownloadPng} />
-                            </article>
-                        </div>
-                    </div>
-
-                    <article className="mt-16 flex flex-col gap-3 border-t border-line-200 pt-6">
-                        <p className="text-xs font-bold uppercase tracking-[.18em] text-ink-300">{words.brandingRetiredLabel}</p>
-                        <p className="max-w-3xl text-sm leading-6 text-ink-300">{words.brandingRetiredNote}</p>
-                    </article>
-                </section>
-
-                <section aria-labelledby="logo-construction" className="theme-dark grid items-center gap-10 bg-canvas-950 p-7 md:p-12 lg:grid-cols-[1fr_1.1fr]">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[.22em] text-primary-200">{words.brandingGeoEyebrow}</p>
-                        <h2 id="logo-construction" className="mt-3 font-display text-4xl font-bold text-white md:text-5xl">{words.brandingGeoTitle}</h2>
-                        <div className="mt-6 space-y-4 text-lg leading-8 text-ink-200">
-                            <p>{words.brandingGeoBody1}</p>
-                            <p>{words.brandingGeoBody2}</p>
-                            <p>{words.brandingGeoBody3}</p>
-                        </div>
-                    </div>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`${brandBase}/construction.svg`} alt={words.brandingGeoAlt} width={1400} height={1300} loading="lazy" className="mx-auto h-auto w-full max-w-xl" />
-                </section>
-
-                <section aria-labelledby="logo-rules" className="grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[.22em] text-primary-200">{words.brandingUsageEyebrow}</p>
-                        <h2 id="logo-rules" className="mt-3 font-display text-4xl font-bold text-white md:text-6xl">{words.brandingUsageTitle}</h2>
-                        <p className="mt-5 text-lg leading-8 text-ink-200">{words.brandingUsageIntro}</p>
-                    </div>
-                    <div className="grid gap-5 sm:grid-cols-2">
-                        <article className="  bg-surface-900/70 p-7">
-                            <h3 className="font-display text-2xl font-bold text-white">{words.brandingDoTitle}</h3>
-                            <ul className="mt-5 space-y-4 text-ink-200">
-                                {[words.brandingDo1, words.brandingDo2, words.brandingDo3, words.brandingDo4].map((item) => <li key={item} className="flex gap-3"><span className="text-primary-300"><CheckIcon /></span>{item}</li>)}
-                            </ul>
-                        </article>
-                        <article className="  bg-surface-900/70 p-7">
-                            <h3 className="font-display text-2xl font-bold text-white">{words.brandingAvoidTitle}</h3>
-                            <ul className="mt-5 space-y-4 text-ink-200">
-                                {[words.brandingAvoid1, words.brandingAvoid2, words.brandingAvoid3, words.brandingAvoid4].map((item) => <li key={item} className="flex gap-3"><span className="font-bold text-red-300">×</span>{item}</li>)}
-                            </ul>
-                        </article>
-                    </div>
-                </section>
-
-                <section aria-labelledby="brand-colors">
-                    <p className="text-xs font-bold uppercase tracking-[.22em] text-primary-200">{words.brandingColorEyebrow}</p>
-                    <h2 id="brand-colors" className="mt-3 font-display text-4xl font-bold text-white md:text-6xl">{words.brandingColorTitle}</h2>
-                    <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {colors.map((color) => (
-                            <article
-                                key={color.value}
-                                className={`${color.className} ${color.text} flex min-h-[13rem] flex-col justify-end  p-6 ${color.value === "#FFFFFF" ? "ring-1 ring-black/10" : "ring-1 ring-white/10"}`}
-                            >
-                            <h3 className="font-display text-xl font-bold">{words[color.name]}</h3>
-                            <p className="mt-1 font-mono text-sm opacity-75">{color.value}</p>
-                        </article>
+                                    <img src={`${brandBase}/${item.file}.svg`} alt={`${words[item.name]} · ${words.brandingVersionDark}`} width={item.width} height={item.height} className="h-auto max-h-full w-auto" {...(index === 0 ? {fetchPriority: "high" as const} : {loading: "lazy" as const})} />
+                                </div>
+                                <p className="label">{words[item.name]}</p>
+                                <h3>{words[item.title]}</h3>
+                                <p>{words[item.note]}</p>
+                                <Files of={words[item.name]} files={[[svg, `${item.file}.svg`], [png, `${item.file}.png`]]} />
+                            </li>
                         ))}
-                    </div>
-                    <p className="mt-5 max-w-3xl text-base leading-7 text-ink-300">{words.brandingColorNote}</p>
-                </section>
+                        <li>
+                            <div className={groundLook}>
+                                {[128, 48, 32, 16].map((size, index) => (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img key={size} src={`${brandBase}/favicon/favicon.svg`} alt={index === 0 ? words.brandingVarFavicon : ""} width={size} height={size} loading="lazy" style={{width: size, height: size}} />
+                                ))}
+                            </div>
+                            <p className="label">{words.brandingVarFavicon}</p>
+                            <h3>{words.brandingVarFaviconTitle}</h3>
+                            <p>{words.brandingVarFaviconNote}</p>
+                            <Files of={words.brandingVarFavicon} files={[[svg, "favicon/favicon.svg"], [png, "favicon/favicon-512.png"], [words.brandingDownloadIco, "favicon/favicon.ico"]]} />
+                        </li>
+                    </ul>
+                </div>
 
-                <section aria-labelledby="typography" className="  bg-surface-900/60 p-7 md:p-12">
-                    <p className="text-xs font-bold uppercase tracking-[.22em] text-primary-200">{words.brandingTypeEyebrow}</p>
-                    <h2 id="typography" className="mt-3 font-display text-4xl font-extrabold text-white md:text-6xl">{words.brandingTypeTitle}</h2>
-                    <div className="mt-10 grid gap-10 lg:grid-cols-2">
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-[.18em] text-ink-300">{words.brandingTypeDisplayLabel}</p>
-                            <p className="mt-2 text-sm font-medium text-ink-300">{words.brandingTypeDisplayNote}</p>
-                            <p className="mt-4 font-display text-5xl font-extrabold uppercase leading-none tracking-tight text-white md:text-7xl">{words.brandingTypeDisplaySample}</p>
-                        </div>
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-[.18em] text-ink-300">{words.brandingTypeBodyLabel}</p>
-                            <p className="mt-2 text-sm font-medium text-ink-300">{words.brandingTypeBodyNote}</p>
-                            <p className="mt-4 text-xl font-medium leading-9 text-white">{words.brandingTypeBodySample}</p>
-                            <p className="mt-3 text-base font-semibold text-ink-200">{words.brandingTypeBodySubSample}</p>
-                        </div>
+                <div>
+                    <h3 className="part-title-sm">{words.brandingVersionsTitle}</h3>
+                    <p className="part-intro">{words.brandingVersionsNote}</p>
+                    <div className="mt-5 max-w-5xl border-t border-white/10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 [&_h4]:font-sans [&_h4]:text-[1.0625rem] [&_h4]:font-semibold">
+                        {versions.map((version) => {
+                            const name = words[version.name];
+                            return (
+                                <details key={version.id} className="fold">
+                                    <summary>
+                                        <span className="flex min-w-0 items-center gap-4">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src={`${brandBase}/logo/primary-${version.id}.svg`} alt={`${words.brandingVarPrimary} · ${name}`} width={1017} height={306} loading="lazy" className={`h-auto w-[128px] shrink-0 rounded-tag border border-white/10 sm:w-[160px] ${version.frame}`} />
+                                            <h4>{name}</h4>
+                                        </span>
+                                    </summary>
+                                    <ul className="flex flex-col gap-2">
+                                        {kinds.map(([kind, kindName]) => (
+                                            <li key={kind} className="flex flex-wrap items-center gap-x-4">
+                                                <span className="w-32 shrink-0 sm:w-40">{kindName}</span>
+                                                <Files of={`${kindName} · ${name}`} files={[[svg, `logo/${kind}-${version.id}.svg`], [png, `logo/${kind}-${version.id}.png`]]} />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </details>
+                            );
+                        })}
                     </div>
-                </section>
+                    <h4 className="mt-7 font-sans text-[1.0625rem] font-semibold text-white">{words.brandingKitCardTitle}</h4>
+                    <p className="mt-1 text-base leading-7 text-ink-200">{words.brandingKitCardBody}</p>
+                    <a href={`${brandBase}/animaldex-brand-kit.zip`} download className="btn btn-second btn-sm mt-3"><DownloadIcon />{words.brandingDownloadKit}</a>
+                </div>
 
-                <section aria-labelledby="brand-help" className="flex flex-col items-start justify-between gap-7  bg-gradient-to-br from-primary-500/20 to-surface-900 p-8 md:flex-row md:items-center md:p-12">
-                    <div className="max-w-3xl">
-                        <h2 id="brand-help" className="font-display text-3xl font-bold text-white md:text-5xl">{words.brandingHelpTitle}</h2>
-                        <p className="mt-3 text-lg leading-8 text-ink-200">{words.brandingHelpBody}</p>
+                <div>
+                    <h3 className="part-title-sm">{words.brandingAppIconsTitle}</h3>
+                    <p className="part-intro">{words.brandingAppIconsNote}</p>
+                    <ul className={`grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 ${iconsLook}`}>
+                        {appIcons.map((icon) => (
+                            <li key={icon.file}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={`${brandBase}/app-icons/${icon.png}`} alt={words[icon.name]} width={160} height={160} loading="lazy" className={`h-auto w-full max-w-[8rem] ${icon.frame} ${icon.ground}`} />
+                                <h4>{words[icon.name]}</h4>
+                                <Files of={words[icon.name]} files={[[svg, `app-icons/${icon.file}.svg`], [png, `app-icons/${icon.png}`]]} />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 className="part-title-sm">{words.brandingSocialTitle}</h3>
+                    <p className="part-intro">{words.brandingSocialNote}</p>
+                    <ul className={`max-w-3xl items-end sm:grid-cols-[1fr_2fr] ${iconsLook}`}>
+                        <li>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`${brandBase}/social/avatar-1080.png`} alt={words.brandingSocialAvatar} width={1080} height={1080} loading="lazy" className="h-auto w-full max-w-[10rem] rounded-full" />
+                            <h4>{words.brandingSocialAvatar}</h4>
+                            <Files of={words.brandingSocialAvatar} files={[[png, "social/avatar-1080.png"]]} />
+                        </li>
+                        <li>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`${brandBase}/social/og-1200x630.png`} alt={words.brandingSocialOg} width={1200} height={630} loading="lazy" className="h-auto w-full rounded-control" />
+                            <h4>{words.brandingSocialOg}</h4>
+                            <Files of={words.brandingSocialOg} files={[[png, "social/og-1200x630.png"]]} />
+                        </li>
+                    </ul>
+                </div>
+
+                <details className="fold max-w-3xl border-t border-white/10">
+                    <summary>{words.brandingRetiredLabel}</summary>
+                    <p>{words.brandingRetiredNote}</p>
+                </details>
+            </section>
+
+            <section aria-labelledby="logo-construction" className="grid items-center gap-x-12 gap-y-6 md:grid-cols-2">
+                <div>
+                    <h2 id="logo-construction" className="part-title">{words.brandingGeoTitle}</h2>
+                    <p className={textLook}>{words.brandingGeoBody1}</p>
+                    <p className={textLook}>{words.brandingGeoBody2}</p>
+                    <p className={textLook}>{words.brandingGeoBody3}</p>
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`${brandBase}/construction.svg`} alt={words.brandingGeoAlt} width={1400} height={1300} loading="lazy" className="h-auto w-full max-w-xl rounded-control bg-[#07100B]" />
+            </section>
+
+            <section aria-labelledby="logo-rules">
+                <h2 id="logo-rules" className="part-title">{words.brandingUsageTitle}</h2>
+                <p className="part-intro">{words.brandingUsageIntro}</p>
+                <div className="mt-6 grid max-w-4xl gap-8 sm:grid-cols-2">
+                    <div>
+                        <h3 className="part-title-sm">{words.brandingDoTitle}</h3>
+                        <ul className={`${rulesLook} [&_svg]:text-primary-300`}>
+                            {[words.brandingDo1, words.brandingDo2, words.brandingDo3, words.brandingDo4].map((item) => <li key={item}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>{item}</li>)}
+                        </ul>
                     </div>
-                    <a href="mailto:support@animaldex.app?subject=AnimalDex%20brand%20asset%20request" className="shrink-0 rounded-full bg-white px-6 py-3.5 font-bold text-canvas-950 hover:bg-primary-200">{words.brandingHelpButton}</a>
-                </section>
-            </div>
+                    <div>
+                        <h3 className="part-title-sm">{words.brandingAvoidTitle}</h3>
+                        <ul className={`${rulesLook} [&_svg]:text-red-300`}>
+                            {[words.brandingAvoid1, words.brandingAvoid2, words.brandingAvoid3, words.brandingAvoid4].map((item) => <li key={item}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>{item}</li>)}
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="brand-colors">
+                <h2 id="brand-colors" className="part-title">{words.brandingColorTitle}</h2>
+                <p className="part-intro">{words.brandingColorNote}</p>
+                <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-6 [&_h3]:mt-2.5 [&_h3]:font-sans [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-white [&_p]:font-mono [&_p]:text-sm [&_p]:text-ink-300">
+                    {colors.map((color) => (
+                        <li key={color.value}>
+                            <div className="h-24 rounded-control border border-white/10" style={{backgroundColor: color.value}} />
+                            <h3>{words[color.name]}</h3>
+                            <p>{color.value}</p>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section aria-labelledby="typography">
+                <h2 id="typography" className="part-title">{words.brandingTypeTitle}</h2>
+                <div className="mt-6 grid gap-10 lg:grid-cols-2">
+                    <div>
+                        <p className="label">{words.brandingTypeDisplayLabel}</p>
+                        <p className="mt-1.5 text-base leading-7 text-ink-300">{words.brandingTypeDisplayNote}</p>
+                        <p className="mt-4 font-display text-[2.75rem] font-bold leading-none tracking-tight text-white md:text-6xl">{words.brandingTypeDisplaySample}</p>
+                    </div>
+                    <div>
+                        <p className="label">{words.brandingTypeBodyLabel}</p>
+                        <p className="mt-1.5 text-base leading-7 text-ink-300">{words.brandingTypeBodyNote}</p>
+                        <p className="mt-4 text-xl font-medium leading-8 text-white">{words.brandingTypeBodySample}</p>
+                        <p className="mt-3 text-base font-semibold leading-7 text-ink-200">{words.brandingTypeBodySubSample}</p>
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="brand-help">
+                <h2 id="brand-help" className="part-title">{words.brandingHelpTitle}</h2>
+                <p className="part-intro">{words.brandingHelpBody}</p>
+                <a href="mailto:support@animaldex.app?subject=AnimalDex%20brand%20asset%20request" className="btn btn-main mt-5">{words.brandingHelpButton}</a>
+            </section>
         </div>
     );
 }

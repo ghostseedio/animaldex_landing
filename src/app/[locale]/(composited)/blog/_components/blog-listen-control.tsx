@@ -59,6 +59,12 @@ function getPreferredVoice(locale: string) {
         || voices[0];
 }
 
+/** How far it has read: the browser's own bar, in the site's colours. */
+const progressLook = [
+    "mt-3 block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-white/10",
+    "[&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-primary-400 [&::-moz-progress-bar]:bg-primary-400"
+].join(" ");
+
 export default function BlogListenControl({locale, text: sent}: BlogListenControlProps) {
     const sectionRef = useRef<HTMLElement>(null);
     const [text, setText] = useState(sent ?? "");
@@ -232,74 +238,43 @@ export default function BlogListenControl({locale, text: sent}: BlogListenContro
     const canPlay = isSupported || cloud.signedIn;
 
     return (
-        <section
-            ref={sectionRef}
-            aria-label="Article audio"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-[color:var(--rule)] py-3"
-        >
-            <button
-                type="button"
-                onClick={() => void togglePlayback()}
-                disabled={!canPlay || state === "loading"}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[color:var(--rule-strong)] bg-[color:var(--paper-800)] text-[color:var(--lime)] transition-colors hover:border-[color:var(--lime)] disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label={primaryLabel}
-            >
-                {state === "loading" ? (
-                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-                ) : state === "playing" ? (
-                    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M5 3h3v14H5V3Zm7 0h3v14h-3V3Z" /></svg>
-                ) : (
-                    <svg viewBox="0 0 20 20" className="ml-0.5 h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="m5 3 12 7-12 7V3Z" /></svg>
-                )}
-            </button>
+        <section ref={sectionRef} aria-label="Article audio" className="border-y border-white/10 py-3">
+            <div className="flex items-center gap-3">
+                <button
+                    type="button"
+                    onClick={() => void togglePlayback()}
+                    disabled={!canPlay || state === "loading"}
+                    className="btn-icon !h-11 !w-11 !text-primary-400 disabled:cursor-default disabled:opacity-40"
+                    aria-label={primaryLabel}
+                >
+                    {state === "loading" ? (
+                        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+                    ) : state === "playing" ? (
+                        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M5 3h3v14H5V3Zm7 0h3v14h-3V3Z" /></svg>
+                    ) : (
+                        <svg viewBox="0 0 20 20" className="ml-0.5 h-4 w-4" fill="currentColor" aria-hidden="true"><path d="m5 3 12 7-12 7V3Z" /></svg>
+                    )}
+                </button>
 
-            <div className="order-3 w-full min-w-0 sm:order-none sm:flex-1">
-                <p className="whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--text-300)]">
+                <p className="min-w-0 flex-1 text-[1.0625rem] font-semibold leading-snug text-ink-100">
                     {state === "loading"
                         ? "Preparing AI voice\u2026"
                         : cloud.signedIn
                             ? "Listen \u00b7 AI voice"
                             : isSupported ? "Listen to this story" : "Listen"}
                 </p>
-                {/* The rail doubles as the progress read-out, so an extra bar and
-                    a percentage caption are both unnecessary. */}
-                <div className="mt-2 h-px w-full bg-[color:var(--rule)]" role="presentation">
-                    <div
-                        className="h-px bg-[color:var(--lime)] transition-[width] duration-500"
-                        style={{width: `${progress}%`}}
-                    />
-                </div>
-                {!isSupported && !cloud.signedIn ? (
-                    <p className="mt-2 text-[12px] text-[color:var(--text-400)]">
-                        Text-to-speech is not supported by this browser.
-                    </p>
-                ) : null}
-                {cloud.error && !cloudActive ? (
-                    <p className="mt-2 text-[12px] text-[color:var(--text-400)]">
-                        {cloud.error} Playing your browser&apos;s voice instead.
-                    </p>
-                ) : null}
-                {!cloud.signedIn ? <AiVoiceHint className="mt-2" /> : null}
-            </div>
 
-            <div className="ml-auto flex items-center gap-1.5 sm:ml-0">
                 {state !== "idle" && state !== "loading" && (
-                    <button
-                        type="button"
-                        onClick={restart}
-                        className="inline-flex h-10 items-center rounded-full px-3 text-[12px] font-semibold text-[color:var(--text-300)] transition-colors hover:text-[color:var(--text-100)]"
-                    >
+                    <button type="button" onClick={restart} className="btn btn-text btn-sm">
                         Restart
                     </button>
                 )}
 
-                <label className="sr-only" htmlFor="blog-narration-speed">Playback speed</label>
                 <select
-                    id="blog-narration-speed"
                     value={rate}
                     onChange={(event) => changeRate(Number(event.target.value))}
                     disabled={!canPlay}
-                    className="h-10 cursor-pointer rounded-full border border-[color:var(--rule-strong)] bg-transparent px-3 font-mono text-[12px] tabular-nums text-[color:var(--text-200)] outline-none transition-colors hover:border-[color:var(--lime)] focus-visible:border-[color:var(--lime)] disabled:opacity-40"
+                    className="field !min-h-11 !w-auto shrink-0 !py-1.5 !pl-3 tabular-nums disabled:opacity-40"
                     aria-label="Playback speed"
                 >
                     <option value={0.8}>0.8&#215;</option>
@@ -308,6 +283,19 @@ export default function BlogListenControl({locale, text: sent}: BlogListenContro
                     <option value={1.5}>1.5&#215;</option>
                 </select>
             </div>
+
+            {state !== "idle" ? <progress max={100} value={progress} aria-label="Article audio" className={progressLook} /> : null}
+            {!isSupported && !cloud.signedIn ? (
+                <p className="mt-2 text-sm leading-5 text-ink-300">
+                    Text-to-speech is not supported by this browser.
+                </p>
+            ) : null}
+            {cloud.error && !cloudActive ? (
+                <p className="mt-2 text-sm leading-5 text-ink-300">
+                    {cloud.error} Playing your browser&apos;s voice instead.
+                </p>
+            ) : null}
+            {!cloud.signedIn ? <AiVoiceHint className="mt-2" /> : null}
         </section>
     );
 }

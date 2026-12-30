@@ -72,15 +72,16 @@ export default async function GuideLocationPage({params}: Props) {
             <GuideListPage
                 locale={params.locale}
                 path={`/wildlife-guides/${page.slug}`}
-                eyebrow="Virtual guides"
                 title={`Wildlife Guides in ${page.name}`}
                 intro={`Virtual guides to ${page.name}, each written from an explorer's own wild sightings there. Every guide lists the animals the author found, how rare they are and when they saw them.`}
                 back={{href: "/wildlife-guides", label: "All Wildlife Guides"}}
-                links={[
-                    {href: `/locations/${page.slug}`, label: `Animals in ${page.name}`},
-                    ...categories.map((row) => ({href: `/wildlife-guides/${page.slug}/${row.category}`, label: `${guideCategoryLabel(row.category)} · ${row.count}`}))
-                ]}
-                linksTitle="More about this place"
+                more={{
+                    title: "More about this place",
+                    links: [
+                        {href: `/locations/${page.slug}`, label: `Animals in ${page.name}`},
+                        ...categories.map((row) => ({href: `/wildlife-guides/${page.slug}/${row.category}`, label: `${guideCategoryLabel(row.category)} · ${row.count}`}))
+                    ]
+                }}
                 guides={guides}
                 listTitle="Guides"
                 emptyTitle={`No guides to ${page.name} yet`}

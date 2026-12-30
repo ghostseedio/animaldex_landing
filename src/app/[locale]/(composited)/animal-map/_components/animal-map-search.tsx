@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent} from "react";
+import {useEffect, useId, useMemo, useState, type KeyboardEvent} from "react";
 import {fill, foldForSearch, searchRanked, type AnimalMapAnimal, type AnimalMapPlace} from "@/lib/animal-map";
 import {englishAnimalWord, placeNames, searchableAnimals} from "@/lib/animal-map-other-names";
 import type {AnimalMapWords} from "@/lib/animal-map-words";
@@ -25,7 +25,6 @@ type AnimalMapSearchProps = {
 /** One box for places and animals, with suggestions: arrow keys move through them, Enter takes one, Escape closes. */
 export default function AnimalMapSearch({locale, places, animals, placeName, placeDetail, animalDetail, words, onChoose}: AnimalMapSearchProps) {
     const id = useId();
-    const input = useRef<HTMLInputElement | null>(null);
     const [query, setQuery] = useState("");
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(-1);
@@ -77,9 +76,6 @@ export default function AnimalMapSearch({locale, places, animals, placeName, pla
             setOpen(true);
             const step = event.key === "ArrowDown" ? 1 : -1;
             setActive((now) => now < 0 ? (step > 0 ? 0 : suggestions.length - 1) : (now + step + suggestions.length) % suggestions.length);
-        } else if (event.key === "Enter" && suggestions.length > 0) {
-            event.preventDefault();
-            choose(suggestions[Math.max(active, 0)]);
         }
     }
 
@@ -87,21 +83,21 @@ export default function AnimalMapSearch({locale, places, animals, placeName, pla
         const rows = suggestions.map((suggestion, position) => ({suggestion, position})).filter((row) => row.suggestion.kind === kind);
         if (rows.length === 0) return null;
         return (
-            <ul role="group" aria-label={title} className="border-b border-line-300 last:border-b-0">
-                <li role="presentation" className="px-4 pb-1 pt-3 text-xs font-semibold text-ink-400">{title}</li>
+            <ul role="group" aria-label={title} className="border-b border-white/10 last:border-b-0">
+                <li role="presentation" className="label-sm px-4 pb-1 pt-3">{title}</li>
                 {rows.map(({suggestion, position}) => (
                     <li
                         key={suggestion.slug}
                         id={optionId(position)}
                         role="option"
                         aria-selected={position === active}
-                        className={`flex min-h-11 cursor-pointer items-baseline justify-between gap-3 px-4 py-2.5 text-sm ${position === active ? "bg-primary-400/15" : "hover:bg-primary-400/10"}`}
+                        className={`flex min-h-11 cursor-pointer items-baseline justify-between gap-3 px-4 py-2.5 ${position === active ? "bg-white/[0.12]" : "hover:bg-white/[0.06]"}`}
                         // Keep the focus in the box: a click must not close the list before it counts.
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => choose(suggestion)}
                     >
                         <span className="min-w-0 break-words font-semibold text-white">{suggestion.name}</span>
-                        <span className="shrink-0 text-xs text-ink-300">{suggestion.detail}</span>
+                        <span className="label-sm shrink-0">{suggestion.detail}</span>
                     </li>
                 ))}
             </ul>
@@ -109,11 +105,21 @@ export default function AnimalMapSearch({locale, places, animals, placeName, pla
     }
 
     return (
-        <div className="relative min-w-0">
-            <label htmlFor={`${id}-input`} className="sr-only">{words.searchLabel}</label>
+        <form
+            role="search"
+            aria-label={words.searchLabel}
+            toolname="search_animal_map"
+            tooldescription="Open a place or an animal on the world animal map: a place shows all its animals, an animal all its places"
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (suggestions.length > 0) choose(suggestions[Math.max(active, 0)]);
+            }}
+            className="relative min-w-0"
+        >
+            <label htmlFor={`${id}-input`} className="label block">{words.searchLabel}</label>
             <input
-                ref={input}
                 id={`${id}-input`}
+                name="q"
                 type="search"
                 role="combobox"
                 aria-autocomplete="list"
@@ -124,7 +130,7 @@ export default function AnimalMapSearch({locale, places, animals, placeName, pla
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="search"
-                placeholder={words.searchLabel}
+                toolparamdescription="A country, region, island, city, park or animal, such as Bali or lion"
                 value={query}
                 onChange={(event) => {
                     setQuery(event.target.value);
@@ -134,38 +140,23 @@ export default function AnimalMapSearch({locale, places, animals, placeName, pla
                 onFocus={() => setOpen(true)}
                 onBlur={() => setOpen(false)}
                 onKeyDown={onKeyDown}
-                className="h-12 w-full appearance-none rounded-none border border-line-200 bg-canvas-900 px-4 text-base text-white outline-none placeholder:text-ink-400 focus:border-primary-400 [&::-webkit-search-cancel-button]:hidden"
+                className="field mt-2"
             />
-            {query ? (
-                <button
-                    type="button"
-                    aria-label={words.searchClear}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                        setQuery("");
-                        setActive(-1);
-                        input.current?.focus();
-                    }}
-                    className="absolute right-0 top-0 grid h-12 w-12 place-items-center text-xl leading-none text-ink-300 hover:text-white"
-                >
-                    <span aria-hidden="true">×</span>
-                </button>
-            ) : null}
             <div
                 id={`${id}-list`}
                 role="listbox"
                 aria-label={words.searchLabel}
                 hidden={!showing}
-                className="absolute inset-x-0 top-[calc(100%+0.25rem)] z-30 max-h-[min(28rem,60vh)] overflow-y-auto border border-line-200 bg-canvas-900 shadow-2xl"
+                className="absolute inset-x-0 top-[calc(100%+0.375rem)] z-30 max-h-[min(28rem,60vh)] overflow-y-auto rounded-control border border-white/[0.12] bg-canvas-900"
             >
                 {suggestions[0]?.kind === "animal"
                     ? <>{group("animal", words.searchAnimals)}{group("location", words.searchPlaces)}</>
                     : <>{group("location", words.searchPlaces)}{group("animal", words.searchAnimals)}</>}
-                {suggestions.length === 0 ? <p className="px-4 py-3 text-sm text-ink-300">{words.searchNone}</p> : null}
+                {suggestions.length === 0 ? <p className="px-4 py-3 text-ink-300">{words.searchNone}</p> : null}
             </div>
             <p className="sr-only" aria-live="polite">
                 {showing ? (suggestions.length ? fill(words.searchResults, {count: suggestions.length}) : words.searchNone) : ""}
             </p>
-        </div>
+        </form>
     );
 }

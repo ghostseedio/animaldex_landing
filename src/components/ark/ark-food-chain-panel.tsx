@@ -96,9 +96,7 @@ function More({count, words, href, locale}: {count: number; words: ArkFoodChainW
     return (
         <p className="mt-2 text-sm">
             {href ? (
-                <Link href={href} className="font-bold text-primary-200 underline-offset-4 hover:underline">
-                    {text} <span aria-hidden="true">→</span>
-                </Link>
+                <Link href={href} className="link">{text}</Link>
             ) : (
                 <span className="text-ink-400">{text}</span>
             )}
@@ -120,34 +118,32 @@ export default function ArkFoodChainPanel({entry, words, locale, arkHref, headin
     return (
         <article className="flex min-w-0 flex-col gap-5" aria-labelledby={headingId}>
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <Heading id={headingId} className="font-display text-2xl font-extrabold text-white md:text-3xl">
+                <Heading id={headingId} className="part-title-sm">
                     <SpeciesName species={species} />
                 </Heading>
-                <p className="flex flex-wrap items-baseline gap-x-3 text-sm font-semibold">
+                <p className="flex flex-wrap items-baseline gap-x-3 text-[0.9375rem]">
                     <Count count={species.aboard} words={words} locale={locale} />
-                    <Link href={`${arkHref}?focus=${encodeURIComponent(species.slug)}`} locale={locale} className="text-primary-200 underline-offset-4 hover:underline">
-                        {words.seeInArk} <span aria-hidden="true">→</span>
-                    </Link>
+                    <Link href={`${arkHref}?focus=${encodeURIComponent(species.slug)}`} locale={locale} className="link">{words.seeInArk}</Link>
                 </p>
             </header>
 
-            {entry.kept ? <p className="text-[15px] leading-relaxed text-ink-300">{words.kept}</p> : null}
+            {entry.kept ? <p className="text-ink-300">{words.kept}</p> : null}
 
             {!entry.kept ? (
                 <section>
-                    <Sub className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary-300">{words.eats}</Sub>
+                    <Sub className="label">{words.eats}</Sub>
                     {eats.rules.length ? (
                         <>
                         <ul className="mt-2 flex flex-col gap-3">
                             {eats.rules.map((rule, index) => (
-                                <li key={`${rule.phrase ?? rule.group ?? "rule"}-${index}`} className="border-l-2 border-primary-400/40 pl-3">
+                                <li key={`${rule.phrase ?? rule.group ?? "rule"}-${index}`} className="border-l border-white/20 pl-3">
                                     {rule.phrase ? (
-                                        <p className="text-[13px] italic leading-relaxed text-ink-300">{words.fieldGuide.replace("{phrase}", rule.phrase)}</p>
+                                        <p className="text-sm leading-6 text-ink-300">{words.fieldGuide.replace("{phrase}", rule.phrase)}</p>
                                     ) : null}
                                     <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
                                         {rule.prey.map((prey) => (
                                             <li key={prey.id} className="flex items-baseline gap-1.5">
-                                                <SpeciesName species={prey} className="font-bold text-white" />
+                                                <SpeciesName species={prey} className="font-semibold text-white" />
                                                 <Count count={prey.aboard} words={words} locale={locale} />
                                             </li>
                                         ))}
@@ -158,18 +154,18 @@ export default function ArkFoodChainPanel({entry, words, locale, arkHref, headin
                         <More count={eats.hidden} words={words} href={moreHref} locale={locale} />
                         </>
                     ) : hosts ? null : (
-                        <p className="mt-2 text-[15px] leading-relaxed text-ink-300">{words.eatsNone}</p>
+                        <p className="mt-2 text-ink-300">{words.eatsNone}</p>
                     )}
                     {hosts ? (
-                        <div data-testid="ark-food-chain-hosts" className={`border-l-2 border-primary-400/40 pl-3 ${eats.rules.length ? "mt-3" : "mt-2"}`}>
-                            {hosts.phrase ? <p className="text-[13px] italic leading-relaxed text-ink-300">{words.fieldGuide.replace("{phrase}", hosts.phrase)}</p> : null}
+                        <div data-testid="ark-food-chain-hosts" className={`border-l border-white/20 pl-3 ${eats.rules.length ? "mt-3" : "mt-2"}`}>
+                            {hosts.phrase ? <p className="text-sm leading-6 text-ink-300">{words.fieldGuide.replace("{phrase}", hosts.phrase)}</p> : null}
                             {hostsShown.length ? (
                                 <>
                                     <p className="mt-1 text-[15px] font-semibold text-ink-200">{words.hosts}</p>
                                     <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
                                         {hostsShown.map((host) => (
                                             <li key={host.id} className="flex items-baseline gap-1.5">
-                                                <SpeciesName species={host} className="font-bold text-white" />
+                                                <SpeciesName species={host} className="font-semibold text-white" />
                                                 <Count count={host.aboard} words={words} locale={locale} />
                                             </li>
                                         ))}
@@ -177,7 +173,7 @@ export default function ArkFoodChainPanel({entry, words, locale, arkHref, headin
                                     <More count={hostsHidden} words={words} href={moreHref} locale={locale} />
                                 </>
                             ) : (
-                                <p className="mt-1 text-[15px] leading-relaxed text-ink-300">{words.hostsNone}</p>
+                                <p className="mt-1 text-ink-300">{words.hostsNone}</p>
                             )}
                         </div>
                     ) : null}
@@ -186,36 +182,32 @@ export default function ArkFoodChainPanel({entry, words, locale, arkHref, headin
 
             {!entry.kept ? (
                 <section>
-                    <Sub className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary-300">{words.eatenBy}</Sub>
+                    <Sub className="label">{words.eatenBy}</Sub>
                     {entry.neverPrey ? (
-                        <p className="mt-2 text-[15px] leading-relaxed text-ink-300">{words.pet}</p>
+                        <p className="mt-2 text-ink-300">{words.pet}</p>
                     ) : eatenBy.length ? (
                         <>
                         <ul className="mt-2 flex flex-col gap-2">
                             {eatenBy.map((item) => (
-                                <li key={item.predator.id} className="flex flex-col gap-0.5 border-b border-line-300/60 pb-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                                <li key={item.predator.id} className="flex flex-col gap-0.5 border-b border-white/10 pb-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                                     <span className="flex items-baseline gap-1.5 text-[15px]">
-                                        <SpeciesName species={item.predator} className="font-bold text-white" />
+                                        <SpeciesName species={item.predator} className="font-semibold text-white" />
                                         <Count count={item.predator.aboard} words={words} locale={locale} />
                                     </span>
-                                    {item.phrase ? <span className="text-[13px] italic text-ink-400">{words.fieldGuide.replace("{phrase}", item.phrase)}</span> : null}
+                                    {item.phrase ? <span className="text-sm text-ink-300">{words.fieldGuide.replace("{phrase}", item.phrase)}</span> : null}
                                 </li>
                             ))}
                         </ul>
                         <More count={eatenByHidden} words={words} href={moreHref} locale={locale} />
                         </>
                     ) : (
-                        <p className="mt-2 text-[15px] leading-relaxed text-ink-300">{words.eatenByNone}</p>
+                        <p className="mt-2 text-ink-300">{words.eatenByNone}</p>
                     )}
                 </section>
             ) : null}
 
             {species.page ? (
-                <p className="text-sm">
-                    <Link href={species.page} className="font-bold text-primary-200 underline-offset-4 hover:underline">
-                        {words.about.replace("{animal}", species.name)} <span aria-hidden="true">→</span>
-                    </Link>
-                </p>
+                <p><Link href={species.page} className="link">{words.about.replace("{animal}", species.name)}</Link></p>
             ) : null}
         </article>
     );

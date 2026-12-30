@@ -1,5 +1,6 @@
 import type {Metadata} from "next";
-import {ArkCauses, ArkFaq, ArkOpenCta, ArkPlaceCards, ArkUnavailable} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-sections";
+import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
+import {ArkCauses, ArkOpenCta, ArkPlaceCards, ArkUnavailable} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-sections";
 import {
     arkArticleSchema,
     arkBreadcrumbSchema,
@@ -60,7 +61,7 @@ export async function arkSurvivalMetadata(props: ArkRankingProps): Promise<Metad
 
 export async function ArkSurvivalView(props: ArkRankingProps) {
     const {locale, rankings: w, readerLocale, dir, time} = await arkRankingContext(props);
-    const [report, related, arkIconOf, heartsRules] = await Promise.all([readArkSurvivalReport(), arkRelatedItems(SLUG, locale, w), arkIconResolver(), readArkHeartsRules(3600)]);
+    const [report, arkIconOf, heartsRules] = await Promise.all([readArkSurvivalReport(), arkIconResolver(), readArkHeartsRules(3600)]);
     // A heart a survived attack (the server's `hearts_escape`): "some get away", not "some come back". Off, the words are as they were.
     const s = arkSurvivalHeartsWords(w.survival, heartsRules);
     const title = s.title;
@@ -92,15 +93,13 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
         metric: w.table.chance,
         tier: "",
         whyItRanks: w.table.reason,
-        readSpecies: w.seeInArk,
         search: w.table.search,
         searchPlaceholder: w.table.searchPlaceholder,
         tierFilter: "",
         domainFilter: w.table.placeFilter,
         all: w.table.all,
         showing: w.table.showing,
-        of: w.table.of,
-        backToTop: w.table.backToTop
+        of: w.table.of
     };
 
     const faqItems = report
@@ -135,28 +134,22 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
     ];
 
     return (
-        <article dir={dir} className="mx-auto flex w-full max-w-[86rem] flex-col gap-8 overflow-hidden px-4 py-10 md:px-8 md:py-14">
+        <article dir={dir} className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schemas)}} />
-
-            <RankingBreadcrumbs items={[{href: "/tier-list", label: w.breadcrumb}, {label: w.category}, {label: title}]} />
 
             <RankingHero
                 title={title}
                 description={s.description}
-                categoryLabel={w.category}
-                updatedLabel={w.updated}
-                updatedValue={updatedValue}
-                rankedSpeciesLabel={s.animalsAboard}
-                rankedSpeciesValue={report ? arkNumber(report.animals, readerLocale) : "–"}
-                readingTimeLabel={w.readingTime}
-                readingTimeValue={fillArkWords(w.readingMinutes, {minutes: 5})}
-                methodologyHref="#methodology"
+                facts={[
+                    {label: w.updated, value: updatedValue},
+                    {label: s.animalsAboard, value: report ? arkNumber(report.animals, readerLocale) : "–"}
+                ]}
                 methodologyLabel={w.methodLink}
-            />
+            >
+                <RankingBreadcrumbs items={[{href: "/tier-list", label: w.breadcrumb}, {label: w.category}]} />
+            </RankingHero>
 
-            <section className="max-w-4xl">
-                <p className="text-base leading-7 text-ink-200 md:text-lg">{s.intro}</p>
-            </section>
+            <p className="max-w-[44rem] text-base leading-7 text-ink-200">{s.intro}</p>
 
             {/* The list's #1 first, the app offer right under it. */}
             {animalRows[0] ? (
@@ -165,8 +158,9 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                         items={[{...animalRows[0], summary: ""}]}
                         readSpeciesLabel={w.seeInArk}
                         locale={locale}
-                        className="flex max-w-4xl flex-col gap-4"
-                        afterFirst={<ListOffer slug={SLUG} language={props.lang ?? locale} />}
+                        heading="h2"
+                        className="max-w-3xl"
+                        afterFirst={<ListOffer slug={SLUG} language={props.lang ?? locale} className="mt-1" />}
                     />
                 </section>
             ) : null}
@@ -191,8 +185,8 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
             ) : null}
 
             {closeUps.length ? (
-                <section className="flex flex-col gap-4">
-                    <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{s.closeUpTitle}</h2>
+                <section>
+                    <h2 className="part-title mb-5">{s.closeUpTitle}</h2>
                     <RankingEntryCards items={closeUps} readSpeciesLabel={w.seeInArk} locale={locale} />
                 </section>
             ) : null}
@@ -227,9 +221,9 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                 items={[fillArkWords(s.methodShare, {days}), s.methodChance, s.methodKinds]}
             />
 
-            {faqItems.length ? <ArkFaq title={w.faqTitle} items={faqItems} /> : null}
+            {faqItems.length ? <FaqList title={w.faqTitle} items={faqItems} /> : null}
 
-            <RelatedRankingsSection title={w.relatedTitle} description={w.relatedDescription} readRankingLabel={w.readRanking} items={related} />
+            <RelatedRankingsSection title={w.relatedTitle} description={w.relatedDescription} items={arkRelatedItems(SLUG, w)} />
 
             <ArkOpenCta title={w.ctaTitle} body={w.ctaBody} button={w.openArk} />
         </article>

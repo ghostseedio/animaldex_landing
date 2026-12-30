@@ -94,12 +94,16 @@ test("the cards on an animal's page show every animal once, on its original page
     }
 });
 
-test("a finished comparison is linked whichever of an animal's names it was written under", async () => {
-    const {comparisonPairHref} = await import("@/data/species-comparisons");
+test("a finished comparison is linked from both of its animals, whichever of their names it was written under", async () => {
+    const {getComparisonsOfAnimal, getPublishedComparisons} = await import("@/data/comparison-library");
+    const published = new Map(getPublishedComparisons().map((entry) => [entry.slug, entry]));
     for (const slug of closedSlugs.comparisons) {
-        const pair = parseComparisonSlug(slug);
-        if (pair?.comparisonType !== "battle") continue;
-        assert.ok(comparisonPairHref(originalAnimalSlug(pair.animalASlug), originalAnimalSlug(pair.animalBSlug)).published, slug);
+        if (parseComparisonSlug(slug)?.comparisonType !== "battle") continue;
+        const entry = published.get(slug);
+        assert.ok(entry, `${slug} is not in the library`);
+        for (const animal of [entry.animalASlug, entry.animalBSlug].map(originalAnimalSlug)) {
+            assert.ok(getComparisonsOfAnimal(animal).includes(entry), `${slug} is not linked from ${animal}`);
+        }
     }
 });
 

@@ -21,7 +21,6 @@ export async function renderComparisonGenerating({locale, basePath, slug, animal
                 animalAArtwork={data.animalA.artworkUrl}
                 animalBArtwork={data.animalB.artworkUrl}
                 copy={{
-                    idleEyebrow: t("generating.idleEyebrow"),
                     idleDescription: t("generating.idleDescription"),
                     startLabel: t("generating.start"),
                     eyebrow: t("generating.eyebrow"),

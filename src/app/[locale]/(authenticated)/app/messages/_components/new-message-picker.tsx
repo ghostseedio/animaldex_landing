@@ -111,7 +111,7 @@ export default function NewMessagePicker({words, recents, onPick, onClose}: {
                 role="dialog"
                 aria-modal="true"
                 aria-label={words.newMessage}
-                className="flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-card border border-white/10 bg-[#111] shadow-[0_-12px_40px_rgba(0,0,0,0.5)] md:h-[min(640px,85dvh)] md:max-w-lg md:rounded-card"
+                className="flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-sheet border border-white/10 bg-[#111] shadow-[0_-12px_40px_rgba(0,0,0,0.5)] md:h-[min(640px,85dvh)] md:max-w-lg md:rounded-card"
                 onClick={(event) => event.stopPropagation()}
             >
                 <header className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center px-3 pb-2 pt-3">

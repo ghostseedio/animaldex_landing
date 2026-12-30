@@ -49,7 +49,7 @@ export default function TextDiagramPanel({title, lines, label, caption, equivale
                 aria-label={label}
                 // Focusable so a keyboard can scroll a panel that is wider than the screen.
                 tabIndex={0}
-                className="text-diagram-panel overflow-x-auto overscroll-x-contain rounded-2xl p-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300"
+                className="text-diagram-panel overflow-x-auto overscroll-x-contain rounded-control p-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300"
             >
                 <pre className="text-diagram-text w-max [&_i]:not-italic [&_i]:text-[color:var(--diagram-stroke)]">
                     <span className="text-diagram-title">{title.toLocaleUpperCase()}</span>

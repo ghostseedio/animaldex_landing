@@ -105,36 +105,36 @@ export default function HomeRhythm({pick, words}: {pick: HomeRhythmPick; words: 
     const loop = pick.ordinary && RANK[pick.kind.state] > RANK[pick.ordinary.state] ? pick.ordinary : null;
     return (
         <div ref={box} data-testid="home-rhythm" data-state={shown.state} data-source={live ? "live" : "kind"}>
-            <div className="relative aspect-[2/1] w-full overflow-hidden rounded-sm bg-[#0b130e] md:aspect-[3/1]">
+            <div className="theme-dark relative aspect-[2/1] w-full overflow-hidden rounded-control bg-[#0b130e] md:aspect-[3/1]">
                 <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 md:p-5">
                     <p className="min-w-0">
                         <span className="block truncate font-display text-xl font-bold leading-none text-white md:text-2xl">{pick.name}</span>
-                        <span className="mt-1 block truncate text-[12px] text-white/60">
+                        <span className="mt-1 block truncate text-[13px] text-white/60">
                             {pick.latin ? <i>{pick.latin}</i> : null}
                             {pick.latin ? " · " : null}
                             {words.by.replace("{name}", pick.bringer)}
                         </span>
                     </p>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.07] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em]" style={{color: TONE[shown.state]}}>
+                    <span className="label-sm inline-flex shrink-0 items-center gap-1.5 rounded-tag bg-white/[0.07] px-2.5 py-1" style={{color: TONE[shown.state]}}>
                         <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{background: TONE[shown.state]}} />
                         {live ? words.live : words.kind}
                     </span>
                 </div>
                 <Lines sd={sd} line={shown.line} tone={TONE[shown.state]} now={Boolean(live)} draw={draw} className="absolute inset-x-4 bottom-8 top-16 h-[calc(100%-6rem)] w-[calc(100%-2rem)] md:inset-x-5 md:top-20 md:h-[calc(100%-7rem)] md:w-[calc(100%-2.5rem)]" />
-                <p className="absolute inset-x-4 bottom-2.5 flex items-center gap-4 text-[11px] font-semibold text-white/60 md:inset-x-5">
+                <p className="absolute inset-x-4 bottom-2.5 flex items-center gap-3 text-[13px] font-semibold text-white/60 md:inset-x-5">
                     <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block w-4 border-t-2 border-dashed" style={{borderColor: SD_STROKE}} />{words.sd}</span>
                     <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block w-4 border-t-2" style={{borderColor: TONE[shown.state]}} />{words.ark}</span>
-                    <Link href={`/ark?focus=${encodeURIComponent(pick.animalId)}`} className="ml-auto font-bold text-white underline decoration-white/30 underline-offset-4 hover:decoration-primary-400">{words.see} →</Link>
+                    <Link href={`/ark?focus=${encodeURIComponent(pick.animalId)}`} className="-my-2 ml-auto py-2 font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-primary-400">{words.see}</Link>
                 </p>
             </div>
             {loop ? (
                 <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3" aria-label={words.line}>
-                    <div className="h-14 rounded-sm bg-[#0b130e] p-2 md:h-20"><Lines sd={null} line={loop.line} tone={TONE[loop.state]} now={false} draw={false} className="h-full w-full" /></div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-400 px-3 py-1.5 text-[12px] font-black text-canvas-950">
+                    <div className="h-14 rounded-control bg-[#0b130e] p-2 md:h-20"><Lines sd={null} line={loop.line} tone={TONE[loop.state]} now={false} draw={false} className="h-full w-full" /></div>
+                    <span className="inline-flex items-center gap-1.5 rounded-tag bg-primary-400 px-3 py-1.5 text-[13px] font-semibold text-[#07100B]">
                         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h12M13 6l6 6-6 6" /></svg>
                         {words.step}
                     </span>
-                    <div className="h-14 rounded-sm bg-[#0b130e] p-2 md:h-20"><Lines sd={null} line={pick.kind.line} tone={TONE[pick.kind.state]} now={false} draw={false} className="h-full w-full" /></div>
+                    <div className="h-14 rounded-control bg-[#0b130e] p-2 md:h-20"><Lines sd={null} line={pick.kind.line} tone={TONE[pick.kind.state]} now={false} draw={false} className="h-full w-full" /></div>
                 </div>
             ) : null}
             <style>{`.home-rhythm-draw{animation:home-rhythm-in 1.2s ease-out both}@keyframes home-rhythm-in{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion: reduce){.home-rhythm-draw{animation:none}}`}</style>

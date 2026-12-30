@@ -17,6 +17,8 @@ import {RHYTHM_TONE, RhythmDot} from "@/components/ark/sd-rhythm-dot";
 export {RHYTHM_TONE, RhythmDot};
 const SD_STROKE = "#A7F432";
 const ARK_STROKE = "#7cc4ff";
+/** The same three tones as words: dark enough to read on a light page. */
+const RHYTHM_WORDS: Record<SdRhythmState, string> = {in: "light-dark(#1f6b2a, #8fd694)", slightly: "light-dark(#7a5200, #f2c14e)", out: "light-dark(#a5281b, #ef6f5c)"};
 
 export type SdRhythmCompareProps = {
     /** The SD waveform's path over `0 0 100 50` (its row's `path_d`), when the page has it. */
@@ -41,16 +43,16 @@ export default function SdRhythmCompare({sdPath, line, live, shares, tempo, bout
     return (
         <div className="flex flex-col gap-3" data-testid="sd-rhythm-compare" data-state={state}>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-bold" style={{color: RHYTHM_TONE[state]}}>
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-bold" style={{color: RHYTHM_WORDS[state]}}>
                     <RhythmDot state={state} />
                     {words.state[state]}
                     <span className="font-semibold tabular-nums text-ink-300">· {Math.round(score * 100)}%</span>
                 </span>
-                <span className="text-[11.5px] text-ink-400">{live ? words.liveNote : words.typicalNote}</span>
+                <span className="text-[13px] text-ink-300">{live ? words.liveNote : words.typicalNote}</span>
             </div>
 
             <figure className="m-0">
-                <svg viewBox="0 0 100 50" preserveAspectRatio="none" role="img" aria-label={words.chartLabel} className="h-[92px] w-full overflow-visible rounded-sm bg-white/[0.03] md:h-[110px]">
+                <svg viewBox="0 0 100 50" preserveAspectRatio="none" role="img" aria-label={words.chartLabel} className="h-[92px] w-full overflow-visible rounded-control bg-white/[0.03] md:h-[110px]">
                     <defs>
                         <clipPath id={clip}><rect x="0" y="0" width="100" height="50" /></clipPath>
                     </defs>
@@ -61,7 +63,7 @@ export default function SdRhythmCompare({sdPath, line, live, shares, tempo, bout
                     </g>
                     {live ? <line x1="100" x2="100" y1="0" y2="50" stroke="white" strokeOpacity="0.55" strokeWidth="1" vectorEffect="non-scaling-stroke" /> : null}
                 </svg>
-                <figcaption className="mt-1 flex items-center justify-between text-[10.5px] text-ink-400">
+                <figcaption className="mt-1 flex items-center justify-between text-[13px] text-ink-300">
                     <span>{live ? words.dayAgo : words.dayStart}</span>
                     <span className="flex flex-wrap items-center justify-center gap-x-3">
                         {sdPath ? <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block w-3 border-t-2 border-dashed" style={{borderColor: SD_STROKE}} />{words.sdLine}</span> : null}
@@ -69,14 +71,14 @@ export default function SdRhythmCompare({sdPath, line, live, shares, tempo, bout
                     </span>
                     <span>{live ? words.now : words.dayEnd}</span>
                 </figcaption>
-                {sdPath ? <p className="mt-1 text-[10.5px] leading-snug text-ink-500">{words.shapeNote}</p> : null}
+                {sdPath ? <p className="mt-1 text-[13px] leading-snug text-ink-300">{words.shapeNote}</p> : null}
             </figure>
 
             <div>
-                <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-400">{words.sharesTitle}</p>
+                <p className="text-[13px] font-semibold text-ink-200">{words.sharesTitle}</p>
                 <ul className="mt-1.5 flex flex-col gap-1.5">
                     {shares.map((s) => (
-                        <li key={s.category} className="grid grid-cols-[4.8rem_minmax(0,1fr)] items-center gap-2 text-[11.5px]" data-category={s.category}>
+                        <li key={s.category} className="grid grid-cols-[4.8rem_minmax(0,1fr)] items-center gap-2 text-[13px]" data-category={s.category}>
                             <span className="truncate font-semibold text-ink-100">{words.kinds[s.category]}</span>
                             <span className="flex flex-col gap-[3px]">
                                 <span className="flex items-center gap-1.5"><span className="h-[5px] rounded-full" style={{width: `${Math.max(s.sd * 100, 1.5)}%`, background: SD_STROKE}} /><span className="tabular-nums text-ink-300">{Math.round(s.sd * 100)}%</span></span>
@@ -85,17 +87,17 @@ export default function SdRhythmCompare({sdPath, line, live, shares, tempo, bout
                         </li>
                     ))}
                 </ul>
-                <p className="mt-1 text-[10.5px] leading-snug text-ink-500">{words.sharesNote}</p>
+                <p className="mt-1 text-[13px] leading-snug text-ink-300">{words.sharesNote}</p>
             </div>
 
-            <p className="text-[12px] leading-snug text-ink-200">
+            <p className="text-[13px] leading-snug text-ink-200">
                 <span className="font-semibold text-ink-100">{words.tempoTitle}</span> {words.tempo[tempo]}
                 {boutMinutes !== null ? (
                     <>
                         {" · "}
                         {words.boutNow.replace("{minutes}", boutMinutes.toFixed(1))}
                         {" "}
-                        <span style={{color: tempoOk ? RHYTHM_TONE.in : RHYTHM_TONE.slightly}}>{tempoOk ? words.tempoMatches : boutMinutes < lo ? words.tempoFast : words.tempoSlow}</span>
+                        <span style={{color: tempoOk ? RHYTHM_WORDS.in : RHYTHM_WORDS.slightly}}>{tempoOk ? words.tempoMatches : boutMinutes < lo ? words.tempoFast : words.tempoSlow}</span>
                     </>
                 ) : null}
             </p>

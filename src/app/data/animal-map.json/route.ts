@@ -13,8 +13,9 @@ export function GET() {
     const {version, places, animals} = buildAnimalMap().file;
     return animalMapFileResponse({
         about: "Places with an AnimalDex guide, and how many of the animals on AnimalDex live in each of them. Each entry of "
-            + "animals is: slug, name, group, number of places it lives in. The lists are made from open sighting records; a "
-            + "few animals were added by hand, and the lists file marks those.",
+            + "animals is: slug, name, group, number of places it lives in. The animal of a place is the one that stands for "
+            + "it on the map, chosen by us from its list. The lists are made from open sighting records; a few animals were "
+            + "added by hand, and the lists file marks those.",
         page: getAbsoluteUrl("en", "/animal-map"),
         placePages: `${getSiteUrl()}/locations/{slug}`,
         animalPages: `${getSiteUrl()}/animals/{slug}`,

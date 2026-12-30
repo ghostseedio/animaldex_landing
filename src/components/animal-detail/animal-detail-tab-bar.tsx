@@ -1,5 +1,7 @@
 "use client";
 
+import type {KeyboardEvent} from "react";
+
 /**
  * `learn | stats | play` on a species page; `about | bond | battle` on a card
  * (docs/companion-loop/SPEC.md, phase 3). In 3.2 the card's `battle` tab is
@@ -57,7 +59,8 @@ export default function AnimalDetailTabBar({
     onChange,
     labels,
     tabs = DEFAULT_TABS,
-    layout = "compact"
+    layout = "compact",
+    panelId
 }: {
     value: AnimalDetailTab;
     onChange: (value: AnimalDetailTab) => void;
@@ -65,13 +68,26 @@ export default function AnimalDetailTabBar({
     /** Which tabs, in order. */
     tabs?: AnimalDetailTab[];
     layout?: AnimalDetailLayout;
+    /** Where each tab's panel is: `<panelId>-<tab>`, named by its button, `<panelId>-<tab>-tab`. */
+    panelId?: string;
 }) {
     const wide = layout === "wide";
+
+    // The tabs are one stop for the Tab key; the arrows move between them.
+    function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        const step = {ArrowRight: 1, ArrowLeft: -1}[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = (tabs.indexOf(value) + step + tabs.length) % tabs.length;
+        onChange(tabs[next]);
+        (event.currentTarget.children[next] as HTMLElement).focus();
+    }
 
     return (
         <div
             role="tablist"
             aria-label="Animal details"
+            onKeyDown={onKeyDown}
             className={`grid ${tabs.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-px border border-line-300 bg-line-300 ${
                 wide ? "lg:w-fit" : ""
             }`}
@@ -84,17 +100,20 @@ export default function AnimalDetailTabBar({
                         key={tab.id}
                         type="button"
                         role="tab"
+                        id={panelId ? `${panelId}-${id}-tab` : undefined}
+                        aria-controls={panelId ? `${panelId}-${id}` : undefined}
                         aria-selected={active}
+                        tabIndex={active ? 0 : -1}
                         onClick={() => onChange(tab.id)}
-                        className={`flex min-w-0 items-center justify-center gap-[7px] border-b-2 px-2 py-3 text-xs font-semibold leading-[15px] transition-colors duration-200 ${
-                            wide ? "lg:gap-2.5 lg:px-8 lg:py-3.5 lg:text-sm lg:leading-5" : ""
+                        className={`flex min-w-0 items-center justify-center gap-[7px] border-b-2 px-2 py-3 font-semibold transition-colors duration-200 ${
+                            wide ? "min-h-[3rem] text-[0.9375rem] leading-5 lg:gap-2.5 lg:px-8" : "text-xs leading-[15px]"
                         } ${
                             active
                                 ? "border-primary-400 bg-surface-900 text-white"
                                 : "border-transparent bg-black light:bg-surface-800 text-white/[0.55] hover:bg-surface-900/60 hover:text-white/[0.7]"
                         }`}
                     >
-                        <TabIcon tab={tab.id} className={`h-3 w-3 ${wide ? "lg:h-4 lg:w-4" : ""}`} />
+                        <TabIcon tab={tab.id} className={wide ? "h-4 w-4 shrink-0" : "h-3 w-3"} />
                         <span className="truncate">{labels?.[tab.id] ?? tab.label}</span>
                     </button>
                 );

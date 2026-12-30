@@ -12,13 +12,14 @@ import {ANIMAL_GROUP_LABELS, ANIMAL_GROUPS, countPlaceAnimals, getPlaceAnimals} 
 import captureSnapshot from "@/data/published-location-captures.json";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {
-    ANIMAL_MAP_GROUPS, ANIMAL_MAP_KINDS, ANIMAL_MAP_REGIONS, animalMapAddress, animalMapKind, fill, foldForSearch, groupPlaceAnimals,
-    localPlaceName, nearestPin, nearestPlaces, pinRadius, pinsAround, placeLabel, placesWithAnimal, readAnimalMapSelection, searchBest, searchForms,
+    ANIMAL_MAP_GROUPS, ANIMAL_MAP_KINDS, ANIMAL_MAP_REGIONS, animalMapAddress, animalMapKind, boxAroundMost, fill, foldForSearch, groupPlaceAnimals,
+    localPlaceName, mostInOneBox, nearestPin, nearestPlaces, pinRadius, pinsAround, placeLabel, placesWithAnimal, readAnimalMapSelection, searchBest, searchForms,
     type AnimalMapPlace, type MainWord
 } from "@/lib/animal-map";
 import {buildAnimalMap, buildAnimalMapDirectory, type DirectoryPlace} from "@/lib/animal-map-data";
 import {animalsCalled, englishAnimalWord, INDONESIAN_ANIMALS, OTHER_ANIMAL_NAMES, OTHER_PLACE_NAMES} from "@/lib/animal-map-other-names";
 import {animalMapPageWords} from "@/lib/animal-map-page-words";
+import {worldSpot} from "@/lib/animal-map-room";
 import {animalMapWords} from "@/lib/animal-map-words";
 import {TITLE_MAX} from "@/lib/brand-title";
 import {META_DESCRIPTION_MAX} from "@/lib/seo/page-metadata";
@@ -67,7 +68,7 @@ test("the data files carry counts of players' photos and nothing else about anyb
     assert.deepEqual(Object.keys(mapFile).sort(), ["about", "animalPages", "animals", "lists", "page", "placePages", "places", "recordsRead", "source", "version"]);
     assert.deepEqual(Object.keys(listsFile).sort(), ["about", "addedByHand", "animalsFile", "lists", "version"]);
 
-    const allowed = ["slug", "name", "type", "region", "country", "lat", "lng", "picture", "animals", "photographed", "englishOnly"];
+    const allowed = ["slug", "name", "type", "region", "country", "lat", "lng", "picture", "animal", "animals", "photographed", "englishOnly"];
     for (const place of mapFile.places) {
         assert.deepEqual(Object.keys(place).filter((key) => !allowed.includes(key)), [], String(place.slug));
         assert.equal(place.picture, getLocationPage(String(place.slug))?.featuredImage?.src, "a guide's own picture, never a player's photo");
@@ -164,6 +165,8 @@ test("animals added by hand are marked in the data, and no word on the map calls
     }
     // They live there, but nobody's open record shows it.
     for (const locale of ["en", "id"]) assert.doesNotMatch(JSON.stringify(animalMapWords(locale)), /\b(?:recorded|sighted|tercatat)\b/i, locale);
+    // And there are no pins on it: a place is an animal or a dot.
+    for (const locale of ["en", "id"]) assert.doesNotMatch(JSON.stringify([animalMapWords(locale), animalMapPageWords(locale)]), /\bpins?\b/i, locale);
 });
 
 test("only places with a list are promised one, and every photo on the map has its credit in the guide", () => {
@@ -270,6 +273,43 @@ test("pins grow with the number of animals, and a click takes the nearest one wi
     assert.equal(pinsAround(points, 40, 10, 14), 0);
 });
 
+test("a part of the world is shown without its few far-off places", () => {
+    const europe = file.places.filter((place) => place.region === "europe").map((place): [number, number] => [place.lat, place.lng]);
+    const [[south, west], [north, east]] = boxAroundMost(europe);
+    const inside = europe.filter(([lat, lng]) => lat >= south && lat <= north && lng >= west && lng <= east);
+    assert.ok(inside.length > europe.length * 0.9, `${inside.length} of ${europe.length}`);
+    assert.ok(north < 74 && east < 60, "Svalbard and the middle of Russia stay outside");
+    // A handful of places is shown whole.
+    assert.deepEqual(boxAroundMost([[1, 9], [5, 2], [3, 4]]), [[1, 2], [5, 9]]);
+    assert.deepEqual(boxAroundMost([]), []);
+});
+
+test("a part of the world that goes across the date line is shown on one side of it: the map ends there", () => {
+    const oceania = file.places.filter((place) => place.region === "oceania").map((place): [number, number] => [place.lat, place.lng]);
+    const [[south, west], [north, east]] = boxAroundMost(oceania);
+    assert.ok(west > 90 && east <= 180, `from ${west} to ${east}`);
+    const inside = oceania.filter(([lat, lng]) => lat >= south && lat <= north && lng >= west && lng <= east);
+    assert.ok(inside.length > oceania.length * 0.8, `${inside.length} of ${oceania.length}`);
+    // Half of them on each side: then it takes the whole world to show them.
+    assert.deepEqual(boxAroundMost([[0, -170], [2, -100], [4, 100], [6, 170]]), [[0, -170], [6, 170]]);
+});
+
+test("a phone that cannot show all places of an animal at once shows as many as fit, not the empty middle between them", () => {
+    const spots = [{x: 0, y: 0}, {x: 10, y: 5}, {x: 90, y: 5}, {x: 95, y: 9}, {x: 100, y: 0}];
+    assert.equal(mostInOneBox(spots, 100, 10).length, spots.length, "all of them fit");
+    assert.deepEqual(mostInOneBox(spots, 40, 10).map(({x}) => x).sort((a, b) => a - b), [90, 95, 100]);
+    assert.deepEqual(mostInOneBox(spots, 40, 5).map(({x}) => x).sort((a, b) => a - b), [0, 10], "of two the first");
+    assert.deepEqual(mostInOneBox([], 10, 10), []);
+
+    // A phone's map is 356 by 382 pixels, and the smallest world on it is 512 wide. These animals live on both sides of the Pacific.
+    for (const slug of ["swamp-harrier", "mandarinfish", "sea-otter", "yellow-tang"]) {
+        const places = placesWithAnimal(lists, file.animals.findIndex((animal) => animal[0] === slug)).map(placeOf);
+        assert.ok(places.length > 3, `${slug}: ${places.length} places`);
+        const inOneView = mostInOneBox(places.map((place) => worldSpot(place, slug)), 340 / 512, 326 / 512);
+        assert.ok(inOneView.length >= places.length / 2, `${slug}: ${inOneView.length} of ${places.length}`);
+    }
+});
+
 test("the nearest places are really near, also across the date line", () => {
     const near = nearestPlaces(file.places, placeOf("bali"), 5).map((place) => place.country);
     assert.deepEqual(near, near.map(() => "id"));
@@ -291,8 +331,8 @@ test("the server page stays static, and the map loads its data in the browser on
     const read = (path: string) => readFileSync(join(repoRoot, folder, path), "utf8");
     assert.doesNotMatch(read("page.tsx"), /searchParams|"use client"/);
     // The lists of 640 places belong in the data files, not in the script of the page.
-    for (const name of ["animal-world-map-loader", "animal-world-map", "animal-map-pins", "animal-map-panel", "animal-map-search", "animal-map-store"]) {
-        assert.doesNotMatch(read(`_components/${name}.tsx`.replace("animal-map-store.tsx", "animal-map-store.ts")), /from "@\/(?:data\/(?!location-types)|lib\/animal-map-data)/, name);
+    for (const name of ["animal-world-map-loader.tsx", "animal-world-map.tsx", "animal-map-pins.tsx", "animal-map-panel.tsx", "animal-map-search.tsx", "animal-map-animals.ts", "animal-map-store.ts"]) {
+        assert.doesNotMatch(read(`_components/${name}`), /from "@\/(?:data\/(?!location-types)|lib\/animal-map-data)/, name);
     }
     assert.doesNotMatch(read("_components/animal-world-map-loader.tsx"), /^import .*animal-world-map"/m);
 });

@@ -139,7 +139,7 @@ export const whatAnimalAmIPage = {
         },
         {
             question: "Are the celebrity examples real app results?",
-            answer: "No. The celebrity carousel is editorial — it shows how Wild Profile logic maps public personas to Origin, Apex, and Active patterns using AnimalDex animal behavior principles."
+            answer: "No. The celebrity examples are editorial: they show how Wild Profile logic maps public personas to Origin, Apex, and Active patterns using AnimalDex animal behavior principles."
         }
     ],
     blogSlug: "what-animal-am-i"

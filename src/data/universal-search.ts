@@ -88,6 +88,8 @@ export type UniversalSearchComparisonHit = {
     quick_verdict: string | null;
     short_answer: string | null;
     article_ready?: boolean;
+    /** Added by /api/animals/search: the page that shows this pair. */
+    page_path?: string;
 };
 
 export type UniversalSearchLearnHit = {

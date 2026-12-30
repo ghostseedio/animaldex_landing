@@ -3,12 +3,6 @@
 import {useCallback, useEffect, useRef, useState, type ComponentType} from "react";
 import {loadAnimalMap} from "@/app/[locale]/(composited)/animal-map/_components/animal-map-store";
 
-type AnimalWorldMapLoaderProps = {
-    locale: string;
-    /** The short form inside another page (the locations hub): no filters, and the address bar is left alone. */
-    compact?: boolean;
-};
-
 // The map has its own words (animal-map-words.ts). These few are for the moments before it is there.
 const WORDS = {
     en: {
@@ -30,11 +24,11 @@ const WORDS = {
  * is an empty box with one sentence; then the map's script, Leaflet and the list of places load, and the bigger list of
  * animals when somebody reaches for the map.
  */
-export default function AnimalWorldMapLoader({locale, compact = false}: AnimalWorldMapLoaderProps) {
+export default function AnimalWorldMapLoader({locale}: {locale: string}) {
     const words = locale === "id" ? WORDS.id : WORDS.en;
     const box = useRef<HTMLDivElement | null>(null);
     const [state, setState] = useState<"waiting" | "loading" | "failed">("waiting");
-    const [WorldMap, setWorldMap] = useState<ComponentType<AnimalWorldMapLoaderProps> | null>(null);
+    const [WorldMap, setWorldMap] = useState<ComponentType<{locale: string}> | null>(null);
 
     const load = useCallback(() => {
         setState("loading");
@@ -63,12 +57,12 @@ export default function AnimalWorldMapLoader({locale, compact = false}: AnimalWo
 
     // The height is kept free from the start, so nothing below jumps when the map arrives.
     return (
-        <div ref={box} className={`grid ${compact ? "min-h-[41rem]" : "min-h-[49.5rem]"}`}>
-            {WorldMap ? <WorldMap locale={locale} compact={compact} /> : (
-                <p role={state === "failed" ? "alert" : undefined} className={`grid place-content-center justify-items-center border border-line-300 p-6 text-center text-ink-300 ${state === "loading" ? "animate-pulse" : ""}`}>
+        <div ref={box} className="grid min-h-[52.25rem]">
+            {WorldMap ? <WorldMap locale={locale} /> : (
+                <p role={state === "failed" ? "alert" : undefined} className="grid place-content-center justify-items-center rounded-control bg-white/[0.06] p-6 text-center text-ink-300">
                     {words[state]}
                     {state === "failed" ? (
-                        <button type="button" onClick={load} className="min-h-11 font-semibold text-primary-200 underline underline-offset-4">{words.retry}</button>
+                        <button type="button" onClick={load} className="link min-h-11">{words.retry}</button>
                     ) : null}
                 </p>
             )}

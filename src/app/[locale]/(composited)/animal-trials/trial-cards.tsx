@@ -3,16 +3,21 @@
 import {type CSSProperties, useEffect, useRef, useState} from "react";
 import {usePlainLinks} from "@/app/[locale]/(composited)/locations/_components/use-plain-links";
 import TrialMotion from "@/components/trial-motion/trial-motion";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import type {TrialCardRow} from "@/lib/trial-cards";
 import {loadTrialMotionRuntime} from "@/lib/trial-motion/runtime";
 import vocabulary from "@/lib/trial-motion/vocabulary.json";
 
 type Drawings = Record<string, unknown>;
 
+export type TrialCard = TrialCardRow & {
+    /** The address of the animal's picture. */
+    picture: string;
+};
+
 type TrialCardsProps = {
-    cards: TrialCardRow[];
-    words: {theTrial: string; whyItHelps: string};
+    cards: TrialCard[];
+    /** `tempo`: the name of each frequency a card can carry. */
+    words: {whyItHelps: string; tempo: Record<string, string>};
     /** Where the cards' drawings are (src/app/api/animal-trials/motion). */
     drawingsPath?: string;
     /** The drawings themselves, for a page that has them at hand (the dev preview). */
@@ -24,35 +29,25 @@ const {stageBottom, stageMid, stageTop} = vocabulary.colors;
 const STAGE = {"--trial-stage": `radial-gradient(120% 90% at 50% 100%, ${stageBottom} 0%, ${stageMid} 60%, ${stageTop} 100%)`} as CSSProperties;
 
 /**
- * The looks of 60 cards, said once on the list instead of on every element of every card: that alone was a third of the
- * page. `.still` is a drawing that has not arrived yet, and looks like trial-motion.tsx on its last step.
+ * The looks of 60 Trials, said once on the list instead of on every element of every Trial. `.still` is a drawing that
+ * has not arrived yet, and looks like trial-motion.tsx on its last step.
  */
 const LOOKS = [
-    "grid gap-px border border-line-300 bg-line-300 md:grid-cols-2 xl:grid-cols-3",
-    "[&>article]:flex [&>article]:flex-col [&>article]:gap-4 [&>article]:bg-canvas-950 [&>article]:p-6",
-    // Title and tempo
-    "[&>article>div:first-child]:flex [&>article>div:first-child]:items-baseline [&>article>div:first-child]:justify-between [&>article>div:first-child]:gap-3",
-    "[&_h3]:font-display [&_h3]:text-xl [&_h3]:leading-tight [&_h3]:text-white",
-    "[&_h3+span]:shrink-0 [&_h3+span]:border [&_h3+span]:border-primary-500/30 [&_h3+span]:bg-primary-400/10 [&_h3+span]:px-2 [&_h3+span]:py-0.5 [&_h3+span]:font-mono [&_h3+span]:text-[11px] [&_h3+span]:font-bold [&_h3+span]:tracking-wide [&_h3+span]:text-primary-200",
-    // The animal
-    "[&_a]:flex [&_a]:w-fit [&_a]:items-center [&_a]:gap-3 [&_a]:text-[11px] [&_a]:font-semibold [&_a]:uppercase [&_a]:tracking-[0.14em] [&_a]:text-ink-400 [&_a]:underline-offset-4 [&_a]:transition-colors [&_a:hover]:text-primary-200 [&_a:hover>span+span]:underline",
-    "[&_a>span:first-child]:h-10 [&_a>span:first-child]:w-10 [&_a>span:first-child]:shrink-0 [&_a>span:first-child]:overflow-hidden [&_a>span:first-child]:border [&_a>span:first-child]:border-line-300 [&_a>span:first-child]:bg-white/[0.04]",
-    "[&_img]:h-full [&_img]:w-full [&_img]:object-contain [&_img]:p-1 [&_img]:transition [&_img]:duration-300 [&_a:hover_img]:scale-105",
+    // The animal's picture; beside it the Trial's name over the animal's
+    "[&_.who]:grid [&_.who]:grid-cols-[3.5rem_minmax(0,1fr)_auto] [&_.who]:gap-x-3 [&_.who]:gap-y-0 [&_.who_h3]:self-end [&_.who>span]:col-start-2 [&_.who>span]:self-start [&_.who>span]:text-[0.9375rem] [&_.who>span]:font-normal [&_.who>span]:leading-5 [&_.who>span]:text-ink-300",
+    "[&_summary::after]:col-start-3 [&_summary::after]:row-span-2 [&_summary::after]:row-start-1 [&_img]:row-span-2 [&_img]:h-14 [&_img]:w-14 [&_img]:self-center [&_img]:rounded-control [&_img]:bg-white/[0.06] [&_img]:object-contain [&_img]:p-1",
     // What it asks, and why it helps
-    "[&_a~div]:border-l-2 [&_a~div]:pl-4 [&_a+div]:border-primary-500/40 [&_a+div+div]:border-line-300",
-    "[&_a~div>p:first-of-type]:text-[11px] [&_a~div>p:first-of-type]:font-semibold [&_a~div>p:first-of-type]:uppercase [&_a~div>p:first-of-type]:tracking-[0.14em] [&_a+div>p:first-of-type]:text-primary-300 [&_a+div+div>p:first-of-type]:text-ink-400",
-    "[&_a~div>p+p]:mt-1.5 [&_a~div>p+p]:text-sm [&_a~div>p+p]:leading-6 [&_a+div>p+p]:text-ink-100 [&_a+div+div>p+p]:text-ink-200",
-    // Minutes and difficulty
-    "[&>article>p]:mt-auto [&>article>p]:flex [&>article>p]:flex-wrap [&>article>p]:items-center [&>article>p]:gap-x-4 [&>article>p]:gap-y-1 [&>article>p]:pt-1 [&>article>p]:text-xs [&>article>p]:text-ink-400",
+    "[&_.words]:flex [&_.words]:flex-col [&_.words]:items-start [&_.words]:gap-3 [&_.words]:leading-7 [&_.words]:text-ink-200 [&_.words_b]:font-semibold [&_.words_b]:text-white [&_figure]:mb-5",
     // The drawing before it arrives
-    "[&_.still]:mb-4 [&_.still]:flex [&_.still]:w-full [&_.still]:max-w-[560px] [&_.still]:flex-col [&_.still>div]:aspect-video [&_.still>div]:[background:var(--trial-stage)]",
-    "[&_.still>ol]:mt-3 [&_.still>ol]:flex [&_.still>ol]:flex-col [&_.still>ol]:gap-1.5 [&_.still_li]:flex [&_.still_li]:items-start [&_.still_li]:gap-2.5 [&_.still_li]:text-sm [&_.still_li]:font-medium [&_.still_li]:leading-5 [&_.still_li]:text-[rgb(var(--c-white)/0.5)] [&_.still_li:last-child]:font-bold [&_.still_li:last-child]:text-[rgb(var(--c-primary-text-400))]",
-    "[&_.still_b]:mt-px [&_.still_b]:grid [&_.still_b]:h-[18px] [&_.still_b]:w-[18px] [&_.still_b]:shrink-0 [&_.still_b]:place-items-center [&_.still_b]:rounded-full [&_.still_b]:bg-[rgb(var(--c-white)/0.08)] [&_.still_b]:text-[10px] [&_.still_b]:font-black [&_.still_b]:tabular-nums [&_.still_b]:text-[rgb(var(--c-white)/0.45)] [&_.still_li:last-child>b]:bg-[rgb(var(--c-primary-400))] [&_.still_li:last-child>b]:text-[#07100B]"
+    "[&_.still]:flex [&_.still]:w-full [&_.still]:max-w-[560px] [&_.still]:flex-col [&_.still>div]:aspect-video [&_.still>div]:[background:var(--trial-stage)] [&_figure>div]:rounded-control",
+    "[&_.still>ol]:mt-3 [&_.still>ol]:flex [&_.still>ol]:flex-col [&_.still>ol]:gap-1.5 [&_.still_li]:flex [&_.still_li]:items-start [&_.still_li]:gap-2.5 [&_.still_li]:text-sm [&_.still_li]:font-medium [&_.still_li]:leading-5 [&_.still_li]:text-ink-300 [&_.still_li:last-child]:font-bold [&_.still_li:last-child]:text-[rgb(var(--c-primary-text-400))]",
+    "[&_.still_b]:mt-px [&_.still_b]:grid [&_.still_b]:h-[18px] [&_.still_b]:w-[18px] [&_.still_b]:shrink-0 [&_.still_b]:place-items-center [&_.still_b]:rounded-full [&_.still_b]:bg-[rgb(var(--c-white)/0.08)] [&_.still_b]:text-[10px] [&_.still_b]:font-black [&_.still_b]:tabular-nums [&_.still_li:last-child>b]:bg-[rgb(var(--c-primary-400))] [&_.still_li:last-child>b]:text-[#07100B]"
 ].join(" ");
 
 /**
- * The Trials of one hub page. Every word is in the HTML, the drawing's steps included; the drawings are read in one
- * request when the list comes near the screen, into a frame that already has their size.
+ * The Trials of one hub page: the first one whole, the others folded under their names. Every word is in the HTML, the
+ * drawing's steps included; the drawings are read in one request when the list comes near the screen, into a frame that
+ * already has their size.
  */
 export default function TrialCards({cards, words, drawingsPath, drawings: given}: TrialCardsProps) {
     const openPlainLink = usePlainLinks();
@@ -81,41 +76,55 @@ export default function TrialCards({cards, words, drawingsPath, drawings: given}
         };
     }, [drawingsPath]);
 
+    const who = (card: TrialCard) => (
+        <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={card.picture} alt="" width={56} height={56} loading="lazy" decoding="async" />
+            <h3>{card.title}</h3>
+            <span>{card.animal}</span>
+        </>
+    );
+    const drawing = (card: TrialCard) => drawings?.[card.key]
+        ? <TrialMotion storyboard={drawings[card.key]} captions={card.steps} />
+        : card.steps.length ? (
+            <figure className="still">
+                <div />
+                <ol>{card.steps.map((step, index) => <li key={`${index}-${step}`}><b>{index + 1}</b>{step}</li>)}</ol>
+            </figure>
+        ) : null;
+    // What the Trial asks, then what it does for you. The animal's mechanism and rule stay on the species page.
+    const text = (card: TrialCard) => (
+        <div className="words">
+            <p>{card.ask}</p>
+            {card.benefit ? <p><b>{words.whyItHelps}</b> {card.benefit}</p> : null}
+            <p className="label">{[words.tempo[card.frequency], ...card.facts].filter(Boolean).join(" · ")}</p>
+            <a href={`/animals/${card.pageSlug ?? card.slug}`} className="link">{card.animal}</a>
+        </div>
+    );
+    const [first, ...others] = cards;
+
     return (
         <div ref={list} onClick={openPlainLink} className={LOOKS} style={STAGE}>
-            {cards.map((card) => (
-                <article key={card.key}>
-                    <div>
-                        <h3>{card.title}</h3>
-                        <span>{card.frequency}</span>
+            {first ? (
+                <article className="max-w-6xl [&_h3]:part-title-sm">
+                    <div className="who">{who(first)}</div>
+                    <div className="mt-5 md:grid md:grid-cols-2 md:gap-10">
+                        {drawing(first)}
+                        {text(first)}
                     </div>
-                    <a href={`/animals/${card.pageSlug ?? card.slug}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <span><img src={getSpeciesArtworkRoute(card.slug, 96)} alt="" loading="lazy" decoding="async" /></span>
-                        <span>{card.animal}</span>
-                    </a>
-                    {/* What the Trial asks, then what it does for you. The animal's mechanism and rule stay on the species page. */}
-                    <div>
-                        {drawings?.[card.key]
-                            ? <TrialMotion storyboard={drawings[card.key]} captions={card.steps} className="mb-4" />
-                            : card.steps.length ? (
-                                <figure className="still">
-                                    <div />
-                                    <ol>{card.steps.map((step, index) => <li key={`${index}-${step}`}><b>{index + 1}</b>{step}</li>)}</ol>
-                                </figure>
-                            ) : null}
-                        <p>{words.theTrial}</p>
-                        <p>{card.ask}</p>
-                    </div>
-                    {card.benefit ? (
-                        <div>
-                            <p>{words.whyItHelps}</p>
-                            <p>{card.benefit}</p>
-                        </div>
-                    ) : null}
-                    <p>{card.facts.map((fact) => <span key={fact}>{fact}</span>)}</p>
                 </article>
-            ))}
+            ) : null}
+            <div className="mt-8 grid gap-x-8 border-t border-white/10 md:grid-cols-2 xl:grid-cols-3">
+                {others.map((card) => (
+                    <details key={card.key} className="fold">
+                        <summary className="who">{who(card)}</summary>
+                        <div>
+                            {drawing(card)}
+                            {text(card)}
+                        </div>
+                    </details>
+                ))}
+            </div>
         </div>
     );
 }

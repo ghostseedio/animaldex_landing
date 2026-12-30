@@ -186,7 +186,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
     // Who is who: "Your Great Egret", "Great Egret · Sam", "another Great Egret", "a wild Great Egret", so two of one kind never read as one.
     const pair = dialogue ? arkDialogueHeading(dialogue, words) : words.title;
     const names: Partial<Record<"a" | "b", string>> = dialogue ? arkDialogueSpeakerNames(dialogue, words) : {};
-    const button = "min-h-[52px] w-full rounded-lg bg-primary-400 px-4 py-3 text-sm font-bold text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-60";
+    const button = "btn btn-main w-full";
 
     return createPortal(
         // A portal's events still climb React's tree: they stop here, so the card underneath never acts on them.
@@ -207,7 +207,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                 tabIndex={-1}
                 data-ark-dialogue={dialogue?.voiceState ?? "loading"}
                 onClick={(event) => event.stopPropagation()}
-                className="flex max-h-[88dvh] w-full flex-col rounded-t-xl border-t border-white/10 bg-canvas-950 text-ink-100 outline-none sm:max-h-[80dvh] sm:max-w-[34rem] sm:rounded-b-xl sm:border"
+                className="flex max-h-[88dvh] w-full flex-col rounded-t-sheet border-t border-white/10 bg-canvas-950 text-ink-100 outline-none sm:max-h-[80dvh] sm:max-w-[34rem] sm:rounded-b-xl sm:border"
             >
                 <header className="flex items-start gap-3 border-b border-white/10 px-4 py-3">
                     <div className="min-w-0 flex-1">
@@ -230,7 +230,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                                 <ArkSpeciesIcon src={arkNamedIconUrl(arkDialogueArtSlug(one.species))} size={40} className="h-10 w-10 object-contain" />
                             </span>
                             <div className="min-w-0 flex-1">
-                                <p className={`text-[11px] font-bold uppercase tracking-wide ${one.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{names[one.speaker] ?? one.species}</p>
+                                <p className={`text-[0.8125rem] font-semibold ${one.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{names[one.speaker] ?? one.species}</p>
                                 <p lang="en" dir="auto" className="text-[15px] leading-6">
                                     {index === line && status !== "done" && one.words.length
                                         ? one.words.map((token, at) => (

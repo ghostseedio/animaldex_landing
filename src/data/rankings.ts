@@ -323,7 +323,7 @@ const rankingPagesData: RankingPage[] = [
         featuredImage: tierListHeroImage("biggest-animals"),
         title: "Biggest Animals in the World: Top 10 Ranked",
         description: "A structured ranking of the biggest animals in the world, using the AnimalDex size stat to compare body scale across sea, land, and air.",
-        updatedAt: "2026-12-29",
+        updatedAt: "2026-12-30",
         category: "size",
         statRankingKey: "size",
         statRankingLimit: STAT_RANKING_TABLE_ENTRIES,

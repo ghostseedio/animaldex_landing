@@ -1,12 +1,11 @@
-import {legalMarkdownForPage} from "@/lib/legal-markdown";
+import LegalText from "@/app/legal/legal-text";
+import {legalMarkdownForPage, withHeadingIds} from "@/lib/legal-markdown";
 import {remark} from "remark";
 import html from "remark-html";
 import policy from "@/data/refund-policy.md";
-import Image from "next/image";
 import {Metadata} from "next";
 import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
-import {DatabaseIcon, ShieldUserIcon} from "@/app/[locale]/_components/icons";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {getScopedTranslator} from "@/loaders/translation";
 import {withOgCard} from "@/lib/og/og-image";
@@ -17,22 +16,13 @@ export function generateStaticParams() {
     return [{locale: "en"}, {locale: "id"}];
 }
 
-export default async function RefundPolicy() {
-    const processedContent = await remark().use(html).process(legalMarkdownForPage(policy));
+export default async function RefundPolicy({params}: {params: {locale: string}}) {
+    const [processedContent, t] = await Promise.all([
+        remark().use(html).process(legalMarkdownForPage(policy)),
+        getScopedTranslator(params.locale, "animals")
+    ]);
 
-    return (
-        <div className="mx-auto my-16 w-full max-w-3xl px-4 text-center text-ink-200">
-            <aside className="mb-8 flex items-center justify-center gap-4 text-primary-500">
-                <Image src="/images/brand/mark-v2-192.webp" alt="AnimalDex" width={64} height={64} unoptimized className="h-16 w-16" />
-                <ShieldUserIcon size={64} />
-                <DatabaseIcon size={64} />
-            </aside>
-            <div
-                className="prose prose-invert light:prose-stone rounded-4xl border border-line-300 bg-surface-900/80 px-6 py-8 prose-headings:font-display prose-headings:font-bold prose-headings:text-white prose-a:text-primary-200 prose-a:underline prose-strong:text-white prose-li:text-left marker:text-ink-200 backdrop-blur"
-                dangerouslySetInnerHTML={{__html: processedContent.toString()}}
-            />
-        </div>
-    );
+    return <LegalText html={withHeadingIds(processedContent.toString())} contents={t("onThisPage")} />;
 }
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {

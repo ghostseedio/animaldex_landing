@@ -335,7 +335,7 @@ function Under13Block({words, closing, onRetry}: {words: AiGateWords; closing: C
                 {closing === "failed" ? (
                     <>
                         <p className="mt-4 text-[13px] leading-5 text-ink-200" aria-live="polite">{words.under13Failed}</p>
-                        <button type="button" onClick={onRetry} className="mt-3 min-h-11 w-full rounded-full bg-primary-400 px-4 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300">
+                        <button type="button" onClick={onRetry} className="btn btn-main btn-sm mt-3 w-full">
                             {words.under13Retry}
                         </button>
                     </>
@@ -407,7 +407,7 @@ function GateSheet({sheet, words, account, onAge, onAgree, onNotNow, onClose}: {
                 {sheet === "consent" ? (
                     <>
                         <p className="flex items-center gap-2">
-                            <span className="inline-flex h-5 items-center border border-primary-300/60 px-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-primary-200">AI</span>
+                            <span className="label-sm inline-flex h-5 items-center border border-primary-300/60 px-1.5 text-primary-200 rounded-tag">AI</span>
                             <span id={titleId} className="font-display text-xl font-bold leading-tight text-white">{words.consentTitle}</span>
                         </p>
                         <p className="mt-3 text-[15px] leading-6 text-ink-100">{words.consentBody}</p>
@@ -429,7 +429,7 @@ function GateSheet({sheet, words, account, onAge, onAgree, onNotNow, onClose}: {
                                     : <span key={index}>{part}</span>)}
                         </p>
                         <div className="mt-5 grid grid-cols-2 gap-2">
-                            <button type="button" onClick={onNotNow} className="min-h-11 rounded-full border border-line-100 px-4 text-sm font-bold text-ink-100 transition-colors hover:border-primary-400 hover:text-white">
+                            <button type="button" onClick={onNotNow} className="btn btn-second btn-sm">
                                 {words.consentNotNow}
                             </button>
                             <button
@@ -443,7 +443,7 @@ function GateSheet({sheet, words, account, onAge, onAgree, onNotNow, onClose}: {
                                     await onAgree();
                                     setBusy(false);
                                 }}
-                                className="min-h-11 rounded-full bg-primary-400 px-4 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-60"
+                                className="btn btn-main btn-sm"
                                 data-testid="ai-gate-agree"
                             >
                                 {words.consentAgree}
@@ -475,10 +475,10 @@ function GateSheet({sheet, words, account, onAge, onAgree, onNotNow, onClose}: {
                         </select>
                         <p className="mt-2 text-[12px] leading-5 text-ink-400">{failed ? words.ageFailed : words.ageNote}</p>
                         <div className="mt-5 grid grid-cols-2 gap-2">
-                            <button type="button" onClick={onClose} className="min-h-11 rounded-full border border-line-100 px-4 text-sm font-bold text-ink-100 transition-colors hover:border-primary-400 hover:text-white">
+                            <button type="button" onClick={onClose} className="btn btn-second btn-sm">
                                 {words.consentNotNow}
                             </button>
-                            <button type="submit" disabled={busy || !year} className="min-h-11 rounded-full bg-primary-400 px-4 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-50" data-testid="ai-gate-continue">
+                            <button type="submit" disabled={busy || !year} className="btn btn-main btn-sm" data-testid="ai-gate-continue">
                                 {words.ageContinue}
                             </button>
                         </div>
@@ -494,7 +494,7 @@ function GateSheet({sheet, words, account, onAge, onAgree, onNotNow, onClose}: {
                                 }}
                                 type="button"
                                 onClick={onClose}
-                                className="min-h-11 w-full rounded-full border border-line-100 px-4 text-sm font-bold text-ink-100 transition-colors hover:border-primary-400 hover:text-white"
+                                className="btn btn-second btn-sm w-full"
                             >
                                 {words.close}
                             </button>

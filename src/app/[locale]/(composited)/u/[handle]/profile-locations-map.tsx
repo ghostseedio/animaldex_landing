@@ -95,7 +95,7 @@ export default function ProfileLocationsMap({visits, words}: {visits: ProfileLoc
                 aria-label={fillProfileWords(words.mapAria, {count: plotted.length})}
                 className="h-[28rem] w-full"
             />
-            <p className="theme-dark pointer-events-none absolute bottom-3 left-3 z-[400] rounded-full bg-black/60 px-3 py-1.5 text-[0.62rem] font-bold text-white/55 backdrop-blur">
+            <p className="theme-dark pointer-events-none absolute bottom-3 left-3 z-[400] rounded-tag bg-black/70 px-3 py-1.5 text-[0.8125rem] font-semibold text-white/80">
                 {words.approximateLocations}
             </p>
         </div>

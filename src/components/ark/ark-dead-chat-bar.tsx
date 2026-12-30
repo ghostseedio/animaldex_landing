@@ -129,7 +129,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
     const reviveLabel = cost > 0 ? fillPluralWords(words.reviveButton, {cost}, locale) : words.reviveButtonFree;
     const three = survivalWords(locale);
     const openSheet = () => { setProblem(null); setSheet(true); };
-    const pill = "inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-black transition-colors";
+    const pill = "inline-flex min-h-11 w-full items-center justify-center rounded-control px-4 text-sm font-black transition-colors";
     // Free with a finished Trial: only when the server offers it.
     const wayBack = <ArkWayBackButton captureId={captureId} className={`inline-flex min-h-11 items-center justify-center rounded-card px-4 text-sm transition-colors ${survival?.revive ? "w-full font-black" : "font-bold"}`} chat={chat} onOpenChat={onOpenChat} onRevived={onRevived} />;
     return (
@@ -154,7 +154,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                         <button
                             type="button"
                             onClick={openSheet}
-                            className="inline-flex min-h-11 items-center rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500"
+                            className="btn btn-main btn-sm"
                             data-testid="ark-revive"
                         >
                             {reviveLabel}
@@ -164,7 +164,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                     {recatch.offer ? (
                         <Link
                             href={`/app/capture?recatch=${encodeURIComponent(captureId)}`}
-                            className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.06]"
+                            className="btn btn-second btn-sm"
                             data-testid="ark-recatch"
                         >
                             {words.recatchButton}
@@ -201,7 +201,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                             <button
                                 type="button"
                                 onClick={() => setStore(true)}
-                                className="mt-4 min-h-12 w-full rounded-full bg-primary-400 px-5 text-sm font-black text-black transition-colors hover:bg-primary-300"
+                                className="btn btn-main mt-4 w-full"
                                 data-testid="ark-revive-get-credits"
                             >
                                 {words.getCredits}
@@ -217,7 +217,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                                     autoFocus
                                     disabled={busy}
                                     onClick={() => void revive()}
-                                    className="min-h-12 rounded-full bg-primary-400 px-5 text-sm font-black text-black transition-colors hover:bg-primary-300 disabled:opacity-60"
+                                    className="btn btn-main"
                                     data-testid="ark-revive-confirm"
                                 >
                                     {busy ? words.reviving : words.reviveConfirm}
@@ -258,7 +258,7 @@ export function ArkMessageLabel({kind, messageId, animalId, words, locale, creat
         <div className="mb-1 flex flex-wrap items-center gap-1.5 pl-9" data-testid="ark-message-label" data-kind={kind}>
             <Link
                 href={arkLiteHref(meta?.animalId ?? animalId)}
-                className="inline-flex h-[22px] items-center gap-1 rounded-full bg-primary-400/12 px-2 text-[0.66rem] font-black uppercase tracking-[0.06em] text-primary-200 ring-1 ring-primary-400/25 transition-colors hover:bg-primary-400/20"
+                className="inline-flex h-[22px] items-center gap-1 rounded-tag bg-primary-400/12 px-2 text-primary-200 ring-1 ring-primary-400/25 transition-colors hover:bg-primary-400/20 text-[0.9375rem] font-semibold"
             >
                 <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M3 14h18l-2.2 4.2a2 2 0 0 1-1.8 1.1H7a2 2 0 0 1-1.8-1.1L3 14Z" />
@@ -269,7 +269,7 @@ export function ArkMessageLabel({kind, messageId, animalId, words, locale, creat
                 {age ? <span className="font-semibold normal-case tracking-normal text-white/55" data-testid="ark-message-age">{`· ${age}`}</span> : null}
             </Link>
             {chips.map((chip) => (
-                <span key={chip} className="inline-flex h-[22px] items-center rounded-full bg-white/[0.07] px-2 text-[0.66rem] font-bold text-white/80 ring-1 ring-white/10" data-testid="ark-message-stat">{chip}</span>
+                <span key={chip} className="inline-flex h-[22px] items-center rounded-tag bg-white/[0.07] px-2 text-[0.66rem] font-bold text-white/80 ring-1 ring-white/10" data-testid="ark-message-stat">{chip}</span>
             ))}
         </div>
     );

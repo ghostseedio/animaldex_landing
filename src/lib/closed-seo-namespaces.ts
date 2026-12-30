@@ -50,15 +50,29 @@ const PAGED_HUBS: Partial<Record<ClosedSeoFamily, number>> = {
 
 export const CLOSED_SEO_NAMESPACE_HEADER = "x-animaldex-closed-seo-namespace";
 
+/** Sent without starting the site, so it carries its few styles itself: what happened, and two ways on. */
 const CLOSED_SEO_404_HTML = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Not found</title>
+<title>Not found | AnimalDex</title>
+<style>
+body{box-sizing:border-box;min-height:100vh;margin:0;padding:1rem;display:grid;place-content:center;background:#07100b;color:#c8d3cc;font:1.0625rem/1.6 system-ui,sans-serif}
+h1{margin:0;color:#fff;font-size:2.25rem;line-height:1.1}
+p{margin:.75rem 0 1.5rem}
+a{display:inline-block;padding:.8rem 1rem;border-radius:8px;background:#a7f432;color:#07100b;font-weight:600;text-decoration:none}
+a+a{margin-left:.5rem;background:none;color:#a7f432}
+</style>
 </head>
 <body>
+<main>
 <h1>Not found</h1>
+<p>This page has moved, or it was never here.</p>
+<a href="/animals">Browse animals</a>
+<a href="/">Home</a>
+</main>
 </body>
 </html>
 `;

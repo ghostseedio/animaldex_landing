@@ -1,7 +1,7 @@
 import {Metadata} from "next";
 import {templateSafeTitle} from "@/lib/brand-title";
 import Link from "@/app/[locale]/_components/link";
-import ExploreKnowledgeLinks from "@/app/[locale]/(composited)/_components/explore-knowledge-links";
+import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
 import {newestLessons, publishedLessons} from "@/data/lesson-index";
 import {speciesPictureSrc} from "@/data/species-artwork-index";
@@ -15,6 +15,7 @@ import {fillHubIndex, hubIndexWords} from "@/lib/hub-index-words";
 import {withOgCard} from "@/lib/og/og-image";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import {type AnimalPowerIconIndex, fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
+import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import LessonCollections, {type LessonCardRow} from "./lesson-cards";
 
 export const revalidate = 86400;
@@ -104,7 +105,7 @@ function pickCollectionLessons(
     lessons: SpeciesBehaviorLesson[],
     used: Set<string>,
     pattern: RegExp,
-    limit = 5
+    limit = 6
 ) {
     const selected = lessons
         .map((lesson) => ({lesson, score: scoreLesson(lesson, pattern)}))
@@ -123,7 +124,6 @@ function lessonCardRow(lesson: SpeciesBehaviorLesson, icons: AnimalPowerIconInde
         name: lesson.displayName,
         principle: lesson.principleName,
         line: lesson.shortMotto || lesson.coreLesson,
-        uses: lesson.bestUseCases.slice(0, 2),
         picture: speciesPictureSrc(lesson.slug),
         alt: getImageAlt(lesson),
         ...(icon ? {icon} : {})
@@ -142,7 +142,8 @@ export async function generateMetadata({params}: AnimalLessonsPageProps): Promis
             languages: localeConfig.locales.reduce((acc, localeItem) => {
                 acc[localeItem] = getLocalePath(localeItem, "/animal-powers");
                 return acc;
-            }, {"x-default": getLocalePath(localeConfig.defaultLocale, "/animal-powers")} as Record<string, string>)
+            }, {"x-default": getLocalePath(localeConfig.defaultLocale, "/animal-powers")} as Record<string, string>),
+            types: params.locale === localeConfig.defaultLocale ? markdownAlternateTypes("/animal-powers") : undefined
         },
         openGraph: {
             type: "website",
@@ -163,18 +164,15 @@ export default async function AnimalLessonsPage({params}: AnimalLessonsPageProps
     const servedQualities = new Set(getLocalPrincipleSlugs());
     const themes = THEMES.filter((theme) => servedQualities.has(theme.quality));
     const words = hubIndexWords(params.locale);
-    const principlesCount = new Set(lessons.map((lesson) => lesson.principleName)).size;
     const featuredCandidates = pickBySlugs(lessons, FEATURED_SLUGS);
     const featured = featuredCandidates[getDailyIndex(featuredCandidates.length)] || lessons[getDailyIndex(lessons.length)];
     const surpriseLesson = lessons[getDailyIndex(lessons.length, 19)] || featured;
     const popularLessons = pickBySlugs(lessons, POPULAR_SLUGS);
     const recentLessons = newestLessons(lessons, 3);
-    const principleFrequency = lessons.reduce((counts, lesson) => counts.set(lesson.principleName, (counts.get(lesson.principleName) || 0) + 1), new Map<string, number>());
-    const featuredPrinciple = Array.from(principleFrequency.entries()).sort((left, right) => right[1] - left[1])[0];
     const used = new Set<string>(featured ? [featured.slug] : []);
-    const trendingLessons = popularLessons.filter((lesson) => !used.has(lesson.slug)).slice(0, 5);
+    const trendingLessons = popularLessons.filter((lesson) => !used.has(lesson.slug)).slice(0, 6);
     trendingLessons.forEach((lesson) => used.add(lesson.slug));
-    const editorPicks = pickBySlugs(lessons, ["common-kingfisher", "dung-beetle", "fennec-fox", "rhinoceros-beetle", "rainbow-bee-eater"]).filter((lesson) => !used.has(lesson.slug));
+    const editorPicks = pickBySlugs(lessons, ["common-kingfisher", "dung-beetle", "fennec-fox", "rhinoceros-beetle", "rainbow-bee-eater", "emperor-penguin"]).filter((lesson) => !used.has(lesson.slug));
     editorPicks.forEach((lesson) => used.add(lesson.slug));
     const collections: LessonCollection[] = [
         {key: "trending", title: t("collections.trending.title"), description: t("collections.trending.description"), lessons: trendingLessons},
@@ -199,99 +197,68 @@ export default async function AnimalLessonsPage({params}: AnimalLessonsPageProps
     };
 
     return (
-        <div className="mx-auto w-full max-w-[92rem] px-4 pb-20 pt-10 md:px-8 md:pb-28 md:pt-14">
+        <div className="page flex flex-col gap-12 md:gap-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
-            <header className="max-w-[48rem]">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary-200">{t("eyebrow")}</p>
-                <h1 className="mt-3 font-display text-4xl font-bold tracking-[-0.035em] text-white md:text-5xl">{t("title")}</h1>
-                <p className="mt-5 text-sm font-semibold text-white">{t("lessonCount", {count: lessonCount})}</p>
-            </header>
+            <div className="flex flex-col gap-6">
+                <header className="page-head">
+                    <h1>{t("title")}</h1>
+                    <p>{t("description")}</p>
+                </header>
+                {/* A plain form: the list of every lesson finds the lines with this text (a-z/lesson-index-list.tsx). */}
+                <form action={LESSON_INDEX_PATH} method="get" role="search" toolname="search_animal_lessons" tooldescription="Search every animal lesson on AnimalDex by animal or by lesson" className="flex max-w-3xl gap-2">
+                    <input name="q" type="search" aria-label={t("searchLabel")} placeholder={t("searchPlaceholder")} toolparamdescription="An animal or a lesson, such as wolf or patience" className="field min-w-0 flex-1" />
+                    <button type="submit" className="btn btn-main">{t("searchButton")}</button>
+                </form>
+                <nav aria-label={t("popularTagsLabel")} className="flex flex-wrap gap-2">
+                    {themes.map((theme) => (
+                        <Link key={theme.key} href={`/qualities/${theme.quality}`} className="chip chip-link"><span aria-hidden="true">{theme.icon}</span>{t(`tags.${theme.key}`)}</Link>
+                    ))}
+                </nav>
+            </div>
 
-            <section className="mt-7 grid gap-3 sm:grid-cols-3">
-                <div className="  border border-white/10 bg-white/[0.035] px-5 py-4"><strong className="block font-display text-2xl text-white">{lessonCount}</strong><span className="text-sm text-ink-300">{t("stats.animals")}</span></div>
-                <div className="  border border-white/10 bg-white/[0.035] px-5 py-4"><strong className="block font-display text-2xl text-white">{principlesCount.toLocaleString(params.locale)}</strong><span className="text-sm text-ink-300">{t("stats.principles")}</span></div>
-                <div className="  border border-white/10 bg-white/[0.035] px-5 py-4"><strong className="block font-display text-2xl text-white">100%</strong><span className="text-sm text-ink-300">{t("stats.biology")}</span></div>
-            </section>
-
+            {/* The lesson of the day, with its animal. */}
             {featured ? (
-                <section className="relative mt-8 overflow-hidden  border border-white/10 light:border-line-200 bg-surface-900 shadow-2xl shadow-black/25 light:shadow-[0_24px_70px_rgba(12,26,17,0.08)]">
-                    <SpeciesPicture
-                        slug={featured.slug}
-                        imageFile={featured.imageFile}
-                        alt={getImageAlt(featured)}
-                        priority
-                        className="h-[24rem] w-full md:h-[34rem]"
-                        sizes="(min-width: 1280px) 1400px, 100vw"
-                        // Above the text on a phone; to the right of it from md up.
-                        imageClassName="object-contain px-6 pb-64 pt-5 md:py-10 md:pl-[48%] md:pr-12"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/35 to-transparent light:from-surface-900 light:via-surface-900/60" />
-                    <div className="absolute inset-x-0 bottom-0 max-w-3xl p-6 md:p-10">
-                        <span className="rounded-full bg-primary-400 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-black">{t("featuredEyebrow")}</span>
-                        <h2 className="mt-4 font-display text-4xl font-bold text-white md:text-6xl">{featured.displayName}</h2>
-                        <p className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-primary-100">{t("learnLabel")} <AnimalPowerIcon svg={lessonIconSvg(icons, featured)} size="1.6em" gap="0.45em" />{featured.principleName}</p>
-                        <p className="mt-3 line-clamp-2 max-w-2xl text-base leading-7 text-ink-100 md:text-lg">{featured.applicationExample || featured.coreLesson}</p>
-                        <Link href={`/animal-powers/${featured.slug}`} className="mt-6 inline-flex rounded-full bg-white light:bg-primary-400 px-5 py-3 text-sm font-bold text-black transition hover:-translate-y-0.5 hover:bg-primary-100">{t("openLesson")} →</Link>
+                <section className="grid items-center gap-x-12 gap-y-6 md:grid-cols-2">
+                    <Link href={`/animal-powers/${featured.slug}`} tabIndex={-1} aria-hidden="true" className="block">
+                        <SpeciesPicture
+                            slug={featured.slug}
+                            imageFile={featured.imageFile}
+                            alt={getImageAlt(featured)}
+                            priority
+                            className="aspect-[4/3] w-full rounded-control bg-white/[0.06]"
+                            sizes="(min-width: 768px) 45vw, 100vw"
+                            imageClassName="object-contain p-6"
+                        />
+                    </Link>
+                    <div className="flex flex-col items-start gap-3">
+                        <h2 className="page-title">{featured.displayName}</h2>
+                        <p className="text-xl font-semibold text-white"><AnimalPowerIcon svg={lessonIconSvg(icons, featured)} size="1.3em" gap="0.4em" />{featured.principleName}</p>
+                        <p className="max-w-xl text-lg leading-8 text-ink-200">{featured.applicationExample || featured.coreLesson}</p>
+                        <Link href={`/animal-powers/${featured.slug}`} className="btn btn-second mt-2">{t("openLesson")}</Link>
                     </div>
                 </section>
             ) : null}
 
-            <section className="mt-8">
-                {/* A plain form: the list of every lesson finds the lines with this text (a-z/lesson-index-list.tsx). */}
-                <form action={LESSON_INDEX_PATH} method="get" role="search" className="relative">
-                    <span className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-xl text-ink-400" aria-hidden="true">⌕</span>
-                    <input name="q" type="search" aria-label={t("searchLabel")} placeholder={t("searchPlaceholder")} className="h-16 w-full rounded-2xl border border-white/10 bg-white/[0.045] pl-14 pr-32 text-base text-white shadow-xl shadow-black/10 outline-none placeholder:text-ink-400 focus:border-primary-400/60 md:text-lg" />
-                    <button type="submit" className="absolute right-2 top-2 h-12 rounded-xl bg-primary-400 px-6 text-sm font-bold text-black transition hover:bg-primary-300">{t("searchButton")}</button>
-                </form>
-                <nav aria-label={t("popularTagsLabel")} className="mt-3 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {themes.map((theme) => (
-                        <Link key={theme.key} href={`/qualities/${theme.quality}`} className="shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-ink-200 transition hover:border-white/25 hover:text-white"><span className="mr-2" aria-hidden="true">{theme.icon}</span>{t(`tags.${theme.key}`)}</Link>
-                    ))}
-                </nav>
-            </section>
+            <LessonCollections
+                collections={[...collections, {key: "recent", title: t("sidebar.recent"), description: "", lessons: recentLessons}]
+                    .map(({lessons: chosen, ...collection}) => ({...collection, lessons: chosen.map((lesson) => lessonCardRow(lesson, icons))}))}
+            />
 
-            <div className="mt-10 grid gap-12 xl:grid-cols-[minmax(0,1fr)_17rem]">
-                <div>
-                    <LessonCollections
-                        collections={collections.map(({lessons: chosen, ...collection}) => ({...collection, lessons: chosen.map((lesson) => lessonCardRow(lesson, icons))}))}
-                        readLabel={t("openLesson")}
-                    />
-                    <Link href={LESSON_INDEX_PATH} className="mt-12 inline-flex rounded-full bg-primary-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-primary-300">
-                        {fillHubIndex(words.lessonsIndexLink, {count: lessonCount})} →
-                    </Link>
-                </div>
-
-                <aside className="hidden xl:block">
-                    <div className="sticky top-24 space-y-7 border-l border-white/10 pl-6">
-                        <div>
-                            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("sidebar.trending")}</h2>
-                            <ol className="mt-3 divide-y divide-white/10">{popularLessons.slice(0, 3).map((lesson, index) => <li key={lesson.slug}><Link href={`/animal-powers/${lesson.slug}`} className="flex gap-3 py-3 text-sm font-semibold text-ink-200 hover:text-primary-100"><span className="text-ink-500">0{index + 1}</span><span>{lesson.displayName}</span></Link></li>)}</ol>
-                        </div>
-                        <div>
-                            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("sidebar.recent")}</h2>
-                            <div className="mt-3 space-y-3">{recentLessons.map((lesson) => <Link key={lesson.slug} href={`/animal-powers/${lesson.slug}`} className="block text-sm font-semibold text-ink-200 hover:text-primary-100">{lesson.displayName}</Link>)}</div>
-                        </div>
-                        <div>
-                            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("sidebar.mostViewed")}</h2>
-                            <div className="mt-3 space-y-3">{popularLessons.slice(3, 6).map((lesson) => <Link key={lesson.slug} href={`/animal-powers/${lesson.slug}`} className="block text-sm font-semibold text-ink-200 hover:text-primary-100">{lesson.displayName}</Link>)}</div>
-                        </div>
-                        {featuredPrinciple ? <div className="  border border-primary-400/20 bg-primary-400/[0.06] p-4"><p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-200">{t("sidebar.featuredPrinciple")}</p><p className="mt-2 font-display text-xl font-bold text-white">{featuredPrinciple[0]}</p><p className="mt-1 text-sm text-ink-300">{t("sidebar.lessonCount", {count: featuredPrinciple[1]})}</p></div> : null}
-                        {surpriseLesson ? <div><h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("sidebar.randomAnimal")}</h2><p className="mt-3 font-display text-xl font-bold text-white">{surpriseLesson.displayName}</p><p className="mt-1 text-sm text-ink-300"><AnimalPowerIcon svg={lessonIconSvg(icons, surpriseLesson)} className="text-primary-300" />{surpriseLesson.principleName}</p><Link href={`/animal-powers/${surpriseLesson.slug}`} className="mt-4 inline-flex rounded-full bg-primary-400 px-4 py-2 text-sm font-bold text-black">{t("sidebar.surpriseMe")} →</Link></div> : null}
-                    </div>
-                </aside>
+            <div className="flex flex-wrap gap-2">
+                <Link href={LESSON_INDEX_PATH} className="btn btn-main">{fillHubIndex(words.lessonsIndexLink, {count: lessonCount})}</Link>
+                {surpriseLesson ? <Link href={`/animal-powers/${surpriseLesson.slug}`} className="btn btn-second">{t("sidebar.surpriseMe")}</Link> : null}
             </div>
 
-            <section className="mt-16  border border-white/10 bg-gradient-to-br from-white/[0.055] to-primary-400/[0.035] p-7 md:p-10">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary-200">{t("strategyEyebrow")}</p>
-                <h2 className="mt-2 font-display text-3xl font-bold text-white">{t("strategyTitle")}</h2>
-                <p className="mt-3 max-w-3xl text-ink-200">{t("strategyDescription")}</p>
-                <Link href="/qualities" className="mt-5 inline-flex font-bold text-primary-200 hover:text-primary-100">{t("strategyLink")} →</Link>
-            </section>
-
-            <div className="mt-10">
-                <ExploreKnowledgeLinks title={t("exploreTitle")} description={t("exploreDescription")} labels={{species: t("exploreSpecies"), lessons: t("exploreLessons"), symbolism: t("exploreSymbolism")}} />
-            </div>
+            <NextLinks
+                title={t("exploreTitle")}
+                intro={t("exploreDescription")}
+                links={[
+                    {href: "/qualities", label: t("strategyLink"), note: t("strategyDescription")},
+                    {href: "/animals", label: t("exploreSpecies")},
+                    {href: "/animal-symbolism", label: t("exploreSymbolism")}
+                ]}
+            />
         </div>
     );
 }

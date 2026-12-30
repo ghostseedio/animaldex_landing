@@ -1,7 +1,7 @@
 "use client";
 
 import {useState} from "react";
-import ShareSheet, {ShareTriggerGlyph} from "@/components/share/share-sheet";
+import ShareSheet, {ShareTriggerGlyph, shareByPhone} from "@/components/share/share-sheet";
 import {PAGE_PROFILE_WORDS_EN, type PageProfileWords} from "@/lib/page-profile-words";
 
 export default function ShareProfileButton({
@@ -16,7 +16,7 @@ export default function ShareProfileButton({
     title: string;
     text?: string;
     compact?: boolean;
-    /** C34-PROFILE: a labelled capsule ("Share") for the profile's buttons row; the caller styles it. */
+    /** The word on the button ("Share") in the profile's buttons row. */
     label?: string;
     words?: PageProfileWords;
 }) {
@@ -26,12 +26,12 @@ export default function ShareProfileButton({
         <>
             <button
                 type="button"
-                onClick={() => setOpen(true)}
+                onClick={async () => {
+                    if (!(await shareByPhone({url, title, text}))) setOpen(true);
+                }}
                 aria-label={words.shareProfile}
                 title={words.shareProfile}
-                className={label ? "" : compact
-                    ? "grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/[0.05] text-white transition hover:bg-white/[0.1]"
-                    : "inline-flex min-h-[3rem] items-center justify-center gap-2  border border-white/15 px-5 text-sm font-bold text-white transition hover:border-primary-300 hover:text-primary-100"}
+                className={label ? "btn btn-second btn-sm w-full gap-2" : compact ? "btn-icon" : "btn btn-second gap-2"}
             >
                 <ShareTriggerGlyph />
                 {label ?? (compact ? null : words.shareProfile)}

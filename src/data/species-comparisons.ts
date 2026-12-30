@@ -13,13 +13,13 @@ import {getSnapshotComparisonBySlug} from "@/lib/published-seo-page-data";
 import type {SystemsIntelligenceEntry} from "@/data/content-schema";
 import type {SpeciesEntry} from "@/data/species";
 import {findComparableAnimal, type ComparableAnimal} from "@/data/comparison-animals";
+import {getComparisonsOfAnimal} from "@/data/comparison-library";
 import {
     buildComparisonSlug,
     canonicalUnpublishedComparisonSlug,
     parseComparisonSlug,
     reversedComparisonSlug
 } from "@/lib/comparison-slug";
-import {sameAnimalSlugs} from "@/lib/same-animal-pages";
 import {
     getSupabaseHeaders,
     getSupabasePublicKey,
@@ -552,21 +552,6 @@ async function resolveComparisonPageDataOnce(slug: string): Promise<ComparisonPa
     return {status: "missing"};
 }
 
-/**
- * Where a link to "A vs B" should point: the published static page when there
- * is one (either order, and under either name of an animal with two pages),
- * else the on-demand /compare route, which shows a generated comparison or
- * generates it.
- */
-export function comparisonPairHref(animalASlug: string, animalBSlug: string): {href: string; published: boolean} {
-    const ready = sameAnimalSlugs(animalASlug)
-        .flatMap((a) => sameAnimalSlugs(animalBSlug).flatMap((b) => [buildComparisonSlug(a, b), buildComparisonSlug(b, a)]))
-        .find((pair) => getLocalReadyChallenge(pair));
-    if (ready) return {href: `/comparisons/${ready}`, published: true};
-    const slug = buildComparisonSlug(animalASlug, animalBSlug);
-    return {href: `/compare/${canonicalUnpublishedComparisonSlug(slug) ?? slug}`, published: false};
-}
-
 /** Shared by generateMetadata + page so reversed/unpublished slugs resolve once. */
 export async function getComparisonPageData(slug: string): Promise<ComparisonPageData> {
     const normalized = slug.trim().toLowerCase();
@@ -683,16 +668,16 @@ function scoreRelatedChallenge(current: ChallengeEntry, candidate: ChallengeEntr
     return sharedSpecies * 4 + sameComparisonType * 2 + sharedSystemsSpecies;
 }
 
+/** The comparisons a page goes on to: those it names itself, then the others of its two animals, one of each in turn. */
 export function getRelatedLocalChallenges(slug: string, limit = 4): ChallengeEntry[] {
     const current = getLocalReadyChallenge(slug);
     if (!current) return [];
 
-    const related: ChallengeEntry[] = [];
-    for (const relatedSlug of (current.relatedChallengeSlugs || []).slice(0, limit)) {
-        const hit = getLocalReadyChallenge(relatedSlug);
-        if (hit) related.push(hit);
-    }
-    return related;
+    const named = (current.relatedChallengeSlugs || []).slice(0, limit).flatMap((relatedSlug) => getLocalReadyChallenge(relatedSlug) ?? []);
+    const [ofA, ofB] = [current.animalASlug, current.animalBSlug].map(getComparisonsOfAnimal);
+    const others = Array.from({length: Math.max(ofA.length, ofB.length)}, (_, index) => [ofA[index], ofB[index]]).flat();
+    const related = new Map([...named, ...others].flatMap((entry) => entry && entry.slug !== current.slug ? [[entry.slug, entry] as const] : []));
+    return Array.from(related.values()).slice(0, limit);
 }
 
 /** Related matchups without paging the entire comparison feed. */

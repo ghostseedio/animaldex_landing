@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- species pictures come from the artwork store, ready-made */
 import Link from "@/app/[locale]/_components/link";
 import TierBadge from "@/app/[locale]/(composited)/rankings/_components/tier-badge";
-import {HABITAT_LABEL_FONT_SIZE, HABITAT_LABEL_HEIGHT, HABITAT_VIEW_HEIGHT, HABITAT_VIEW_WIDTH} from "@/lib/habitat-map-geometry";
+import {HABITAT_LABEL_FONT_SIZE, HABITAT_LABEL_HEIGHT, HABITAT_NUMBER_SIZE, HABITAT_VIEW_HEIGHT, HABITAT_VIEW_WIDTH} from "@/lib/habitat-map-geometry";
 import {fillLocationsWords} from "@/lib/page-locations-words";
 import {speciesImagePath} from "@/lib/species-image-path";
 
@@ -18,6 +18,8 @@ export type HabitatZone = {
     /** The zone's outline as an SVG path. */
     area: string;
     label: [x: number, y: number, width: number];
+    /** Where the zone's number stands on a phone, in place of its name. */
+    number: [x: number, y: number];
     pins: HabitatPin[];
 };
 
@@ -35,14 +37,7 @@ type HabitatMapDrawingProps = {
     zones: HabitatZone[];
 };
 
-const ZONE_TONES = [
-    {fill: "#21C05E", text: "text-primary-200", dot: "bg-primary-400"},
-    {fill: "#38bdf8", text: "text-sky-200", dot: "bg-sky-400"},
-    {fill: "#f59e0b", text: "text-amber-200", dot: "bg-amber-400"},
-    {fill: "#a78bfa", text: "text-violet-200", dot: "bg-violet-400"},
-    {fill: "#f43f5e", text: "text-rose-200", dot: "bg-rose-400"},
-    {fill: "#2dd4bf", text: "text-teal-200", dot: "bg-teal-400"}
-];
+const ZONE_TONES = ["#21C05E", "#38bdf8", "#f59e0b", "#a78bfa", "#fb7185", "#2dd4bf"];
 
 /** The grid behind the coast: eight columns and five rows, in one path. */
 const GRID = [
@@ -58,23 +53,29 @@ const STYLE = `
 #habitat-map .habitat-zone g > g:hover { transform: scale(1.18); }
 #habitat-map .habitat-zone circle { fill: #05100a; fill-opacity: .85; stroke-width: 2.5; }
 #habitat-map .habitat-zone image { clip-path: url(#habitat-pin); }
+#habitat-map .habitat-numbers { display: none; }
+@media (max-width: 767px) { #habitat-map .habitat-names { display: none; } #habitat-map .habitat-numbers { display: inline; } }
 @media (prefers-reduced-motion: reduce) { #habitat-map .habitat-zone > path, #habitat-map .habitat-zone g > g { transition: none; } }
 `;
 
-/** The drawn habitat map: zones with their animals, and under it the same zones in words with a link for every animal. */
+/** The animals of a zone: chips with a small picture. Their look is said once, on the list: a map has up to seventy. */
+const PINS = [
+    "mt-3 flex flex-wrap gap-2 text-sm font-semibold text-ink-100",
+    "[&_a:hover]:bg-white/[0.14] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:gap-2 [&_a]:rounded-tag [&_a]:bg-white/[0.08] [&_a]:px-2.5 [&_img]:h-7 [&_img]:w-7 [&_img]:object-contain"
+].join(" ");
+
+/** The drawn habitat map: zones with their animals, and under it a fold-out for each zone with a link for every animal. */
 export default function HabitatMapDrawing({title, description, footnote, summary, zoneLabel, tierTitle, land, zones}: HabitatMapDrawingProps) {
     const toned = zones.map((zone, index) => ({...zone, tone: ZONE_TONES[index % ZONE_TONES.length]}));
 
     return (
         <section id="habitat-map" className="scroll-mt-24">
             <style dangerouslySetInnerHTML={{__html: STYLE}} />
-            <div className="max-w-3xl">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h2>
-                <p className="mt-3 text-base leading-7 text-ink-300 md:text-lg">{description}</p>
-            </div>
+            <h2 className="part-title">{title}</h2>
+            <p className="part-intro">{description}</p>
 
-            <div className="mt-6 overflow-hidden border border-line-300 bg-canvas-900">
-                <svg viewBox={`0 0 ${HABITAT_VIEW_WIDTH} ${HABITAT_VIEW_HEIGHT}`} className="h-auto w-full" role="img" aria-label={summary}>
+            <div className="mt-5">
+                <svg viewBox={`0 0 ${HABITAT_VIEW_WIDTH} ${HABITAT_VIEW_HEIGHT}`} className="h-auto w-full rounded-control" role="img" aria-label={summary}>
                     <defs>
                         <linearGradient id="habitat-sea" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="#0b1a24" />
@@ -93,7 +94,7 @@ export default function HabitatMapDrawing({title, description, footnote, summary
                     </g>
 
                     {toned.map((zone, index) => (
-                        <g key={index} className="habitat-zone" fill={zone.tone.fill} stroke={zone.tone.fill}>
+                        <g key={index} className="habitat-zone" fill={zone.tone} stroke={zone.tone}>
                             <path d={zone.area} />
                             {zone.pins.map((pin) => (
                                 <g key={pin.slug} transform={`translate(${pin.x} ${pin.y})`}>
@@ -108,43 +109,51 @@ export default function HabitatMapDrawing({title, description, footnote, summary
                     ))}
 
                     {/* Labels are drawn last, on a solid chip: with this many pins a plain text label disappears into the artwork behind it. */}
-                    {toned.map(({name, label: [x, y, width], tone}, index) => (
-                        <g key={index} pointerEvents="none" fill={tone.fill}>
-                            <rect x={x - width / 2} y={y - HABITAT_LABEL_HEIGHT / 2} width={width} height={HABITAT_LABEL_HEIGHT} rx={HABITAT_LABEL_HEIGHT / 2} fill="#05100a" fillOpacity="0.92" stroke={tone.fill} strokeOpacity="0.5" />
-                            <text x={x} y={y} textAnchor="middle" dominantBaseline="central" className="font-display" fontSize={HABITAT_LABEL_FONT_SIZE} fontWeight="700" letterSpacing="0.3">{name}</text>
-                        </g>
-                    ))}
+                    <g className="habitat-names" pointerEvents="none">
+                        {toned.map(({name, label: [x, y, width], tone}, index) => (
+                            <g key={index} fill={tone}>
+                                <rect x={x - width / 2} y={y - HABITAT_LABEL_HEIGHT / 2} width={width} height={HABITAT_LABEL_HEIGHT} rx={HABITAT_LABEL_HEIGHT / 2} fill="#05100a" fillOpacity="0.92" stroke={tone} strokeOpacity="0.5" />
+                                <text x={x} y={y} textAnchor="middle" dominantBaseline="central" className="font-display" fontSize={HABITAT_LABEL_FONT_SIZE} fontWeight="700" letterSpacing="0.3">{name}</text>
+                            </g>
+                        ))}
+                    </g>
+                    <g className="habitat-numbers" pointerEvents="none" fill="#07100B" fontSize="40" fontWeight="700" textAnchor="middle">
+                        {toned.map(({number: [x, y], tone}, index) => (
+                            <g key={index}>
+                                <circle cx={x} cy={y} r={HABITAT_NUMBER_SIZE / 2 - 2} fill={tone} stroke="#05100a" strokeWidth="4" />
+                                <text x={x} y={y} dominantBaseline="central">{index + 1}</text>
+                            </g>
+                        ))}
+                    </g>
                 </svg>
 
-                <div className="grid gap-px border-t border-line-300 bg-line-300 md:grid-cols-2 xl:grid-cols-3 [&_li>a]:inline-flex [&_li>a]:items-center [&_li>a]:gap-2 [&_li>a]:border [&_li>a]:border-line-300 [&_li>a]:bg-surface-900/70 [&_li>a]:px-1.5 [&_li>a]:py-1 [&_li>a]:text-sm [&_li>a]:text-ink-100 [&_li>a]:transition [&_li>a:hover]:border-primary-500/50 [&_li>a:hover]:text-white [&_li_img]:h-[22px] [&_li_img]:w-[22px] [&_li_img]:shrink-0 [&_li_img]:rounded-full [&_li_img]:bg-surface-800 [&_li_img]:object-contain [&_li_img]:ring-1 [&_li_img]:ring-white/15">
+                <div className="mt-3 border-t border-white/10">
                     {toned.map((zone, index) => (
-                        <div key={index} className="flex flex-col gap-3 bg-canvas-900 p-5">
-                            <div className="flex items-start gap-3">
-                                <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${zone.tone.dot}`} aria-hidden="true" />
-                                <div>
-                                    <p className={`text-xs font-black uppercase tracking-[0.14em] ${zone.tone.text}`}>{zoneLabel}</p>
-                                    <h3 className="mt-1 font-display text-xl font-bold leading-tight text-white">{zone.name}</h3>
-                                </div>
+                        <details key={index} className="fold">
+                            <summary>
+                                <span className="grid h-[24px] w-[24px] shrink-0 place-items-center rounded-full text-[14px] font-bold text-[#07100B] md:h-[12px] md:w-[12px]" style={{background: zone.tone}} aria-hidden="true"><span className="md:hidden">{index + 1}</span></span>
+                                <h3 className="flex-1">{zone.name} <span className="block text-[0.9375rem] font-medium leading-5 text-ink-300">{zone.count}</span></h3>
+                            </summary>
+                            <div className="!max-w-none">
+                                <p>{zoneLabel}: {zone.habitat}</p>
+                                <ul className={PINS}>
+                                    {zone.pins.map((pin) => (
+                                        <li key={pin.slug}>
+                                            <Link href={`/animals/${pin.slug}`}>
+                                                <img src={pin.art ?? speciesImagePath(pin.slug)} alt="" width={28} height={28} loading="lazy" decoding="async" />
+                                                {pin.name}{" "}
+                                                {pin.tier ? <TierBadge tier={pin.tier} size="sm" /> : null}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
                             </div>
-                            <p className="text-sm leading-6 text-ink-300">{zone.habitat}</p>
-                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-400">{zone.count}</p>
-                            <ul className="flex flex-wrap gap-2">
-                                {zone.pins.map((pin) => (
-                                    <li key={pin.slug}>
-                                        <Link href={`/animals/${pin.slug}`}>
-                                            <img src={pin.art ?? speciesImagePath(pin.slug)} alt="" width={22} height={22} loading="lazy" decoding="async" />
-                                            {pin.name}
-                                            {pin.tier ? <TierBadge tier={pin.tier} size="sm" /> : null}
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
+                        </details>
                     ))}
                 </div>
             </div>
 
-            <p className="mt-3 text-sm leading-6 text-ink-400">{footnote}</p>
+            <p className="label-sm mt-3 max-w-[44rem]">{footnote}</p>
         </section>
     );
 }

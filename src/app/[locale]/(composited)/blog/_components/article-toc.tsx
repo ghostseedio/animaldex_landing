@@ -1,35 +1,22 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useState} from "react";
 
 import {MINIMUM_TOC_SECTIONS} from "@/app/[locale]/(composited)/blog/_components/article-toc-config";
 
 type TocItem = {id: string; title: string};
 
 /**
- * Reading navigation.
- *
- * Desktop gets a quiet sticky rail — no panel, no border, just a hairline and a
- * list that recedes until a section is current. Mobile gets a collapsed
- * `<details>` so it costs one line instead of half the screen.
- *
- * A short article renders nothing: a two-entry contents list is furniture, not
- * navigation.
+ * What an article holds, as links to its parts: beside the text on a wide screen, where the part on screen is marked,
+ * and folded away over the text on a narrow one. An article of one or two parts has none.
  */
 
-const MINIMUM_SECTIONS = MINIMUM_TOC_SECTIONS;
-
-// How the links look, said once on their list: the contents stand in every article twice, for a phone and for the rail.
-const railLinks = [
-    "[&_a]:flex [&_a]:gap-3 [&_a]:py-[7px] [&_a]:text-[13px] [&_a]:leading-[1.45] [&_a]:text-[color:var(--text-400)] [&_a]:transition-colors",
-    "[&_a:hover]:text-[color:var(--text-200)] [&_a[aria-current]]:text-[color:var(--text-100)]",
-    "[&_i]:mt-[9px] [&_i]:h-px [&_i]:w-3 [&_i]:shrink-0 [&_i]:bg-[color:var(--rule-strong)] [&_i]:transition-all",
-    "[&_a:hover>i]:w-4 [&_a[aria-current]>i]:w-5 [&_a[aria-current]>i]:bg-[color:var(--lime)] [&_span]:min-w-0"
+// How the links look, said once on their list: the contents stand in every article twice, for a phone and for the side.
+const sideLinks = [
+    "[&_a]:block [&_a]:border-l-2 [&_a]:border-transparent [&_a]:py-1.5 [&_a]:pl-3 [&_a]:text-sm [&_a]:leading-5 [&_a]:text-ink-300",
+    "[&_a:hover]:text-white [&_a[aria-current]]:border-primary-400 [&_a[aria-current]]:text-white"
 ].join(" ");
-const inlineLinks = [
-    "[&_a]:flex [&_a]:min-h-[44px] [&_a]:items-center [&_a]:gap-3 [&_a]:text-[15px] [&_a]:leading-snug [&_a]:text-[color:var(--text-200)]",
-    "[&_span]:font-mono [&_span]:text-[11px] [&_span]:tabular-nums [&_span]:text-[color:var(--text-400)]"
-].join(" ");
+const foldLinks = "list-decimal pl-6 [&_a]:block [&_a]:py-2.5 [&_a]:leading-6";
 
 function useActiveSection(items: TocItem[]) {
     const [activeId, setActiveId] = useState<string | null>(null);
@@ -63,59 +50,18 @@ function useActiveSection(items: TocItem[]) {
     return activeId;
 }
 
-function useReadingProgress() {
-    const [progress, setProgress] = useState(0);
-    const frame = useRef<number | null>(null);
-
-    useEffect(() => {
-        function measure() {
-            frame.current = null;
-            const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-            setProgress(scrollable <= 0 ? 0 : Math.min(1, Math.max(0, window.scrollY / scrollable)));
-        }
-
-        function onScroll() {
-            if (frame.current !== null) return;
-            frame.current = window.requestAnimationFrame(measure);
-        }
-
-        measure();
-        window.addEventListener("scroll", onScroll, {passive: true});
-        window.addEventListener("resize", onScroll);
-
-        return () => {
-            if (frame.current !== null) window.cancelAnimationFrame(frame.current);
-            window.removeEventListener("scroll", onScroll);
-            window.removeEventListener("resize", onScroll);
-        };
-    }, []);
-
-    return progress;
-}
-
 export function ArticleTocRail({items, label}: {items: TocItem[]; label: string}) {
     const activeId = useActiveSection(items);
-    const progress = useReadingProgress();
 
-    if (items.length < MINIMUM_SECTIONS) return null;
+    if (items.length < MINIMUM_TOC_SECTIONS) return null;
 
     return (
-        <nav aria-label={label} className="sticky top-24 hidden xl:block">
-            <div className="flex items-center gap-3">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[color:var(--text-400)]">{label}</p>
-                <span aria-hidden="true" className="h-px flex-1 bg-[color:var(--rule)]" />
-                <span className="font-mono text-[10px] tabular-nums text-[color:var(--text-400)]">
-                    {Math.round(progress * 100)}%
-                </span>
-            </div>
-
-            <ol className={`mt-4 max-h-[calc(100vh-12rem)] overflow-y-auto pr-1 ${railLinks}`}>
+        <nav aria-label={label} className="sticky top-24">
+            <p className="label">{label}</p>
+            <ol className={`mt-3 max-h-[calc(100vh-10rem)] overflow-y-auto border-l border-white/10 ${sideLinks}`}>
                 {items.map((item) => (
                     <li key={item.id}>
-                        <a href={`#${item.id}`} aria-current={item.id === activeId ? "true" : undefined}>
-                            <i aria-hidden="true" />
-                            <span>{item.title}</span>
-                        </a>
+                        <a href={`#${item.id}`} aria-current={item.id === activeId ? "true" : undefined}>{item.title}</a>
                     </li>
                 ))}
             </ol>
@@ -124,23 +70,13 @@ export function ArticleTocRail({items, label}: {items: TocItem[]; label: string}
 }
 
 export function ArticleTocInline({items, label}: {items: TocItem[]; label: string}) {
-    if (items.length < MINIMUM_SECTIONS) return null;
+    if (items.length < MINIMUM_TOC_SECTIONS) return null;
 
     return (
-        <details className="group xl:hidden">
-            <summary className="flex cursor-pointer list-none items-center justify-between border-y border-[color:var(--rule)] py-3.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--text-300)] [&::-webkit-details-marker]:hidden">
-                {label}
-                <span aria-hidden="true" className="text-[color:var(--lime)] transition-transform group-open:rotate-180">▾</span>
-            </summary>
-            <ol className={`border-b border-[color:var(--rule)] py-2 ${inlineLinks}`}>
-                {items.map((item, index) => (
-                    <li key={item.id}>
-                        <a href={`#${item.id}`}>
-                            <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                            {item.title}
-                        </a>
-                    </li>
-                ))}
+        <details className="fold lg:hidden">
+            <summary>{label}</summary>
+            <ol className={foldLinks}>
+                {items.map((item) => <li key={item.id}><a href={`#${item.id}`}>{item.title}</a></li>)}
             </ol>
         </details>
     );

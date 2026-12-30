@@ -11,7 +11,6 @@ import {arkTimeLeftWordsFrom} from "@/lib/ark-time-left";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
 import {getArkWords} from "@/loaders/ark-words";
-import {getScopedTranslator} from "@/loaders/translation";
 
 /**
  * What the two Ark ranking pages share: the locale and the Ark language (any of the 45, on /tier-list/<slug>/lang/<language>;
@@ -122,18 +121,17 @@ export function arkBreadcrumbSchema(locale: string, slug: ArkRankingSlug, names:
  * The related rankings of an Ark page: the other Ark page, then the animal tier lists nearest it (resilience and
  * endurance for survival, mating drive and adaptability for breeding), as many as the grid holds.
  */
-export async function arkRelatedItems(slug: ArkRankingSlug, locale: string, rankings: ArkRankingsWords, limit = 3) {
-    const t = await getScopedTranslator(locale, "rankings");
+export function arkRelatedItems(slug: ArkRankingSlug, rankings: ArkRankingsWords, limit = 3) {
     const other = ARK_RANKING_SLUGS.find((candidate) => candidate !== slug)!;
     const titles: Record<ArkRankingSlug, {title: string; description: string}> = {
         "ark-survival": {title: rankings.survival.title, description: rankings.survival.description},
         "ark-fastest-breeders": {title: rankings.breeders.title, description: rankings.breeders.description}
     };
     const alongside = slug === "ark-survival" ? ["most-resilient-animals", "most-adaptable-animals"] : ["animals-with-highest-mating-drive", "most-adaptable-animals"];
-    const items: Array<{slug: string; title: string; description: string; categoryLabel: string}> = [{slug: other, title: titles[other].title, description: titles[other].description, categoryLabel: rankings.category}];
+    const items: Array<{slug: string; title: string; description: string}> = [{slug: other, ...titles[other]}];
     for (const related of alongside) {
         const page = getRankingPage(related);
-        if (page && items.length < limit) items.push({slug: page.slug, title: getRankingHeadline(page), description: page.description, categoryLabel: t(`categories.${page.category}`)});
+        if (page && items.length < limit) items.push({slug: page.slug, title: getRankingHeadline(page), description: page.description});
     }
     return items;
 }
@@ -146,5 +144,5 @@ export function arkRankingRelatedTo(category: string): ArkRankingSlug | null {
 /** One Ark page as a related-rankings card. */
 export function arkRelatedCard(slug: ArkRankingSlug, rankings: ArkRankingsWords) {
     const page = slug === "ark-survival" ? rankings.survival : rankings.breeders;
-    return {slug, title: page.title, description: page.description, categoryLabel: rankings.category};
+    return {slug, title: page.title, description: page.description};
 }

@@ -32,7 +32,7 @@ export default function ArkExplainerBody({locale, onClose}: {locale: string; onC
                     ))}
                 </ul>
                 <div className="px-6 py-6 text-center">
-                    <button ref={button} type="button" onClick={onClose} className="inline-flex min-h-12 w-full max-w-xs items-center justify-center rounded-full bg-primary-400 px-6 text-base font-black text-black hover:bg-primary-300">{words.ok}</button>
+                    <button ref={button} type="button" onClick={onClose} className="btn btn-main w-full max-w-xs">{words.ok}</button>
                 </div>
             </div>
         </div>

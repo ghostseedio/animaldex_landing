@@ -229,7 +229,7 @@ test("a swipe right anywhere on the chat pulls the menu out: never while it is o
     assert.match(CHAT, /dx >= MENU_SWIPE_PX && Math\.abs\(dy\) < dx \* 0\.6/);
     assert.match(CHAT, /node\.addEventListener\("touchstart", onStart, \{passive: true\}\)/);
 });
-test("the cards in the conversation take the inline radius (10), not the panel's", () => {
+test("the cards in the conversation take the inline radius (8, the app's one corner), not the panel's", () => {
     const files = [
         "src/components/ask-animaldex/order-card.tsx",
         "src/components/ask-animaldex/order-replay.tsx",
@@ -250,7 +250,10 @@ test("the cards in the conversation take the inline radius (10), not the panel's
     const special = read("src/components/ask-animaldex/ask-special.tsx");
     assert.match(special, /const MEDIA_RADIUS: CSSProperties = \{borderRadius: "var\(--r-inline\)"\};/);
     assert.match(special, /const CHOICE_RADIUS: CSSProperties = \{borderRadius: "var\(--r-inline\)"\};/);
-    assert.match(read("src/app/[locale]/_assets/globals.css"), /--r-inline: 10px;/);
+    // The owner's rules of 23 December 2026: everything inside a band has the corner 8 (docs/design/site-look.md).
+    const styles = read("src/app/[locale]/_assets/globals.css");
+    assert.match(styles, /--r-control: 8px;/);
+    assert.match(styles, /--r-inline: var\(--r-control\);/);
 });
 
 test("/ark: full screen is its own icon button on the toolbar (labelled, a switch), in the More toolbar and in the apps' one", () => {

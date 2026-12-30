@@ -30,6 +30,8 @@ export type AnimalMapPlace = {
     lat: number;
     lng: number;
     picture?: string;
+    /** The animal that stands for it on the map, one of its list (chosen by hand: data/animal-map-animals.ts). */
+    animal?: string;
     /** How many animals are on its list. 0: there is no list (a zoo). */
     animals: number;
     /** How many different animals AnimalDex players have photographed there. Left out when none. */
@@ -44,6 +46,7 @@ export type AnimalMapAnimal = [slug: string, name: string, group: AnimalGroup, p
 export type AnimalMapFile = {
     /** The same in both files when they belong together: the lists point into `animals` by position. */
     version: string;
+    /** The best known first: in this order their animals get room on the map. */
     places: AnimalMapPlace[];
     animals: AnimalMapAnimal[];
 };
@@ -194,6 +197,58 @@ export function nearestPin(points: readonly MapPoint[], x: number, y: number, re
 /** How many pins have their centre within `reach` pixels of a spot: more than a few, and a finger cannot tell them apart. */
 export function pinsAround(points: readonly MapPoint[], x: number, y: number, reach: number): number {
     return points.filter((point) => Math.hypot(point.x - x, point.y - y) <= reach).length;
+}
+
+/**
+ * The spots on one side of the date line, if nearly all of them are there. The map ends at that line: Tonga lies next to Fiji,
+ * but here at the other end of the world, and a view of both is a view of everything.
+ */
+function besideTheDateLine(spots: readonly [number, number][]): readonly [number, number][] {
+    const lngs = spots.map(([, lng]) => lng).sort((a, b) => a - b);
+    // The widest gap between them is where they do not go around the world. If that is not at the date line, they go across it.
+    let widest = 360 - (lngs[lngs.length - 1] - lngs[0]);
+    let gapEnd: number | null = null;
+    for (let index = 1; index < lngs.length; index++) {
+        if (lngs[index] - lngs[index - 1] <= widest) continue;
+        widest = lngs[index] - lngs[index - 1];
+        gapEnd = lngs[index];
+    }
+    if (gapEnd === null) return spots;
+    const line = gapEnd;
+    const [west, east] = [spots.filter(([, lng]) => lng < line), spots.filter(([, lng]) => lng >= line)];
+    const more = west.length > east.length ? west : east;
+    return more.length >= spots.length * 0.8 ? more : spots;
+}
+
+/**
+ * The corners of a box around most of these spots (latitude, longitude): without a few beyond the date line, and without the
+ * outermost fiftieth on each side. Europe has Svalbard, Siberia and the Canary Islands, and a map that shows all of them is
+ * mostly sea.
+ */
+export function boxAroundMost(spots: readonly [number, number][]): [number, number][] {
+    const near = besideTheDateLine(spots);
+    const cut = Math.floor(near.length / 50);
+    const [lats, lngs] = [0, 1].map((axis) => near.map((spot) => spot[axis]).sort((a, b) => a - b).slice(cut, near.length - cut));
+    return near.length > 0 ? [[lats[0], lngs[0]], [lats[lats.length - 1], lngs[lngs.length - 1]]] : [];
+}
+
+/**
+ * Of these spots as many as fit together into a box of this size: all of them, if they do. A phone cannot show both sides of
+ * the Pacific at once, and the middle between them is Africa.
+ */
+export function mostInOneBox<Spot extends {x: number; y: number}>(spots: readonly Spot[], width: number, height: number): Spot[] {
+    let most: Spot[] = [];
+    for (const {x: left} of spots) {
+        const column = spots.filter(({x}) => x >= left && x <= left + width);
+        if (column.length <= most.length) continue;
+        column.sort((a, b) => a.y - b.y);
+        let first = 0;
+        column.forEach(({y}, last) => {
+            while (y - column[first].y > height) first++;
+            if (last - first >= most.length) most = column.slice(first, last + 1);
+        });
+    }
+    return most;
 }
 
 /** Straight-line distance over the globe, in kilometres. */

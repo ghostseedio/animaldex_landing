@@ -18,7 +18,6 @@ export const PAGE_COMPARE_HUB_WORDS_EN = {
     /** The search box while it looks. */
     supportSearching: "Searching",
     supportTopicsAria: "Help topics",
-    supportAccountControl: "Account control",
     supportLatestTitle: "Get the latest AnimalDex version",
     supportLatestBody: "Updates include reliability fixes and identification improvements.",
     /** The FAQPage JSON-LD's link label when an item gives none. */

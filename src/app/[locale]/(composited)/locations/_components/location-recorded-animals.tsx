@@ -22,22 +22,19 @@ export default function LocationRecordedAnimals({title, intro, source, groups}: 
     const openPlainLink = usePlainLinks();
 
     return (
-        <section
-            id="all-animals"
-            onClick={openPlainLink}
-            aria-labelledby="location-all-animals"
-            className="scroll-mt-28 border border-line-300 bg-surface-900/75 p-5 md:p-6 [&_a:hover]:text-primary-200 [&_h3]:mt-6 [&_h3]:font-display [&_h3]:text-2xl [&_h3]:font-bold [&_h3]:text-white [&_h3_span]:text-ink-400"
-        >
-            <h2 id="location-all-animals" className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h2>
-            <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{intro}</p>
-            {groups.map(([label, count, packed]) => (
-                <div key={label}>
-                    <h3>{label} <span>{count}</span></h3>
-                    <p className="mt-2 text-base leading-8 text-ink-100" dangerouslySetInnerHTML={{__html: animalLinksHtml(packed)}} />
-                </div>
-            ))}
-            <p className="mt-6 text-sm leading-6 text-ink-400">
-                {source.label} <a href={source.url} className="underline underline-offset-4">{source.name}</a>, {source.text}
+        <section id="all-animals" onClick={openPlainLink} aria-labelledby="location-all-animals" className="scroll-mt-24">
+            <h2 id="location-all-animals" className="part-title">{title}</h2>
+            <p className="part-intro">{intro}</p>
+            <div className="mt-5 border-t border-white/10 [&_a:hover]:text-primary-200">
+                {groups.map(([label, count, packed]) => (
+                    <details key={label} className="fold">
+                        <summary><h3>{label} <span className="font-medium text-ink-300">{count}</span></h3></summary>
+                        <p className="!max-w-none !leading-8" dangerouslySetInnerHTML={{__html: animalLinksHtml(packed)}} />
+                    </details>
+                ))}
+            </div>
+            <p className="label-sm mt-4">
+                {source.label} <a href={source.url} className="link">{source.name}</a>, {source.text}
             </p>
         </section>
     );

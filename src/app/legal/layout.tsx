@@ -3,8 +3,10 @@ import React, {ReactNode} from "react";
 import {Metadata} from "next";
 import {fontClassName, fontCssVariables} from "@/app/fonts";
 import GoogleAnalytics from "@/components/analytics/google-analytics";
+import JumpEntries from "@/app/_components/jump-entries";
 import {getSiteUrl} from "@/lib/site";
 import ThemeScript from "@/components/theme/theme-script";
+import {THEME_COLOR} from "@/lib/theme";
 
 export const metadata: Metadata = {
     metadataBase: new URL(getSiteUrl()),
@@ -14,7 +16,7 @@ export const metadata: Metadata = {
         "apple-itunes-app": "app-id=6761607780"
     },
     colorScheme: "dark light",
-    themeColor: "#21C05E",
+    themeColor: THEME_COLOR.dark,
     // The new geometric logo sits at the same file names as the old one: the version query makes browsers refetch.
     icons: {
         icon: [
@@ -31,12 +33,13 @@ export const metadata: Metadata = {
 
 export default function PublicLegalLayout({children}: { children: ReactNode }) {
     return (
-        <html data-theme="dark" suppressHydrationWarning lang="en" className="scroll-smooth selection:bg-primary-200 selection:text-canvas-950">
+        <html data-theme="dark" suppressHydrationWarning lang="en">
         <head>
             <ThemeScript />
         </head>
         <body className={`${fontClassName} font-sans font-medium bg-canvas-950`} style={fontCssVariables}>
             <GoogleAnalytics />
+            <JumpEntries />
             {children}
         </body>
         </html>

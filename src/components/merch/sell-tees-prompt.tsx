@@ -48,29 +48,15 @@ export function SellTeesPrompt({words}: {words: Words}) {
     };
 
     return (
-        <section className="flex flex-col gap-3 border-b border-white/10 bg-[#14532D] px-[18px] py-4 md:flex-row md:items-center md:justify-between md:px-10">
+        <section className="box flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-                <p className="font-display text-xl font-bold italic text-white">{words.title}</p>
-                <p className="mt-1 text-sm leading-6 text-white/75">{justOn ? words.isOn : words.detail.replace("{percent}", String(percent))}</p>
+                <h2 className="part-title-sm">{words.title}</h2>
+                <p className="mt-1.5 text-base text-ink-200">{justOn ? words.isOn : words.detail.replace("{percent}", String(percent))}</p>
             </div>
             {justOn ? null : (
                 <div className="flex shrink-0 gap-2">
-                    <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => act(true)}
-                        className="rounded-full bg-[#B6F23C] px-5 py-2 text-sm font-bold text-[#0C2A16] disabled:opacity-60"
-                    >
-                        {words.on}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => act(false)}
-                        className="rounded-full border border-white/25 px-5 py-2 text-sm font-semibold text-white/80 disabled:opacity-60"
-                    >
-                        {words.notNow}
-                    </button>
+                    <button type="button" disabled={busy} onClick={() => act(true)} className="btn btn-second btn-sm">{words.on}</button>
+                    <button type="button" disabled={busy} onClick={() => act(false)} className="btn btn-text btn-sm">{words.notNow}</button>
                 </div>
             )}
         </section>

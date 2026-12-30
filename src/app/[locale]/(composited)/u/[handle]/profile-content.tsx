@@ -74,7 +74,7 @@ import StatInfo from "@/components/ui/stat-info";
 import {profileArkLivesShown, profileCollectingInfo, profileStatsInfoWords, type ProfileArkLifeCounts, type ProfileStatsInfoWords} from "@/lib/profile-stats-info";
 import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
 import ProfileStatsTab from "@/app/[locale]/(composited)/u/[handle]/profile-stats-tab";
-import {GroupRow, GroupRows, GroupSection, PRIMARY_CAPSULE, SECONDARY_CAPSULE} from "@/components/ui/grouped-list";
+import {GroupRow, GroupRows, GroupSection, PRIMARY_CAPSULE} from "@/components/ui/grouped-list";
 import {profile34Words, profileSummaryLine, type ProfileLevelsSummary} from "@/lib/profile-34";
 import {fillPluralWords} from "@/lib/plural-words";
 import {arkPlaceDate} from "@/lib/ark-capture-place";
@@ -370,15 +370,15 @@ function WildIdentityCard({
     return (
         <section className=" border border-white/10 bg-surface-900/60 p-4">
             <div className="flex items-center justify-between gap-3">
-                <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-primary-200">{labels.wildProfileTitle}</p>
-                <span className="text-xs font-semibold text-white/35">{labels.wildProfilePublic}</span>
+                <p className="label-sm">{labels.wildProfileTitle}</p>
+                <span className="text-xs font-semibold text-white/60">{labels.wildProfilePublic}</span>
             </div>
             {identity.headline ? <h2 className="mt-3 font-display text-2xl font-bold text-white">{identity.headline}</h2> : null}
             {identity.summary ? <p className="mt-2 text-sm leading-relaxed text-white/55">{identity.summary}</p> : null}
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
                 {roles.map(({key, role, label}) => (
                     <div key={key} className=" border border-white/[0.08] bg-black/20 p-3 light:bg-surface-900">
-                        <p className="text-[0.6rem] font-black uppercase tracking-[0.14em] text-white/35">{label}</p>
+                        <p className="label-sm">{label}</p>
                         {role.speciesSlug ? (
                             <Link href={`/animals/${role.speciesSlug}`} className="mt-2 block font-display text-lg font-bold text-white hover:text-primary-200">
                                 {role.name}
@@ -410,10 +410,10 @@ function ShopDestinationRow({href, external = false, tint, title, subtitle, stat
             </span>
             <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-white">{title}</span>
-                <span className="mt-0.5 block text-xs leading-5 text-white/45">{subtitle}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-white/60">{subtitle}</span>
                 <span className="mt-1 block text-[11px] font-semibold text-white/60">{status}</span>
             </span>
-            <span className="shrink-0 text-xs font-extrabold" style={{color: THEME.neon}}>{actionTitle} ›</span>
+            <span className="shrink-0 text-xs font-extrabold" style={{color: THEME.neonText}}>{actionTitle} ›</span>
         </>
     );
     const className = "flex items-center gap-3 border-b border-white/[0.06] px-[18px] py-3.5 transition hover:bg-white/[0.03]";
@@ -437,7 +437,7 @@ function FollowCountsRow({counts, onOpen, words}: {counts: {followers: number; f
                     className={`flex flex-1 flex-col items-center gap-0.5 transition enabled:hover:opacity-80 ${index > 0 ? "border-l border-white/10" : ""}`}
                 >
                     <span className="text-xl font-extrabold tabular-nums text-white">{formatAppInteger(value)}</span>
-                    <span className="text-[11px] font-medium uppercase text-[#7E8781]">{label}</span>
+                    <span className="label-sm text-[#7E8781]">{label}</span>
                 </button>
             ))}
         </div>
@@ -456,23 +456,23 @@ function ProfileViewsCard({stats, words}: {stats: ProfileViewStats; words: PageP
 
     return (
         <section className="border-b border-white/[0.06] px-[18px] py-4">
-            <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">{words.community}</p>
+            <p className="label">{words.community}</p>
             {stats.allTime === 0 ? (
                 <div className="mt-3">
                     <p className="text-sm font-bold text-white">{words.profileViews}</p>
-                    <p className="mt-1 text-xs text-white/45">{words.noVisitorsYet}</p>
+                    <p className="mt-1 text-xs text-white/60">{words.noVisitorsYet}</p>
                 </div>
             ) : (
                 <div className="mt-3 flex items-end justify-between gap-4">
                     <div>
-                        <p className="text-[11px] font-semibold uppercase text-white/40">{words.profileViews}</p>
+                        <p className="label-sm">{words.profileViews}</p>
                         <p className="mt-1 text-2xl font-extrabold tabular-nums text-white">
-                            {formatAppInteger(stats.thisWeek)} <span className="text-xs font-semibold text-white/45">{words.thisWeekLower}</span>
+                            {formatAppInteger(stats.thisWeek)} <span className="text-xs font-semibold text-white/60">{words.thisWeekLower}</span>
                         </p>
-                        <p className="mt-1 text-xs font-semibold" style={{color: THEME.neon}}>{comparison}</p>
+                        <p className="mt-1 text-xs font-semibold" style={{color: THEME.neonText}}>{comparison}</p>
                     </div>
                     <div className="text-right">
-                        <p className="text-[11px] font-semibold uppercase text-white/40">{words.allTime}</p>
+                        <p className="label-sm">{words.allTime}</p>
                         <p className="mt-1 text-lg font-extrabold tabular-nums text-white">{formatAppInteger(stats.allTime)}</p>
                     </div>
                 </div>
@@ -488,19 +488,19 @@ function ProfileViewsCard({stats, words}: {stats: ProfileViewStats; words: PageP
 export function ProfileArkLivesSection({lives, words, info, locale}: {lives: ProfileArkLifeCounts; words: ProfileStatsInfoWords; info: ReactNode; locale: string}) {
     return (
         <section className="border-b border-white/[0.06] px-[18px] py-4" data-testid="profile-ark-lives">
-            <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">
+            <p className="label-sm flex items-center gap-1">
                 {words.arkTitle}
                 {info}
             </p>
             <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
                 {[
-                    {key: "alive", title: words.alive, value: lives.alive, tint: THEME.neon},
-                    {key: "recovering", title: words.recovering, value: lives.recovering, tint: "rgba(255,255,255,0.85)"},
-                    {key: "gone", title: words.gone, value: lives.gone, tint: "rgba(255,255,255,0.85)"},
-                    {key: "revived", title: words.revived, value: lives.revived, tint: "rgba(255,255,255,0.85)"}
+                    {key: "alive", title: words.alive, value: lives.alive, tint: THEME.neonText},
+                    {key: "recovering", title: words.recovering, value: lives.recovering, tint: "rgb(var(--c-white) / 0.85)"},
+                    {key: "gone", title: words.gone, value: lives.gone, tint: "rgb(var(--c-white) / 0.85)"},
+                    {key: "revived", title: words.revived, value: lives.revived, tint: "rgb(var(--c-white) / 0.85)"}
                 ].filter((item) => item.key !== "recovering" || item.value > 0).map(({key, title, value, tint}) => (
                     <div key={key}>
-                        <dt className="text-[11px] font-medium uppercase text-white/40">{title}</dt>
+                        <dt className="label-sm">{title}</dt>
                         <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums" style={{color: tint}} data-testid={`profile-ark-lives-${key}`}>{formatAppInteger(value, locale)}</dd>
                     </div>
                 ))}
@@ -528,7 +528,7 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
     const gone = arkLife && life?.status === "gone";
     const level = typeof capture.xp === "number" ? levelProgress(capture.xp) : null;
     return (
-        <Link href={capture.href} className="group relative aspect-square overflow-hidden bg-black" data-own={isOwn ? "1" : undefined} data-gone={gone ? "1" : undefined}>
+        <Link href={capture.href} className="theme-dark group relative aspect-square overflow-hidden bg-black" data-own={isOwn ? "1" : undefined} data-gone={gone ? "1" : undefined}>
             <Image
                 src={capture.imageSrc}
                 alt={capture.animalName}
@@ -565,7 +565,7 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
             {/* The community stars on every tile, whatever the sort (owner 12-11; iOS `.compact`: "4 ★"). */}
             {capture.captureStars != null ? (
                 <span
-                    className="absolute bottom-[7px] right-[7px] inline-flex items-center gap-[3px] rounded-full bg-black/55 px-[7px] py-1 text-[10px] font-extrabold leading-none text-white"
+                    className="absolute bottom-[7px] right-[7px] inline-flex items-center gap-[3px] rounded-tag bg-black/55 px-[7px] py-1 text-[10px] font-extrabold leading-none text-white"
                     data-testid="profile-grid-stars"
                     role="img"
                     aria-label={fillProfileWords(words.starsAria, {n: capture.captureStars, max: 5})}
@@ -591,7 +591,7 @@ function HeadToHeadPrompt({onOpen, words}: {onOpen: () => void; words: PageProfi
         >
             <span
                 className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full"
-                style={{backgroundColor: "rgba(167,244,50,0.10)", color: THEME.neon}}
+                style={{backgroundColor: "rgba(167,244,50,0.10)", color: THEME.neonText}}
             >
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M8 7H3m0 0 3-3M3 7l3 3" />
@@ -600,11 +600,11 @@ function HeadToHeadPrompt({onOpen, words}: {onOpen: () => void; words: PageProfi
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-[13px] font-semibold text-white">{words.comparePromptTitle}</span>
-                <span className="text-[11px] font-semibold text-white/40">{words.comparePromptDetail}</span>
+                <span className="text-[11px] font-semibold text-white/60">{words.comparePromptDetail}</span>
             </span>
             <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                <span className="text-[11px] font-extrabold" style={{color: THEME.neon}}>{words.comparePromptAction}</span>
-                <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-white/40" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <span className="text-[11px] font-extrabold" style={{color: THEME.neonText}}>{words.comparePromptAction}</span>
+                <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-white/60" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="m9 5 7 7-7 7" />
                 </svg>
             </span>
@@ -696,11 +696,9 @@ export default function ProfileContent({
     // iOS shows only captures the owner marked as pets, never a guess from the
     // capture's setting.
     const friendPets = profile.pets;
-    // Full-width sections. On /app the column has no side padding, so they sit
-    // flush; on the public page they bleed past its px-4 / md:px-8 padding.
-    // Everything inside then uses the same 18px inset, as iOS does.
-    const bleed = surface === "app" ? "" : "-mx-4 md:-mx-8";
-    const inset = surface === "app" ? "px-[18px]" : "px-[18px] md:px-0";
+    // Full-width sections. On /app the column has no side padding, so they sit flush; on the public page they reach 16px
+    // past the column: to the screen's edges on a phone, and what is in them stands under the header on both.
+    const bleed = surface === "app" ? "" : "-mx-4";
 
     // Someone else's profile shows a tab only once it has something in it
     // (design pass, 2026-11-06, as iOS): Cards and Stats always; the Diary
@@ -803,10 +801,10 @@ export default function ProfileContent({
         // Species and Powers moved up (Crew, Powers earned); Trades made is gone.
         const chips: ProfileStatChip[] = [
             ...(profile.catalogSpeciesCount > 0
-                ? [{title: words.catalog, value: `${Math.round((profile.indexedSpeciesCount / profile.catalogSpeciesCount) * 100)}%`, tint: THEME.neon}]
+                ? [{title: words.catalog, value: `${Math.round((profile.indexedSpeciesCount / profile.catalogSpeciesCount) * 100)}%`, tint: THEME.neonText}]
                 : []),
             // Neutral words, not a red alarm (as iOS): its re-analysis is free, and the name usually comes.
-            {title: labels.statWaitingForName, value: String(profile.unindexedCount), tint: "rgba(255,255,255,0.62)"},
+            {title: labels.statWaitingForName, value: String(profile.unindexedCount), tint: "rgb(var(--c-white) / 0.62)"},
             {
                 title: words.statIndexed,
                 value: String(profile.indexedSpeciesCount),
@@ -890,28 +888,28 @@ export default function ProfileContent({
                 // own, S1), the rarest public card (`profile_insight_capture_ids_v1`).
                 return (
                     <section key={section} className="border-b border-white/[0.06] px-[18px] py-4" data-testid="profile-collection">
-                        <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">
+                        <p className="label-sm flex items-center gap-1">
                             {arkWords.collecting}
                             {info(profileCollectingInfo(infoWords, Boolean(ownLives)))}
                         </p>
                         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
                             <div>
-                                <dt className="text-[11px] font-medium uppercase text-white/40">{infoWords.caught}</dt>
+                                <dt className="label-sm">{infoWords.caught}</dt>
                                 <dd className="mt-1 text-[26px] font-extrabold leading-none tabular-nums text-white" data-testid="profile-collection-caught">{formatAppInteger(profile.captureCount, locale)}</dd>
                             </div>
                             <div>
-                                <dt className="text-[11px] font-medium uppercase text-white/40">{infoWords.species}</dt>
+                                <dt className="label-sm">{infoWords.species}</dt>
                                 <dd className="mt-1 text-[26px] font-extrabold leading-none tabular-nums text-white">{formatAppInteger(profile.speciesCount, locale)}</dd>
                             </div>
                             {ownLives ? (
                                 <div>
-                                    <dt className="text-[11px] font-medium uppercase text-white/40">{infoWords.aliveNow}</dt>
-                                    <dd className="mt-1 text-[26px] font-extrabold leading-none tabular-nums" style={{color: THEME.neon}} data-testid="profile-collection-alive">{formatAppInteger(ownLives.alive, locale)}</dd>
+                                    <dt className="label-sm">{infoWords.aliveNow}</dt>
+                                    <dd className="mt-1 text-[26px] font-extrabold leading-none tabular-nums" style={{color: THEME.neonText}} data-testid="profile-collection-alive">{formatAppInteger(ownLives.alive, locale)}</dd>
                                 </div>
                             ) : null}
                             {rarest ? (
                                 <div className="min-w-0">
-                                    <dt className="text-[11px] font-medium uppercase text-white/40">{infoWords.rarest}</dt>
+                                    <dt className="label-sm">{infoWords.rarest}</dt>
                                     <dd className="mt-1.5 truncate text-[15px] font-bold leading-5 text-white" data-testid="profile-collection-rarest">{rarest.animalName}</dd>
                                 </div>
                             ) : null}
@@ -935,7 +933,7 @@ export default function ProfileContent({
                         <span className="text-[13px] font-semibold text-white">{viewer.isOwner ? arkWords.problemsWorkedThrough : arkWords.publicDebates}</span>
                         <span className="flex items-baseline gap-1.5 text-[13px] font-bold text-white/70">
                             {count !== null ? formatAppInteger(count, locale) : null}
-                            {openDiary ? <span aria-hidden="true" style={{color: THEME.neon}}>↗</span> : null}
+                            {openDiary ? <span aria-hidden="true" style={{color: THEME.neonText}}>↗</span> : null}
                         </span>
                     </button>
                 );
@@ -980,7 +978,7 @@ export default function ProfileContent({
                             <Link
                                 href={`${localePrefix}/app/collection?segment=binders`}
                                 className="flex items-center justify-end gap-1 border-b border-white/[0.06] px-[18px] py-3 text-xs font-bold"
-                                style={{color: THEME.neon}}
+                                style={{color: THEME.neonText}}
                             >
                                 {words.browseBinders} <span aria-hidden="true">↗</span>
                             </Link>
@@ -1043,7 +1041,7 @@ export default function ProfileContent({
         <Link
             href={`${localePrefix}/app/credits`}
             aria-label={fillProfileWords(words.creditsAria, {balance: ownerExtras.credits.balance})}
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-white/[0.1] px-2.5 text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/[0.14]"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-tag bg-white/[0.1] px-2.5 text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/[0.14]"
             data-testid="profile-credits"
         >
             <span aria-hidden="true" className="text-[11px]">⚡</span>
@@ -1051,14 +1049,14 @@ export default function ProfileContent({
         </Link>
     ) : null;
     const header = (topBar: ReactNode, buttons: ReactNode) => (
-        <header className={`flex flex-col gap-4 pb-2 pt-3 ${surface === "app" ? "px-4" : "px-4 md:px-0"}`} data-testid="profile-header">
+        <header className={`flex flex-col gap-4 pb-2 pt-3 ${surface === "app" ? "px-4" : ""}`} data-testid="profile-header">
             <div className="flex min-h-11 items-center justify-end gap-2" data-testid="profile-top-bar">{topBar}</div>
             <div className="flex items-center gap-4">
                 {avatar}
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                         <h1 className="truncate font-display text-[30px] font-bold leading-[34px] text-white">{profile.displayName}</h1>
-                        {profile.isPro ? <span className="shrink-0 rounded-full bg-white/[0.12] px-2 py-0.5 text-[11px] font-semibold text-white">{labels.proBadge}</span> : null}
+                        {profile.isPro ? <span className="shrink-0 rounded-tag bg-white/[0.12] px-2 py-0.5 text-[11px] font-semibold text-white">{labels.proBadge}</span> : null}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                         <p className="truncate text-[15px] text-white/60">@{profile.username}</p>
@@ -1066,7 +1064,7 @@ export default function ProfileContent({
                     </div>
                 </div>
             </div>
-            <div className="flex gap-3">{buttons}</div>
+            <div className="flex flex-wrap gap-3">{buttons}</div>
             <p className="text-[14px] leading-5 text-white/60" data-testid="profile-summary">{summaryLine}</p>
             {profile.bio ? <p className="-mt-2 line-clamp-3 text-[14px] leading-5 text-white/60">{profile.bio}</p> : null}
         </header>
@@ -1077,14 +1075,14 @@ export default function ProfileContent({
             href={`${localePrefix}/app/settings`}
             aria-label={labels.settingsAndActivity}
             title={labels.settingsAndActivity}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.1] text-white transition hover:bg-white/[0.14]"
+            className="btn-icon"
             data-testid="profile-settings-activity"
         >
             <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
         </Link>
     );
     const shareCapsule = shareButton ? (
-        <div className="flex flex-1 [&>*]:flex-1 [&_button]:flex [&_button]:min-h-11 [&_button]:w-full [&_button]:items-center [&_button]:justify-center [&_button]:gap-2 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-white/[0.1] [&_button]:px-5 [&_button]:text-[15px] [&_button]:font-semibold [&_button]:text-white hover:[&_button]:bg-white/[0.14]" data-testid="profile-share">
+        <div className="flex flex-1 [&>*]:flex-1" data-testid="profile-share">
             {shareButton}
         </div>
     ) : null;
@@ -1099,7 +1097,7 @@ export default function ProfileContent({
                         ? <ProfileOwnTopBar localePrefix={localePrefix} words={companionWords?.ark.appNav} profileWords={p34} settingsLabel={labels.settingsAndActivity} alive={arkLives?.alive ?? null} earnings={availableEarnings} locale={locale} />
                         : settingsButton,
                     <>
-                        <Link href={`${localePrefix}/app/profile/edit`} className={`${SECONDARY_CAPSULE} flex-1`} data-testid="profile-edit">{labels.editProfile}</Link>
+                        <Link href={`${localePrefix}/app/profile/edit`} className="btn btn-second btn-sm flex-1" data-testid="profile-edit">{labels.editProfile}</Link>
                         {shareCapsule}
                     </>
                 )
@@ -1120,7 +1118,7 @@ export default function ProfileContent({
                         <>
                             {follow}
                             {viewer.isLoggedIn ? (
-                                <Link href={`${localePrefix}/app/messages/${encodeURIComponent(profile.userId)}`} className={`${SECONDARY_CAPSULE} flex-1`} data-testid="profile-message">{p34.message}</Link>
+                                <Link href={`${localePrefix}/app/messages/${encodeURIComponent(profile.userId)}`} className="btn btn-second btn-sm flex-1" data-testid="profile-message">{p34.message}</Link>
                             ) : shareCapsule}
                         </>
                     )}
@@ -1223,7 +1221,7 @@ export default function ProfileContent({
                                     {publicGuides.map((card) => (
                                         <GroupRow
                                             key={card.id}
-                                            icon={<span className="-m-1.5 block h-11 w-11 overflow-hidden rounded-panel bg-white/[0.08]"><GuidePhoto media={card.banner ?? card.coverMedia?.[0] ?? null} size="thumb" alt="" className="h-full w-full" /></span>}
+                                            picture={<GuidePhoto media={card.banner ?? card.coverMedia?.[0] ?? null} size="thumb" alt="" className="h-full w-full" />}
                                             title={card.title}
                                             detail={card.areaLabel}
                                             value={formatGuidePrice(card.amountMinor, card.currencyCode, locale)}
@@ -1273,7 +1271,7 @@ export default function ProfileContent({
                                 <div className="flex gap-3 overflow-x-auto px-[18px] py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                                     {profile.locationVisits.map((visit) => (
                                         <div key={visit.id} className="w-52 shrink-0 border border-white/10 bg-[#1F1F1F] p-4 light:bg-surface-900">
-                                            <p className="text-[11px] font-semibold uppercase text-white/40">
+                                            <p className="label-sm">
                                                 {labels.locationCaptures.replace("{count}", String(visit.captureCount))}
                                             </p>
                                             <p className="mt-2 line-clamp-3 text-sm font-semibold text-white">{visit.label}</p>
@@ -1291,12 +1289,12 @@ export default function ProfileContent({
                     {gridItems.length === 0 && viewer.isOwner && ownerExtras?.historyFailed && historyCaptures.length === 0 ? (
                         // A failed read is not an empty library (iOS): the paw, one line and one way on.
                         <div className="flex flex-col items-center gap-3.5 px-[18px] py-7 text-center" data-testid="profile-library-failed">
-                            <svg viewBox="0 0 24 24" className="h-[30px] w-[30px] text-white/40" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><ellipse cx="6.5" cy="10" rx="2" ry="2.6" /><ellipse cx="17.5" cy="10" rx="2" ry="2.6" /><ellipse cx="9.5" cy="5.5" rx="2" ry="2.6" /><ellipse cx="14.5" cy="5.5" rx="2" ry="2.6" /><path d="M12 12c-3 0-6 4.2-6 6.4 0 1.6 1.2 2.6 2.7 2.6 1.4 0 2-.7 3.3-.7s1.9.7 3.3.7c1.5 0 2.7-1 2.7-2.6C18 16.2 15 12 12 12Z" /></svg>
+                            <svg viewBox="0 0 24 24" className="h-[30px] w-[30px] text-white/60" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><ellipse cx="6.5" cy="10" rx="2" ry="2.6" /><ellipse cx="17.5" cy="10" rx="2" ry="2.6" /><ellipse cx="9.5" cy="5.5" rx="2" ry="2.6" /><ellipse cx="14.5" cy="5.5" rx="2" ry="2.6" /><path d="M12 12c-3 0-6 4.2-6 6.4 0 1.6 1.2 2.6 2.7 2.6 1.4 0 2-.7 3.3-.7s1.9.7 3.3.7c1.5 0 2.7-1 2.7-2.6C18 16.2 15 12 12 12Z" /></svg>
                             <p className="text-[15px] font-medium text-white/[0.62]">{describeError(new AppRequestError(502, null))}</p>
                             <button
                                 type="button"
                                 onClick={() => router.refresh()}
-                                className="inline-flex min-h-11 items-center rounded-full border border-white/10 bg-[#1F1F1F] px-[22px] text-[17px] font-semibold text-white transition hover:bg-[#262626]"
+                                className="btn btn-second btn-sm"
                             >
                                 {labels.tryAgain}
                             </button>
@@ -1310,7 +1308,7 @@ export default function ProfileContent({
                             {viewer.isOwner && profile.captureGridSort !== "custom" ? (
                                 <Link
                                     href={`${localePrefix}/app/capture`}
-                                    className="inline-flex min-h-11 items-center gap-2 rounded-full px-[22px] text-[15px] font-black text-black transition hover:brightness-105"
+                                    className="inline-flex min-h-11 items-center gap-2 rounded-control px-[22px] text-[15px] font-black text-black transition hover:brightness-105"
                                     style={{backgroundColor: THEME.neon}}
                                 >
                                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M9 4.5 7.6 6.5H5A2.5 2.5 0 0 0 2.5 9v8.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 19 6.5h-2.6L15 4.5H9Zm3 4.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" /></svg>
@@ -1319,9 +1317,9 @@ export default function ProfileContent({
                             ) : null}
                         </div>
                     ) : historyCaptures.length === 0 ? (
-                        <div className="mt-4 border border-dashed border-white/10 px-6 py-10 text-center">
-                            <h3 className="font-display text-2xl font-bold text-white">{labels.noPublicCapturesTitle}</h3>
-                            <p className="mx-auto mt-3 max-w-xl text-sm text-white/45">
+                        <div className="px-6 py-10 text-center">
+                            <h2 className="part-title-sm">{labels.noPublicCapturesTitle}</h2>
+                            <p className="mx-auto mt-2 max-w-xl leading-7 text-ink-300">
                                 {labels.noPublicCapturesDescription.replace("{username}", profile.username)}
                             </p>
                         </div>
@@ -1334,7 +1332,7 @@ export default function ProfileContent({
                     )}
                     {gridItems.length > historyLimit ? <div ref={historySentinel} className="h-px" aria-hidden="true" /> : null}
                     {gridSortCaption && gridItems.length > 0 && gridItems.length <= historyLimit ? (
-                        <p className="px-6 pb-2 pt-3.5 text-center text-xs font-medium text-white/40" data-testid="profile-grid-sort-caption">
+                        <p className="px-6 pb-2 pt-3.5 text-center text-xs font-medium text-white/60" data-testid="profile-grid-sort-caption">
                             {gridSortCaption}
                         </p>
                     ) : null}

@@ -88,8 +88,8 @@ async function fetchViewerGuide(id: string): Promise<GuideDetail | null> {
     return payload?.guide ?? null;
 }
 
-const primaryButton = "inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-extrabold text-black transition hover:opacity-90 disabled:opacity-50";
-const secondaryButton = "inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/[0.06] disabled:opacity-50";
+const primaryButton = "inline-flex min-h-11 items-center justify-center rounded-control px-5 py-2.5 text-sm font-extrabold text-black transition hover:opacity-90 disabled:opacity-50";
+const secondaryButton = "btn btn-second btn-sm";
 
 export default function GuideBuyerSections({initial, locale = "en", viewerLoaded = false, words = APP_GUIDES_WORDS_EN, guideSales: guideSalesAtRender = true, lead = null, trust = null, about = null, middle = null}: {
     initial: GuideDetail;
@@ -179,7 +179,7 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                 id="species"
                 title={guide.hasPrivateAccess ? words.authorsNotes : words.authorFound}
                 trailing={guide.hasPrivateAccess ? null : (
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white/45">
+                    <span className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-white/60">
                         <GuideGlyph name="lock" className="h-3 w-3" />
                         {words.notesUnlock}
                     </span>
@@ -202,9 +202,9 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                                 <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                     <RarityLabel rarity={animal.rarity} label={guideRarityWord(words, animal.rarity)} />
                                     {animal.threatened && animal.conservationTier ? (
-                                        <span className="text-[10px] font-semibold text-[#FF9F0A]">{animal.conservationTier}</span>
+                                        <span className="text-[0.8125rem] font-semibold text-[#FF9F0A]">{animal.conservationTier}</span>
                                     ) : null}
-                                    {animal.captureCount > 1 ? <span className="text-[10px] text-white/45">{fillGuideWords(words.seen, {count: animal.captureCount})}</span> : null}
+                                    {animal.captureCount > 1 ? <span className="text-[0.8125rem] text-white/60">{fillGuideWords(words.seen, {count: animal.captureCount})}</span> : null}
                                 </span>
                             </span>
                         </div>
@@ -225,7 +225,7 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                             <div key={`${contact.name}-${index}`}>
                                 <p className="text-sm font-semibold text-white">{[contact.name, contact.role].filter(Boolean).join(" · ")}</p>
                                 {contact.contact ? <p className="mt-0.5 select-all text-xs text-white/65">{contact.contact}</p> : null}
-                                {contact.note ? <p className="mt-0.5 text-xs text-white/45">{contact.note}</p> : null}
+                                {contact.note ? <p className="mt-0.5 text-[0.8125rem] text-white/60">{contact.note}</p> : null}
                             </div>
                         ))}
                         {privateLayer.notes?.trim() ? <p className="whitespace-pre-line text-xs leading-5 text-white/65">{privateLayer.notes}</p> : null}
@@ -252,7 +252,7 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                     <div className="mt-4"><BoughtState guide={guide} purchase={guide.purchase} locale={locale} onChange={setGuide} words={words} /></div>
                 ) : null}
             </div>
-            <p className={`${GUIDE_BAND} px-[18px] py-4 text-[11px] leading-5 text-white/45`} style={{backgroundColor: "rgba(31,31,31,0.5)"}}>
+            <p className={`${GUIDE_BAND} px-[18px] py-4 text-[0.8125rem] leading-5 text-white/60`} style={{backgroundColor: "rgba(31,31,31,0.5)"}}>
                 {words.disclaimer}
             </p>
             {buyable ? <StickyBuyBar guide={guide} locale={locale} words={words} /> : null}
@@ -284,14 +284,14 @@ function StickyBuyBar({guide, locale, words}: {guide: GuideDetail; locale: strin
                 <a
                     href="#buy"
                     tabIndex={hidden ? -1 : 0}
-                    className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-5 py-2.5 text-sm font-extrabold text-black transition hover:opacity-90"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-control px-5 py-2.5 text-center text-sm font-extrabold text-black transition hover:opacity-90"
                     style={{backgroundColor: GUIDE_NEON}}
                 >
                     {words.buyGuide}
                 </a>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-base font-extrabold text-white sm:text-lg">{guide.creditsPrice ? fillGuideWords(words.priceOrCredits, {price: dollars, credits: guide.creditsPrice}) : dollars}</span>
-                    <span className="block truncate text-[11px] text-white/50">{words.stickyBlurb}</span>
+                    <span className="block truncate font-display text-base font-bold text-white sm:text-lg">{guide.creditsPrice ? fillGuideWords(words.priceOrCredits, {price: dollars, credits: guide.creditsPrice}) : dollars}</span>
+                    <span className="block truncate text-[0.8125rem] text-white/60">{words.stickyBlurb}</span>
                 </span>
             </div>
         </div>
@@ -303,7 +303,7 @@ function PriceLine({guide, locale, words}: {guide: GuideDetail; locale: string; 
     return (
         <div>
             {guide.creditsPrice ? <p className="font-display text-2xl font-bold text-white">{fillGuideWords(words.creditsPrice, {credits: guide.creditsPrice})}</p> : null}
-            <p className={guide.creditsPrice ? "mt-0.5 text-xs text-white/45" : "font-display text-2xl font-bold text-white"}>{dollars}</p>
+            <p className={guide.creditsPrice ? "mt-0.5 text-[0.8125rem] text-white/60" : "font-display text-2xl font-bold text-white"}>{dollars}</p>
         </div>
     );
 }
@@ -373,10 +373,10 @@ function BoughtState({guide, purchase, locale, onChange, words}: {
                         <p className="text-sm font-semibold text-white">{words.refundQuestion}</p>
                         <p className="mt-1 text-xs leading-5 text-white/60">{words.refundNote}</p>
                         <div className="mt-3 flex flex-wrap gap-2.5">
-                            <button type="button" disabled={busy} onClick={() => void refund()} className="inline-flex min-h-10 items-center rounded-full bg-red-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-400 disabled:opacity-50">
+                            <button type="button" disabled={busy} onClick={() => void refund()} className="inline-flex min-h-10 items-center rounded-control bg-red-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-400 disabled:opacity-50">
                                 {busy ? words.refundAsking : words.refundAsk}
                             </button>
-                            <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="inline-flex min-h-10 items-center rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-white hover:bg-white/[0.06]">
+                            <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="btn btn-second btn-sm">
                                 {words.cancel}
                             </button>
                         </div>
@@ -386,7 +386,7 @@ function BoughtState({guide, purchase, locale, onChange, words}: {
                         <button type="button" onClick={() => setConfirming(true)} className="text-xs font-semibold text-white/60 hover:text-white hover:underline">
                             {words.refundAsk}
                         </button>
-                        {refundEnds ? <p className="mt-0.5 text-[11px] text-white/40">{fillGuideWords(words.refundsOpenUntil, {date: refundEnds})}</p> : null}
+                        {refundEnds ? <p className="mt-0.5 text-[0.8125rem] text-white/60">{fillGuideWords(words.refundsOpenUntil, {date: refundEnds})}</p> : null}
                     </div>
                 )
             ) : null}
@@ -628,7 +628,7 @@ function BuyState({guide, viewer, locale, onChange, words}: {
             ) : (
                 <>
                     <label className="grid gap-1.5">
-                        <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/45">{words.yourEmail}</span>
+                        <span className="label-sm">{words.yourEmail}</span>
                         <input
                             type="email"
                             inputMode="email"
@@ -642,7 +642,7 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                             placeholder="you@example.com"
                             className="w-full border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-white/40 focus:outline-none"
                         />
-                        <span className="text-[11px] leading-4 text-white/40">{words.emailHint}</span>
+                        <span className="text-[0.8125rem] leading-5 text-white/60">{words.emailHint}</span>
                     </label>
                     {canPayByCard ? (
                         <button type="button" disabled={cardBusy} onClick={() => void payByCard()} className={PRIMARY_CAPSULE} data-testid="guide-buy-card">
@@ -656,7 +656,7 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                     </p>
                     <p className="text-xs leading-5 text-white/50">
                         {boughtBefore}
-                        <button type="button" onClick={() => void sendNewLink()} className="font-semibold hover:underline" style={{color: GUIDE_NEON}}>{words.emailNewLink}</button>
+                        <button type="button" onClick={() => void sendNewLink()} className="py-1 font-semibold hover:underline" style={{color: GUIDE_NEON}}>{words.emailNewLink}</button>
                         {boughtAfter}
                     </p>
                     {linkSent ? <p className="text-xs leading-5 text-white/70" aria-live="polite">{words.newLinkSent}</p> : null}

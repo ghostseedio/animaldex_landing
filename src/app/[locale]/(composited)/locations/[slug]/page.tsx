@@ -3,7 +3,8 @@ import PageVideo from "@/app/[locale]/(composited)/_components/page-video/page-v
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
-import IntentCtaCard from "@/app/[locale]/(composited)/_components/intent-cta-card";
+import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
+import GuideRows from "@/app/[locale]/(composited)/locations/_components/guide-rows";
 import LocationBreadcrumbs from "@/app/[locale]/(composited)/locations/_components/location-breadcrumbs";
 import LocationHero from "@/app/[locale]/(composited)/locations/_components/location-hero";
 import LocationAnimalsList from "@/app/[locale]/(composited)/locations/_components/location-animals-list";
@@ -15,8 +16,6 @@ import LocationBestFor from "@/app/[locale]/(composited)/locations/_components/l
 import LocationSpottingTips from "@/app/[locale]/(composited)/locations/_components/location-spotting-tips";
 import LocationWildlifeGuides from "@/app/[locale]/(composited)/locations/_components/location-wildlife-guides";
 import RelatedLocationsSection from "@/app/[locale]/(composited)/locations/_components/related-locations-section";
-import RelatedChallengesSection from "@/app/[locale]/(composited)/challenges/_components/related-challenges-section";
-import RelatedRankingsSection from "@/app/[locale]/(composited)/rankings/_components/related-rankings-section";
 import {getBlogPost} from "@/data/blog";
 import {blogHrefs} from "@/data/earn-economy";
 import {getChallenge} from "@/data/challenges";
@@ -70,15 +69,6 @@ type LocationPageProps = {
         locale: string;
         slug: string;
     };
-};
-
-type RelatedChallengeCard = {
-    slug: string;
-    title: string;
-    quickVerdict: string;
-    animalAName: string;
-    animalBName: string;
-    comparisonTypeLabel: string;
 };
 
 function assertLocationAnimalsHaveSpeciesPages() {
@@ -145,7 +135,6 @@ export async function generateMetadata({params}: LocationPageProps): Promise<Met
 export default async function LocationDetailPage({params}: LocationPageProps) {
     const {locale, slug} = params;
     const t = await getScopedTranslator(locale, "locations");
-    const rankingsT = await getScopedTranslator(locale, "rankings");
     const words = pageLocationsWords((await loadLocaleMessages(locale)).pageLocations);
     const guideWords = locationGuideWords(locale);
     const location = getLocationPage(slug);
@@ -257,43 +246,16 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
     const relatedChallenges = (location.challengeSlugs || [])
         .map((challengeSlug) => getChallenge(challengeSlug))
         .filter((challenge): challenge is NonNullable<ReturnType<typeof getChallenge>> => Boolean(challenge))
-        .map((challenge) => {
-            const animalA = getSpeciesBySlug(challenge.animalASlug);
-            const animalB = getSpeciesBySlug(challenge.animalBSlug);
-
-            if (!animalA || !animalB) {
-                return null;
-            }
-
-            return {
-                slug: challenge.slug,
-                title: challenge.title,
-                quickVerdict: challenge.quickVerdict,
-                animalAName: animalA.name,
-                animalBName: animalB.name,
-                comparisonTypeLabel: rankingsT(`challengeCategories.${challenge.comparisonType}`)
-            };
-        })
-        .filter((entry): entry is RelatedChallengeCard => Boolean(entry));
+        .filter((challenge) => getSpeciesBySlug(challenge.animalASlug) && getSpeciesBySlug(challenge.animalBSlug))
+        .map((challenge) => ({href: `/comparisons/${challenge.slug}`, title: challenge.title, note: challenge.quickVerdict}));
     const relatedRankings = (location.rankingSlugs || [])
         .map((rankingSlug) => getRankingPage(rankingSlug))
         .filter((page): page is NonNullable<ReturnType<typeof getRankingPage>> => Boolean(page))
-        .map((page) => ({
-            slug: page.slug,
-            title: getRankingTierListTitle(page),
-            description: page.description,
-            categoryLabel: rankingsT(`categories.${page.category}`)
-        }));
+        .map((page) => ({href: `/tier-list/${page.slug}`, title: getRankingTierListTitle(page), note: page.description}));
     const relatedBlogPosts = (location.blogSlugs || [])
         .map((blogSlug) => getBlogPost(blogSlug))
-        .filter((post): post is NonNullable<ReturnType<typeof getBlogPost>> => Boolean(post));
-    const relatedLocations = getRelatedLocations(location.slug, 3).map((page) => ({
-        slug: page.slug,
-        title: page.title,
-        description: page.description,
-        regionTypeLabel: t(`types.${page.regionType}`),
-        englishOnly: page.englishOnly
-    }));
+        .filter((post): post is NonNullable<ReturnType<typeof getBlogPost>> => Boolean(post))
+        .map((post) => ({href: `/blog/${post.slug}`, title: post.title, note: post.description}));
     // A province links up to its country, a park to its island: nearest first here, outermost first in the breadcrumb.
     const ancestors = getLocationAncestors(location.slug);
     const byName = (a: LocationPage, b: LocationPage) => placeLabel(a.name).localeCompare(placeLabel(b.name), "en");
@@ -304,11 +266,6 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
     ] as [string, LocationPage[]][])
         .filter(([, guides]) => guides.length > 0)
         .map(([label, guides]): [string, GuideLink[]] => [label, guides.map(guideLink)]);
-    const ctaSupportItems = [
-        t("ctaSupportOne"),
-        t("ctaSupportTwo"),
-        t("ctaSupportThree")
-    ];
     const guideUrl = (page: LocationPage, language = locale) => getAbsoluteUrl(page.englishOnly ? "en" : language, `/locations/${page.slug}`);
     const pageUrl = guideUrl(location);
     const locationCoordinate = getLocationCoordinate(location.slug);
@@ -361,26 +318,26 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
     ], animals.length);
 
     return (
-        <article className="mx-auto flex w-full max-w-[86rem] flex-col gap-8 overflow-hidden px-4 py-10 md:px-8 md:py-14">
+        <article className="page flex flex-col gap-12 md:gap-16">
             {/* A guide covers many animals, so the question picks the subject. */}
             <AskSubjectBridge title={placeName} summary={location.description} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: schemaScript(schemas)}} />
             <LocationAnimalsSchema pageUrl={pageUrl} siteUrl={getSiteUrl()} name={fillLocationsWords(guideWords.animalsIn, {phrase})} packed={packAnimals(listedAnimals)} total={(recorded?.total ?? 0) + addedByHand.length} />
 
-            <LocationBreadcrumbs
-                words={words}
-                items={[
-                    {href: "/locations", label: t("title")},
-                    ...[...ancestors].reverse().map((page) => ({href: `/locations/${page.slug}`, label: placeLabel(page.name), englishOnly: page.englishOnly})),
-                    {label: t(`types.${location.regionType}`)},
-                    {label: placeName}
-                ]}
-            />
-
             <LocationHero
+                breadcrumbs={(
+                    <LocationBreadcrumbs
+                        words={words}
+                        items={[
+                            {href: "/locations", label: t("title")},
+                            ...[...ancestors].reverse().map((page) => ({href: `/locations/${page.slug}`, label: placeLabel(page.name), englishOnly: page.englishOnly})),
+                            {label: t(`types.${location.regionType}`)},
+                            {label: placeName}
+                        ]}
+                    />
+                )}
                 title={location.title}
                 description={location.description}
-                regionTypeLabel={t(`types.${location.regionType}`)}
                 featuredImage={location.featuredImage}
                 facts={[
                     [t("nameLabel"), placeName],
@@ -408,54 +365,47 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 </div>
             ) : null}
 
-            <section className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(24rem,0.75fr)] [&>div]:border [&>div]:border-line-300 [&>div]:bg-surface-900/75 [&>div]:p-5" aria-labelledby="location-quick-answer">
-                <div className="md:p-6">
-                    <h2 id="location-quick-answer" className="font-display text-3xl font-bold text-white">{t("quickAnswerTitle")}</h2>
+            <section className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]" aria-labelledby="location-quick-answer">
+                <div className="max-w-[44rem]">
+                    <h2 id="location-quick-answer" className="part-title">{t("quickAnswerTitle")}</h2>
                     <p className="mt-3 text-lg leading-8 text-white">{location.quickAnswer}</p>
-                    <div className="mt-5 grid gap-3 text-base leading-7 text-ink-200">
+                    <div className="mt-4 grid gap-3 text-base leading-7 text-ink-200">
                         {location.introduction.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                     </div>
                 </div>
                 <div>
-                    <h3 className="font-display text-2xl font-bold text-white">{t("topAnimalsTitle")}</h3>
-                    <div className="mt-4 grid gap-3 [&>a]:border [&>a]:border-line-400 [&>a]:bg-canvas-900/40 [&>a]:p-3 [&>a]:transition-colors [&>a:focus-visible]:border-primary-500/50 [&>a:hover]:border-primary-500/50 [&_b]:mt-1 [&_b]:block [&_b]:font-display [&_b]:text-xl [&_b]:text-white [&_i]:text-xs [&_i]:font-semibold [&_i]:not-italic [&_i]:tracking-[0.16em] [&_i]:text-primary-200 [&_span]:mt-1 [&_span]:block [&_span]:text-sm [&_span]:leading-6 [&_span]:text-ink-300">
+                    <h3 className="part-title-sm">{t("topAnimalsTitle")}</h3>
+                    <ul className="picks mt-4">
                         {animals.slice(0, 3).map((animal, index) => (
-                            <Link key={index} href={`/animals/${originalAnimalSlug(animal.species.slug)}`}>
-                                <i>{`0${index + 1}`}</i>
-                                <b>{animal.species.name}</b>
-                                <span>{animal.rarityHint || animal.whyItFits}</span>
-                            </Link>
+                            <li key={index}>
+                                <Link href={`/animals/${originalAnimalSlug(animal.species.slug)}`}>
+                                    {/* eslint-disable-next-line @next/next/no-img-element -- species pictures come from the artwork store, ready-made */}
+                                    <img src={pictureElsewhere(animal.species.slug) ?? speciesImagePath(animal.species.slug)} alt="" width={64} height={64} loading="lazy" decoding="async" />
+                                    <div>
+                                        <h4>{animal.species.name}</h4>
+                                        <p>{animal.rarityHint || animal.whyItFits}</p>
+                                    </div>
+                                </Link>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 </div>
             </section>
 
             {(hasZooGuide || hasReserveGuide) && (
-                <section className="border border-line-300 bg-surface-900/75 p-5 md:p-6">
-                    <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("exploreAnimalPlacesTitle", {location: placeGuideLocationName})}</h2>
-                    <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("exploreAnimalPlacesDescription")}</p>
-                    <div className="mt-6 grid gap-4 md:grid-cols-2">
-                        {hasZooGuide && (
-                            <Link href={`/locations/${location.slug}/zoos`} className="border border-line-400 bg-canvas-900/40 p-5 transition hover:border-primary-500/50 hover:bg-surface-800">
-                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-200">{t("zoosAndParks")}</p>
-                                <h3 className="mt-2 break-words font-display text-2xl font-bold text-white">{t("zoosIn", {location: placeGuideLocationName})}</h3>
-                                <p className="mt-2 text-sm leading-6 text-ink-200 md:text-base">{t("zoosLinkDescription")}</p>
-                            </Link>
-                        )}
-                        {hasReserveGuide && (
-                            <Link href={`/locations/${location.slug}/wildlife-reserves`} className="border border-line-400 bg-canvas-900/40 p-5 transition hover:border-primary-500/50 hover:bg-surface-800">
-                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-200">{t("wildlifeReserves")}</p>
-                                <h3 className="mt-2 break-words font-display text-2xl font-bold text-white">{t("reservesIn", {location: placeGuideLocationName})}</h3>
-                                <p className="mt-2 text-sm leading-6 text-ink-200 md:text-base">{t("reservesLinkDescription")}</p>
-                            </Link>
-                        )}
-                    </div>
-                </section>
+                <GuideRows
+                    title={t("exploreAnimalPlacesTitle", {location: placeGuideLocationName})}
+                    intro={t("exploreAnimalPlacesDescription")}
+                    rows={[
+                        ...(hasZooGuide ? [{href: `/locations/${location.slug}/zoos`, title: t("zoosIn", {location: placeGuideLocationName}), note: t("zoosLinkDescription")}] : []),
+                        ...(hasReserveGuide ? [{href: `/locations/${location.slug}/wildlife-reserves`, title: t("reservesIn", {location: placeGuideLocationName}), note: t("reservesLinkDescription")}] : [])
+                    ]}
+                />
             )}
 
-            <section className="border border-line-300 bg-surface-900/75 p-5 md:p-6">
-                <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("whyItMattersTitle")}</h2>
-                <div className="mt-4 grid gap-4 text-base leading-7 text-ink-200 md:grid-cols-2">
+            <section>
+                <h2 className="part-title">{t("whyItMattersTitle")}</h2>
+                <div className="mt-3 grid gap-x-12 gap-y-4 text-base leading-7 text-ink-200 md:grid-cols-2">
                     {location.whyItMatters.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                 </div>
             </section>
@@ -465,7 +415,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                     map={habitatMap}
                     species={habitatMapSpecies}
                     zoneLabel={t("habitatZoneLabel")}
-                    speciesCountLabel={(count) => t("habitatZoneSpeciesCount", {count: String(count)})}
+                    speciesCountLabel={(count) => count === 1 ? t("habitatZoneSpeciesCountOne") : t("habitatZoneSpeciesCount", {count: String(count)})}
                     words={words}
                 />
             ) : null}
@@ -473,20 +423,15 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
             {/* The habitat map answers "which part of the region"; this one pins the real places you can book and the
                 animals recorded around them, so both sections earn their space. */}
             {locationCoordinate ? (
-                <section className="space-y-4">
-                    <div>
-                        <p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{t("mapEyebrow")}</p>
-                        <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">
-                            {t("mapTitle", {location: location.name})}
-                        </h2>
-                        <p className="mt-2 max-w-3xl text-base leading-7 text-ink-200">
-                            {[
-                                // "Each pin is a real place" is only true while the places are the only pins.
-                                !placePins.length || sightingPins.length ? t("mapDescriptionRegion") : t("mapDescription"),
-                                sightingPins.length ? guideWords.mapSightings : ""
-                            ].filter(Boolean).join(" ")}
-                        </p>
-                    </div>
+                <section>
+                    <h2 className="part-title">{t("mapTitle", {location: location.name})}</h2>
+                    <p className="part-intro mb-5">
+                        {[
+                            // "Each pin is a real place" is only true while the places are the only pins.
+                            !placePins.length || sightingPins.length ? t("mapDescriptionRegion") : t("mapDescription"),
+                            sightingPins.length ? guideWords.mapSightings : ""
+                        ].filter(Boolean).join(" ")}
+                    </p>
                     <LocationWildlifeMap
                         key={location.slug}
                         center={{lat: locationCoordinate.lat, lng: locationCoordinate.lng}}
@@ -504,11 +449,11 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                             openCapture: t("capturesViewPost")
                         }}
                     />
-                    <p className="text-xs leading-5 text-ink-500">
+                    <p className="label-sm mt-3 max-w-[44rem]">
                         {[t("mapFootnote"), capturePins.length ? t("capturesMapLegend") : ""].filter(Boolean).join(" ")}
                     </p>
                     {/* One map with 642 addresses: a crawler needs the page itself once, and finds it in the menu. */}
-                    <Link href={`/animal-map?location=${location.slug}`} rel="nofollow" className="block w-fit text-sm font-semibold text-primary-200 hover:text-primary-100" underline>
+                    <Link href={`/animal-map?location=${location.slug}`} rel="nofollow" className="link mt-3 block w-fit">
                         {guideWords.mapOnAnimalMap}
                     </Link>
                 </section>
@@ -518,7 +463,6 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 <LocationCaptureProofSection
                     locale={locale}
                     labels={{
-                        eyebrow: t("capturesEyebrow"),
                         title: t("capturesTitle", {location: location.name}),
                         description: t("capturesDescription"),
                         speciesTitle: t("capturesSpeciesTitle"),
@@ -527,15 +471,14 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                         speciesCountOne: t("capturesSpeciesCountOne"),
                         featuredTitle: t("capturesFeaturedTitle"),
                         settings: captureSettingLabels,
-                        viewPost: t("capturesViewPost"),
                         imageAlt: t("capturesImageAlt", {animal: "{animal}", area: "{area}"}),
                         footnote: t("capturesFootnote")
                     }}
                     stats={[
-                        [number(captureProof.captureCount), t("capturesStatCaptures")],
+                        [number(captureProof.captureCount), t(captureProof.captureCount === 1 ? "capturesStatCapturesOne" : "capturesStatCaptures")],
                         [number(captureProof.speciesCount), t("capturesStatSpecies")],
-                        [number(captureProof.collectorCount), t("capturesStatCollectors")],
-                        [number(captureProof.wildCount), t("capturesStatWild")]
+                        [number(captureProof.collectorCount), t(captureProof.collectorCount === 1 ? "capturesStatCollectorsOne" : "capturesStatCollectors")],
+                        [number(captureProof.wildCount), t(captureProof.wildCount === 1 ? "capturesStatWildOne" : "capturesStatWild")]
                     ]}
                     cards={captureProof.featured.map((capture) => ({
                         id: capture.captureId,
@@ -554,7 +497,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
             <LocationAnimalsList
                 title={t("animalsToSpotTitle")}
                 rarityLabel={t("rarityHintLabel")}
-                readSpeciesLabel={t("readSpecies")}
+                moreLabel={guideWords.hubMoreAnimals}
                 items={animals.map(({species, whyItFits, rarityHint}) => ({
                     slug: species.slug,
                     name: species.name,
@@ -584,25 +527,19 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 />
             ) : null}
 
-            <LocationBestFor
-                title={t("bestForTitle")}
-                items={location.bestFor}
-            />
-
-            <LocationSpottingTips
-                title={t("spottingTipsTitle")}
-                items={location.spottingTips}
-            />
+            <div className="grid gap-x-12 gap-y-12 md:grid-cols-2">
+                <LocationBestFor title={t("bestForTitle")} items={location.bestFor} />
+                <LocationSpottingTips title={t("spottingTipsTitle")} items={location.spottingTips} />
+            </div>
 
             {/* Live virtual guides are read at view time: this page is static and never
                 revalidates, and SEO SSG may not make remote reads. */}
-            <section id="wildlife-guides" className="scroll-mt-28 border border-line-300 bg-surface-900/75 p-5 md:p-6" aria-labelledby="location-wildlife-guides">
-                <p className="text-xs font-black uppercase tracking-[0.22em] text-primary-200">{t("wildlifeGuidesEyebrow")}</p>
-                <h2 id="location-wildlife-guides" className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">
+            <section id="wildlife-guides" className="scroll-mt-24" aria-labelledby="location-wildlife-guides">
+                <h2 id="location-wildlife-guides" className="part-title">
                     {t("wildlifeGuidesTitle", {location: location.name})}
                 </h2>
-                <p className="mt-3 max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("wildlifeGuidesDescription")}</p>
-                <div className="mt-5">
+                <p className="part-intro">{t("wildlifeGuidesDescription")}</p>
+                <div className="mt-4 max-w-3xl">
                     <LocationWildlifeGuides
                         slug={location.slug}
                         locale={locale}
@@ -615,81 +552,43 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                         }}
                     />
                 </div>
-                <h3 className="mt-8 font-display text-2xl font-bold text-white">{t("chooseGuideTitle", {location: location.name})}</h3>
-                <ul className="mt-4 grid max-w-4xl list-disc gap-2 pl-5 text-base leading-7 text-ink-200">
+                <h3 className="part-title-sm mt-8">{t("chooseGuideTitle", {location: location.name})}</h3>
+                <ul className="mt-3 grid max-w-[44rem] list-disc gap-2 pl-5 text-base leading-7 text-ink-200">
                     <li>{t("chooseGuideTipOne")}</li>
                     <li>{t("chooseGuideTipTwo")}</li>
                     <li>{t("chooseGuideTipThree")}</li>
                 </ul>
-                <Link href={blogHrefs.chooseLocalGuide} className="mt-4 inline-block text-sm font-semibold text-primary-200 hover:text-primary-100" underline>
+                <Link href={blogHrefs.chooseLocalGuide} className="link mt-3 inline-block py-1">
                     {t("chooseGuideReadMore")}
                 </Link>
-                <div className="mt-6 flex flex-wrap gap-3">
-                    <Link href={`/wildlife-guides/${location.slug}`} className="inline-flex min-h-11 items-center rounded-full bg-primary-400 px-5 py-2.5 text-sm font-bold text-black hover:bg-primary-300">
+                <div className="mt-5 flex flex-wrap gap-2">
+                    <Link href={`/wildlife-guides/${location.slug}`} className="btn btn-second btn-sm">
                         {t("wildlifeGuidesCta", {location: location.name})}
                     </Link>
-                    <Link href="/earn-on-animaldex" className="inline-flex min-h-11 items-center rounded-full border border-primary-400/50 px-5 py-2.5 text-sm font-bold text-primary-200 hover:bg-primary-400/10">
+                    <Link href="/earn-on-animaldex" className="btn btn-second btn-sm">
                         {t("ownGuideCta")}
                     </Link>
                 </div>
             </section>
 
-            <IntentCtaCard
-                title={t("ctaTitle", {location: location.name})}
-                description={t("ctaDescription", {location: location.name})}
-                buttonLabel={t("ctaButton")}
-                supportItems={ctaSupportItems}
-            />
+            <section>
+                <h2 className="part-title">{t("ctaTitle", {location: location.name})}</h2>
+                <p className="part-intro">{t("ctaDescription", {location: location.name})}</p>
+                <StoreLinks className="!mt-5 !justify-start" />
+                <p className="label-sm mt-3">{[t("ctaSupportOne"), t("ctaSupportTwo"), t("ctaSupportThree")].join(" · ")}</p>
+            </section>
 
-            <RelatedChallengesSection
-                title={t("relatedChallengesTitle")}
-                description={t("relatedChallengesDescription")}
-                readChallengeLabel={t("readChallenge")}
-                items={relatedChallenges}
-            />
-
-            <RelatedRankingsSection
-                title={t("relatedRankingsTitle")}
-                description={t("relatedRankingsDescription")}
-                readRankingLabel={t("readRanking")}
-                items={relatedRankings}
-            />
-
-            {relatedBlogPosts.length > 0 && (
-                <section className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-2">
-                        <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{t("relatedBlogTitle")}</h2>
-                        <p className="max-w-4xl text-base leading-7 text-ink-300 md:text-lg">{t("relatedBlogDescription")}</p>
-                    </div>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3 [&>article]:flex [&>article]:flex-col [&>article]:gap-3 [&>article]:border [&>article]:border-line-300 [&>article]:bg-surface-900/75 [&>article]:p-5">
-                        {relatedBlogPosts.map((post) => (
-                            <article key={post.slug}>
-                                <h3 className="break-words font-display text-2xl font-bold leading-tight text-white">
-                                    <Link href={`/blog/${post.slug}`} className="hover:text-primary-100 transition-colors">
-                                        {post.title}
-                                    </Link>
-                                </h3>
-                                <p className="text-sm leading-6 text-ink-200">{post.description}</p>
-                                <Link
-                                    href={`/blog/${post.slug}`}
-                                    className="mt-auto w-fit text-sm font-semibold text-primary-200 hover:text-primary-100 transition-colors"
-                                    underline
-                                >
-                                    {t("readBlog")}
-                                </Link>
-                            </article>
-                        ))}
-                    </div>
-                </section>
-            )}
-
-            <RelatedLocationsSection
-                title={t("relatedLocationsTitle")}
-                description={t("relatedLocationsDescription")}
-                readLocationLabel={t("readLocation")}
-                items={relatedLocations}
-                family={family}
-            />
+            <div className="grid gap-12 lg:grid-cols-2">
+                <GuideRows id="related" title={t("relatedChallengesTitle")} intro={t("relatedChallengesDescription")} rows={relatedChallenges} />
+                <GuideRows title={t("relatedRankingsTitle")} intro={t("relatedRankingsDescription")} rows={relatedRankings} />
+                <GuideRows title={t("relatedBlogTitle")} intro={t("relatedBlogDescription")} rows={relatedBlogPosts} />
+                <RelatedLocationsSection
+                    title={t("relatedLocationsTitle")}
+                    description={t("relatedLocationsDescription")}
+                    items={getRelatedLocations(location.slug, 3)}
+                    family={family}
+                />
+            </div>
 
             {faqItems.length > 0 && (
                 <LocationFaq
@@ -701,7 +600,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                 />
             )}
 
-            <Link href="/locations" className="w-fit text-sm font-semibold text-primary-200 transition-colors hover:text-primary-100 focus-visible:text-primary-100" underline>
+            <Link href="/locations" className="link w-fit">
                 {t("back")}
             </Link>
         </article>

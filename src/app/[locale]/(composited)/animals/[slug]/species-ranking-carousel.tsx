@@ -30,7 +30,6 @@ type SpeciesRankingCarouselProps = {
     currentCaptureIsPrivate?: boolean;
     /** The private capture's own image route, since it has no public one. */
     currentCaptureImageSrc?: string | null;
-    layout?: "compact" | "wide";
 };
 
 function getGradeTint(grade: number) {
@@ -46,7 +45,7 @@ function GradeBadge({grade}: {grade: number}) {
 
     return (
         <span
-            className="inline-flex h-[31px] w-fit shrink-0 items-center gap-1.5 rounded-full bg-black/35 px-2.5"
+            className="inline-flex h-[31px] w-fit shrink-0 items-center gap-1.5 rounded-tag bg-black/35 px-2.5"
             style={{
                 border: `1px solid color-mix(in srgb, ${tint} 38%, transparent)`,
                 backgroundColor: `color-mix(in srgb, ${tint} 18%, rgb(0 0 0 / 0.36))`
@@ -73,10 +72,8 @@ export default function SpeciesRankingCarousel({
     currentCaptureId = null,
     currentCaptureGrade = null,
     currentCaptureIsPrivate = false,
-    currentCaptureImageSrc = null,
-    layout = "compact"
+    currentCaptureImageSrc = null
 }: SpeciesRankingCarouselProps) {
-    const wide = layout === "wide";
     const currentItem = currentCaptureId
         ? items.find((item) => item.captureId === currentCaptureId)
         : null;
@@ -92,17 +89,13 @@ export default function SpeciesRankingCarousel({
             : "No captures yet";
 
     return (
-        <section className={`-mx-5 border-y border-white/10 bg-[#121212]/95 py-[18px] ${
-            wide ? "lg:mx-0 lg:border lg:px-1 lg:py-6" : ""
-        }`}>
-            <h2 className={`px-5 text-[17px] font-semibold leading-[1.25] text-white ${wide ? "lg:px-6 lg:text-xl" : ""}`}>
+        <section className="-mx-5 border-y border-white/10 bg-[#121212]/95 py-[18px]">
+            <h2 className="px-5 text-[17px] font-semibold leading-[1.25] text-white">
                 {summary}
             </h2>
 
             {items.length > 0 ? (
-                <div className={`mt-3.5 flex gap-3 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-                    wide ? "lg:mt-5 lg:gap-4 lg:px-6" : ""
-                }`}>
+                <div className="mt-3.5 flex gap-3 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {items.map((item) => {
                         const isCurrentCapture = item.captureId === currentCaptureId;
                         const captureGrade = isCurrentCapture && currentCaptureGrade != null
@@ -114,14 +107,12 @@ export default function SpeciesRankingCarousel({
                             <article
                                 key={item.captureId}
                                 className={`w-[136px] shrink-0 overflow-hidden border bg-[#171a18] ${
-                                    wide ? "lg:w-[164px]" : ""
-                                } ${
                                     isCurrentCapture
                                         ? "border-primary-400/80 ring-1 ring-primary-400/80"
                                         : "border-white/10"
                                 }`}
                             >
-                                <div className={`relative h-[148px] w-[136px] overflow-hidden bg-black/30 ${wide ? "lg:h-[178px] lg:w-[164px]" : ""}`}>
+                                <div className="relative h-[148px] w-[136px] overflow-hidden bg-black/30">
                                     <img
                                         src={`${getSpeciesImageRoute(speciesSlug, item.captureId)}&thumbnail=1`}
                                         alt={`${item.animalName} capture by ${handle}`}
@@ -162,15 +153,15 @@ export default function SpeciesRankingCarousel({
                     {pinsPrivateCapture ? (
                         <article
                             aria-label="Your capture. Private, so it is not ranked."
-                            className={`w-[136px] shrink-0 overflow-hidden border border-primary-400/80 bg-[#171a18] ring-1 ring-primary-400/80 ${wide ? "lg:w-[164px]" : ""}`}
+                            className="w-[136px] shrink-0 overflow-hidden border border-primary-400/80 bg-[#171a18] ring-1 ring-primary-400/80"
                         >
-                            <div className={`relative h-[148px] w-[136px] overflow-hidden bg-black/30 ${wide ? "lg:h-[178px] lg:w-[164px]" : ""}`}>
+                            <div className="relative h-[148px] w-[136px] overflow-hidden bg-black/30">
                                 {currentCaptureImageSrc ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={currentCaptureImageSrc} alt="Your capture" className="h-full w-full object-cover" loading="lazy" />
                                 ) : null}
                                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/65" />
-                                <span className="absolute left-2 top-2 rounded-full bg-primary-400 px-2 py-[5px] text-[10px] font-bold leading-none text-black/90">
+                                <span className="absolute left-2 top-2 rounded-tag bg-primary-400 px-2 py-[5px] text-[10px] font-bold leading-none text-black/90">
                                     Private
                                 </span>
                             </div>

@@ -1,41 +1,16 @@
-import type {SpeciesAtAGlance} from "@/lib/species-field-guide";
-
-type SpeciesAtAGlanceProps = {
-    glance: SpeciesAtAGlance;
-    labels: {
-        title: string;
-        knownFor: string;
-    };
-};
-
 /**
- * The facts at a glance. The Power is not repeated here: the page says it
- * once, in its "Its lesson" block (newcomer UX vet, 2026-10-30, P0-3).
+ * The animal in a few lines, each with its name. The lesson is not repeated here: the page says it once, in its "Its
+ * lesson" block (newcomer UX vet, 2026-10-30, P0-3).
  */
-export default function SpeciesAtAGlanceCard({glance, labels}: SpeciesAtAGlanceProps) {
-    if (glance.facts.length === 0 && glance.knownFor.length === 0) {
-        return null;
-    }
+export default function SpeciesAtAGlanceCard({title, facts}: {title: string; facts: [name: string, value: string][]}) {
+    if (facts.length === 0) return null;
 
     return (
-        <section
-            aria-label={labels.title}
-            className="border border-white/[0.08] bg-surface-900/55 px-5 py-5 md:px-8 md:py-6"
-        >
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-100/85">
-                {labels.title}
-            </p>
-            {glance.facts.length > 0 ? (
-                <p className="mt-3 text-base leading-7 text-ink-100 md:text-lg">
-                    {glance.facts.join(" · ")}
-                </p>
-            ) : null}
-            {glance.knownFor.length > 0 ? (
-                <p className="mt-3 text-sm leading-6 text-ink-300">
-                    <span className="font-semibold text-white">{labels.knownFor}: </span>
-                    {glance.knownFor.join(", ")}
-                </p>
-            ) : null}
+        <section aria-labelledby="glance">
+            <h2 id="glance" className="part-title-sm">{title}</h2>
+            <dl className="rows mt-3 [&>div]:grid [&>div]:grid-cols-[6.5rem_minmax(0,1fr)] [&>div]:gap-4 [&>div]:py-3 md:[&>div]:grid-cols-[11rem_minmax(0,1fr)] [&_dd]:text-ink-100 [&_dt]:text-ink-300">
+                {facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+            </dl>
         </section>
     );
 }

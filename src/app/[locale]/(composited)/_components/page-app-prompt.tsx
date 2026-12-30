@@ -28,9 +28,11 @@ export default function PageAppPrompts({label, ownInstallSlugs, children}: {labe
             {plan?.strip ? <AppStrip label={label} section={plan.section} pathname={pathname} /> : null}
             {children}
             {plan?.band ? (
-                <section aria-label={label} className="mx-auto w-full max-w-3xl px-4 pb-12 pt-4 text-center" data-app-prompt="band">
-                    <p className="font-display text-xl font-bold text-white">{label}</p>
-                    <StoreLinks className="!mt-4" />
+                <section aria-label={label} className="mx-auto w-full max-w-[88rem] px-4 pb-16 md:px-8 md:pb-20" data-app-prompt="band">
+                    <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-white/10 pt-8">
+                        <p className="text-[1.25rem] font-semibold text-white">{label}</p>
+                        <StoreLinks className="!mt-0 !justify-start" />
+                    </div>
                 </section>
             ) : null}
         </>
@@ -39,7 +41,7 @@ export default function PageAppPrompts({label, ownInstallSlugs, children}: {labe
 
 function AppStrip({label, section, pathname}: {label: string; section: string; pathname: string}) {
     return (
-        <div className="-mt-4 mb-3 px-4 md:hidden" data-app-prompt="strip">
+        <aside aria-label={label} className="-mt-8 mb-6 md:hidden" data-app-prompt="strip">
             <a
                 href={`/get/site/strip?utm_campaign=${encodeURIComponent(section)}`}
                 onClick={() => trackEvent("store_link_clicked", {
@@ -49,11 +51,11 @@ function AppStrip({label, section, pathname}: {label: string; section: string; p
                     page_path: storeLinkPage(pathname).slice(0, 300),
                     button: "strip"
                 })}
-                className="flex h-10 items-center justify-between rounded-full border border-line-100 px-4 font-sans text-[0.8125rem] font-semibold text-ink-100"
+                className="flex min-h-[3.25rem] items-center justify-between border-b border-white/10 bg-white/[0.04] px-4 py-1.5 text-[0.9375rem] font-semibold text-ink-100"
             >
                 <span>AnimalDex</span>
-                <span className="rounded-full bg-primary-400 px-3 py-1 text-canvas-950">{label}</span>
+                <span className="btn btn-sm btn-second">{label}</span>
             </a>
-        </div>
+        </aside>
     );
 }

@@ -5,10 +5,16 @@ import type {AnimalMapPageWords} from "@/lib/animal-map-page-words";
 import {isEnglishOnlyLocation} from "@/lib/english-only-locations";
 import {getLocalePath} from "@/lib/site";
 
+/** The look of the lines, said once on the block around them: about 640 lines, and no line carries a class. */
+const LINES = [
+    "text-[0.9375rem] leading-6 text-ink-300 [&_a:hover]:decoration-current [&_a]:font-semibold [&_a]:text-white [&_a]:underline [&_a]:decoration-line-100 [&_a]:underline-offset-4",
+    "[&_h4]:mt-5 [&_h4]:font-sans [&_h4]:text-[1.0625rem] [&_h4]:font-semibold [&_h4]:text-white [&_li]:mb-2 [&_ul]:mt-2 [&_ul_ul]:border-l [&_ul_ul]:border-white/10 [&_ul_ul]:pl-4",
+    "[@media(min-width:900px)]:[&>ul]:columns-2 [@media(min-width:900px)]:[&>ul]:gap-x-10"
+].join(" ");
+
 /**
- * The whole map in words: every place with a link, how many animals are on its list and a few of them. For search
- * engines, AI assistants and readers without JavaScript. About 640 lines, so no line carries a class: the looks come
- * from the one block around them.
+ * The whole map in words, in a fold-out for each part of the world: every place with a link, how many animals are on its
+ * list and a few of them. For search engines, AI assistants and readers without JavaScript.
  */
 export default function AnimalMapDirectory({locale, words}: {locale: string; words: AnimalMapPageWords}) {
     const regions = buildAnimalMapDirectory(locale);
@@ -24,18 +30,21 @@ export default function AnimalMapDirectory({locale, words}: {locale: string; wor
     };
 
     return (
-        <div className="grid gap-10 text-sm leading-6 text-ink-200 [&_a:hover]:decoration-primary-400 [&_a]:font-semibold [&_a]:text-white [&_a]:underline [&_a]:decoration-line-100 [&_a]:underline-offset-4 [&_h3]:font-display [&_h3]:text-2xl [&_h3]:font-bold [&_h3]:text-white [&_h4]:mt-6 [&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-white [&_li]:mb-2 [&_ul]:mt-3 [&_ul_ul]:mt-2 [&_ul_ul]:border-l [&_ul_ul]:border-line-200 [&_ul_ul]:pl-4 [@media(min-width:900px)]:[&_section>ul]:columns-2 [@media(min-width:900px)]:[&_section>ul]:gap-x-10">
-            <nav aria-label={words.directoryTitle} className="flex flex-wrap gap-x-5 gap-y-2">
-                {regions.map(({region}) => <a key={region} href={`#${region}`}>{words.regions[region]}</a>)}
-            </nav>
+        <div className="mt-5 border-t border-white/10">
             {regions.map(({region, count, places, acrossBorders}) => (
-                <section key={region} id={region} className="scroll-mt-24">
-                    <h3>{words.regions[region]}</h3>
-                    <p>{count === 1 ? words.directoryPlacesOne : fill(words.directoryPlaces, {count: number.format(count)})}</p>
-                    {places.length > 0 ? <AnimalMapDirectoryList lines={places.map(line)} /> : null}
-                    {places.length > 0 && acrossBorders.length > 0 ? <h4>{words.directoryAcross}</h4> : null}
-                    {acrossBorders.length > 0 ? <AnimalMapDirectoryList lines={acrossBorders.map(line)} /> : null}
-                </section>
+                <details key={region} id={region} className="fold scroll-mt-24">
+                    <summary>
+                        <h3>{words.regions[region]}</h3>
+                        <span className="min-w-0 flex-1 text-[0.9375rem] font-medium text-ink-300">{count === 1 ? words.directoryPlacesOne : fill(words.directoryPlaces, {count: number.format(count)})}</span>
+                    </summary>
+                    <div className="!max-w-none">
+                        <div className={LINES}>
+                            {places.length > 0 ? <AnimalMapDirectoryList lines={places.map(line)} /> : null}
+                            {places.length > 0 && acrossBorders.length > 0 ? <h4>{words.directoryAcross}</h4> : null}
+                            {acrossBorders.length > 0 ? <AnimalMapDirectoryList lines={acrossBorders.map(line)} /> : null}
+                        </div>
+                    </div>
+                </details>
             ))}
         </div>
     );

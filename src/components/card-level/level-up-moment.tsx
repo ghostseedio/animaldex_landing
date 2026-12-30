@@ -64,7 +64,7 @@ export default function LevelUpMomentHost() {
             <div
                 role="status"
                 aria-live="polite"
-                className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-3 rounded-[28px] border border-white/15 bg-black/60 px-7 py-[22px] shadow-2xl backdrop-blur-xl motion-reduce:transition-none"
+                className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-3 rounded-control border border-white/15 bg-black/60 px-7 py-[22px] shadow-2xl backdrop-blur-xl motion-reduce:transition-none"
                 style={{opacity: burst || reduce ? 1 : 0, transform: burst || reduce ? "scale(1)" : "scale(0.85)", transition: reduce ? undefined : "opacity 400ms ease-out, transform 400ms ease-out"}}
                 data-testid="level-up-moment"
             >

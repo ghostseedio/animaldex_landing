@@ -1,25 +1,6 @@
 "use client";
 
-import Image from "next/image";
 import {type ReactNode, useEffect, useRef, useState} from "react";
-
-/** Hero clips are 15rem wide, 20rem from `sm` (page.tsx); the Trial strip 10rem, 12rem from `sm`. */
-const HERO_POSTER_SIZES = "(min-width: 640px) 20rem, 15rem";
-const STRIP_POSTER_SIZES = "(min-width: 640px) 12rem, 10rem";
-
-type StoryFrameProps = {
-    /** The poster still; drawn as a real image so the frame paints from the server HTML. */
-    poster?: string;
-    /** Above the fold: preload the poster and fetch it at high priority. */
-    priority: boolean;
-    /** Only feeds the preload link's `imagesizes` (the image is `unoptimized`, so no srcset). */
-    sizes: string;
-    /** Shown under the clip until it has a frame, when there is no poster. */
-    placeholder?: ReactNode;
-    /** The clip has a frame to paint, so the placeholder leaves the DOM (it would otherwise keep a hidden heading and link). */
-    clipReady: boolean;
-    children: ReactNode;
-};
 
 /**
  * Tracks whether a clip has its first frame. `loadeddata` can fire before
@@ -34,32 +15,22 @@ function useClipReady(ref: {current: HTMLVideoElement | null}): [boolean, () => 
     return [ready, () => setReady(true)];
 }
 
+type StoryFrameProps = {
+    /** The animal's own drawing: seen until the clip has a frame to paint. */
+    placeholder?: ReactNode;
+    /** The placeholder then leaves the DOM (it would otherwise keep a hidden heading and link). */
+    clipReady: boolean;
+    children: ReactNode;
+};
+
 /**
- * The 9:16 frame a clip sits in. A `<video>`'s own poster is only requested
- * once the element is laid out, at low priority, and the clip's `src` is
- * attached after hydration, so on its own the hero paints nothing for seconds.
- * The poster is therefore also server-rendered beneath the clip (same URL, one
- * fetch), and the clip paints over it once it has a frame.
+ * The 9:16 frame a clip sits in. The clip's `src` is attached after hydration, so on its own the hero paints nothing for
+ * seconds. (The stills are no poster for it: they are backgrounds of the story's video, a bicycle wheel for a sea lion.)
  */
-function StoryFrame({poster, priority, sizes, placeholder, clipReady, children}: StoryFrameProps) {
-    const [posterFailed, setPosterFailed] = useState(false);
-    const showPoster = Boolean(poster) && !posterFailed;
+function StoryFrame({placeholder, clipReady, children}: StoryFrameProps) {
     return (
-        <div className="relative aspect-[9/16] w-full overflow-hidden bg-black">
-            {showPoster ? (
-                <Image
-                    src={poster as string}
-                    alt=""
-                    fill
-                    unoptimized
-                    priority={priority}
-                    sizes={sizes}
-                    onError={() => setPosterFailed(true)}
-                    className="object-cover"
-                />
-            ) : placeholder && !clipReady ? (
-                <div className="absolute inset-0 overflow-hidden [&>*]:h-full [&>*]:w-full">{placeholder}</div>
-            ) : null}
+        <div className="relative aspect-[9/16] w-full overflow-hidden bg-white/[0.06]">
+            {placeholder && !clipReady ? <div className="absolute inset-0 overflow-hidden [&>*]:h-full [&>*]:w-full">{placeholder}</div> : null}
             {children}
         </div>
     );
@@ -69,12 +40,11 @@ function StoryFrame({poster, priority, sizes, placeholder, clipReady, children}:
 // belongs in what the page sends to the browser.
 type StoryVideoProps = {
     src: string;
-    poster?: string;
     label: string;
     /** Above the fold: attach the source straight away instead of on scroll. */
     eager?: boolean;
     className?: string;
-    /** Shown instead when the clip fails to load. */
+    /** Shown until the clip has a frame, and instead of it when it fails to load. */
     fallback?: ReactNode;
 };
 
@@ -83,7 +53,7 @@ type StoryVideoProps = {
  * `src` once near the viewport, and any clip that fails (file gone or made
  * private) removes itself.
  */
-export function StoryVideo({src, poster, label, eager = false, className = "", fallback = null}: StoryVideoProps) {
+export function StoryVideo({src, label, eager = false, className = "", fallback = null}: StoryVideoProps) {
     const ref = useRef<HTMLVideoElement>(null);
     // Starts false even when eager: React's SSR drops `muted`, and an unmuted
     // server-rendered autoplay video is blocked, so the src is attached after mount.
@@ -110,11 +80,10 @@ export function StoryVideo({src, poster, label, eager = false, className = "", f
     if (failed) return <>{fallback}</>;
 
     return (
-        <StoryFrame poster={poster} priority={eager} sizes={eager ? HERO_POSTER_SIZES : STRIP_POSTER_SIZES} placeholder={fallback} clipReady={clipReady}>
+        <StoryFrame placeholder={fallback} clipReady={clipReady}>
             <video
                 ref={ref}
                 src={visible ? src : undefined}
-                poster={poster}
                 aria-label={label}
                 muted
                 autoPlay
@@ -132,23 +101,21 @@ export function StoryVideo({src, poster, label, eager = false, className = "", f
 
 type StoryPlayerProps = {
     src: string;
-    poster?: string;
     label: string;
     fallback?: ReactNode;
 };
 
 /** The narrated story video: it has audio, so it never autoplays; the viewer presses play. */
-export function StoryPlayer({src, poster, label, fallback = null}: StoryPlayerProps) {
+export function StoryPlayer({src, label, fallback = null}: StoryPlayerProps) {
     const ref = useRef<HTMLVideoElement>(null);
     const [failed, setFailed] = useState(false);
     const [clipReady, markClipReady] = useClipReady(ref);
     if (failed) return <>{fallback}</>;
     return (
-        <StoryFrame poster={poster} priority sizes={HERO_POSTER_SIZES} placeholder={fallback} clipReady={clipReady}>
+        <StoryFrame placeholder={fallback} clipReady={clipReady}>
             <video
                 ref={ref}
                 src={src}
-                poster={poster}
                 aria-label={label}
                 controls
                 playsInline
@@ -162,34 +129,12 @@ export function StoryPlayer({src, poster, label, fallback = null}: StoryPlayerPr
     );
 }
 
-type SpeciesStoryMediaSectionProps = {
-    /** The Trial, acted out. */
-    scene: string | null;
-    labels: {
-        eyebrow: string;
-        title: string;
-        description: string;
-        trialScene: string;
-    };
-};
-
-/**
- * The Trial scene; the hook itself leads in the hero. The story's stills are not shown: they are backgrounds of its
- * video (a mountain, a desk), not pictures of the animal.
- */
-export default function SpeciesStoryMediaSection({scene, labels}: SpeciesStoryMediaSectionProps) {
-    if (!scene) return null;
-
+/** What this animal's Trial looks like: a person doing it, five silent seconds. Nothing is left when the clip is gone. */
+export default function SpeciesTrialScene({src, label}: {src: string; label: string}) {
     return (
-        <section aria-label={labels.title} className="flex flex-col gap-5 border border-white/10 bg-surface-900/55 p-5 md:p-8">
-            <div className="flex max-w-3xl flex-col gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-100/80">{labels.eyebrow}</p>
-                <h2 className="font-display text-3xl font-bold text-white">{labels.title}</h2>
-                <p className="text-base leading-7 text-ink-200">{labels.description}</p>
-            </div>
-            <div className="w-40 overflow-hidden border border-white/10 sm:w-48">
-                <StoryVideo src={scene} label={labels.trialScene} />
-            </div>
-        </section>
+        <figure className="w-40 sm:w-48 [&:not(:has(video))]:hidden">
+            <div className="overflow-hidden rounded-control"><StoryVideo src={src} label={label} /></div>
+            <figcaption className="label-sm mt-2">{label}</figcaption>
+        </figure>
     );
 }

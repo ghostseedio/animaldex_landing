@@ -43,6 +43,7 @@ const EN = {
     hubMapLink: "Open the animal map",
     hubNumbers: "The number beside a place is how many AnimalDex species its guide lists: those with open sighting records there (GBIF), and in some places a few that live there without one.",
     hubPhotoCredit: "The credit for each photo is in its guide.",
+    hubGuide: "1 guide",
     hubGuides: "{count} guides",
     /** Under an empty result of the smaller search, which only knows the pages about zoos and reserves. */
     hubSearchAll: "Search all {count} location guides",
@@ -93,6 +94,7 @@ const ID: LocationGuideWords = {
     hubMapLink: "Buka peta hewan",
     hubNumbers: "Angka di samping nama tempat adalah jumlah spesies AnimalDex dalam daftar panduannya: yang punya catatan penampakan terbuka di sana (GBIF), dan di beberapa tempat ada yang hidup di sana tanpa catatan itu.",
     hubPhotoCredit: "Kredit setiap foto ada di panduannya.",
+    hubGuide: "1 panduan",
     hubGuides: "{count} panduan",
     hubSearchAll: "Cari di semua {count} panduan lokasi",
     hubMatches: "{count} dari {total} panduan",

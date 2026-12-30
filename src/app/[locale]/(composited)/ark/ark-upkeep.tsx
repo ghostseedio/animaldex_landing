@@ -360,7 +360,7 @@ function RestoreSheet({entry, status, name, words, locale, Link, anchor, busy, p
                 aria-modal="true"
                 aria-labelledby={titleId}
                 onClick={(event) => event.stopPropagation()}
-                className="rows-in max-h-[88svh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-line-200 bg-canvas-950 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-ink-100 shadow-2xl md:max-w-md md:rounded-2xl md:px-6 md:pb-6 md:pt-5"
+                className="rows-in max-h-[88svh] w-full overflow-y-auto overscroll-contain rounded-t-sheet border border-line-200 bg-canvas-950 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-ink-100 shadow-2xl md:max-w-md md:rounded-2xl md:px-6 md:pb-6 md:pt-5"
             >
                 {done ? (
                     <>

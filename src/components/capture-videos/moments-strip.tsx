@@ -269,7 +269,7 @@ function MomentsOverlay({video, access, words, locale, onClose, onExpired, onLes
                             <span className="grid h-12 w-12 place-items-center rounded-full bg-black/60 text-white"><LockGlyph className="h-6 w-6" /></span>
                             <Link
                                 href={PRO_HREF}
-                                className="inline-flex min-h-11 items-center rounded-full bg-primary-400 px-5 text-sm font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500"
+                                className="btn btn-main btn-sm"
                                 data-testid="moments-watch-with-pro"
                             >
                                 {words.watchWithPro}
@@ -307,7 +307,7 @@ function MomentsOverlay({video, access, words, locale, onClose, onExpired, onLes
                     </div>
                 )}
                 <div className="min-w-0 px-1">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">{captureVideoKindLabel(video.kind, words)}</p>
+                    <p className="label-sm">{captureVideoKindLabel(video.kind, words)}</p>
                     <p className="mt-0.5 break-words text-base font-semibold leading-6 text-white">{text.title}</p>
                     {text.line ? <p className="mt-0.5 break-words text-sm leading-5 text-white/70">{text.line}</p> : null}
                 </div>
@@ -316,7 +316,7 @@ function MomentsOverlay({video, access, words, locale, onClose, onExpired, onLes
                         <button
                             type="button"
                             onClick={() => void share()}
-                            className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.08]"
+                            className="btn btn-second btn-sm"
                             data-testid="moments-share"
                         >
                             {words.share}
@@ -326,7 +326,7 @@ function MomentsOverlay({video, access, words, locale, onClose, onExpired, onLes
                         ref={closeRef}
                         type="button"
                         onClick={onClose}
-                        className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.08]"
+                        className="btn btn-second btn-sm"
                         data-testid="moments-close"
                     >
                         {words.close}
@@ -341,7 +341,7 @@ function MomentsOverlay({video, access, words, locale, onClose, onExpired, onLes
 
 function ProofBadge({proof, words}: {proof: CaptureProof; words: ArkMomentsWords}) {
     return (
-        <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary-400 px-2 py-0.5 text-[10px] font-black leading-4 text-black" data-testid="moments-proof-badge">
+        <span className="inline-flex max-w-full items-center gap-1 rounded-tag bg-primary-400 px-2 py-0.5 text-[10px] font-black leading-4 text-black" data-testid="moments-proof-badge">
             <svg viewBox="0 0 20 20" className="h-3 w-3 shrink-0" fill="currentColor" aria-hidden="true">
                 <path d="M10 1.5l2.2 1.6 2.7-.1.9 2.6 2.2 1.6-.8 2.6.8 2.6-2.2 1.6-.9 2.6-2.7-.1L10 18.5l-2.2-1.6-2.7.1-.9-2.6-2.2-1.6.8-2.6-.8-2.6 2.2-1.6.9-2.6 2.7.1L10 1.5Zm-1.1 11.6 5-5-1.2-1.2-3.8 3.8-1.8-1.8-1.2 1.2 3 3Z" />
             </svg>
@@ -471,7 +471,7 @@ function ProofOverlay({proof, words, locale, onClose, onExpired}: {
                         ref={closeRef}
                         type="button"
                         onClick={onClose}
-                        className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.08]"
+                        className="btn btn-second btn-sm"
                         data-testid="moments-proof-close"
                     >
                         {words.close}

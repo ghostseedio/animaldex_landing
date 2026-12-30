@@ -33,7 +33,7 @@ test("a founder that came aboard with a capture shows the server's tier chip and
     assert.match(html, /data-testid="ark-card-tier"/);
     assert.match(html, /data-tier="A"/);
     assert.match(html, /Tier A: battle power grade of the photo that brought it aboard/);
-    assert.match(html, /rounded-md/, "square corners, like the card's index chip");
+    assert.match(html, /rounded-tag/, "a chip's corners (6), like the card's index chip");
     assert.match(html, /data-testid="ark-card-hearts" data-hearts="2"/);
     assert.match(html, /aria-label="2 ♥"/);
 });

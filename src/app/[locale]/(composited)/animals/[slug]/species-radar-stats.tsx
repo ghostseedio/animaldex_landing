@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from "react";
 import type {SpeciesStats} from "@/data/species-stats";
 import {countsTowardStatTotal} from "@/lib/stat-total";
 
-export type SpeciesRadarMetric = {
+type SpeciesRadarMetric = {
     id: keyof SpeciesStats | "total";
     title: string;
     shortTitle: string;
@@ -105,33 +105,17 @@ function buildMetrics(
     ];
 }
 
-function SpeciesRadarLegendChip({metric}: {metric: SpeciesRadarMetric}) {
-    return (
-        <div className="flex min-w-[88px] items-center gap-[7px]  border border-white/[0.06] bg-white/[0.025] px-[9px] py-2">
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor: metric.tint}} />
-            <div className="min-w-0">
-                <p className="truncate text-[11px] font-semibold leading-tight text-white/[0.62]">{metric.title}</p>
-                <div className="flex items-baseline gap-1">
-                    <p className="text-[15px] font-extrabold leading-tight text-white tabular-nums">
-                        {metric.value}
-                    </p>
-                    {metric.delta > 0 ? <span className="text-[10px] font-bold text-primary-400">+{metric.delta}</span> : null}
-                </div>
-            </div>
-        </div>
-    );
-}
-
 export default function SpeciesRadarStats({
     stats,
     baseStats = null,
     labels,
-    showsChartChrome = true
+    wide = false
 }: {
     stats: SpeciesStats;
     baseStats?: SpeciesStats | null;
     labels: Record<keyof SpeciesStats, string>;
-    showsChartChrome?: boolean;
+    /** A public page: the words in full round the chart, the numbers in a small table under it. */
+    wide?: boolean;
 }) {
     const chartHostRef = useRef<HTMLDivElement | null>(null);
     const [chartWidth, setChartWidth] = useState(320);
@@ -141,10 +125,11 @@ export default function SpeciesRadarStats({
         value: stats[stat.key]
     }));
     const legendMetrics = buildMetrics(stats, baseStats, labels);
-    const chartHeight = showsChartChrome ? 320 : 288;
+    const chartHeight = 288;
     const centerX = chartWidth / 2;
     const centerY = chartHeight / 2;
-    const chartRadius = Math.max(96, Math.min(chartWidth, chartHeight) * 0.4);
+    // The words in full need more room at the sides of a small phone.
+    const chartRadius = wide ? Math.min(chartWidth * 0.36, 115) : Math.max(96, Math.min(chartWidth, chartHeight) * 0.4);
     const plotValues = chartMetrics.map((metric) => metric.value);
     const plotPath = radarPlotPath(centerX, centerY, chartRadius, plotValues);
     const plotPoints = plotValues.map((value, index) => {
@@ -167,23 +152,15 @@ export default function SpeciesRadarStats({
     }, []);
 
     return (
-        <div className={`flex flex-col gap-2.5 ${showsChartChrome ? "" : "px-2"}`}>
-            <div ref={chartHostRef} className={showsChartChrome
-                ? "overflow-hidden  border border-white/[0.06] bg-[linear-gradient(135deg,rgba(255,255,255,0.035),rgba(18,18,18,0.9),rgba(148,84,250,0.08))] px-2 py-1.5"
-                : "overflow-visible py-1"}
-            >
+        <div className={`flex flex-col gap-2.5 ${wide ? "" : "px-2"}`}>
+            <div ref={chartHostRef} className="overflow-visible py-1">
                 <svg
                     viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                    className={showsChartChrome ? "mx-auto h-[320px] w-full max-w-[420px]" : "mx-auto h-72 w-full max-w-[400px]"}
+                    className="mx-auto h-72 w-full max-w-[400px]"
                     role="img"
                     aria-label="Species stats radar chart"
                 >
                     <defs>
-                        <radialGradient id="species-radar-glow" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stopColor="#A7F432" stopOpacity="0.16" />
-                            <stop offset="55%" stopColor="#9454fa" stopOpacity="0.1" />
-                            <stop offset="100%" stopColor="#9454fa" stopOpacity="0" />
-                        </radialGradient>
                         <linearGradient id="species-radar-fill" x1="0%" y1="0%" x2="0%" y2="100%">
                             <stop offset="0%" stopColor="#A7F432" stopOpacity="0.24" />
                             <stop offset="100%" stopColor="#9454fa" stopOpacity="0.18" />
@@ -193,8 +170,6 @@ export default function SpeciesRadarStats({
                             <stop offset="100%" stopColor="#9454fa" />
                         </linearGradient>
                     </defs>
-
-                    <circle cx={centerX} cy={centerY} r={chartRadius * 0.7} fill="url(#species-radar-glow)" />
 
                     {Array.from({length: RING_LEVELS}, (_, index) => {
                         const level = index + 1;
@@ -212,7 +187,7 @@ export default function SpeciesRadarStats({
 
                     {chartMetrics.map((metric, index) => {
                         const outerPoint = axisPoint(centerX, centerY, chartRadius, index, chartMetrics.length);
-                        const labelPoint = axisPoint(centerX, centerY, chartRadius + 18, index, chartMetrics.length);
+                        const labelPoint = axisPoint(centerX, centerY, chartRadius + (wide && (index === 1 || index === 4) ? 26 : 18), index, chartMetrics.length);
 
                         return (
                             <g key={metric.key}>
@@ -232,9 +207,11 @@ export default function SpeciesRadarStats({
                                     strokeWidth="2"
                                     paintOrder="stroke"
                                     // The halo lifts labels off a dark chart; the light theme drops it.
-                                    style={{fill: "rgb(var(--c-white) / 0.62)", stroke: "var(--radar-label-halo, rgba(0, 0, 0, 0.55))", fontSize: "9px", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase"}}
+                                    style={wide
+                                        ? {fill: "rgb(var(--c-ink-200))", fontSize: "13px", fontWeight: 600}
+                                        : {fill: "rgb(var(--c-white) / 0.62)", stroke: "var(--radar-label-halo, rgba(0, 0, 0, 0.55))", fontSize: "9px", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase"}}
                                 >
-                                    {metric.shortTitle}
+                                    {wide ? metric.title : metric.shortTitle}
                                 </text>
                             </g>
                         );
@@ -247,7 +224,6 @@ export default function SpeciesRadarStats({
                         stroke="url(#species-radar-stroke)"
                         strokeWidth="2.8"
                         strokeLinejoin="round"
-                        style={{filter: "drop-shadow(0 0 12px rgba(167, 244, 50, 0.2))"}}
                     />
 
                     {plotPoints.map((point, index) => {
@@ -255,7 +231,6 @@ export default function SpeciesRadarStats({
 
                         return (
                             <g key={`${metric.key}-point`}>
-                                <circle cx={point.x} cy={point.y} r="10" fill={metric.tint} fillOpacity="0.24" />
                                 <circle cx={point.x} cy={point.y} r="4.5" fill={metric.tint} />
                             </g>
                         );
@@ -263,12 +238,15 @@ export default function SpeciesRadarStats({
                 </svg>
             </div>
 
-            {showsChartChrome ? (
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-2">
+            {wide ? (
+                <dl className="grid grid-cols-3 gap-x-4 gap-y-4 border-t border-white/10 pt-4 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6 [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dd]:text-white [&_dt]:flex [&_dt]:items-center [&_dt]:gap-1.5 [&_dt]:text-[0.8125rem] [&_dt]:font-medium [&_dt]:text-ink-300 [&_i]:h-2 [&_i]:w-2 [&_i]:shrink-0 [&_i]:rounded-full">
                     {legendMetrics.map((metric) => (
-                        <SpeciesRadarLegendChip key={metric.id} metric={metric} />
+                        <div key={metric.id}>
+                            <dt><i aria-hidden="true" style={{backgroundColor: metric.tint}} />{metric.title}</dt>
+                            <dd>{metric.value}</dd>
+                        </div>
                     ))}
-                </div>
+                </dl>
             ) : (
                 // Flush on the card (iOS IOS-14): one band of columns split by
                 // hairlines, not a grid of small inset boxes.

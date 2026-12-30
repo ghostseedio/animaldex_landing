@@ -16,9 +16,9 @@ export const earnCanonicalRoutes = [
 ] as const;
 
 export const earnStatus = {
-    guides: "COMING SOON",
-    creatorRewards: "CURRENTLY PAUSED",
-    sponsoredChallenges: "AVAILABLE",
+    guides: "Coming soon",
+    creatorRewards: "Currently paused",
+    sponsoredChallenges: "Available",
     challengeAchievements: "Achievement rewards available today",
     challengeCash: "Cash rewards are not currently live"
 } as const;

@@ -102,8 +102,8 @@ function useBalance(open: boolean) {
     return {balance, refresh, spent};
 }
 
-const PRIMARY = "min-h-12 w-full rounded-full bg-primary-400 px-5 text-sm font-black text-black transition-colors hover:bg-primary-300 disabled:opacity-60";
-const SECONDARY = "inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.06]";
+const PRIMARY = "btn btn-main w-full";
+const SECONDARY = "btn btn-second btn-sm";
 
 /** A spend's confirm: what it does, the price and the balance, then confirm; short of Credits, the Credit store. */
 function SpendConfirm({title, body, credits, balance, words, busy, problem, confirmLabel, onConfirm, onCancel, onRefresh, source}: {
@@ -427,7 +427,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                     />
                 ) : (
                     <>
-                        {who ? <h2 className="font-display text-[20px] font-bold leading-6 text-white">{who}</h2> : null}
+                        {who ? <h2 className="part-title-sm">{who}</h2> : null}
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-tag">
                             <span>{tag.text}</span>
                             {hearts !== null ? (
