@@ -16,7 +16,7 @@ const readGuide = readOnce(getMyWildlifeGuide);
 
 export async function generateMetadata({params}: {params: {locale: string; id: string}}): Promise<Metadata> {
     const guide = isUuid(params.id) ? await readGuide(params.id) : null;
-    return guide?.title?.trim() ? {title: guide.title.trim()} : titleFromWords(params.locale, "appShell.guides");
+    return guide?.title?.trim() ? {title: guide.title.trim()} : titleFromWords(params.locale, "appGuides.title");
 }
 
 export default async function GuideEditorPage({params}: {params: {locale: string; id: string}}) {

@@ -196,7 +196,7 @@ export default function MissionsBoardView({title}: {title?: string}) {
     return (
         <div className="mx-auto w-full max-w-xl" data-testid="missions-board" data-status={board ? "ready" : status}>
             <div className="-ml-2 mb-2">
-                <PageCloseButton />
+                <PageCloseButton label={chrome.words.close} />
             </div>
             <h1 className="page-title">{title ?? chrome.words.missions}</h1>
 

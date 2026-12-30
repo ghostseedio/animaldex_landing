@@ -1,10 +1,11 @@
 import {AppPageHeader} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import trainBackLink from "@/app/[locale]/(authenticated)/app/train/train-back-link";
+import {pageTitle} from "@/loaders/app-page-title";
 import {getScopedTranslator} from "@/loaders/translation";
 import {WILD_PROFILE_INTERVIEW_LABEL_KEYS, type WildProfileInterviewLabels} from "@/lib/wild-profile-interview-types";
 import WildProfileInterview from "./wild-profile-interview";
 
-export const metadata = {title: "Wild Profile interview"};
+export const generateMetadata = pageTitle("wildProfile.interviewTitle");
 
 // /app/train is a protected prefix: the middleware sends anonymous visitors to
 // /account?next=/app/train/wild-profile/interview and back here after sign-in.

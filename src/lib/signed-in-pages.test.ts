@@ -65,6 +65,14 @@ test("a binder shows what is caught first, and keeps the missing ones folded and
     assert.ok(page.indexOf("showsCollected ?") > 0 && page.indexOf("showsCollected ?") < page.indexOf("<details"));
 });
 
+test("a page's name in the browser's tab comes from the words, in the reader's language", () => {
+    const under = (folder: string): string[] => readdirSync(path.join(process.cwd(), folder), {withFileTypes: true}).flatMap((entry) =>
+        entry.isDirectory() ? under(path.join(folder, entry.name)) : /^(page|layout)\.tsx$/.test(entry.name) ? [path.join(folder, entry.name)] : []);
+    const files = under("src/app/[locale]/(authenticated)");
+    assert.ok(files.length > 40, "the folders were read");
+    assert.deepEqual(files.filter((file) => /export const metadata[^;]*\btitle:/.test(readFileSync(path.join(process.cwd(), file), "utf8"))), []);
+});
+
 test("a picture that may wait says so before it names its address", () => {
     // React sets an element's words one by one, in the order they are written. With the address first, the browser asks for a picture
     // before it hears that the picture may wait: the Collection fetched the photo of every animal at once.

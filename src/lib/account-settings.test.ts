@@ -15,6 +15,7 @@ import {
     resolveDisplayCurrency,
     signInMethodLabels
 } from "@/lib/account-settings";
+import {SETTINGS_WORDS_EN} from "@/lib/settings-words";
 
 test("sign-in methods read as iOS words them, once each", () => {
     assert.deepEqual(signInMethodLabels(["email", "google", "email", "apple"]), ["Email and password", "Google", "Sign in with Apple"]);
@@ -60,6 +61,15 @@ test("record privacy reads one audience as itself and a mix as Custom (iOS playR
 
 test("alert types are iOS's four, Animal messages after Messages, no Credits", () => {
     assert.deepEqual(PUSH_PREFERENCE_ROWS.map((row) => row.title), ["Your captures", "Activity", "Messages", "Animal messages", "Your animals on the Ark"]);
+});
+
+test("every alert type has its words in the list that is translated", () => {
+    // A row without them stayed English for everybody ("Your animals on the Ark" on the Indonesian page).
+    for (const row of PUSH_PREFERENCE_ROWS) {
+        const key = `push${row.id.charAt(0).toUpperCase()}${row.id.slice(1)}`;
+        const words = SETTINGS_WORDS_EN as unknown as Record<string, string>;
+        assert.deepEqual([words[key], words[`${key}Note`]], [row.title, row.subtitle], row.id);
+    }
 });
 
 test("account standing says what iOS says, and keeps removed strikes apart", () => {
