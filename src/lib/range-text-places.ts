@@ -1,9 +1,10 @@
-import type {NativeRangeRegionKey} from "@/data/native-range";
+import {getNativeRangeRegionTier, type NativeRangeRegionKey} from "@/data/native-range";
 
 /**
- * The places that a range text names, and which of them its map leaves out. The two stand side by side on an animal's
- * page, so a text of "Eastern and southern Africa" beside a map of Europe and North America is a mistake that everybody
- * sees (the aardwolf, until Dec 2026). Read by scripts/checkRangeMaps.mts and by the tests, never by a page.
+ * The places that a range text names, which of them its map leaves out, and what the map shows beyond them. The two stand
+ * side by side on an animal's page, so a text of "Eastern and southern Africa" beside a map of Europe and North America is
+ * a mistake that everybody sees (the aardwolf, until Dec 2026). Read by scripts/checkRangeMaps.mts and by the tests, never
+ * by a page.
  *
  * Seas are left out: a text names them for coasts and islands too ("Pacific islands").
  */
@@ -125,4 +126,15 @@ export function placesNamedIn(range: string): NamedPlace[] {
 /** The names in a range text that a map of these regions leaves out. */
 export function placesLeftOut(range: string, shown: readonly NativeRangeRegionKey[]): string[] {
     return placesNamedIn(range).filter(({shownBy}) => !shownBy.some((region) => shown.includes(region))).map(({name}) => name);
+}
+
+/** The regions of a map that no name in the range text stands for: Europe beside "Wyoming, USA". */
+export function regionsNotNamed(range: string, shown: readonly NativeRangeRegionKey[]): NativeRangeRegionKey[] {
+    const places = placesNamedIn(range);
+    // A text without a place ("Worldwide", "Forest edge and savanna") says nothing about the map.
+    if (!places.length) return [];
+    const named = new Set(places.flatMap(({shownBy}) => shownBy));
+    // Here "Africa" alone can be all of it.
+    if (places.some(({name}) => name === "Africa")) named.add("north_africa_middle_east");
+    return shown.filter((region) => getNativeRangeRegionTier(region) !== "marine" && region !== "domestic_global" && !named.has(region));
 }

@@ -512,7 +512,7 @@ expandedSpeciesData.push(
                 "Confident upright posture and direct ground-walking gait"
             ],
             habitat: "Woodland edges, farmland, cities, coastlines, and open country with reliable food opportunities.",
-            nativeRange: "Widespread across much of Europe, Asia, North America, and many islands depending on species.",
+            nativeRange: "Widespread across much of Europe, Asia, Africa, North America, Australia, and many islands depending on species.",
             rarityScore: 24,
             rarityReason: "Most crow species remain common because they tolerate disturbance, use diverse foods, and learn quickly around people."
         },
