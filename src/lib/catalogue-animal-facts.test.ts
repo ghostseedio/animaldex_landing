@@ -37,15 +37,52 @@ test("the hand-written facts reach the page and the text copy, with the animal's
     }
 });
 
+const rawEntry = (slug: string) => (snapshot.entries as unknown as SpeciesEntry[]).find((entry) => entry.slug === slug)!;
+
+/** What somebody might write in the catalogue one day, marked with a version of its own as every rewrite there is. */
+const rewritten = (raw: SpeciesEntry): SpeciesEntry => ({
+    ...raw,
+    analysis: {...raw.analysis, summary: "A real sentence about this animal, written in the catalogue.", identification: ["Red head.", "Long tail."]},
+    premiumDetails: {...raw.premiumDetails, behaviorTraits: ["It sings at dawn."]},
+    databaseSource: {...raw.databaseSource!, fieldGuideVersion: "manual_20270401"}
+});
+
 test("a text the catalogue has since been given wins over ours", () => {
-    const [slug] = Object.entries(CATALOGUE_ANIMAL_FACTS).find(([, facts]) => facts.summary && facts.identification) ?? [];
-    const raw = (snapshot.entries as unknown as SpeciesEntry[]).find((entry) => entry.slug === slug);
-    assert.ok(raw);
-    const written = {...raw, analysis: {...raw.analysis, summary: "A real sentence about this animal, written in the catalogue.", identification: ["Red head.", "Long tail."]}};
-    const result = withCatalogueAnimalFacts({...written, premiumDetails: {...raw.premiumDetails, behaviorTraits: ["It sings at dawn."]}});
-    assert.equal(result.analysis.summary, written.analysis.summary);
-    assert.deepEqual(result.analysis.identification, written.analysis.identification);
-    assert.deepEqual(result.premiumDetails.behaviorTraits, ["It sings at dawn."]);
+    for (const slug of ["antarctic-petrel", "african-skimmer"]) {
+        const written = rewritten(rawEntry(slug));
+        const result = withCatalogueAnimalFacts(written);
+        assert.equal(result.analysis.summary, written.analysis.summary, slug);
+        assert.deepEqual(result.analysis.identification, written.analysis.identification, slug);
+        assert.deepEqual(result.premiumDetails.behaviorTraits, ["It sings at dawn."], slug);
+    }
+});
+
+test("our facts, which have sources, go before the texts the catalogue got without any", () => {
+    const raw = rawEntry("african-skimmer");
+    const ours = CATALOGUE_ANIMAL_FACTS["african-skimmer"];
+    assert.equal(raw.databaseSource?.fieldGuideVersion, "fill_20261229");
+    assert.ok(!saysNothing(raw.analysis.summary));
+    const {analysis, premiumDetails, databaseSource} = withCatalogueAnimalFacts(raw);
+    assert.equal(analysis.summary, ours.summary);
+    assert.deepEqual(analysis.identification, ours.identification);
+    assert.equal(analysis.habitat, `Native range keys: sub_saharan_africa. ${ours.habitat}`);
+    assert.deepEqual(premiumDetails.lookalikes, ours.lookalikes);
+    assert.equal(databaseSource?.fieldGuide.dietSummary, ours.fieldGuide?.dietSummary);
+    assert.equal(databaseSource?.fieldGuide.lifespanEstimate, null, "nothing is said where no source says anything");
+});
+
+test("a scientific name the catalogue misspells is right on the page, in its search words and in the text copy", () => {
+    const corrected = Object.entries(CATALOGUE_ANIMAL_FACTS).filter(([, facts]) => facts.scientificName);
+    assert.ok(corrected.length >= 2);
+    for (const [slug, {scientificName}] of corrected) {
+        const entry = getSnapshotSpeciesBySlug(slug)!;
+        const misspelt = rawEntry(slug).analysis.scientificName;
+        assert.notEqual(misspelt, scientificName, `${slug} is spelt right in the catalogue now: take the name out of our facts`);
+        assert.equal(entry.analysis.scientificName, scientificName);
+        assert.ok(!entry.searchIntents.includes(misspelt));
+        assert.ok(speciesCopy(slug)?.includes(scientificName!));
+        assert.ok(!speciesCopy(slug)?.includes(misspelt));
+    }
 });
 
 test("no published text talks to its editors, or calls the animals by letters", () => {

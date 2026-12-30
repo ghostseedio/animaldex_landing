@@ -45,6 +45,8 @@ function collectLocalSlugs() {
 
     for (const file of walkTsFiles(dataRoot)) {
         const name = file.slice(dataRoot.length + 1);
+        // More about a lesson that is listed, with the article that belongs to it ("lion-symbolism"): no new pages.
+        if (name.startsWith("lesson-breakdowns/")) continue;
         const text = readFileSync(file, "utf8");
         const slugs = [...text.matchAll(SLUG_RE)].map((match) => match[1]);
         if (name.startsWith("species") || name.startsWith("legendary")) {
@@ -175,6 +177,19 @@ function renamedSinceSnapshot({slugs, mergedInto, hidden}, localAnimals) {
 }
 
 /**
+ * Page names of the animals that wait. A new animal gets its page when somebody has checked it and written its facts
+ * (src/data/catalogue-animal-facts.json), unless its page name is wrong: src/data/held-back-animals.json, because an
+ * address is hard to change once it is public. Its number says nothing: a free one goes to the next new animal.
+ * A listed page stays.
+ */
+function waitingForAPage(catalogSlugs, listedNow) {
+    const animalsOf = (file) => JSON.parse(readFileSync(join(dataRoot, file), "utf8")).animals;
+    const facts = animalsOf("catalogue-animal-facts.json");
+    const wrongName = animalsOf("held-back-animals.json");
+    return new Set([...catalogSlugs].filter((slug) => !listedNow.has(slug) && (!Object.hasOwn(facts, slug) || Object.hasOwn(wrongName, slug))));
+}
+
+/**
  * A merged species leaves nothing in the snapshot that says where it went, so
  * its redirect is recorded here, and so is a removed species' slug;
  * refreshRenamedSpeciesSlugs.mts, the last step, keeps both, follows later
@@ -202,12 +217,14 @@ const gone = new Set(recorded.removed ?? []);
 const followRenames = (slugs) => [...slugs]
     .map((slug) => renamed.get(slug) ?? (inUse.has(slug) ? undefined : recorded.redirects?.[slug]) ?? slug)
     .filter((slug) => inUse.has(slug) || !gone.has(slug));
+const animals = mergeSorted(local.animals, followRenames(listed.animals));
+const waiting = waitingForAPage(catalog.slugs.values(), new Set(animals));
 // A lesson page that next.config.js forwards leaves the list.
 const forwardedLessons = JSON.parse(readFileSync(join(dataRoot, "moved-guides.json"), "utf8"))["animal-powers"];
 const payload = {
     generatedAt: new Date().toISOString().slice(0, 10),
     source: "the pages listed before plus indexed catalog species plus local static species/lesson slugs",
-    animals: mergeSorted(mergeSorted(local.animals, followRenames(listed.animals)), catalog.slugs.values()),
+    animals: mergeSorted(animals, [...catalog.slugs.values()].filter((slug) => !waiting.has(slug))),
     lessons: mergeSorted(local.lessons, followRenames(listed.lessons)).filter((slug) => !Object.hasOwn(forwardedLessons, slug))
 };
 
@@ -217,4 +234,5 @@ console.log(`animals ${payload.animals.length}`);
 console.log(`lessons ${payload.lessons.length}`);
 console.log(`renamed or merged since the last snapshot ${renamed.size}${renamed.size ? `: ${[...renamed].map(([from, to]) => `${from} -> ${to}`).join(", ")}` : ""}`);
 if (removed.length) console.log(`taken out of the dex: ${removed.join(", ")}`);
+if (waiting.size) console.log(`waiting for a page (${waiting.size}), for their facts in src/data/catalogue-animal-facts.json or for a better name in held-back-animals.json: ${[...waiting].join(", ")}`);
 console.log("New database-only species stay unpublished until this file is refreshed.");

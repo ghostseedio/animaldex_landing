@@ -48,6 +48,7 @@ loadEnvFile(".env");
 const {createSupabaseServiceClient} = await import("../src/lib/supabase/server.ts");
 const {fetchAllSpeciesPairRecipes, fusionEntryFromRow} = await import("../src/lib/animal-fusions-server.ts");
 const {getPublishedSpeciesForContent} = await import("../src/lib/static-species-overlay.ts");
+const {toAnimalPageSlug} = await import("../src/lib/species-story-media.ts");
 const publishedSlugs = JSON.parse(readFileSync(join(root, "src/data/published-seo-slugs.json"), "utf8")).animals as string[];
 
 const admin = createSupabaseServiceClient();
@@ -78,11 +79,8 @@ const PROFILE_ALIASES: Record<string, string> = {
 };
 
 const published = new Set(publishedSlugs);
-const profiles = await fetchAll<{id: string; landing_page_slug: string | null; display_name: string | null; catalog_status: string | null}>(
-    "species_profiles",
-    "id,landing_page_slug,display_name,catalog_status",
-    "id"
-);
+type Profile = {id: string; animaldex_number: number | null; landing_page_slug: string | null; normalized_identity_key: string | null; display_name: string | null; catalog_status: string | null};
+const profiles = await fetchAll<Profile>("species_profiles", "id,animaldex_number,landing_page_slug,normalized_identity_key,display_name,catalog_status", "id");
 const principles = new Map(
     (await fetchAll<{species_profile_id: string; principle_name: string | null}>(
         "species_behavior_principles",
@@ -93,18 +91,20 @@ const principles = new Map(
 
 const nameKey = (value: string) => value.toLowerCase().replace(/[^a-z]/g, "");
 const withPrinciple = profiles.filter((profile) => principles.get(profile.id));
-const byLandingSlug = new Map<string, typeof profiles[number]>();
-const byName = new Map<string, typeof profiles[number]>();
+const byLandingSlug = new Map<string, Profile>();
+const byName = new Map<string, Profile>();
 // Active rows first, so a hidden duplicate never shadows the live profile.
 for (const profile of [...withPrinciple].sort((left, right) => Number(right.catalog_status === "active") - Number(left.catalog_status === "active"))) {
     if (profile.landing_page_slug && !byLandingSlug.has(profile.landing_page_slug)) byLandingSlug.set(profile.landing_page_slug, profile);
+    // An animal without its page yet may share its name with a page that is there: the common cuttlefish with the one about all.
+    const waits = profile.animaldex_number !== null && profile.catalog_status !== "hidden" && !published.has(toAnimalPageSlug(profile));
     const key = nameKey(profile.display_name ?? "");
-    if (key && !byName.has(key)) byName.set(key, profile);
+    if (key && !byName.has(key) && !waits) byName.set(key, profile);
 }
 
 const species: Record<string, {id: string; name: string; principle: string}> = {};
 const bySpeciesProfileId = new Map<string, {slug: string; name: string; speciesProfileId: string; principle: string}>();
-function claim(slug: string, profile: typeof profiles[number] | undefined, name: string) {
+function claim(slug: string, profile: Profile | undefined, name: string) {
     if (!profile || species[slug] || bySpeciesProfileId.has(profile.id)) return;
     const principle = principles.get(profile.id)!;
     species[slug] = {id: profile.id, name, principle};

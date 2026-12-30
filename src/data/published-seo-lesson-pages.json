@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29",
+  "generatedAt": "2026-12-30",
   "source": "operator refresh from production catalog; local species/lessons stay in source files",
   "note": "Newly published DB content does not become an SEO page until this snapshot is refreshed and deployed. The production build consumes this file only and never fetches Supabase.",
   "entries": [
@@ -13,14 +13,14 @@
       "biologicalBasis": "Abyssinian Cats are active, intelligent domestic cats known for curiosity, athletic movement, and social engagement.",
       "shortMotto": "Explore with grace.",
       "bestUseCases": [
-        "Agility",
         "Curiosity",
-        "Trust"
+        "Discernment",
+        "Grace"
       ],
       "applicationExample": "A retired clerk tries pottery, chess and a choir in one month, thanks everyone, and stays with the choir.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "acorn-barnacle",
@@ -298,14 +298,14 @@
       "biologicalBasis": "Akitas are powerful spitz-type dogs known for loyalty, independence, guarding instincts, and reserved temperament.",
       "shortMotto": "Loyal, not careless.",
       "bestUseCases": [
-        "Discernment",
         "Loyalty",
-        "Protection"
+        "Discernment",
+        "Boundaries"
       ],
       "applicationExample": "At parties a man says little, but when a friend's car breaks down at midnight, he is the one who comes.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "alderfly",
@@ -355,14 +355,14 @@
       "biologicalBasis": "Alpine Goats are hardy dairy goats associated with agility, climbing, and adaptation to varied terrain.",
       "shortMotto": "Step sure.",
       "bestUseCases": [
+        "Focus",
         "Balance",
-        "Exploration",
-        "Resilience"
+        "Patient Progress"
       ],
       "applicationExample": "The move to a new country feels huge, so a family settles one thing a day: today the phone, tomorrow the school.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "alpine-marmot",
@@ -716,14 +716,14 @@
       "biologicalBasis": "American Landrace Pigs are domestic pigs selected for mothering ability, length, and productive agricultural traits.",
       "shortMotto": "Care creates plenty.",
       "bestUseCases": [
-        "Discipline",
-        "Patience",
-        "Provision"
+        "Nurturing",
+        "Healthy Routine",
+        "Contribution"
       ],
       "applicationExample": "Every morning a grandmother makes five sandwiches, each one the way that child likes it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "american-lobster",
@@ -754,14 +754,14 @@
       "biologicalBasis": "American Paint Horses combine stock-horse build with distinctive coat patterns and are used for riding, ranch, and performance work.",
       "shortMotto": "Pattern in motion.",
       "bestUseCases": [
-        "Discipline",
-        "Identity",
+        "Self-Acceptance",
+        "Mastering a Niche",
         "Partnership"
       ],
       "applicationExample": "A loud, cheerful man is told to be quiet in the archive, so he leaves and becomes the best tour guide in town.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "american-pika",
@@ -830,14 +830,14 @@
       "biologicalBasis": "American Shorthair Cats are adaptable domestic cats known for sturdy bodies, easygoing temperaments, and independent household life.",
       "shortMotto": "Friendly, still free.",
       "bestUseCases": [
-        "Balance",
-        "Independence",
-        "Patience"
+        "Boundaries",
+        "Self-Reliance",
+        "Belonging"
       ],
       "applicationExample": "On Sunday she reads and he builds his model ship, and they hardly speak until the tea is ready.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "american-toad",
@@ -906,14 +906,14 @@
       "biologicalBasis": "Amiata Donkeys are hardy Italian donkey breeds associated with work, endurance, and sure-footed movement.",
       "shortMotto": "Carry through rough ground.",
       "bestUseCases": [
-        "Endurance",
-        "Footing",
-        "Patience"
+        "Toughness",
+        "Trust",
+        "Long-Term Endurance"
       ],
       "applicationExample": "On moving day many friends send good wishes, and two come and carry the washing machine.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "ancona-duck",
@@ -925,14 +925,14 @@
       "biologicalBasis": "Ancona Ducks are domestic ducks known for mottled plumage, foraging ability, and active movement around water and pasture.",
       "shortMotto": "Forage widely.",
       "bestUseCases": [
-        "Adaptability",
-        "Foraging",
+        "Versatility",
+        "Creativity",
         "Resourcefulness"
       ],
       "applicationExample": "With one job in the morning and another at night, a man stops calling it a mess and gives each piece its own color.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "andalusian-donkey",
@@ -944,13 +944,14 @@
       "biologicalBasis": "Andalusian Donkeys are large domestic donkeys historically used for work, load carrying, and steady movement in dry regions.",
       "shortMotto": "Steady hooves, heavy loads.",
       "bestUseCases": [
-        "Patience",
+        "Pacing",
+        "Long-Term Endurance",
         "Strength"
       ],
       "applicationExample": "Caring for his mother, a man plans one free evening a week from the start, and after two years he is still gentle.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "andalusian-horse",
@@ -962,14 +963,14 @@
       "biologicalBasis": "Andalusian Horses are known for collected movement, athleticism, and long use in riding, dressage, and classical training.",
       "shortMotto": "Collect the power.",
       "bestUseCases": [
+        "Preparation",
         "Discipline",
-        "Grace",
-        "Strength"
+        "Grace"
       ],
       "applicationExample": "Before she lifts the heavy tray, a waitress sets her feet, breathes out, and carries it through the crowd like nothing.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "andean-mountain-cat",
@@ -1057,14 +1058,14 @@
       "biologicalBasis": "Angora Goats are domestic goats bred for mohair production and require regular care of their fiber-producing coats.",
       "shortMotto": "Grow the softness.",
       "bestUseCases": [
-        "Care",
-        "Gentleness",
-        "Patience"
+        "Letting Go",
+        "Renewal",
+        "Gentleness"
       ],
       "applicationExample": "Every spring and fall a woman empties her closet for the shelter, and her mornings get lighter each time.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "angoumois-grain-moth",
@@ -2767,13 +2768,14 @@
       "biologicalBasis": "Basset Hounds are scent hounds with strong noses, low bodies, and persistence in following scent trails.",
       "shortMotto": "Keep the trail.",
       "bestUseCases": [
-        "Patience",
-        "Resilience"
+        "Determined Pursuit",
+        "Focus",
+        "Pacing"
       ],
       "applicationExample": "A woman looking for her lost brother writes one letter a month, and in the third year one is answered.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "bay-cat",
@@ -3370,7 +3372,7 @@
       "normalizedIdentityKey": "black_moor_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -3381,7 +3383,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "black-naped-oriole",
@@ -4590,14 +4592,14 @@
       "biologicalBasis": "Brahman Cattle are heat-tolerant zebu cattle with humps, loose skin, and strong adaptation to hot climates.",
       "shortMotto": "Endure the heat.",
       "bestUseCases": [
-        "Calm Strength",
-        "Patience",
-        "Resilience"
+        "Composure",
+        "Toughness",
+        "Going with the Flow"
       ],
       "applicationExample": "A waitress takes the Saturday rush as a kind of dance, and the shouting from the kitchen runs right off her.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "brahminy-kite",
@@ -4628,14 +4630,14 @@
       "biologicalBasis": "Brangus Cattle combine Brahman and Angus ancestry, selected for hardiness, beef quality, and climate performance.",
       "shortMotto": "Blend for strength.",
       "bestUseCases": [
-        "Adaptation",
-        "Patience",
+        "Versatility",
+        "Resilience",
         "Strength"
       ],
       "applicationExample": "A cook puts his grandmother's spices into his father's stew, and people line up for it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "brazilian-lava-lizard",
@@ -4799,14 +4801,14 @@
       "biologicalBasis": "British Shorthairs are sturdy domestic cats with a calm, reserved style and a tendency toward measured engagement.",
       "shortMotto": "Settle with dignity.",
       "bestUseCases": [
+        "Boundaries",
         "Composure",
-        "Independence",
-        "Quiet Confidence"
+        "Belonging"
       ],
       "applicationExample": "A quiet roommate rarely joins the party, but there is always a pot of tea for whoever comes into the kitchen.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "broad-bodied-chaser",
@@ -5175,7 +5177,7 @@
       "normalizedIdentityKey": "bubble_eye_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -5186,7 +5188,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "budgerigar",
@@ -5236,14 +5238,14 @@
       "biologicalBasis": "Buff Orpington Ducks are domestic ducks valued for calm temperament, egg production, and practical farm utility.",
       "shortMotto": "Provide warmly.",
       "bestUseCases": [
-        "Calm",
-        "Care",
-        "Provision"
+        "Nurturing",
+        "Efficiency",
+        "Humility"
       ],
       "applicationExample": "There is no time for a cake, so a father puts a candle into warm pancakes, and nobody misses the cake.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "buff-tip-moth",
@@ -5388,14 +5390,14 @@
       "biologicalBasis": "Butterfly Koi are ornamental carp with long flowing fins, selected for visual beauty and pond presence.",
       "shortMotto": "Glide beautifully.",
       "bestUseCases": [
-        "Beauty",
-        "Movement",
-        "Patience"
+        "Grace",
+        "Wonder",
+        "Pacing"
       ],
       "applicationExample": "After the last song a singer stays on the stage for one long breath before she bows.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "butterfly-peacock-bass",
@@ -5636,13 +5638,13 @@
       "shortMotto": "Marked, yet calm.",
       "bestUseCases": [
         "Composure",
-        "Steady Progress",
-        "Visibility"
+        "Confidence",
+        "Self-Acceptance"
       ],
       "applicationExample": "Everyone turns around when she comes in late, so she smiles, sits down, and opens her book.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "call-duck",
@@ -5654,14 +5656,14 @@
       "biologicalBasis": "Call Ducks are small domestic ducks bred for loud calls and compact form.",
       "shortMotto": "Call clearly.",
       "bestUseCases": [
-        "Communication",
-        "Focus",
-        "Presence"
+        "Speaking Up",
+        "Leadership",
+        "Community"
       ],
       "applicationExample": "The youngest of six writes one line, dinner at my place on Sunday, and for once all of them come.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "campbells-dwarf-hamster",
@@ -6091,14 +6093,14 @@
       "biologicalBasis": "Cayuga Ducks are domestic ducks known for dark iridescent plumage and calm farm presence.",
       "shortMotto": "Shine quietly.",
       "bestUseCases": [
-        "Patience",
-        "Presence",
-        "Quiet Beauty"
+        "Finding Hidden Value",
+        "Discernment",
+        "Quiet Confidence"
       ],
       "applicationExample": "For weeks the new colleague seems dull, until someone asks about bees, and he glows for an hour.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "cedar-waxwing",
@@ -6144,7 +6146,7 @@
       "normalizedIdentityKey": "celestial_eye_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -6155,7 +6157,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "cellar-spider",
@@ -6889,14 +6891,14 @@
       "biologicalBasis": "Cobra Guppies are ornamental guppies selected for striking body patterns and display traits.",
       "shortMotto": "Snakeskin catches the eye.",
       "bestUseCases": [
-        "Beauty",
-        "Display",
-        "Visibility"
+        "Confident Display",
+        "Knowing When to Leave",
+        "Self-Expression"
       ],
       "applicationExample": "A boy wears one bright tie on the day of his talk, and everyone remembers him and what he said.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "cobweb-spider",
@@ -7132,7 +7134,7 @@
       "normalizedIdentityKey": "comet_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -7143,7 +7145,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "commersons-dolphin",
@@ -9226,14 +9228,14 @@
       "biologicalBasis": "Crowntail Bettas have spiked fin edges and are associated with territorial display and ornamental intensity.",
       "shortMotto": "Flare your edges.",
       "bestUseCases": [
-        "Boundaries",
-        "Confidence",
-        "Display"
+        "Strategic Bluffing",
+        "Confident Display",
+        "Boundaries"
       ],
       "applicationExample": "A small teacher stands in the middle of the aisle with her hands on her hips, and the noise just stops.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "crystal-red-shrimp",
@@ -9474,13 +9476,13 @@
       "shortMotto": "Enter the tunnel.",
       "bestUseCases": [
         "Courage",
-        "Problem Solving",
+        "Humility",
         "Resilience"
       ],
       "applicationExample": "A shy woman calls the clinic about her test result herself, instead of waiting another week.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "dall-sheep",
@@ -9796,14 +9798,14 @@
       "biologicalBasis": "Delta Guppies are ornamental guppies selected for broad tail shape and visual display.",
       "shortMotto": "Open the fan.",
       "bestUseCases": [
-        "Confidence",
-        "Display",
-        "Focus"
+        "Confident Display",
+        "Gentleness",
+        "Confidence"
       ],
       "applicationExample": "The best player on the team passes the ball to the new boy, right in front of the goal.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "denison-barb",
@@ -10157,14 +10159,14 @@
       "biologicalBasis": "Doberman Pinschers are intelligent guard-type dogs known for alertness, trainability, and protective presence.",
       "shortMotto": "Stand ready.",
       "bestUseCases": [
-        "Alertness",
-        "Discipline",
-        "Protection"
+        "Protective Strength",
+        "Discretion",
+        "Alertness"
       ],
       "applicationExample": "Walking his sister home, a boy simply takes the side of the road where the cars are.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "domestic-canary",
@@ -10651,14 +10653,14 @@
       "biologicalBasis": "Dutch Rabbits are domestic rabbits known for distinct color patterning and steady household or show-breed presence.",
       "shortMotto": "Mark it clearly.",
       "bestUseCases": [
-        "Composure",
-        "Identity",
-        "Patience"
+        "Boundaries",
+        "Recovery",
+        "Healthy Routine"
       ],
       "applicationExample": "At six a man puts the laptop into a drawer, and his children know that a closed drawer means he is theirs.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "eared-dove",
@@ -11373,14 +11375,14 @@
       "biologicalBasis": "English Angora Rabbits have long woolly coats that require regular grooming and careful husbandry.",
       "shortMotto": "Tend the softness.",
       "bestUseCases": [
-        "Care",
-        "Gentleness",
-        "Maintenance"
+        "Healthy Routine",
+        "Nurturing",
+        "Gentleness"
       ],
       "applicationExample": "A couple talks for ten minutes each night, and small knots never get the chance to become big ones.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "epaulette-shark",
@@ -12319,7 +12321,7 @@
       "normalizedIdentityKey": "fantail_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -12330,7 +12332,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "fat-tailed-dunnart",
@@ -12874,14 +12876,14 @@
       "biologicalBasis": "Flemish Giant Rabbits are large domestic rabbits known for impressive size and generally gentle temperament.",
       "shortMotto": "Large, still gentle.",
       "bestUseCases": [
-        "Calm Strength",
-        "Gentleness",
-        "Patience"
+        "Presence",
+        "Composure",
+        "Gentle Strength"
       ],
       "applicationExample": "The largest store on the square closes at noon on Saturdays, and people simply come earlier.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "florida-scrub-jay",
@@ -13178,14 +13180,14 @@
       "biologicalBasis": "French Lop Rabbits are large lop-eared domestic rabbits associated with substantial build and calm companion-breed temperament.",
       "shortMotto": "Big and easy.",
       "bestUseCases": [
-        "Calm",
-        "Gentleness",
-        "Presence"
+        "Composure",
+        "Letting Go",
+        "Recovery"
       ],
       "applicationExample": "Stuck in traffic, a driver lets his shoulders sink, and a minute later he is humming.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "freshwater-crab",
@@ -13482,14 +13484,14 @@
       "biologicalBasis": "Garut sheep are known for strong bodies and controlled head-to-head contests, where balance and timing matter as much as force.",
       "shortMotto": "Push with purpose.",
       "bestUseCases": [
-        "Competition",
-        "Confidence",
-        "Discipline"
+        "Full Commitment",
+        "Decisiveness",
+        "Strength"
       ],
       "applicationExample": "A student has five complaints about her school, picks the broken library door, and gets it fixed in a week.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "gau-banded-iguana",
@@ -15686,14 +15688,14 @@
       "biologicalBasis": "Halfmoon Bettas are ornamental bettas selected for wide semicircular tail spread and dramatic display.",
       "shortMotto": "Open fully.",
       "bestUseCases": [
-        "Confidence",
-        "Display",
-        "Presence"
+        "Full Commitment",
+        "Confident Display",
+        "Confidence"
       ],
       "applicationExample": "A girl stops saying it is only a hobby and hangs all twelve of her photos in the cafe.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "hamadryas-baboon",
@@ -15819,14 +15821,14 @@
       "biologicalBasis": "Harlequin Rabbits are domestic rabbits known for bold patterned coloration and show-breed distinctiveness.",
       "shortMotto": "Balance the contrast.",
       "bestUseCases": [
+        "Self-Acceptance",
         "Balance",
-        "Identity",
-        "Visibility"
+        "Self-Expression"
       ],
       "applicationExample": "A boxer who writes poems stops hiding the notebook in his gym bag.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "harlequin-tuskfish",
@@ -15914,14 +15916,14 @@
       "biologicalBasis": "Havana Rabbits are domestic rabbits known for rich coat color, compact build, and calm handling traits.",
       "shortMotto": "Soft, not weak.",
       "bestUseCases": [
-        "Composure",
-        "Self Regulation",
-        "Softness"
+        "Gentle Strength",
+        "Boundaries",
+        "Self-Knowledge"
       ],
       "applicationExample": "A soft-spoken teacher hands the messy essay back with a smile, and the next one is neat.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "hawaiian-crow",
@@ -16294,13 +16296,14 @@
       "biologicalBasis": "Holland Lop Rabbits are small lop-eared companion rabbits associated with compact bodies and affectionate domestic appeal.",
       "shortMotto": "Small warmth.",
       "bestUseCases": [
-        "Gentleness",
-        "Patience"
+        "Intentional Connection",
+        "Empathy",
+        "Trust"
       ],
       "applicationExample": "A grandmother leaves the kitchen door open while she cooks, and sooner or later everyone stands there and talks.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "holstein-friesian",
@@ -16882,14 +16885,14 @@
       "biologicalBasis": "Indian Runner Ducks have an upright stance and are active foragers known for distinctive vertical movement.",
       "shortMotto": "Stand and go.",
       "bestUseCases": [
-        "Foraging",
-        "Movement",
-        "Patience"
+        "Momentum",
+        "Exploration",
+        "Purpose"
       ],
       "applicationExample": "After weeks on the sofa a young man puts on his shoes without a plan, and he comes home with a job in a bike shop.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "indo-pacific-horseshoe-crab",
@@ -17433,14 +17436,14 @@
       "biologicalBasis": "Jersey Wooly Rabbits are small wool-coated domestic rabbits that require grooming and gentle care.",
       "shortMotto": "Tend the tiny wool.",
       "bestUseCases": [
-        "Care",
-        "Gentleness",
-        "Maintenance"
+        "Nurturing",
+        "Sensitivity",
+        "Caution"
       ],
       "applicationExample": "A boy has one question at bedtime, so his father puts down the phone and sits on the edge of the bed to hear it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "jerusalem-cricket",
@@ -17586,13 +17589,13 @@
       "shortMotto": "Produce steadily.",
       "bestUseCases": [
         "Discipline",
-        "Patience",
-        "Provision"
+        "Healthy Routine",
+        "Contribution"
       ],
       "applicationExample": "A retired baker writes one page before breakfast, shuts the notebook, and goes fishing.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "kikiki-huna-fairyfly",
@@ -17832,14 +17835,14 @@
       "biologicalBasis": "Labrador Retrievers are bred for cooperation, retrieving, trainability, social bonding, and steady companionship.",
       "shortMotto": "Show up happy.",
       "bestUseCases": [
-        "Family",
-        "Patience",
-        "Trust"
+        "Social Bonds",
+        "Self-Expression",
+        "Loyalty"
       ],
       "applicationExample": "Every evening a father drops everything when the door opens and calls out, there you are.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "labyrinth-funnel-weaver",
@@ -18645,7 +18648,7 @@
       "normalizedIdentityKey": "lionhead_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -18656,7 +18659,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "lionhead-rabbit",
@@ -18668,14 +18671,14 @@
       "biologicalBasis": "Lionhead Rabbits are small domestic rabbits with woolly manes that create a distinctive lion-like appearance.",
       "shortMotto": "Wear the mane.",
       "bestUseCases": [
+        "Self-Expression",
         "Confidence",
-        "Identity",
-        "Presence"
+        "Courage"
       ],
       "applicationExample": "A woman puts on her good red coat to buy milk, and walks as if the street were hers.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "little-auk",
@@ -19334,13 +19337,13 @@
       "shortMotto": "Balance the markings.",
       "bestUseCases": [
         "Balance",
-        "Beauty",
-        "Identity"
+        "Planning",
+        "Mode Switching"
       ],
       "applicationExample": "After three days of hard studying, a girl plans one evening for nothing but dancing.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "malachite-butterfly",
@@ -20264,13 +20267,14 @@
       "biologicalBasis": "Mini Lop Rabbits are compact lop-eared domestic rabbits valued as companion animals with soft appearance and calm appeal.",
       "shortMotto": "Ease in small form.",
       "bestUseCases": [
-        "Gentleness",
-        "Patience"
+        "Safe Shelter",
+        "Belonging",
+        "Intentional Connection"
       ],
       "applicationExample": "A girl puts a lamp, a rug and two cushions under the stairs, and soon the whole family reads there.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "mini-rex-rabbit",
@@ -20282,13 +20286,14 @@
       "biologicalBasis": "Mini Rex Rabbits are known for dense plush rex fur and compact domestic form.",
       "shortMotto": "Softness defines.",
       "bestUseCases": [
-        "Identity",
-        "Patience"
+        "Craftsmanship",
+        "Precision",
+        "Humility"
       ],
       "applicationExample": "A carpenter sands the underside of the table too, and guests keep running their hands along it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "miniature-schnauzer",
@@ -20448,7 +20453,7 @@
       "normalizedIdentityKey": "molly_fish_hidden_duplicate",
       "principleName": "Brackish-Pool Ease",
       "principleExpression": "Store one good encounter and draw on it for months.",
-      "coreLesson": "Fertilisation is internal and the female stores viable sperm in folds of her tract for months, producing four or five successive broods of free-swimming young from a single mating. The value of the meeting is not spent at the meeting.",
+      "coreLesson": "One good meeting can feed you for months if you keep what it gave you.",
       "biologicalBasis": "Marble mollies are known for their ability to live in a wide range of water conditions, from freshwater to brackish environments.",
       "shortMotto": "Store the meeting.",
       "bestUseCases": [
@@ -20456,10 +20461,10 @@
         "Going with the Flow",
         "Toughness"
       ],
-      "applicationExample": "A child who moves between two homes each week learns to feel settled under both sets of rules.",
+      "applicationExample": "After one long chat with a retired nurse, a student keeps her notes and draws on them for three different essays.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "mongolian-gerbil",
@@ -21022,14 +21027,14 @@
       "biologicalBasis": "Netherland Dwarf Rabbits are very small domestic rabbits, often alert and energetic in compact bodies.",
       "shortMotto": "Small notices fast.",
       "bestUseCases": [
-        "Alertness",
-        "Patience",
-        "Small Confidence"
+        "Sensitivity",
+        "Early Warning",
+        "Self-Regulation"
       ],
       "applicationExample": "A mother sees her son rubbing his ears at the party and takes him outside to look at the moon.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "new-caledonian-crow",
@@ -21079,14 +21084,14 @@
       "biologicalBasis": "New Zealand White Rabbits are domestic rabbits widely used in production and laboratory contexts, selected for size and consistency.",
       "shortMotto": "Plainly useful.",
       "bestUseCases": [
-        "Patience",
-        "Provision",
-        "Simplicity"
+        "Efficiency",
+        "Healthy Routine",
+        "Discipline"
       ],
       "applicationExample": "A family eats the same simple breakfast every school day, and nobody has been late since September.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "newfoundland-dog",
@@ -21702,7 +21707,7 @@
       "normalizedIdentityKey": "oranda_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -21713,7 +21718,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "orange-headed-thrush",
@@ -22918,7 +22923,7 @@
       "normalizedIdentityKey": "pearlscale_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -22929,7 +22934,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "pekin-duck",
@@ -22941,14 +22946,14 @@
       "biologicalBasis": "Pekin Ducks are domestic ducks commonly bred for meat and farm production, with large bodies and steady husbandry needs.",
       "shortMotto": "Provide plainly.",
       "bestUseCases": [
-        "Calm",
-        "Provision",
-        "Steadiness"
+        "Going with the Flow",
+        "Composure",
+        "Letting Go"
       ],
       "applicationExample": "With the rent paid and soup on the stove, a couple turns off the phones and plays cards all evening.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "pelican-eel",
@@ -24081,14 +24086,14 @@
       "biologicalBasis": "Pygmy Goats are small domestic goats known for agility, social behavior, browsing, and curiosity.",
       "shortMotto": "Small explores.",
       "bestUseCases": [
-        "Curiosity",
-        "Exploration",
-        "Play"
+        "Courage",
+        "Playfulness",
+        "Exploration"
       ],
       "applicationExample": "With two chairs and a blanket, three cousins spend the rainy day on the highest peak in the world.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "pygmy-three-toed-sloth",
@@ -24195,14 +24200,14 @@
       "biologicalBasis": "Ragdoll Cats are known for calm, affectionate temperaments and relaxed handling responses.",
       "shortMotto": "Trust and soften.",
       "bestUseCases": [
-        "Calm",
-        "Patience",
-        "Trust"
+        "Trust",
+        "Letting Go",
+        "Discernment"
       ],
       "applicationExample": "After holding it together all week, a woman lies down on her sister's sofa and cries, and it does her good.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "raggiana-bird-of-paradise",
@@ -24400,7 +24405,7 @@
       "normalizedIdentityKey": "ranchu_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -24411,7 +24416,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "ray",
@@ -25411,14 +25416,14 @@
       "biologicalBasis": "Cats conserve energy, observe carefully, and choose when to engage.",
       "shortMotto": "Choose your own rhythm.",
       "bestUseCases": [
-        "Boundaries",
-        "Independence",
-        "Trust"
+        "Readiness",
+        "Self-Reliance",
+        "Trusting Instinct"
       ],
       "applicationExample": "On Saturday a father drinks his coffee to the last drop before he asks who wants to go out.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "released-domestic-dog-ef4c7efb",
@@ -25430,14 +25435,14 @@
       "biologicalBasis": "Dogs form strong bonds, protect groups, read social cues, and cooperate with humans.",
       "shortMotto": "Stay at their side.",
       "bestUseCases": [
-        "Devotion",
+        "Commitment",
         "Partnership",
-        "Trust"
+        "Loyalty"
       ],
       "applicationExample": "A boy sits with the new girl at lunch every day until she has found her own table.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "reticulated-river-stingray",
@@ -25468,14 +25473,14 @@
       "biologicalBasis": "Rex Rabbits are domestic rabbits known for short plush fur caused by the rex coat type.",
       "shortMotto": "Defined by softness.",
       "bestUseCases": [
-        "Identity",
-        "Patience",
-        "Softness"
+        "Gentleness",
+        "Trust",
+        "Reading the Room"
       ],
       "applicationExample": "A new nurse warms his hands before he helps the old lady with her coat, and she asks for him from then on.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "rhinoceros",
@@ -25849,13 +25854,13 @@
       "shortMotto": "Heavy on water.",
       "bestUseCases": [
         "Presence",
-        "Steadiness",
-        "Utility"
+        "Self-Acceptance",
+        "Contribution"
       ],
       "applicationExample": "While his brothers travel the world, one son runs the village shop and knows how everybody is doing.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "rough-keyhole-limpet",
@@ -26152,14 +26157,14 @@
       "biologicalBasis": "The Ryukin Goldfish has a distinctively deep body and flowing tail, allowing it to navigate water with elegance despite its unusual shape.",
       "shortMotto": "Glide with grace.",
       "bestUseCases": [
-        "Adaptability",
+        "Self-Acceptance",
         "Grace",
-        "Confidence"
+        "Adaptability"
       ],
       "applicationExample": "At his granddaughter's wedding an old man with a bad knee dances one slow song, and the whole room watches.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "saanen-goat",
@@ -26323,13 +26328,14 @@
       "biologicalBasis": "Salps filter-feed while drifting and swimming through pelagic waters, playing roles in marine food webs and carbon movement.",
       "shortMotto": "Filter and flow.",
       "bestUseCases": [
-        "Patience",
-        "Simplicity"
+        "Going with the Flow",
+        "Efficiency",
+        "Rhythm"
       ],
       "applicationExample": "Each time she buys a book, a student gives one away, and her small room stays light.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "saltwater-crocodile",
@@ -26379,14 +26385,14 @@
       "biologicalBasis": "Samoyeds are northern spitz-type dogs bred for cold climates and close work with people, known for sociability and thick coats.",
       "shortMotto": "Warm the group.",
       "bestUseCases": [
-        "Loyalty",
-        "Patience",
-        "Warmth"
+        "Social Bonds",
+        "Empathy",
+        "Intentional Connection"
       ],
       "applicationExample": "In the silent elevator a man says good morning with a grin, and three strangers grin back.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "san-cristobal-lava-lizard",
@@ -26550,14 +26556,14 @@
       "biologicalBasis": "Saxony Ducks are domestic ducks selected for utility traits and distinctive soft coloration.",
       "shortMotto": "Softly useful.",
       "bestUseCases": [
-        "Gentleness",
-        "Steadiness",
-        "Utility"
+        "Craftsmanship",
+        "Contribution",
+        "Self-Expression"
       ],
       "applicationExample": "A man paints his tool shed light blue, and suddenly he enjoys fixing things on Saturdays.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "scaly-foot-snail",
@@ -26722,12 +26728,13 @@
       "shortMotto": "Rooted, not passive.",
       "bestUseCases": [
         "Boundaries",
-        "Patience"
+        "Discernment",
+        "Readiness"
       ],
       "applicationExample": "The door of the shared house is always open to friends, but shoes and quarrels stay outside.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "sea-angel",
@@ -27191,7 +27198,7 @@
       "normalizedIdentityKey": "shubunkin_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -27202,7 +27209,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "siamese-algae-eater",
@@ -27233,14 +27240,14 @@
       "biologicalBasis": "Siberian Huskies were bred for sled pulling across cold landscapes, relying on stamina, cooperation, and forward drive.",
       "shortMotto": "Pull through.",
       "bestUseCases": [
-        "Endurance",
-        "Long Effort",
-        "Momentum"
+        "Teamwork",
+        "Momentum",
+        "The Long Journey"
       ],
       "applicationExample": "Two colleagues hate the yearly tax forms, so they do them at one table with music and pizza.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "siberian-ibex",
@@ -27366,14 +27373,14 @@
       "biologicalBasis": "Silver Appleyard Ducks are domestic ducks bred for utility and attractive plumage.",
       "shortMotto": "Useful and patterned.",
       "bestUseCases": [
-        "Balance",
-        "Hidden Value",
-        "Utility"
+        "Going with the Flow",
+        "Adaptability",
+        "Finding Hidden Value"
       ],
       "applicationExample": "It pours on the wedding day, so the bride puts on rubber boots, and those are the best pictures of all.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "silver-argiope",
@@ -27423,14 +27430,14 @@
       "biologicalBasis": "Silver Fox Rabbits are domestic rabbits known for dense fur with silvering and a calm, substantial breed type.",
       "shortMotto": "Soft silver confidence.",
       "bestUseCases": [
-        "Quiet Confidence",
-        "Rarity",
-        "Softness"
+        "Boundaries",
+        "Composure",
+        "Quiet Confidence"
       ],
       "applicationExample": "A rude word at the counter, one raised eyebrow, and then the clerk wishes the man a lovely day.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "silver-gull",
@@ -29703,14 +29710,14 @@
       "biologicalBasis": "Swedish Blue Ducks are domestic ducks with blue-gray plumage and practical farm utility.",
       "shortMotto": "Useful in blue.",
       "bestUseCases": [
-        "Calm",
-        "Identity",
-        "Patience"
+        "Self-Acceptance",
+        "Humility",
+        "Resilience"
       ],
       "applicationExample": "A mechanic wears his old blue jacket to the reunion and has a story for every patch.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "swift-fox",
@@ -31029,7 +31036,7 @@
       "normalizedIdentityKey": "veiltail_goldfish",
       "principleName": "Curiosity Strategy",
       "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Goldfish are naturally curious, often exploring their surroundings and interacting with new objects in their habitat. Embrace a mindset of gentle exploration to discover new opportunities and insights.",
+      "coreLesson": "Gentle curiosity finds what hurry walks past.",
       "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
       "shortMotto": "Explore with curiosity.",
       "bestUseCases": [
@@ -31040,7 +31047,7 @@
       "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "velvet-swimming-crab",
@@ -31717,14 +31724,14 @@
       "biologicalBasis": "Welsh Harlequin Ducks are domestic ducks valued for foraging, egg laying, and calm utility traits.",
       "shortMotto": "Forage calmly.",
       "bestUseCases": [
-        "Calm",
-        "Foraging",
-        "Steadiness"
+        "Healthy Routine",
+        "Alertness",
+        "Pattern Recognition"
       ],
       "applicationExample": "On his usual walk a man sees that the old neighbor's shutters are still closed, and he rings the bell.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "welsummer-chicken",
@@ -33047,14 +33054,14 @@
       "biologicalBasis": "Yorkshire Terriers are small terriers bred in 19th-century northern England to catch rats in mills; like other dogs they form close bonds with their people.",
       "shortMotto": "Loyalty is strength.",
       "bestUseCases": [
-        "Devotion",
-        "Partnership",
-        "Trust"
+        "Loyalty",
+        "Courage",
+        "Commitment"
       ],
       "applicationExample": "A girl keeps her promise and sits with a nervous friend on the first day at the new school.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-30"
     },
     {
       "slug": "zebra-danio",

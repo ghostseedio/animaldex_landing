@@ -78,6 +78,14 @@ test("suggested questions change with the species, not a generic chatbot prompt"
     assert.ok(whaleShark.some((item) => /tiny prey/i.test(item.prompt)));
 });
 
+test("only an animal of burrows and dens is asked why it lives underground, not one of dense forest or gardens", () => {
+    const asked = (habitat: string) => buildSpeciesAskSuggestions(orangutanGrounding({
+        summary: "A small animal.", habitat, identification: [], behaviorTraits: [], sleepPattern: null
+    })).some((item) => item.label === "Why underground?");
+    for (const habitat of ["Dense undergrowth and gardens", "Golden grassland full of rodents"]) assert.equal(asked(habitat), false, habitat);
+    for (const habitat of ["Burrows in dry soil", "Dens under rocks", "Underground tunnels"]) assert.equal(asked(habitat), true, habitat);
+});
+
 test("Ask routes people through AnimalDex instead of ending in a chatbot", () => {
     const grounding = orangutanGrounding();
     const where = inferAskProductRoutes("Where can I see orangutans?", grounding);

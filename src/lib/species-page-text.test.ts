@@ -23,6 +23,8 @@ test("a name in a sentence keeps the words that are names", () => {
         "Lion": "lion",
         "Peregrine Falcon": "peregrine falcon",
         "African Elephant": "African elephant",
+        "Africanized Honey Bee": "Africanized honey bee",
+        "Dalmatian Pelican": "Dalmatian pelican",
         "Canada Goose": "Canada goose",
         "South American Coati": "South American coati",
         "Reeves' Turtle": "Reeves' turtle",

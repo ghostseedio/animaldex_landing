@@ -42,6 +42,12 @@ function gaps(species: readonly Species[], index: ArtworkIndex, alias = true): s
     return species.filter((one) => catalogIcon(one, index) && urls.get(one.model_slug) === ARK_PLACEHOLDER_ICON).map((one) => `${one.model_slug} (page ${one.landing_page_slug})`);
 }
 
+/** The listing without the drawings the fixture's species have been given since, so that they still need the catalog's. */
+function listingBeforeTheirOwn(species: readonly Species[]): ArtworkIndex {
+    const own = new Set(species.map((one) => `${one.model_slug}.webp`));
+    return buildArtworkIndex(artworkSnapshot.files.filter((file) => !own.has(file)));
+}
+
 test("ark icon parity: no Ark species is the generic figure while the catalog shows its icon (live Ark, committed listing)", () => {
     const index = buildArtworkIndex(artworkSnapshot.files);
     const species = parity.species as Species[];
@@ -54,13 +60,14 @@ test("ark icon parity: no Ark species is the generic figure while the catalog sh
     // One without its own: drawn with the catalog's picture, not the generic figure.
     const raccoon = species.find((one) => one.model_slug === "common-raccoon");
     assert.ok(raccoon);
-    assert.match(arkIcons([raccoon], index).get("common-raccoon") ?? "", /\/animals\/north-american-raccoon\.webp$/);
+    assert.deepEqual(gaps(species, listingBeforeTheirOwn(species)), []);
+    assert.match(arkIcons([raccoon], listingBeforeTheirOwn(species)).get("common-raccoon") ?? "", /\/animals\/north-american-raccoon\.webp$/);
 });
 
 test("ark icon parity: the check fails for the Ark as production drew it (its own slug only)", () => {
     // What a1d46a6f does: `<model_slug>.webp` or the generic figure. The same species must show up as gaps.
-    const index = buildArtworkIndex(artworkSnapshot.files);
-    const missed = gaps(parity.species as Species[], index, false);
+    const species = parity.species as Species[];
+    const missed = gaps(species, listingBeforeTheirOwn(species), false);
     assert.ok(missed.some((one) => one.startsWith("common-raccoon ")));
     assert.ok(missed.length >= 50, `${missed.length} gaps`);
 });

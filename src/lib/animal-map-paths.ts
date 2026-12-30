@@ -1,3 +1,5 @@
+import {drawingFileName} from "@/lib/drawing-versions";
+
 /**
  * Where the world animal map's two data files and its small pictures are. In a file of their own, so that a page can start
  * loading them without carrying the rest of the map's code.
@@ -10,7 +12,7 @@ export const ANIMAL_MAP_LISTS_PATH = "/data/animal-map-lists.json";
 
 /** An animal as it stands on the map, and on the drawn maps of the guides: its drawing, small and cut to the animal (src/app/img/species/map/[file]/route.ts). */
 export function mapAnimalPicture(slug: string): string {
-    return `/img/species/map/${encodeURIComponent(slug)}.webp`;
+    return `/img/species/map/${drawingFileName(slug)}`;
 }
 
 /**
