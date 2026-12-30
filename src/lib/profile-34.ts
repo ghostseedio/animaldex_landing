@@ -228,6 +228,12 @@ export function profileSummaryLine(words: Profile34Words, counts: {animals: numb
     return parts.join(" · ");
 }
 
+/** "31 this week · 480 in all" in its two halves: on one line a phone cuts it off, so the total goes under the row's title. */
+export function profileViewsHalves(words: Profile34Words, views: {week: string; all: string}, locale: string): {week: string; all?: string} {
+    const [week, all] = fillPluralWords(words.profileViewsValue, views, locale).split(" · ");
+    return {week, all};
+}
+
 /** "3 worked · 1 partly" — zero parts left out; null when there is nothing to say. */
 export function trialsSplitLine(words: Profile34Words, trials: {worked: number; partly: number; didntWork: number}, locale: string): string | null {
     const parts: string[] = [];

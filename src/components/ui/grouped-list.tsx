@@ -82,7 +82,7 @@ export function GroupRow({icon, picture, title, detail, value, valueNode, href, 
                 <span className="block text-[16px] font-medium leading-5 text-white">{title}</span>
                 {detail ? <span className="mt-0.5 block text-[13px] leading-[18px] text-white/60">{detail}</span> : null}
             </span>
-            {value !== undefined && value !== null && value !== "" ? <span className="max-w-[45%] shrink-0 truncate text-right text-[15px] font-medium tabular-nums text-white/60">{value}</span> : null}
+            {value !== undefined && value !== null && value !== "" ? <span className="max-w-[60%] shrink-0 truncate text-right text-[15px] font-medium tabular-nums text-white/60">{value}</span> : null}
             {valueNode ?? null}
             {chevron ?? opens ? <Chevron /> : null}
         </>

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
-import {decodeProfileLevelsSummary, PROFILE_34_WORDS_EN, profileNextAction, profileSummaryLine} from "@/lib/profile-34";
+import {decodeProfileLevelsSummary, PROFILE_34_WORDS_EN, profileNextAction, profileSummaryLine, profileViewsHalves} from "@/lib/profile-34";
 import {guideShopLine, withdrawState} from "@/lib/shop-34";
 
 test("C34-PROFILE words: the code's English is en.json's, and every bundle has every key", () => {
@@ -28,6 +28,16 @@ test("S-P1 decodes, with the Trials split only when the server sends it; anythin
 test("the summary line drops zero parts except animals", () => {
     assert.equal(profileSummaryLine(PROFILE_34_WORDS_EN, {animals: 0, alive: 0, powers: null}, "en"), "0 animals");
     assert.equal(profileSummaryLine(PROFILE_34_WORDS_EN, {animals: 1, alive: 1, powers: 2}, "en"), "1 animal · 1 alive in the Ark · 2 lessons");
+});
+
+test("profile views: the week and the total are two halves in every language, so a phone shows both", () => {
+    assert.deepEqual(profileViewsHalves(PROFILE_34_WORDS_EN, {week: "31", all: "1,480"}, "en"), {week: "31 this week", all: "1,480 in all"});
+    const locales = path.join(process.cwd(), "src/data/locales");
+    for (const file of ["en.json", "id.json", ...readdirSync(path.join(locales, "ark")).map((name) => `ark/${name}`)]) {
+        const words = {...PROFILE_34_WORDS_EN, ...JSON.parse(readFileSync(path.join(locales, file), "utf8")).companions?.ark?.profile34};
+        const {week, all} = profileViewsHalves(words, {week: "31", all: "1,480"}, "en");
+        assert.ok(/31/.test(week) && all && /1,480/.test(all), file);
+    }
 });
 
 test("one next action, own profile only: catch, then a Trial, then missions", () => {
