@@ -1,3 +1,4 @@
+import {drawingVersion} from "@/lib/drawing-versions";
 import {getSupabaseUrl} from "@/lib/supabase-http";
 
 const DEFAULT_SUPABASE_URL = "https://wwhsdzpczekgdlobwaej.supabase.co";
@@ -14,10 +15,20 @@ function getPublicStorageBaseUrl() {
     return getSupabaseUrl() ?? DEFAULT_SUPABASE_URL;
 }
 
-export function getSpeciesArtworkUrl(slug: string, imageFile?: string | null) {
-    const artworkPath = encodeStoragePath(imageFile?.trim() || `${slug}.webp`);
+/**
+ * A drawing's path in the bucket, and its number once it was replaced (drawing-versions.ts), for `?v=2` behind the address. The
+ * storage does not read that and has the new one within a minute, but browsers and the resized copies (`/_next/image`) go by it.
+ */
+function storedArtwork(slug: string, imageFile?: string | null) {
+    const file = imageFile?.trim() || `${slug}.webp`;
 
-    return `${getPublicStorageBaseUrl()}/storage/v1/object/public/${SPECIES_ARTWORK_BUCKET}/${artworkPath}`;
+    return {path: encodeStoragePath(file), version: drawingVersion(file.replace(/\.webp$/, ""))};
+}
+
+export function getSpeciesArtworkUrl(slug: string, imageFile?: string | null) {
+    const {path, version} = storedArtwork(slug, imageFile);
+
+    return `${getPublicStorageBaseUrl()}/storage/v1/object/public/${SPECIES_ARTWORK_BUCKET}/${path}${version > 1 ? `?v=${version}` : ""}`;
 }
 
 /**
@@ -32,13 +43,14 @@ export function getSpeciesArtworkRoute(slug: string, size?: number) {
 }
 
 export function getSpeciesArtworkThumbnailUrl(slug: string, imageFile?: string | null, size = 240) {
-    const artworkPath = encodeStoragePath(imageFile?.trim() || `${slug}.webp`);
+    const {path, version} = storedArtwork(slug, imageFile);
     const params = new URLSearchParams({
         width: String(size),
         height: String(size),
         quality: "72",
-        resize: "contain"
+        resize: "contain",
+        ...(version > 1 ? {v: String(version)} : {})
     });
 
-    return `${getPublicStorageBaseUrl()}/storage/v1/render/image/public/${SPECIES_ARTWORK_BUCKET}/${artworkPath}?${params.toString()}`;
+    return `${getPublicStorageBaseUrl()}/storage/v1/render/image/public/${SPECIES_ARTWORK_BUCKET}/${path}?${params.toString()}`;
 }

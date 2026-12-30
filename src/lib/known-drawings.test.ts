@@ -81,12 +81,10 @@ test("known drawings: own means own; a relative is only for the catalog's genera
 test("known drawings: an animal page has its picture where the drawing stands under the animal's English name", async () => {
     const index = buildArtworkIndex(snapshot.files);
     for (const [slug, file] of Object.entries({...ARTWORK_ALIASES, ...GROUP_ARTWORK})) assert.ok(files.has(`${file}.webp`), `${slug}: no drawing ${file}`);
-    // Drawn wrongly, so not used: see the alias table.
-    const drawnWrongly = new Set(["physella-acuta", "musk-deer"]);
     const {getPublishedSpeciesForContent} = await import("@/lib/static-species-overlay");
     const {animals} = (await import("@/data/published-seo-slugs.json")).default;
     const missed = animals.flatMap((slug) => {
-        if (drawnWrongly.has(slug) || resolveOwnArtworkFileInIndex(index, slug)) return [];
+        if (resolveOwnArtworkFileInIndex(index, slug)) return [];
         const name = getPublishedSpeciesForContent(slug)?.name ?? "";
         const file = `${name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9 -]/g, "").trim().replace(/[ -]+/g, "-")}.webp`;
         return files.has(file) && resolveArtworkFileInIndex(index, slug) !== file ? [`${slug} is drawn in ${file}`] : [];
@@ -104,7 +102,7 @@ test("known drawings: a general name shows an animal of its own group, never one
     // Any other page that borrows a drawing was looked at too: a new one has to be, then named here or in the two tables.
     const {animals} = (await import("@/data/published-seo-slugs.json")).default;
     const borrowed = animals.filter((slug) => !ARTWORK_ALIASES[slug] && !GROUP_ARTWORK[slug] && !resolveOwnArtworkFileInIndex(index, slug) && resolveArtworkFileInIndex(index, slug));
-    assert.deepEqual(borrowed, ["musk-deer"]);
+    assert.deepEqual(borrowed, []);
 });
 
 test("known drawings: on the Ark, a kind its answer spoke for is asked for directly; any other goes through the listing", () => {

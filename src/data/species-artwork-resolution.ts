@@ -31,9 +31,6 @@ export function compactKey(value: string) {
  * the same animal's full English name, or none of the page's "-dog" (from
  * agelenopsis-aperta on, 2026-12-29; every drawing was looked at). Value is the
  * file name without ".webp".
- *
- * Left out on purpose: physella-acuta (its "bladder-snail" is drawn as a land
- * snail) and musk-deer (its "siberian-musk-deer" is drawn with horns).
  */
 export const ARTWORK_ALIASES: Record<string, string> = {
     "pallas-cat": "pallass-cat",
@@ -76,6 +73,7 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "maltese-dog": "maltese",
     "mayfly": "giant-burrowing-mayfly",
     "midwife-toad": "common-midwife-toad",
+    "musk-deer": "siberian-musk-deer",
     "myrmecia-pilosula": "jack-jumper-ant",
     "nisaetus-cirrhatus": "changeable-hawk-eagle",
     "notechis-scutatus": "tiger-snake",

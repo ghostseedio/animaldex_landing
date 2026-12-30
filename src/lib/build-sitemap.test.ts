@@ -86,7 +86,7 @@ test("the animals and the places name their picture for the image search, at an 
     const {entries: animals} = await buildSitemapEntries("species");
     const drawn = animals.filter((entry) => entry.image);
     assert.ok(drawn.length > 2600, String(drawn.length));
-    assert.ok(drawn.every((entry) => /^https?:\/\/[^/]+\/img\/species\/[a-z0-9-]+\.webp$/.test(entry.image!)));
+    assert.ok(drawn.every((entry) => /^https?:\/\/[^/]+\/img\/species\/[a-z0-9-]+(?:\.\d+)?\.webp$/.test(entry.image!)));
     const {entries: places} = await buildSitemapEntries("locations");
     const guides = places.filter((entry) => /^\/locations\/[^/]+$/.test(new URL(entry.url).pathname));
     assert.ok(guides.length > 600, String(guides.length));

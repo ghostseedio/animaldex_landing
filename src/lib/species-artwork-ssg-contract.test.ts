@@ -90,7 +90,8 @@ test("an animal's drawing stands at an address search engines may read, on every
     assert.equal(speciesPictureSrc("lion"), "/img/species/lion.webp");
     assert.equal(speciesPictureSrc("chaetura-pelagica"), "/img/species/chimney-swift.webp", "drawn under its English name");
     assert.equal(speciesPictureSrc("tiger"), "/img/species/bengal-tiger.webp", "drawn as one of its kinds");
-    assert.equal(speciesPictureSrc("musk-deer"), "/api/species-artwork/musk-deer", "a relative's drawing: the route finds it");
+    assert.equal(speciesPictureSrc("musk-deer"), "/img/species/siberian-musk-deer.2.webp", "the second drawing of that name");
+    assert.equal(speciesPictureSrc("sable"), "/api/species-artwork/sable", "none in the listing: the route finds one uploaded since");
 
     // The route redirects, and robots.txt closes /api/: it is only for what the browser draws by itself.
     for (const file of [

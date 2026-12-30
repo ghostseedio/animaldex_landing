@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T05:54:18.486Z",
+  "generatedAt": "2026-12-30T10:04:15.397Z",
   "source": "storage bucket `animals` listing",
   "note": "Refresh with `npx tsx scripts/refreshSpeciesArtworkSnapshot.mts`. Read only during SEO static generation (see species-artwork-index.ts).",
   "files": [
@@ -2156,6 +2156,7 @@
     "phoxinus-phoxinus.webp",
     "phyllium-bioculatum.webp",
     "phyllium-giganteum.webp",
+    "physella-acuta.webp",
     "picasso-bug.webp",
     "picasso-moth.webp",
     "pichi-armadillo.webp",
