@@ -13,7 +13,7 @@ export default function ArkCardFace({url, size}: {url: string | null; size: numb
         <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-white/[0.06]" style={{width: size, height: size}} aria-hidden="true" data-testid="card-face">
             {url && !failed ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={url} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-full w-full object-contain p-[8%]" />
+                <img loading="lazy" src={url} alt="" width={size} height={size} decoding="async" onError={() => setFailed(true)} className="h-full w-full object-contain p-[8%]" />
             ) : null}
         </span>
     );

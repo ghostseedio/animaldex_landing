@@ -1,5 +1,6 @@
 import AppShell from "@/app/[locale]/(authenticated)/app/_components/app-shell";
 import {AppCreditsProvider} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
+import KeepPlace from "@/app/[locale]/(composited)/_components/keep-place";
 import {WebStoreAvailabilityProvider} from "@/app/[locale]/(authenticated)/app/_components/web-store-availability";
 import {paddleProductAvailability} from "@/lib/paddle-server";
 import {getAuthenticatedAppShellData} from "@/data/authenticated-app";
@@ -32,6 +33,7 @@ export default async function AuthenticatedAppLayout({children, params}: {childr
                 >
                     {children}
                 </AppShell>
+                <KeepPlace />
             </WebStoreAvailabilityProvider>
         </AppCreditsProvider>
     );

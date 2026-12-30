@@ -4,6 +4,7 @@ import PowerSetTierLadder from "@/app/[locale]/(authenticated)/app/sets/power-se
 import type {PowerSetAlbum, PowerSetCatalogSuggestion, PowerSetTierName} from "@/data/power-sets";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
+import {smallPhoto} from "@/lib/small-photo";
 
 type PowerSetDetailViewProps = {
     album: PowerSetAlbum;
@@ -171,7 +172,7 @@ export default function PowerSetDetailView({album, catalogSuggestions, words: wo
                                 className="border border-white/10 bg-[#151515] p-3 transition hover:border-primary-400/30"
                             >
                                 <div className="aspect-[4/3] overflow-hidden bg-white/5">
-                                    <img src={item.imageSrc} alt={item.animalName} className="h-full w-full object-cover" />
+                                    <img loading="lazy" src={smallPhoto(item.imageSrc)} alt={item.animalName} className="h-full w-full object-cover" />
                                 </div>
                                 <div className="mt-3 flex items-start justify-between gap-3">
                                     <p className="line-clamp-2 font-display text-lg font-bold text-white">{item.label}</p>

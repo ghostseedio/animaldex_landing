@@ -1,11 +1,18 @@
+import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {AppPage} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import BinderDetailView from "@/app/[locale]/(authenticated)/app/collection/binder-detail-view";
-import {getCollectionBinderDetail} from "@/data/collection-binders";
+import {getBinderDefinition, getCollectionBinderDetail} from "@/data/collection-binders";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {appHomeWords} from "@/lib/app-home-words";
+
+export function generateMetadata({params}: {params: {id: string}}): Metadata {
+    const binder = getBinderDefinition(params.id);
+    if (!binder) notFound();
+    return {title: binder.title};
+}
 
 export default async function BinderDetailPage({params}: {params: {id: string; locale: string}}) {
     const [binder, messages] = await Promise.all([

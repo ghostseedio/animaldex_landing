@@ -7,12 +7,15 @@ import {NextResponse} from "next/server";
  * own row-level security. Nothing here writes, and nothing here changes what anything costs. Signed out: `signedIn: false` and
  * nothing else (the drawer's own count for them is the anonymous budget).
  *
- * GET -> {ok: true, signedIn, credits, chat, speech, recent, canBuy}
+ * GET ?locale=… (the language of the charges' lines, English without) -> {ok: true, signedIn, credits, chat, speech, recent, canBuy}
  */
 
+import {localeConfig} from "@/i18n";
+import {loadLocaleMessages} from "@/loaders/locale";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {ASK_RESPONSE_HEADERS} from "@/lib/ask-animaldex/request";
 import {creditTransactionDelta, creditTransactionLabel, decodeCreditTransactions} from "@/lib/credit-history";
+import {creditReasonWords} from "@/lib/credit-reason-words";
 import {ageBandFor, hasAgeRestrictedMark} from "@/lib/ai-chat-gate";
 import {parseSafetyTurn} from "@/lib/ask-animaldex/chat-safety";
 import {isYoung} from "@/lib/ask-animaldex/under-18";
@@ -67,12 +70,14 @@ export async function GET(request: Request) {
     ]);
 
     const credits = !balance.error ? whole(balance.data?.balance) : null;
+    const locale = new URL(request.url).searchParams.get("locale") ?? "";
+    const reasons = creditReasonWords(localeConfig.locales.includes(locale) ? (await loadLocaleMessages(locale).catch(() => null))?.appCreditReasons : null);
     const recent: UsageCharge[] | null = ledger.error
         ? null
         : decodeCreditTransactions(ledger.data).map((item) => ({
             id: item.id,
             delta: item.delta,
-            label: creditTransactionLabel(item),
+            label: creditTransactionLabel(item, reasons),
             deltaText: creditTransactionDelta(item),
             createdAt: item.createdAt
         }));

@@ -41,7 +41,7 @@ const QUIET_BUTTON = `inline-flex min-h-[40px] items-center gap-1.5 rounded-full
 export function AnimalPostFriendIcon({friend, size = 22}: {friend: Pick<AnimalPostFriend, "iconUrl">; size?: number}) {
     return friend.iconUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={friend.iconUrl} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 rounded-full bg-white/10 object-cover" style={{width: size, height: size}} />
+        <img loading="lazy" src={friend.iconUrl} alt="" width={size} height={size} decoding="async" className="shrink-0 rounded-full bg-white/10 object-cover" style={{width: size, height: size}} />
     ) : (
         <span aria-hidden="true" className="inline-block shrink-0 rounded-full bg-white/10" style={{width: size, height: size}} />
     );

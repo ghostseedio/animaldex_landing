@@ -10,6 +10,7 @@
 import {useEffect, useState} from "react";
 import {SettingsDivider, SettingsIcons, SettingsSection, SettingsActionRow, SettingsToggleRow} from "@/app/[locale]/(authenticated)/app/settings/_components/settings-ui";
 import {decodeArkTalkSettings, type ArkTalkSettings, type ArkTalkWords} from "@/lib/ark-talk";
+import {smallPhoto} from "@/lib/small-photo";
 
 type OwnAnimal = {captureId: string; name: string; imageSrc: string | null};
 
@@ -62,7 +63,7 @@ export default function ArkTalkSection({words, digest}: {words: ArkTalkWords; di
 
     if (!settings) return null;
     return (
-        <SettingsSection title={words.settingsTitle} footer={failed ? words.settingsFailed : words.settingsAllowNote}>
+        <SettingsSection footer={failed ? words.settingsFailed : words.settingsAllowNote}>
             <SettingsToggleRow
                 icon={SettingsIcons.cloud}
                 title={words.settingsAllow}
@@ -98,7 +99,7 @@ export default function ArkTalkSection({words, digest}: {words: ArkTalkWords; di
                                             <SettingsToggleRow
                                                 icon={animal.imageSrc
                                                     // eslint-disable-next-line @next/next/no-img-element -- the reader's own photo, already sized
-                                                    ? <img src={animal.imageSrc} alt="" loading="lazy" className="h-7 w-7 object-cover" />
+                                                    ? <img loading="lazy" src={smallPhoto(animal.imageSrc)} alt="" className="h-7 w-7 object-cover" />
                                                     : SettingsIcons.person}
                                                 title={animal.name}
                                                 checked={open}

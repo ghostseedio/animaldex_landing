@@ -10,7 +10,6 @@ export const SETTINGS_WORDS_EN = {
     title: "Settings & activity",
     settings: "Settings",
     backTo: "Back to {label}",
-    selected: "Selected",
     on: "On",
     off: "Off",
     cancel: "Cancel",
@@ -64,6 +63,8 @@ export const SETTINGS_WORDS_EN = {
     pushDirectMessagesNote: "New messages from collectors and AnimalDex Support.",
     pushAnimalMessages: "Animal messages",
     pushAnimalMessagesNote: "When an animal you talk with writes to you.",
+    pushArkUpkeep: "Your animals on the Ark",
+    pushArkUpkeepNote: "When a kept animal's free days are ending, or it has left the Ark.",
 
     whoCanSeeLocations: "WHO CAN SEE CAPTURE LOCATIONS",
     locationFooter: "This controls the place shown on your public captures. It does not change what AnimalDex stores for your own collection.",

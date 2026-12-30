@@ -6,9 +6,10 @@ import {getLocalePath} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {appHomeWords} from "@/lib/app-home-words";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
-export const metadata = {title: "Edit Profile"};
+export const generateMetadata = pageTitle("profile.editor.title");
 
 const WORD_KEYS: Array<keyof ProfileEditorWords> = [
     "title", "requiredTitle", "back", "save", "saving", "intro",

@@ -13,6 +13,7 @@ import {CAPTURE_WORDS_EN} from "@/lib/capture-words";
 import {gateIsLocked, powerGateAnalytics} from "@/lib/animal-powers";
 import {fillProfileWords, PAGE_PROFILE_WORDS_EN, type PageProfileWords} from "@/lib/page-profile-words";
 import {PageProfileWordsProvider} from "@/lib/page-profile-words-context";
+import {smallPhoto} from "@/lib/small-photo";
 
 type GrowthLabels = {
     apexPathEyebrow: string;
@@ -256,7 +257,7 @@ function PrincipleFusionModal({
                                         const selected = donor.captureId === selectedDonorId;
                                         return <button key={donor.captureId} type="button" disabled={!donor.principleName} onClick={() => { setSelectedDonorId(donor.captureId); setError(null); }} className={`flex w-full items-start gap-2.5 rounded-lg border p-3 text-left ${selected ? "border-primary-400/35 bg-primary-400/10" : "border-white/15 bg-[#1f1f1f]"} disabled:opacity-55`}>
                                             <span className={`mt-3 text-lg ${selected ? "text-primary-400" : "text-white/60"}`}>{selected ? "●" : "○"}</span>
-                                            <Image src={donor.imageSrc} unoptimized alt={donor.animalName} width={44} height={44} className="h-11 w-11 rounded-lg object-cover" />
+                                            <Image src={smallPhoto(donor.imageSrc)} unoptimized alt={donor.animalName} width={44} height={44} className="h-11 w-11 rounded-lg object-cover" />
                                             <span className="min-w-0">
                                                 <span className="block text-[15px] font-medium text-white">{donor.animalName}</span>
                                                 <span className={`mt-1 block text-xs font-medium ${donor.principleName ? "text-primary-400" : "text-white/60"}`}>{donor.principleName ?? words.fusionLoadingPrinciple}</span>

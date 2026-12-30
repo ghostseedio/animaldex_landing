@@ -395,6 +395,48 @@ export function payoutChecklist(setup: {
     ];
 }
 
+/**
+ * The state of a reward or a payment in the reader's words. Null for a state this build does not know: then nothing is said,
+ * never the database's own word ("no_allocation").
+ */
+export function earningStatusLabel(status: string, words: AppMarketWords = APP_MARKET_WORDS_EN): string | null {
+    switch (status.trim().toLowerCase()) {
+        case "pending":
+            return words.earningsStatusPending;
+        case "available":
+            return words.earningsStatusAvailable;
+        case "held":
+            return words.earningsStatusHeld;
+        case "paid":
+            return words.earningsStatusPaid;
+        case "adjustment":
+            return words.earningsStatusAdjustment;
+        case "reversed":
+        case "reversal":
+            return words.earningsStatusReversal;
+        case "under_review":
+        case "risk_review":
+            return words.earningsStatusUnderReview;
+        case "no_allocation":
+            return words.earningsStatusNoReward;
+        case "not_eligible":
+            return words.earningsEligibilityExcluded;
+        default:
+            return null;
+    }
+}
+
+/** The second line of a reward receipt: what became of the period, and the amount when there is one. */
+export function rewardReceiptLine(receipt: Pick<CreatorRewardReceiptSummary, "status" | "amountMinor" | "currencyCode">, words: AppMarketWords = APP_MARKET_WORDS_EN): string {
+    const status = receipt.status.trim().toLowerCase();
+    if (status === "calculating") return words.earningsReceiptFinalizing;
+    if (status === "calculated") return words.earningsReceiptCalculated;
+    if (status === "finalized" && receipt.amountMinor === 0) return words.earningsReceiptConfirmed;
+    const label = earningStatusLabel(status, words);
+    if (receipt.amountMinor === 0 && (status === "no_allocation" || status === "not_eligible")) return label ?? "";
+    return [label, formatEarningsMinor(receipt.amountMinor, receipt.currencyCode)].filter(Boolean).join(" · ");
+}
+
 export function formatEarningsMinor(amountMinor: number, currencyCode: string, locale = "en-US"): string {
     return new Intl.NumberFormat(locale, { style: "currency", currency: currencyCode || "USD" }).format(amountMinor / 100);
 }

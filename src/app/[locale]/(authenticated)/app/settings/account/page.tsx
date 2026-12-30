@@ -7,8 +7,10 @@ import {fillSettingsWords} from "@/lib/settings-words";
 import {getSettingsWords} from "@/loaders/settings-words";
 
 import {getLocalePath} from "@/lib/site";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appSettings.account", "appSettings.settings");
 
 /** iOS `SettingsAccountView`: sign-in, user id, Sign Out, Delete Account. */
 export default async function AccountSettingsPage({params}: {params: {locale: string}}) {

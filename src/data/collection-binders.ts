@@ -6,6 +6,7 @@ import {
     type BinderDefinition,
     type BinderIndexSummary,
     type BinderProgress,
+    type BinderShelfItem,
     type BinderSlot
 } from "@/data/collection-binder-types";
 import {getUnifiedSpeciesEntries} from "@/data/database-species-pages";
@@ -450,6 +451,12 @@ export async function getCollectionBinders(): Promise<{binders: BinderProgress[]
     };
 
     return {binders, summary};
+}
+
+/** A binder as the shelf in the browser gets it: without its animals. */
+export function binderForShelf(binder: BinderProgress): BinderShelfItem {
+    const {definition, collectedCount, totalCount, completionPercent, isComplete, coverImageSrc, href} = binder;
+    return {definition, collectedCount, totalCount, completionPercent, isComplete, coverImageSrc, href};
 }
 
 export async function getCollectionBinderDetail(id: string): Promise<BinderProgress | null> {

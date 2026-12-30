@@ -111,18 +111,19 @@ export function SettingsNavigationRow({href, icon, title, subtitle, value, exter
     );
 }
 
-/** Does something in place: no chevron. */
-export function SettingsActionRow({icon, title, subtitle, onClick, disabled = false, trailing, tint}: {
+/** Does something in place: no chevron. One choice of several gives `selected`, so the chosen one is said, not only ticked. */
+export function SettingsActionRow({icon, title, subtitle, onClick, disabled = false, selected, trailing, tint}: {
     icon: ReactNode;
     title: string;
     subtitle?: ReactNode;
     onClick: () => void;
     disabled?: boolean;
+    selected?: boolean;
     trailing?: ReactNode;
     tint?: string;
 }) {
     return (
-        <button type="button" onClick={onClick} disabled={disabled} className={`${rowClass} disabled:opacity-50`}>
+        <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} className={`${rowClass} disabled:opacity-50`}>
             <SettingsIcon tint={tint}>{icon}</SettingsIcon>
             <RowText title={title} subtitle={subtitle} />
             {trailing}
@@ -162,7 +163,7 @@ export function SettingsDetailRow({title, value, selectable = false}: {title: st
     return (
         <div className="flex min-h-12 items-center justify-between gap-4 px-4 py-3">
             <span className="shrink-0 text-[15px] font-semibold text-white">{title}</span>
-            <span className={`min-w-0 break-all text-right text-sm text-white/55 ${selectable ? "select-all font-mono text-xs" : ""}`}>{value}</span>
+            <span className={`min-w-0 break-words text-right text-sm text-white/55 ${selectable ? "select-all font-mono text-xs" : ""}`}>{value}</span>
         </div>
     );
 }
@@ -188,10 +189,10 @@ export function SettingsDestructiveRow({icon, title, onClick, prominent = false,
     );
 }
 
-/** A tick for the selected option in a list screen. */
-export function SelectedMark({selected, label = "Selected"}: {selected: boolean; label?: string}) {
+/** A tick for the selected option in a list screen. Only the picture: the row itself says that it is chosen. */
+export function SelectedMark({selected}: {selected: boolean}) {
     return selected ? (
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-label={label}><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.3 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z" /></svg>
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.3 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z" /></svg>
     ) : null;
 }
 

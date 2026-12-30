@@ -6,8 +6,10 @@ import {debateUuid} from "@/lib/debates";
 import {getCompanionWords} from "@/loaders/companion-words";
 import {getScopedTranslator} from "@/loaders/translation";
 import {getLocalePath} from "@/lib/site";
+import {pageTitle} from "@/loaders/app-page-title";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("companions.debates.tab");
 
 /**
  * One debate (docs/debates/SPEC.md, sections 1.3 to 1.7), as the reader may

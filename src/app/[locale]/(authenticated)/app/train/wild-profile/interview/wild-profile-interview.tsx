@@ -13,6 +13,7 @@ import {
     wildProfileBirthDateAnswer,
     wildProfileBirthDateBounds
 } from "@/lib/wild-profile-interview-answers";
+import {wildProfileTroubleLine} from "@/lib/wild-profile-interview-errors";
 import type {
     WildProfileChatMessage,
     WildProfileInterviewLabels,
@@ -35,7 +36,12 @@ const SKIPPED_TEXT = "Skipped this question.";
 
 type DisplayMessage = WildProfileChatMessage & {renderDelay?: number | null};
 
-async function callWildProfile<T>(body: Record<string, unknown>, fallbackError: string): Promise<T> {
+/** A step that failed, with the line the reader sees as its message. */
+class InterviewTrouble extends Error {}
+
+type TroubleWords = Parameters<typeof wildProfileTroubleLine>[1];
+
+async function callWildProfile<T>(body: Record<string, unknown>, words: TroubleWords): Promise<T> {
     const response = await fetch("/api/app/wild-profile", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
@@ -43,7 +49,7 @@ async function callWildProfile<T>(body: Record<string, unknown>, fallbackError: 
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-        throw new Error(typeof payload?.error === "string" ? payload.error : fallbackError);
+        throw new InterviewTrouble(wildProfileTroubleLine({code: payload?.error, message: payload?.message, status: response.status}, words));
     }
     return payload as T;
 }
@@ -181,7 +187,9 @@ export default function WildProfileInterview({locale, labels}: {locale: string; 
     const state = response?.state ?? null;
     const signalPercent = state?.confidence_score != null ? Math.round(state.confidence_score * 100) : null;
     const resultPath = getLocalePath(locale, "/app/train/wild-profile");
-    const unavailable = labels.unavailable;
+    // One object while its words stay the same: `load` hangs on it, and loading anew asks for a new question.
+    const {unavailable, stillRevealing, summaryLight} = labels;
+    const troubleWords = useMemo(() => ({unavailable, stillRevealing, summaryLight}), [unavailable, stillRevealing, summaryLight]);
     const answerInput = wildProfileAnswerInput(question);
     const birthDateBounds = useMemo(() => wildProfileBirthDateBounds(), []);
     const birthDateAnswer = answerInput === "birth_date" ? wildProfileBirthDateAnswer(answerText) : null;
@@ -207,16 +215,16 @@ export default function WildProfileInterview({locale, labels}: {locale: string; 
             return;
         }
         try {
-            const payload = await callWildProfile<WildProfileInterviewPayload>({action: "load"}, unavailable);
+            const payload = await callWildProfile<WildProfileInterviewPayload>({action: "load"}, troubleWords);
             setSession(payload.session);
             setIsGenerating(payload.generating);
             setResponse(payload.generating ? null : payload.response);
             setAnswerText("");
         } catch (error) {
-            setErrorMessage(error instanceof Error ? error.message : String(error));
+            setErrorMessage(error instanceof InterviewTrouble ? error.message : troubleWords.unavailable);
         }
         setIsLoading(false);
-    }, [unavailable, passGate]);
+    }, [troubleWords, passGate]);
 
     useEffect(() => {
         void load();
@@ -232,7 +240,7 @@ export default function WildProfileInterview({locale, labels}: {locale: string; 
                 await wait(3_000);
                 if (cancelled) return;
                 try {
-                    const {session: latest} = await callWildProfile<{session: WildProfileSession | null}>({action: "status"}, unavailable);
+                    const {session: latest} = await callWildProfile<{session: WildProfileSession | null}>({action: "status"}, troubleWords);
                     if (!latest || latest.id !== session.id) {
                         router.push(resultPath);
                         return;
@@ -240,19 +248,19 @@ export default function WildProfileInterview({locale, labels}: {locale: string; 
                     if (latest.status === "generating") continue;
                     setIsGenerating(false);
                     setSession(latest);
-                    setErrorMessage(latest.generation_error ?? null);
+                    setErrorMessage(latest.generation_error ? wildProfileTroubleLine({code: latest.generation_error}, troubleWords) : null);
                     if (latest.status === "ready_for_generation") await load();
                     return;
                 } catch {
                     // Keep polling; a single failed check is not fatal.
                 }
             }
-            if (!cancelled) setErrorMessage(labels.stillRevealing);
+            if (!cancelled) setErrorMessage(troubleWords.stillRevealing);
         })();
         return () => {
             cancelled = true;
         };
-    }, [session, load, router, resultPath, unavailable, labels.stillRevealing]);
+    }, [session, load, router, resultPath, troubleWords]);
 
     const messages = useMemo(
         () => (question ? displayMessages(chatMessages(response, question, pendingUserMessage)) : []),
@@ -320,11 +328,11 @@ export default function WildProfileInterview({locale, labels}: {locale: string; 
                 questionId: question.id,
                 freeText: skipped ? null : text,
                 skipped
-            }, unavailable);
+            }, troubleWords);
             setResponse(payload.response);
             setAnswerText("");
         } catch (error) {
-            setErrorMessage(error instanceof Error ? error.message : String(error));
+            setErrorMessage(error instanceof InterviewTrouble ? error.message : troubleWords.unavailable);
         }
         setPendingUserMessage(null);
         setIsSaving(false);
@@ -338,12 +346,12 @@ export default function WildProfileInterview({locale, labels}: {locale: string; 
         setIsGenerating(true);
         setErrorMessage(null);
         try {
-            await callWildProfile({action: "generate", sessionId}, unavailable);
+            await callWildProfile({action: "generate", sessionId}, troubleWords);
             router.push(resultPath);
             router.refresh();
             return;
         } catch (error) {
-            setErrorMessage(error instanceof Error ? error.message : String(error));
+            setErrorMessage(error instanceof InterviewTrouble ? error.message : troubleWords.unavailable);
         }
         setIsGenerating(false);
     }

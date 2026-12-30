@@ -8,6 +8,7 @@ import {useRouter} from "next/navigation";
 import type {TrainAnimalPack, TrainPackCapture} from "@/data/train-modules";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
 import {SHOWS_BATTLE_POWER, SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
+import {smallPhoto} from "@/lib/small-photo";
 
 type PackReveal = {
     pack: TrainAnimalPack;
@@ -664,7 +665,7 @@ function BuilderCaptureRow({capture, selected, onToggle}: {capture: TrainPackCap
             <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${selected ? "bg-primary-400 text-black" : "bg-white/[0.06] text-white/35"}`}>
                 {selected ? "✓" : "○"}
             </span>
-            <img src={capture.imageSrc} alt="" className="h-11 w-11 shrink-0 object-cover ring-1 ring-white/10" />
+            <img loading="lazy" src={smallPhoto(capture.imageSrc)} alt="" className="h-11 w-11 shrink-0 object-cover ring-1 ring-white/10" />
             <div className="min-w-0 flex-1">
                 <h3 className="truncate text-base font-bold text-white">{capture.animalName}</h3>
                 <div className="mt-1 flex flex-wrap gap-1.5 text-[0.62rem] font-black uppercase tracking-[0.06em]">
@@ -765,7 +766,7 @@ function RevealHero({capture, final}: {capture: TrainPackCapture; final: boolean
 
     return (
         <article className={`border bg-[#121212] p-4 shadow-[0_18px_50px_-32px_rgba(0,0,0,0.95)] ${final ? "border-orange-300/70" : "border-white/10"}`}>
-            <img src={capture.imageSrc} alt={capture.animalName} className="aspect-[4/3] w-full object-cover" />
+            <img src={smallPhoto(capture.imageSrc)} alt={capture.animalName} className="aspect-[4/3] w-full object-cover" />
             <div className="mt-4 flex items-start justify-between gap-4">
                 <div>
                     <h3 className="font-display text-2xl font-bold text-white">{capture.animalName}</h3>
@@ -793,7 +794,7 @@ function MiniRevealCard({capture, final}: {capture: TrainPackCapture; final: boo
 
     return (
         <article className={`border bg-white/[0.04] p-3 ${final ? "border-orange-300/50" : "border-white/[0.08]"}`}>
-            <img src={capture.imageSrc} alt="" className="aspect-square w-full object-cover" />
+            <img src={smallPhoto(capture.imageSrc)} alt="" className="aspect-square w-full object-cover" />
             <h4 className="mt-2 line-clamp-2 text-sm font-bold text-white">{capture.animalName}</h4>
             <div className="mt-2 flex flex-wrap gap-1">
                 {SHOWS_BATTLE_TIER ? <TierChip capture={capture} small /> : null}

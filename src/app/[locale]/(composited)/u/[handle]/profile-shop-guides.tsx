@@ -206,7 +206,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
     if (!mine) {
         return (
             <>
-                <GuideBandHeader title={labels.wildlifeGuides} />
+                {shopWords ? <GuideBandHeader title={labels.wildlifeGuides} /> : null}
                 <GuideMessageBand title={labels.loadFailedTitle} detail={labels.loadFailedDetail} icon="warning" />
             </>
         );
@@ -335,9 +335,6 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                 <GuideMessageBand title={labels.soonTitle} detail={labels.soonDetail} icon="clock" />
             ) : null}
 
-                {!isLocationPublic ? (
-                    <GuideMessageBand title={labels.privateTitle} detail={labels.privateDetail} icon="lock" />
-                ) : null}
                 <GroupSection title={gw.s34ShopSection} testId="shop-guides">
                     {!hasGuides ? <p className="px-4 pt-4 text-[15px] leading-6 text-white/70" data-testid="shop-empty">{gw.s34Empty}</p> : null}
                     <GroupRows inset={hasGuides ? 72 : 16}>
@@ -464,7 +461,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                 <GuideMessageBand title={labels.soonTitle} detail={labels.soonDetail} icon="clock" />
             ) : null}
 
-            <GuideBandHeader title={labels.wildlifeGuides} />
+            {/* No heading here: this list stands under its page's own title, "Wildlife Guides". */}
             {hasGuides ? (
                 <label className={`${GUIDE_BAND} flex cursor-pointer items-center gap-3 px-[18px] py-3`}>
                     <span className="min-w-0 flex-1">

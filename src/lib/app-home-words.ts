@@ -188,6 +188,7 @@ export const APP_HOME_WORDS_EN = {
     profileUsernameChecking: "Checking username availability.",
     usernameRequired: "Username is required.",
     usernameFormat: "Use letters, numbers, underscores, or dots.",
+    profileSave: "Save",
 
     /* ---- Share sheet and a post's Share button (share-sheet, share-discover-post-button) ---- */
     sharePost: "Share post",

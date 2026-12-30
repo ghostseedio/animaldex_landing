@@ -3,8 +3,8 @@
 import {usePathname, useRouter, useSearchParams} from "next/navigation";
 import CollectionCatalog, {type CatalogSpecies, type CollectionCatalogWords, type ContentMode} from "@/app/[locale]/(authenticated)/app/collection/collection-catalog";
 import CollectionBindersPanel from "@/app/[locale]/(authenticated)/app/collection/collection-binders-panel";
-import type {BinderIndexSummary, BinderProgress} from "@/data/collection-binder-types";
-import type {CollectionDiscoveryStats} from "@/lib/collection-discovery";
+import type {BinderIndexSummary, BinderShelfItem} from "@/data/collection-binder-types";
+import {CATALOG_WORDS_EN} from "@/lib/collection-catalog-words";
 import CollectionMyAnimals, {type MyAnimal} from "@/app/[locale]/(authenticated)/app/collection/collection-my-animals";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 
@@ -19,15 +19,13 @@ import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/ap
  */
 export default function CollectionPageClient({
     species,
-    discoveryStats,
     binders,
     binderSummary,
-    catalogWords,
+    catalogWords = CATALOG_WORDS_EN,
     myAnimals
 }: {
     species: CatalogSpecies[];
-    discoveryStats: CollectionDiscoveryStats;
-    binders: BinderProgress[];
+    binders: BinderShelfItem[];
     binderSummary: BinderIndexSummary;
     catalogWords?: CollectionCatalogWords;
     myAnimals: MyAnimal[];
@@ -75,8 +73,7 @@ export default function CollectionPageClient({
             {half === "mine" ? <CollectionMyAnimals animals={myAnimals} /> : (
             <CollectionCatalog
                 species={species}
-                discoveryStats={discoveryStats}
-                bindersPanel={<CollectionBindersPanel binders={binders} summary={binderSummary} />}
+                bindersPanel={<CollectionBindersPanel binders={binders} summary={binderSummary} sortLabel={catalogWords.sortBy} />}
                 initialContentMode={initialMode}
                 onContentModeChange={rememberMode}
                 words={catalogWords}

@@ -13,6 +13,7 @@ import {
     isCaptureVideoCaptureId,
     isCaptureVideosNotSignedIn,
     isMissingCaptureVideosFunction,
+    publicVideoLink,
     sortCaptureVideoRows
 } from "@/lib/capture-videos";
 
@@ -113,6 +114,23 @@ test("a video is built from the row and its signed URLs; no URL, no video", () =
     assert.equal(video.speciesName, null);
     const u = captureVideoFromRow(decodeCaptureVideoRow(upload())!, {playUrl: `${SIGNED}/capture-media/c.mp4?token=t`, posterUrl: `${SIGNED}/capture-media/c.jpg?token=t`});
     assert.equal(u?.posterUrl, `${SIGNED}/capture-media/c.jpg?token=t`);
+});
+
+test("a video offers a link only when somebody else can open it", () => {
+    const moment = `https://animaldex.app/videos/ark-moment/${ID(1)}`;
+    const card = `https://animaldex.app/videos/card-video/${ID(1)}`;
+    const own = `https://animaldex.app/app/videos/${ID(1)}`;
+    // A published moment has its own page. One that is not published has none, whatever address the database names.
+    assert.equal(publicVideoLink({kind: "moment", shareUrl: moment, isPublic: true}), moment);
+    assert.equal(publicVideoLink({kind: "moment", shareUrl: card, isPublic: true}), null);
+    assert.equal(publicVideoLink({kind: "moment", shareUrl: null, isPublic: false}), null);
+    // A public card's lesson and upload; a private card's open for their owner only.
+    assert.equal(publicVideoLink({kind: "lesson", shareUrl: card, isPublic: true}), card);
+    assert.equal(publicVideoLink({kind: "upload", shareUrl: own, isPublic: false}), null);
+    const unpublished = captureVideoFromRow(decodeCaptureVideoRow(row({share_url: card, is_public: true}))!)!;
+    assert.deepEqual([unpublished.shareUrl, unpublished.isPublic], [null, false]);
+    const published = captureVideoFromRow(decodeCaptureVideoRow(row({share_url: moment, is_public: true}))!)!;
+    assert.deepEqual([published.shareUrl, published.isPublic], [moment, true]);
 });
 
 test("a moment's words come from its detail, never from a caption", () => {

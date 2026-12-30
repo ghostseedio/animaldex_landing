@@ -96,7 +96,7 @@ export default function CardPicker({words, onPick, onClose}: {
                                         >
                                             {card.imageUrl ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
-                                                <img src={card.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                                                <img loading="lazy" src={card.imageUrl} alt="" className="h-full w-full object-cover" />
                                             ) : null}
                                             <span className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-black/70" />
                                             <span className="absolute bottom-1.5 left-1.5 right-1.5">

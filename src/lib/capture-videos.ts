@@ -34,6 +34,18 @@ const httpsUrl = (value: unknown): string | null => {
     return url && /^https:\/\/[^\s]+$/i.test(url) ? url : null;
 };
 
+/**
+ * The link that opens a video for everybody, or null while only its owner can see it: then nothing offers to share it.
+ *
+ * An Ark moment has a page of its own once it is published (`/videos/ark-moment/<id>`). For a moment that is not, the
+ * database used to name the address of a card's video, and behind that one the visitor found "Page not found".
+ */
+export function publicVideoLink(row: {kind: string; shareUrl: string | null; isPublic: boolean}): string | null {
+    if (!row.isPublic || !row.shareUrl) return null;
+    if (row.kind === "moment" && !row.shareUrl.includes("/videos/ark-moment/")) return null;
+    return row.shareUrl;
+}
+
 /** One `capture_videos_v1` row, decoded (snake_case in, camelCase out). */
 export type CaptureVideoRow = {
     id: string;
@@ -145,8 +157,8 @@ export function captureVideoFromRow(row: CaptureVideoRow, signed: {playUrl?: str
         powerName: moment ? text(row.detail?.power_name) : null,
         powerLine: moment ? text(row.detail?.power_line) : null,
         speciesName: moment ? text(row.detail?.species_name) : null,
-        shareUrl: row.shareUrl,
-        isPublic: row.isPublic
+        shareUrl: publicVideoLink(row),
+        isPublic: publicVideoLink(row) !== null
     };
 }
 

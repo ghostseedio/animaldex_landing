@@ -5,9 +5,11 @@ import {getSettingsOverview} from "@/data/account-settings";
 import {getLocalePath} from "@/lib/site";
 import {fillSettingsWords} from "@/lib/settings-words";
 import {getSettingsWords} from "@/loaders/settings-words";
+import {pageTitle} from "@/loaders/app-page-title";
 
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = pageTitle("appSettings.recordPrivacy", "appSettings.settings");
 
 /** iOS `SettingsPlayRecordPrivacyView`: who can see each part of the Record. */
 export default async function RecordPrivacyPage({params}: {params: {locale: string}}) {

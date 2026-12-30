@@ -65,10 +65,10 @@ function AnimalIcon({src, size}: {src: string; size: "sm" | "md"}) {
     );
 }
 
-/** Phones: under the feed's top bar. */
+/** Phones, and every screen without the column beside the feed: under the feed's top bar. */
 export function PostShareBand({labels, animal}: PostShareCtaProps) {
     return (
-        <div className="shrink-0 border-b border-white/[0.07] bg-[#0b0d0c] px-4 py-2.5 lg:hidden">
+        <div className="shrink-0 border-b border-white/[0.07] bg-[#0b0d0c] px-4 py-2.5 xl:hidden">
             {/* The store buttons keep their size; they take a line of their own when a long word leaves them no room. */}
             <div className="flex flex-wrap items-center gap-2">
                 <p className="min-w-min flex-1 text-sm font-semibold leading-tight text-white">{labels.getApp}</p>
@@ -96,7 +96,7 @@ export function PostShareBand({labels, animal}: PostShareCtaProps) {
     );
 }
 
-/** Desktop: the top of the column beside the feed. */
+/** A wide screen: the top of the column beside the feed. */
 export function PostSharePanel({labels, animal}: PostShareCtaProps) {
     return (
         <section className="box shrink-0">

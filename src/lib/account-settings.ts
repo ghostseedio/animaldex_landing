@@ -281,6 +281,13 @@ const UNITS_PER_EUR: Record<string, number> = {
 /** Same order as iOS: USD, EUR, then alphabetical. */
 export const DISPLAY_CURRENCY_CODES = Object.keys(UNITS_PER_EUR);
 
+/** Each currency's own sign, for the list's rows. Written out, so the server and every browser draw the same one. */
+export const CURRENCY_SYMBOLS: Record<string, string> = {
+    USD: "$", EUR: "€", AUD: "$", BRL: "R$", CAD: "$", CHF: "Fr", CNY: "¥", CZK: "Kč", DKK: "kr", GBP: "£", HKD: "$", HUF: "Ft",
+    IDR: "Rp", ILS: "₪", INR: "₹", ISK: "kr", JPY: "¥", KRW: "₩", MXN: "$", MYR: "RM", NOK: "kr", NZD: "$", PHP: "₱", PLN: "zł",
+    RON: "lei", SEK: "kr", SGD: "$", THB: "฿", TRY: "₺", ZAR: "R"
+};
+
 export function isSupportedCurrency(code: string | null | undefined): code is string {
     return Boolean(code && UNITS_PER_EUR[code.toUpperCase()] != null);
 }

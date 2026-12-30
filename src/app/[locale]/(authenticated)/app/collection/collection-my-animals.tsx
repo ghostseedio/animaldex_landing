@@ -7,6 +7,7 @@ import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/ap
 import LevelChip from "@/components/card-level/level-chip";
 import {formatAnimalDexNumber} from "@/lib/animaldex-number";
 import {sortByArkLife} from "@/lib/ark-capture-place";
+import {smallPhoto} from "@/lib/small-photo";
 
 export type MyAnimal = {
     captureId: string;
@@ -62,9 +63,9 @@ export default function CollectionMyAnimals({animals}: {animals: MyAnimal[]}) {
                         <Link href={animal.href} className="block">
                             <span className={`block aspect-square overflow-hidden bg-white/[0.04] ${gone ? "opacity-55 grayscale-[45%]" : ""}`}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={animal.imageSrc} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                                <img loading="lazy" decoding="async" src={smallPhoto(animal.imageSrc)} alt="" className="h-full w-full object-cover" />
                             </span>
-                            <span className={`block truncate px-2.5 pt-2 text-sm font-bold ${gone ? "text-white/60" : "text-white"}`}>{animal.name}</span>
+                            <span className={`mx-2.5 mt-2 text-sm font-bold line-clamp-2 ${gone ? "text-white/60" : "text-white"}`}>{animal.name}</span>
                         </Link>
                         {/* The level chip, top left over the photo (a button of its own, never inside the link); the alive tag stays below. */}
                         <div className="absolute left-2 top-2 z-10">

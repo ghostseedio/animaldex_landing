@@ -162,7 +162,7 @@ export default function MomentsStrip({captureId, className = "", onLessonWatched
                                 className="group relative block aspect-[3/4] w-[7.25rem] overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] text-left transition-colors hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300"
                             >
                                 {video.posterUrl ? (
-                                    <img src={video.posterUrl} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+                                    <img loading="lazy" src={video.posterUrl} alt="" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
                                 ) : (
                                     <span className="absolute inset-0 bg-gradient-to-br from-white/[0.12] to-white/[0.02]" aria-hidden="true" />
                                 )}
@@ -366,7 +366,7 @@ function ProofTile({proof, words, onOpen}: {proof: CaptureProof; words: ArkMomen
                 {first.isVideo ? (
                     <video src={`${first.url}#t=0.5`} muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" aria-hidden="true" />
                 ) : (
-                    <img src={first.url} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+                    <img loading="lazy" src={first.url} alt="" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
                 )}
                 <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 to-transparent" aria-hidden="true" />
                 <span className="absolute left-1.5 top-1.5 max-w-[calc(100%-0.75rem)]"><ProofBadge proof={proof} words={words} /></span>

@@ -248,7 +248,7 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
                 </Suspense>
             ) : poster && (card.posterUrl || canPlay) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={poster} alt="" loading="lazy" decoding="async" className="block w-full max-w-[360px] object-cover" style={{borderRadius: "var(--r-inline)", aspectRatio: "16 / 10"}} />
+                <img loading="lazy" src={poster} alt="" decoding="async" className="block w-full max-w-[360px] object-cover" style={{borderRadius: "var(--r-inline)", aspectRatio: "16 / 10"}} />
             ) : null}
             {replay?.state === "pending" ? <GettingReplay label={replay.label ?? words.replay.loading} /> : null}
             {moments.length ? <KeyMoments markers={moments} words={words} onJump={jump} /> : null}

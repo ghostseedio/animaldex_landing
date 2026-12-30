@@ -148,7 +148,6 @@ export function captureVideoSource(row: CaptureVideoRow): CaptureVideoSource | n
 
 export const arkMomentVideoPath = (id: string) => `/videos/ark-moment/${id}`;
 export const cardVideoPath = (id: string) => `/videos/card-video/${id}`;
-export const appVideoPath = (id: string) => `/app/videos/${id}`;
 /** The public page of a card (the shared post). */
 export const cardPostPath = (captureId: string) => `/p/${captureId}`;
 

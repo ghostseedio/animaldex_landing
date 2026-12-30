@@ -189,7 +189,7 @@ export function AppCaptureCard({capture, compact = false, locale = "en", layout 
         return (
             <article className="group overflow-hidden border border-white/[0.09] bg-[#121212] shadow-[0_16px_40px_-28px_rgba(0,0,0,0.95)] transition hover:border-primary-400/30">
                 <Link href={capture.href} className="relative block aspect-[4/3] overflow-hidden bg-white/5">
-                    <img src={capture.imageSrc} alt={capture.displayName} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+                    <img loading="lazy" src={capture.imageSrc} alt={capture.displayName} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
                     <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/20 to-black/75" />
                     {capture.indexNumber
                         ? <span className="absolute right-3 top-3 z-20 rounded-full bg-black/70 px-2.5 py-1 text-xs font-black tabular-nums text-primary-200 shadow-sm">{formatAnimalDexNumber(capture.indexNumber)}</span>
@@ -248,7 +248,7 @@ export function AppCaptureCard({capture, compact = false, locale = "en", layout 
     return (
         <article className={`group overflow-hidden border border-white/[0.09] bg-[#121212] shadow-[0_16px_40px_-28px_rgba(0,0,0,0.95)] transition hover:-translate-y-0.5 hover:border-primary-400/30 ${compact ? "flex" : ""}`}>
             <Link href={capture.href} className={`relative block overflow-hidden bg-white/5 ${compact ? "h-32 w-32 shrink-0" : "aspect-[4/3]"}`}>
-                <img src={capture.imageSrc} alt={capture.displayName} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+                <img loading="lazy" src={capture.imageSrc} alt={capture.displayName} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
                 <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 to-transparent" />
                 {capture.indexNumber
                     ? <span className="absolute right-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-xs font-black tabular-nums text-primary-200 shadow-sm">{formatAnimalDexNumber(capture.indexNumber)}</span>
