@@ -48,7 +48,8 @@ test("new species pictures go up under every name they are looked up by, and not
         assert.deepEqual(readdirSync(folder).filter((file) => file.endsWith(".webp")).sort(), listed.map(([, file]) => file).sort());
         return listed;
     });
-    assert.ok(rows.every(([, , , photo, licence]) => photo.startsWith("https://") && ["CC0", "public domain"].includes(licence)));
+    // "own drawing": not a new picture from a photo, but the drawing the site had, mended.
+    assert.ok(rows.every(([, , , photo, licence]) => photo.startsWith("https://") && ["CC0", "public domain", "own drawing"].includes(licence)));
 
     const names = rows.flatMap(([, file, also]) => [file, ...also.split(", ").filter(Boolean)]);
     assert.equal(new Set(names).size, names.length);
