@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ANIMAL_CASE_COLUMNS, caseClue, caseLabel, caseSourceLinks, caseTally, decodeAnimalCase} from "@/lib/animal-cases";
+import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, decodeAnimalCase, lessonWithCase, newLessonOf} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {caseInText} from "@/lib/machine-copies/cases";
 
@@ -48,6 +48,43 @@ test("a row becomes a case; broken entries and unknown sources are left out", ()
     assert.deepEqual(data.strongestClues, [{clue: "h1", text: "The young climb."}], "the clue's short name is for the app card");
 });
 
+/** The shorter page of an animal: one story, its sources, no lists of clues. */
+const STORY_ROW = {
+    ...ROW,
+    does_not_fit: ["Old ones climb too."],
+    strongest_clues: [{clue: "c1", name: "Up the tree", text: "The young climb."}, {clue: "c2", name: "Down again", text: "The old wait."}],
+    sections: {lesson: "kept", story: [
+        {key: "does", title: "A tree for the small", paragraphs: [{text: "The young run up a tree.", sources: ["s1", "missing"]}, {text: "The old stay below.", sources: ["s1", "s2"]}, {text: " "}]},
+        {key: "conclusion", title: "Why we stayed with waiting", paragraphs: [{text: "First it climbs.", sources: []}]},
+        {key: "life", title: "", paragraphs: [{text: "A part without a heading is left out.", sources: []}]}
+    ]}
+};
+
+test("a story becomes a page: its parts in order, each with its own sources once", () => {
+    const data = decodeAnimalCase(STORY_ROW)!;
+    assert.deepEqual(data.story, [
+        {key: "does", title: "A tree for the small", paragraphs: ["The young run up a tree.", "The old stay below."], sources: ["s1", "s2"]},
+        {key: "conclusion", title: "Why we stayed with waiting", paragraphs: ["First it climbs."], sources: []}
+    ]);
+    assert.equal(data.example, "A new player runs a lot.");
+    assert.ok(data.story.every((part) => STORY_LABELS[part.key]));
+    assert.deepEqual(decodeAnimalCase(ROW)!.story, [], "a full case is no story");
+
+    const text = caseInText(data).filter(Boolean).join("\n\n");
+    for (const line of ["## The case of the test lizard", "## What it does: A tree for the small", "The old stay below.\n\nSource: [San Diego Zoo](https://example.org/a)", "## What we concluded", "**For example:** A new player runs a lot."]) assert.ok(text.includes(line), line);
+    assert.doesNotMatch(text, /undefined|null|note to ourselves/);
+});
+
+test("the page speaks of the lesson its story came to", () => {
+    const lesson = {slug: "test-lizard", principleName: "Strength", principleExpression: "Be strong", coreLesson: "Bite hard.", biologicalBasis: "Teeth.", shortMotto: "Bite.", applicationExample: "Bite an apple."};
+    const [kept, changed] = ["kept", "new"].map((word) => decodeAnimalCase({...STORY_ROW, sections: {...STORY_ROW.sections, lesson: word}}));
+    assert.equal(lessonWithCase(lesson, null), lesson);
+    assert.equal(lessonWithCase(lesson, decodeAnimalCase(ROW)), lesson, "a full case left the lesson's lines to the lesson");
+    assert.deepEqual(lessonWithCase(lesson, kept), {...lesson, shortMotto: "Climb first.", applicationExample: "A new player runs a lot."});
+    assert.deepEqual(lessonWithCase(lesson, changed), {slug: "test-lizard", principleName: "Patience", principleExpression: null, coreLesson: "It grows into waiting.", biologicalBasis: "The young climb. The old wait.", shortMotto: "Climb first.", applicationExample: "A new player runs a lot."});
+    assert.equal(newLessonOf(kept), null);
+});
+
 test("nothing private leaves the row", () => {
     assert.doesNotMatch(JSON.stringify(decodeAnimalCase(ROW)), /note to ourselves|"qa"|internal/);
     assert.doesNotMatch(ANIMAL_CASE_COLUMNS, /\b(qa|internal|qa_score)\b/);
@@ -90,6 +127,15 @@ test("only published cases are asked for, and an animal without one asks for no 
         for (const url of asked) assert.match(url, /status=eq\.published/);
         globalThis.fetch = (async () => new Response("no such table", {status: 404})) as typeof fetch;
         assert.equal(await fetchAnimalCase("test-lizard", {revalidate: 60}), null, "without the table the page stands as it did");
+
+        // More animals than the database gives in one answer: the list is read to its end.
+        const many = Array.from({length: 1_200}, (_, index) => ({slug: `animal-${index}`}));
+        globalThis.fetch = (async (input: string) => {
+            const search = new URL(String(input)).searchParams;
+            const offset = Number(search.get("offset") ?? 0);
+            return new Response(JSON.stringify(search.get("select") === "slug" ? many.slice(offset, offset + 1_000) : [{...ROW, slug: "animal-1100"}]), {status: 200});
+        }) as typeof fetch;
+        assert.equal((await fetchAnimalCase("animal-1100", {revalidate: 60}))?.slug, "animal-1100");
     } finally {
         globalThis.fetch = realFetch;
         for (const [name, value] of [["SUPABASE_URL", kept.url], ["SUPABASE_ANON_KEY", kept.key]] as const) if (value === undefined) delete process.env[name]; else process.env[name] = value;

@@ -27,6 +27,8 @@ import {articleAuthorship, ogCardImageUrl} from "@/lib/seo/structured-data";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {STORY_MEDIA_REVALIDATE_SECONDS} from "@/lib/species-story-media";
+import AnimalStory from "@/app/[locale]/(composited)/_components/animal-story";
+import {lessonWithCase} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import AnimalCaseSections from "./_components/animal-case";
 import LessonBreakdownSections from "./_components/lesson-breakdown";
@@ -45,13 +47,17 @@ type AnimalLessonPageProps = {
     };
 };
 
+/** The full case, where one is published. English only, like its text. */
+const getLessonCase = (locale: string, slug: string) => locale === "en" ? fetchAnimalCase(slug, {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : Promise.resolve(null);
+
 export async function generateMetadata({params}: AnimalLessonPageProps): Promise<Metadata> {
     const t = await getScopedTranslator(params.locale, "animalLessons");
-    const lesson = await getBehaviorLessonBySlug(params.slug);
+    const found = await getBehaviorLessonBySlug(params.slug);
 
-    if (!lesson) {
+    if (!found) {
         return {};
     }
+    const lesson = lessonWithCase(found, await getLessonCase(params.locale, found.slug));
 
     // The question alone where the lesson's name would push the title past what a result shows.
     const fullTitle = t("detailMetaTitle", {animal: lesson.displayName, principle: lesson.principleName});
@@ -81,12 +87,16 @@ export async function generateMetadata({params}: AnimalLessonPageProps): Promise
 
 export default async function AnimalLessonDetailPage({params}: AnimalLessonPageProps) {
     const t = await getScopedTranslator(params.locale, "animalLessons");
-    const lesson = await getBehaviorLessonBySlug(params.slug);
+    const found = await getBehaviorLessonBySlug(params.slug);
     const speciesEntry = getSpeciesBySlug(params.slug);
 
-    if (!lesson) {
+    if (!found) {
         notFound();
     }
+    // Where the case came to another lesson than the animal had, the whole page speaks of that one.
+    const animalCase = await getLessonCase(params.locale, found.slug);
+    const lesson = lessonWithCase(found, animalCase);
+    const isStory = Boolean(animalCase?.story.length);
 
     // The Power's icon, matched to the name this page shows. Refreshed on the
     // same daily window as the species pages' story media.
@@ -95,8 +105,6 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
         principleName: lesson.principleName,
         speciesProfileId: speciesEntry?.speciesProfileId
     });
-    // The full case, where one is published; the older breakdown, where one is written. English only, like their text.
-    const animalCase = params.locale === "en" ? await fetchAnimalCase(lesson.slug, {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : null;
 
     const relatedLessons = getLocalRelatedBehaviorLessons(params.slug, 3, lesson);
     const nextLessonSlug = getNextPublishedLessonSlug(lesson.slug);
@@ -249,7 +257,8 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 {animalCase ? null : <p className="mt-3 text-base leading-7 text-ink-300">{t("coreLessonBody")}</p>}
             </section>
 
-            <section>
+            {/* A story tells the example and the biology itself. */}
+            {isStory ? null : <section>
                 <h2 className="part-title">{t("applicationExampleTitle")}</h2>
                 <div className="mt-5 grid gap-x-12 gap-y-5 md:grid-cols-3">
                     <div>
@@ -265,15 +274,15 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                         <p className="mt-1 text-lg font-semibold leading-8 text-white">{lesson.shortMotto || lesson.principleExpression || lesson.coreLesson}</p>
                     </div>
                 </div>
-            </section>
+            </section>}
 
-            <section className="max-w-3xl">
+            {isStory ? null : <section className="max-w-3xl">
                 <h2 className="part-title">{t("biologicalBasisTitle")}</h2>
                 <p className="mt-3 text-lg leading-8 text-ink-200">{lesson.biologicalBasis}</p>
                 <p className="mt-3 text-base leading-7 text-ink-300">{t("biologyNote")}</p>
-            </section>
+            </section>}
 
-            {animalCase ? <AnimalCaseSections data={animalCase} /> : params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
+            {animalCase && isStory ? <AnimalStory data={animalCase} /> : animalCase ? <AnimalCaseSections data={animalCase} /> : params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
 
             {lesson.bestUseCases.length > 0 ? (
                 <section>

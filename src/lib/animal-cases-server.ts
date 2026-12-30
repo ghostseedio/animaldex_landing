@@ -26,16 +26,28 @@ async function readPublishedCases(select: string, filter: Record<string, string>
     }
 }
 
+/** The database never gives more rows in one answer. */
+const ROWS_PER_ANSWER = 1_000;
+
+/** The addresses of all animals with a published case. */
+async function readPublishedSlugs(revalidate: number): Promise<Set<unknown>> {
+    const slugs = new Set<unknown>();
+    for (let offset = 0; ; offset += ROWS_PER_ANSWER) {
+        const rows = await readPublishedCases("slug", {order: "slug", limit: String(ROWS_PER_ANSWER), offset: String(offset)}, revalidate);
+        rows.forEach((row) => slugs.add((row as {slug?: unknown} | null)?.slug));
+        if (rows.length < ROWS_PER_ANSWER) return slugs;
+    }
+}
+
 /**
- * The published case of an animal, by the address of its lesson page.
+ * The published case of an animal, by the address of its lesson page (or of its animal page, where it has no lesson page).
  *
  * A case is an extra on a page that stands without it: no table, no row, no answer or a row with a hole in it all mean "no
- * case". Which animals have one is a single read that all pages share, so the thousands without one ask nothing of their own.
+ * case". Which animals have one is a short list that all pages share, so the ones without ask nothing of their own.
  * `revalidate` is the ISR window of the reads; on a static page it also lowers the route's own, so callers there pass the page's.
  */
 export async function fetchAnimalCase(slug: string, {revalidate}: {revalidate: number}): Promise<AnimalCase | null> {
-    const published = await readPublishedCases("slug", {order: "slug"}, revalidate);
-    if (!published.some((row) => (row as {slug?: unknown} | null)?.slug === slug)) return null;
+    if (!(await readPublishedSlugs(revalidate)).has(slug)) return null;
 
     const [row] = await readPublishedCases(ANIMAL_CASE_COLUMNS, {slug: `eq.${slug}`, limit: "1"}, revalidate);
     return decodeAnimalCase(row);

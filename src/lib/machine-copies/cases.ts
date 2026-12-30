@@ -1,10 +1,30 @@
 /** An animal's full case (@/lib/animal-cases) in the text copy of its lesson page: the same clues, the same sources. */
-import {caseClue, caseLabel, caseSourceLinks, caseTally, type AnimalCase} from "@/lib/animal-cases";
+import {STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, type AnimalCase} from "@/lib/animal-cases";
 import {facts, list, plain, section, sentence, type Piece} from "@/lib/machine-copies/markdown";
 import {sourcesInText} from "@/lib/machine-copies/sourced";
 
+/** The page told as a story (@/app/…/animal-story): the same parts, the same sources. */
+function storyInText(data: AnimalCase): Piece[] {
+    return [
+        section(`The case of the ${data.name}`, data.opening && sentence(data.opening)),
+        ...data.story.map((part) => section(
+            STORY_LABELS[part.key] ? `${STORY_LABELS[part.key]}: ${part.title}` : part.title,
+            ...part.paragraphs.map((text) => sentence(text)),
+            part.sources.length > 0 && `Source: ${sourcesInText(caseSourceLinks(data, part.sources))}.`
+        )),
+        section("What we concluded", sentence(data.sentence), facts([
+            ["Its dark side", sentence(data.darkSide)],
+            ["In plain words", sentence(data.plain)],
+            ["For example", sentence(data.example)],
+            ["In a few words", sentence(data.motto)]
+        ]))
+    ];
+}
+
 /** The parts of the case, in the page's order. */
 export function caseInText(data: AnimalCase): Piece[] {
+    if (data.story.length > 0) return storyInText(data);
+
     const from = (ids: readonly string[]) => ids.length > 0 ? ` Source: ${sourcesInText(caseSourceLinks(data, ids))}.` : "";
     const tells = (text: string | null) => text && `**What this tells us:** ${sentence(text)}`;
 

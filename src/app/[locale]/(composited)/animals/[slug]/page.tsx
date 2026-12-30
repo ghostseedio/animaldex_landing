@@ -97,6 +97,8 @@ import {buildSpeciesTextLinks, createSpeciesLinkMatcher, markSpeciesLinks, markS
 import {speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {STORY_MEDIA_REVALIDATE_SECONDS, getSpeciesStoryMedia} from "@/lib/species-story-media";
 import {buildSpeciesVideoSchemas, collectSpeciesVideoUrls} from "@/lib/species-video-schema";
+import AnimalStory from "@/app/[locale]/(composited)/_components/animal-story";
+import {newLessonOf} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {getStaticSpeciesGroupMembers, getStaticSpeciesProfileId} from "@/lib/static-species-profiles";
@@ -215,8 +217,8 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         getSpeciesArtworkDirectUrl(entry.slug),
         // "In the Ark" (Part 4d): daily, like the page; null hides the section.
         loadSpeciesArk({slug: entry.slug, speciesProfileId: entry.speciesProfileId ?? null}).catch(() => null),
-        // The case behind its lesson: English only, like its text.
-        lessonHref && locale === "en" ? fetchAnimalCase(originalLessonSlug(entry.slug), {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : Promise.resolve(null)
+        // The case behind its lesson: English only, like its text. An animal without a lesson page has its whole story here.
+        locale === "en" ? fetchAnimalCase(lessonHref ? originalLessonSlug(entry.slug) : entry.slug, {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : Promise.resolve(null)
     ]);
     const sightingPlaces = describeSightingPlaces(sightings, locale);
     const legendaryBeast = getLegendaryEarthBeast(entry.slug);
@@ -230,7 +232,9 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
     const featuredRankings = getRankingsForSpecies(entry.slug, 3);
     // Local profile, else the catalog lesson snapshot: DB-only species get
     // their principle (and the dream reading built from it) too.
-    const principleProfile = resolveSpeciesBehaviorProfileForPage(entry.slug);
+    const knownProfile = resolveSpeciesBehaviorProfileForPage(entry.slug);
+    // Where the case came to another lesson than the animal had, this page speaks of that one, like the lesson's own page.
+    const principleProfile = knownProfile && {...knownProfile, ...newLessonOf(animalCase)};
     // Matched to the Power name this page shows (the snapshot can lag a rename),
     // then to the species.
     const powerIconSvg = resolveAnimalPowerIcon(powerIconIndex, {
@@ -642,6 +646,8 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                     }}
                 />
             ) : null}
+
+            {animalCase && !lessonHref && animalCase.story.length > 0 ? <AnimalStory data={animalCase} /> : null}
 
             <SpeciesDetailTabs
                 title={t("understandTitle", {animal: entry.name})}

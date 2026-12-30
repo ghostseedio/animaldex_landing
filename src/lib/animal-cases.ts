@@ -24,6 +24,8 @@ export type CaseIdea = {
     outcome: string | null;
     tests: {clue: string; verdict: "fits" | "partly" | "against"; why: string}[];
 };
+/** One part of a page told as a story: a heading of its own and its paragraphs. The parts and their order are the same for every animal. */
+export type StoryPart = {key: string; title: string; paragraphs: string[]; sources: string[]};
 export type CaseNeighbor = {animal: string; scientificName: string; fits: "yes" | "partly" | "no"; why: string; sources: string[]};
 
 export type AnimalCase = {
@@ -46,6 +48,12 @@ export type AnimalCase = {
     bestKnown: {fact: string; sources: string[]}[];
     notFound: string[];
     sources: Record<string, CaseSource>;
+    /** The shorter page of an animal (schema_version 2): one story in parts, in place of the lists of clues. Empty for a full case. */
+    story: StoryPart[];
+    /** The everyday example written for this page. */
+    example: string | null;
+    /** The page came to another lesson than the one the animal had: then the whole page speaks of this one. */
+    newLesson: boolean;
 };
 
 /** The columns people may read. `qa` and `internal` are ours: they are never asked for. */
@@ -111,7 +119,14 @@ export function decodeAnimalCase(row: unknown): AnimalCase | null {
         });
         return {key, title, more, blocks, tellsUs: words(section.tells_us)};
     }).filter((part) => part.blocks.length > 0);
-    if (parts.length === 0) return null;
+    const story = list(sections.story).flatMap((entry): StoryPart[] => {
+        const part = bag(entry);
+        const [key, title, paragraphs] = [words(part.key), words(part.title), list(part.paragraphs).map(bag)];
+        const texts = paragraphs.flatMap((paragraph) => words(paragraph.text) ?? []);
+        if (!key || !title || texts.length === 0) return [];
+        return [{key, title, paragraphs: texts, sources: [...new Set(paragraphs.flatMap((paragraph) => known(paragraph.sources)))]}];
+    });
+    if (parts.length === 0 && story.length === 0) return null;
 
     return {
         slug, name, word, sentence,
@@ -165,8 +180,45 @@ export function decodeAnimalCase(row: unknown): AnimalCase | null {
             return fact ? [{fact, sources: known(bag(entry).found_in)}] : [];
         }),
         notFound: [sections.beliefs, sections.inner_readings].flatMap((section) => list(bag(section).not_found).flatMap((entry) => words(entry) ?? [])),
-        sources
+        sources,
+        story,
+        example: words(bag(raw.plain).example),
+        newLesson: sections.lesson === "new"
     };
+}
+
+/** What each part of a story is, said over the heading the part has for itself. */
+export const STORY_LABELS: Record<string, string> = {
+    does: "What it does",
+    life: "From birth to death",
+    place: "Where it lives",
+    beliefs: "What people have believed",
+    against: "What does not fit",
+    coincidences: "Coincidences",
+    conclusion: "What we make of it"
+};
+
+/** The lesson the page came to, where it is another one than the animal had: title, summary and share card then speak of it too. */
+export function newLessonOf(data: AnimalCase | null) {
+    if (!data?.newLesson) return null;
+    return {
+        principle: data.word,
+        principleExpression: undefined,
+        coreLesson: data.sentence,
+        motto: data.motto ?? data.sentence,
+        biologicalBasis: data.strongestClues.map(({text}) => text).join(" "),
+        applicationExample: data.example ?? data.sentence
+    };
+}
+
+type LessonLines = {principleName: string; principleExpression: string | null; coreLesson: string; biologicalBasis: string; shortMotto: string; applicationExample: string};
+
+/** The lesson as its page tells it: motto and example are the story's own, and the rest too where the story came to another lesson. */
+export function lessonWithCase<Lesson extends LessonLines>(lesson: Lesson, data: AnimalCase | null): Lesson {
+    if (!data || data.story.length === 0) return lesson;
+    const told = {...lesson, shortMotto: data.motto ?? lesson.shortMotto, applicationExample: data.example ?? lesson.applicationExample};
+    const own = newLessonOf(data);
+    return own ? {...told, principleName: own.principle, principleExpression: null, coreLesson: own.coreLesson, biologicalBasis: own.biologicalBasis} : told;
 }
 
 /** The sources of a statement as links. Two pages of one house get a number, so that no two links read the same. */
