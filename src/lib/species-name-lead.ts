@@ -1,5 +1,6 @@
 import {getNativeRangeRegionLabel, type NativeRangeRegionKey} from "@/data/native-range";
 import type {SpeciesEntry} from "@/data/species";
+import {rangeRegionsOf} from "@/lib/animal-range-regions";
 import {exactRangeOf} from "@/lib/exact-animal-ranges";
 import {BEFORE_THE_PLACES} from "@/lib/species-field-guide";
 import {waitsForItsNoun} from "@/lib/unfinished-clause";
@@ -72,7 +73,7 @@ function groupAndRange(entry: SpeciesEntry): string[] {
     if (nativeRange === exactRangeOf(entry.slug)) {
         // "Isla Escudo de Veraguas, Panama": where there is no room for the island, its country, then the part of the world.
         const country = /, ([A-Z][^,]+)$|^(Worldwide)\b/.exec(nativeRange)?.slice(1).find(Boolean) ?? "";
-        const regions = (entry.analysis.nativeRangeKeys ?? []).filter((key) => key !== "domestic_global").map((key) => getNativeRangeRegionLabel(key as NativeRangeRegionKey)).join(", ");
+        const regions = (rangeRegionsOf(entry.slug) ?? entry.analysis.nativeRangeKeys ?? []).filter((key) => key !== "domestic_global").map((key) => getNativeRangeRegionLabel(key as NativeRangeRegionKey)).join(", ");
         return [...[nativeRange, country, regions].filter(Boolean).map((range) => `${group}. Range: ${range}.`), `${group}.`];
     }
     // Some records hold the habitat a second time where the range belongs.

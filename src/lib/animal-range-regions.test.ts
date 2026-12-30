@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import regionsFile from "@/data/animal-range-regions.json";
+import {resolveNativeRangePresentation} from "@/data/native-range";
+import publishedSlugs from "@/data/published-seo-slugs.json";
+import {rangeMapGaps} from "@/lib/range-map-gaps";
+import {placesLeftOut, placesNamedIn} from "@/lib/range-text-places";
+import {speciesDescription} from "@/lib/species-name-lead";
+import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
+
+const lists = Object.entries(regionsFile.ranges as Record<string, string[]>);
+const published = new Set(publishedSlugs.animals);
+
+function regionsShown(slug: string) {
+    const presentation = resolveNativeRangePresentation(getPublishedSpeciesForContent(slug)!);
+    return presentation.kind === "mapped" ? [...presentation.descriptor.regions].sort() : presentation.kind;
+}
+
+test("no map leaves out a part of the world that the animal's own text names", () => {
+    const {mapped, gaps} = rangeMapGaps();
+    assert.ok(mapped > 2000, `expected the animals with a map, saw ${mapped}`);
+    const wrong = gaps.filter(({reason}) => !reason).map(({slug, range, missing, shown}) => `${slug}: "${range}" names ${missing.join(", ")}, the map shows ${shown.join(", ")}`);
+    assert.deepEqual(wrong, [], "look up where the animal lives, then set its regions in src/data/animal-range-regions.json");
+    // A reason stands only as long as there is something to explain.
+    assert.deepEqual(gaps.filter(({reason}) => reason).map(({slug}) => slug).sort(), Object.keys(regionsFile.leftOut).sort());
+});
+
+test("an animal whose regions are set by hand shows exactly those", () => {
+    const slugs = lists.flatMap(([, list]) => list);
+    assert.equal(new Set(slugs).size, slugs.length, "an animal stands in one list");
+    for (const [regions, list] of lists) {
+        for (const slug of list) {
+            assert.ok(published.has(slug), `${slug} is a published animal`);
+            assert.deepEqual(regionsShown(slug), regions.split(", ").sort(), slug);
+        }
+    }
+});
+
+test("the page's description names the same part of the world as the map", () => {
+    // Too long for a description, "India and Sri Lanka, and introduced across the tropics" becomes the names of its regions.
+    assert.match(speciesDescription(getPublishedSpeciesForContent("yellow-banded-millipede")!, null), /Range: South Asia\./);
+});
+
+test("a small place gives way to the large region around it, and stands alone without one", () => {
+    // The catalogue names Scotland beside Europe for the hooded crow, and four islands beside Southeast Asia for the banteng.
+    assert.deepEqual(regionsShown("hooded-crow"), ["europe", "north_africa_middle_east"]);
+    assert.deepEqual(regionsShown("banteng"), ["southeast_asia"]);
+    assert.deepEqual(regionsShown("tasmanian-devil"), ["tasmania"]);
+    assert.deepEqual(regionsShown("bali-myna"), ["bali"]);
+});
+
+test("sub-Saharan Africa is not the Sahara", () => {
+    assert.deepEqual(regionsShown("hippopotamus"), ["sub_saharan_africa"]);
+    assert.deepEqual(regionsShown("aardvark"), ["sub_saharan_africa"]);
+});
+
+test("the names in a range text are read as a reader would", () => {
+    const names = (range: string) => placesNamedIn(range).map(({name}) => name);
+    assert.deepEqual(names("Eastern and southern Africa in termite-rich open habitats."), ["Eastern Africa", "southern Africa"]);
+    assert.deepEqual(names("North, Central, and South America"), ["North America", "Central America", "South America"]);
+    assert.deepEqual(names("South and Southeast Asia"), ["South Asia", "Southeast Asia"]);
+    assert.deepEqual(names("North America, with introduced populations in parts of Europe"), ["North America"]);
+    assert.deepEqual(names("Native to Eurasia and North Africa; introduced to Australia"), ["Eurasia (Europe)", "Eurasia (Asia)", "North Africa"]);
+    assert.deepEqual(names("Worldwide except Antarctica and Australia"), []);
+    assert.deepEqual(names("Papua New Guinea"), ["Papua New Guinea"]);
+    assert.deepEqual(names("Warm waters of the Indian Ocean"), []);
+    assert.deepEqual(names("European and North American forests"), ["Europe", "North America"]);
+
+    assert.deepEqual(placesLeftOut("Eastern and southern Africa", ["europe", "north_america"]), ["Eastern Africa", "southern Africa"]);
+    assert.deepEqual(placesLeftOut("Sub-Saharan Africa", ["north_africa_middle_east"]), ["Sub-Saharan Africa"]);
+    assert.deepEqual(placesLeftOut("Africa", ["north_africa_middle_east"]), ["Africa"]);
+    assert.deepEqual(placesLeftOut("Southeast Asia", ["east_asia"]), ["Southeast Asia"]);
+    assert.deepEqual(placesLeftOut("Borneo and Sumatra", ["sumatra"]), ["Borneo"]);
+    // Hawaii is drawn with the United States.
+    assert.deepEqual(placesLeftOut("Hawaii", ["australia_oceania"]), ["Hawaii"]);
+    assert.deepEqual(placesLeftOut("Northern South America", ["south_america"]), []);
+    // The middle of South America, or Central America: the words do not say, so either of the two will do.
+    assert.deepEqual(placesLeftOut("Central and eastern South America", ["south_america"]), []);
+});
