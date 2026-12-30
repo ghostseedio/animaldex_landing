@@ -100,7 +100,7 @@ export const APP_CARDS_WITHOUT_A_PAGE: Readonly<Record<string, {card: string; st
     "land-slug": {card: "Slug", stats: {dominance: 3, speed: 2, size: 5, intelligence: 4, rarity: 10}},
     "lion": {card: "African Lion, no. 1006", stats: {dominance: 96, speed: 72, size: 62, intelligence: 58, rarity: 52}},
     "moth": {card: "Moth", stats: {dominance: 1, speed: 26, size: 2, intelligence: 8, rarity: 3}},
-    "red-eyed-tree-frog": {card: "Red-eyed Tree Frog", stats: {dominance: 12, speed: 45, size: 4, intelligence: 28, rarity: 48}},
+    "red-eyed-tree-frog": {card: "Red-eyed Tree Frog", stats: {dominance: 12, speed: 45, size: 7, intelligence: 28, rarity: 48}},
     "siberian-husky": {card: "Siberian Husky", stats: {dominance: 28, speed: 40, size: 28, intelligence: 26, rarity: 14}},
     "spiny-tailed-lizard": {card: "Egyptian Spiny-tailed Lizard, no. 1891", stats: {dominance: 42, speed: 35, size: 28, intelligence: 32, rarity: 55}},
     "white-rhinoceros": {card: "White Rhinoceros", stats: {dominance: 90, speed: 42, size: 84, intelligence: 42, rarity: 62}}
