@@ -4260,6 +4260,24 @@ export function getSpeciesDirectoryPage({
     };
 }
 
+/**
+ * Neighbours that stay as they were when range texts were corrected (30 December 2026). The words of a range text can lead
+ * astray: "habitats" would put a giant anteater beside the European hedgehog, "Italy" a porcupine beside the trapdoor
+ * spider, "western" an onager beside the pronghorn.
+ */
+export const NEIGHBOURS_BY_HAND: Record<string, string[]> = {
+    "cat": ["pig", "domestic-chicken", "deer", "seal", "red-fox", "striped-skunk"],
+    "european-hedgehog": ["european-badger", "fox", "red-deer", "red-fox", "mouflon", "pine-marten"],
+    "fallow-deer": ["red-deer", "sika-deer", "common-genet", "north-american-raccoon", "raccoon-dog", "reeves-muntjac"],
+    "golden-jackal": ["fox", "nine-banded-armadillo", "raccoon-dog", "asian-elephant", "leopard", "otter"],
+    "harvestman": ["green-lacewing", "joro-spider", "vinegaroon", "ogre-faced-spider", "cicada-killer-wasp", "european-goldfinch"],
+    "onager": ["goitered-gazelle", "sand-cat", "jerboa", "saiga-antelope", "bactrian-camel", "striped-hyena"],
+    "pronghorn": ["american-bison", "nine-banded-armadillo", "prairie-dog", "corsac-fox", "goitered-gazelle", "jerboa"],
+    "striped-hyena": ["caracal", "jerboa", "goitered-gazelle", "sand-cat", "yellow-throated-marten", "nine-banded-armadillo"],
+    "trapdoor-spider": ["vinegaroon", "camel-spider", "giant-forest-scorpion", "peacock-spider", "red-kneed-tarantula", "tailless-whip-scorpion"],
+    "vinegaroon": ["camel-spider", "harvestman", "trapdoor-spider", "nine-banded-armadillo", "horned-lizard", "ogre-faced-spider"]
+};
+
 export function getRelatedSpecies(slug: string, limit = 3) {
     const current = getSpeciesBySlug(slug);
 
@@ -4271,7 +4289,8 @@ export function getRelatedSpecies(slug: string, limit = 3) {
     const original = originalAnimalSlug(current.slug);
     const isAnotherAnimal = (entry: SpeciesEntry) => originalAnimalSlug(entry.slug) !== original;
 
-    const explicit = current.relatedSpecies
+    const named = NEIGHBOURS_BY_HAND[current.slug] ?? current.relatedSpecies;
+    const explicit = named
         .map((relatedSlug) => getSpeciesBySlug(relatedSlug))
         .filter((entry): entry is SpeciesEntry => Boolean(entry))
         .filter(isAnotherAnimal);
@@ -4281,7 +4300,7 @@ export function getRelatedSpecies(slug: string, limit = 3) {
     // the same three animals ("Aardvark, Aardwolf, Abyssinian Ground Hornbill"), which
     // is worse than showing nothing. Score by what the entries actually share instead.
     const backfill = speciesEntries
-        .filter((entry) => isAnotherAnimal(entry) && !current.relatedSpecies.includes(entry.slug))
+        .filter((entry) => isAnotherAnimal(entry) && !named.includes(entry.slug))
         .map((entry) => ({entry, score: relatednessScore(current, entry)}))
         .filter((candidate) => candidate.score > 0)
         .sort((left, right) => right.score - left.score || left.entry.name.localeCompare(right.entry.name))
