@@ -106,11 +106,12 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
         speciesProfileId: speciesEntry?.speciesProfileId
     });
 
-    const relatedLessons = getLocalRelatedBehaviorLessons(params.slug, 3, lesson);
+    const relatedLessons = getLocalRelatedBehaviorLessons(params.slug, 3, found);
     const nextLessonSlug = getNextPublishedLessonSlug(lesson.slug);
     const nextLesson = nextLessonSlug ? await getBehaviorLessonBySlug(nextLessonSlug) : null;
     // A catalog lesson's quality can have no /qualities page: the first one that has.
-    const quality = lesson.bestUseCases.find((name) => qualityPageSlug(name));
+    const quality = found.bestUseCases.find((name) => qualityPageSlug(name));
+    // None where the story came to another lesson: the company stays, without the old lesson's quality over it.
     const sharedQuality = getSharedQuality(lesson);
     const hasAnimalPage = isPublishedAnimalSlug(lesson.slug);
     const symbolismPost = getBlogPost(`${lesson.slug}-symbolism`);
@@ -309,10 +310,10 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 </details>
             </div>
 
-            {sharedQuality && relatedLessons.length > 0 ? (
+            {relatedLessons.length > 0 ? (
                 <section>
-                    <h2 className="part-title">{t("relatedLessonsTitle", {principle: sharedQuality})}</h2>
-                    <p className="part-intro">{t("relatedLessonsDescription", {principle: sharedQuality})}</p>
+                    <h2 className="part-title">{sharedQuality ? t("relatedLessonsTitle", {principle: sharedQuality}) : "Other animals and their lessons"}</h2>
+                    {sharedQuality ? <p className="part-intro">{t("relatedLessonsDescription", {principle: sharedQuality})}</p> : null}
                     <ul className="picks mt-4">
                         {relatedLessons.map((related) => (
                             <li key={related.slug}>

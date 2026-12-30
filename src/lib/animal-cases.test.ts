@@ -87,18 +87,18 @@ test("a story becomes a page: its parts in order, each with its own sources once
 });
 
 test("the page speaks of the lesson its story came to", () => {
-    const lesson = {slug: "test-lizard", principleName: "Strength", principleExpression: "Be strong", coreLesson: "Bite hard.", biologicalBasis: "Teeth.", shortMotto: "Bite.", applicationExample: "Bite an apple."};
+    const lesson = {slug: "test-lizard", principleName: "Strength", principleExpression: "Be strong", coreLesson: "Bite hard.", biologicalBasis: "Teeth.", shortMotto: "Bite.", applicationExample: "Bite an apple.", bestUseCases: ["Strength"]};
     const [kept, changed] = ["kept", "new"].map((word) => decodeAnimalCase({...STORY_ROW, sections: {...STORY_ROW.sections, lesson: word}}));
     assert.equal(lessonWithCase(lesson, null), lesson);
     assert.equal(lessonWithCase(lesson, decodeAnimalCase(ROW)), lesson, "a full case left the lesson's lines to the lesson");
     assert.deepEqual(lessonWithCase(lesson, kept), {...lesson, shortMotto: "Climb first.", applicationExample: "A new player runs a lot."});
-    assert.deepEqual(lessonWithCase(lesson, changed), {slug: "test-lizard", principleName: "Patience", principleExpression: null, coreLesson: "It grows into waiting.", biologicalBasis: "The young climb. The old wait.", shortMotto: "Climb first.", applicationExample: "A new player runs a lot."});
+    assert.deepEqual(lessonWithCase(lesson, changed), {slug: "test-lizard", principleName: "Patience", principleExpression: null, coreLesson: "It grows into waiting.", biologicalBasis: "The young climb. The old wait.", shortMotto: "Climb first.", applicationExample: "A new player runs a lot.", bestUseCases: []}, "what the old lesson was best for goes with it");
     assert.equal(newLessonOf(kept), null);
 });
 
 test("a full case tells its example and motto once: in the lesson that is its own, or in the case", async () => {
     const data = decodeAnimalCase(ROW)!;
-    const lesson = {slug: "test-lizard", principleName: "Patience", principleExpression: null, coreLesson: "Try, then wait.", biologicalBasis: "Teeth.", shortMotto: "Climb first.", applicationExample: "Run a lot."};
+    const lesson = {slug: "test-lizard", principleName: "Patience", principleExpression: null, coreLesson: "Try, then wait.", biologicalBasis: "Teeth.", shortMotto: "Climb first.", applicationExample: "Run a lot.", bestUseCases: ["Patience"]};
     assert.equal(lessonIsOfCase(lesson, data), true);
     assert.deepEqual(lessonWithCase(lesson, data), {...lesson, applicationExample: "A new player runs a lot."}, "one motto: the lesson tells the whole example");
     assert.equal(lessonIsOfCase({shortMotto: "Bite."}, data), false);

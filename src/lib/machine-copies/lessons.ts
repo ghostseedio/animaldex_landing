@@ -29,7 +29,8 @@ export async function lessonCopy(slug: string): Promise<string | null> {
         const page = qualityPageSlug(quality);
         return page ? link(quality, pageUrl(`/qualities/${page}`)) : plain(quality);
     });
-    const related = getLocalRelatedBehaviorLessons(slug, 3, lesson).filter((other) => isPublishedLessonSlug(other.slug));
+    const related = getLocalRelatedBehaviorLessons(slug, 3, found).filter((other) => isPublishedLessonSlug(other.slug));
+    const sharedQuality = getSharedQuality(lesson);
     const symbolism = getBlogPost(`${lesson.slug}-symbolism`);
     const breakdown = getLessonBreakdown(lesson.slug);
 
@@ -51,7 +52,7 @@ export async function lessonCopy(slug: string): Promise<string | null> {
             : "The behaviour is real. The lesson for your own life is AnimalDex's own reading of it, not a scientific claim about people.",
         section("Related guides", facts([
             ["The animal", isPublishedAnimal(slug) && animalLink(slug)],
-            [`Other lessons for ${plain((getSharedQuality(lesson) ?? "").toLowerCase())}`, related.map((other) => link(other.displayName, pageUrl(`/animal-powers/${other.slug}`))).join(", ")],
+            [sharedQuality ? `Other lessons for ${plain(sharedQuality.toLowerCase())}` : "Other lessons", related.map((other) => link(other.displayName, pageUrl(`/animal-powers/${other.slug}`))).join(", ")],
             ["What it stands for", symbolism && link(symbolism.title, pageUrl(`/blog/${symbolism.slug}`))]
         ])),
         section("Source", `Text: AnimalDex. ${quoteLine(url)}`)
