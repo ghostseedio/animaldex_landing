@@ -41,6 +41,15 @@ function MapAnimalPicture({slug}: {slug: string}) {
     return <Image src={mapAnimalPicture(slug)} alt="" width={64} height={48} unoptimized onError={() => setMissing(slug)} className="h-12 w-16 shrink-0 object-contain" />;
 }
 
+/** An animal of the map, and the way to its page. */
+function MapAnimalLink({slug, children}: {slug: string; children: ReactNode}) {
+    return (
+        <Link href={`/animals/${slug}`} className="flex w-fit items-center gap-3 font-semibold text-white underline-offset-4 hover:underline">
+            <MapAnimalPicture slug={slug} /><span className="min-w-0 break-words">{children}</span>
+        </Link>
+    );
+}
+
 /** One heading for whatever the panel shows. It takes the focus when a button opened it, so nobody is left on a button that is gone. */
 const PanelHeading = forwardRef<HTMLHeadingElement, {children: ReactNode}>(function PanelHeading({children}, ref) {
     return <h2 ref={ref} tabIndex={-1} className="part-title-sm break-words outline-none">{children}</h2>;
@@ -110,8 +119,8 @@ type PlacePanelProps = Names & {
     animals: readonly AnimalMapAnimal[];
     failed: boolean;
     onRetry: () => void;
-    /** The animal that stands for this place on the map. */
-    standing: {slug: string; name: string} | null;
+    /** The animals that stand for this place on the map: one, or a few for a very big place. */
+    standing: readonly {slug: string; name: string}[];
     /** The animal somebody came from, when it is on this place's list. */
     cameFrom: string | null;
     nearby: AnimalMapPlace[];
@@ -157,10 +166,16 @@ export const PlacePanel = forwardRef<HTMLHeadingElement, PlacePanelProps>(functi
                     <p className={`mt-1 ${SMALL}`}>{place.photographed === 1 ? words.photographedOne : fill(words.photographedMany, {count: count(place.photographed)})}</p>
                 ) : null}
                 {cameFrom ? <p className={`mt-1 ${SMALL}`}>{fill(words.alsoHere, {animal: cameFrom})}</p> : null}
-                {standing ? (
-                    <Link href={`/animals/${standing.slug}`} className="mt-3 flex w-fit items-center gap-3 font-semibold text-white underline-offset-4 hover:underline">
-                        <MapAnimalPicture slug={standing.slug} />{fill(words.onTheMap, {animal: standing.name})}
-                    </Link>
+                {standing.length === 1 ? (
+                    <div className="mt-3"><MapAnimalLink slug={standing[0].slug}>{fill(words.onTheMap, {animal: standing[0].name})}</MapAnimalLink></div>
+                ) : null}
+                {standing.length > 1 ? (
+                    <>
+                        <h3 className="label mt-4">{words.allOnTheMap}</h3>
+                        <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
+                            {standing.map((animal) => <li key={animal.slug}><MapAnimalLink slug={animal.slug}>{animal.name}</MapAnimalLink></li>)}
+                        </ul>
+                    </>
                 ) : null}
             </div>
             <Link

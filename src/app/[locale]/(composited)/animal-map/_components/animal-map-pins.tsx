@@ -5,7 +5,7 @@ import "leaflet/dist/leaflet.css";
 import type {CircleMarker, Map as LeafletMap, Tooltip} from "leaflet";
 import {mapAnimals, type MapAnimal} from "@/app/[locale]/(composited)/animal-map/_components/animal-map-animals";
 import {animalMapKind, boxAroundMost, mostInOneBox, pinRadius, type AnimalMapKind, type AnimalMapPlace, type MapPoint} from "@/lib/animal-map";
-import {meantAt, roomAtZooms, worldSpot} from "@/lib/animal-map-room";
+import {meantAt, roomAtZooms, worldSpot, type AnimalSpot} from "@/lib/animal-map-room";
 import {MAP_DARK_TILE_CLASS, MAP_TILE_ATTRIBUTION, MAP_TILE_URL} from "@/lib/map-tiles";
 
 /**
@@ -28,7 +28,7 @@ const CLOSE = 6;
 const BESIDE_ANIMALS = 0.8;
 const UNDER_AN_ANIMAL = 4;
 /** The middle of the first view: from here both polar regions are in it. */
-const WORLD: [number, number] = [12, 8];
+const WORLD: [number, number] = [14.5, 8];
 /** What stays free around the places when the map moves to them, in pixels: above them there is an animal's height. */
 const FREE = {paddingTopLeft: [28, 56] as [number, number], paddingBottomRight: [28, 16] as [number, number]};
 /** The same when a phone cannot show all of them at once. Then the sides need no more than a dot. */
@@ -50,9 +50,9 @@ type AnimalMapPinsProps = {
     selected: string | null;
     /** What a pin's size stands for. */
     sizeOf: (place: AnimalMapPlace) => number;
-    /** Which animal may stand for which place, in the order in which they get room. A place without one is a dot. */
-    animals: readonly {place: string; animal: string}[];
-    /** What the label says; `animal`: the one that stands there now. */
+    /** The animals that may stand on the map, in the order in which they get room. A place without one is a dot. */
+    animals: readonly AnimalSpot[];
+    /** What the label says; `animal`: the one that is pointed at, or stands on the dot now. */
     describe: (place: AnimalMapPlace, animal: string | null) => {name: string; detail: string};
     onPick: (slug: string) => void;
     /** The places in view after every move, for the list beside the map. */
@@ -84,22 +84,19 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
     const mostRef = useRef(most);
     mostRef.current = most;
 
-    /** The places whose animal has room at the map's zoom. */
+    /** The animals that have room at the map's zoom, by their ids. */
     const withRoom = useMemo(() => {
-        const spots = animals.flatMap(({place, animal}) => {
-            const spot = bySlug.get(place);
-            return spot ? worldSpot(spot, animal) : [];
-        });
+        const spots = animals.map((spot) => worldSpot(spot));
         let smallest = -1;
         let atZoom: ReturnType<typeof roomAtZooms> | null = null;
         return (map: LeafletMap) => {
             if (!atZoom || map.getMinZoom() !== smallest) {
                 smallest = map.getMinZoom();
-                atZoom = roomAtZooms(spots, smallest, (zoom) => map.options.crs?.scale(zoom) ?? 0);
+                atZoom = roomAtZooms(spots, smallest, map.getMaxZoom(), (zoom) => map.options.crs?.scale(zoom) ?? 0);
             }
             return atZoom(map.getZoom());
         };
-    }, [animals, bySlug]);
+    }, [animals]);
 
     // The map, once. Everything that can change afterwards is read from `latest`.
     useEffect(() => {
@@ -185,14 +182,14 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
              * The label stands above its animal or dot: below it where the map ends first, and further in where it would stick
              * out at a side or lie under the zoom buttons.
              */
-            const showTip = (place: AnimalMapPlace, text: HTMLElement, height: number, radius: number) => {
+            const showTip = (spot: {lat: number; lng: number}, text: HTMLElement, height: number, radius: number) => {
                 const put = (direction: "top" | "bottom", aside: number) => {
                     tip.options.direction = direction;
                     tip.options.offset = leaflet.point(aside, direction === "top" ? -height : radius);
                     tip.update();
                     return tip.getElement()?.getBoundingClientRect() ?? new DOMRect();
                 };
-                map.openTooltip(tip.setLatLng([place.lat, place.lng]).setContent(text));
+                map.openTooltip(tip.setLatLng([spot.lat, spot.lng]).setContent(text));
                 const box = element.getBoundingClientRect();
                 const zoom = buttons.getContainer()?.getBoundingClientRect() ?? new DOMRect();
                 const above = put("top", 0);
@@ -221,16 +218,18 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
                 const meant = meantAt({x, y, finger: false, canComeCloser: false}, onTheMap.now(), dotsNow());
                 const place = latest.current.places.find(({slug}) => slug === meant.place);
                 if (!place) return hideTip();
-                if (tipFor === place.slug) return;
-                const animal = onTheMap.of(place.slug);
+                // The animal on the dot of a place has the place's slug for an id.
+                const at = meant.animal ?? place.slug;
+                if (tipFor === at) return;
+                const animal = onTheMap.of(at);
                 const {name, detail} = latest.current.describe(place, animal?.animal ?? null);
                 const text = document.createElement("span");
                 const strong = document.createElement("strong");
                 strong.textContent = name;
                 text.append(strong, document.createElement("br"), detail);
-                const radius = markers.current.get(place.slug)?.getRadius() ?? 4;
-                showTip(place, text, animal?.height ?? radius, radius);
-                tipFor = place.slug;
+                const radius = markers.current.get(at)?.getRadius() ?? 4;
+                showTip(animal ?? place, text, animal?.height ?? radius, radius);
+                tipFor = at;
                 element.style.cursor = "pointer";
             });
             map.on("movestart", hideTip);
@@ -240,9 +239,11 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
             element.addEventListener("touchend", settle);
             element.addEventListener("touchcancel", settle);
 
+            // A very big place is in view with any of its animals.
             const tellView = () => {
                 const bounds = map.getBounds();
-                latest.current.onView(latest.current.places.filter((place) => bounds.contains([place.lat, place.lng])).map((place) => place.slug));
+                const inView = ({more = [], ...place}: AnimalMapPlace) => [place, ...more].some(({lat, lng}) => bounds.contains([lat, lng]));
+                latest.current.onView(latest.current.places.filter(inView).map((place) => place.slug));
             };
             map.on("moveend", tellView);
             map.on("moveend", settle);
@@ -296,12 +297,11 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
             const zoom = map.getZoom();
             const edge = zoom < 4 ? 0.75 : 1.25;
             const room = withRoom(map);
-            const now = animals.flatMap(({place: slug, animal}): MapAnimal[] => {
-                const place = bySlug.get(slug);
-                const chosen = slug === selected;
-                return place && (chosen || room.has(slug)) ? [{place: slug, animal, lat: place.lat, lng: place.lng, chosen}] : [];
+            const now = animals.flatMap((spot): MapAnimal[] => {
+                const chosen = spot.place === selected;
+                return (chosen && !spot.more) || room.has(spot.id) ? [{...spot, chosen}] : [];
             });
-            const under = new Set(now.map(({place}) => place));
+            const under = new Set(now.map(({id}) => id));
             standing.current?.show(now);
             for (const place of latest.current.places) {
                 const marker = markers.current.get(place.slug);
@@ -330,7 +330,7 @@ const AnimalMapPins = forwardRef<AnimalMapPinsHandle, AnimalMapPinsProps>(functi
         return () => {
             map.off("zoomend", paint);
         };
-    }, [animals, bySlug, lit, ready, selected, shown, sizeOf, withRoom]);
+    }, [animals, lit, ready, selected, shown, sizeOf, withRoom]);
 
     useImperativeHandle(handle, () => ({
         showPlace(slug) {

@@ -9,7 +9,7 @@
  * Server only by weight: the browser gets the two data files (/data/animal-map.json and /data/animal-map-lists.json).
  */
 import {createHash} from "crypto";
-import {getMapAnimal, inMapOrder} from "@/data/animal-map-animals";
+import {getMapAnimal, getMoreMapAnimals, inMapOrder} from "@/data/animal-map-animals";
 import {getLocationCaptureProof} from "@/data/location-captures";
 import {getLocationCoordinate} from "@/data/location-coordinates";
 import {getLocationAncestors, getLocationCountry, getLocationCountryCode} from "@/data/location-family";
@@ -57,6 +57,7 @@ export function buildAnimalMap(): AnimalMap {
     const places = inMapOrder(listed.map(({page, spot, animals}): AnimalMapPlace => {
         const country = locationCountryCode(page);
         const animal = getMapAnimal(page);
+        const more = getMoreMapAnimals(page.slug);
         const photographed = getLocationCaptureProof(page.slug)?.speciesCount ?? 0;
         return {
             slug: page.slug,
@@ -68,6 +69,7 @@ export function buildAnimalMap(): AnimalMap {
             lng: round(spot.lng),
             ...(page.featuredImage?.src ? {picture: page.featuredImage.src} : {}),
             ...(animal ? {animal} : {}),
+            ...(more.length > 0 ? {more} : {}),
             animals: animals.length,
             ...(photographed > 0 ? {photographed} : {}),
             ...(isEnglishOnlyLocation(page.slug) ? {englishOnly: true as const} : {})

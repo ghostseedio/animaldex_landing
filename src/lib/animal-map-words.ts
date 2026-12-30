@@ -85,6 +85,7 @@ const en = {
     nearby: "Nearest places",
     alsoHere: "{animal} lives here.",
     onTheMap: "On the map: {animal}",
+    allOnTheMap: "On the map",
 
     // One animal
     animalPlacesOne: "Lives in 1 place on the map",
@@ -171,6 +172,7 @@ const id: AnimalMapWords = {
     nearby: "Tempat terdekat",
     alsoHere: "{animal} hidup di sini.",
     onTheMap: "Di peta: {animal}",
+    allOnTheMap: "Di peta",
 
     animalPlacesOne: "Hidup di 1 tempat di peta",
     animalPlacesMany: "Hidup di {count} tempat di peta",
