@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {getBehaviorLessonBySlug, getLocalPrincipleSlugs, getLocalRelatedBehaviorLessons, getSharedQuality, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
+import {getBehaviorLessonBySlug, getLocalPrincipleHubBySlug, getLocalPrincipleSlugs, getLocalRelatedBehaviorLessons, getSharedQuality, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import closedSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {legendaryEarthBeastEntries} from "@/data/legendary-earth-beasts";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
@@ -56,4 +56,12 @@ test("related lessons name the quality they share, and never the lesson itself",
 
 test("no lesson's name becomes a quality with a page", () => {
     assert.deepEqual(getLocalPrincipleSlugs(), [...closedSlugs.powers].sort((left, right) => left.localeCompare(right)));
+});
+
+// No lesson of ours says "Healing". The app calls it "Renewal", and its animals keep the page open.
+test("a quality page that only the app's word fills keeps its address, its name and its animals", () => {
+    const hub = getLocalPrincipleHubBySlug("healing")!;
+    assert.equal(hub.principle, "Healing");
+    assert.ok(hub.lessons.length >= 30, String(hub.lessons.length));
+    assert.ok(hub.lessons.every((lesson) => lesson.slug !== "snake"));
 });

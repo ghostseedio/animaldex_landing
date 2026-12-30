@@ -716,7 +716,7 @@ function buildLocalPrincipleHub(normalized: string): PrincipleHub | null {
     }
 
     return {
-        principle: principleName,
+        principle: principleName || titleCaseFromSlug(normalized),
         principleSlug: normalized,
         speciesCount: matching.length,
         speciesSlugs: matching.map((lesson) => lesson.slug),
@@ -756,6 +756,11 @@ export function getLocalPrincipleSlugs() {
         if (slug && (animals > 1 || isPublishedClosedSeoSlug("qualities", slug))) {
             slugs.add(slug);
         }
+    });
+    // A page only the app's word fills stands too: "Renewal" on /qualities/healing.
+    getPublishedLessonsByQuality().forEach((_lessons, quality) => {
+        const page = qualityPageSlug(quality);
+        if (page) slugs.add(page);
     });
     return Array.from(slugs).sort((left, right) => left.localeCompare(right));
 }
