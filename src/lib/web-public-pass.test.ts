@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {readdirSync, readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {dirname, join} from "node:path";
@@ -10,6 +11,7 @@ import {CATALOG_ANIMAL_COUNT, formatAnimalCount, ROUNDED_ANIMAL_COUNT} from "@/l
 import {speciesTalkHref} from "@/lib/species-talk-href";
 import {withIndefiniteArticle} from "@/data/blog/symbolism/_helpers";
 import {animalsWorkPointBody, getAnimalsWorkPoints} from "@/data/animal-perspective";
+import {getNativeRangeOverlayAssetPath, NATIVE_RANGE_WORLD_BASE_ASSET} from "@/data/native-range";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const readRepo = (...parts: string[]) => readFileSync(join(repoRoot, ...parts), "utf8");
@@ -211,4 +213,13 @@ test("the framed parts of an article get the site's fonts from an address that l
     const [, fonts] = readRepo("src/app/_components/rendered-code-frame.tsx").match(/^const FRAME_FONTS = "([^"]+)";$/m) ?? [];
     assert.deepEqual((await config.headers()).find(({source}) => source.startsWith(`${fonts}/`))?.headers, [{key: "Access-Control-Allow-Origin", value: "*"}]);
     assert.equal((await config.rewrites()).find(({source}) => source.startsWith(`${fonts}/`))?.destination, "/_next/static/media/:file");
+});
+
+test("a range drawing that changes gets a new address, or readers keep the old one for a week", () => {
+    const folder = join(repoRoot, "public", "images", "native-range");
+    const drawings = createHash("sha256");
+    for (const file of readdirSync(folder).sort()) drawings.update(file).update(readFileSync(join(folder, file)));
+    assert.equal(drawings.digest("hex").slice(0, 16), "886abc70773d32cb", "raise DRAWINGS in src/data/native-range.ts, then write the new number here");
+    assert.match(NATIVE_RANGE_WORLD_BASE_ASSET, /\.svg\?v=2$/);
+    assert.match(getNativeRangeOverlayAssetPath("north_america") ?? "", /range_north_america\.svg\?v=2$/);
 });

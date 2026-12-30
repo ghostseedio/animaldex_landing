@@ -5,6 +5,7 @@ import {
     SourceLinks,
     SourcedTableView
 } from "@/app/[locale]/(composited)/_components/sourced-blocks";
+import {NATIVE_RANGE_WORLD_BASE_ASSET} from "@/data/native-range";
 import {markerLabel, mapMarkers, PIN_HEIGHT, pinWidth, placeAnchor, WORLD_HEIGHT, WORLD_WIDTH, type ArticleBlock, type MapPlace} from "@/lib/article-blocks";
 
 // The sourced parts under an article's section. All of it is plain HTML from the server; the map is a drawing that
@@ -17,7 +18,7 @@ function WorldMap({label, places}: {label: string; places: MapPlace[]}) {
         <figure className="min-w-0">
             <div className="isolate relative w-full overflow-hidden rounded-control border border-white/10" style={{aspectRatio: `${WORLD_WIDTH} / ${WORLD_HEIGHT}`}}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/native-range/world_base.svg" alt="" width={WORLD_WIDTH} height={WORLD_HEIGHT} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full opacity-30 invert light:invert-0 light:opacity-20" />
+                <img src={NATIVE_RANGE_WORLD_BASE_ASSET} alt="" width={WORLD_WIDTH} height={WORLD_HEIGHT} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full opacity-30 invert light:invert-0 light:opacity-20" />
                 <svg viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`} className="absolute inset-0 h-full w-full" role="group" aria-label={label}>
                     {markers.map((marker) => {
                         const width = pinWidth(marker);
