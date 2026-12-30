@@ -1,7 +1,10 @@
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import type {CaptureGradeBreakdown} from "@/lib/capture-grade";
 
-/** Shown where an animal has no drawing yet. A new look gets a new file name: browsers and Cloudflare keep the old file for a week. */
+/**
+ * Shown where an animal has no drawing yet. A new look gets a new file name, because browsers and Cloudflare keep a file
+ * for a week. The first one, species-no-image.svg, stays for pages and forwards that were stored before.
+ */
 export const SPECIES_NO_IMAGE_SRC = "/images/placeholders/species-no-image-v2.svg";
 
 export type FeaturedMedia = {
