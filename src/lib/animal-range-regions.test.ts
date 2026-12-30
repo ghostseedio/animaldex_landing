@@ -65,6 +65,18 @@ test("a small place gives way to the large region around it, and stands alone wi
     assert.deepEqual(regionsShown("bali-myna"), ["bali"]);
 });
 
+test("New Guinea counts as Oceania, whichever country owns it", () => {
+    // Decided on 31 December 2026: Southeast Asia stands beside it only for an animal that also lives on the Moluccas or further west.
+    for (const slug of ["boesemans-rainbowfish", "dusky-lory", "green-tree-python", "red-bird-of-paradise", "wilsons-bird-of-paradise"]) {
+        assert.deepEqual(regionsShown(slug), ["australia_oceania"], slug);
+    }
+    for (const slug of ["amboina-sailfin-lizard", "mangrove-monitor", "superb-fruit-dove"]) {
+        assert.deepEqual(regionsShown(slug), ["australia_oceania", "southeast_asia"], slug);
+    }
+    assert.deepEqual(placesLeftOut("Raja Ampat Islands, Indonesia", ["southeast_asia"]), ["Raja Ampat Islands, Indonesia"]);
+    assert.deepEqual(regionsNotNamed("West Papua", ["southeast_asia", "australia_oceania"]), ["southeast_asia"]);
+});
+
 test("sub-Saharan Africa is not the Sahara", () => {
     assert.deepEqual(regionsShown("hippopotamus"), ["sub_saharan_africa"]);
     assert.deepEqual(regionsShown("aardvark"), ["sub_saharan_africa"]);

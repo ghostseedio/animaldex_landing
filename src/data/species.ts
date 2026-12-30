@@ -2079,7 +2079,7 @@ expandedSpeciesData.push(
                 "Fast low flight skimming close over water"
             ],
             habitat: "Streams, ponds, slow rivers, canals, and wetland margins with perches and small fish.",
-            nativeRange: "Europe, North Africa, and much of Asia including Southeast Asia.",
+            nativeRange: "Europe, North Africa, and much of Asia including Southeast Asia, east to New Guinea and the Solomon Islands.",
             rarityScore: 48,
             rarityReason: "The species can be common locally where water remains clear and prey-rich, but pollution and bank alteration reduce occupancy."
         },
