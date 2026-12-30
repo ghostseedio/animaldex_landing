@@ -1,4 +1,4 @@
-// Does each animal's map show the places that its own range text names? The two stand side by side on the page.
+// Does each animal's map show the places that its own range text names, and no others? The two stand side by side on the page.
 //
 //   npx tsx scripts/checkRangeMaps.mts
 //
@@ -6,21 +6,28 @@
 // keywords in src/data/native-range.ts: the first one that fits wins, so that changes the maps of other animals.
 import {rangeMapGaps, type RangeMapGap} from "@/lib/range-map-gaps";
 
-const {mapped, gaps} = rangeMapGaps();
-const wrong = gaps.filter(({reason}) => !reason);
-const explained = gaps.filter(({reason}) => reason);
+const {mapped, leftOut, notNamed} = rangeMapGaps();
+const isWrong = ({reason}: RangeMapGap) => !reason;
+const isExplained = ({reason}: RangeMapGap) => Boolean(reason);
 
-function print(title: string, list: RangeMapGap[]) {
+function print(title: string, list: RangeMapGap[], difference: (gap: RangeMapGap) => string) {
     if (!list.length) return;
     console.log(`${title}:`);
-    for (const {slug, range, shown, missing, reason} of list) {
-        console.log(`  ${slug}: "${range}" names ${missing.join(", ")}; the map shows ${shown.join(", ")}`);
-        if (reason) console.log(`    ${reason}`);
+    for (const gap of list) {
+        console.log(`  ${gap.slug}: "${gap.range}" ${difference(gap)}`);
+        if (gap.reason) console.log(`    ${gap.reason}`);
     }
     console.log("");
 }
 
-print("Maps that leave out a place their text names", wrong);
-print("Left as they are, with a reason", explained);
-console.log(`${mapped} animals with a map: ${wrong.length} to put right, ${explained.length} left with a reason.`);
-if (wrong.length) process.exitCode = 1;
+const missing = ({places, shown}: RangeMapGap) => `names ${places.join(", ")}; the map shows ${shown.join(", ")}`;
+const surplus = ({places, shown}: RangeMapGap) => `has no name for ${places.join(", ")}; the map shows ${shown.join(", ")}`;
+
+print("Maps that leave out a place their text names", leftOut.filter(isWrong), missing);
+print("Maps that show a region their text has no name for", notNamed.filter(isWrong), surplus);
+print("Places left out with a reason", leftOut.filter(isExplained), missing);
+print("Regions shown with a reason", notNamed.filter(isExplained), surplus);
+
+const wrong = [...leftOut, ...notNamed].filter(isWrong).length;
+console.log(`${mapped} animals with a map: ${wrong} to put right, ${leftOut.length + notNamed.length - wrong} left with a reason.`);
+if (wrong) process.exitCode = 1;

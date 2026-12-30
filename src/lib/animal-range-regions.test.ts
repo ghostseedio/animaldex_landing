@@ -3,13 +3,21 @@ import test from "node:test";
 import regionsFile from "@/data/animal-range-regions.json";
 import {resolveNativeRangePresentation} from "@/data/native-range";
 import publishedSlugs from "@/data/published-seo-slugs.json";
-import {rangeMapGaps} from "@/lib/range-map-gaps";
-import {placesLeftOut, placesNamedIn} from "@/lib/range-text-places";
+import {rangeMapGaps, type RangeMapGap} from "@/lib/range-map-gaps";
+import {placesLeftOut, placesNamedIn, regionsNotNamed} from "@/lib/range-text-places";
 import {speciesDescription} from "@/lib/species-name-lead";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 
 const lists = Object.entries(regionsFile.ranges as Record<string, string[]>);
 const published = new Set(publishedSlugs.animals);
+const {mapped, leftOut, notNamed} = rangeMapGaps();
+const PUT_RIGHT = "look up where the animal lives, then set its regions in src/data/animal-range-regions.json";
+
+/** The gaps without a reason, as a failed test prints them; a reason stands only as long as there is something to explain. */
+function unexplained(gaps: RangeMapGap[], reasons: Record<string, string>) {
+    assert.deepEqual(gaps.filter(({reason}) => reason).map(({slug}) => slug).sort(), Object.keys(reasons).sort());
+    return gaps.filter(({reason}) => !reason).map(({slug, range, places, shown}) => `${slug}: "${range}" and ${places.join(", ")}, the map shows ${shown.join(", ")}`);
+}
 
 function regionsShown(slug: string) {
     const presentation = resolveNativeRangePresentation(getPublishedSpeciesForContent(slug)!);
@@ -17,12 +25,12 @@ function regionsShown(slug: string) {
 }
 
 test("no map leaves out a part of the world that the animal's own text names", () => {
-    const {mapped, gaps} = rangeMapGaps();
     assert.ok(mapped > 2000, `expected the animals with a map, saw ${mapped}`);
-    const wrong = gaps.filter(({reason}) => !reason).map(({slug, range, missing, shown}) => `${slug}: "${range}" names ${missing.join(", ")}, the map shows ${shown.join(", ")}`);
-    assert.deepEqual(wrong, [], "look up where the animal lives, then set its regions in src/data/animal-range-regions.json");
-    // A reason stands only as long as there is something to explain.
-    assert.deepEqual(gaps.filter(({reason}) => reason).map(({slug}) => slug).sort(), Object.keys(regionsFile.leftOut).sort());
+    assert.deepEqual(unexplained(leftOut, regionsFile.leftOut), [], PUT_RIGHT);
+});
+
+test("no map shows a part of the world that the animal's own text has no name for", () => {
+    assert.deepEqual(unexplained(notNamed, regionsFile.notNamed), [], PUT_RIGHT);
 });
 
 test("an animal whose regions are set by hand shows exactly those", () => {
@@ -76,4 +84,17 @@ test("the names in a range text are read as a reader would", () => {
     assert.deepEqual(placesLeftOut("Northern South America", ["south_america"]), []);
     // The middle of South America, or Central America: the words do not say, so either of the two will do.
     assert.deepEqual(placesLeftOut("Central and eastern South America", ["south_america"]), []);
+});
+
+test("a region that the text has no name for is found", () => {
+    assert.deepEqual(regionsNotNamed("Devils Tower / Bear Lodge, Wyoming, USA", ["north_america", "europe", "central_asia"]), ["europe", "central_asia"]);
+    assert.deepEqual(regionsNotNamed("Sumatra, Indonesia", ["south_asia", "southeast_asia", "east_asia"]), ["south_asia", "east_asia"]);
+    // "Africa" can be all of it, "sub-Saharan Africa" cannot.
+    assert.deepEqual(regionsNotNamed("Africa and southern Europe", ["europe", "north_africa_middle_east", "sub_saharan_africa"]), []);
+    assert.deepEqual(regionsNotNamed("Sub-Saharan Africa", ["north_africa_middle_east", "sub_saharan_africa"]), ["north_africa_middle_east"]);
+    // A place it was brought to is not named as a home.
+    assert.deepEqual(regionsNotNamed("Europe, with introduced populations in North America", ["north_america", "europe"]), ["north_america"]);
+    // Seas are not compared, and a text without a place says nothing about the map.
+    assert.deepEqual(regionsNotNamed("Hawaii", ["north_america", "north_pacific"]), []);
+    assert.deepEqual(regionsNotNamed("Forest edge, savanna, and wetlands", ["sub_saharan_africa"]), []);
 });

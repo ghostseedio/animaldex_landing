@@ -79,10 +79,12 @@ test("no published animal page shows raw range keys, and every map keeps the cat
         }
     }
     assert.ok(keyed > 1000, `expected the catalog-keyed pages, saw ${keyed}`);
-    // Only here did the catalogue's own regions leave out something. Every other map set by hand was a guess from the words.
+    // Only here did the catalogue's own regions leave out something, or have one too many (the bamboo rat). Every other map
+    // set by hand was a guess from the words.
     assert.deepEqual(byHand.sort(), [
         "common-house-spider", "happy-face-spider", "kikiki-huna-fairyfly", "liposcelis-bostrychophila",
-        "mossy-leaf-tailed-stick-insect", "northern-white-cheeked-gibbon", "red-bird-of-paradise", "yellow-banded-millipede"
+        "mossy-leaf-tailed-stick-insect", "northern-white-cheeked-gibbon", "red-bird-of-paradise", "sumatran-bamboo-rat",
+        "yellow-banded-millipede"
     ]);
 });
 
