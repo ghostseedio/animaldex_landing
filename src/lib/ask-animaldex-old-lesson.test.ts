@@ -3,9 +3,9 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {forgetNewLessonSlugs, fetchNewLessonSlugs} from "@/lib/animal-cases-server";
 import {fallbackAskCompanionVoice} from "@/lib/ask-animaldex/companion";
-import {askAnimalRecordJSON, type AskSpeciesGrounding} from "@/lib/ask-animaldex/grounding";
-import {summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
-import {hasNewLesson, withoutOldLesson} from "@/lib/ask-animaldex/old-lesson";
+import {askAnimalRecordJSON, askAnimalRecordLines, type AskSpeciesGrounding} from "@/lib/ask-animaldex/grounding";
+import {lessonSlugOfPath, summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
+import {hasNewLesson, withNewLesson, type NewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {askSuggestions, emptyAskSubject, EMPTY_ASK_HINTS} from "@/lib/ask-animaldex/subject";
 
 const three = ["Do you really sleep with one eye open?", "What does not fit?", "Who watches the middle?"];
@@ -56,12 +56,24 @@ const mallard = {
     relatedLocations: []
 } as AskSpeciesGrounding;
 
-test("an animal whose page has a new lesson tells the model nothing of the old one", () => {
-    const hidden = withoutOldLesson(mallard);
-    const told = JSON.stringify([askAnimalRecordJSON(hidden), fallbackAskCompanionVoice({species: hidden})]);
-    for (const old of ["Calm Flow", "Stay calm on top", "Glide, then paddle", "Float on", "Still Water", "Composure"]) {
-        assert.ok(!told.includes(old), old);
+const lookout: NewLesson = {word: "Lookout", sentence: "Rest, but keep an eye on the open side.", motto: "Rest, but know which side is open."};
+const pages = new Map([["mallard", lookout]]);
+const OLD = ["Calm Flow", "Stay calm on top", "Glide, then paddle", "Float on", "Still Water", "Composure"];
+
+test("on its animal page, on Talk and on its lesson page the model is told the new lesson and nothing of the old one", () => {
+    for (const path of ["/animals/mallard", "/talk/mallard", "/animal-powers/mallard"]) {
+        const given = withNewLesson(mallard, pages, lessonSlugOfPath(path), "mallard");
+        const told = [askAnimalRecordJSON(given), ...askAnimalRecordLines(given), JSON.stringify(fallbackAskCompanionVoice({species: given}))].join("\n");
+        for (const part of [lookout.word, lookout.sentence, lookout.motto!, "its lesson, from our own page"]) assert.ok(told.includes(part), `${path}: ${part}`);
+        for (const old of OLD) assert.ok(!told.includes(old), `${path}: ${old}`);
+        // The screen reads this: nothing under the name, no chip of it.
+        assert.equal(given.power, null);
     }
+});
+
+test("an animal with a kept lesson, or no answer from the table, stays as it was", () => {
+    assert.equal(withNewLesson(mallard, new Map([["gray-wolf", lookout]]), "mallard"), mallard);
+    assert.equal(withNewLesson(mallard, new Map(), "mallard"), mallard);
     assert.match(askAnimalRecordJSON(mallard), /Calm Flow/);
 });
 
@@ -72,12 +84,12 @@ test("every name of the animal counts, and an animal without a new lesson stays 
     assert.equal(hasNewLesson(pages, null, "gray-wolf"), false);
 });
 
-test("'Explain your lesson' stays only where the page tells a lesson", () => {
+test("'Explain your lesson' is offered wherever it is asked: there is a lesson to tell", () => {
     const hints = {...EMPTY_ASK_HINTS, animalName: "Mallard", oldLessonHidden: true};
-    const at = (path: string, told = hints) => askSuggestions({...emptyAskSubject(path), scope: "species", slug: "mallard"}, told).map((one) => one.prompt);
-    assert.ok(at("/animal-powers/mallard").includes("Explain your lesson like I'm 5"));
-    assert.ok(!at("/animals/mallard").includes("Explain your lesson like I'm 5"));
-    assert.ok(at("/animals/mallard", {...hints, oldLessonHidden: false}).includes("Explain your lesson like I'm 5"));
+    for (const path of ["/animals/mallard", "/talk/mallard", "/animal-powers/mallard"]) {
+        const offered = askSuggestions({...emptyAskSubject(path), scope: "species", slug: "mallard"}, hints).map((one) => one.prompt);
+        assert.ok(offered.includes("Explain your lesson like I'm 5"), path);
+    }
 });
 
 test("the list of new lessons is asked once, and a table that does not answer changes nothing", async () => {
@@ -88,13 +100,13 @@ test("the list of new lessons is asked once, and a table that does not answer ch
     try {
         globalThis.fetch = (async (input: unknown) => {
             asked.push(String(input));
-            return new Response(JSON.stringify([{slug: "mallard"}]));
+            return new Response(JSON.stringify([{slug: "mallard", ...lookout}]));
         }) as typeof fetch;
         forgetNewLessonSlugs();
-        assert.deepEqual([...await fetchNewLessonSlugs()], ["mallard"]);
+        assert.deepEqual([...await fetchNewLessonSlugs()], [["mallard", lookout]]);
         await fetchNewLessonSlugs();
         assert.equal(asked.length, 1);
-        assert.match(decodeURIComponent(asked[0]), /status=eq\.published/);
+        assert.match(decodeURIComponent(asked[0]), /select=slug,word,sentence,motto&.*status=eq\.published/);
         assert.match(decodeURIComponent(asked[0]), /sections->>lesson=eq\.new/);
 
         globalThis.fetch = (async () => new Response("no", {status: 500})) as typeof fetch;

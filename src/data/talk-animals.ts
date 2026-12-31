@@ -188,7 +188,7 @@ export async function getTalkCatalog(): Promise<TalkCatalog> {
 }
 
 /** An animal whose page has a new lesson its data does not have yet is listed by its name alone (`old-lesson.ts`). */
-function withoutOldPower(animal: TalkAnimal, newLessons: ReadonlySet<string>): TalkAnimal {
+function withoutOldPower(animal: TalkAnimal, newLessons: {has(name: string): boolean}): TalkAnimal {
     return hasNewLesson(newLessons, animal.slug) ? {...animal, power: null} : animal;
 }
 

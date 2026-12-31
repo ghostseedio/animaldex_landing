@@ -17,7 +17,7 @@ import "server-only";
 import {askLessonPageText} from "@/data/ask-lesson-page";
 import {fetchNewLessonSlugs} from "@/lib/animal-cases-server";
 import {lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
-import {hasNewLesson, withoutOldLesson} from "@/lib/ask-animaldex/old-lesson";
+import {withNewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {getAppCaptureDetail, getPublicCaptureDetail} from "@/data/authenticated-app";
 import {getEnhancedAnimalPowerProfile} from "@/data/species-animal-power";
 import {getArkChatSpecies} from "@/data/ark-chat-species";
@@ -202,7 +202,7 @@ export async function buildAskSpeciesGrounding(
         relatedSpecies: relatedSpeciesFor(resolved.slug),
         relatedLocations: getLocationsFeaturingSpecies(resolved.slug)
     };
-    return hasNewLesson(newLessons, slug, grounding.slug) ? withoutOldLesson(grounding) : grounding;
+    return withNewLesson(grounding, newLessons, slug);
 }
 
 function detailText(details: Record<string, unknown> | null, ...keys: string[]): string | null {
@@ -293,7 +293,7 @@ export async function buildAskSubjectGrounding(subject: AskSubject): Promise<Ask
 
     const merged = mergeCaptureGrounding(species, capture, subject.slug);
     // (The card's own analysis still carries the old lesson, so it is taken out after the two are one.)
-    return merged && hasNewLesson(newLessons, subject.slug, merged.slug, lessonSlugOfPath(subject.path)) ? withoutOldLesson(merged) : merged;
+    return merged && withNewLesson(merged, newLessons, lessonSlugOfPath(subject.path), subject.slug);
 }
 
 /** Suggestion and waiting-line material, derived from the same grounding. */

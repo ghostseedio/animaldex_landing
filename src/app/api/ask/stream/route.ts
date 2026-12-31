@@ -945,8 +945,8 @@ export async function POST(request: Request) {
                 input: {
                     animalName: verdictSpecies.name,
                     scientificName: verdictSpecies.scientificName,
-                    powerName: verdictSpecies.power?.principleName ?? null,
-                    coreLesson: verdictSpecies.power?.coreLesson ?? null,
+                    powerName: verdictSpecies.power?.principleName ?? verdictSpecies.newLesson?.word ?? null,
+                    coreLesson: verdictSpecies.power?.coreLesson ?? verdictSpecies.newLesson?.sentence ?? null,
                     principleExpression: verdictSpecies.power?.principleExpression ?? null,
                     shortMotto: verdictSpecies.power?.shortMotto ?? null,
                     biologicalBasis: verdictSpecies.power?.biologicalBasis ?? null,

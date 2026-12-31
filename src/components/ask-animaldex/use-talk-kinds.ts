@@ -123,7 +123,7 @@ export function useTalkKinds({captureId, viewerId, speciesProfileId, enabled, tu
     const drawn = useMemo(() => {
         if (!lessonHidden || !known?.read) return {read: known?.read ?? null, statuses: known?.statuses ?? NO_STATUSES};
         return {
-            read: {...known.read, lesson: null, ideas: known.read.ideas.filter((idea) => idea.kind !== "lesson" || isTalkReport(idea))},
+            read: {...known.read, lesson: null, ideas: known.read.ideas.filter((idea) => idea.kind !== "lesson" || idea.id === "lesson.simple" || isTalkReport(idea))},
             statuses: known.statuses.map((status) => ({...status, lesson: null}))
         };
     }, [lessonHidden, known]);

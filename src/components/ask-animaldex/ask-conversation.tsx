@@ -125,7 +125,7 @@ import {
     askNextTapBody,
     type AskNext
 } from "@/lib/ask-animaldex/next-chip";
-import {lessonSlugOfPath, summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
+import {summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
 import {clearFrontDoorDraft, frontDoorMessageWaiting, takeFrontDoorMessage} from "@/components/talk-front-door/front-door-store";
 import {firstMessageOrigin} from "@/lib/talk-front-door";
@@ -3985,8 +3985,8 @@ function AskConversation({
                                     appHref={page?.appHref ?? "/#download"}
                                     // Its lesson in the simplest words, until it was asked for here.
                                     trialsHidden={lessonHidden}
-                                    // (With no lesson of its own to tell, only where the page it is asked on tells one.)
-                                    onLesson={(hints.principleName?.trim() || lessonHidden && lessonSlugOfPath(resolvedSubject.path)) && !quota.reached && !aiGate.blocked && !onCall
+                                    // (With its new lesson not named under it, the model still has that one to tell.)
+                                    onLesson={(hints.principleName?.trim() || lessonHidden) && !quota.reached && !aiGate.blocked && !onCall
                                         && !messages.some((message) => message.role === "user" && message.text.trim() === talkWords.capLesson)
                                         ? () => submit(talkWords.capLesson, "chip")
                                         : null}
@@ -5047,7 +5047,7 @@ function AskConversation({
                                 // "Try asking" (ORDER-HINTS): 2-3 orders this animal could be given; a tap sends the words as a normal message.
                                 <OrderHintsRow
                                     title={orderHints.read.title}
-                                    hints={orderHints.read.hints.filter((hint) => !lessonHidden || !hint.id.startsWith("lesson.")).slice(0, ORDER_HINTS_MOST)}
+                                    hints={orderHints.read.hints.filter((hint) => !lessonHidden || !hint.id.startsWith("lesson.") || hint.id === "lesson.simple").slice(0, ORDER_HINTS_MOST)}
                                     onPick={(hint) => {
                                         trackEvent("order_hint_tapped", {hint: hint.id, surface: "web"});
                                         submit(hint.words, "chip");

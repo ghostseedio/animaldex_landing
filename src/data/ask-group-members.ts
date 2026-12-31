@@ -120,7 +120,7 @@ export async function loadAskGroupMembers(params: {
         const slug = speciesProfileId ? slugOf.get(speciesProfileId) : null;
         if (!speciesProfileId || !slug) return null;
         const species = await groundingFor(slug);
-        if (!species?.power) return null;
+        if (!species || !species.power && !species.newLesson) return null;
         const companion = await loadAskCompanion(species);
         const capture = captures.find((row) => row.id === captureId);
         const stats = companion.stats;
@@ -129,7 +129,8 @@ export async function loadAskGroupMembers(params: {
             speciesProfileId: companion.speciesProfileId ?? speciesProfileId,
             animalName: species.name,
             nickname: sanitizeAskNickname(capture?.title),
-            powerName: species.power.principleName,
+            powerName: species.power?.principleName ?? species.newLesson!.word,
+            ...(species.newLesson ? {hidePowerName: true} : {}),
             voice: companion.voice,
             slug,
             species,

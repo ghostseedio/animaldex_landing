@@ -1,4 +1,5 @@
 import {ANIMAL_CASE_COLUMNS, decodeAnimalCase, type AnimalCase} from "@/lib/animal-cases";
+import type {NewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 
@@ -44,20 +45,20 @@ const NEW_LESSONS_KEPT_MS = 10 * 60_000;
 const NEW_LESSONS_RETRY_MS = 60_000;
 const NEW_LESSONS_TIMEOUT_MS = 2_500;
 
-let newLessons: {until: number; slugs: ReadonlySet<string>} | null = null;
+let newLessons: {until: number; bySlug: ReadonlyMap<string, NewLesson>} | null = null;
 
 /**
- * The addresses of the animals whose page has a new lesson that their data does not have yet: the chats ask on every turn
+ * The animals whose page has a new lesson that their data does not have yet, by address, with that lesson: the chats ask on every turn
  * (`ask-animaldex/old-lesson.ts`), so one short list is kept in this server's memory. (The routes that ask are dynamic, where
  * a fetch is not cached by Next.) A table that does not answer leaves the last list, or none: the chat then works as before.
  */
-export async function fetchNewLessonSlugs(): Promise<ReadonlySet<string>> {
-    if (newLessons && Date.now() < newLessons.until) return newLessons.slugs;
+export async function fetchNewLessonSlugs(): Promise<ReadonlyMap<string, NewLesson>> {
+    if (newLessons && Date.now() < newLessons.until) return newLessons.bySlug;
     const supabaseUrl = getSupabaseUrl();
     const key = getSupabaseServerReadKey();
-    if (!supabaseUrl || !key || isSeoSsgRemoteForbidden()) return new Set();
+    if (!supabaseUrl || !key || isSeoSsgRemoteForbidden()) return new Map();
 
-    const search = new URLSearchParams({select: "slug", kind: "eq.case", status: "eq.published", "sections->>lesson": "eq.new", order: "slug", limit: String(ROWS_PER_ANSWER)});
+    const search = new URLSearchParams({select: "slug,word,sentence,motto", kind: "eq.case", status: "eq.published", "sections->>lesson": "eq.new", order: "slug", limit: String(ROWS_PER_ANSWER)});
     try {
         const response = await fetch(`${supabaseUrl}/rest/v1/animal_cases?${search.toString()}`, {
             headers: getSupabaseHeaders(key, {Accept: "application/json"}),
@@ -66,15 +67,17 @@ export async function fetchNewLessonSlugs(): Promise<ReadonlySet<string>> {
         });
         const rows: unknown = response.ok ? await response.json() : null;
         if (!Array.isArray(rows)) throw new Error(`animal_cases ${response.status}`);
-        const slugs = new Set(rows.flatMap((row) => {
-            const slug = (row as {slug?: unknown} | null)?.slug;
-            return typeof slug === "string" ? [slug] : [];
+        const bySlug = new Map(rows.flatMap((row): [string, NewLesson][] => {
+            const {slug, word, sentence, motto} = (row ?? {}) as Record<string, unknown>;
+            return typeof slug === "string" && typeof word === "string" && typeof sentence === "string"
+                ? [[slug, {word, sentence, motto: typeof motto === "string" && motto.trim() ? motto : null}]]
+                : [];
         }));
-        newLessons = {until: Date.now() + NEW_LESSONS_KEPT_MS, slugs};
+        newLessons = {until: Date.now() + NEW_LESSONS_KEPT_MS, bySlug};
     } catch {
-        newLessons = {until: Date.now() + NEW_LESSONS_RETRY_MS, slugs: newLessons?.slugs ?? new Set()};
+        newLessons = {until: Date.now() + NEW_LESSONS_RETRY_MS, bySlug: newLessons?.bySlug ?? new Map()};
     }
-    return newLessons.slugs;
+    return newLessons.bySlug;
 }
 
 /** For tests: the kept list is read anew. */

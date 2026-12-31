@@ -325,6 +325,7 @@ export type AskConversationMember = {
     animalName: string;
     nickname: string | null;
     powerName: string;
+    hidePowerName?: boolean;
 };
 
 export type AskConversationSpeaker<M extends AskConversationMember> = {
@@ -384,7 +385,7 @@ export function streamAskGroupConversation<M extends AskConversationMember>(para
                     capture_id: speaker.member.captureId,
                     animal_name: speaker.member.animalName,
                     nickname: speaker.member.nickname,
-                    power_name: speaker.member.powerName,
+                    power_name: speaker.member.hidePowerName ? "" : speaker.member.powerName,
                     persona: speaker.persona
                 }))
             });

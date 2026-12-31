@@ -108,5 +108,5 @@ test("every animal's chat offers its lesson in simple words, in one wording", ()
     const row = readRepo("src/components/ask-animaldex/talk-capabilities.tsx");
     assert.ok(row.indexOf("talk-capability-lesson") > 0 && row.indexOf("talk-capability-lesson") < row.indexOf("talk-capability-trials"));
     const chat = readRepo("src/components/ask-animaldex/ask-conversation.tsx");
-    assert.match(chat, /onLesson=\{\(hints\.principleName\?\.trim\(\) \|\| lessonHidden && lessonSlugOfPath\(resolvedSubject\.path\)\) && !quota\.reached && !aiGate\.blocked && !onCall\s+&& !messages\.some\(\(message\) => message\.role === "user" && message\.text\.trim\(\) === talkWords\.capLesson\)\s+\? \(\) => submit\(talkWords\.capLesson, "chip"\)/);
+    assert.match(chat, /onLesson=\{\(hints\.principleName\?\.trim\(\) \|\| lessonHidden\) && !quota\.reached && !aiGate\.blocked && !onCall\s+&& !messages\.some\(\(message\) => message\.role === "user" && message\.text\.trim\(\) === talkWords\.capLesson\)\s+\? \(\) => submit\(talkWords\.capLesson, "chip"\)/);
 });
