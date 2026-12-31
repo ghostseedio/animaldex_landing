@@ -12341,7 +12341,7 @@
       "normalizedIdentityKey": "big_headed_ant",
       "heroTitle": "Big-headed Ant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:02.826226+00:00",
-      "updatedAt": "2026-09-28T23:50:33.675211+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/big-headed-ant",
         "alt": "Big-headed Ant AnimalDex species guide",
@@ -12381,10 +12381,10 @@
           "Workers have a short pair of spines on the rear of the thorax"
         ],
         "whyInteresting": [
-          "Carried by human trade, it has become established in many warm parts of the world and is on the IUCN list of 100 of the world's worst invasive alien species.",
-          "Where it invades, it can eliminate most native ants and many other small ground-living invertebrates.",
+          "Carried by human trade, it has been found at more than 1,600 places around the world and is on the IUCN list of 100 of the world's worst invasive alien species.",
+          "In Kenya, elephants badly damaged five to seven times as many whistling-thorn trees where this ant had driven out the trees' own guard ants.",
           "By protecting mealybugs from their enemies, it can worsen mealybug wilt disease in pineapple crops.",
-          "Its genus, Pheidole, is one of the largest ant genera, with more than a thousand described species."
+          "Workers and soldiers grow larger where the native ants fight back harder: they were largest in Australia and smallest in Hawaii."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -12954,11 +12954,11 @@
           "Body about 2.5 centimetres long"
         ],
         "whyInteresting": [
-          "One cell may be stocked with anything from about six to two dozen spiders, depending on their size.",
-          "Crab spiders, orb weavers and jumping spiders are among the prey most often found in its nests.",
-          "Old nests are taken over by other insects, including the blue mud dauber, which carries water to soften and reshape the mud.",
-          "It is not aggressive and rarely stings people, even close to its nest.",
-          "Carried by shipping and trade, it has become established in Europe and on Pacific islands, far from its North American home."
+          "One cell usually holds about ten spiders, but there can be up to 40.",
+          "The buzz you hear while she builds is a tool: it packs the wet mud, much like the machines that shake building ground firm.",
+          "Old and new nests are taken over by the blue mud dauber, which carries water to soften and reshape the mud.",
+          "It is not aggressive and stings people rarely, mostly when it is handled. For somebody who is allergic, a sting can still be dangerous.",
+          "Carried by shipping and trade, it has spread from North America to many other parts of the world."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -12981,7 +12981,7 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Adults drink nectar, while larvae eat paralyzed spiders sealed into mud cells; Architect links hunting directly to careful building.",
+          "dietSummary": "Adults drink nectar. The larvae eat the paralysed spiders that were sealed into the mud cell with them.",
           "predatorsSummary": "Birds, spiders, mantises, parasites, and humans can destroy adults or nests; separated mud cells reduce the risk to each offspring.",
           "sleepPattern": "Diurnal; females gather mud and hunt spiders by day, resting in shelter when light and temperature fade.",
           "lifespanEstimate": "Adults usually live weeks to months in the warm season. In that time each female can build several mud cells.",
@@ -14870,7 +14870,7 @@
       "normalizedIdentityKey": "black_spiny_tailed_iguana",
       "heroTitle": "Black Spiny-tailed Iguana — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-09T22:14:28.235636+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/black-spiny-tailed-iguana",
         "alt": "Black Spiny-tailed Iguana AnimalDex species guide",
@@ -14886,7 +14886,7 @@
         "Black Spiny-tailed Iguana identification"
       ],
       "analysis": {
-        "summary": "A large, heavy-bodied lizard of dry forest and coast from southern Mexico to Panama, with males reaching about a metre or more including the tail. Rings of sharp spiny scales circle the tail, and it has been clocked among the fastest-running lizards known.",
+        "summary": "A large, heavy-bodied lizard of dry forest and coast from southern Mexico to Panama, with males reaching about a metre or more including the tail. Rings of sharp spiny scales circle the tail. A spiny-tailed iguana from Costa Rica was timed at 34.9 kilometres an hour, a record for reptiles on land.",
         "scientificName": "Ctenosaura similis",
         "category": "Reptile",
         "identification": [
@@ -28953,7 +28953,7 @@
       "normalizedIdentityKey": "click_beetle",
       "heroTitle": "Click Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-10-08T19:00:16.288+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/click-beetle",
         "alt": "Click Beetle AnimalDex species guide",
@@ -28969,7 +28969,7 @@
         "Click Beetle identification"
       ],
       "analysis": {
-        "summary": "Most members of this large family are slender, often brown or black beetles, and their larvae, known as wireworms, live in soil or rotting wood. Most adults can throw themselves into the air: a peg under the thorax is braced against the rim of a groove, then slips in with an audible click, snapping the body so that a beetle stranded on its back often lands upright.",
+        "summary": "Most members of this large family are slender, often brown or black beetles, and their larvae, known as wireworms, live in soil or rotting wood. Most adults can throw themselves into the air: a peg under the thorax catches on a lip, the muscles slowly bend the body, and when the peg slips, the stored force comes out with a click. About half of the jumps end on the feet.",
         "scientificName": "Elateridae",
         "category": "Insect",
         "identification": [
@@ -29023,7 +29023,7 @@
           "dietSummary": "Larvae, called wireworms, feed on roots, seeds and tubers in many soil-living species, while those living in dead wood often prey on other insect larvae. Adults of many species take nectar, pollen, sap or soft leaves, and some eat little.",
           "predatorsSummary": "Birds, shrews, toads, lizards, spiders and ground beetles eat adults, and crows, starlings and moles dig out the larvae. A disturbed adult tucks in its legs, drops and lies still; if seized, the sudden snap of its body can jolt it free.",
           "sleepPattern": "Many species are nocturnal and come to lights, while others are active on flowers and foliage in daytime sunshine. Inactive adults shelter under bark, in leaf litter, grass tussocks or soil, and some pass the winter there.",
-          "lifespanEstimate": "Larvae take from one to about five years to develop, depending on species and climate. Adults usually live a few weeks to a few months, though some overwinter and survive most of a year.",
+          "lifespanEstimate": "Larvae take from two to as many as eleven years to develop, depending on species and conditions. New adults often spend a winter in the soil before they come out.",
           "femaleOffspringNotes": "Females lay eggs singly or in small groups in soil, under bark or in rotting wood; crop-pest Agriotes species lay a few dozen to a few hundred. Eggs hatch within a few weeks, the larvae grow through many moults, and pupation takes place in a cell in soil or wood.",
           "sexDifferenceNotes": "The sexes look much alike in most species. Females are often slightly larger and broader, and in some species males have longer, more strongly toothed or comb-like antennae."
         }
@@ -45843,7 +45843,7 @@
       "normalizedIdentityKey": "earwig",
       "heroTitle": "Earwig — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-07T02:16:18.378841+00:00",
-      "updatedAt": "2026-10-27T11:06:36.433+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/earwig",
         "alt": "Earwig AnimalDex species guide",
@@ -45881,9 +45881,10 @@
           "Nocturnal crevice sheltering"
         ],
         "whyInteresting": [
-          "Many species, including the common European earwig, guard eggs and tend nymphs.",
-          "Despite folklore, earwigs do not crawl into human ears as a habit.",
-          "Cerci are used for defense, sensing, and sometimes courtship rather than just pinching."
+          "The mother of the common European earwig keeps her 30 to 55 eggs clean with her mouth for about 70 days.",
+          "Young earwigs pass food to each other, and more of it in families where the mother brings less.",
+          "Earwigs do not seek out human ears; a real case is very rare.",
+          "Many species hide large wings under two short covers, folded by springy joints without any muscle."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -45909,8 +45910,8 @@
           "dietSummary": "Omnivorous: decaying plant matter, soft plant tissues, aphids and other small invertebrates, depending on species and opportunity.",
           "predatorsSummary": "Birds, amphibians, spiders, larger insects, and small mammals may prey on earwigs.",
           "sleepPattern": "Mostly nocturnal; hides in dark damp shelters during the day.",
-          "lifespanEstimate": "Often about one year in temperate common species, with eggs and nymphs spending months under maternal care.",
-          "femaleOffspringNotes": "Females of many species brood eggs and stay with early nymphs, cleaning and defending the nest.",
+          "lifespanEstimate": "Often about one year in temperate common species; the eggs take about 70 days to hatch, and the young become independent about two months later.",
+          "femaleOffspringNotes": "The female lays about 30 to 55 eggs in a burrow, drives the male away and stays through the winter, keeping the eggs clean. She feeds the young for a while; they also share food with each other and can survive without her.",
           "sexDifferenceNotes": "Males and females can differ in forceps shape and curvature; males often have more strongly curved cerci."
         }
       }
@@ -57474,7 +57475,7 @@
       "normalizedIdentityKey": "drosophila_melanogaster",
       "heroTitle": "Fruit Fly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-21T23:40:37.642119+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/fruit-fly",
         "alt": "Fruit Fly AnimalDex species guide",
@@ -57490,7 +57491,7 @@
         "Fruit Fly identification"
       ],
       "analysis": {
-        "summary": "A fruit fly goes from egg to breeding adult in about ten days. It cannot outmuscle anything or outlast anything, but it can put a new generation into a changed situation before most animals have finished responding to it.",
+        "summary": "A fruit fly goes from egg to breeding adult in about ten days in the warmth. In flight it keeps making sudden turns, even where there is nothing to see, and those turns spoil more dragonfly attacks than its dodges do.",
         "scientificName": "Drosophila melanogaster",
         "category": "Insect",
         "identification": [
@@ -57540,7 +57541,7 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Yeasts and microorganisms growing on fermenting fruit, rather than the fruit itself, for both larvae and adults. Tracking a resource that appears and rots away within days is only workable for something that can breed on the same timescale.",
-          "predatorsSummary": "Spiders, predatory mites, parasitoid wasps and ants. There is no defence to speak of — the answer to being eaten is simply to have already reproduced.",
+          "predatorsSummary": "Dragonflies, spiders, predatory mites, parasitoid wasps and ants. Its ordinary, erratic turns in flight spoil more dragonfly attacks than evasive dodges, though most attacks still succeed.",
           "sleepPattern": "Shows genuine sleep, with consolidated rest at night and a midday siesta, and this is a standard model for sleep research.",
           "lifespanEstimate": "Around 40 to 50 days as an adult in good conditions, and far less in the wild.",
           "femaleOffspringNotes": "Several hundred eggs laid straight onto fermenting surfaces, in small batches across many sites. Nothing is invested per egg — the strategy is volume and speed, spread across as many patches as possible.",
@@ -58852,7 +58853,7 @@
       "normalizedIdentityKey": "giant_african_land_snail",
       "heroTitle": "Giant African Land Snail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-28T23:46:22.876705+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/giant-african-land-snail",
         "alt": "Giant African Land Snail AnimalDex species guide",
@@ -58892,9 +58893,10 @@
         "whyInteresting": [
           "Adult shells are usually 5 to 10 centimetres long, and exceptional ones reach about 20.",
           "Carried by people to Asia, the Pacific islands, the Caribbean and the Americas, it is now counted among the most damaging invasive snails in the world.",
-          "It can carry the rat lungworm, a parasite that causes a form of meningitis in people who eat raw or undercooked snails.",
+          "It can carry the rat lungworm, a parasite that causes a form of meningitis in people, mostly after eating raw or undercooked snails. So never touch one.",
           "After one mating a snail can store sperm and go on laying fertile eggs for many months.",
-          "An outbreak in Florida, reported to have begun with three snails brought from Hawaii in 1966, took about ten years to eradicate."
+          "An outbreak in Florida, reported to have begun with three snails brought from Hawaii in 1966, was over in 1975. The snail was found again in 2011 and in 2022.",
+          "The rosy wolf snail, released against it on many islands from 1955 on, is blamed for the loss of dozens of native tree snails, while there is no proof that it controlled the giant."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -65076,7 +65078,7 @@
       "normalizedIdentityKey": "greek_tortoise",
       "heroTitle": "Greek Tortoise — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-28T23:46:22.876705+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/greek-tortoise",
         "alt": "Greek Tortoise AnimalDex species guide",
@@ -65092,14 +65094,14 @@
         "Greek Tortoise identification"
       ],
       "analysis": {
-        "summary": "A tortoise with a sturdy shell that walks slowly and grazes in dry scrub. It goes dormant in some seasons.",
+        "summary": "A land tortoise with a high, sturdy shell that grazes in dry scrub around the Mediterranean and in the Middle East. It lives alone from the egg on, and in one study the hatchlings kept away from tortoises they did not know.",
         "scientificName": "Testudo graeca",
         "category": "Reptile",
         "identification": [
-          "sturdy shell",
-          "dry scrub grazing",
-          "seasonal dormancy",
-          "and slow protected walking"
+          "High, sturdy shell",
+          "A horny spur on each thigh",
+          "Lives alone from the egg on",
+          "Rests in the ground in great heat or cold"
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, mediterranean. Dry, open country with low vegetation: Mediterranean scrub, grassy steppe, coastal dunes, rocky hillsides, open woodland and the margins of farmland, from sea level into the mountains. It ranges from Morocco and southern Spain along North Africa, and from the eastern Balkans through Turkey into the Middle East.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, mediterranean. Dry, open country with low vegetation: Mediterranean scrub, grassy steppe, coastal dunes, rocky hillsides, open woodland and the margins of farmland, from sea level into the mountains. It ranges from Morocco and southern Spain along North Africa, and from the eastern Balkans through Turkey into the Middle East.",
@@ -65108,16 +65110,17 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "sturdy shell",
-          "dry scrub grazing",
-          "seasonal dormancy",
-          "and slow protected walking"
+          "High, sturdy shell",
+          "A horny spur on each thigh",
+          "Lives alone from the egg on",
+          "Rests in the ground in great heat or cold"
         ],
         "whyInteresting": [
           "A conical horny spur on the back of each thigh gives it its other common name, the spur-thighed tortoise.",
-          "The name graeca is usually explained as a reference to the shell pattern, likened to a Greek mosaic, and not to the country.",
-          "Many subspecies have been named, and populations differ widely in size, colour and tolerance of cold.",
-          "Unlike Hermann's tortoise it has no horny spur at the tail tip, and the scute above the tail is usually undivided."
+          "The name graeca may come from Greece, or from marks on the shell that look like Greek letters.",
+          "In one study, hatchlings ignored a tortoise they knew but looked a stranger over and then kept away from it.",
+          "A male in Spain walked 1,019 metres in one day while searching for females.",
+          "Any tortoise can carry salmonella germs, even when it looks healthy and clean."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -65144,7 +65147,7 @@
           "predatorsSummary": "Eggs and soft-shelled young are eaten by ravens, foxes, rats and wild boar, and golden eagles break adults open by dropping them onto rocks. Collection for the pet trade, scrub fires, ploughing and overgrazing have thinned many populations.",
           "sleepPattern": "This tortoise is diurnal when temperatures suit, sheltering through extremes and sometimes hibernating or aestivating. Where winters are cold it spends them buried in soil; in hot lowlands it may stay active in winter and lie up through the summer instead.",
           "lifespanEstimate": "Captive animals often pass 50 years, and a few are reported to have exceeded 100. Wild lifespans are poorly measured and probably shorter, a few decades for those that reach adulthood.",
-          "femaleOffspringNotes": "In spring and early summer females lay eggs in soil nests; young emerge fully independent and vulnerable. A female may lay two or three clutches a season, each commonly of 2 to 7 eggs, and hatchlings about 3 centimetres long appear after two to three months.",
+          "femaleOffspringNotes": "From April to June a female lays one to four clutches, with three or four eggs in each on average in southern Spain. She then leaves, and the young come up in August and September. Until spring, eleven hatchlings followed in Doñana moved about in roughly 14 square metres on average.",
           "sexDifferenceNotes": "Males are usually smaller than females and have a longer, thicker tail and a slightly concave plastron. Females have a flat plastron and a short tail; shell colour and pattern are alike in both."
         }
       }
@@ -65238,7 +65241,7 @@
       "normalizedIdentityKey": "green_anole",
       "heroTitle": "Green Anole — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-01T21:40:25.70059+00:00",
-      "updatedAt": "2026-09-28T23:39:05.560882+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/green-anole",
         "alt": "Green Anole AnimalDex species guide",
@@ -65261,8 +65264,8 @@
           "The snout is long and pointed on a narrow head",
           "Widened toe pads let it climb smooth vertical surfaces",
           "The tail is slender and longer than the body",
-          "A black patch forms behind the eye during stress",
-          "Throat and belly are whitish"
+          "A dark spot forms behind the eye when a male is worked up",
+          "Males spread a pink fan of skin under the throat"
         ],
         "habitat": "Native range keys: north_america. Shrubs, vines, tree trunks, fences, and southeastern gardens.",
         "nativeRange": "Native range keys: north_america. Shrubs, vines, tree trunks, fences, and southeastern gardens.",
@@ -65274,8 +65277,8 @@
           "The snout is long and pointed on a narrow head",
           "Widened toe pads let it climb smooth vertical surfaces",
           "The tail is slender and longer than the body",
-          "A black patch forms behind the eye during stress",
-          "Throat and belly are whitish"
+          "A dark spot forms behind the eye when a male is worked up",
+          "Males spread a pink fan of skin under the throat"
         ],
         "whyInteresting": [
           "It was the first reptile to have its whole genome sequenced, with the results published in 2011.",
@@ -65306,9 +65309,9 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Small insects, spiders, and other arthropods.",
-          "predatorsSummary": "Birds, snakes, cats, larger lizards, and mammals threaten Green Anoles; color shift, climbing, and tail release reduce risk.",
+          "predatorsSummary": "Birds, snakes, cats and larger lizards hunt green anoles. They climb out of reach, keep still, and can drop the tail to get away.",
           "sleepPattern": "Diurnal; Green Anoles bask, hunt, and display by day, then sleep on leaves or thin branches at night.",
-          "lifespanEstimate": "Wild Green Anoles often live a few years, with survival shaped by climate, predators, and access to good perches.",
+          "lifespanEstimate": "About two to eight years; a snake, a bird or a cat usually ends it.",
           "femaleOffspringNotes": "Females lay single eggs repeatedly through warm months, placing them in moist soil or protected plant debris.",
           "sexDifferenceNotes": "Males are larger with prominent pink dewlaps; females are smaller and usually show weaker display behavior."
         }
@@ -73515,7 +73518,7 @@
       "normalizedIdentityKey": "indonesian_blue_tongued_skink",
       "heroTitle": "Indonesian Blue-tongued Skink — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T07:56:34.292031+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/indonesian-blue-tongued-skink",
         "alt": "Indonesian Blue-tongued Skink AnimalDex species guide",
@@ -73587,7 +73590,7 @@
           "sleepPattern": "Active by day. It basks in the morning to warm up, then forages through leaf litter, and shelters at night and in the hottest hours under logs, in burrows or in deep litter.",
           "lifespanEstimate": "About 15 to 20 years in captivity, occasionally longer; lifespan in the wild has not been measured.",
           "femaleOffspringNotes": "Females give birth to live young, the embryos being nourished through a simple placenta. Litters of roughly 5 to 15 have been reported, and the newborn skinks fend for themselves from the first day.",
-          "sexDifferenceNotes": "Males may have broader heads but differences are subtle."
+          "sexDifferenceNotes": "Males and females cannot be told apart reliably by looking. In one study vets used a tiny camera, which settled it for 41 of 42 animals."
         }
       }
     },
@@ -73842,7 +73845,7 @@
       "normalizedIdentityKey": "isabella_tiger_moth",
       "heroTitle": "Isabella Tiger Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-23T13:13:21.72315+00:00",
-      "updatedAt": "2026-08-23T13:13:21.72315+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/isabella-tiger-moth",
         "alt": "Isabella Tiger Moth AnimalDex species guide",
@@ -73858,7 +73861,7 @@
         "Isabella Tiger Moth identification"
       ],
       "analysis": {
-        "summary": "People know the caterpillar, not the moth. Pyrrharctia isabella is built so the larva can stop, freeze, and continue, which is why a woolly bear on a snowy path is not lost.",
+        "summary": "People know the caterpillar, not the moth. The woolly bear can freeze and thaw again once weeks of cold have prepared its body, and the band on its back is read as a weather forecast every autumn, although it is a record of the past.",
         "scientificName": "Pyrrharctia isabella",
         "category": "Insect",
         "identification": [
@@ -73880,9 +73883,9 @@
           "Overwinters as a larva, not as a pupa or egg"
         ],
         "whyInteresting": [
-          "The rust-band width is folklore for winter severity and is not a forecast. It varies with age and moult.",
-          "The larva produces cryoprotectants and can survive being frozen solid.",
-          "It is common across most of North America and is one of the caterpillars children are told not to fear.",
+          "The width of the rust-coloured band is folklore for winter severity and is not a forecast. It varies with age, moult, weather and family.",
+          "After 18 weeks at 5 degrees Celsius, all caterpillars in one study survived a week frozen at 20 degrees below zero.",
+          "Its bristles give some people a rash, so it is best watched and left alone.",
           "The adult is nocturnal and easily overlooked; almost every sighting that matters is the larva."
         ],
         "respectfulSpotting": [
@@ -81387,7 +81390,7 @@
       "normalizedIdentityKey": "diodon_holocanthus",
       "heroTitle": "Long-spined Porcupinefish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-28T09:13:46.803219+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/long-spined-porcupinefish",
         "alt": "Long-spined Porcupinefish AnimalDex species guide",
@@ -81429,6 +81432,8 @@
         "whyInteresting": [
           "The genus name Diodon means two teeth, after the single fused tooth plate in each jaw.",
           "It occurs in tropical and subtropical seas right round the globe, which is unusual for a reef fish.",
+          "Its stomach has lost its digestive function and serves to hold the water for swelling.",
+          "Porcupinefish can carry tetrodotoxin, a strong poison. Only traces are reported in this kind, but people have died after a meal of a close relative, so never touch or eat one.",
           "Inflated, dried specimens are sold as curios and lampshades in many coastal towns.",
           "Other English names include balloonfish and freckled porcupinefish.",
           "It swims by rowing with its pectoral fins, steering with a dorsal and anal fin set far back near the tail."
@@ -85203,7 +85208,7 @@
       "normalizedIdentityKey": "may_beetle",
       "heroTitle": "May Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-12T04:58:24.120681+00:00",
-      "updatedAt": "2026-09-28T22:21:53.809255+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/may-beetle",
         "alt": "May Beetle AnimalDex species guide",
@@ -85241,9 +85246,9 @@
           "Late-spring adult flights"
         ],
         "whyInteresting": [
-          "Larvae live underground and feed on plant roots.",
-          "Adults often fly at dusk or night and may be attracted to lights.",
-          "Many May beetles spend far longer as larvae than as active adults."
+          "The beetle is fully grown in August but stays in the ground until the following spring.",
+          "In a strong year most beetles of a region are the same age and fly in the same few weeks.",
+          "In the forest May beetle, males find females by the smell of bitten leaves and a scent of the females."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -85268,8 +85273,8 @@
         "fieldGuide": {
           "dietSummary": "Larvae feed mainly on roots in soil; adults feed on leaves from trees, shrubs, and other vegetation.",
           "predatorsSummary": "Birds, bats, small mammals, predatory insects, and parasitoids can prey on May beetles or their larvae.",
-          "sleepPattern": "Adults are most noticeable during evening or night flights in the spring emergence season.",
-          "lifespanEstimate": "Common May beetle development often spans several years underground before a short adult breeding period.",
+          "sleepPattern": "Grubs and newly grown adults stay inactive in the soil through winter. In spring the adults fly mostly at dusk and in the evening.",
+          "lifespanEstimate": "Three to four years from egg to adult in much of Europe, most of it underground; about six weeks in the air.",
           "femaleOffspringNotes": "Females lay eggs in soil, where larvae hatch and feed on roots through multiple growth stages.",
           "sexDifferenceNotes": "Males often have larger, more fan-like antennae used to detect female pheromones."
         }
@@ -96634,7 +96639,7 @@
       "normalizedIdentityKey": "polistes_dominula",
       "heroTitle": "Paper Wasp — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:46:32.799108+00:00",
-      "updatedAt": "2026-11-22T11:13:41.569+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/paper-wasp",
         "alt": "Paper Wasp AnimalDex species guide",
@@ -96700,10 +96705,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Adults sip nectar and juices, while larvae eat chewed caterpillars and insects.",
-          "predatorsSummary": "Birds, spiders, mammals, parasites, cold, and human disturbance threaten colonies; group defense protects the fragile paper structure.",
+          "predatorsSummary": "Birds, mammals, reptiles, praying mantises and parasites take adults or brood, and strange females may try to take over a finished nest. The colony defends the nest with stings, which can be dangerous for people with an allergy.",
           "sleepPattern": "Diurnal; workers build, feed, fan, and defend in daylight while the colony rests on or near the comb at night.",
           "lifespanEstimate": "Workers of temperate species typically live a few weeks, and founding queens about a year, including a winter spent in shelter. Temperate colonies die out each autumn; some tropical colonies last for several years.",
-          "femaleOffspringNotes": "Queens start nests and lay eggs, while workers expand cells and feed larvae through the warm season.",
+          "femaleOffspringNotes": "A nest is started by one mated female or by a small team. The top female lays most of the eggs, and when a lower one lays, the queen often eats the egg. Workers bring food and paper and feed the larvae through the warm season.",
           "sexDifferenceNotes": "Females have stingers and work in colony roles; males lack stingers and appear mainly for mating."
         }
       }
@@ -97116,7 +97121,7 @@
       "normalizedIdentityKey": "aphid",
       "heroTitle": "Pea Aphid — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-10-24T10:40:27.774+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/pea-aphid",
         "alt": "Pea Aphid AnimalDex species guide",
@@ -97132,7 +97137,7 @@
         "Pea Aphid identification"
       ],
       "analysis": {
-        "summary": "Pea Aphids are small plant-feeding insects that reproduce rapidly and gather on stems and leaves. Their survival is built around phloem access, numbers, and constant pressure from predators like ladybirds and parasitoid wasps.",
+        "summary": "A small green or pinkish insect that drinks sap on peas, clover and alfalfa. In summer females give birth to live daughters without mating, and those daughters already carry the beginnings of their own. At the warm breath of a grazing animal most of a colony drops at once.",
         "scientificName": "Acyrthosiphon pisum",
         "category": "Insect",
         "identification": [
@@ -106318,9 +106323,10 @@
         "whyInteresting": [
           "Colonies come in two forms: some have one queen and defend a territory, while others have many queens and form clusters of connected mounds.",
           "A mature colony can hold more than 100,000 workers, with tunnels reaching well below the visible mound.",
-          "After rain on warm days, winged queens and males pour from the mound to mate in the air; mated queens then shed their wings and start new nests or join existing colonies.",
-          "Workers crowd into electrical switch boxes and air-conditioning units, where their bodies can short out the contacts.",
-          "The species name invicta is Latin for unconquered."
+          "In a laboratory tunnel about 30 percent of the workers did 70 percent of the digging, and some turned back at a jam without a single grain.",
+          "In a flood the workers link up into a raft. In laboratory tests such rafts floated for up to 12 days.",
+          "The species name invicta is Latin for unconquered.",
+          "Stings burn and leave a small white blister. For people with an allergy they can be deadly, so walk around every mound."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -106344,7 +106350,7 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Seeds, insects, honeydew, carrion, and household scraps.",
-          "predatorsSummary": "Birds, armadillos, phorid flies, other ants, pathogens, floods, and humans threaten colonies; stings and swarming defend Fiery.",
+          "predatorsSummary": "Birds, armadillos, phorid flies, other ants, disease, floods and humans threaten colonies. The ants defend themselves by swarming and stinging.",
           "sleepPattern": "Fire ants work in cycles across day and night depending on heat, moisture, and food, resting in the mound during dangerous extremes.",
           "lifespanEstimate": "Workers live weeks to months, queens can live years, and colonies persist by replacing individuals through constant brood production.",
           "femaleOffspringNotes": "Queens lay large numbers of eggs, while worker females rear larvae, defend the mound, and move brood when conditions change.",
@@ -112207,7 +112213,7 @@
       "normalizedIdentityKey": "cacatua_moluccensis",
       "heroTitle": "Salmon-crested Cockatoo — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-09T04:24:30.249497+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/salmon-crested-cockatoo",
         "alt": "Salmon-crested Cockatoo AnimalDex species guide",
@@ -112223,7 +112229,7 @@
         "Salmon-crested Cockatoo identification"
       ],
       "analysis": {
-        "summary": "This is a Salmon-crested Cockatoo, known for its striking pink crest and gentle demeanor. It is native to the forests of Indonesia.",
+        "summary": "A large, pale pink cockatoo from the island of Seram in Indonesia. Its strongest colour is folded back in the crest and shows when the bird is threatened or excited. In its forest it is shy, though its call is one of the loudest of all birds. It bites hard and is no toy.",
         "scientificName": "Cacatua moluccensis",
         "category": "Bird",
         "identification": [
@@ -112232,8 +112238,8 @@
           "Plumage: Soft white with a hint of salmon pink.",
           "Feet: Zygodactyl, perfect for climbing."
         ],
-        "habitat": "Native range keys: southeast_asia. Forests and wooded areas in Indonesia.",
-        "nativeRange": "Native range keys: southeast_asia. Forests and wooded areas in Indonesia.",
+        "habitat": "Native range keys: southeast_asia. Lowland rainforest with really big trees on Seram and Ambon in eastern Indonesia.",
+        "nativeRange": "Native range keys: southeast_asia. Lowland rainforest with really big trees on Seram and Ambon in eastern Indonesia.",
         "rarityScore": 45,
         "rarityReason": "AnimalDex canonical rarity score: 45/100, maintained by the live indexed species profile."
       },
@@ -112270,12 +112276,12 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Feeds on seeds, nuts, fruit, and insects.",
+          "dietSummary": "Nuts, young coconuts, seeds, berries, and insects and their larvae.",
           "predatorsSummary": "Predators include large birds of prey.",
           "sleepPattern": "Diurnal, most active and noisiest in the early morning and late afternoon. At night birds gather to roost in tall forest trees, often in groups. It has no seasonal dormancy.",
-          "lifespanEstimate": "Typically lives 40 to 60 years in captivity.",
-          "femaleOffspringNotes": "Females usually lay 2 to 3 eggs per clutch.",
-          "sexDifferenceNotes": "Males and females look similar, but males may have a slightly larger crest."
+          "lifespanEstimate": "Can pass 65 years in human care; the lifespan in the wild is not well known.",
+          "femaleOffspringNotes": "Usually two eggs in a hollow high in a large tree, from July or August on. Both parents sit on them, and the chicks stay for about 15 weeks.",
+          "sexDifferenceNotes": "Males and females look alike."
         }
       }
     },
@@ -112432,11 +112438,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Fish, birds, reptiles, mammals, and carrion.",
-          "predatorsSummary": "Adults have few predators, but eggs and young face birds, lizards, pigs, other crocodiles, and humans. Timing starts before adulthood with nest protection.",
+          "predatorsSummary": "Adults have few predators, but eggs and young face birds, lizards, pigs, other crocodiles, and humans.",
           "sleepPattern": "They bask, float, and rest for long periods, hunting often at night or ambush moments.",
           "lifespanEstimate": "They can live many decades, sometimes over 70 years.",
           "femaleOffspringNotes": "Females build mound nests and guard hatchlings.",
-          "sexDifferenceNotes": "Males become much larger than females, while both share the ambush design."
+          "sexDifferenceNotes": "Males become much larger than females."
         }
       }
     },
@@ -140195,7 +140201,7 @@
       "normalizedIdentityKey": "vespula_vulgaris",
       "heroTitle": "Yellowjacket & Hornet — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-09T16:29:47.758938+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/yellowjacket-hornet",
         "alt": "Yellowjacket & Hornet AnimalDex species guide",
@@ -140261,7 +140267,7 @@
         "seoIndexable": true,
         "fieldGuideVersion": "v1_pending",
         "fieldGuide": {
-          "dietSummary": "Adults live mainly on sugars from nectar, ripe fruit, honeydew and sap. Workers hunt flies, caterpillars and other insects, and yellowjackets also scavenge meat, chewing it into paste for the larvae, which give the adults a sugary saliva in return.",
+          "dietSummary": "Adults live mainly on sugars: the sweet juice that the larvae give them in return for food, and nectar, ripe fruit, honeydew and sap. Workers hunt flies, caterpillars and other insects, and yellowjackets also scavenge meat, chewing it into paste for the larvae.",
           "predatorsSummary": "Honey buzzards in Europe and Asia dig out nests for the grubs, and badgers, bears and skunks raid ground nests; bee-eaters and other birds take adults. Colonies answer with massed stings, and warning colours teach predators to leave them alone.",
           "sleepPattern": "Workers forage in daylight and spend the night inside the nest. Some hornets, including the European hornet, also fly after dark and come to lighted windows.",
           "lifespanEstimate": "Workers live roughly two to five weeks in summer, and males a few weeks. Queens live about a year, from emerging in late summer through hibernation to the end of their colony the next autumn.",

@@ -1006,10 +1006,10 @@
       "motto": "Fill the sky."
     },
     "carp": {
-      "name": "Stirred Bottom",
-      "expression": "Change the ground you feed on until it suits you.",
-      "lesson": "If the place does not fit you, see what you can change about the place.",
-      "motto": "Stir it up."
+      "name": "They All Filled It",
+      "expression": "Count everybody's share, because the last one only tipped it.",
+      "lesson": "Count everybody's share, because the last one only tipped it.",
+      "motto": "The last one tipped it. They all filled it."
     },
     "cat": {
       "name": "Language for Two",
@@ -2842,10 +2842,10 @@
       "motto": "We often stop when we feel ahead."
     },
     "little-egret": {
-      "name": "Advantage",
-      "expression": "Yellow-Toe Shallow Stirring",
-      "lesson": "A small detail becomes power when it knows exactly what to disturb.",
-      "motto": "Use the small edge."
+      "name": "Who Is Stirring",
+      "expression": "What makes you jump is seldom what gets you, so look before you leap.",
+      "lesson": "Stay put one breath, and look for who gains from your jump.",
+      "motto": "The foot only scares. The bill is waiting."
     },
     "llama": {
       "name": "Service",
@@ -4114,10 +4114,10 @@
       "motto": "Stream through mist."
     },
     "reticulated-python": {
-      "name": "Hidden Strength",
-      "expression": "Camouflaged Ambush Constriction",
-      "lesson": "Real strength can stay hidden and patient until the right moment comes.",
-      "motto": "Wait, then coil."
+      "name": "One Look Isn't Enough",
+      "expression": "Found nothing? Ask how likely you were to see it, then look again.",
+      "lesson": "Found nothing? Ask how likely you were to see it, then look again.",
+      "motto": "Ask how good the look was that found nothing."
     },
     "rhinoceros-hornbill": {
       "name": "Casque Presence",

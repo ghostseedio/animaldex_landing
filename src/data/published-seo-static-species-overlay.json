@@ -5596,8 +5596,8 @@
         "dominance": 30,
         "intelligence": 34
       },
-      "spotlight": "The Common Carp does not settle into a lake so much as convert one. Rooting through the bed for food clouds the water and tears out the plants, and the murky, weed-poor water left behind is exactly what carp handle better than anything competing with them.",
-      "typicalHabitat": "Native range keys: europe, central_asia, east_asia. Slow rivers, canals, lakes, ponds and floodplain backwaters with soft muddy beds and plenty of vegetation to start with. Still, warm, shallow water suits Common Carp because those are the beds soft enough to root through, and rooting is how it makes the rest of the habitat its own.",
+      "spotlight": "Common Carp root through the lake bed for food. A few of them hardly change a lake. Where many feed, the water clouds and the plants go, and carp get along in such murky water better than most of the fish around them.",
+      "typicalHabitat": "Native range keys: europe, central_asia, east_asia. Slow rivers, canals, lakes, ponds and floodplain backwaters with soft muddy beds. Still, warm, shallow water suits Common Carp because those beds are soft enough to root through, and in spring they need water plants to hold their eggs.",
       "signatureTraits": [
         "Heavy brassy-olive body with large regular scales",
         "Two pairs of barbels at the corners of the mouth",
@@ -5605,12 +5605,12 @@
         "Long dorsal fin with a serrated leading spine"
       ],
       "interestingFacts": [
-        "It feeds by sucking up sediment and sorting it inside the mouth, spitting back what it does not want — which is what makes the water turbid.",
+        "It feeds by sucking up sediment and sorting it inside the mouth, spitting back what it does not want, which is what makes the water cloudy.",
         "The barbels are taste and touch organs, so a carp locates food in water far too murky to see through.",
-        "It is one of the most widely introduced fish in the world and is listed among the most damaging invasive species in several countries it was stocked into. The IUCN lists the species as Least Concern.",
-        "Carp learn quickly to avoid baited hooks, and heavily fished waters produce individuals that are very hard to catch a second time.",
+        "It is one of the most widely introduced fish in the world and is listed among the most damaging invasive species in several countries it was stocked into. The IUCN has listed wild common carp in their native range as Vulnerable.",
+        "By 1880 the United States fish office was getting about 2,000 letters a year asking for carp. Today the fish is unwanted in much of the country.",
         "It tolerates warm, low-oxygen and polluted water that would kill most other large freshwater fish.",
-        "Koi are not this species — they are domesticated Cyprinus rubrofuscus, the Amur carp."
+        "Koi are not this species: they are domesticated Cyprinus rubrofuscus, the Amur carp."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
@@ -16049,12 +16049,12 @@
         "dominance": 39,
         "intelligence": 39
       },
-      "spotlight": "Little Egret teaches Advantage through a small yellow detail used with purpose. Black legs, bright yellow feet, slender body, and active foot-stirring show that a tiny edge becomes power when it knows exactly what to disturb.",
-      "typicalHabitat": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, central_asia, south_asia, southeast_asia, east_asia, australia_oceania. Shallow wetlands, estuaries, tidal flats, marshes, rice fields, ponds, and lagoons fit Little Egrets because their advantage works where feet can stir and bills can strike.",
+      "spotlight": "A small white heron with a slim black bill and black legs. In much of its range the feet are bright yellow; in Australia only the soles are. It stirs shallow mud with one foot and strikes at what flees.",
+      "typicalHabitat": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, central_asia, south_asia, southeast_asia, east_asia, australia_oceania. Shallow wetlands, estuaries, tidal flats, marshes, rice fields, ponds and lagoons, where the mud can be reached with a foot.",
       "signatureTraits": [
-        "Bright yellow feet can be used to disturb prey in shallow water.",
-        "A slim body and black legs support quick movement through wet edges.",
-        "A sharp bill turns flushed movement into precise capture."
+        "Bright yellow feet on black legs in much of its range; only the soles are yellow in Australia and New Zealand.",
+        "A slim body, about 450 grams, quick on its feet in shallow water.",
+        "A long, sharp black bill that does the catching while the foot does the scaring."
       ],
       "interestingFacts": [
         "Little Egrets often use active foot-stirring while feeding.",
@@ -16063,14 +16063,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Small fish, shrimp, insects, tadpoles, worms, and aquatic invertebrates support the Advantage lesson because prey is flushed by movement before it is caught by precision.",
+        "dietSummary": "Small fish, shrimp, insects, tadpoles, worms and other small water animals. Hidden prey is often stirred out of the mud with a foot; prey in the open is simply chased.",
         "predatorsSummary": "Foxes, raptors, gulls, snakes, rats, and nest predators threaten egrets, eggs, or chicks. Colony nesting and quick wetland movement help reduce that risk.",
-        "sleepPattern": "Little Egrets are diurnal, hunting in daylight when water movement and prey flashes are easier to read. Their rhythm makes small advantages visible.",
-        "lifespanEstimate": "Most wild birds live only a few years, but ringed individuals have been recorded surviving more than 20 years.",
-        "femaleOffspringNotes": "Females lay eggs in stick nests, usually within colonies, and both parents feed the young. Offspring make the small-foot advantage important because every flushed prey item can become nest energy.",
-        "sexDifferenceNotes": "Males and females look very similar, though breeding plumes and display behavior appear seasonally. The Advantage lesson belongs to the shared yellow-footed hunting design."
+        "sleepPattern": "Active by day, hunting in daylight and gathering with other waterbirds to rest at night.",
+        "lifespanEstimate": "In Britain about one in three young birds survives the first year; a grown bird can expect about five years, and the oldest ringed one there reached thirteen and a half.",
+        "femaleOffspringNotes": "Usually four or five eggs in a stick nest within a colony, often beside other waterbirds. Both parents feed the young.",
+        "sexDifferenceNotes": "Males and females look very similar. In one study the males were bigger and more aggressive."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "llama": {
       "animalDexNumber": 38,
@@ -23287,8 +23287,8 @@
         "dominance": 84,
         "intelligence": 34
       },
-      "spotlight": "Reticulated Python teaches Radiant Difference through a giant constrictor whose pattern or albino glow does not remove ancient strength. Long body, muscular coils, ambush patience, and swallowing power carry difference with capability.",
-      "typicalHabitat": "Native range keys: southeast_asia. Rainforests, river edges, swamps, plantations, villages near water, and tropical forest margins.",
+      "spotlight": "The longest snake in the world, with a net of dark lines over brown and gold that breaks up its outline among leaves and shadows. A wild female from Sulawesi measured 7.22 metres in 2026. It lies in wait for prey, swims well and can kill a person, so it is one to see in a zoo or with a trained guide.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia. Rainforests, river edges, swamps, plantations, villages near water, and tropical forest margins.",
       "signatureTraits": [
         "Extremely long constrictor body with powerful coils",
         "Reticulated pattern that breaks up the body in dappled cover",
@@ -23296,21 +23296,22 @@
         "Ability to swallow large prey whole after constriction"
       ],
       "interestingFacts": [
-        "Reticulated Pythons are among the longest snakes in the world.",
-        "Their net-like pattern gives the species its common name.",
-        "They are strong swimmers and often live near water.",
-        "Albino individuals are color morphs, not a separate species."
+        "The longest measured wild snake is a reticulated python: 7.22 metres, Sulawesi, 2026.",
+        "Its net-like pattern gives the species its name.",
+        "In Singapore it travels through drains and canals under the city.",
+        "On river surveys in Borneo, a search found a python only about one time in five where one was living.",
+        "At full moon the chance of finding one was less than a third of that at new moon."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Mammals, birds, reptiles, and occasionally large prey.",
-        "predatorsSummary": "Crocodilians, big cats for young snakes, humans, wild pigs, and raptors for young can threaten them. Size helps adults, but young stay vulnerable, showing that even radiant strength has stages.",
+        "predatorsSummary": "Young pythons have many enemies, among them birds of prey, crocodiles and big cats. People hunt grown ones for their skin and meat.",
         "sleepPattern": "Reticulated Pythons are mostly nocturnal or crepuscular, resting concealed by day.",
         "lifespanEstimate": "Reticulated Pythons can live for decades in protected conditions.",
-        "femaleOffspringNotes": "Females lay eggs and coil around them, using muscular shivering to help regulate warmth in some conditions.",
+        "femaleOffspringNotes": "A female lays between 15 and 80 eggs, which need about 88 days to hatch.",
         "sexDifferenceNotes": "Females are often larger than males."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "rhinoceros-hornbill": {
       "animalDexNumber": 691,

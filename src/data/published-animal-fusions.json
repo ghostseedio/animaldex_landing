@@ -1096,7 +1096,7 @@
   "big-headed-ant": {
    "id": "b2cbfb3a-8e7b-49a5-8027-e9afcfe8aa88",
    "name": "Big-headed Ant",
-   "principle": "Major-minor Split"
+   "principle": "The Job Nobody Mentioned"
   },
   "big-scale-sand-smelt": {
    "id": "17bd0482-e66b-423a-acb3-943cfeef7d9f",
@@ -1146,7 +1146,7 @@
   "black-and-yellow-mud-dauber": {
    "id": "9c82630b-1de8-4952-964f-1466594587f2",
    "name": "Black and Yellow Mud Dauber",
-   "principle": "Sealed Pantry"
+   "principle": "While It's Still Wet"
   },
   "black-ant": {
    "id": "a1b2c3d4-e5f6-4789-a012-3456789abcde",
@@ -1341,7 +1341,7 @@
   "black-spiny-tailed-iguana": {
    "id": "fbefc70b-8232-4322-9d59-dde17a4ef5d6",
    "name": "Black Spiny-tailed Iguana",
-   "principle": "Strategic Retreat"
+   "principle": "Coming or Passing"
   },
   "black-swallower": {
    "id": "6d509af8-b23f-493c-bd17-80cba75e363f",
@@ -1571,7 +1571,7 @@
   "bluebottle-fly": {
    "id": "8f977265-aa48-4f16-be89-0cca6697bb41",
    "name": "Bluebottle Fly",
-   "principle": "Decay Cleanup"
+   "principle": "While It Still Stinks"
   },
   "blueface-angelfish": {
    "id": "d105795f-5076-465f-b15d-ecd315ce1bf8",
@@ -2181,7 +2181,7 @@
   "carp": {
    "id": "f027bea1-ed69-4559-9f67-497d088e0047",
    "name": "Carp",
-   "principle": "Stirred Bottom"
+   "principle": "They All Filled It"
   },
   "carpenter-ant": {
    "id": "89242aa9-d09d-41d2-9726-4433b38951ea",
@@ -2451,7 +2451,7 @@
   "click-beetle": {
    "id": "929a2729-ce3c-4079-a811-d029fbb37170",
    "name": "Click Beetle",
-   "principle": "Snapback Escape"
+   "principle": "Before the Click"
   },
   "cliff-chipmunk": {
    "id": "aa6af00d-d506-4e3e-ac0b-c80d035001d4",
@@ -2846,7 +2846,7 @@
   "common-marmoset": {
    "id": "29abdd07-bc10-42ee-bbde-0dfa5b3eb93a",
    "name": "Common Marmoset",
-   "principle": "Shared Infant Watch"
+   "principle": "The Unseen Half"
   },
   "common-midwife-toad": {
    "id": "4cf3ccca-7212-4bce-b5ca-32b7a94042b6",
@@ -3371,7 +3371,7 @@
   "dark-eyed-junco": {
    "id": "763a00fb-3162-4d0a-a195-589d9ccd37c4",
    "name": "Dark-eyed Junco",
-   "principle": "Grounded Adaptability"
+   "principle": "Change the Crumbs"
   },
   "dark-fishing-spider": {
    "id": "0114f3e3-a3a0-4b1d-a4a7-580baa23b28b",
@@ -3751,7 +3751,7 @@
   "earwig": {
    "id": "09464866-e575-4367-b6fa-0334984e0cc3",
    "name": "Earwig",
-   "principle": "Quiet Guardianship"
+   "principle": "Pass It Sideways"
   },
   "east-african-oryx": {
    "id": "a5bcc4a7-bc8b-45ad-8be6-c02e8245699a",
@@ -4636,7 +4636,7 @@
   "fruit-fly": {
    "id": "8e64e098-9d5d-4f1c-8d96-cd81db317041",
    "name": "Fruit Fly",
-   "principle": "Rapid Adaptation Strategy"
+   "principle": "A Turn for Nothing"
   },
   "gaboon-viper": {
    "id": "52d90ccf-844e-432a-b05f-91cb9ed5bcca",
@@ -4766,7 +4766,7 @@
   "giant-african-land-snail": {
    "id": "9e2bc9bc-d124-4230-bacd-e5598448ad7d",
    "name": "Giant African Land Snail",
-   "principle": "Shellcarry"
+   "principle": "Easy Prey First"
   },
   "giant-african-millipede": {
    "id": "3059c7ed-af58-4025-9077-3960895f524c",
@@ -5481,7 +5481,7 @@
   "greek-tortoise": {
    "id": "6491305c-37d5-4586-809f-b00bf27f589c",
    "name": "Greek Tortoise",
-   "principle": "Shellstead"
+   "principle": "The Wide Berth"
   },
   "green-anaconda": {
    "id": "a9c29a84-bca0-4d9a-a760-49cc75530642",
@@ -5491,7 +5491,7 @@
   "green-anole": {
    "id": "111c358a-ff5b-4983-8611-6ae951b71a4f",
    "name": "Green Anole",
-   "principle": "True Color"
+   "principle": "Back to That Day"
   },
   "green-basilisk": {
    "id": "3010e21a-3630-45c8-8406-6489e5ac81bd",
@@ -6066,7 +6066,7 @@
   "hoverfly": {
    "id": "8ba22c4a-65a7-4dc0-9a67-b3c598aa7f3c",
    "name": "Hoverfly",
-   "principle": "Stingless Warning"
+   "principle": "One Outside Mark"
   },
   "human": {
    "id": "2fabfa9a-6ec9-4d71-8cf2-1933edaef6d2",
@@ -6211,7 +6211,7 @@
   "indonesian-blue-tongued-skink": {
    "id": "fd1438a8-30a2-4448-a458-1720b4ffcbce",
    "name": "Indonesian Blue-tongued Skink",
-   "principle": "Tongue Display"
+   "principle": "At the Door"
   },
   "indri": {
    "id": "c95f9da0-d497-4a05-a5d1-ca0bdafb934e",
@@ -6241,7 +6241,7 @@
   "isabella-tiger-moth": {
    "id": "698ff6ff-796d-4287-a3df-c7eb9578490a",
    "name": "Isabella Tiger Moth",
-   "principle": "Winter Coat"
+   "principle": "Yesterday's Stripe"
   },
   "island-fox": {
    "id": "7ec85a9d-7088-427d-a6c4-0b3d48d80c73",
@@ -6866,7 +6866,7 @@
   "little-egret": {
    "id": "f1fc0743-abb6-4713-a8a0-0b88d4d82aa5",
    "name": "Little Egret",
-   "principle": "Advantage"
+   "principle": "Who Is Stirring"
   },
   "little-owl": {
    "id": "2bc59dfd-dcf3-4b37-b22b-f3b840b6cf98",
@@ -6936,7 +6936,7 @@
   "long-spined-porcupinefish": {
    "id": "6637a989-396f-401d-be52-b388f7a68661",
    "name": "Long-spined Porcupinefish",
-   "principle": "Inflated Defense"
+   "principle": "What Armor Costs"
   },
   "long-spined-sea-urchin": {
    "id": "9dd21940-f458-48f7-a138-0a74cb898120",
@@ -7386,7 +7386,7 @@
   "may-beetle": {
    "id": "280df967-998c-4fba-900e-b520377987ea",
    "name": "May Beetle",
-   "principle": "Timed Emergence"
+   "principle": "The Same Evening"
   },
   "meadow-froghopper": {
    "id": "d18f49ae-358f-4d8a-a91a-2f873211e518",
@@ -8436,7 +8436,7 @@
   "paper-wasp": {
    "id": "43dc92d1-2de4-416e-b8e0-383ce19777df",
    "name": "Paper Wasp",
-   "principle": "Paper Order"
+   "principle": "Known by Face"
   },
   "paradise-flying-snake": {
    "id": "1882a32d-d9de-4644-bbde-090b2afc8b23",
@@ -8486,7 +8486,7 @@
   "pea-aphid": {
    "id": "c3bc359b-fd51-4e93-b6ff-16354b2c5816",
    "name": "Pea Aphid",
-   "principle": "Small Colony Pressure"
+   "principle": "Already Begun"
   },
   "pea-moth": {
    "id": "0f4004e5-f082-4319-8c8c-5f42e9b01e84",
@@ -8496,7 +8496,7 @@
   "peach-faced-lovebird": {
    "id": "ccf0132c-4320-4493-82bd-b3cbe370e696",
    "name": "Peach-faced Lovebird",
-   "principle": "Tucked-Strip Nest Carry"
+   "principle": "One Whole Way"
   },
   "peacock-butterfly": {
    "id": "20d8a84d-cd33-418e-b017-98f328a0ead3",
@@ -9266,7 +9266,7 @@
   "red-imported-fire-ant": {
    "id": "e70ae3ba-dfc7-4f03-b677-1b5d1c3b1d0a",
    "name": "Red Imported Fire Ant",
-   "principle": "One Queen or Many"
+   "principle": "Raft or Tunnel"
   },
   "red-junglefowl": {
    "id": "bd243150-1f20-4675-90ba-752c4bb74969",
@@ -9506,7 +9506,7 @@
   "reticulated-python": {
    "id": "52b5d5ea-4f03-470d-ad65-55a40fb3b624",
    "name": "Reticulated Python",
-   "principle": "Hidden Strength"
+   "principle": "One Look Isn't Enough"
   },
   "reticulated-river-stingray": {
    "id": "e33659d9-706d-464b-81d2-3f66a460020b",
@@ -9861,7 +9861,7 @@
   "salmon-crested-cockatoo": {
    "id": "c79e98a0-7062-4bde-8718-12fa4e5502b7",
    "name": "Salmon-crested Cockatoo",
-   "principle": "Crest Expression"
+   "principle": "Joy or Fright"
   },
   "salmon-shark": {
    "id": "b9181e4f-213c-439e-903b-29b8a7381e9e",
@@ -9871,7 +9871,7 @@
   "saltwater-crocodile": {
    "id": "13635c2e-6180-470a-b031-548352e637ed",
    "name": "Saltwater Crocodile",
-   "principle": "Timing"
+   "principle": "Check the Current"
   },
   "sambar-deer": {
    "id": "6e68ad35-d4cb-47b9-94d8-0b9e32d9c4ea",
@@ -12471,7 +12471,7 @@
   "yellowjacket-hornet": {
    "id": "e4682230-513d-44d0-be4f-9405b09dc383",
    "name": "Yellowjacket & Hornet",
-   "principle": "Strategic Defense"
+   "principle": "What Caring Gave Back"
   },
   "yellowtail-damselfish": {
    "id": "fa416821-4dd3-490b-8855-9c6ea7ef57d2",
