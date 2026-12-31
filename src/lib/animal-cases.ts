@@ -17,10 +17,10 @@ export type CaseBlock = {
     period?: string;
     picture?: CasePicture;
 };
-/** A picture beside the clue it shows: free to use, with its maker, license and page. The files lie in `public/img/stories`. */
-export type CasePicture = {src: string; width: number; height: number; alt: string; caption: string; credit: string; page: string};
+/** A picture beside the clue it shows: free to use, with its maker, license and page (our own drawings have no page). The files lie in `public/img/stories`. */
+export type CasePicture = {src: string; width: number; height: number; alt: string; caption: string; credit: string; page: string | null};
 export type CasePart = {key: string; title: string; more: string; blocks: CaseBlock[]; tellsUs: string | null};
-export type CaseCoincidence = {clue: string; rating: "Strong" | "Fun" | "Reach"; text: string; sources: string[]};
+export type CaseCoincidence = {clue: string; rating: "Strong" | "Fun" | "Reach"; text: string; sources: string[]; picture?: CasePicture};
 export type CaseIdea = {
     name: string;
     sentence: string;
@@ -102,7 +102,9 @@ function decodePicture(value: unknown): CasePicture | undefined {
     const raw = bag(value);
     const [src, alt, caption, credit, page] = [words(raw.src), words(raw.alt), words(raw.caption), words(raw.credit), words(raw.page)];
     const [width, height] = [Number(raw.width), Number(raw.height)];
-    if (!src || !/^\/img\/stories\/[a-z0-9-]+\.webp$/.test(src) || !alt || !caption || !credit || !page || !/^https:\/\//.test(page) || !(width > 0) || !(height > 0)) return undefined;
+    if (!src || !/^\/img\/stories\/[a-z0-9-]+\.webp$/.test(src) || !alt || !caption || !credit || !(width > 0) || !(height > 0)) return undefined;
+    // Somebody else's picture is never shown without the page that names its license.
+    if (page ? !/^https:\/\//.test(page) : !/AnimalDex/.test(credit)) return undefined;
     return {src, alt, caption, credit, page, width, height};
 }
 
@@ -134,7 +136,7 @@ export function decodeAnimalCase(row: unknown): AnimalCase | null {
             }];
         });
         return {key, title, more, blocks, tellsUs: words(section.tells_us)};
-    }).filter((part) => part.blocks.length > 0);
+    }).filter((part) => part.blocks.length > 0 || part.tellsUs);
     const story = list(sections.story).flatMap((entry): StoryPart[] => {
         const part = bag(entry);
         const [key, title, paragraphs] = [words(part.key), words(part.title), list(part.paragraphs).map(bag)];
@@ -161,7 +163,7 @@ export function decodeAnimalCase(row: unknown): AnimalCase | null {
             entries: list(bag(sections.coincidences).entries).flatMap((entry): CaseCoincidence[] => {
                 const one = bag(entry);
                 const [clue, text, rating] = [words(one.clue), words(one.text), oneOf(one.rating, ["Strong", "Fun", "Reach"] as const)];
-                return clue && text && rating ? [{clue, text, rating, sources: known(one.sources)}] : [];
+                return clue && text && rating ? [{clue, text, rating, sources: known(one.sources), picture: decodePicture(one.picture)}] : [];
             }),
             tellsUs: words(bag(sections.coincidences).tells_us)
         },

@@ -30,34 +30,31 @@ function Picture({picture}: {picture: CasePicture}) {
             <figcaption className="mt-2 text-sm leading-6 text-ink-200">
                 {picture.caption}
                 <span className="block text-xs leading-5 text-ink-400">
-                    <a href={picture.page} target="_blank" rel="noopener nofollow" className="underline underline-offset-2">{picture.credit}</a>
+                    {picture.page ? <a href={picture.page} target="_blank" rel="noopener nofollow" className="underline underline-offset-2">{picture.credit}</a> : picture.credit}
                 </span>
             </figcaption>
         </figure>
     );
 }
 
+/** One clue of a list. With a picture it takes the whole row on a computer, picture left and words right; on a phone the picture stands between name and text. */
+function Clue({data, id, name, what, text, sources, picture}: {data: AnimalCase; id?: string; name: string; what: string; text: string; sources: string[]; picture?: CasePicture}) {
+    const head = <><h4>{name}</h4><p className="what">{what}</p></>;
+    const words = <><p className="say">{text}</p>{sources.length > 0 ? <SourceLinks sources={caseSourceLinks(data, sources)} /> : null}</>;
+    if (!picture) return <li id={id}>{head}{words}</li>;
+    return (
+        <li id={id} className="grid grid-cols-1 [grid-template-areas:'name'_'picture'_'text'] md:col-span-2 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-16 md:[grid-template-areas:'picture_name'_'picture_text']">
+            <div className="[grid-area:name]">{head}</div>
+            <Picture picture={picture} />
+            <div className="[grid-area:text]">{words}</div>
+        </li>
+    );
+}
+
 function Clues({data, blocks}: {data: AnimalCase; blocks: CaseBlock[]}) {
     return (
         <ul className={CLUES}>
-            {blocks.map((block) => block.picture ? (
-                // On a computer the picture has the left half of the row and its clue the right one; on a phone it stands between name and text.
-                <li key={block.id} id={`clue-${block.id}`} className="grid grid-cols-1 [grid-template-areas:'name'_'picture'_'text'] md:col-span-2 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-16 md:[grid-template-areas:'picture_name'_'picture_text']">
-                    <div className="[grid-area:name]"><h4>{block.clue}</h4><p className="what">{caseLabel(block)}</p></div>
-                    <Picture picture={block.picture} />
-                    <div className="[grid-area:text]">
-                        <p className="say">{block.text}</p>
-                        {block.sources.length > 0 ? <SourceLinks sources={caseSourceLinks(data, block.sources)} /> : null}
-                    </div>
-                </li>
-            ) : (
-                <li key={block.id} id={`clue-${block.id}`}>
-                    <h4>{block.clue}</h4>
-                    <p className="what">{caseLabel(block)}</p>
-                    <p className="say">{block.text}</p>
-                    {block.sources.length > 0 ? <SourceLinks sources={caseSourceLinks(data, block.sources)} /> : null}
-                </li>
-            ))}
+            {blocks.map((block) => <Clue key={block.id} data={data} id={`clue-${block.id}`} name={block.clue} what={caseLabel(block)} text={block.text} sources={block.sources} picture={block.picture} />)}
         </ul>
     );
 }
@@ -65,14 +62,7 @@ function Clues({data, blocks}: {data: AnimalCase; blocks: CaseBlock[]}) {
 function CoincidenceList({data, entries}: {data: AnimalCase; entries: CaseCoincidence[]}) {
     return (
         <ul className={CLUES}>
-            {entries.map((entry) => (
-                <li key={entry.clue}>
-                    <h4>{entry.clue}</h4>
-                    <p className="what">{entry.rating === "Reach" ? "A reach" : entry.rating}</p>
-                    <p className="say">{entry.text}</p>
-                    {entry.sources.length > 0 ? <SourceLinks sources={caseSourceLinks(data, entry.sources)} /> : null}
-                </li>
-            ))}
+            {entries.map((entry) => <Clue key={entry.clue} data={data} name={entry.clue} what={entry.rating === "Reach" ? "A reach" : entry.rating} text={entry.text} sources={entry.sources} picture={entry.picture} />)}
         </ul>
     );
 }
@@ -97,7 +87,9 @@ function TellsUs({text}: {text: string | null}) {
     );
 }
 
-function Part({id, title, tellsUs, children}: {id: string; title: string; tellsUs: string | null; children: ReactNode}) {
+/** `thin`: nothing was found but one honest line, and that line is the whole chapter. */
+function Part({id, title, tellsUs, thin = false, children}: {id: string; title: string; tellsUs: string | null; thin?: boolean; children?: ReactNode}) {
+    if (thin) return <div id={id} className="flex scroll-mt-24 flex-col gap-2"><h3 className="part-title-sm">{title}</h3><p className={READING}>{tellsUs}</p></div>;
     return (
         <div id={id} className="flex scroll-mt-24 flex-col gap-5">
             <h3 className="part-title-sm">{title}</h3>
@@ -114,7 +106,7 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
     const [coincidencesOpen, coincidencesFolded] = halves(coincidences.entries);
     const jumps = [
         ...data.parts.map((part) => [`case-${part.key}`, part.title]),
-        ...(coincidences.entries.length > 0 ? [["case-coincidences", "Coincidences"]] : []),
+        ...(coincidences.entries.length > 0 || coincidences.tellsUs ? [["case-coincidences", "Coincidences"]] : []),
         ...(ideas.entries.length > 0 ? [["case-ideas", "The ideas we tested"]] : []),
         ...(data.doesNotFit.length > 0 ? [["case-does-not-fit", "What does not fit"]] : [])
     ];
@@ -185,6 +177,7 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
 
                 {data.parts.map((part) => {
                     const [open, folded] = halves(part.blocks);
+                    if (part.blocks.length === 0) return <Part key={part.key} id={`case-${part.key}`} title={part.title} tellsUs={part.tellsUs} thin />;
                     return (
                         <Part key={part.key} id={`case-${part.key}`} title={part.title} tellsUs={part.tellsUs}>
                             <Clues data={data} blocks={open} />
@@ -199,7 +192,7 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
                         <CoincidenceList data={data} entries={coincidencesOpen} />
                         {coincidencesFolded.length > 0 ? <Rest title={`${coincidencesFolded.length} more coincidences`}><CoincidenceList data={data} entries={coincidencesFolded} /></Rest> : null}
                     </Part>
-                ) : null}
+                ) : coincidences.tellsUs ? <Part id="case-coincidences" title="Coincidences" tellsUs={coincidences.tellsUs} thin /> : null}
             </section>
 
             {ideas.entries.length > 0 ? (
