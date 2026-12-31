@@ -8,7 +8,7 @@ import {
     BandHeader, Caption, eventTint, FOCUS, MAIN_BUTTON, PRESS, scrollSideways, SeasonBackAt, SeasonDots, SeasonFate, SeasonOpener, SeasonRow, SeasonStrip, SECOND, THIRD, Tick,
     TYPE, type SeasonSay
 } from "@/components/season/season-parts";
-import SeasonSign, {GOLD, LESSON, SeasonCrown} from "@/components/season/season-signs";
+import SeasonSign, {HEART, GOLD, LESSON, SeasonCrown} from "@/components/season/season-signs";
 import {
     called, eventSign, eventWord, isOut, nobodyDidIt, otherIn, seasonDate, seasonPlace, seasonShortWeekday, seasonWeekday, titleWord,
     withNumber, type SeasonAnimal, type SeasonCrown as Crown, type SeasonEvent, type SeasonNext, type SeasonPrize, type SeasonReady
@@ -214,7 +214,7 @@ export function SeasonCountsBand({own, say: {words}}: {own: Pick<SeasonAnimal, "
             {item(words.itsKind, true, own ? <SeasonArt animal={{slug: own.slug, photo: null}} size={36} frame="free" /> : <SeasonCrown size={26} />)}
             {item(words.itsLesson, true, <SeasonSign name="lesson" size={26} className={LESSON} />)}
             {item(words.itsStars, false, <SeasonSign name="star" size={25} />)}
-            {item(words.credits, false, <SeasonSign name="credits" size={27} />)}
+            {item(words.hearts, true, <SeasonSign name="heart" size={27} className={HEART} />)}
         </ul>
     );
 }

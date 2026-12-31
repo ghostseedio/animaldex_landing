@@ -9,6 +9,8 @@ import {copyResponse, missingCopyResponse} from "@/lib/machine-copies/response";
  */
 export const dynamic = "force-static";
 export const dynamicParams = false;
+/** Made again every hour: some follow the switch of the weekly Ark. */
+export const revalidate = 3600;
 
 // `family` is a page's name here: folders side by side must share the name of their parameter.
 export function generateStaticParams() {

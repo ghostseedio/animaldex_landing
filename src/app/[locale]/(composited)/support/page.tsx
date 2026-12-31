@@ -7,8 +7,10 @@ import SupportTopics from "@/app/[locale]/(composited)/support/_components/suppo
 import TalkToSupportLink from "@/app/[locale]/(composited)/support/_components/talk-to-support-link";
 import {getSupportContent} from "@/data/support-content";
 import {readSurvivalPublicFlow} from "@/lib/survival-public-config";
-import {getAnimalsWorkPoints} from "@/data/animal-perspective";
 import {HOW_IT_WORKS_HREF} from "@/data/public-navigation";
+import {loadArkWeek} from "@/lib/ark-week/on";
+import {pointsTold} from "@/lib/ark-week/told";
+import {arkWeekWordsOf} from "@/lib/ark-week/words";
 import {getSupportArticlePath, slugifySupportText} from "@/lib/support-articles";
 import {PUBLIC_SUPPORT_CHAT_HREF} from "@/lib/support-chat";
 import {localeConfig} from "@/i18n";
@@ -73,9 +75,10 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
 export default async function SupportPage({params}: {params: {locale: string}}) {
     const locale = params.locale;
     const content = getSupportContent(locale, await readSurvivalPublicFlow());
-    const words = pageCompareHubWords((await loadLocaleMessages(locale)).pageCompareHub);
+    const messages = await loadLocaleMessages(locale);
+    const words = pageCompareHubWords(messages.pageCompareHub);
     const talkToSupportHref = PUBLIC_SUPPORT_CHAT_HREF;
-    const animalsWork = getAnimalsWorkPoints(locale);
+    const animalsWork = pointsTold(locale, await loadArkWeek() ? arkWeekWordsOf(messages.arkWeek) : null);
 
     const topics = content.sections.map((section) => ({
         id: section.id,

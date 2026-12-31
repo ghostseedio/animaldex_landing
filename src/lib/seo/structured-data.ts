@@ -240,6 +240,27 @@ export function arkJsonLd(input: {locale: string; name: string; description: str
     };
 }
 
+/** A season of "Last one standing" as schema.org says it: online, free, with its start and its end. Never who takes part. */
+export function arkSeasonJsonLd(input: {locale: string; name: string; description: string; image: string; startsAt: number; endsAt: number}): JsonLd {
+    const url = getAbsoluteUrl(input.locale, "/ark");
+    return {
+        "@context": CONTEXT,
+        "@type": "Event",
+        "@id": `${url}#season`,
+        name: input.name,
+        description: input.description,
+        startDate: new Date(input.startsAt).toISOString(),
+        endDate: new Date(input.endsAt).toISOString(),
+        eventStatus: "https://schema.org/EventScheduled",
+        eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+        location: {"@type": "VirtualLocation", url},
+        image: getAbsoluteAssetUrl(input.image),
+        isAccessibleForFree: true,
+        inLanguage: input.locale,
+        organizer: organizationRef()
+    };
+}
+
 /** /talk as schema.org says it: a free chat in the browser with animals, each from its own field guide; part of the app. */
 export function talkJsonLd(input: {locale: string; name: string; description: string; image: string}): JsonLd {
     const site = getSiteUrl();

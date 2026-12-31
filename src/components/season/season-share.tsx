@@ -127,7 +127,8 @@ export async function seasonPicture({animal, entered, left}: SeasonResult, {word
         line(394, facts(animal.kind));
     } else {
         line(344, {text: words.stillIn, font: title, colour: WHITE});
-        for (const index of [0, 1, 2]) sign("heart", WIDTH / 2 - 34.4 + index * 24.4, 357, 20, index < (animal.hearts ?? 0) ? HEART : "rgba(255,255,255,0.12)");
+        const has = Math.min(animal.hearts ?? 0, 5), shown = Math.max(has, 1);
+        for (let index = 0; index < shown; index += 1) sign("heart", WIDTH / 2 - (shown * 24.4 - 4.4) / 2 + index * 24.4, 357, 20, index < has ? HEART : "rgba(255,255,255,0.12)");
         line(396, left === null ? facts(animal.kind) : facts(animal.kind, withNumber(words.left, left, locale)));
     }
 

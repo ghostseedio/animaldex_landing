@@ -1,5 +1,6 @@
 "use client";
 
+import {useOldArkRests} from "@/components/ark/use-old-ark-rests";
 import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {useEffect, useSyncExternalStore} from "react";
 import Link from "@/app/[locale]/_components/link";
@@ -118,11 +119,13 @@ export function useArkAboardAnimal(captureId: string | null, store?: ArkAboardSt
     useEffect(() => {
         if (captureId) active?.request(captureId);
     }, [active, captureId]);
-    return useSyncExternalStore(
+    const rests = useOldArkRests();
+    const animal = useSyncExternalStore(
         (listener) => active?.subscribe(listener) ?? (() => undefined),
         () => (captureId ? active?.get(captureId) ?? null : null),
         () => null
     );
+    return rests ? null : animal;
 }
 
 /** Someone else's card on their profile grid: alive and aboard, and nothing more (what the public read says). */

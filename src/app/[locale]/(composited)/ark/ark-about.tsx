@@ -1,8 +1,8 @@
 import type {ReactNode} from "react";
 import type {ArkSnapshot} from "@/ark-scene/types";
+import ArkCredits from "@/app/[locale]/(composited)/ark/ark-credits";
+import ArkSpeciesList from "@/app/[locale]/(composited)/ark/ark-species-list";
 import {arkRankedSpecies} from "@/lib/ark-population-change";
-import {localeConfig} from "@/i18n";
-import {getLocalePath} from "@/lib/site";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 
 /**
@@ -24,15 +24,6 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
  * Counts and species only: never who brought an animal, never a problem or a chat.
  */
 
-/** English for the credits line's lead-in, until a locale has `seo.dataCredits`. */
-const ARK_DATA_CREDITS = "Behaviour timings use AnimalDex's own species data first; gaps are filled from:";
-/** The credited datasets (docs/ark/behaviour-flows.md 4.4): names and authors stay as published. */
-const ARK_DATASETS = [
-    {name: "AnAge (HAGR)", who: "Tacutu et al. 2018", licence: "CC BY 3.0", doi: "https://doi.org/10.1093/nar/gkx1042"},
-    {name: "PanTHERIA", who: "Jones et al. 2009", licence: "CC BY 4.0", doi: "https://doi.org/10.1890/08-1494.1"},
-    {name: "EltonTraits 1.0", who: "Wilman et al. 2014", licence: "CC BY 4.0", doi: "https://doi.org/10.1890/13-1917.1"}
-];
-
 type Props = {
     snapshot: ArkSnapshot | null;
     words: ArkWords;
@@ -43,10 +34,6 @@ type Props = {
     children: ReactNode;
 };
 
-function escaped(text: string): string {
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
 function counted(count: number, one: string, other: string, locale: string): string {
     return count === 1 ? one : other.replace("{count}", count.toLocaleString(locale));
 }
@@ -54,7 +41,6 @@ function counted(count: number, one: string, other: string, locale: string): str
 export default function ArkAbout({snapshot, words, locale, speciesPages, children}: Props) {
     const seo = words.seo;
     const species = arkRankedSpecies(snapshot);
-    const siteLocale = localeConfig.locales.includes(locale) ? locale : localeConfig.defaultLocale;
     const number = (value: number) => value.toLocaleString(locale);
     const live = !snapshot
         ? words.unavailable
@@ -81,16 +67,7 @@ export default function ArkAbout({snapshot, words, locale, speciesPages, childre
                             <p>{seo.lifeBody}</p>
                             <p>{seo.lifeRules}</p>
                             <p>{seo.lifeNote}</p>
-                            {/* The datasets the behaviour timings' gaps come from, credited (owner, 2026-11-23: "yes use them with credit"). */}
-                            <p className="text-sm leading-6 text-ink-400">
-                                {seo.dataCredits ?? ARK_DATA_CREDITS}{" "}
-                                {ARK_DATASETS.map((d, i) => (
-                                    <span key={d.name}>
-                                        {i ? " · " : ""}
-                                        <a href={d.doi} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">{d.name}</a> ({d.who}, {d.licence})
-                                    </span>
-                                ))}
-                            </p>
+                            <ArkCredits lead={seo.dataCredits} />
                         </div>
                     </details>
                     <details className="fold">
@@ -104,11 +81,7 @@ export default function ArkAbout({snapshot, words, locale, speciesPages, childre
                                     {/* The overlay over the world opens at its hash (`ark-population-hud.tsx`). */}
                                     <a href="#ark-aboard" className="link whitespace-nowrap">{words.hud.openList}</a>
                                 </p>
-                                {/* Biggest first, in columns: a name (linked to its page when it has one) and its count per line. */}
-                                <ul
-                                    className="mt-4 columns-2 gap-x-6 text-sm leading-6 sm:columns-3 [&_a]:min-w-0 [&_a]:truncate [&_a]:text-ink-100 [&_a]:underline-offset-4 [&_a:hover]:text-primary-200 [&_a:hover]:underline [&_b]:min-w-0 [&_b]:truncate [&_b]:font-normal [&_b]:text-ink-100 [&_i]:shrink-0 [&_i]:not-italic [&_i]:tabular-nums [&_i]:text-ink-400 [&_li]:flex [&_li]:min-h-6 [&_li]:break-inside-avoid [&_li]:items-baseline [&_li]:justify-between [&_li]:gap-2"
-                                    dangerouslySetInnerHTML={{__html: species.map((row) => `<li>${speciesPages.has(row.slug) ? `<a href="${escaped(getLocalePath(siteLocale, `/animals/${row.slug}`))}">${escaped(row.name)}</a>` : `<b>${escaped(row.name)}</b>`}<i>${escaped(number(row.count))}</i></li>`).join("")}}
-                                />
+                                <ArkSpeciesList species={species} locale={locale} speciesPages={speciesPages} />
                             </div>
                         ) : (
                             <p>{snapshot ? words.empty : words.unavailable}</p>

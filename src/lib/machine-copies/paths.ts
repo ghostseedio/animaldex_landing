@@ -5,6 +5,8 @@
  * The copies are English, like the text they come from: an "/id/..." page has none.
  */
 
+import {arkWeekIsOn} from "@/lib/ark-week/on";
+
 /** Guide families with a copy of every guide: "/animals/red-fox" is also "/animals/red-fox.md". */
 export const COPY_FAMILIES = [
     "animals",
@@ -44,16 +46,16 @@ export const COPY_ROUTE_ROOT = "/md";
 /** The same text for a request that asked for Markdown at the page's own address: other caching headers, so another route. */
 export const NEGOTIATED_COPY_ROUTE_ROOT = `${COPY_ROUTE_ROOT}/negotiated`;
 
-// Shaped like a guide's address, but: a tool, the A to Z lists (of the animals "/animals.md" is the copy), two rankings
-// counted live in the Ark, and an article that next.config.js sends to a page of its own.
+// Shaped like a guide's address, but: a tool, the A to Z lists (of the animals "/animals.md" is the copy), and an article
+// that next.config.js sends to a page of its own.
 const NOT_GUIDES: ReadonlySet<string> = new Set([
     "/animals/search",
     "/animals/a-z",
     "/animal-powers/a-z",
-    "/tier-list/ark-survival",
-    "/tier-list/ark-fastest-breeders",
     "/blog/capture-animals-app"
 ]);
+/** Two rankings that are counted live in the Ark. Since the weekly Ark they are made like the other lists, and have a copy too (ark-lists.ts). */
+const LIVE_LISTS: ReadonlySet<string> = new Set(["/tier-list/ark-survival", "/tier-list/ark-fastest-breeders"]);
 
 const GUIDE_RE = new RegExp(`^/(${COPY_FAMILIES.join("|")})/([a-z0-9]+(?:-[a-z0-9]+)*)/?$`);
 const PAGE_RE = new RegExp(`^/(${COPY_PAGES.join("|")})/?$`);
@@ -66,8 +68,8 @@ export function copyTargetFor(pathname: string): CopyTarget | null {
     if (pathname === "/") return {page: "index"};
     const page = pathname.match(PAGE_RE);
     if (page) return {page: page[1] as CopyPage};
-    const guide = pathname.match(GUIDE_RE);
-    if (!guide || NOT_GUIDES.has(`/${guide[1]}/${guide[2]}`)) return null;
+    const guide = pathname.match(GUIDE_RE), name = guide && `/${guide[1]}/${guide[2]}`;
+    if (!guide || !name || NOT_GUIDES.has(name) || (LIVE_LISTS.has(name) && !arkWeekIsOn())) return null;
     return {family: guide[1] as CopyFamily, slug: guide[2]};
 }
 

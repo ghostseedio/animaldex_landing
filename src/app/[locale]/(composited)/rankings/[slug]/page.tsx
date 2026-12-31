@@ -23,6 +23,7 @@ import {
 } from "@/app/[locale]/(composited)/rankings/_components/ranking-life-lessons-sections";
 import {getChallenge, getChallengesForSpecies} from "@/data/challenges";
 import {getListExtras, listBlocks} from "@/data/list-extras";
+import {arkListsTold} from "@/lib/ark-week/lists";
 import {listPhotoSchemas} from "@/lib/list-photo-schema";
 import {rankingLifeLessons} from "@/data/ranking-life-lessons";
 import {resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
@@ -191,7 +192,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
     // An Ark ranking nearest this category takes the third place among the related lists (Ark survival beside the lists of
     // animals that endure, Ark breeders beside those that multiply).
     const arkRelated = arkRankingRelatedTo(ranking.category);
-    const arkRankingWords = arkRelated ? ((await getArkWords(locale)).words.rankings ?? null) : null;
+    const arkOwnWords = arkRelated ? ((await getArkWords(locale)).words.rankings ?? null) : null;
+    const arkRankingWords = arkOwnWords ? await arkListsTold(arkOwnWords, locale) : null;
     const relatedRankings = [
         ...getRelatedRankings(ranking.slug, arkRelated && arkRankingWords ? 2 : 3).map((page) => ({
             slug: page.slug,

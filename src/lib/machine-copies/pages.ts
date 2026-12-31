@@ -1,9 +1,11 @@
 /** The plain-text copies of the two pages that are only words (/how-it-works.md, /advice-fatigue.md). */
 import {ADVICE_FATIGUE_PATH, ADVICE_FATIGUE_UPDATED, getAdviceFatigueContent, type AdviceFatigueContent, type ArticleBlock} from "@/data/advice-fatigue";
-import {animalsWorkPointBody, getAnimalsWorkPoints, getPerspectiveFlow} from "@/data/animal-perspective";
-import {getHowItWorksContent, HOW_IT_WORKS_PATH, HOW_IT_WORKS_UPDATED} from "@/data/how-it-works";
+import {animalsWorkPointBody} from "@/data/animal-perspective";
+import {HOW_IT_WORKS_PATH, HOW_IT_WORKS_UPDATED} from "@/data/how-it-works";
 import {ANIMAL_TRIALS_HREF, TALK_HREF} from "@/data/public-navigation";
+import {flowTold, howTold, pointsTold} from "@/lib/ark-week/told";
 import {parseInlineMarkup, plainInlineText} from "@/lib/inline-markup";
+import {outCopy, rulesCopy, tellsCopy, weekCopy, weekInCopies} from "@/lib/machine-copies/ark-week";
 import {animalLink} from "@/lib/machine-copies/catalogue";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {blocks, day, escaped, facts, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
@@ -22,7 +24,7 @@ function inline(text: string, page: string): string {
 const withoutNumber = (title: string) => title.replace(/^\d+\.\s*/, "");
 
 function theSteps(): Piece {
-    const flow = getPerspectiveFlow("en");
+    const flow = flowTold("en", weekInCopies());
     return blocks(
         flow.steps.map((step, index) => `${index + 1}. **${plain(withoutNumber(step.title))}:** ${sentence(step.body)}`).join("\n"),
         `**${plain(flow.branch.title)}:** ${sentence(flow.branch.body)}`
@@ -30,7 +32,8 @@ function theSteps(): Piece {
 }
 
 export function howItWorksCopy(): string {
-    const content = getHowItWorksContent("en");
+    const week = weekInCopies();
+    const content = howTold("en", week);
     const url = pageUrl(HOW_IT_WORKS_PATH);
     const title = plainInlineText(content.title);
     return markdownDocument(
@@ -39,13 +42,16 @@ export function howItWorksCopy(): string {
         plain(content.metaDescription),
         plain(content.intro),
         content.steps.map((step, index) => `${index + 1}. **${plain(step.title)}:** ${sentence(step.body)}`).join("\n"),
+        week && weekCopy(week),
         section(content.pointsTitle,
             plain(content.pointsDescription),
-            list(getAnimalsWorkPoints("en").map((point) => `**${plain(point.title)}:** ${sentence(animalsWorkPointBody(point))}`))),
+            list(pointsTold("en", week).map((point) => `**${plain(point.title)}:** ${sentence(animalsWorkPointBody(point))}`))),
         section(content.loopTitle, plain(content.loopDescription), theSteps()),
         ...content.details.map((detail) => section(detail.title,
             ...detail.paragraphs.map(plain),
-            detail.id === "ark" && list(content.arkModes.map((mode) => `**${plain(mode.title)}:** ${sentence(mode.body)}`)))),
+            detail.id === "ark" && (week ? tellsCopy(week) : list(content.arkModes.map((mode) => `**${plain(mode.title)}:** ${sentence(mode.body)}`))))),
+        week && outCopy(week),
+        week && rulesCopy(week),
         section(content.safetyTitle, plain(content.safetyBody)),
         section(content.collectionTitle, plain(content.collectionBody)),
         section(content.ctaTitle, plain(content.ctaBody)),

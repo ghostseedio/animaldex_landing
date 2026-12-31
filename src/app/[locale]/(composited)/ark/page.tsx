@@ -11,18 +11,23 @@ import {clampMetaDescription} from "@/lib/seo/page-metadata";
 import {arkJsonLd, breadcrumbJsonLd, jsonLdHtml, siteNavigationJsonLd, webPageJsonLd, type JsonLd} from "@/lib/seo/structured-data";
 import ArkFoodChainSection from "@/components/ark/ark-food-chain-section";
 import ArkExplainer from "@/components/survival/ark-explainer";
-import ArkView, {type ArkFixtureLife} from "@/app/[locale]/(composited)/ark/ark-view";
+import type {ArkFixtureLife} from "@/app/[locale]/(composited)/ark/ark-view";
+import ArkView from "@/app/[locale]/(composited)/ark/ark-view-lazy";
+import ArkWeekPage from "@/app/[locale]/(composited)/ark/ark-week-page";
 import {readPublicArk} from "@/data/ark-public";
 import {readArkVoyage} from "@/data/ark-voyage";
 import {localeConfig} from "@/i18n";
 import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import {arkEndangeredWords} from "@/lib/ark-crises";
 import {arkFocusSlug, arkOgImagePath, arkSpeciesShare} from "@/lib/ark-seo";
+import {loadArkWeek} from "@/lib/ark-week/on";
+import {arkWeekWordsOf, type ArkWeekWords} from "@/lib/ark-week/words";
 import {fillArkWords} from "@/lib/ark-words";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {TALKING_MODELS_BASE_URL} from "@/lib/talking-models/catalog";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {getArkWords} from "@/loaders/ark-words";
+import {loadLocaleMessages} from "@/loaders/locale";
 import {arkDirection} from "@/lib/ark-languages";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import type {ArkSnapshot} from "@/ark-scene/types";
@@ -108,7 +113,11 @@ import {arkPageSummary} from "@/lib/ark-page-summary";
  * The page stays dynamic for its query (`?focus=` cards, `?lang=`), but its render is cheap.
  */
 
-type Props = {params: {locale: string}; searchParams: {rules?: string; fixture?: string; snapshot?: string; islands?: string; island?: string; focus?: string; follow?: string; guide?: string; arrival?: string; hour?: string; since?: string; publicStory?: string; record?: string; replay?: string; logDays?: string; lite?: string; lang?: string; rig?: string; rigv?: string; models?: string; founders?: string; lifespans?: string; feed?: string; hearts?: string; mine?: string}};
+type Props = {params: {locale: string}; searchParams: {/** Development's made-up week only: `before`, `running`, `final`, `over` or `none`. */ week?: string; rules?: string; fixture?: string; snapshot?: string; islands?: string; island?: string; focus?: string; follow?: string; guide?: string; arrival?: string; hour?: string; since?: string; publicStory?: string; record?: string; replay?: string; logDays?: string; lite?: string; lang?: string; rig?: string; rigv?: string; models?: string; founders?: string; lifespans?: string; feed?: string; hearts?: string; mine?: string}};
+
+/** What opens the 3D world by itself: one animal, one island, the recorder, or development's own data. Without any of it, /ark is the week. */
+const OWN_VIEW = ["focus", "follow", "guide", "arrival", "island", "record", "replay", "fixture", "snapshot"] as const satisfies ReadonlyArray<keyof Props["searchParams"]>;
+const isWeek = async (searchParams: Props["searchParams"]): Promise<boolean> => !OWN_VIEW.some((asked) => searchParams[asked] !== undefined) && loadArkWeek();
 
 type FixtureMode = "full" | "early" | "grow" | "sizes" | "micro" | "layers" | "herd1000" | "herd5" | "placeholder" | "eggs";
 
@@ -176,7 +185,7 @@ const PUBLIC_REVALIDATE_SECONDS = 60;
 export async function generateMetadata({params, searchParams}: Props): Promise<Metadata> {
     const locale = pageLocale(params.locale);
     const [{words}, snapshot] = await Promise.all([getArkWords(locale, langOf(searchParams)), readPublicArk(PUBLIC_REVALIDATE_SECONDS)]);
-    const seo = words.seo;
+    const seo = await isWeek(searchParams) ? {...words.seo, ...weekSeo(arkWeekWordsOf((await loadLocaleMessages(locale)).arkWeek))} : words.seo;
     // `?focus=<species>`: that species' card and title; the page itself stays /ark.
     const focus = arkFocusSlug(snapshot, typeof searchParams.focus === "string" ? searchParams.focus.slice(0, 120) : null);
     const species = focus ? arkSpeciesShare(snapshot, focus) : null;
@@ -215,6 +224,8 @@ export async function generateMetadata({params, searchParams}: Props): Promise<M
         }
     };
 }
+
+const weekSeo = ({metaTitle, metaDescription}: ArkWeekWords) => ({metaTitle, metaDescription});
 
 /**
  * The Ark as schema.org says it (SEO lane S3, S1's D5): the page, a free browser simulation (WebApplication) that is
@@ -506,6 +517,7 @@ async function loadFixtureLife(mode: FixtureMode, founders: boolean): Promise<Ar
 
 export default async function ArkPage({params, searchParams}: Props) {
     const locale = pageLocale(params.locale);
+    if (await isWeek(searchParams)) return ArkWeekPage({locale, asked: typeof searchParams.week === "string" ? searchParams.week : null});
     const development = process.env.NODE_ENV === "development";
     // A local snapshot (development) is real data: it takes the place of the live read, and of any fixture asked for.
     const local = await readLocalArk(searchParams.snapshot, searchParams.islands);

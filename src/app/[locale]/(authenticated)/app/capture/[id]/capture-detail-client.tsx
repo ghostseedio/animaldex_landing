@@ -1,5 +1,6 @@
 "use client";
 
+import {useOldArkRests} from "@/components/ark/use-old-ark-rests";
 import {type ReactNode, type TouchEvent, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import CardTierChip from "@/components/animal-detail/card-tier-chip";
 import {SHOWS_BATTLE_TIER} from "@/lib/battle-visibility";
@@ -465,6 +466,7 @@ export default function CaptureDetailClient({
     const isSignedIn = Boolean(viewer.userId);
     const canInteract = isSignedIn && !viewer.isOwner;
     // Trades paused (shared SPEC section 3.2): no Offer, as iOS hides it.
+    const oldArkRests = useOldArkRests();
     const tradesOn = useAppFeatureFlag("trades") && !entryHidden("trades");
     const canOffer = tradesOn && canInteract && !capture.hasUncertaintyFallback;
 
@@ -791,7 +793,7 @@ export default function CaptureDetailClient({
                         {viewer.isOwner ? <MomentsStrip captureId={capture.id} className="mt-4" onLessonWatched={() => sendLessonXp("watched_lesson_video")} openLessonRequest={lessonVideoRequest} /> : null}
                     </header>
 
-                    {survival.card ? (
+                    {survival.card && !oldArkRests ? (
                         <SurvivalPanel
                             card={survival.card}
                             captureId={capture.id}
@@ -853,7 +855,7 @@ export default function CaptureDetailClient({
                             </div>
                         ) : null}
                         {/* The Ark: is this species aboard, and the next move (see it, or a capture that brings one). */}
-                        {arkWords && !survival.card && !capture.hasUncertaintyFallback && (speciesProfileId || speciesSlug) ? (
+                        {arkWords && !oldArkRests && !survival.card && !capture.hasUncertaintyFallback && (speciesProfileId || speciesSlug) ? (
                             <div className="-mx-5">
                                 <ArkCaptureBand
                                     speciesProfileId={speciesProfileId}

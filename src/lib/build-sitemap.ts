@@ -19,6 +19,8 @@ import comparisonSnapshot from "@/data/published-seo-comparison-pages.json";
 import closedSeoNamespaceSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {getRankingPage, rankingPages, RANKING_CANONICAL_BASE_PATH} from "@/data/rankings";
 import {ARK_RANKING_SLUGS, arkRankingPath} from "@/data/ark-ranking-pages";
+import {ARK_WEEK_WRITTEN, arkWeekIsOn, loadArkWeek} from "@/lib/ark-week/on";
+import {readArkResults} from "@/lib/ark-week/results";
 import {getTranslatedTierListHubPaths} from "@/data/tier-list-hub-translations";
 import {translatedListPages} from "@/lib/translated-lists";
 import {locationPages} from "@/data/locations";
@@ -52,6 +54,9 @@ function arkLastModified() {
     const now = new Date();
     return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
+
+/** The day the Ark's rules were written: with the weekly Ark, a page of its own words. */
+const rulesLastModified = () => new Date(arkWeekIsOn() ? ARK_WEEK_WRITTEN : ARK_PAGES_UPDATED);
 
 /** Pages 2..n of a paged hub; page 1 is the hub URL listed on its own. */
 function hubPageEntries(locale: string, pagination: HubPagination, total: number) {
@@ -125,6 +130,8 @@ export type SitemapUrls = {entries: Array<MetadataRoute.Sitemap[number] & {image
 
 /** The URLs of `only` one section; or of all of them for the index, which a build makes and so does without what the admin writes. */
 export async function buildSitemapEntries(only?: SitemapSection): Promise<SitemapUrls> {
+    // (Whether the weekly Ark is on: the dates and addresses below follow it.)
+    await loadArkWeek();
     const unread: SitemapSection[] = only ? [] : [...ADMIN_SECTIONS];
     // A section's list from the database. No file is made without it: on a server this fails, and the file there is goes on being served.
     // A build has nothing to keep, and a database that is down is not to stop a release: it goes on, and says which are short.
@@ -152,6 +159,8 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
     const qualityPages = getQualityHubIndex().map((quality) => `/qualities/${quality.principleSlug}`);
     const mergedChallengeEntries = getSitemapChallengeEntries();
     const servedLessonSlugs = new Set(publishedSeoSlugs.lessons);
+    // Since the weekly Ark one of its two lists changes when a week is over, and the other when it is written again.
+    const arkListDates = arkWeekIsOn() ? {"ark-survival": new Date((await readArkResults())?.endsAt ?? ARK_WEEK_WRITTEN), "ark-fastest-breeders": new Date(ARK_WEEK_WRITTEN)} : null;
 
     const localizedEntries = localeConfig.locales.flatMap((locale) => {
         // Keep /id in the sitemap as a real Indonesian homepage. Do not request
@@ -169,7 +178,7 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
                 // The Ark (AnimalDex docs/ark-next.md, Part 4d): its words are in Indonesian too.
                 {url: getAbsoluteUrl(locale, "/ark"), lastModified: arkLastModified(), changeFrequency: "hourly" as const, priority: 0.9},
                 // SEO lane S3: the pages that explain it, written in Indonesian too.
-                {url: getAbsoluteUrl(locale, ARK_HOW_IT_WORKS_PATH), lastModified: new Date(ARK_PAGES_UPDATED)},
+                {url: getAbsoluteUrl(locale, ARK_HOW_IT_WORKS_PATH), lastModified: rulesLastModified()},
                 {url: getAbsoluteUrl(locale, ARK_FOOD_CHAIN_PATH), lastModified: arkLastModified()},
                 {url: getAbsoluteUrl(locale, ABOUT_PATH), lastModified: new Date(ARK_PAGES_UPDATED)},
                 // The Ark as a simulation (SEO audit 2026-11-27), written in Indonesian too.
@@ -192,7 +201,7 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             // Priority under the home page only (2026-11-14: people search "AnimalDex Ark" for it).
             {url: getAbsoluteUrl(locale, "/ark"), lastModified: arkLastModified(), changeFrequency: "hourly" as const, priority: 0.9},
             // SEO lane S3: how the Ark works, who eats whom (its counts are live), and what AnimalDex is.
-            {url: getAbsoluteUrl(locale, ARK_HOW_IT_WORKS_PATH), lastModified: new Date(ARK_PAGES_UPDATED)},
+            {url: getAbsoluteUrl(locale, ARK_HOW_IT_WORKS_PATH), lastModified: rulesLastModified()},
             {url: getAbsoluteUrl(locale, ARK_FOOD_CHAIN_PATH), lastModified: arkLastModified()},
             {url: getAbsoluteUrl(locale, ABOUT_PATH), lastModified: new Date(ARK_PAGES_UPDATED)},
             // The Ark as a simulation (SEO audit 2026-11-27): the pages for "animal simulation" and "ecosystem simulation".
@@ -290,8 +299,7 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             // The Ark's two live rankings (`data/ark-ranking-pages.ts`): their numbers change by the hour, like /ark's.
             ...ARK_RANKING_SLUGS.map((slug) => ({
                 url: getAbsoluteUrl(locale, arkRankingPath(slug)),
-                lastModified: arkLastModified(),
-                changeFrequency: "hourly" as const
+                ...(arkListDates ? {lastModified: arkListDates[slug]} : {lastModified: arkLastModified(), changeFrequency: "hourly" as const})
             }))
         ];
 

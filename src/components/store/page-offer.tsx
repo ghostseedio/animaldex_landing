@@ -1,5 +1,5 @@
 import InstallButtons from "@/components/store/install-buttons";
-import {LIST_OFFER_STORES, LIST_OFFER_TITLE} from "@/lib/list-offer";
+import {LIST_OFFER_STORES, listOfferTitle} from "@/lib/list-offer";
 import type {StorePlacement} from "@/lib/store-links";
 
 type PageOfferProps = {
@@ -22,7 +22,7 @@ export default function PageOffer({placement, utmContent, uiSource, language = "
             utmContent={utmContent}
             uiSource={uiSource}
             position="after_first"
-            title={LIST_OFFER_TITLE[language] ?? "AnimalDex"}
+            title={listOfferTitle(language)}
             labels={LIST_OFFER_STORES}
             className={className}
         />

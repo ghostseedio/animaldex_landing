@@ -8,6 +8,8 @@ import {arkDirection} from "@/lib/ark-languages";
 import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import type {ArkRankingsWords} from "@/lib/ark-rankings-words";
 import {arkTimeLeftWordsFrom} from "@/lib/ark-time-left";
+import {arkListsTold} from "@/lib/ark-week/lists";
+import {arkPageLanguage} from "@/lib/ark-week/page-words";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
 import {getArkWords} from "@/loaders/ark-words";
@@ -30,7 +32,7 @@ export async function arkRankingContext(props: ArkRankingProps) {
     const lang = props.lang ?? null;
     const {words, language} = await getArkWords(locale, lang);
     // The words are merged with English key by key, so every key is there; the optional type is for an older bundle.
-    const rankings = words.rankings as ArkRankingsWords;
+    const rankings = await arkListsTold(words.rankings as ArkRankingsWords, arkPageLanguage(locale, lang));
     return {
         locale,
         lang,

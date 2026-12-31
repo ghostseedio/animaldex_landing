@@ -4,6 +4,7 @@ import * as React from "react";
 import {SeasonNotReached} from "@/components/season/season-failed";
 import SeasonScreen from "@/components/season/season-screen";
 import {loadSeasonWords, seasonDeps} from "@/data/season";
+import {loadArkWeek} from "@/lib/ark-week/on";
 import {readSeason} from "@/lib/season";
 import {askSeason} from "@/lib/season-route";
 
@@ -14,6 +15,8 @@ const {cache} = React as unknown as {cache: <Ask extends () => unknown>(ask: Ask
 
 /** One question for the title and for the page. An answer nobody here can read counts as none. */
 const ask = cache(async () => {
+    // (Opening the week here is how the server knows that this person can see it on the web. Before the function is there, nothing changes.)
+    if (await loadArkWeek()) await askSeason(seasonDeps(), "season_web_v1", {});
     const heard = await askSeason(seasonDeps(), "season_v1", {p_full: true});
     return readSeason(heard.value) ? heard : {...heard, value: null};
 });

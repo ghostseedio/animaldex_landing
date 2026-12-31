@@ -81,14 +81,14 @@ export const SEASON_WORDS_EN = {
 
     // How it works.
     everyAnimal: "Every animal you catch is in.",
-    threeHearts: "Each has three hearts.",
+    threeHearts: "Each starts with one heart.",
     lessonHelps: "Its lesson helps it last.",
     oneIsLeft: "One is left standing.",
     notifications: "Notifications",
     officialRules: "Official rules",
     ruleWeekly: "AnimalDex runs one season a week.",
     ruleWho: "Everyone from 13 up is in, with every animal caught before the start.",
-    ruleFree: "It's free. Stars and Credits don't count.",
+    ruleFree: "Taking part is free. Stars don't count.",
     ruleHow: "The animal's kind, its level and luck decide. Our computer plays the season at the start and shows it hour by hour.",
     ruleFriends: "If the last two are friends, their people choose how it ends.",
     rulePrize: "The prize is a crown in the app. It has no money value.",

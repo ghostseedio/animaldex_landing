@@ -11,6 +11,7 @@ import {publishedLessons} from "@/data/lesson-index";
 import {getPokemonAnimalEntriesByGeneration, pokemonAnimalGenerations} from "@/data/pokemon-animal-counterparts";
 import {getRankingHeadline, rankingPages, sortRankingPagesForHub} from "@/data/rankings";
 import {getQualityHubIndex} from "@/data/species-behavior-lessons";
+import {arkListsInCopies} from "@/lib/machine-copies/ark-lists";
 import {animalLink, animalName} from "@/lib/machine-copies/catalogue";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
 import {link, list, markdownDocument, plain, section, sentence, type Piece} from "@/lib/machine-copies/markdown";
@@ -47,14 +48,14 @@ export function comparisonsListCopy(): string {
 
 /** "/tier-list.md": every tier list, with the animal at the top of it. */
 export function tierListsListCopy(): string {
-    const lists = sortRankingPagesForHub(rankingPages);
+    const lists = sortRankingPagesForHub(rankingPages), arkLists = arkListsInCopies(), all = lists.length + arkLists.length;
     return listDocument({
-        title: "Animal tier lists on AnimalDex", path: "/tier-list", guides: lists.length,
-        about: `Every animal tier list on AnimalDex, ${count(lists.length)} in all. A guide has the ranking with a reason for each animal, and how the list is made.`
-    }, list(lists.map((ranking) => {
+        title: "Animal tier lists on AnimalDex", path: "/tier-list", guides: all,
+        about: `Every animal tier list on AnimalDex, ${count(all)} in all. A guide has the ranking with a reason for each animal, and how the list is made.`
+    }, list([...arkLists.map(({title, url, about}) => `${link(title, url)}: ${plain(about)}`), ...lists.map((ranking) => {
         const first = ranking.entries.find((entry) => entry.rank === 1);
         return `${link(getRankingHeadline(ranking), pageUrl(`/tier-list/${ranking.slug}`))}${first ? `: number one is the ${plain(animalName(first.speciesSlug))}` : ""}`;
-    })));
+    })]));
 }
 
 /** "/qualities.md": every quality, the ones most animals show first. */

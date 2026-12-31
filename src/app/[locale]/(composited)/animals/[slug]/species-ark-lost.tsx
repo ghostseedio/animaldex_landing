@@ -2,6 +2,7 @@
 
 import {useEffect, useState} from "react";
 import {AppDownloadLink} from "@/components/store/store-link";
+import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {ARK_LOST_WORDS_EN, arkExtinctHow, arkExtinctionOf, arkExtinctWhen, fetchArkExtinct, type ArkExtinction, type ArkLostWords} from "@/lib/ark-extinct";
 
 /**
@@ -26,7 +27,9 @@ export default function SpeciesArkLost({speciesProfileId, slug, initial, words}:
             live = false;
         };
     }, [slug, speciesProfileId]);
-    if (!entry) return null;
+    // (With the weekly Ark nobody is lost from it: who is out starts again on Monday.)
+    const rests = useAppFeatureFlag("one_ark_everybody", false, Boolean(entry));
+    if (!entry || rests) return null;
     const how = arkExtinctHow(words, entry);
     if (entry.backAboard) {
         return (

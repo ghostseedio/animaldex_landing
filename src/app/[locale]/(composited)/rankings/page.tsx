@@ -8,7 +8,11 @@ import {
     sortRankingPagesForHub
 } from "@/data/rankings";
 import {arkRankingImage, ARK_RANKING_SLUGS} from "@/data/ark-ranking-pages";
+import {fastestBreeders} from "@/data/fastest-breeders";
+import {sourcedLanguage} from "@/data/sourced-rankings";
 import type {ArkRankingsWords} from "@/lib/ark-rankings-words";
+import {arkListsTold} from "@/lib/ark-week/lists";
+import {arkWeekIsOn, loadArkWeek} from "@/lib/ark-week/on";
 import {getArkWords} from "@/loaders/ark-words";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {pageHubPaginationWords} from "@/lib/page-hub-pagination-words";
@@ -191,7 +195,7 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
         getArkWords(locale),
         loadLocaleMessages(locale)
     ]);
-    const arkRankings = arkWords.rankings as ArkRankingsWords;
+    const arkRankings = await arkListsTold(arkWords.rankings as ArkRankingsWords, locale);
 
     const collectionSchema = {
         "@context": "https://schema.org",
@@ -218,15 +222,20 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
             name: entry.name
         }))
     };
-    const arkCards = ARK_RANKING_SLUGS.map((slug) => ({
-        slug,
-        title: arkTitles[slug],
-        description: arkDescriptions[slug],
-        category: "ark",
-        categoryLabel: arkRankings.category,
-        image: arkRankingImage(slug),
-        methodologyLabel: arkRankings.cardMethod
-    }));
+    await loadArkWeek();
+    const arkCards = ARK_RANKING_SLUGS.map((slug) => {
+        // Since the weekly Ark the breeders are real animals: a list like the ones beside it, among those about having young.
+        const isOfTheArk = slug === "ark-survival" || !arkWeekIsOn();
+        return {
+            slug,
+            title: arkTitles[slug],
+            description: arkDescriptions[slug],
+            category: isOfTheArk ? "ark" : "reproduction",
+            categoryLabel: isOfTheArk ? arkRankings.category : t("categories.reproduction"),
+            image: arkRankingImage(slug),
+            methodologyLabel: isOfTheArk ? arkRankings.cardMethod : fastestBreeders(sourcedLanguage(locale)).text.measure
+        };
+    });
     const animalCards = sortRankingPagesForHub(rankingPages).map((ranking) => {
         const categoryLabel = t(`categories.${ranking.category}`);
 

@@ -400,7 +400,7 @@ export function eventWord(event: SeasonEvent, n: number | null): keyof SeasonWor
 }
 
 export type SeasonSignName =
-    | "crown" | "medal" | "friends" | "away" | "water" | "heart" | "broken" | "back" | "hunt" | "shield" | "mate" | "hunger" | "accident" | "lesson" | "catch" | "credits" | "star";
+    | "crown" | "medal" | "friends" | "away" | "water" | "heart" | "broken" | "back" | "hunt" | "shield" | "mate" | "hunger" | "accident" | "hide" | "town" | "lesson" | "catch" | "credits" | "star";
 
 const EVENT_SIGNS: Record<SeasonWhat, SeasonSignName> = {
     lost: "broken", out: "broken", heart: "back", away: "away", upset: "hunt", saved: "shield", friends: "friends", young: "mate", title: "medal"
@@ -595,7 +595,7 @@ export function seasonCardRow(card: SeasonCard | null, words: SeasonWords, local
     const lesson = card.next?.lesson ?? null;
     switch (card.standing) {
         case "in":
-            return card.left === null ? null : {title: withNumber(words.left, card.left, locale), detail: null, hearts: card.hearts ?? 3, lesson: null, isOut: false};
+            return card.left === null ? null : {title: withNumber(words.left, card.left, locale), detail: null, hearts: card.hearts ?? 1, lesson: null, isOut: false};
         case "out":
             if (card.place === null || card.entered === null) return null;
             return {

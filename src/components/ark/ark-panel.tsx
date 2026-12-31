@@ -25,6 +25,7 @@
  * arrival line opens the panel on it ("See it in the Ark").
  */
 
+import {useOldArkRests} from "@/components/ark/use-old-ark-rests";
 import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, Suspense, lazy} from "react";
 import Link from "@/app/[locale]/_components/link";
 import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
@@ -114,8 +115,8 @@ function useWide(): boolean {
 
 /** The header's "Ark": inside the conversation's header, beside its own buttons. */
 export function ArkPanelButton() {
-    const context = useContext(PanelContext);
-    if (!context) return null;
+    const context = useContext(PanelContext), rests = useOldArkRests();
+    if (!context || rests) return null;
     const {open, toggle, words} = context;
     return (
         <button
@@ -153,6 +154,11 @@ export function ArkSplit({subject, words, locale, children}: {subject: ArkPanelS
     const [open, setOpen] = useState(false);
     const [everOpened, setEverOpened] = useState(false);
     const [width, setWidth] = useState(DEFAULT_WIDTH);
+    // With the weekly Ark the panel of the Ark of before stays shut, also where it was left open.
+    const rests = useOldArkRests();
+    useEffect(() => {
+        if (rests && open) setOpen(false);
+    }, [rests, open]);
     useEffect(() => {
         const stored = readStored(OPEN_KEY) === "open";
         // Below 1024 px it opens over the chat: never on its own when the page loads.

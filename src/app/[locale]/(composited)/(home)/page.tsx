@@ -2,6 +2,7 @@ import {Metadata} from "next";
 import Link from "@/app/[locale]/_components/link";
 import HomeArkHero, {HERO_OPENING_SCRIPT} from "@/app/[locale]/(composited)/(home)/_components/home-ark-hero";
 import HomeArkDay, {type HomeArkDayFrame} from "@/app/[locale]/(composited)/(home)/_components/home-ark-day";
+import HomeArkWeek from "@/app/[locale]/(composited)/(home)/_components/home-ark-week";
 import type {HomeArkPinView} from "@/app/[locale]/(composited)/(home)/_components/home-ark-pins";
 import HomeLoopVideo from "@/app/[locale]/(composited)/(home)/_components/home-loop-video";
 import HomePhotoWall from "@/app/[locale]/(composited)/(home)/_components/home-photo-wall";
@@ -10,6 +11,9 @@ import SectionHead, {StepLabel} from "@/app/[locale]/(composited)/(home)/_compon
 import Anchor from "@/app/[locale]/(composited)/_components/anchor";
 import {ARK_HOW_IT_WORKS_HREF, HOW_IT_WORKS_HREF, TALK_HREF} from "@/data/public-navigation";
 import PlatformStoreBadges from "@/components/store/platform-store-badges";
+import {EXAMPLE_TEN, exampleDays} from "@/components/ark-week/example";
+import WeekLink from "@/components/ark-week/week-link";
+import SeasonSign, {HEART} from "@/components/season/season-signs";
 import {readHomePhotoWall, type HomeWallPhoto} from "@/data/home-photo-wall";
 import {readRobloxShots, readRobloxTrailer} from "@/data/roblox-shots";
 import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
@@ -25,6 +29,10 @@ import {getScopedTranslator, type ScopedTranslator} from "@/loaders/translation"
 import {createDevRequestTimer, finishDevRequestTimer, timeDevStep} from "@/lib/dev-request-timing";
 import {tideAt, weatherAt} from "@/lib/ark-clock";
 import {daylightAt} from "@/lib/ark-daylight";
+import {loadArkWeek} from "@/lib/ark-week/on";
+import {arkWeekWordsOf} from "@/lib/ark-week/words";
+import {seasonWordsOf} from "@/lib/season-words";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
 
 /**
  * The home page. Landing photos lane (owner 2026-12-11, "showcase more photography from our users"), then the same day
@@ -264,6 +272,10 @@ export default async function Home({params}: HomePageProps) {
         const robloxUrl = robloxExperienceUrl();
         const robloxShots = await readRobloxShots();
         const robloxTrailer = await readRobloxTrailer();
+        // "Last one standing", once it is there for everybody: the hero's link, the card and step 3 speak of the week.
+        const week = await loadArkWeek() ? arkWeekWordsOf(messages.arkWeek) : null;
+        const {left: nLeft, title: lastStanding} = seasonWordsOf(messages.appSeason);
+        const weekLive = week ? {quiet: lastStanding, watch: week.watchLive, left: week.leftWatchLive} : null;
 
         return (
             <>
@@ -310,7 +322,12 @@ export default async function Home({params}: HomePageProps) {
                         name: "Komodo Dragon",
                         latin: "Varanus komodoensis",
                         catchLine: datedLine(t("steps.catchLabel", {date: "{date}"}), CAPTURED_AT, locale),
-                        aboardLine: datedLine(t("steps.aboardLabel", {date: "{date}"}), ABOARD_AT, locale),
+                        aboardLine: week ? (
+                            <span className="flex flex-col gap-1">
+                                <span aria-hidden="true" className="flex gap-1"><SeasonSign name="heart" size={14} className={HEART} /></span>
+                                {week.cardLine}
+                            </span>
+                        ) : datedLine(t("steps.aboardLabel", {date: "{date}"}), ABOARD_AT, locale),
                         catchArt: <Picture name="catch-komodo" widths={[480, 960]} alt="" sizes={cardSizes} className="h-full w-full object-cover object-[50%_20%]" loading="eager" fetchPriority="low" />,
                         aboardArt: <Picture name="aboard-komodo" widths={[480, 720]} alt="" sizes={cardSizes} className="h-full w-full object-cover object-[50%_20%]" loading="eager" fetchPriority="low" />
                     }}
@@ -340,10 +357,14 @@ export default async function Home({params}: HomePageProps) {
                     {/* The store badge is the hero's one button; the Ark is a quiet text link under it. */}
                     <div className="mt-7 flex flex-col items-start gap-y-3">
                         <StoreBadges locale={locale} placement="home_hero" t={t} />
-                        <Link href="/ark" data-hero-ark-link="" className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-semibold text-white/70 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60">
-                            {t("hero.explore")}
-                            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
-                        </Link>
+                        {weekLive ? (
+                            <WeekLink data-hero-ark-link="" words={weekLive} language={locale} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-white/90 underline decoration-white/35 underline-offset-4 transition-colors hover:text-white hover:decoration-white" />
+                        ) : (
+                            <Link href="/ark" data-hero-ark-link="" className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-semibold text-white/70 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60">
+                                {t("hero.explore")}
+                                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
+                            </Link>
+                        )}
                     </div>
                 </HomeArkHero>
 
@@ -382,15 +403,19 @@ export default async function Home({params}: HomePageProps) {
                 {/* 3. Watch it live: the head here, the day itself full bleed below (the frames pause as the reader scrolls). */}
                 <section aria-labelledby="home-day-title" className="pt-20 md:pt-32">
                     <div className="mx-auto w-full max-w-[88rem] px-4 md:px-8">
-                        <SectionHead id="home-day-title" step={step(3)} label={t("steps.s4Title")} title={t("day.title")} intro={t("day.intro")} />
+                        <SectionHead id="home-day-title" step={step(3)} label={t("steps.s4Title")} title={week ? week.day8 : t("day.title")} intro={week ? week.homeIntro : t("day.intro")} />
                     </div>
                     <div className="mt-8 md:mt-12">
-                        <HomeArkDay frames={dayFrames} locale={locale} words={{awake: t("day.awake"), awakeLabel: t("day.awakeLabel"), date: t("day.date")}} />
+                        {week ? (
+                            <HomeArkWeek days={exampleDays(week, nLeft, locale)} ten={EXAMPLE_TEN.map((animal) => ({...animal, src: speciesPictureSrc(animal.slug)}))} template={nLeft} example={week.example} language={locale} />
+                        ) : <HomeArkDay frames={dayFrames} locale={locale} words={{awake: t("day.awake"), awakeLabel: t("day.awakeLabel"), date: t("day.date")}} />}
                     </div>
+                    {/* From the example to the real one. */}
+                    {weekLive ? <div className="mx-auto w-full max-w-[88rem] px-4 pt-6 md:px-8"><WeekLink words={weekLive} language={locale} className="btn btn-second" /></div> : null}
                     {/* The text pages carry the explanation (SEO lane S3): one quiet row of links, not more words here. */}
                     <p className="mx-auto flex w-full max-w-[88rem] flex-wrap gap-x-8 gap-y-2 px-4 pt-6 text-base font-semibold [&_a:hover]:decoration-primary-400 [&_a]:inline-flex [&_a]:min-h-[2.75rem] [&_a]:items-center [&_a]:text-white [&_a]:underline [&_a]:decoration-white/30 [&_a]:underline-offset-[6px] md:px-8">
                         <Link href={HOW_IT_WORKS_HREF}>{t("steps.howItWorks")}</Link>
-                        <Link href={ARK_HOW_IT_WORKS_HREF}>{t("steps.howTheArkWorks")}</Link>
+                        {week ? <Link href={`${HOW_IT_WORKS_HREF}#week`}>{week.dayByDay}</Link> : <Link href={ARK_HOW_IT_WORKS_HREF}>{t("steps.howTheArkWorks")}</Link>}
                     </p>
                 </section>
 
@@ -443,7 +468,7 @@ export default async function Home({params}: HomePageProps) {
                 <section aria-labelledby="home-app-title" className="mx-auto w-full max-w-[88rem] px-4 py-20 md:px-8 md:py-28">
                     <div className="grid items-center gap-10 md:grid-cols-12 md:gap-8">
                         <div className="flex flex-col gap-5 md:col-span-8">
-                            <h2 id="home-app-title" className="font-display text-[2.5rem] font-bold leading-[0.95] tracking-tight text-white md:text-6xl">{t("app.title")}</h2>
+                            <h2 id="home-app-title" className="font-display text-[2.5rem] font-bold leading-[0.95] tracking-tight text-white md:text-6xl">{week ? week.appTitle : t("app.title")}</h2>
                             <p className="text-base text-ink-200 md:text-lg">{t("app.body")}</p>
                             <StoreBadges locale={locale} placement="home_download" t={t} />
                         </div>

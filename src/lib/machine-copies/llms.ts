@@ -2,9 +2,7 @@
  * /llms.txt: what AnimalDex is, and where a program finds the facts of its guides without our HTML. The home page's copy
  * ("/index.md") says the same. Written from the data, so its numbers are always the ones of this version of the site.
  */
-import {getAnimalsWorkPoints} from "@/data/animal-perspective";
 import closedSlugs from "@/data/closed-seo-namespace-slugs.json";
-import {getHowItWorksContent} from "@/data/how-it-works";
 import {legendaryEarthBeastEntries} from "@/data/legendary-earth-beasts";
 import {publishedLessonCount} from "@/data/lesson-index";
 import {locationPages} from "@/data/locations";
@@ -12,6 +10,8 @@ import {rankingPages} from "@/data/rankings";
 import {getQualityHubIndex} from "@/data/species-behavior-lessons";
 import {formatAnimalCount} from "@/lib/animal-count";
 import {ANIMAL_MAP_DATA_PATH, ANIMAL_MAP_LISTS_PATH} from "@/lib/animal-map";
+import {howTold, pointsTold} from "@/lib/ark-week/told";
+import {weekInCopies} from "@/lib/machine-copies/ark-week";
 import {animalCatalogue} from "@/lib/machine-copies/catalogue";
 import {pageUrl} from "@/lib/machine-copies/links";
 import {link, list, markdownDocument, plain, sentence} from "@/lib/machine-copies/markdown";
@@ -46,12 +46,13 @@ function families(): string | null {
 
 /** The app's loop in the order of the app, as How it works tells it. */
 function theLoop(): string {
-    return getHowItWorksContent("en").steps.map((step, index) => `${index + 1}. **${plain(step.title)}:** ${sentence(step.body)}`).join("\n");
+    return howTold("en", weekInCopies()).steps.map((step, index) => `${index + 1}. **${plain(step.title)}:** ${sentence(step.body)}`).join("\n");
 }
 
 /** What the site is and what there is to read, without a title: /llms.txt and the home page's copy put theirs above it. */
 function siteGuide(): string {
-    return `> Photograph any animal. AnimalDex tells you which one it is and gives you its lesson, and one of its kind lives on in the Ark, a live 3D world that everyone shares. You can talk to any animal: it answers from how its kind really lives. On the web, and as an app for iPhone and Android.
+    const week = weekInCopies();
+    return `> Photograph any animal. AnimalDex tells you which one it is and gives you its lesson${week ? ", and it starts on the Ark, where one is left standing every Sunday" : ", and one of its kind lives on in the Ark, a live 3D world that everyone shares"}. You can talk to any animal: it answers from how its kind really lives. On the web, and as an app for iPhone and Android.
 
 ${theLoop()}
 
@@ -82,7 +83,7 @@ ${link("Talk", pageUrl("/talk"))} is a full-screen chat with any animal in the c
 
 ## How the animals work
 
-${getAnimalsWorkPoints("en").map((point, index) => `${index + 1}. ${point.text}`).join("\n")}
+${pointsTold("en", weekInCopies()).map((point, index) => `${index + 1}. ${point.text}`).join("\n")}
 
 Before an animal answers a problem, a separate step works out its kind's verdict from its lesson; the animal writes from that side, and is told to change its mind only for a new fact. Safety comes before any animal's nature: when someone could be hurt, every animal puts the person's safety first, and on health, money or the law it tells them to ask a person who knows. Keeping your steps, learning lessons and giving orders on the Ark need an account and an animal caught in the app.
 
@@ -92,7 +93,7 @@ The first five have a copy with .md too:
 
 ${list([
         `${link("How it works", pageUrl("/how-it-works"))}: the three steps, Trials and the Ark`,
-        `${link("The Ark", pageUrl("/ark"))}, and ${link("every rule of it", pageUrl("/ark/how-it-works"))}`,
+        week ? `${link("The Ark", pageUrl("/ark"))}: the week, live, and ${link("every rule", pageUrl("/ark/how-it-works"))}` : `${link("The Ark", pageUrl("/ark"))}, and ${link("every rule of it", pageUrl("/ark/how-it-works"))}`,
         `${link("Help Center", pageUrl("/support"))}: every question with its answer`,
         `${link("About", pageUrl("/about"))}: who makes it, and what the Ark shows and does not show`,
         `${link("Advice fatigue", pageUrl("/advice-fatigue"))}: the research on AI that agrees too much`,

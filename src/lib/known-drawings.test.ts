@@ -132,7 +132,7 @@ test("known drawings: every file name written or made in the code is in the list
         });
     }
     const source = (path: string) => readFileSync(join(process.cwd(), "src", path), "utf8");
-    const how = source("app/[locale]/(composited)/ark/how-it-works/ark-how-visual.tsx");
+    const how = ["ark-how-visual", "ark-rules-visual"].map((file) => source(`app/[locale]/(composited)/ark/how-it-works/${file}.tsx`)).join("\n");
     for (const [, slug] of Array.from(how.matchAll(/slug="([a-z-]+)"/g))) wanted.set(`${slug}.webp`, "ark/how-it-works");
     for (const [, list] of Array.from(how.matchAll(/\[((?:"[a-z-]+",? ?)+)\]\.map\(\(slug\)/g))) for (const [, slug] of Array.from(list.matchAll(/"([a-z-]+)"/g))) wanted.set(`${slug}.webp`, "ark/how-it-works");
     for (const [, slug] of Array.from(source("data/collection-binders.ts").matchAll(/coverArtworkKey: "([a-z-]+)"/g))) wanted.set(`${slug}.webp`, "binders");

@@ -1,5 +1,6 @@
 "use client";
 
+import {useOldArkRests} from "@/components/ark/use-old-ark-rests";
 import {useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {useAppLocale} from "@/components/ark/ark-life-tag";
@@ -56,6 +57,7 @@ export default function DiscoverNearbyCard() {
     const [species, setSpecies] = useState<NearbySpecies | null>(null);
     const words = useArkPhase2Words().nearby;
     const locale = useAppLocale();
+    const rests = useOldArkRests();
     useEffect(() => {
         let live = true;
         void askNearby().then((value) => {
@@ -65,7 +67,7 @@ export default function DiscoverNearbyCard() {
             live = false;
         };
     }, []);
-    if (!species) return null;
+    if (!species || rests) return null;
     const text = fillPluralWords(species.seenThisWeek ? words.thisWeek : words.twoWeeks, {species: species.speciesName}, locale);
     return (
         <div data-timeline-snap-item className="snap-start">

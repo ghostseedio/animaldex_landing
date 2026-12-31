@@ -43,7 +43,7 @@ export function arkHowWords(raw: unknown): ArkHowWords {
     return out;
 }
 
-function Icon({slug, size, className = "", style}: {slug: string; size: number; className?: string; style?: React.CSSProperties}) {
+export function Icon({slug, size, className = "", style}: {slug: string; size: number; className?: string; style?: React.CSSProperties}) {
     return (
         <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.6)] ring-2 ring-white/70 ${className}`} style={{width: size, height: size, ...style}}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -84,9 +84,9 @@ const STYLE = `
 `;
 
 /** Each picture is a dark scene, in the light theme too. */
-const STAGE = "theme-dark relative aspect-[16/10] w-full overflow-hidden rounded-control bg-[radial-gradient(120%_90%_at_50%_0%,rgba(200,250,99,0.10),transparent_55%),linear-gradient(180deg,#18201b,#101512)] ring-1 ring-white/[0.09]";
+export const STAGE = "theme-dark relative aspect-[16/10] w-full overflow-hidden rounded-control bg-[radial-gradient(120%_90%_at_50%_0%,rgba(200,250,99,0.10),transparent_55%),linear-gradient(180deg,#18201b,#101512)] ring-1 ring-white/[0.09]";
 
-function Capture() {
+export function Capture() {
     return (
         // Two columns wide at lg, as tall as its neighbours' scenes (no gap under the second card).
         <div className={`${STAGE} lg:aspect-[33/10]`}>
@@ -146,7 +146,7 @@ function Thrive() {
     );
 }
 
-function Food() {
+export function Food() {
     const arrow = (
         <svg viewBox="0 0 60 16" className="h-4 w-6 shrink-0 text-[#56b4e9] sm:w-8 rtl:rotate-180" aria-hidden="true">
             <path d="M2 8h48" stroke="currentColor" strokeWidth={2.5} strokeDasharray="6 6" className="ark-how-dash" />
@@ -199,7 +199,7 @@ function Time({twoWeeks}: {twoWeeks: string}) {
     );
 }
 
-function Fair() {
+export function Fair() {
     return (
         // Big or small, the same rules: a rabbit and an elephant level on the scale, the whole cast beside it (wider screens).
         <div className={`${STAGE} flex items-center justify-center gap-[7%] px-[5%] lg:aspect-[33/10]`}>

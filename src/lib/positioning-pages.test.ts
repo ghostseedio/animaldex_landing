@@ -15,6 +15,7 @@ import {
     ownPowerLine,
     PERSPECTIVE_FLOW_WIDTHS
 } from "@/data/animal-perspective";
+import {pointsTold} from "@/lib/ark-week/told";
 import {getHowItWorksContent} from "@/data/how-it-works";
 import {getAnswerPage} from "@/data/answer-pages";
 import {getCollectorPage} from "@/data/collector-pages";
@@ -210,7 +211,9 @@ test("the six points are the spec's words, on Help and How it works, in English 
     assert.equal(getSupportContent("en").animalsWorkTitle, "How the animals work");
     assert.equal(getSupportContent("id").animalsWorkTitle, "Cara kerja hewan-hewannya");
     const support = readRepo("src/app/[locale]/(composited)/support/page.tsx");
-    assert.match(support, /getAnimalsWorkPoints\(locale\)/);
+    // (Through `ark-week/told.ts`: the same points, but for the one on the Ark once "Last one standing" is there for everybody.)
+    assert.match(support, /pointsTold\(locale,/);
+    assert.deepEqual(pointsTold("en", null), getAnimalsWorkPoints("en"));
     assert.match(support, /id="how-the-animals-work"/);
     assert.match(support, /HOW_IT_WORKS_HREF/);
     assert.equal(ownPowerLine("en", "Groundhog"), "Groundhog answers from its own lesson. Another animal may tell you the opposite.");

@@ -48,7 +48,7 @@ export default function SeasonHelp({own, say, onClose}: {own: Pick<SeasonAnimal,
                 <Bands>
                     <ul className="pb-4 pt-2">
                         <InShort picture={<SeasonSign name="catch" size={36} />}>{words.everyAnimal}</InShort>
-                        <InShort picture={<SeasonHearts hearts={3} size={18} words={words} isQuiet />}>{words.threeHearts}</InShort>
+                        <InShort picture={<SeasonHearts hearts={1} size={18} words={words} isQuiet />}>{words.threeHearts}</InShort>
                         <InShort picture={<SeasonSign name="lesson" size={34} className={LESSON} />}>{words.lessonHelps}</InShort>
                         <InShort picture={<SeasonCrown size={36} />}>{words.oneIsLeft}</InShort>
                     </ul>

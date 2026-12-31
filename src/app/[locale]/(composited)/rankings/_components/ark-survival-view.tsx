@@ -1,5 +1,6 @@
 import type {Metadata} from "next";
 import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
+import {arkLastsMetadata, ArkLastsView} from "@/app/[locale]/(composited)/rankings/_components/ark-lasts-view";
 import {ArkCauses, ArkOpenCta, ArkPlaceCards, ArkUnavailable} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-sections";
 import {
     arkArticleSchema,
@@ -36,6 +37,7 @@ import {
 } from "@/lib/ark-rankings-text";
 import {arkSurvivalHeartsWords} from "@/lib/ark-rankings-words";
 import {fillArkWords} from "@/lib/ark-words";
+import {loadArkWeek} from "@/lib/ark-week/on";
 
 /**
  * /tier-list/ark-survival (Rankings, category Ark): who lives and who doesn't in the Ark, live from its public record. The
@@ -47,6 +49,7 @@ import {fillArkWords} from "@/lib/ark-words";
 const SLUG = "ark-survival" as const;
 
 export async function arkSurvivalMetadata(props: ArkRankingProps): Promise<Metadata> {
+    if (await loadArkWeek()) return arkLastsMetadata(props);
     const {locale, lang, rankings} = await arkRankingContext(props);
     return arkRankingMetadata({
         locale,
@@ -60,6 +63,7 @@ export async function arkSurvivalMetadata(props: ArkRankingProps): Promise<Metad
 }
 
 export async function ArkSurvivalView(props: ArkRankingProps) {
+    if (await loadArkWeek()) return ArkLastsView(props);
     const {locale, rankings: w, readerLocale, dir, time} = await arkRankingContext(props);
     const [report, arkIconOf, heartsRules] = await Promise.all([readArkSurvivalReport(), arkIconResolver(), readArkHeartsRules(3600)]);
     // A heart a survived attack (the server's `hearts_escape`): "some get away", not "some come back". Off, the words are as they were.

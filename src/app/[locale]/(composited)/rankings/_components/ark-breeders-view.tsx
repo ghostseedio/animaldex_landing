@@ -1,5 +1,6 @@
 import type {Metadata} from "next";
 import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
+import {arkFastestMetadata, ArkFastestView} from "@/app/[locale]/(composited)/rankings/_components/ark-fastest-view";
 import {ArkOpenCta, ArkStatStrip, ArkUnavailable} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-sections";
 import {
     arkArticleSchema,
@@ -24,6 +25,7 @@ import {readArkBreedersReport} from "@/data/ark-rankings";
 import {arkIsVertebrate} from "@/lib/ark-rankings";
 import {arkBreederRows, arkFocusPath, arkNumber} from "@/lib/ark-rankings-text";
 import {fillArkWords} from "@/lib/ark-words";
+import {loadArkWeek} from "@/lib/ark-week/on";
 
 /**
  * /tier-list/ark-fastest-breeders (Rankings, category Ark): which kinds are having the most young in the Ark, live from its
@@ -37,6 +39,7 @@ const SLUG = "ark-fastest-breeders" as const;
 const LIST_SIZE = 25;
 
 export async function arkBreedersMetadata(props: ArkRankingProps): Promise<Metadata> {
+    if (await loadArkWeek()) return arkFastestMetadata(props);
     const {locale, lang, rankings} = await arkRankingContext(props);
     return arkRankingMetadata({
         locale,
@@ -50,6 +53,7 @@ export async function arkBreedersMetadata(props: ArkRankingProps): Promise<Metad
 }
 
 export async function ArkBreedersView(props: ArkRankingProps) {
+    if (await loadArkWeek()) return ArkFastestView(props);
     const {locale, rankings: w, readerLocale, dir} = await arkRankingContext(props);
     const b = w.breeders;
     const [report, arkIconOf] = await Promise.all([readArkBreedersReport(), arkIconResolver()]);

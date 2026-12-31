@@ -1,10 +1,12 @@
 import type {Metadata} from "next";
 import ArkEndangeredList from "@/app/[locale]/(composited)/ark/endangered/ark-endangered-list";
+import ArkNobodyView, {arkNobodyMetadata} from "@/app/[locale]/(composited)/ark/endangered/ark-nobody-view";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import TextPage, {LinkRow} from "@/components/seo/text-page";
 import {localeConfig} from "@/i18n";
 import {arkDirection} from "@/lib/ark-languages";
 import {arkCrisisFromQuery, arkEndangeredWords, ARK_ENDANGERED_PATH} from "@/lib/ark-crises";
+import {loadArkWeek} from "@/lib/ark-week/on";
 import {ARK_PAGES_UPDATED, ARK_PATH, arkPageImage} from "@/lib/seo/ark-pages";
 import {buildPageMetadata} from "@/lib/seo/page-metadata";
 import {breadcrumbJsonLd, webPageJsonLd, type JsonLd} from "@/lib/seo/structured-data";
@@ -38,6 +40,7 @@ function langOf(searchParams: Props["searchParams"]): string | null {
 
 export async function generateMetadata({params, searchParams}: Props): Promise<Metadata> {
     const locale = pageLocale(params.locale);
+    if (await loadArkWeek()) return arkNobodyMetadata({locale, lang: langOf(searchParams)});
     const [{words}, seo] = await Promise.all([getArkWords(locale, langOf(searchParams)), getPageWords(locale, "seo")]);
     const endangered = arkEndangeredWords(words.endangered);
     return buildPageMetadata({
@@ -54,6 +57,7 @@ export async function generateMetadata({params, searchParams}: Props): Promise<M
 export default async function ArkEndangeredPage({params, searchParams}: Props) {
     const locale = pageLocale(params.locale);
     const lang = langOf(searchParams);
+    if (await loadArkWeek()) return ArkNobodyView({locale, lang});
     const [{words, language}, seo] = await Promise.all([getArkWords(locale, lang), getPageWords(locale, "seo")]);
     const endangered = arkEndangeredWords(words.endangered);
     // Development only: production never shows the fixture.

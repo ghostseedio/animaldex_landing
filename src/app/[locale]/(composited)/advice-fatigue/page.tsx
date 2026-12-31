@@ -17,16 +17,20 @@ import {
     type AdviceFatigueContent,
     type ArticleBlock
 } from "@/data/advice-fatigue";
-import {getPerspectiveFlow, ownPowerLine, PERSPECTIVE_FLOW_WIDTHS} from "@/data/animal-perspective";
+import {ownPowerLine, PERSPECTIVE_FLOW_WIDTHS, type PerspectiveFlow} from "@/data/animal-perspective";
 import {TALK_HREF} from "@/data/public-navigation";
 import {HOW_IT_WORKS_PATH} from "@/data/how-it-works";
 import {localeConfig} from "@/i18n";
+import {loadArkWeek} from "@/lib/ark-week/on";
+import {flowTold} from "@/lib/ark-week/told";
+import {arkWeekWordsOf} from "@/lib/ark-week/words";
 import {getAbsoluteAssetUrl, getAbsoluteUrl, getLocalePath, getMetadataLocale, getSiteUrl} from "@/lib/site";
 import {markdownAlternateTypes} from "@/lib/machine-copies/alternate";
 import {ogImagePath, withOgCard} from "@/lib/og/og-image";
 import {plainInlineText} from "@/lib/inline-markup";
 import {drawFlow, drawGrid} from "@/lib/text-diagram";
 import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
+import {loadLocaleMessages} from "@/loaders/locale";
 
 export function generateStaticParams() {
     return [{locale: "en"}, {locale: "id"}];
@@ -146,8 +150,7 @@ function withoutNumber(title: string) {
     return title.replace(/^\d+\.\s*/, "");
 }
 
-function FlowPanel({locale, content}: {locale: string; content: AdviceFatigueContent}) {
-    const flow = getPerspectiveFlow(locale);
+function FlowPanel({flow, content}: {flow: PerspectiveFlow; content: AdviceFatigueContent}) {
     return (
         <TextDiagramPanel
             title={flow.title}
@@ -198,7 +201,7 @@ function WorkedExample({locale, content}: {locale: string; content: AdviceFatigu
     );
 }
 
-function Block({block, locale, content}: {block: ArticleBlock; locale: string; content: AdviceFatigueContent}) {
+function Block({block, locale, content, flow}: {block: ArticleBlock; locale: string; content: AdviceFatigueContent; flow: PerspectiveFlow}) {
     switch (block.kind) {
         case "p":
             return <p><InlineCopy text={block.text} /></p>;
@@ -211,7 +214,7 @@ function Block({block, locale, content}: {block: ArticleBlock; locale: string; c
         case "stats":
             return <Stats block={block} />;
         case "panel":
-            return block.panel === "paradox" ? <ParadoxPanel content={content} /> : <FlowPanel locale={locale} content={content} />;
+            return block.panel === "paradox" ? <ParadoxPanel content={content} /> : <FlowPanel flow={flow} content={content} />;
         case "example":
             return <WorkedExample locale={locale} content={content} />;
     }
@@ -222,7 +225,8 @@ export default async function AdviceFatiguePage({params}: PageProps) {
     const content = getAdviceFatigueContent(locale);
     const pageUrl = getAbsoluteUrl(locale, ADVICE_FATIGUE_PATH);
     const siteUrl = getSiteUrl();
-    const wordCount = adviceFatigueWordCount(content, getPerspectiveFlow(locale));
+    const flow = flowTold(locale, await loadArkWeek() ? arkWeekWordsOf((await loadLocaleMessages(locale)).arkWeek) : null);
+    const wordCount = adviceFatigueWordCount(content, flow);
     const minutes = Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE));
     const tocItems = [
         ...content.sections.map((section) => ({id: section.id, title: section.title})),
@@ -313,7 +317,7 @@ export default async function AdviceFatiguePage({params}: PageProps) {
                             <Fragment key={section.id}>
                                 <h2 id={section.id} className="scroll-mt-28">{section.title}</h2>
                                 {section.blocks.map((block, index) => (
-                                    <Block key={`${section.id}-${index}`} block={block} locale={locale} content={content} />
+                                    <Block key={`${section.id}-${index}`} block={block} locale={locale} content={content} flow={flow} />
                                 ))}
                             </Fragment>
                         ))}

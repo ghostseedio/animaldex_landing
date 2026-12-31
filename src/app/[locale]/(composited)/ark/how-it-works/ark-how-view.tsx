@@ -12,7 +12,9 @@ import {readArkSeeds} from "@/data/ark-seeds";
 import {readArkHeartsRules} from "@/data/ark-hearts-rules";
 import {arkHeartsEscape} from "@/lib/ark-hearts-rules";
 import {arkHowText} from "@/lib/ark-how-text";
+import {loadArkWeek} from "@/lib/ark-week/on";
 import ArkLiveBands from "@/app/[locale]/(composited)/ark/how-it-works/ark-live-bands";
+import ArkRulesView from "@/app/[locale]/(composited)/ark/how-it-works/ark-rules-view";
 import ArkFairSeeds from "@/app/[locale]/(composited)/ark/how-it-works/ark-fair-seeds";
 import {ARK_HOW_IT_WORKS_PATH, ARK_PAGES_UPDATED, ARK_RENDER_IMAGE, arkCountsLine, arkPageImage} from "@/lib/seo/ark-pages";
 import {getArkWords} from "@/loaders/ark-words";
@@ -24,6 +26,7 @@ const revalidate = 3600;
 
 /** The page, its pictures' captions in `lang` (one of the Ark's 45 languages: `lang/[lang]/page.tsx`) or the site's. */
 export default async function ArkHowItWorksView({locale, lang}: {locale: string; lang: string | null}) {
+    if (await loadArkWeek()) return ArkRulesView({locale, lang});
     const [page, seo, snapshot, {words: ark, language}, seeds, heartsRules] = await Promise.all([getPageWords(locale, "pages.howItWorks"), getPageWords(locale, "seo"), readPublicArk(revalidate), getArkWords(locale, lang), readArkSeeds(revalidate), readArkHeartsRules(revalidate)]);
     const wordsLocale = lang && language !== locale ? language : locale;
     await loadSurvivalWords(wordsLocale);

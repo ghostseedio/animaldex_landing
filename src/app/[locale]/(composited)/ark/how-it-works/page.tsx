@@ -1,6 +1,8 @@
 import type {Metadata} from "next";
 import ArkHowItWorksView from "@/app/[locale]/(composited)/ark/how-it-works/ark-how-view";
+import {arkRulesMetadata} from "@/app/[locale]/(composited)/ark/how-it-works/ark-rules-view";
 import {localeConfig} from "@/i18n";
+import {loadArkWeek} from "@/lib/ark-week/on";
 import {ARK_HOW_IT_WORKS_PATH, ARK_PAGES_UPDATED, arkPageImage} from "@/lib/seo/ark-pages";
 import {buildPageMetadata} from "@/lib/seo/page-metadata";
 import {getPageWords, word} from "@/loaders/page-words";
@@ -36,6 +38,7 @@ function pageLocale(locale: string) {
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
     const locale = pageLocale(params.locale);
+    if (await loadArkWeek()) return arkRulesMetadata(locale);
     const [page, seo] = await Promise.all([getPageWords(locale, "pages.howItWorks"), getPageWords(locale, "seo")]);
     return buildPageMetadata({
         locale,

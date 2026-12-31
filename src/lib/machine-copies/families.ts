@@ -2,6 +2,7 @@
  * Every plain-text copy the site has, and the module that writes it. A module is loaded when the first copy of its
  * family is asked for: together they read most of the site's data files.
  */
+import {loadArkWeek} from "@/lib/ark-week/on";
 import movedGuides from "@/data/moved-guides.json";
 import renamedSpecies from "@/data/renamed-species-slugs.json";
 import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
@@ -19,7 +20,10 @@ const FAMILIES: Record<CopyFamily, () => Promise<RenderGuide>> = {
     "comparisons": async () => (await import("@/lib/machine-copies/comparisons")).comparisonCopy,
     "animal-hybrids": async () => (await import("@/lib/machine-copies/hybrids")).hybridCopy,
     "pokemon-animals": async () => (await import("@/lib/machine-copies/pokemon")).pokemonCopy,
-    "tier-list": async () => (await import("@/lib/machine-copies/tier-lists")).tierListCopy,
+    "tier-list": async () => {
+        const [{tierListCopy}, {arkListCopy}] = await Promise.all([import("@/lib/machine-copies/tier-lists"), import("@/lib/machine-copies/ark-lists")]);
+        return (slug) => tierListCopy(slug) ?? arkListCopy(slug);
+    },
     "qualities": async () => (await import("@/lib/machine-copies/qualities")).qualityCopy,
     "blog": async () => (await import("@/lib/machine-copies/blog")).blogCopy
 };
@@ -49,6 +53,7 @@ const PAGES: Record<CopyPage, () => Promise<string>> = {
 
 /** The Markdown of one guide or page; null when there is no such guide. */
 export async function renderCopy(target: CopyTarget): Promise<string | null> {
+    await loadArkWeek();
     return "page" in target ? PAGES[target.page]() : (await FAMILIES[target.family]())(target.slug);
 }
 

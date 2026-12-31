@@ -1,5 +1,6 @@
 "use client";
 
+import {useOldArkRests} from "@/components/ark/use-old-ark-rests";
 import {useEffect, useState, useSyncExternalStore} from "react";
 import dynamic from "next/dynamic";
 import {
@@ -95,7 +96,11 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
  * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
  * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, word, pill = false, brokenHeart = false, levelActions, rightNow, seeInArk, aroundMention, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
+export function ArkLifeTagView(props: Parameters<typeof ArkLifeTagShown>[0]) {
+    return useOldArkRests() ? null : <ArkLifeTagShown {...props} />;
+}
+
+function ArkLifeTagShown({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, word, pill = false, brokenHeart = false, levelActions, rightNow, seeInArk, aroundMention, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
