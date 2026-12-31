@@ -4,26 +4,26 @@ import {test} from "node:test";
 import {forgetNewLessonSlugs, fetchNewLessonSlugs} from "@/lib/animal-cases-server";
 import {fallbackAskCompanionVoice} from "@/lib/ask-animaldex/companion";
 import {askAnimalRecordJSON, askAnimalRecordLines, type AskSpeciesGrounding} from "@/lib/ask-animaldex/grounding";
-import {PAGE_SUMMARY_LINES, lessonSlugOfPath, summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
+import {PAGE_SUMMARY_LINES, lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
 import {hasNewLesson, withNewLesson, type NewLesson} from "@/lib/ask-animaldex/old-lesson";
+import {buildAskStreamingSystemPrompt} from "@/lib/ask-animaldex/prompt";
 import {askSuggestions, emptyAskSubject, EMPTY_ASK_HINTS} from "@/lib/ask-animaldex/subject";
+import {replySuggestions} from "@/lib/ask-animaldex/suggestions";
 
 const three = ["Why the end seat?", "What does not fit?", "Who watches the middle?"];
 
-test("a summary of the page shows its three suggestions, and no other reply does", () => {
-    const reply = {status: "complete", followUpPrompts: three};
-    assert.deepEqual(summarySuggestions(reply, "Summarise this page for me."), three);
-    assert.deepEqual(summarySuggestions(reply, "Ringkas halaman ini untukku."), three);
-    assert.equal(summarySuggestions(reply, "Who are you?"), null);
-    assert.equal(summarySuggestions(reply, null), null);
-    assert.equal(summarySuggestions({status: "streaming", followUpPrompts: three}, "Summarise this page for me."), null);
-    assert.equal(summarySuggestions({status: "complete", followUpPrompts: []}, "Summarise this page for me."), null);
+test("every finished reply ends with its next steps, a reply that must stand alone with none", () => {
+    assert.deepEqual(replySuggestions({status: "complete", followUpPrompts: three}), three);
+    assert.equal(replySuggestions({status: "streaming", followUpPrompts: three}), null);
+    assert.equal(replySuggestions({status: "complete", followUpPrompts: []}), null);
+    const chat = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
+    assert.match(chat, /message\.id === nextChipId && !message\.next && !talkNext && !quota\.reached && !deadChat\s+\? replySuggestions\(message\) : null/);
 });
 
 test("the animal's chat draws them under the reply", () => {
     const chat = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
-    assert.match(chat, /summarySuggestions\(message, askedBefore\(message\.id\)\)/);
-    assert.match(chat, /data-testid="summary-suggestions"/);
+    assert.match(chat, /data-testid="reply-suggestions"/);
+    assert.doesNotMatch(chat, /disclaimer/);
 });
 
 const mallard = {
@@ -92,12 +92,12 @@ test("'Explain your lesson' is offered wherever it is asked: there is a lesson t
     }
 });
 
-test("the suggestions under a summary read as buttons: short ones only, the recommended one first and highlighted", () => {
-    const asked = "Summarise this page for me.";
+test("the next steps read as buttons: short ones only, the recommended one first and highlighted", () => {
     const long = "So is the end duck a hero guarding its friends?";
-    assert.deepEqual(summarySuggestions({status: "complete", followUpPrompts: ["Why the end seat?", long, "What doesn't fit?"]}, asked), ["Why the end seat?", "What doesn't fit?"]);
-    assert.deepEqual(summarySuggestions({status: "complete", followUpPrompts: [long, "How do you pick which eye stays open?"]}, asked), ["How do you pick which eye stays open?"]);
+    assert.deepEqual(replySuggestions({status: "complete", followUpPrompts: ["Why the end seat?", long, "What doesn't fit?"]}), ["Why the end seat?", "What doesn't fit?"]);
+    assert.deepEqual(replySuggestions({status: "complete", followUpPrompts: [long, "How do you pick which eye stays open?"]}), ["How do you pick which eye stays open?"]);
     assert.match(PAGE_SUMMARY_LINES.join(" "), /each 2 to 4 words and at most 24 characters/);
+    for (const scope of ["species", "general"] as const) assert.match(buildAskStreamingSystemPrompt({scope}), /2 to 4 words and at most 24 characters each/);
     const chat = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
     assert.match(chat, /index === 0\s+\? "border-primary-400 bg-primary-400 text-canvas-950/);
 });

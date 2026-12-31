@@ -799,12 +799,18 @@ const TRIAL_FOLLOW_UP_RULES = [
     "- Do not offer the field guide, System Dynamics, the lesson, or another animal as the next question."
 ];
 
+/** On the website they are drawn as buttons under the reply, the first one highlighted (the owner, 2026-12-31). */
+const FOLLOW_UPS_ARE_BUTTONS = [
+    "- Here they are drawn as small buttons, so they are shorter still: 2 to 4 words and at most 24 characters each",
+    "  ('What scares you?', 'Show me at work'). The one most worth tapping comes first."
+];
+
 function followUpRules(options: {aboutTrial?: boolean; scope: AskScope; speakingTo?: "owner" | "visitor"}) {
     if (options.scope === "species") {
-        if (options.aboutTrial) return ANIMAL_TRIAL_FOLLOW_UP_RULES;
-        return options.speakingTo === "visitor" ? ANIMAL_VISITOR_FOLLOW_UP_RULES : ANIMAL_FOLLOW_UP_RULES;
+        if (options.aboutTrial) return [...ANIMAL_TRIAL_FOLLOW_UP_RULES, ...FOLLOW_UPS_ARE_BUTTONS];
+        return [...(options.speakingTo === "visitor" ? ANIMAL_VISITOR_FOLLOW_UP_RULES : ANIMAL_FOLLOW_UP_RULES), ...FOLLOW_UPS_ARE_BUTTONS];
     }
-    return options.aboutTrial ? TRIAL_FOLLOW_UP_RULES : FOLLOW_UP_RULES;
+    return [...(options.aboutTrial ? TRIAL_FOLLOW_UP_RULES : FOLLOW_UP_RULES), ...FOLLOW_UPS_ARE_BUTTONS];
 }
 
 const SAFETY_RULES = [

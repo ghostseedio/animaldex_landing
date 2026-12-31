@@ -125,7 +125,7 @@ import {
     askNextTapBody,
     type AskNext
 } from "@/lib/ask-animaldex/next-chip";
-import {summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
+import {replySuggestions} from "@/lib/ask-animaldex/suggestions";
 import {NOT_THE_PAGE, outsideClickCloses} from "@/lib/ask-animaldex/outside-click";
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
 import {clearFrontDoorDraft, frontDoorMessageWaiting, takeFrontDoorMessage} from "@/components/talk-front-door/front-door-store";
@@ -418,7 +418,6 @@ export type AskDrawerLabels = {
     failedLimitSignedIn: string;
     failedLimitPro: string;
     failedNoCredits: string;
-    disclaimer: string;
     /** The AI disclosure (SPEC 3.1): the header's tag, the thread's notices and the locked chat. */
     aiTagLabel: string;
     /** The fixed greeting under the animal's face in an empty chat (the owner, 2026-11-06). */
@@ -4048,8 +4047,9 @@ function AskConversation({
                                             )
                                         ) : null}
                                         <AnimalMessageRow
-                                            suggestions={message.id === lastMessageId && !animalTalking && !quota.reached && !deadChat
-                                                ? summarySuggestions(message, askedBefore(message.id)) : null}
+                                            // The one offer of a signed-in chat (its chip) stands alone; every other finished reply has its next steps.
+                                            suggestions={message.id === nextChipId && !message.next && !talkNext && !quota.reached && !deadChat
+                                                ? replySuggestions(message) : null}
                                             message={message}
                                             labels={labels}
                                             isLast={message.id === lastMessageId}
@@ -4879,8 +4879,7 @@ function AskConversation({
                             {threadContent}
                             {fieldAlone ? (
                                 <>
-                                    {/* The line that stands under the bar elsewhere ends the thread here, then room for the field over it. */}
-                                    <p className="mt-auto pt-4 text-[11px] leading-4 text-ink-400" data-testid="thread-end-line">{labels.disclaimer}</p>
+                                    {/* Room for the field over the thread's end. */}
                                     <div aria-hidden="true" className="shrink-0" style={{height: threadFoot}} data-testid="thread-foot" />
                                 </>
                             ) : null}
@@ -5291,7 +5290,6 @@ function AskConversation({
                             {/* While paying with Credits, what each message costs. What is left today is the ring in the field's corner. */}
                             {quota.paying && remainingCopy ? <span>{remainingCopy}</span> : null}
                             {quota.everydayModel && !quota.reached ? <span data-ask-everyday-model="">{labels.everydayModel}</span> : null}
-                            <span className="min-w-0">{labels.disclaimer}</span>
                         </p>
                     )}
                     </div>
@@ -5569,7 +5567,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     isSending: boolean;
     /** The one next thing it offered, while it shows (the newest finished reply only; 3.4 C34-TALK). */
     nextOffer?: AskNext | null;
-    /** Under a summary of the page: what to ask next (`summarySuggestions`). */
+    /** Under the newest finished reply: what to ask next (`replySuggestions`). */
     suggestions?: readonly string[] | null;
     /** What it could do about the animal they @mentioned alone, while it shows (the newest finished reply only; SHOWCASE). */
     mentionChoices?: MentionChoices | null;
@@ -5629,7 +5627,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
         ? <AwareChipsRow chips={aware.chips} seenChoices={aware.seenChoices} window={aware.line?.window ?? null} onChip={(chip) => actions.onAwareChip(message, chip)} onSeen={(choice) => actions.onAwareSeen(message, choice)} />
         : null;
     const suggestionRow = suggestions && !aware && !mentionChoices ? (
-        <div className="flex flex-wrap gap-2" data-testid="summary-suggestions">
+        <div className="flex flex-wrap gap-2" data-testid="reply-suggestions">
             {suggestions.slice(0, 3).map((prompt, index) => (
                 <button
                     key={prompt}
