@@ -108,7 +108,7 @@ function Quiz({slug, questions}: {slug: string; questions: NonNullable<ChatCard[
             <p className="text-[14px] leading-5 text-white">{question.prompt}</p>
             {question.choices.map((choice, index) => (
                 <button key={choice} type="button" disabled={result?.correct === true} onClick={() => answer(index)}
-                    className={`${PLAIN} ${chosen === index && result ? result.correct ? "!border-primary-400 !text-primary-200" : "!border-amber-400/70" : ""}`}>
+                    className={`${PLAIN} ${chosen === index && result ? result.correct ? "!border-primary-400 !bg-primary-400 !text-canvas-950 disabled:!opacity-100" : "!border-amber-400/70" : ""}`}>
                     {choice}
                 </button>
             ))}

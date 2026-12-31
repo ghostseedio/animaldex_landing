@@ -2036,7 +2036,7 @@ export async function POST(request: Request) {
     const safetyLines = safetyPromptLines(safety, {teenMode: isGreeting || !speaksAsAnimal});
     const arkOnlyGuide = arkOnly ? arkOnlyLines(arkSelfFacts, askedAt, arkChat?.orderTurn === true, arkSnapLines.length > 0) : [];
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...shownCardLines(cardDeck, seenCards), ...chartLines, ...aroundLines, ...mentionLines, ...(help.advice ? helpAdviceLines(help.advice.part, arkChat?.orderTurn === true) : arkOnlyGuide), ...safetyLines];
+        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...shownCardLines(cardDeck, seenCards), ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines, ...(help.advice ? helpAdviceLines(help.advice.part, arkChat?.orderTurn === true) : arkOnlyGuide), ...safetyLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({

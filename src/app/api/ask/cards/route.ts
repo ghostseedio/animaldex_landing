@@ -5,22 +5,20 @@
  */
 import {NextResponse} from "next/server";
 import {loadCardDeck, readCardQuiz} from "@/data/ask-cards";
+import {cardSlug, quizCheck} from "@/lib/ask-animaldex/cards";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
     const search = new URL(request.url).searchParams;
-    const deck = await loadCardDeck((search.get("slug") ?? "").trim().toLowerCase(), (search.get("path") ?? "").slice(0, 200));
+    const deck = await loadCardDeck(cardSlug(search.get("slug")), (search.get("path") ?? "").slice(0, 200));
     return NextResponse.json(deck, {headers: {"Cache-Control": deck.cards.length ? "public, max-age=300" : "no-store"}});
 }
 
 export async function POST(request: Request) {
     const body = await request.json().catch(() => null) as {slug?: unknown; question?: unknown; choice?: unknown} | null;
-    const slug = typeof body?.slug === "string" ? body.slug.trim().toLowerCase() : "";
-    const questions = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? await readCardQuiz(slug) : [];
-    const question = questions[Number(body?.question)];
-    if (!question) return NextResponse.json({error: "not_found"}, {status: 404});
-    const correct = Number(body?.choice) === question.answer;
-    return NextResponse.json({correct, ...(correct && question.explain ? {explain: question.explain} : {})});
+    const slug = cardSlug(body?.slug);
+    const result = slug ? quizCheck(await readCardQuiz(slug), body?.question, body?.choice) : null;
+    return result ? NextResponse.json(result) : NextResponse.json({error: "not_found"}, {status: 404});
 }

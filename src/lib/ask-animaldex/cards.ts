@@ -88,6 +88,11 @@ const AREAS: Record<string, [label: string, topic: RegExp | null]> = {
 };
 const AREA_ORDER = Object.keys(AREAS);
 
+/** The areas as "More" lists them, the same for every animal, the best known first. */
+const LISTED = ["Money & Finance", "Business", "Human behaviour", "Sport & Athletics", "Music", "Technology", "Food & Nutrition", "Natural forces",
+    "Art", "People, History & Power", "Transport", "Architecture", "Stars", "Entertainment", "Strategy", "Engineering", "Plant Kingdom", "Place & Geography"];
+const listed = (card: ChatCard) => card.area ? LISTED.indexOf(card.area) : 0;
+
 const STOP = new Set("about after again also because been being from have into just like more most much only other over same some than that their them then there these they this those very what when where which while with would your".split(" "));
 const stems = (text: string) => new Set((text.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((word) => !STOP.has(word)).map((word) => word.slice(0, 5)));
 
@@ -259,7 +264,7 @@ export function nextSteps(deck: CardDeck, seen: readonly string[], words = "", c
     const left = unseen.filter((card) => !buttons.includes(card));
     return {
         buttons,
-        more: CARD_GROUPS.map(([group, title]): [string, ChatCard[]] => [title, left.filter((card) => card.group === group)]).filter(([, cards]) => cards.length > 0)
+        more: CARD_GROUPS.map(([group, title]): [string, ChatCard[]] => [title, left.filter((card) => card.group === group).sort((a, b) => listed(a) - listed(b))]).filter(([, cards]) => cards.length > 0)
     };
 }
 
@@ -303,4 +308,20 @@ export function showableLines(data: AnimalCase | null): string[] {
         "line, at most once in a reply, and they see that section as a small card. Only these ids:",
         ...blocks.map((block) => `${block.id} | ${block.clue}${block.picture ? " | has a picture" : ""}`)
     ];
+}
+
+export type QuizQuestion = {prompt: string; choices: string[]; answer: number; explain: string | null};
+
+/** An address as the cards' endpoint takes it; anything else is no animal. */
+export const cardSlug = (value: unknown): string => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.trim().toLowerCase()) ? value.trim().toLowerCase() : "";
+
+/** The questions as they are sent out: never with their answers. */
+export const quizAsAsked = (questions: readonly QuizQuestion[]) => questions.map(({prompt, choices}) => ({prompt, choices}));
+
+/** Whether one choice is right, with the reason only then. Nothing for a question there is none of. */
+export function quizCheck(questions: readonly QuizQuestion[], question: unknown, choice: unknown): {correct: boolean; explain?: string} | null {
+    const asked = typeof question === "number" ? questions[question] : undefined;
+    if (!asked) return null;
+    const correct = choice === asked.answer;
+    return {correct, ...(correct && asked.explain ? {explain: asked.explain} : {})};
 }

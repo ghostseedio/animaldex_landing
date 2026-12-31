@@ -124,7 +124,7 @@ test("a summary is told in words by the small model, and costs no reading of wha
     assert.match(route, /const pageSummary = [\s\S]{0,120}asksForPageSummary\(\{question: question \?\? "", tapped: wordsWereTapped\(body\)/);
     assert.ok(route.includes("const smallTalk = pageSummary || "));
     assert.ok(route.includes("supportedVisuals: arkChat?.orderTurn || pageSummary ? []"));
-    assert.ok(route.includes("closing: pageSummary ? PAGE_SUMMARY_LINES : null"));
+    assert.ok(route.includes("closing: pageSummary ? pageSummaryLines(summaryButton) : null"));
     assert.match(route, /isCall \|\| smallTalk && !pageSummary\) \? \{pageContext: \{\.\.\.groundedPacket\.pageContext, text: null\}\}/);
     const rules = PAGE_SUMMARY_LINES.join("\n");
     assert.match(rules, /Nothing about health or healing, and nothing that invites anyone to touch, feed or come close to a wild animal/);

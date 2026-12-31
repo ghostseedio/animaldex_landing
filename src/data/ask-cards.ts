@@ -8,9 +8,9 @@ import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import {getSpeciesSubtitle} from "@/data/species-subtitles";
 import {fetchAnimalCase, fetchNewLessonSlugs} from "@/lib/animal-cases-server";
 import {decodeAnimalTrial, sortTrials} from "@/lib/animal-trials";
-import {buildCardDeck, NO_CARDS, type CardDeck, type CardFacts} from "@/lib/ask-animaldex/cards";
+import {buildCardDeck, cardSlug, NO_CARDS, quizAsAsked, type CardDeck, type CardFacts, type QuizQuestion} from "@/lib/ask-animaldex/cards";
 import {lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
-import {withNewLesson} from "@/lib/ask-animaldex/old-lesson";
+import {hasNewLesson, withNewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {originalLessonSlug} from "@/lib/same-animal-pages";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
@@ -34,11 +34,13 @@ async function rows(path: string): Promise<Record<string, unknown>[]> {
 
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : null;
 
+const firstSentence = (value: string) => value.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] ?? value;
+
 /** The quiz's questions with their right answers: for the server alone (`api/ask/cards`). */
-export async function readCardQuiz(slug: string): Promise<{prompt: string; choices: string[]; answer: number; explain: string | null}[]> {
+export async function readCardQuiz(slug: string): Promise<QuizQuestion[]> {
     const species = await getResolvedSpeciesBySlug(slug).catch(() => null);
     const id = species?.speciesProfileId ? await resolveAskCanonicalSpeciesId(species.speciesProfileId) : null;
-    if (!id || (await fetchNewLessonSlugs()).has(slug)) return [];
+    if (!id || hasNewLesson(await fetchNewLessonSlugs(), slug, species?.slug)) return [];
     const [row] = await rows(`species_training_quizzes?select=questions&species_profile_id=eq.${encodeURIComponent(id)}&limit=1`);
     return (Array.isArray(row?.questions) ? row.questions as Record<string, unknown>[] : []).flatMap((question) => {
         const prompt = text(question?.prompt);
@@ -63,7 +65,7 @@ async function load(slug: string, path: string): Promise<CardDeck> {
     ]);
     const id = !behind && species.speciesProfileId ? await resolveAskCanonicalSpeciesId(species.speciesProfileId) : null;
     const [trialRows, subtitle, quiz] = behind ? [[], null, []] as const : await Promise.all([
-        id ? rows(`animal_trials_for_viewer_v1?select=*&species_profile_id=eq.${encodeURIComponent(id)}`) : [],
+        id ? rows(`species_trials?select=*&generation_status=eq.ready&species_profile_id=eq.${encodeURIComponent(id)}`) : [],
         getSpeciesSubtitle(species.slug).catch(() => null),
         readCardQuiz(slug).catch(() => [])
     ]);
@@ -76,21 +78,22 @@ async function load(slug: string, path: string): Promise<CardDeck> {
         case: animalCase,
         pageHref: isPublishedLessonSlug(lessonSlug) ? `/animal-powers/${lessonSlug}` : null,
         areas: species.systemDynamics?.crossDomain ?? [],
-        trial: trial ? {title: trial.title, text: [trial.objective, trial.instructions], minutes: trial.estimatedMinutes} : null,
+        // (What to do, then one sentence why. Its objective tells the lesson again and is left to the app.)
+        trial: trial ? {title: trial.title, text: [trial.instructions, firstSentence(trial.whyThisAnimal)], minutes: trial.estimatedMinutes} : null,
         guide: behind ? [] : [["Eats", species.diet], ["Lives", species.habitat], ["Hunted by", species.predators], ["Sleep", species.sleepPattern], ["Lifespan", species.lifespan]],
         stats: behind || !stats ? [] : (["speed", "size", "intelligence", "dominance", "rarity"] as const).flatMap((key): [string, number][] => {
             const value = Number(stats[key]);
             return Number.isFinite(value) ? [[key[0].toUpperCase() + key.slice(1), Math.round(value)]] : [];
         }),
         subtitle: subtitle ? {title: subtitle.descriptor, story: subtitle.subtitleStory} : null,
-        quiz: quiz.map(({prompt, choices}) => ({prompt, choices}))
+        quiz: quizAsAsked(quiz)
     };
     return buildCardDeck(facts);
 }
 
 /** The cards of the animal at this address. A table that does not answer leaves its cards out; a failure leaves none. */
 export function loadCardDeck(slug: string, path: string): Promise<CardDeck> {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return Promise.resolve(NO_CARDS);
+    if (!cardSlug(slug)) return Promise.resolve(NO_CARDS);
     const key = `${slug} ${lessonSlugOfPath(path) ?? ""}`;
     const known = kept.get(key);
     if (known && Date.now() < known.until) return known.deck;
