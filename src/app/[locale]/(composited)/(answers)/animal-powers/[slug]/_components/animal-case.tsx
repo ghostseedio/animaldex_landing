@@ -1,6 +1,6 @@
 import type {ReactNode} from "react";
 import {SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
-import {caseClue, caseLabel, caseSourceLinks, caseTally, type AnimalCase, type CaseBlock, type CaseCoincidence, type CasePicture} from "@/lib/animal-cases";
+import {caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, type AnimalCase, type CaseBlock, type CaseCoincidence, type CasePicture} from "@/lib/animal-cases";
 
 // An animal's full case on its lesson page: the answer first, then the clues with their sources, the ideas we tested against
 // them, and what does not fit. Every word is in the page; of a long list the first two stand open and the rest is folded.
@@ -99,13 +99,34 @@ function Part({id, title, tellsUs, thin = false, children}: {id: string; title: 
     );
 }
 
+/** What we make of it all: apart from the facts, in full, each entry with the sources its facts rest on. (It lay in the fold of "more old readings".) */
+function Theory({data, blocks}: {data: AnimalCase; blocks: CaseBlock[]}) {
+    if (blocks.length === 0) return null;
+    return (
+        <div id="case-theory" className="scroll-mt-24">
+            <h3 className="label">Our theory</h3>
+            <ul className="mt-2 grid max-w-[64rem] grid-cols-1 gap-x-12 gap-y-6 md:grid-cols-2">
+                {blocks.map((block) => (
+                    <li key={block.id} id={`clue-${block.id}`} className="min-w-0 scroll-mt-24">
+                        <h4 className="text-xl font-semibold leading-8 text-white">{block.clue}</h4>
+                        <p className="mb-1 mt-1 text-lg leading-8 text-ink-100">{block.text}</p>
+                        {block.sources.length > 0 ? <SourceLinks sources={caseSourceLinks(data, block.sources)} /> : null}
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
 /** `toldAbove`: the page's lesson is the case's own and has told its example and motto already. */
 export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase; toldAbove: boolean}) {
     const {coincidences, ideas, neighbors} = data;
+    const {theory, parts} = caseTheory(data);
     const sources = Object.entries(data.sources);
     const [coincidencesOpen, coincidencesFolded] = halves(coincidences.entries);
     const jumps = [
-        ...data.parts.map((part) => [`case-${part.key}`, part.title]),
+        ...(theory.length > 0 ? [["case-theory", "Our theory"]] : []),
+        ...parts.map((part) => [`case-${part.key}`, part.title]),
         ...(coincidences.entries.length > 0 || coincidences.tellsUs ? [["case-coincidences", "Coincidences"]] : []),
         ...(ideas.entries.length > 0 ? [["case-ideas", "The ideas we tested"]] : []),
         ...(data.doesNotFit.length > 0 ? [["case-does-not-fit", "What does not fit"]] : [])
@@ -149,6 +170,8 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
                     </div>
                 ) : null}
 
+                <Theory data={data} blocks={theory} />
+
                 {data.plain ? (
                     <div className="max-w-[44rem]">
                         <h3 className="label">In plain words</h3>
@@ -175,7 +198,7 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
                     </nav>
                 </div>
 
-                {data.parts.map((part) => {
+                {parts.map((part) => {
                     const [open, folded] = halves(part.blocks);
                     if (part.blocks.length === 0) return <Part key={part.key} id={`case-${part.key}`} title={part.title} tellsUs={part.tellsUs} thin />;
                     return (

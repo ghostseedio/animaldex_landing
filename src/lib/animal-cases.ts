@@ -71,7 +71,7 @@ const PARTS: [key: string, title: string, more: string][] = [
     ["place", "Where it lives", "more clues about where it lives"],
     ["names", "Its names", "more clues about its names"],
     ["beliefs", "What people believe", "more beliefs and stories"],
-    ["inner_readings", "Old readings and inner meanings", "more old readings"]
+    ["inner_readings", "Inner meanings, then and now", "more inner meanings"]
 ];
 
 /** Who speaks in an old reading, as its label says it: two short names in full, any other as it stands. ("other" names its teller in the text.) */
@@ -263,6 +263,14 @@ export function caseClue(data: AnimalCase, id: string): CaseBlock | null {
         if (block) return block;
     }
     return null;
+}
+
+/** Our theory (what the last chapter holds of our own) stands apart from the facts, near the top; the other parts without it. */
+export function caseTheory(data: AnimalCase): {theory: CaseBlock[]; parts: AnimalCase["parts"]} {
+    const inner = data.parts.find((part) => part.key === "inner_readings");
+    const theory = inner?.blocks.filter((block) => block.label === "Our reading") ?? [];
+    if (theory.length === 0) return {theory, parts: data.parts};
+    return {theory, parts: data.parts.map((part) => part === inner ? {...part, blocks: part.blocks.filter((block) => block.label !== "Our reading")} : part)};
 }
 
 /** What kind of statement it is, in the words a reader sees. A belief says whose, where and when. */
