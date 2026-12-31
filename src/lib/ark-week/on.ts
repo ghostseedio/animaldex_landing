@@ -3,8 +3,8 @@
  * Ark are the pages of before, word for word. On: everybody sees the week.
  *
  * Whoever renders something asks `loadArkWeek()` once; what it heard stands here for the helpers below it that cannot wait (`arkWeekIsOn`).
- * The read carries a tag, and every page's words are read through it (`loaders/locale.ts`), so that every kept page (ISR) is made again as soon
- * as `/api/ark/week-switch` is called; the week's own pages turn over within an hour without that. A development server started with `ARK_WEEK_SAMPLE=1` shows a made-up week instead.
+ * The read carries a tag, so that the kept pages (ISR) that asked are made again as soon as `/api/ark/week-switch` is called, and the week's own
+ * pages within an hour without that. A development server started with `ARK_WEEK_SAMPLE=1` shows a made-up week instead.
  */
 
 import {createClient} from "@supabase/supabase-js";

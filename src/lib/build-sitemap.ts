@@ -19,7 +19,7 @@ import comparisonSnapshot from "@/data/published-seo-comparison-pages.json";
 import closedSeoNamespaceSlugs from "@/data/closed-seo-namespace-slugs.json";
 import {getRankingPage, rankingPages, RANKING_CANONICAL_BASE_PATH} from "@/data/rankings";
 import {ARK_RANKING_SLUGS, arkRankingPath} from "@/data/ark-ranking-pages";
-import {ARK_WEEK_WRITTEN, arkWeekIsOn, loadArkWeek} from "@/lib/ark-week/on";
+import {ARK_WEEK_WRITTEN, arkWeekIsOn} from "@/lib/ark-week/on";
 import {readArkResults} from "@/lib/ark-week/results";
 import {getTranslatedTierListHubPaths} from "@/data/tier-list-hub-translations";
 import {translatedListPages} from "@/lib/translated-lists";
@@ -130,8 +130,6 @@ export type SitemapUrls = {entries: Array<MetadataRoute.Sitemap[number] & {image
 
 /** The URLs of `only` one section; or of all of them for the index, which a build makes and so does without what the admin writes. */
 export async function buildSitemapEntries(only?: SitemapSection): Promise<SitemapUrls> {
-    // (Whether the weekly Ark is on: the dates and addresses below follow it.)
-    await loadArkWeek();
     const unread: SitemapSection[] = only ? [] : [...ADMIN_SECTIONS];
     // A section's list from the database. No file is made without it: on a server this fails, and the file there is goes on being served.
     // A build has nothing to keep, and a database that is down is not to stop a release: it goes on, and says which are short.

@@ -10,7 +10,7 @@ export default function WeekStills({days, isHidden = false, heading: Heading = "
             {days.map(({day, left, line, src}, index) => (
                 <li key={index} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" width={960} height={720} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-control object-cover" />
+                    <img loading="lazy" decoding="async" src={src} alt="" width={960} height={720} className="aspect-[4/3] w-full rounded-control object-cover" />
                     <Heading className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 font-display text-xl font-bold leading-7 text-white">
                         <span>{day}</span> <span className="tabular-nums text-ink-300">{left}</span>
                     </Heading>

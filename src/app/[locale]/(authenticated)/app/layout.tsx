@@ -1,3 +1,4 @@
+import {loadArkWeek} from "@/lib/ark-week/on";
 import AppShell from "@/app/[locale]/(authenticated)/app/_components/app-shell";
 import {AppCreditsProvider} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import KeepPlace from "@/app/[locale]/(composited)/_components/keep-place";
@@ -12,6 +13,8 @@ import {getCompanionWords} from "@/loaders/companion-words";
 export const metadata = {robots: {index: false, follow: false}};
 
 export default async function AuthenticatedAppLayout({children, params}: {children: React.ReactNode; params: {locale: string}}) {
+    // (The Pro words name upkeep only without the weekly Ark.)
+    await loadArkWeek();
     const timer = createDevRequestTimer("app.layout");
     const [{context, notifications, unreadMessageCount, creditBalance}, messages, companionWords] = await Promise.all([
         timeDevStep(timer, "shell-data", () => getAuthenticatedAppShellData()),

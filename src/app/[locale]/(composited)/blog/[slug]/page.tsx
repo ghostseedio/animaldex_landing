@@ -1,6 +1,6 @@
 import {loadLocaleMessages} from "@/loaders/locale";
 import {arkWeekWordsOf} from "@/lib/ark-week/words";
-import {arkWeekIsOn} from "@/lib/ark-week/on";
+import {loadArkWeek} from "@/lib/ark-week/on";
 import {Fragment, type ReactNode} from "react";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {Metadata} from "next";
@@ -657,7 +657,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                         <ArticleTocInline items={tocItems} label={t("contentsLabel")} />
                     </div>
 
-                    {arkWeekIsOn() && OF_THE_ARK_BEFORE.has(post.slug) ? (
+                    {OF_THE_ARK_BEFORE.has(post.slug) && await loadArkWeek(86_400) ? (
                         <p className="max-w-[44rem] font-semibold leading-7 text-white" data-testid="article-ark-changed">
                             {arkWeekWordsOf((await loadLocaleMessages(locale)).arkWeek).articleNote} <Link href="/ark" className="link">AnimalDex Ark</Link>
                         </p>

@@ -21,12 +21,13 @@ export function WeekPicture({view, alt, isFirst = false, style}: {view: WeekView
     return (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+            // (Whether it may wait stands before its address, or the browser asks for it at once.)
+            loading={isFirst ? "eager" : "lazy"}
+            decoding="async"
             src={src}
             alt={alt}
             width={width}
             height={height}
-            decoding="async"
-            loading={isFirst ? "eager" : "lazy"}
             {...(isFirst ? FETCH_FIRST : {})}
             draggable={false}
             className="absolute select-none"

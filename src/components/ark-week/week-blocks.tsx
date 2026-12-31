@@ -55,7 +55,7 @@ export function WeekCounts({words, season}: Words) {
     return (
         <ul className={LIST}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {row(season.itsKind, true, <img src={speciesPictureSrc("red-fox")} alt="" width={36} height={36} loading="lazy" decoding="async" />)}
+            {row(season.itsKind, true, <img loading="lazy" decoding="async" src={speciesPictureSrc("red-fox")} alt="" width={36} height={36} />)}
             {row(words.itsLevel, true, <SeasonSign name="lesson" size={24} className={LESSON} />)}
             {row(words.youTell, true, <Bubble />)}
             {row(words.luck, true, <Clover />)}

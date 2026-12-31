@@ -40,7 +40,7 @@ function Sentence({template, a, b, language}: {template: string; a: ArkWeekKind;
 const Face = ({animal, size = 52}: {animal: ArkWeekKind; size?: number}) => (
     <span className="grid shrink-0 place-items-center rounded-full bg-white/[0.08]" style={{width: size, height: size}}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={animal.src} alt="" width={250} height={250} loading="lazy" decoding="async" className="h-auto w-[78%]" />
+        <img loading="lazy" decoding="async" src={animal.src} alt="" width={250} height={250} className="h-auto w-[78%]" />
     </span>
 );
 

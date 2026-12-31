@@ -1,5 +1,5 @@
 import 'server-only';
-import {loadArkWeek} from "@/lib/ark-week/on";
+import {arkWeekIsOn} from "@/lib/ark-week/on";
 
 type Messages = Record<string, any>;
 
@@ -17,8 +17,8 @@ const told = new Map<string, Messages>();
 export async function loadLocaleMessages(locale: string) {
     const localeFile = await import(`../data/locales/${locale}.json`);
     const messages = localeFile.default as Messages;
-    // (Every page's words come through here, so every kept page asks for the switch and turns over with it.)
-    if (!(await loadArkWeek(false)) || !messages.arkWeekOver) return messages;
+    // (Nothing is asked here: a page whose words change asks `loadArkWeek` before it reads them, and is renewed with the switch.)
+    if (!arkWeekIsOn() || !messages.arkWeekOver) return messages;
     let week = told.get(locale);
     if (!week) told.set(locale, week = over(messages, messages.arkWeekOver));
     return week;

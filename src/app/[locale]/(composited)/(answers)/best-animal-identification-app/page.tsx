@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- the lead picture is a finished file of the right size */
+import {loadArkWeek} from "@/lib/ark-week/on";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
@@ -172,6 +173,7 @@ function CostTable({headers, rows}: {headers: string[]; rows: string[][]}) {
 }
 
 export default async function BestAnimalIdentificationAppPage({params}: {params: {locale: string}}) {
+    await loadArkWeek();
     const words = answersWords((await loadLocaleMessages(params.locale)).pageAnswers);
     const wordMap: Record<string, string> = words;
     const quickPicks = quickPicksFrom(words);

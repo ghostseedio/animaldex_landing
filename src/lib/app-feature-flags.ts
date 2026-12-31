@@ -52,12 +52,11 @@ export const WEB_FEATURE_FLAGS = [
     // The chat with one's own animal shows its two kinds, the lesson and the Ark (`lib/talk-kinds.ts`).
     "talk_two_kinds",
     // The weekly season (`lib/season.ts`). On, the server still answers null to whoever may not see it.
-    "season",
-    // The weekly Ark for everybody: the signed-in pages show nothing of the Ark of before (`components/ark/use-old-ark-rests`).
-    "one_ark_everybody"
+    "season"
 ] as const;
 
-export type WebFeatureFlag = typeof WEB_FEATURE_FLAGS[number];
+/** (`one_ark_everybody` is the website's alone: the weekly Ark is there for everybody, and the pages show nothing of the Ark of before.) */
+export type WebFeatureFlag = typeof WEB_FEATURE_FLAGS[number] | "one_ark_everybody";
 
 /** The RPC's answer as switches: only real keys with a boolean value. */
 export function decodeAppFeatureFlags(raw: unknown): AppFeatureFlags {

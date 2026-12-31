@@ -1,4 +1,4 @@
-import {arkWeekIsOn} from "@/lib/ark-week/on";
+import {arkWeekIsOn, loadArkWeek} from "@/lib/ark-week/on";
 import type {Metadata} from "next";
 import type {ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
@@ -64,6 +64,8 @@ const CONTACT_EMAIL = "support@animaldex.app";
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
     const locale = pageLocale(params.locale);
+    // (Its words about the Ark follow the switch of the weekly Ark.)
+    await loadArkWeek();
     const [page, seo] = await Promise.all([getPageWords(locale, "pages.about"), getPageWords(locale, "seo")]);
     return buildPageMetadata({
         locale,
@@ -165,6 +167,8 @@ function PhotoWall({photos, alt, by}: {photos: HomeWallPhoto[]; alt: (photo: Hom
 
 export default async function AboutPage({params}: Props) {
     const locale = pageLocale(params.locale);
+    // (Its words about the Ark follow the switch of the weekly Ark.)
+    await loadArkWeek();
     const [page, seo, landing, messages, snapshot, photos, clips] = await Promise.all([
         getPageWords(locale, "pages.about"),
         getPageWords(locale, "seo"),
