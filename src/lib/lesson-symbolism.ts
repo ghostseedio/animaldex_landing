@@ -5,7 +5,7 @@
 import {isLegendaryEarthBeastSpeciesSlug} from "@/data/legendary-earth-beasts";
 import type {LessonBreakdown} from "@/data/lesson-breakdowns";
 import {lessonIsOfCase, type AnimalCase} from "@/lib/animal-cases";
-import {animalInSentence} from "@/lib/animal-name";
+import {isNamedInPlural, theAnimalInSentence} from "@/lib/animal-name";
 import {stripBrandSuffix, TITLE_MAX} from "@/lib/brand-title";
 
 type Lesson = {slug: string; displayName: string; principleName: string; shortMotto: string; bestUseCases: readonly string[]};
@@ -37,12 +37,14 @@ export const lessonWord = (lesson: Lesson, data: AnimalCase | null) => caseHasIt
 /** Nothing for a rock or a place: what it stands for is for the people there to tell. */
 export function lessonSymbolism(lesson: Lesson, animalCase: AnimalCase | null, breakdown: LessonBreakdown | null): LessonSymbolism | null {
     if (isLegendaryEarthBeastSpeciesSlug(lesson.slug)) return null;
-    const animal = animalInSentence(lesson.displayName);
+    const many = isNamedInPlural(lesson.displayName);
+    const animal = theAnimalInSentence(lesson.displayName);
     const qualities = qualitiesInSentence(lesson);
+    const symbolizes = `To us, ${animal} ${many ? "symbolize" : "symbolizes"}`;
     const reading = caseHasItsOwnWord(lesson, animalCase)
-        ? `To us, the ${animal} symbolizes “${animalCase.word}”. ${animalCase.sentence}`
-        : `To us, the ${animal} symbolizes “${lesson.principleName}”${qualities ? `, and with it ${qualities}` : ""}.`;
-    const ours = `${reading} That is our own reading of how it lives. It isn't an ancient teaching or a scientific finding.`;
+        ? `${symbolizes} “${animalCase.word}”. ${animalCase.sentence}`
+        : `${symbolizes} “${lesson.principleName}”${qualities ? `, and with it ${qualities}` : ""}.`;
+    const ours = `${reading} That is our own reading of how ${many ? "they live" : "it lives"}. It isn't an ancient teaching or a scientific finding.`;
 
     const told = animalCase?.story.find((part) => part.key === "beliefs");
     const part = animalCase?.parts.find((one) => one.key === "beliefs");
@@ -57,7 +59,7 @@ export function lessonSymbolism(lesson: Lesson, animalCase: AnimalCase | null, b
                 : null;
 
     return {
-        question: `What does the ${animal} symbolize?`,
+        question: `What ${many ? "do" : "does"} ${animal} symbolize?`,
         ours, believed, beliefs,
         answer: [ours, believed ?? told?.paragraphs.join(" ") ?? older?.article?.summary].filter(Boolean).join(" What people have believed: ")
     };
@@ -69,9 +71,10 @@ export function lessonSymbolism(lesson: Lesson, animalCase: AnimalCase | null, b
  */
 export function symbolismMeta(lesson: Lesson, animalCase: AnimalCase | null, {question}: {question: string}): {title: string; description: string} | null {
     if (!animalCase || isLegendaryEarthBeastSpeciesSlug(lesson.slug)) return null;
-    const title = [`${lesson.displayName} Symbolism: What Can We Learn from It?`, `${lesson.displayName} Symbolism and Lesson`, stripBrandSuffix(question)];
+    const many = isNamedInPlural(lesson.displayName);
+    const title = [`${lesson.displayName} Symbolism: What Can We Learn from ${many ? "Them" : "It"}?`, `${lesson.displayName} Symbolism and Lesson`, stripBrandSuffix(question)];
     return {
         title: title.find((one) => one.length <= TITLE_MAX) ?? title[title.length - 1],
-        description: `What the ${animalInSentence(lesson.displayName)} symbolizes: what people have believed about it, how it really lives, and the lesson we took from that: ${lessonWord(lesson, animalCase)}.`
+        description: `What ${theAnimalInSentence(lesson.displayName)} ${many ? "symbolize" : "symbolizes"}: what people have believed about ${many ? "them, how they really live" : "it, how it really lives"}, and the lesson we took from that: ${lessonWord(lesson, animalCase)}.`
     };
 }

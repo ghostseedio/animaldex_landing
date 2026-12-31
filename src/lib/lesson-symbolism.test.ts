@@ -47,14 +47,18 @@ test("every animal's lesson page says what the animal symbolizes, as our own rea
             assert.equal(answer, null, lesson.slug);
             continue;
         }
-        assert.match(answer!.question, /^What does the \S.* symbolize\?$/, lesson.slug);
-        assert.ok(answer!.ours.includes(`symbolizes “${lesson.principleName}”`) && answer!.ours.endsWith("That is our own reading of how it lives. It isn't an ancient teaching or a scientific finding."), lesson.slug);
+        assert.match(answer!.question, /^What (?:does the \S.*|do \S.* (?:cattle|oysters)) symbolize\?$/, lesson.slug);
+        assert.ok(new RegExp(`symbolizes? “${lesson.principleName.replace(/[()?.*+]/g, "\\$&")}”`).test(answer!.ours), lesson.slug);
+        assert.match(answer!.ours, /That is our own reading of how (?:it lives|they live)\. It isn't an ancient teaching or a scientific finding\.$/, lesson.slug);
         assert.doesNotMatch(answer!.answer, /undefined|null|  /, lesson.slug);
     }
 });
 
 test("the answer names the lesson once, and a full case its own word", () => {
     assert.equal(lessonSymbolism(LESSON, null, null)!.ours.split(". ")[0], "To us, the Komodo dragon symbolizes “Patience”, and with it right timing, focus and calm");
+    const cattle = lessonSymbolism({...LESSON, slug: "jersey-cattle", displayName: "Jersey Cattle"}, null, null)!;
+    assert.equal(cattle.question, "What do Jersey cattle symbolize?");
+    assert.match(cattle.ours, /^To us, Jersey cattle symbolize “Patience”, .* our own reading of how they live\./);
     const own = lessonSymbolism(LESSON, fullCase, null)!;
     assert.match(own.ours, /^To us, the Komodo dragon symbolizes “Tasting”\. It tastes before it bites\. That is our own reading/);
     // The case whose lesson the animal has taken over speaks of the one lesson.

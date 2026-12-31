@@ -2,7 +2,7 @@ import type {ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import type {DreamReading} from "@/lib/animal-dream-reading";
 import type {AnimalMeaningSections} from "@/lib/animal-meaning-sections";
-import {animalInSentence} from "@/lib/animal-name";
+import {isNamedInPlural, theAnimalInSentence} from "@/lib/animal-name";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 
 type SpeciesAnimalPowerGuideProps = {
@@ -90,7 +90,7 @@ export default function SpeciesAnimalPowerGuide({
                 <div id="meaning" className={FOLDS_CLASS}>
                     <Fold title={meaning.symbolism.question} open>
                         <p>{meaning.symbolism.answer}</p>
-                        {symbolismHref ? <p><Link href={symbolismHref} className="link">{`More on what the ${animalInSentence(animalName)} symbolizes`}</Link></p> : null}
+                        {symbolismHref ? <p><Link href={symbolismHref} className="link">{`More on what ${theAnimalInSentence(animalName)} ${isNamedInPlural(animalName) ? "symbolize" : "symbolizes"}`}</Link></p> : null}
                     </Fold>
                     <Fold title={meaning.spiritAnimal.question}><p>{meaning.spiritAnimal.answer}</p></Fold>
                     <Fold title={meaning.lifeAreas.question}>

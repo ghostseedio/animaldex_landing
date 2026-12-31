@@ -44,7 +44,17 @@ test("a name in a sentence keeps the words that are names", () => {
         "Portuguese Man o' War": "Portuguese man o' war",
         "Devil's Coach Horse Beetle": "devil's coach horse beetle",
         "Darwin’s Bark Spider": "Darwin’s bark spider",
-        "AlUla Sand Elephant": "AlUla sand elephant"
+        "AlUla Sand Elephant": "AlUla sand elephant",
+        "Jersey Cattle": "Jersey cattle",
+        "Belgian Malinois": "Belgian Malinois",
+        "Beagle": "beagle",
+        "LaMancha Goat": "LaMancha goat",
+        "Buff Orpington Duck": "buff Orpington duck",
+        "Cavalier King Charles Spaniel": "cavalier King Charles spaniel",
+        "Great Dane": "Great Dane",
+        "Great White Shark": "great white shark",
+        "Alpine Goat": "Alpine goat",
+        "Alpine Ibex": "alpine ibex"
     };
     for (const [name, inSentence] of Object.entries(names)) assert.equal(animalInSentence(name), inSentence);
 });
