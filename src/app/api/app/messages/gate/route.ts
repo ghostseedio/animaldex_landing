@@ -3,9 +3,9 @@ import {getCurrentUserId, getDirectMessageGate, getDirectMessageGateGuides, isDi
 import type {DirectMessageGate} from "@/lib/direct-message-gate";
 
 /**
- * The Wildlife Guide messaging gate for `?recipientId=` (`direct_message_gate`).
- * `&refused=1` after a send came back `guide_required`: the person's guides,
- * whatever the gate RPC says, so the unlock sheet can open.
+ * What stands in the way of a new chat with `?recipientId=` (`direct_message_gate`).
+ * `&refused=1` after a send was refused: closed whatever the gate RPC says, so
+ * the sheet can open, with the person's guides if they sell any.
  */
 export async function GET(request: NextRequest) {
     if (!await getCurrentUserId()) return NextResponse.json({error: "unauthorized"}, {status: 401});
@@ -14,7 +14,8 @@ export async function GET(request: NextRequest) {
 
     const gate = await getDirectMessageGate(recipientId);
     if (gate.allowed && request.nextUrl.searchParams.get("refused") === "1") {
-        const refused: DirectMessageGate = {allowed: false, reason: "guide_required", guides: await getDirectMessageGateGuides(recipientId)};
+        const guides = await getDirectMessageGateGuides(recipientId);
+        const refused: DirectMessageGate = {allowed: false, reason: guides.length > 0 ? "guide_required" : "follow_required", guides};
         return NextResponse.json(refused);
     }
     return NextResponse.json(gate);

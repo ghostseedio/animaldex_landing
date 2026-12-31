@@ -6,6 +6,7 @@ import {useLatest} from "@/app/[locale]/(authenticated)/app/messages/_components
 import {GuideCoverTiles} from "@/components/wildlife-guides/guide-ui";
 import {PRIMARY_CAPSULE, SECONDARY_CAPSULE} from "@/components/ui/grouped-list";
 import {formatGuidePrice, guidePath, type GuideCard} from "@/lib/virtual-wildlife-guides";
+import type {DirectMessageGateReason} from "@/lib/direct-message-gate";
 import {fillWords, type DirectMessageWords} from "@/lib/direct-message-words";
 
 /**
@@ -13,10 +14,14 @@ import {fillWords, type DirectMessageWords} from "@/lib/direct-message-words";
  * with this person, get one of their guides. Their guides as cards (cover,
  * place, animals, price as the web shows guide prices), "View guide" opens
  * the first one's page, "Not now" closes the sheet.
+ * Who sells no guide (`follow_required`): "Messages are locked", what opens
+ * them, and the way to their profile, where one can follow them.
  */
-export default function GuideGateSheet({name, guides, locale, words, onClose}: {
+export default function GuideGateSheet({name, reason, guides, profilePath, locale, words, onClose}: {
     name: string;
+    reason: DirectMessageGateReason;
     guides: GuideCard[];
+    profilePath: string | null;
     locale: string;
     words: DirectMessageWords;
     onClose: () => void;
@@ -34,7 +39,8 @@ export default function GuideGateSheet({name, guides, locale, words, onClose}: {
 
     const shown = guides.slice(0, 4);
     const first = shown[0] ?? null;
-    const title = fillWords(words.guideGateTitle, {name});
+    const byFollowing = reason === "follow_required" || !first;
+    const title = byFollowing ? words.lockedTitle : fillWords(words.guideGateTitle, {name});
 
     return (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 sm:items-center sm:px-6" role="presentation" onClick={onClose} data-testid="guide-gate">
@@ -49,9 +55,9 @@ export default function GuideGateSheet({name, guides, locale, words, onClose}: {
             >
                 <div className="px-5 pb-4 pt-6">
                     <h2 className="font-display text-[22px] font-bold leading-tight text-white">{title}</h2>
-                    <p className="mt-2 text-[15px] leading-6 text-white/70">{words.guideGateBody}</p>
+                    <p className="mt-2 text-[15px] leading-6 text-white/70">{byFollowing ? words.lockedBody : words.guideGateBody}</p>
                 </div>
-                {shown.length > 0 ? (
+                {!byFollowing ? (
                     <ul className="border-t border-white/10">
                         {shown.map((card) => (
                             <li key={card.id} className="border-b border-white/10">
@@ -72,7 +78,8 @@ export default function GuideGateSheet({name, guides, locale, words, onClose}: {
                     </ul>
                 ) : null}
                 <div className="flex flex-col gap-2.5 px-5 pt-4">
-                    {first ? <Link href={guidePath(first)} className={PRIMARY_CAPSULE} data-testid="guide-gate-view">{words.guideGateView}</Link> : null}
+                    {!byFollowing && first ? <Link href={guidePath(first)} className={PRIMARY_CAPSULE} data-testid="guide-gate-view">{words.guideGateView}</Link> : null}
+                    {byFollowing && profilePath ? <Link href={profilePath} className={PRIMARY_CAPSULE} data-testid="guide-gate-profile">{words.viewProfile}</Link> : null}
                     <button type="button" onClick={onClose} className={`${SECONDARY_CAPSULE} w-full`} data-testid="guide-gate-not-now">{words.guideGateNotNow}</button>
                 </div>
             </div>

@@ -47,7 +47,7 @@ import {
 import {directMessageKnownErrors, fillWords, type DirectMessageWords} from "@/lib/direct-message-words";
 import {AppRequestError, userFacingError} from "@/lib/user-facing-error";
 import TranslatedUserText from "@/components/translated-user-text";
-import type {DirectMessageGate} from "@/lib/direct-message-gate";
+import type {DirectMessageGate, DirectMessageGateReason} from "@/lib/direct-message-gate";
 import type {GuideCard} from "@/lib/virtual-wildlife-guides";
 
 /** The thread's first page as the server read it (`direct_message_thread_page`). */
@@ -143,8 +143,8 @@ export default function ConversationClient({
     const [isNearBottom, setIsNearBottom] = useState(true);
     const [unseenIncoming, setUnseenIncoming] = useState(0);
     const [now, setNow] = useState(() => new Date());
-    // The Wildlife Guide messaging gate's unlock sheet: their guides, or null while closed.
-    const [gateGuides, setGateGuides] = useState<GuideCard[] | null>(() => (initialGate.allowed ? null : initialGate.guides));
+    // What stands in the way of this chat (their guides, or following each other), or null: it is open.
+    const [lock, setLock] = useState<{reason: DirectMessageGateReason; guides: GuideCard[]} | null>(() => (initialGate.allowed ? null : initialGate));
 
     const listRef = useRef<HTMLDivElement | null>(null);
     const topSentinelRef = useRef<HTMLDivElement | null>(null);
@@ -161,8 +161,8 @@ export default function ConversationClient({
     const title = conversationTitle(partner, words);
     const isSystem = Boolean(partner.isSystem);
     const muted = isMuted(settings, now);
-    /** A send refused with `guide_required`: open the unlock sheet with their guides. */
-    const openGateAfterRefusal = useCallback(async () => {
+    /** A send was refused because the two may not write to each other yet: the sheet says what opens it. */
+    const openGateAfterRefusal = useCallback(async (reason: DirectMessageGateReason) => {
         let guides: GuideCard[] = [];
         try {
             const gate = await requestJson<DirectMessageGate>(`/api/app/messages/gate?recipientId=${encodeURIComponent(partner.userId)}&refused=1`);
@@ -170,9 +170,10 @@ export default function ConversationClient({
         } catch {
             // The sheet still says what to do, without the cards.
         }
-        setGateGuides(guides);
+        setLock({reason, guides});
     }, [partner.userId]);
-    const isGuideRequired = (error: unknown) => error instanceof AppRequestError && error.serverMessage === "guide_required";
+    const lockOf = (error: unknown): DirectMessageGateReason | null =>
+        error instanceof AppRequestError && (error.serverMessage === "guide_required" || error.serverMessage === "follow_required") ? error.serverMessage : null;
 
     const describe = useCallback((error: unknown) => userFacingError(error, shellWords, {
         known: directMessageKnownErrors(words),
@@ -328,7 +329,8 @@ export default function ConversationClient({
             setMessages((current) => mergeThreadMessages(current, [message]));
             setDraft("");
         } catch (error) {
-            if (isGuideRequired(error)) void openGateAfterRefusal();
+            const locked = lockOf(error);
+            if (locked) void openGateAfterRefusal(locked);
             else setErrorMessage(describe(error));
         } finally {
             setSending(false);
@@ -346,7 +348,8 @@ export default function ConversationClient({
             scrollAfterRenderRef.current = "smooth";
             setMessages((current) => mergeThreadMessages(current, [message]));
         } catch (error) {
-            if (isGuideRequired(error)) void openGateAfterRefusal();
+            const locked = lockOf(error);
+            if (locked) void openGateAfterRefusal(locked);
             else setErrorMessage(describe(error));
         } finally {
             setSending(false);
@@ -812,7 +815,7 @@ export default function ConversationClient({
             ) : null}
 
             {notice ? <DmAlert title={words.title} message={notice} onCancel={() => setNotice(null)} actions={[{label: words.ok, onSelect: () => setNotice(null)}]} /> : null}
-            {gateGuides ? <GuideGateSheet name={title} guides={gateGuides} locale={locale} words={words} onClose={() => setGateGuides(null)} /> : null}
+            {lock ? <GuideGateSheet name={title} reason={lock.reason} guides={lock.guides} profilePath={partner.username ? `/u/${partner.username}` : null} locale={locale} words={words} onClose={() => setLock(null)} /> : null}
         </div>
     );
 }

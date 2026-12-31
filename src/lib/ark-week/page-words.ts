@@ -41,7 +41,7 @@ export const ARK_PAGE_WORDS_EN = {
         rules: {
             who: {
                 title: "Who is in",
-                p1: "Every real animal that people photograph with AnimalDex is in by itself: wild animals, pets, farm animals and zoo animals, from a ladybird to an elephant. It is free, and it is for everyone from 13 up.",
+                p1: "Real animals that people photograph with AnimalDex are in by themselves: wild animals, pets, farm animals and zoo animals, from a ladybird to an elephant. The photo needs grade 3 or more of 10. Whoever has none like that is in with their best one. It is free, and it is for everyone from 13 up.",
                 p2: "Who takes part is settled on Monday at 12:00 UTC. An animal that is photographed later waits in the town, and starts on the next Monday."
             },
             places: {
@@ -125,9 +125,9 @@ export const ARK_PAGE_WORDS_EN = {
     },
     lasts: {
         metaTitle: "Animal Survival Tier List: Which Animals Last Longest",
-        metaDescription: "Every week, all the animals people photographed start on one island. See which kinds last longest, what helps them, and what costs an animal a heart.",
+        metaDescription: "Every week, the animals people photographed start on one island. See which kinds last longest, what helps them, and what costs an animal a heart.",
         title: "Which animals last longest",
-        description: "Every Monday, all the animals people photographed start on one island, and on Sunday one is left. This list shows how long each kind stays in, and what helps it.",
+        description: "Every Monday, the animals people photographed start on one island, and on Sunday one is left. This list shows how long each kind stays in, and what helps it.",
         weeks: "Weeks counted",
         started: "Animals that started",
         listTitle: "The kinds that stayed longest",
@@ -179,7 +179,7 @@ export const ARK_PAGE_WORDS_EN = {
         q3: "Do the strongest animals always last longest?",
         a3: "No. Size and strength help, but a big animal needs more food and water, and at the last pool the strongest draws the most attention. Small ones that hide well or need little come far too.",
         watchTitle: "See it for yourself",
-        watchBody: "The next one starts on Monday, and every animal you photograph is in."
+        watchBody: "The next one starts on Monday, and every animal photo from grade 3 up is in."
     },
     nobody: {
         title: "Nobody disappears from the Ark",

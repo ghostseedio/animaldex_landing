@@ -29,7 +29,7 @@ If AnimalDex uses Apple's standard End User License Agreement, that agreement is
 ## Last One Standing
 "Last one standing" is a weekly contest on the Ark, run by GHOSTSEED LTD (address above). Apple and Google are not sponsors of it and are not involved in it in any way.
 
-**Who is in.** Everyone aged 13 or older, with every animal captured before the week begins. (People, and a few kinds of animals the Ark does not know yet, cannot take part.) Taking part is free and automatic. You do not have to buy anything: photos of pets and farm animals are free, and a photo costs the same whether or not a week is running. Animals captured later join the next week.
+**Who is in.** Everyone aged 13 or older, with every animal whose photo has grade 3 or higher and was captured before the week begins. Whoever has no such animal takes part with their best one. (People, and a few kinds of animals the Ark does not know yet, cannot take part.) Taking part is free and automatic. You do not have to buy anything: photos of pets and farm animals are free, and a photo costs the same whether or not a week is running. Animals captured later join the next week.
 
 **How it works.** A week begins on Monday at 12:00 UTC and ends when one animal is left, on Sunday. Every animal starts with one heart and can have up to five. It loses hearts when it is caught, hungry, thirsty or hurt. With none left, it is out until the next Monday. Its kind, its level, its hearts, what its person tells it, and chance decide. Our computer plays the week step by step, so nobody knows the result in advance. You can give one instruction a day. An animal may refuse it, and a refusal does not count.
 

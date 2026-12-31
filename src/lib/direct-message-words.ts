@@ -117,6 +117,8 @@ export const DIRECT_MESSAGE_WORDS_EN = {
     searchHint: "Search for a collector by name or @username.",
     close: "Close",
     // The Wildlife Guide messaging gate (iOS's unlock sheet).
+    lockedTitle: "Messages are locked",
+    lockedBody: "Follow each other, and you can write to each other.",
     guideGateTitle: "Learn how {name} found their animals",
     guideGateBody: "Buy one of their Wildlife Guides to learn exactly where and how they captured them — and message them directly.",
     guideGateView: "View guide",
@@ -159,6 +161,7 @@ export function directMessageKnownErrors(words: DirectMessageWords): Record<stri
         capture_not_found: words.errorCardNotShareable,
         caption_too_long: words.errorTooLong,
         settings_unavailable: words.errorUnavailable,
-        guide_required: words.errorGuideRequired
+        guide_required: words.errorGuideRequired,
+        follow_required: words.lockedBody
     };
 }

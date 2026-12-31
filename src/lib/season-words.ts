@@ -81,14 +81,14 @@ export const SEASON_WORDS_EN = {
     theyFightForIt: "They fight for it",
 
     // How it works.
-    everyAnimal: "Every animal you catch is in.",
+    everyAnimal: "Every animal from grade 3 up is in.",
     threeHearts: "Each starts with one heart.",
     lessonHelps: "Its lesson helps it last.",
     oneIsLeft: "One is left standing.",
     notifications: "Notifications",
     officialRules: "Official rules",
     ruleWeekly: "AnimalDex runs one season a week.",
-    ruleWho: "Everyone from 13 up is in, with every animal caught before the start.",
+    ruleWho: "Everyone from 13 up is in, with every animal of grade 3 and up that was caught before the start. Whoever has none is in with their best one.",
     ruleFree: "Taking part is free. Stars don't count.",
     ruleHow: "The animal's kind, its level, its hearts, what its person tells it, and luck decide. Our computer plays the season live: nobody knows the winner before the end.",
     ruleHearts: "Every animal starts with one heart, and its first young bring it one more.",

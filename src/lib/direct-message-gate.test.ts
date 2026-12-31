@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {isGuideRequiredError} from "@/lib/direct-message-gate";
+import {gateReason, gateReasonOfError, isGuideRequiredError} from "@/lib/direct-message-gate";
 import {DIRECT_MESSAGE_WORDS_EN, directMessageKnownErrors} from "@/lib/direct-message-words";
 import {APP_GUIDES_WORDS_EN} from "@/lib/app-guides-words";
 import {PROFILE_SHOP_LABEL_KEYS} from "@/app/[locale]/(composited)/u/[handle]/profile-shop-labels";
@@ -12,6 +12,27 @@ test("the insert's guide_required refusal is read in every form PostgREST return
     assert.equal(isGuideRequiredError({message: "Get one of their Wildlife Guides to message them."}), true);
     assert.equal(isGuideRequiredError({code: "42501", message: "new row violates row-level security policy"}), false);
     assert.equal(isGuideRequiredError(null), false);
+});
+
+test("any reason the server gives means locked, also where `allowed` says yes for older apps", () => {
+    assert.equal(gateReason(true, null), null);
+    assert.equal(gateReason(undefined, undefined), null);
+    assert.equal(gateReason(true, "follow_required"), "follow_required");
+    assert.equal(gateReason(false, "guide_required"), "guide_required");
+    assert.equal(gateReason(false, null), "guide_required");
+});
+
+test("a refused message says why, and any other failure does not", () => {
+    assert.equal(gateReasonOfError({code: "P0001", details: "follow_required", message: "Follow each other, and you can write to each other."}), "follow_required");
+    assert.equal(gateReasonOfError({message: "Follow each other, and you can write to each other."}), "follow_required");
+    assert.equal(gateReasonOfError({code: "P0001", details: "guide_required", message: "Get one of their Wildlife Guides to message them."}), "guide_required");
+    assert.equal(gateReasonOfError({code: "42501", message: "new row violates row-level security policy"}), null);
+    assert.equal(gateReasonOfError(null), null);
+    assert.equal(directMessageKnownErrors(DIRECT_MESSAGE_WORDS_EN).follow_required, "Follow each other, and you can write to each other.");
+    for (const lang of ["en", "id"]) {
+        const words = JSON.parse(readFileSync(`src/data/locales/${lang}.json`, "utf8")).appMessages;
+        assert.ok(words.lockedTitle && words.lockedBody, `${lang} appMessages`);
+    }
 });
 
 test("guide_required has its own words, and the gate words never say Power", () => {

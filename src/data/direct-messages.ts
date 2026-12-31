@@ -3,7 +3,7 @@ import "server-only";
 import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getPublicWildlifeGuides} from "@/data/virtual-wildlife-guides";
-import {isGuideRequiredError, type DirectMessageGate} from "@/lib/direct-message-gate";
+import {gateReason, gateReasonOfError, type DirectMessageGate} from "@/lib/direct-message-gate";
 import {
     NO_DIRECT_MESSAGE_SETTINGS,
     sortedInbox,
@@ -512,7 +512,8 @@ export async function sendDirectMessage(recipientId: string, body: string, captu
         })
         .select(MESSAGE_COLUMNS)
         .single();
-    if (error && isGuideRequiredError(error)) return {ok: false, error: "guide_required", status: 403};
+    const locked = error ? gateReasonOfError(error) : null;
+    if (locked) return {ok: false, error: locked, status: 403};
     if (error || !data) return failure(error, "send_failed");
 
     const message = await mapMessage(data as unknown as QueryRow);
@@ -521,11 +522,11 @@ export async function sendDirectMessage(recipientId: string, body: string, captu
 
 /**
  * May the reader start messaging this person (`direct_message_gate`,
- * migration 20270125130000)? The server decides every exemption (an existing
- * thread, mutual follows, owning one of their guides, support). A missing RPC
- * or any error reads as allowed: the old behaviour, and the insert itself
- * still refuses with `guide_required` if the gate is on. When gated, the
- * person's public guides come along for the unlock sheet.
+ * migration 20270299410000)? The server decides every exemption (an existing
+ * thread, mutual follows, a guide one of them bought, support). A missing RPC
+ * or any error reads as allowed: the insert itself still refuses with the
+ * reason. When locked for want of a guide, the person's public guides come
+ * along for the unlock sheet.
  */
 export async function getDirectMessageGate(recipientId: string): Promise<DirectMessageGate> {
     const session = await signedInClient();
@@ -533,14 +534,15 @@ export async function getDirectMessageGate(recipientId: string): Promise<DirectM
     try {
         const {data, error} = await session.supabase.rpc("direct_message_gate", {p_recipient: recipientId});
         const row = asRow(data);
-        if (error || !row || row.allowed !== false) return {allowed: true};
-        return {allowed: false, reason: readString(row, "reason") ?? "guide_required", guides: await getDirectMessageGateGuides(recipientId)};
+        const reason = error || !row ? null : gateReason(row.allowed, readString(row, "reason"));
+        if (!reason) return {allowed: true};
+        return {allowed: false, reason, guides: reason === "guide_required" ? await getDirectMessageGateGuides(recipientId) : []};
     } catch {
         return {allowed: true};
     }
 }
 
-/** The person's public guides for the unlock sheet (also after a send fails with `guide_required`). */
+/** The person's public guides for the unlock sheet (also after a send was refused). */
 export async function getDirectMessageGateGuides(userId: string) {
     if (!isDirectMessageUserId(userId)) return [];
     return getPublicWildlifeGuides({userId, limit: 10}).catch(() => []);

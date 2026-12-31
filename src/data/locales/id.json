@@ -101,7 +101,7 @@
   "home": {
     "title": "AnimalDex",
     "tagline": "Setiap hewan punya pelajaran.",
-    "intro": "Tanya apa saja ke hewan mana pun di AnimalDex. Ia menjawab dari cara jenisnya hidup dan memberi satu Uji Coba kecil; tiap tangkapanmu naik ke Ark bersama.",
+    "intro": "Tanya apa saja ke hewan mana pun di AnimalDex. Ia menjawab dari cara jenisnya hidup dan memberi satu Uji Coba kecil; hewan tangkapanmu bisa ikut ke Ark.",
     "heroTalkAccent": "Setiap hewan punya pelajaran.",
     "heroSubhead": "Bawa pertanyaan yang nyata. Setiap hewan menjawab dari cara jenisnya benar-benar hidup, lalu memberimu satu hal untuk dicoba.",
     "heroLaurelMadeFor": "Dibuat untuk",
@@ -605,7 +605,7 @@
     },
     "ark": {
       "eyebrow": "Bahtera",
-      "title": "Setiap hewan yang kamu tangkap terus hidup di Bahtera.",
+      "title": "Hewan yang kamu tangkap terus hidup di Bahtera.",
       "animals": "Hewan di Bahtera",
       "bringers": "Orang yang membawanya",
       "cta": "Lihat langsung",
@@ -4772,6 +4772,8 @@
     "noCollectors": "Tidak ada kolektor untuk “{query}”.",
     "searchHint": "Cari kolektor berdasarkan nama atau @namapengguna.",
     "close": "Tutup",
+    "lockedTitle": "Pesan terkunci",
+    "lockedBody": "Saling ikuti, dan kalian bisa saling menulis.",
     "guideGateTitle": "Pelajari cara {name} menemukan hewan-hewannya",
     "guideGateBody": "Beli salah satu Wildlife Guide miliknya untuk tahu persis di mana dan bagaimana ia menangkapnya — dan kirim pesan langsung kepadanya.",
     "guideGateView": "Lihat panduan",
@@ -9035,14 +9037,14 @@
     "whoLastsLonger": "Siapa bertahan lebih lama?",
     "takeItAll": "Ambil semua",
     "theyFightForIt": "Mereka berebut air",
-    "everyAnimal": "Setiap hewan yang kamu tangkap ikut.",
+    "everyAnimal": "Setiap hewan dengan nilai 3 ke atas ikut.",
     "threeHearts": "Masing-masing mulai dengan satu hati.",
     "lessonHelps": "Pelajarannya membantunya bertahan.",
     "oneIsLeft": "Hanya satu yang bertahan.",
     "notifications": "Notifikasi",
     "officialRules": "Aturan resmi",
     "ruleWeekly": "AnimalDex mengadakan satu musim setiap minggu.",
-    "ruleWho": "Semua orang berusia 13 tahun ke atas ikut, dengan setiap hewan yang ditangkap sebelum mulai.",
+    "ruleWho": "Semua orang berusia 13 tahun ke atas ikut, dengan setiap hewan bernilai 3 ke atas yang ditangkap sebelum mulai. Yang tidak punya ikut dengan hewan terbaiknya.",
     "ruleFree": "Ikut serta gratis. Bintang tidak dihitung.",
     "ruleHow": "Jenis hewan, levelnya, hatinya, apa yang dikatakan pemiliknya, dan keberuntungan yang menentukan. Komputer kami memainkan musim itu secara langsung: tak ada yang tahu pemenangnya sebelum berakhir.",
     "ruleHearts": "Setiap hewan mulai dengan satu hati, dan anak pertamanya memberinya satu lagi.",
@@ -9071,7 +9073,7 @@
     "watchLive": "Hewan terakhir · tonton langsung",
     "leftWatchLive": "{n} tersisa · tonton langsung",
     "cardLine": "Di pulau, dengan satu hati",
-    "homeIntro": "Setiap Senin, setiap hewan yang difoto orang mulai di pulau. Airnya surut sepanjang minggu. Hari Minggu, tinggal satu.",
+    "homeIntro": "Setiap Senin, hewan-hewan yang difoto orang mulai di pulau. Airnya surut sepanjang minggu. Hari Minggu, tinggal satu.",
     "example": "Contoh satu minggu",
     "appTitle": "Foto hewan pertamamu",
     "yours": "Hewanmu minggu ini",
@@ -9084,10 +9086,10 @@
     "day6": "Yang gugur beristirahat di kota sampai Senin.",
     "day7": "Sepuluh terakhir berdiri di satu kolam.",
     "day8": "Hanya satu yang bertahan.",
-    "metaTitle": "AnimalDex Ark: semua hewan yang kamu foto, satu yang bertahan",
-    "metaDescription": "Simulasi hewan langsung: setiap Senin, semua hewan yang difoto orang mulai di satu pulau. Hari Minggu, hanya satu yang bertahan. Tonton langsung, gratis.",
-    "line": "Setiap hewan yang difoto orang ikut. Hanya satu yang bertahan.",
-    "lineEmpty": "Setiap hewan yang difoto orang ikut. Minggu baru dimulai setiap Senin.",
+    "metaTitle": "AnimalDex Ark: hewan-hewan yang kamu foto, satu yang bertahan",
+    "metaDescription": "Simulasi hewan langsung: setiap Senin, hewan-hewan yang difoto orang mulai di satu pulau. Hari Minggu, hanya satu yang bertahan. Tonton langsung, gratis.",
+    "line": "Hewan-hewan yang difoto orang ikut. Hanya satu yang bertahan.",
+    "lineEmpty": "Hewan-hewan yang difoto orang ikut. Minggu baru dimulai setiap Senin.",
     "starts": "Mulai",
     "lastTen": "Sepuluh terakhir",
     "next": "Musim berikutnya",
@@ -9104,7 +9106,7 @@
     "titles": "Gelar",
     "titlesIntro": "Selain mahkota, masih ada tiga lagi.",
     "goes": "Begini jalannya",
-    "everyAnimal": "Setiap hewan yang kamu foto ikut.",
+    "everyAnimal": "Setiap foto hewan dengan nilai 3 ke atas ikut.",
     "dayByDay": "Seminggu, hari demi hari",
     "hallIntro": "Setiap pemenang berdiri di sini untuk selamanya.",
     "hallWaits": "Pemenang minggu ini",
@@ -9185,7 +9187,7 @@
       "rules": {
         "who": {
           "title": "Siapa yang ikut",
-          "p1": "Setiap hewan sungguhan yang difoto orang dengan AnimalDex ikut dengan sendirinya: hewan liar, peliharaan, hewan ternak, dan hewan kebun binatang, dari kepik sampai gajah. Gratis, dan untuk semua orang berusia 13 tahun ke atas.",
+          "p1": "Hewan sungguhan yang difoto orang dengan AnimalDex ikut dengan sendirinya: hewan liar, peliharaan, hewan ternak, dan hewan kebun binatang, dari kepik sampai gajah. Fotonya perlu nilai 3 atau lebih dari 10. Yang tidak punya foto seperti itu ikut dengan hewan terbaiknya. Gratis, dan untuk semua orang berusia 13 tahun ke atas.",
           "p2": "Pesertanya ditetapkan hari Senin pukul 12.00 UTC (19.00 WIB). Hewan yang difoto setelah itu menunggu di kota, dan mulai pada Senin berikutnya."
         },
         "places": {
@@ -9268,9 +9270,9 @@
     },
     "lasts": {
       "metaTitle": "Tier List Kelangsungan Hidup Hewan: Siapa Bertahan Paling Lama",
-      "metaDescription": "Setiap minggu, semua hewan yang difoto orang mulai di satu pulau. Lihat jenis mana yang bertahan paling lama dan apa yang membantunya.",
+      "metaDescription": "Setiap minggu, hewan-hewan yang difoto orang mulai di satu pulau. Lihat jenis mana yang bertahan paling lama dan apa yang membantunya.",
       "title": "Hewan yang bertahan paling lama",
-      "description": "Setiap Senin, semua hewan yang difoto orang mulai di satu pulau, dan hari Minggu hanya satu yang bertahan. Daftar ini menunjukkan berapa lama tiap jenis bertahan, dan apa yang membantunya.",
+      "description": "Setiap Senin, hewan-hewan yang difoto orang mulai di satu pulau, dan hari Minggu hanya satu yang bertahan. Daftar ini menunjukkan berapa lama tiap jenis bertahan, dan apa yang membantunya.",
       "weeks": "Minggu yang dihitung",
       "started": "Hewan yang mulai",
       "listTitle": "Jenis yang bertahan paling lama",
@@ -9322,7 +9324,7 @@
       "q3": "Apakah hewan terkuat selalu bertahan paling lama?",
       "a3": "Tidak. Ukuran dan kekuatan membantu, tetapi hewan besar butuh lebih banyak makanan dan air, dan di kolam terakhir yang terkuat paling banyak menarik perhatian. Yang kecil, yang pandai bersembunyi atau butuh sedikit, juga bisa sampai jauh.",
       "watchTitle": "Lihat sendiri",
-      "watchBody": "Yang berikutnya dimulai hari Senin, dan setiap hewan yang kamu foto ikut."
+      "watchBody": "Yang berikutnya dimulai hari Senin, dan setiap foto hewan dengan nilai 3 ke atas ikut."
     },
     "nobody": {
       "title": "Tak ada yang hilang dari Ark",
@@ -10845,7 +10847,7 @@
         }
       },
       "animalSimulation": {
-        "metaDescription": "Simulasi hewan langsung: setiap Senin semua hewan yang difoto orang mulai di satu pulau, dan pada hari Minggu tinggal satu yang tersisa."
+        "metaDescription": "Simulasi hewan langsung: setiap Senin hewan-hewan yang difoto orang mulai di satu pulau, dan pada hari Minggu tinggal satu yang tersisa."
       },
       "ecosystemSimulation": {
         "metaDescription": "Ekosistem langsung: siapa memakan siapa berasal dari panduan lapangan, airnya surut sepanjang minggu, dan pada hari Minggu tinggal satu hewan."
