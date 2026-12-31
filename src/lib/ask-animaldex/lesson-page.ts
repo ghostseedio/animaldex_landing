@@ -43,6 +43,19 @@ export const PAGE_SUMMARY_LINES: readonly string[] = [
 ];
 
 /**
+ * An example of the question for exactly this button. (With one fixed example, "in business", the mallard asked for business
+ * while the button said "How we found the lesson": 2026-12-31.)
+ */
+function questionFor(button: string): string {
+    const area = /^The lesson in (.+)$/.exec(button)?.[1];
+    if (area) return `Want to see this lesson in ${area}?`;
+    if (button.endsWith("?")) return button;
+    if (button === "How we found the lesson") return "Want to know how we found it?";
+    if (button === "What speaks against it") return "Want to hear what speaks against it?";
+    return `Want to hear about "${button}"?`;
+}
+
+/**
  * The summary's lines where the chat has cards: it ends with one short question that leads to the first button (the owner,
  * 2026-12-31), and it writes no suggestions of its own that would be read. Without a button, the lines as they are.
  */
@@ -53,7 +66,7 @@ export function pageSummaryLines(button: string | null): readonly string[] {
         .replace(", and no question at the end.", "."))
         .concat([
             `- After the motto, one last short line: a question that makes them want to tap the button "${button}" under your reply,`,
-            "  in your own voice, short and in this pattern: \"Want to see this lesson in business?\", \"Want to see it in money?\".",
+            `  in your own voice and short, like: "${questionFor(button)}"`,
             "  Only that one question, and promise nothing the button's name does not say."
         ]);
 }
