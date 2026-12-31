@@ -131,7 +131,7 @@ test("the spotting advice reads as sentences", () => {
     // An animal that lives with people, in a tank or on its host is not looked for "in the wild".
     assert.match(summaryOf("domestic-dog"), /^Most people meet a domestic dog in a town, on a farm or at home, not in the wild\./);
     assert.match(summaryOf("koi"), /^You are most likely to see a koi in a garden pond/);
-    assert.match(summaryOf("blood-parrot-cichlid"), /^You are most likely to see a blood parrot cichlid in an aquarium or a fish shop\. No wild population exists/);
+    assert.match(summaryOf("blood-parrot-cichlid"), /^You are most likely to see a blood parrot cichlid in an aquarium or a fish shop\. This hybrid has no natural home/);
     assert.match(summaryOf("head-louse"), /^A head louse is found on its host/);
     for (const slug of publishedSeoSlugs.animals) {
         const entry = getPublishedSpeciesForContent(slug);

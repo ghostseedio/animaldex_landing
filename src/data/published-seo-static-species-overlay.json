@@ -459,10 +459,10 @@
         "predatorsSummary": "Birds of prey, including palm-nut vultures, have been recorded taking grey parrots, and monkeys and snakes are thought to raid nest holes. Flocks keep to the high canopy and are wary when they come to the ground. Trapping for the pet trade, with forest loss, is by far the greatest threat.",
         "sleepPattern": "African Grey Parrot is diurnal, roosting communally and feeding by day.",
         "lifespanEstimate": "Captive birds have lived 40 to 60 years, though many die younger. Lifespan in the wild is poorly measured and is thought to be considerably shorter.",
-        "femaleOffspringNotes": "In the wild, females lay eggs in tree cavities and both parents help. Clutches are of 2 to 5 eggs, which the female incubates for about 30 days while the male feeds her. Chicks leave the nest at around 12 weeks.",
+        "femaleOffspringNotes": "In the wild, females lay eggs in tree cavities and both parents help. Clutches are of 3 to 5 eggs, which the female incubates for about 30 days while the male feeds her. Chicks leave the nest at around 12 weeks and may stay with the family for two or three years.",
         "sexDifferenceNotes": "The sexes look similar to most observers. Males average slightly larger, with a broader and flatter head, but the overlap is too wide for the difference to be used in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "african-jacana": {
       "animalDexNumber": 235,
@@ -2909,8 +2909,8 @@
       "fieldGuide": {
         "dietSummary": "Carnivorous, feeding on deer, wild pigs, buffalo calves, and other medium to large prey.",
         "predatorsSummary": "Adult tigers are apex predators, but cubs may be killed by rival males, leopards, dholes, or accidents.",
-        "sleepPattern": "Mostly crepuscular and nocturnal, resting in cover during heat.",
-        "lifespanEstimate": "Wild tigers often live around 10-15 years, with longer lives possible under protection.",
+        "sleepPattern": "Can be active at any hour, often in twilight and at night, and rests in cover during heat. Around Chitwan in Nepal, where many people use the forest by day, tigers were found to be mostly nocturnal.",
+        "lifespanEstimate": "Wild tigers usually live eight to ten years, seldom much longer. In captivity some have reached 26.",
         "femaleOffspringNotes": "Females raise cubs alone, teaching them to hunt before independence.",
         "sexDifferenceNotes": "Males are larger and hold wider territories than females."
       },
@@ -2970,21 +2970,21 @@
         "Fruit-heavy diet that can move seeds through forests"
       ],
       "interestingFacts": [
-        "Binturongs are sometimes called bearcats, though they are not bears or cats.",
-        "Their scent is famously compared to buttered popcorn.",
+        "Binturongs are sometimes called bearcats, though they are neither bears nor cats.",
+        "Their urine contains the same compound that makes popcorn smell like popcorn.",
         "They are among the few Old World mammals with a truly prehensile tail.",
-        "Their odd body makes sense when seen in trees rather than on the ground."
+        "In a study of three fig eaters in Borneo, only binturongs set their droppings down on canopy spots where a strangler fig could begin, and often rubbed them in."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Binturong feeds on fruit, figs, leaves, eggs, insects, and small animals.",
         "predatorsSummary": "Tigers, leopards, clouded leopards and large pythons are thought to take adults, and raptors may take young. Hunting, the pet and meat trades and the logging of tall forest do more damage. A threatened animal growls, hisses and may bite hard.",
-        "sleepPattern": "Mostly nocturnal or crepuscular, resting in tree forks by day and letting its strange mix of traits work when the canopy quiets.",
+        "sleepPattern": "Mostly active at night or in the twilight, resting on branches and in tree forks by day.",
         "lifespanEstimate": "Commonly 15 to 20 years in captivity, where a few have passed 25. How long wild animals live is not well known.",
-        "femaleOffspringNotes": "Females usually give birth to one to three young that stay close in the trees, learning that safety comes from grip, scent, and slow canopy judgment.",
-        "sexDifferenceNotes": "Females can be slightly larger; both sexes use scent and a gripping tail, making the odd design shared rather than ornamental."
+        "femaleOffspringNotes": "The mother can delay the start of a pregnancy. One to three young are born with closed eyes and spend their first days deep in her fur. At six to eight weeks they try solid food.",
+        "sexDifferenceNotes": "Females are about a fifth larger than males and are dominant. Both sexes scent-mark and have a gripping tail."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "black-and-rufous-elephant-shrew": {
       "animalDexNumber": 642,
@@ -4247,12 +4247,12 @@
       "fieldGuide": {
         "dietSummary": "Rodents, bats, birds, lizards and other small to medium vertebrates. It ambushes prey from cover, grips with its teeth, then coils around it and constricts, cutting off blood flow, before swallowing it whole.",
         "predatorsSummary": "Jaguars, caimans, raptors, larger snakes, and humans can threaten boas or young. Camouflage and hidden resting reduce exposure.",
-        "sleepPattern": "Boas are often nocturnal or crepuscular, waiting through still hours and striking when prey comes close. Their rhythm is patience under pressure.",
+        "sleepPattern": "Boas are often active at night or in twilight. They often rest in the burrows of other animals, and they may lie still for long hours while waiting for prey.",
         "lifespanEstimate": "In zoos and private collections boas commonly reach 20 to 30 years, and one zoo animal lived to about 40. Survival in the wild is poorly documented.",
         "femaleOffspringNotes": "After a pregnancy of several months, females give birth to live young rather than laying eggs. Litters usually number 10 to 60, averaging about 25. The newborns, some 40 to 50 centimetres long, are independent from birth.",
         "sexDifferenceNotes": "Females are generally longer and heavier than males. Males have proportionally longer tails and larger spurs, the small claw-like remnants of hind limbs beside the vent, which they use in courtship."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "boat-billed-heron": {
       "animalDexNumber": 565,
@@ -4933,13 +4933,13 @@
         "dominance": 87,
         "intelligence": 25
       },
-      "spotlight": "Burmese Python teaches Giant Pressure through a silent heavy coil solving what speed cannot. Camouflage, muscular mass, heat sensing, ambush, constriction, and large-prey swallowing make one owned strength enough.",
-      "typicalHabitat": "Native range keys: southeast_asia. Tropical forests, marshes, grasslands, river edges, swamps, farms, and wetlands.",
+      "spotlight": "A Burmese python can go months between meals. After a large one its gut doubles in weight and its liver swells, and when the meal has been used up, both shrink again. A big one can kill a person, though that is rare, so keep away from it.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia. Tropical forests, marshes, grasslands, river edges, swamps, farms, and wetlands.",
       "signatureTraits": [
         "Large muscular body built for constriction",
         "Camouflage pattern for waiting unseen in cover",
         "Heat-sensing ability that helps locate warm prey",
-        "Ambush strategy based on pressure rather than speed"
+        "Gut and liver that grow after a large meal"
       ],
       "interestingFacts": [
         "Burmese Pythons are among the largest snake species in the world.",
@@ -4950,13 +4950,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Mammals, birds and reptiles, up to prey as large as deer. It ambushes by striking and gripping, kills by constriction, then swallows prey whole; after a large meal it may not feed for weeks.",
-        "predatorsSummary": "Large predators threaten young pythons, while humans are the main risk to adults in many places. Eggs and hatchlings remain vulnerable, showing that giant pressure has to be grown and guarded before it dominates.",
+        "predatorsSummary": "Many hatchlings are eaten in their first years, and eggs are at risk too. Large predators take young pythons, while humans are the main danger to adults in many places.",
         "sleepPattern": "Burmese Pythons are mostly nocturnal or crepuscular, resting hidden by day and hunting when cover improves.",
-        "lifespanEstimate": "Burmese Pythons can live for decades in protected conditions.",
-        "femaleOffspringNotes": "Females lay eggs and coil around them, protecting the clutch with the same body power used for hunting.",
+        "lifespanEstimate": "About 20 to 25 years in human care.",
+        "femaleOffspringNotes": "A female usually lays 30 to 60 eggs, sometimes up to 100. She coils around them for two months or more without eating and warms them a few degrees by twitching her muscles. The young are on their own once they hatch.",
         "sexDifferenceNotes": "Females are often larger than males, especially in heavy-bodied adults."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "burrowing-owl": {
       "animalDexNumber": 558,
@@ -6334,12 +6334,12 @@
         "dominance": 24,
         "intelligence": 28
       },
-      "spotlight": "Clownfish teaches Symbiosis through a small fish that makes danger into home. Its protective mucus, anemone shelter, bright bands, and close pair or group life show that survival can come from learning the rules of a sting.",
-      "typicalHabitat": "Native range keys: coral_triangle, indian_ocean, south_pacific. Coral reefs, lagoon edges, shallow tropical waters, and host anemones fit Clownfish because their safety depends on a living shelter that most predators cannot enter.",
+      "spotlight": "The Ocellaris Clownfish lives among stinging tentacles that would have killed it as a young larva. After hatching it drifts in open water for about 8 to 12 days while its body changes. Its slime holds less of a sugar that seems to help set off the stings; how the protection works in full is still being studied.",
+      "typicalHabitat": "Native range keys: coral_triangle, indian_ocean, south_pacific. Sheltered reefs and lagoons down to about 15 metres, always close to one of three kinds of giant sea anemone.",
       "signatureTraits": [
-        "Protective mucus helps clownfish avoid being stung by their host anemone.",
-        "Bright bands make the small fish recognizable around its living shelter.",
-        "Group hierarchy and host loyalty keep life centered on one dangerous refuge."
+        "Its slime seems to set off few of the stings of its host anemone.",
+        "Three white bands edged with black on an orange body.",
+        "A small group on one anemone, led by the largest fish, a female."
       ],
       "interestingFacts": [
         "Clownfish can change sex within their social group when the breeding female is lost.",
@@ -6352,10 +6352,10 @@
         "predatorsSummary": "Larger fish, eels, and reef predators threaten clownfish outside the anemone. The sting-filled shelter changes the danger map and makes closeness protective.",
         "sleepPattern": "Clownfish are diurnal, active around the anemone by day and sheltering among tentacles at night. Their rhythm stays tied to the home that protects them.",
         "lifespanEstimate": "Aquarium fish commonly live 10 years or more, with reports beyond 20. Wild lifespans are poorly measured, though the closely related orange clownfish, Amphiprion percula, is estimated to reach 30.",
-        "femaleOffspringNotes": "Females lay eggs on hard surfaces near the anemone, and males commonly guard and fan the eggs. Offspring make the shelter relationship practical because the next generation begins beside the same sting-filled home.",
+        "femaleOffspringNotes": "Females lay eggs on hard surfaces near the anemone, and the male cleans the nest and looks after the eggs. The larvae leave as soon as they hatch and drift near the surface for about 8 to 12 days before they can live in an anemone.",
         "sexDifferenceNotes": "Clownfish are sequential hermaphrodites: the dominant breeding individual is female, with a breeding male below her. Sex roles are directly tied to hierarchy and the anemone home."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "cockroach": {
       "animalDexNumber": 2192,
@@ -10849,12 +10849,12 @@
         "dominance": 42,
         "intelligence": 39
       },
-      "spotlight": "Glossy Ibis teaches Flock Passage through a curved-billed bird crossing wet places with company. Iridescent plumage, marsh probing, flock flight, and seasonal movement show that a wide wet world becomes easier together.",
-      "typicalHabitat": "Native range keys: north_america, south_america, europe, sub_saharan_africa, north_africa_middle_east, central_asia, south_asia, southeast_asia, australia_oceania. Marshes, flooded fields, rice paddies, lagoons, wetlands, and mudflats fit Glossy Ibises because they need shallow probing sites and flock-safe feeding areas.",
+      "spotlight": "From a distance this long-legged wader looks black, but in the sun it shines purple, green and bronze. It probes soft mud with a sickle-shaped bill and moves on when a marsh fails. No other ibis is spread so wide: it breeds on every continent except Antarctica.",
+      "typicalHabitat": "Native range keys: north_america, south_america, europe, sub_saharan_africa, north_africa_middle_east, central_asia, south_asia, southeast_asia, australia_oceania. Marshes, flooded fields, rice paddies, lagoons and mudflats with shallow water and soft ground. Many of these places flood and dry out, so colonies come and go with the water.",
       "signatureTraits": [
         "Curved probing bill: hidden wetland food is reached below the surface.",
-        "Iridescent body: bronze and green gloss appear as light changes.",
-        "Flock travel: movement follows water levels and group safety."
+        "Iridescent body: purple, bronze and green gloss appear in sunlight.",
+        "Wide wandering: colonies vanish in one place and appear in another as wetlands change."
       ],
       "interestingFacts": [
         "Glossy Ibises can travel widely between wetlands, and they are the most widespread ibis species in the world.",
@@ -10864,14 +10864,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Aquatic insects, worms, crustaceans, small fish, frogs, and larvae support Flock Passage because food is hidden in mud and reached by repeated probing.",
+        "dietSummary": "Aquatic insects, worms, crustaceans, small fish, frogs and larvae, found by probing again and again in soft mud and shallow water.",
         "predatorsSummary": "Raptors, foxes, raccoons, snakes, gulls, and nest predators pressure ibises, especially at colonies. Flocks spread awareness across the marsh.",
         "sleepPattern": "Glossy Ibises are diurnal, feeding and traveling in groups by day. Their rhythm follows water levels, seasonal wetlands, and flock movement.",
-        "lifespanEstimate": "Ringing records show some wild birds living beyond 15 years, although average survival is considerably shorter.",
+        "lifespanEstimate": "Not well known. Some ringed wild birds are reported to have lived beyond 15 years, but there are no good figures for the average.",
         "femaleOffspringNotes": "Females lay eggs in colony nests built in reeds, shrubs, or trees near water. Offspring depend on wetland timing because food and safety rise and fall with water levels.",
-        "sexDifferenceNotes": "Males and females look similar, though males may be somewhat larger. Flock Passage is not built on bright sex difference; it is built on shared movement and timing."
+        "sexDifferenceNotes": "Males and females look similar, though males may be somewhat larger."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "goblin-shark": {
       "animalDexNumber": 829,
@@ -12002,30 +12002,30 @@
         "dominance": 50,
         "intelligence": 43
       },
-      "spotlight": "Great White Pelican teaches Scoop Strategy through a bird whose giant pouch turns group effort into one clean motion. Broad wings, cooperative fish herding, and a flexible bill make the right tool multiply teamwork.",
+      "spotlight": "A very large white waterbird with a wingspan of about three metres and a pouch that works as a scoop. It often fishes in flocks, yet at Lake Nakuru in Kenya birds fishing alone caught fish fastest. In flight it saves energy by travelling in a V with others.",
       "typicalHabitat": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, central_asia, south_asia. Lakes, deltas, marshes, lagoons, shallow wetlands, and large rivers.",
       "signatureTraits": [
         "Huge bill pouch used to scoop fish from shallow water",
-        "Cooperative group feeding that herds fish into reach",
-        "Broad wings for soaring between lakes and wetlands",
-        "Large colonial bird body built around shared water resources"
+        "Often fishes in flocks that swim in a curve and push fish towards the shore",
+        "Broad wings, about three metres from tip to tip, and flight in a V over long distances",
+        "Breeds on the ground in large colonies"
       ],
       "interestingFacts": [
-        "Great White Pelicans often feed cooperatively in groups.",
-        "Their bill pouch is used as a scoop, not as a permanent storage bag.",
-        "They nest colonially on islands, reedbeds, or safe wetland sites.",
-        "Their broad wings let them travel efficiently between feeding areas."
+        "At Lake Nakuru in Kenya, birds fishing alone had the highest catch rate, and it fell as flocks grew.",
+        "The bill pouch is used as a scoop, not as a storage bag: the water runs out and the fish is swallowed at once.",
+        "Heart rates of trained birds showed that flying in a V saves energy.",
+        "Pelicans have lived in St James's Park in London since 1664."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fish are central, with occasional amphibians or aquatic prey taken.",
         "predatorsSummary": "Eagles, gulls, jackals, foxes, monitor lizards, humans, disturbance, and wetland loss threaten eggs, chicks, or colonies. Group nesting helps, but crowded success depends on safe water.",
         "sleepPattern": "Great White Pelicans are diurnal, feeding and traveling by day, often resting communally.",
-        "lifespanEstimate": "Zoo birds have passed 30 years. Wild lifespans are less well documented.",
+        "lifespanEstimate": "About 15 years in the wild if all goes well; one bird in human care reached 51.",
         "femaleOffspringNotes": "Females lay eggs in colonial nests, and both parents help feed chicks with regurgitated fish.",
         "sexDifferenceNotes": "Males and females look broadly similar, though males may be larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "great-white-shark": {
       "animalDexNumber": 665,
@@ -12251,7 +12251,7 @@
         "dominance": 42,
         "intelligence": 42
       },
-      "spotlight": "Greater Flamingo teaches Lake Filtration through a tall pink bird turning muddy water into nourishment. Bent bill, long legs, saline lakes, and patient straining make grace practical because it knows what to filter.",
+      "spotlight": "A tall pink bird of salt lakes and lagoons that feeds with its head upside down. The pink comes from its food, and in the courting months it adds more by rubbing red oil from a gland near its tail over neck, breast and back. After the eggs have hatched its colour fades, and it turns pale.",
       "typicalHabitat": "Native range keys: sub_saharan_africa, north_africa_middle_east, europe, south_asia. Shallow saline lakes, alkaline wetlands, lagoons, mudflats, and coastal marshes.",
       "signatureTraits": [
         "Specialized bent bill used upside-down for filter feeding",
@@ -12268,13 +12268,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Algae, brine shrimp, small crustaceans, mollusks, and aquatic microorganisms.",
-        "predatorsSummary": "Eagles, foxes, jackals, gulls, humans, water changes, and breeding-site disturbance threaten adults, eggs, or chicks. Flocks help, but filtration depends on healthy water chemistry.",
+        "predatorsSummary": "Eagles, foxes, jackals, gulls, humans, water changes, and breeding-site disturbance threaten adults, eggs, or chicks. Living in large flocks helps, and so do harsh, salty waters that few other animals want.",
         "sleepPattern": "Greater Flamingos are active by day and night depending on food, disturbance, and climate.",
         "lifespanEstimate": "Greater Flamingos can live for decades.",
-        "femaleOffspringNotes": "Females lay a single egg on a mud mound, and both parents feed the chick with crop milk.",
+        "femaleOffspringNotes": "The female lays a single egg on a mound of mud, and both parents take turns on it for about a month. Both feed the chick with crop milk. The young later gather in a large nursery with some adults on watch.",
         "sexDifferenceNotes": "Males and females look similar, though males are often larger."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "greater-glider": {
       "animalDexNumber": 817,
@@ -12630,7 +12630,7 @@
         "dominance": 48,
         "intelligence": 32
       },
-      "spotlight": "Green Sea Turtle teaches Natal Return through natal-beach migration. Long ocean journeys, feeding grounds, nesting beaches, eggs in sand, and return timing show that some paths complete themselves by finding the beginning again.",
+      "spotlight": "The only sea turtle that eats mostly plants as an adult. It crops seagrass and algae in shallow bays, and every two to five years it leaves them to breed off nesting beaches hundreds or thousands of kilometres away.",
       "typicalHabitat": "Native range keys: indian_ocean, north_pacific, south_pacific, north_atlantic, south_atlantic. Green Sea Turtle usually lives in seagrass meadows, reefs, coastal waters, and nesting beaches across warm oceans.",
       "signatureTraits": [
         "Long-distance migration between feeding grounds and nesting beaches",
@@ -12639,21 +12639,21 @@
         "Sea-going shell and flippers built for patient travel"
       ],
       "interestingFacts": [
-        "Green Sea Turtles are named for greenish body fat, not just shell color.",
-        "Adults are often more herbivorous than many sea turtles.",
-        "Females may return to the same region where they hatched.",
-        "Hatchlings begin with a dangerous sprint from sand to sea."
+        "The name comes from the greenish body fat, not from the colour of the shell. Other sea turtles, which eat other things, have greenish fat too.",
+        "Adults eat mostly seagrass and algae, unlike any other sea turtle.",
+        "A female usually returns to the general area where she hatched, not always to the same strip of sand.",
+        "On Ascension Island the turtles were hunted almost to nothing. After protection, the number of nests in a year grew from about 3,700 to about 23,700."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Adults graze mainly on seagrasses and algae, cropping them with the finely serrated edge of the jaw. Young turtles drifting in the open ocean eat a broader mix, including jellyfish, small invertebrates and floating algae.",
         "predatorsSummary": "Depending on the region, ghost crabs, seabirds, foxes, raccoons, monitor lizards and reef fish take eggs and hatchlings. Tiger sharks are the main predator of adults. People harvest eggs and turtles, and many drown in fishing gear. Hatchlings leave the nest mostly after dark, when fewer birds are hunting.",
-        "sleepPattern": "Rests underwater or at the surface between feeding and migration, moving between daily breath and life-scale return.",
+        "sleepPattern": "Rests under water or at the surface between bouts of grazing and comes up to breathe.",
         "lifespanEstimate": "Estimated at 70 years or more. Females take roughly 20 to 40 years to reach breeding age, so nesting adults are already decades old.",
-        "femaleOffspringNotes": "Females return to nesting beaches to bury clutches in sand, carrying the map of birth back into the next generation.",
-        "sexDifferenceNotes": "Males develop longer tails and claws; females carry the long return to shore, making migration and nesting the central female story."
+        "femaleOffspringNotes": "The female comes ashore at night, lays about 110 eggs in the sand and returns to the sea. She may do so about every two weeks for several months. The young hatch after about two months, and no parent is waiting.",
+        "sexDifferenceNotes": "Adult males have a much longer tail and longer claws on the front flippers. Only females come ashore to nest."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "green-tree-python": {
       "animalDexNumber": 522,
@@ -15837,19 +15837,19 @@
         "dominance": 37,
         "intelligence": 30
       },
-      "spotlight": "Leopard Tortoise teaches Slow Distance through a spotted shell crossing dry country one deliberate step at a time. Domed armor, grazing patience, heat management, and long life show that small steps still cross long ground.",
+      "spotlight": "A high, steep shell protects the leopard tortoise from most enemies and from the sun. When disturbed it pulls in its head, hisses and stays put. On electric fences the same habit is deadly, because it keeps the animal against the wire.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Savannas, scrublands, grasslands, thornveld, and dry open country.",
       "signatureTraits": [
         "High domed shell with dark markings that resemble broken spots or rosettes.",
-        "Large terrestrial tortoise body built for slow dry-country walking.",
-        "Herbivorous grazing lifestyle across savanna and scrub.",
-        "Long-lived patience protected by armor and steady energy use."
+        "Large land tortoise that can walk several kilometres in a day.",
+        "Front legs shaped a little like paddles, good for climbing over rocks.",
+        "Pulls in its head and hisses when disturbed."
       ],
       "interestingFacts": [
         "Leopard Tortoises are among the largest tortoises in Africa.",
         "Their shell patterns vary between individuals and ages.",
-        "They are mostly herbivorous, feeding heavily on grasses and plants.",
-        "They can live for many decades, making patience part of the animal’s real biology."
+        "They are mostly herbivorous, feeding heavily on grasses and plants, and they gnaw bones for calcium.",
+        "The female packs the soil over her eggs by dropping her shell on it."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
@@ -15857,10 +15857,10 @@
         "predatorsSummary": "Eggs and hatchlings face birds, mongooses, jackals, monitor lizards, snakes, and humans, while adults rely on shell defense and size.",
         "sleepPattern": "Leopard Tortoises are mostly diurnal, especially active when temperatures allow grazing and walking.",
         "lifespanEstimate": "Leopard Tortoises can live for many decades, sometimes approaching a century.",
-        "femaleOffspringNotes": "Females dig nests and lay clutches of eggs in soil, leaving hatchlings to emerge independently.",
+        "femaleOffspringNotes": "The female wets hard ground with urine, digs with her hind feet and lays up to 24 round eggs. They need 8 to 15 months, and the young may have to wait for rain to soften the soil before they can dig themselves out.",
         "sexDifferenceNotes": "Males often have longer tails and a more concave plastron, while females are built for egg production."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "lesser-hedgehog-tenrec": {
       "animalDexNumber": 566,
@@ -16010,17 +16010,18 @@
         "dominance": 46,
         "intelligence": 31
       },
-      "spotlight": "Lionfish teaches Presence through beauty that warns before contact. Fan fins, striped body, slow hovering movement, venomous spines, and reef confidence show that visibility becomes power when it makes danger readable.",
-      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania, indian_ocean, north_pacific, coral_triangle, red_sea. Coral reefs, rocky ledges, seagrass edges, caves, wrecks, and warm marine habitats fit Lionfish because structure gives both hunting cover and display space. Presence is strongest against a textured reef background.",
+      "spotlight": "The Red Lionfish looks like the greatest show on the reef and hunts in the plainest way. In laboratory tests it swam about half as fast as its prey, seldom paused, and still caught it more often than not.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania, indian_ocean, north_pacific, coral_triangle, red_sea. Coral reefs, rocky ledges, caves and wrecks in warm seas. The red lionfish is at home in the Pacific; its twin, the devil firefish, lives in the Indian Ocean and the Red Sea.",
       "signatureTraits": [
-        "Venomous Spines: defensive fin spines make careless contact costly.",
-        "Fan Display: broad fins increase visual presence and can help corner prey.",
-        "Slow Confidence: the lionfish does not need frantic escape when its warning is built in."
+        "Venomous Spines: the fin spines are for defence, and a sting hurts a person badly.",
+        "Steady Pursuit: it swims slowly towards its prey and seldom pauses.",
+        "Suction Strike: from a few centimetres away it opens its mouth and sucks the prey in."
       ],
       "interestingFacts": [
-        "Lionfish carry venomous spines used mainly for defense.",
-        "They are skilled predators of small reef fish and crustaceans.",
-        "In some Atlantic and Caribbean regions, introduced lionfish have become invasive."
+        "The spines on its back and under its belly carry venom. They are for defence, not for hunting.",
+        "In laboratory tests it swam about half as fast as its prey and still caught it 61 times out of 100.",
+        "In one study, a prey fish of its home reefs showed no visible reaction to its sight or smell.",
+        "Brought to the western Atlantic by people, lionfish have become invasive there. On small reefs one single fish cut the arrival of young fish by 79 per cent in five weeks."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
@@ -16031,7 +16032,7 @@
         "femaleOffspringNotes": "Females can release buoyant egg masses, allowing many offspring to drift with currents.",
         "sexDifferenceNotes": "Males and females look broadly similar to casual observers, though size and breeding behavior can differ."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "little-egret": {
       "animalDexNumber": 60,
@@ -16677,20 +16678,30 @@
         "dominance": 59,
         "intelligence": 63
       },
-      "spotlight": null,
-      "typicalHabitat": null,
-      "signatureTraits": [],
-      "interestingFacts": [],
-      "fieldGuideVersion": null,
+      "spotlight": "One of the largest breeds of house cat, with a shaggy coat, tufted ears and a tail like a feather duster. It matures late: adult at 12 to 15 months, but still filling out for years. It rarely meows and mostly chirps or trills.",
+      "typicalHabitat": "Native range keys: domestic_global. A house cat that lives with people and wants room to play. The breed grew up as a working cat in the state of Maine in the United States, where winters are long and cold, and it kept barns and kitchens free of mice.",
+      "signatureTraits": [
+        "Large, long body",
+        "Shaggy coat that sheds water",
+        "Tufted ears and big paws",
+        "Long tail like a feather duster",
+        "Small chirping voice"
+      ],
+      "interestingFacts": [
+        "Cosey's silver collar from the New York show of 1895 still exists.",
+        "The coon in the name is short for raccoon, because people once told that a raccoon was the father.",
+        "A heart disease of the breed was traced to one changed letter in a gene in 2005, and breeders can test for it."
+      ],
+      "fieldGuideVersion": "page_lesson_20261231",
       "fieldGuide": {
-        "dietSummary": null,
-        "predatorsSummary": null,
-        "sleepPattern": null,
-        "lifespanEstimate": null,
-        "femaleOffspringNotes": null,
-        "sexDifferenceNotes": null
+        "dietSummary": "Cats are true carnivores: they need nutrients that come only from animals. At home it eats a complete cat food. The breed can put on too much weight, so portions matter. Its ancestors were valued as hunters of mice and other vermin.",
+        "predatorsSummary": "Indoors it has none. Outside a coyote will eat a cat if it gets the chance, and cars, dogs and diseases are dangers too. Its great size does not make it safe.",
+        "sleepPattern": "Cats sleep about 15 hours a day on average, in several short naps and not in one long night. They are liveliest at dusk and dawn. We found no figures for this breed alone.",
+        "lifespanEstimate": "About 9 to 15 years.",
+        "femaleOffspringNotes": "Pregnancy lasts at least 60 days. In records of 453 Maine Coon litters from Poland a mother had between four and five kittens on average. The breed reaches sexual maturity late, at about 10 to 16 months.",
+        "sexDifferenceNotes": "Males grow clearly larger than females."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     "mainland-serow": {
       "animalDexNumber": 695,
@@ -20966,30 +20977,30 @@
         "dominance": 50,
         "intelligence": 27
       },
-      "spotlight": "Pig-nosed Turtle teaches Aquatic Uniqueness through a freshwater turtle shaped almost like a sea turtle. Flippered limbs, soft shell, piglike snout, and river fluency show that strangeness can become perfect movement.",
-      "typicalHabitat": "Native range keys: southeast_asia, australia_oceania, australia_coastal. Northern Australian and New Guinea rivers, lagoons, floodplains, billabongs, and sandy banks.",
+      "spotlight": "This river turtle of New Guinea and northern Australia has a snout like a pig's, front limbs like flippers and a shell covered in leathery skin. Its young can be finished inside the egg and stay there for weeks, until floodwater covers the nest.",
+      "typicalHabitat": "Native range keys: australia_oceania, australia_coastal. Northern Australian and New Guinea rivers, lagoons, floodplains, billabongs, and sandy banks.",
       "signatureTraits": [
         "Piglike snout used for breathing at the water surface",
-        "Flipper-like limbs unusual among freshwater turtles",
-        "Soft leathery shell rather than hard scuted plates",
+        "Flipper-like front limbs, unique among freshwater turtles",
+        "Shell covered in leathery skin instead of hard plates",
         "Strong aquatic life in rivers, lagoons, and floodplains"
       ],
       "interestingFacts": [
         "Pig-nosed Turtles are the only living species in their family.",
-        "They swim with flipper-like strokes more like sea turtles than typical river turtles.",
-        "Females nest on sandy riverbanks when conditions are right.",
-        "Their strange snout is useful for breathing while mostly submerged."
+        "Both front flippers move at the same time, but slow-motion film showed that the stroke is closer to the rowing of other river turtles than to the flapping of a sea turtle.",
+        "Fully formed young can delay hatching for up to 50 days, until the river rises.",
+        "The snout works as a snorkel and also helps to find food in muddy water."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Aquatic plants, fruits, seeds, mollusks, insects, crustaceans, and carrion.",
-        "predatorsSummary": "Crocodiles, large fish, monitor lizards, pigs, dogs, humans, and egg harvest threaten turtles or nests. Fluency in water and careful nesting are the strange body’s defenses.",
+        "predatorsSummary": "Lizards dig up many of the eggs, and heavy buffalo trample nests. People collect eggs and turtles for food and for sale, and many are sold abroad as pets. Numbers have dropped badly.",
         "sleepPattern": "Pig-nosed Turtles are highly aquatic, resting submerged and surfacing to breathe.",
         "lifespanEstimate": "Pig-nosed Turtles can live for decades.",
-        "femaleOffspringNotes": "Females leave water to lay eggs in sandy banks during suitable river conditions.",
-        "sexDifferenceNotes": "Females are often larger, while males have longer thicker tails. The sex difference supports reproduction, but both sexes share the strange fluency of the flippered body."
+        "femaleOffspringNotes": "Females leave the water only to lay, in a shallow hole in a sandy bank during the dry season. The young can stay in the finished egg for up to 50 days and hatch when rising water covers the nest.",
+        "sexDifferenceNotes": "Females are often larger, while males have longer, thicker tails. Males never leave the water; females come ashore only to lay their eggs."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "pika": {
       "animalDexNumber": 481,
@@ -22292,7 +22303,7 @@
         "dominance": 46,
         "intelligence": 22
       },
-      "spotlight": "Red-bellied Piranha teaches Bite Force through a schooling fish whose specialized edge is impossible to ignore. Red belly, interlocking teeth, strong jaws, and group defense concentrate power in one clean tool.",
+      "spotlight": "A feared fish that is hunted itself: river dolphins, caimans, water birds and big fish all eat it. When it is frightened it breathes faster, and in one study it breathed faster alone or in twos than in shoals of four or eight.",
       "typicalHabitat": "Native range keys: south_america. Amazon and Paraná basin rivers, floodplains, lakes, and slow channels.",
       "signatureTraits": [
         "Sharp interlocking teeth and strong jaws for decisive bites.",
@@ -22310,12 +22321,12 @@
       "fieldGuide": {
         "dietSummary": "Fish, fins, insects, crustaceans, carrion, seeds, and plant material.",
         "predatorsSummary": "Caimans, river dolphins, large fish, birds, and humans threaten piranhas. Schooling helps manage risk, showing that even a strong bite benefits from group awareness.",
-        "sleepPattern": "Red-bellied Piranhas are active by day and in low-light periods depending on food and water conditions.",
-        "lifespanEstimate": "In aquariums these piranhas commonly reach about 10 years, sometimes more. Wild lifespan is not well known.",
-        "femaleOffspringNotes": "Females lay eggs in guarded nesting areas, and males may help protect eggs depending on breeding context.",
+        "sleepPattern": "Young fish look for food by day. Larger ones go out at dawn and toward evening, and wait among the plants for prey in groups in between.",
+        "lifespanEstimate": "May reach about eight years, but many are eaten by larger animals long before that.",
+        "femaleOffspringNotes": "Pairs swim in circles, belly to belly. The female's eggs stick to plants in a bowl-shaped nest that the male has dug in the river bed, and males defend their nests.",
         "sexDifferenceNotes": "Males and females look broadly similar, though breeding condition can change body color or behavior."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "red-billed-tropicbird": {
       "animalDexNumber": 523,
@@ -23026,13 +23037,13 @@
         "dominance": 25,
         "intelligence": 43
       },
-      "spotlight": "Red Squirrel teaches Stashing through memory that lightens tomorrow. Its quick paws, tree agility, food caches, and seasonal preparation show that the future becomes less frightening when today hides something useful.",
-      "typicalHabitat": "Native range keys: central_asia, east_asia, europe. Conifer forests, mixed woods, parks, and tree canopies fit Red Squirrels because Stashing needs food sources, hiding places, and safe routes between them. The habitat turns memory into a survival map.",
+      "spotlight": "The Red Squirrel gets ready for winter without getting very heavy. It weighs about 300 grams, adds about 12 percent in fat in autumn, and keeps other food hidden in the ground and in cracks of the bark. In some spruce woods it hardly gains weight at all.",
+      "typicalHabitat": "Native range keys: central_asia, east_asia, europe. Conifer forests, mixed woods, parks, and tree canopies suit Red Squirrels. They need big old trees with plenty of seed, places to hide food, and safe routes between the branches.",
       "signatureTraits": [
-        "Food caching behavior for future scarcity",
-        "Agile tree movement with a balancing tail",
-        "Sharp memory tied to hidden stores",
-        "Seasonal preparation around nuts, seeds, and cones"
+        "Light body, little more than half the weight of a grey squirrel",
+        "Quick movement in the trees with a balancing tail",
+        "Seeds and nuts hidden in many places",
+        "Several nests in use, never only one"
       ],
       "interestingFacts": [
         "Red Squirrels cache food so they can survive leaner seasons.",
@@ -23042,14 +23053,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Nuts, seeds, cones, fungi, fruit, buds, and occasional eggs support Stashing because the squirrel’s food can be gathered, hidden, and remembered. The diet makes planning physical: tomorrow is buried in many small places.",
-        "predatorsSummary": "Pine martens, goshawks, owls, foxes, cats, and humans can threaten them. Agility and hidden stores protect the squirrel from both predators and hunger, making preparation a double defense.",
+        "dietSummary": "Nuts, seeds, cones, fungi, fruit, buds, and occasional eggs. Part of the autumn harvest is hidden for the winter, in the ground and in cracks of the bark.",
+        "predatorsSummary": "Pine martens, goshawks, owls, foxes, cats, and humans can threaten them. Red Squirrels stay quick in the branches and keep several nests, so that there is always another one to run to.",
         "sleepPattern": "Red Squirrels are diurnal, most active in daylight while caching and feeding.",
-        "lifespanEstimate": "Red Squirrels can live for several years, though many young face high risk. Stashing becomes a long lesson because each season tests whether yesterday’s preparation can carry today’s need.",
+        "lifespanEstimate": "Fewer than one in four reach their first birthday. After that two to four years is normal, though six or seven are possible.",
         "femaleOffspringNotes": "Females raise young in tree nests called dreys, giving them shelter above ground before they learn to climb and cache.",
-        "sexDifferenceNotes": "Males and females look similar, and both rely on agility and preparation."
+        "sexDifferenceNotes": "Males and females look similar."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     "red-tailed-hawk": {
       "animalDexNumber": 23,
@@ -23061,7 +23072,7 @@
         "dominance": 61,
         "intelligence": 46
       },
-      "spotlight": "Red-tailed Hawk teaches Perspective through broad wings, high perches, and vision that waits above the noise. It does not solve the field by rushing through it; it rises, scans, and drops only when movement below becomes clear.",
+      "spotlight": "The Red-tailed Hawk has one of the best-known voices in film, usually heard while another bird is on screen. The real bird works quietly: it watches from a high perch beside open ground and drops on small prey.",
       "typicalHabitat": "Native range keys: north_america. Open country, fields, roadsides, deserts, woodland edges, cliffs, and cities fit Red-tailed Hawks because they need both viewing height and prey-rich ground.",
       "signatureTraits": [
         "High-perch scanning: the hawk reads the ground from above.",
@@ -23078,11 +23089,11 @@
         "dietSummary": "Rodents, rabbits, snakes, birds, and other small animals.",
         "predatorsSummary": "Larger raptors, crows, owls, nest disturbance, and territorial rivals create pressure, especially around nests. Height and vigilance protect both hunt and home.",
         "sleepPattern": "Red-tailed Hawks are diurnal, using daylight and thermal lift for search.",
-        "lifespanEstimate": "They can live many years if they survive juvenile hazards. Long life makes territory knowledge, perch memory, and hunting judgment more valuable.",
+        "lifespanEstimate": "Most do not live to see their second birthday. Those that get through the hard start can last: one wild bird reached at least twenty-one and a half years.",
         "femaleOffspringNotes": "Females lay eggs in large stick nests on trees, cliffs, or structures, and both parents feed young.",
         "sexDifferenceNotes": "Females are generally larger than males, a common pattern in raptors. Size difference can shape hunting, incubation, and nest defense roles."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "red-wolf": {
       "animalDexNumber": 992,
@@ -24526,13 +24537,13 @@
         "dominance": 42,
         "intelligence": 45
       },
-      "spotlight": "Scarlet Ibis teaches Crimson Utility through a bird that glows while doing practical marsh work. Curved probing bill, tactile mud feeding, carotenoid-rich prey, and flock movement show beauty and usefulness traveling in one body.",
+      "spotlight": "A wading bird that hatches in black down and takes about a year and a half to turn fully red. The pigments come from its food, but the white ibis beside it eats crustaceans too and stays white, so the bird's own body must play a part.",
       "typicalHabitat": "Native range keys: south_america. Mangroves, tidal flats, lagoons, marshes, mudflats, and coastal wetlands.",
       "signatureTraits": [
-        "Vivid scarlet plumage shaped by carotenoid-rich foods.",
+        "Vivid scarlet plumage built with pigments from its food.",
         "Long downcurved bill used to probe mud and shallow water by feel.",
         "Social flock movement through mangroves, lagoons, and wetlands.",
-        "Graceful wading that keeps beauty tied to daily feeding work."
+        "Black down as a chick, then brown and grey with a pale belly before the red comes in."
       ],
       "interestingFacts": [
         "Scarlet Ibis color comes largely from pigments in the diet.",
@@ -24542,14 +24553,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Crabs, shrimp and other small crustaceans make up most of the diet, with aquatic insects, worms, molluscs and small fish. Most feeding is on exposed mud and in shallow water as the tide falls, with prey located by touch rather than sight.",
-        "predatorsSummary": "Raptors, snakes, caimans, mammals, nest predators, habitat loss, and pollution threaten scarlet ibises. Flocks, colony nesting, and wetland trees help protect them, but bright beauty still needs safe habitat.",
+        "dietSummary": "Crabs, small crayfish, water insects and beetles, found mostly by touch in mud and shallow water. In one study in Venezuela it ate a great many beetles, while white ibises beside it ate the larger share of crustaceans.",
+        "predatorsSummary": "Raptors, snakes, caimans, mammals, nest predators, habitat loss, and pollution threaten scarlet ibises. In a flock many eyes see a hawk sooner, and the birds call out when something is wrong.",
         "sleepPattern": "Scarlet Ibises are diurnal, feeding in shallow wetlands by day and roosting communally.",
         "lifespanEstimate": "Wild birds are thought to live around 15 years. Zoo birds commonly reach 20, and a few are reported to have lived past 30.",
         "femaleOffspringNotes": "Females lay eggs in colony nests built in shrubs or trees near water, and both parents help feed the young.",
         "sexDifferenceNotes": "Males and females look similar, though males may be slightly larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "scarlet-macaw": {
       "animalDexNumber": 573,
@@ -27067,7 +27078,7 @@
         "intelligence": 58
       },
       "spotlight": "Golden-yellow with an orange face and belly, this small long-tailed parakeet lives in a limited part of north-eastern South America centred on Roraima in Brazil and neighbouring Guyana. Flocks call with shrill, grating screeches in flight, then fall almost silent once they settle to feed. Young birds are largely green and gain the yellow as they mature.",
-      "typicalHabitat": "Native range keys: south_america. Sun Conure usually lives in tropical forests, savannas, palm groves, and woodland edges.",
+      "typicalHabitat": "Native range keys: south_america. Savanna, dry woodland, palm groves and forested valleys in the north of South America, wherever trees and bushes are in fruit.",
       "signatureTraits": [
         "sun-bright plumage",
         "loud calls",
@@ -27075,22 +27086,22 @@
         "quick flight"
       ],
       "interestingFacts": [
-        "Far more sun conures now live in aviaries and homes than in the wild, where only a few thousand are thought to remain.",
+        "Far more sun conures now live in aviaries and homes than in the wild, where only about 1,000 to 2,500 adults are thought to remain.",
         "It has been listed as Endangered on the IUCN Red List since 2008.",
-        "The scientific name solstitialis means 'of the summer solstice', a reference to the sun-like colouring.",
+        "The scientific name solstitialis points to the solstice, the day when the sun seems to stand still.",
         "Its nearest relatives are the jandaya and golden-capped parakeets of eastern Brazil, which share its yellow and orange tones.",
-        "At Karasabai in southern Guyana, villagers protect a wild flock and guide visiting birdwatchers to it."
+        "At Karasabai in southern Guyana, villagers protect the wild birds and collect dropped feathers and droppings, from which scientists read who is related to whom."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Sun Conure feeds on fruit, seeds, flowers, berries, and plant foods.",
         "predatorsSummary": "Predation on wild birds has been little studied. Hawks and falcons are the likely hunters of flying flocks, and snakes and small mammals can reach eggs and chicks in nest holes. A disturbed flock leaves together, screeching. Trapping for the cage-bird trade has done the greatest damage.",
-        "sleepPattern": "Sun Conure is diurnal, calling and feeding in active flocks.",
-        "lifespanEstimate": "Sun Conure can live for decades in good conditions.",
+        "sleepPattern": "Sun Conure is active by day. Flocks call loudly on the wing between feeding places and are quiet while they eat.",
+        "lifespanEstimate": "About 15 to 30 years in care. How long wild birds live is not known.",
         "femaleOffspringNotes": "Wild pairs nest in cavities and raise small clutches. Most details come from aviaries, where females lay 3 to 5 eggs and incubate for about 23 to 27 days, and the chicks fledge at around eight weeks.",
         "sexDifferenceNotes": "The sexes look very similar. No plumage feature separates them reliably, so aviary birds are sexed by DNA test."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "sunbeam-snake": {
       "animalDexNumber": 445,
