@@ -125,7 +125,7 @@ import {
     askNextTapBody,
     type AskNext
 } from "@/lib/ask-animaldex/next-chip";
-import {replySuggestions} from "@/lib/ask-animaldex/suggestions";
+import {replySuggestions, suggestionsMessageId} from "@/lib/ask-animaldex/suggestions";
 import {NOT_THE_PAGE, outsideClickCloses} from "@/lib/ask-animaldex/outside-click";
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
 import {clearFrontDoorDraft, frontDoorMessageWaiting, takeFrontDoorMessage} from "@/components/talk-front-door/front-door-store";
@@ -1557,6 +1557,10 @@ function AskConversation({
     // way or the reply is still being typed out; it goes the moment they say anything else (3.4 C34-TALK).
     const nextChipId = useMemo(
         () => askNextChipMessageId(messages, {sending: isSending, typingId: pacer.revealing ? pacer.messageId : null}),
+        [messages, isSending, pacer.revealing, pacer.messageId]
+    );
+    const suggestionsId = useMemo(
+        () => suggestionsMessageId(messages, {sending: isSending, typingId: pacer.revealing ? pacer.messageId : null}),
         [messages, isSending, pacer.revealing, pacer.messageId]
     );
     // SHOWCASE: the choices under the reply to a bare @mention follow the same rule (newest finished reply, nothing after it, typed out).
@@ -4048,7 +4052,7 @@ function AskConversation({
                                         ) : null}
                                         <AnimalMessageRow
                                             // The one offer of a signed-in chat (its chip) stands alone; every other finished reply has its next steps.
-                                            suggestions={message.id === nextChipId && !message.next && !talkNext && !quota.reached && !deadChat
+                                            suggestions={message.id === suggestionsId && !talkNext && !quota.reached && !deadChat
                                                 ? replySuggestions(message) : null}
                                             message={message}
                                             labels={labels}
