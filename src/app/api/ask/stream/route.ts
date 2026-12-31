@@ -466,7 +466,10 @@ export async function POST(request: Request) {
     const stanceMemoryEarly = askStanceMemoryConfig();
     const heldStancesEarly = stanceMemoryEarly && question && !isGreeting
         ? companionEarly.then(
-            (companion) => (companion?.speciesProfileId ? loadAskHeldStances(companion.speciesProfileId, question, stanceMemoryEarly.source) : []),
+            // (A stance held before its lesson changed was taken from the old one.)
+            (companion) => basePacketPending.then((packet) => (companion?.speciesProfileId && !packet.species?.oldLessonHidden
+                ? loadAskHeldStances(companion.speciesProfileId, question, stanceMemoryEarly.source)
+                : [])),
             () => []
         )
         : null;
@@ -1062,7 +1065,9 @@ export async function POST(request: Request) {
     // the debate card when it also says "debate" (3.2 Debates). Never a
     // visitor, a call or a Trial thread; groups have their own route.
     const advertised = Array.isArray(body.supported_visuals) ? body.supported_visuals : [];
-    const cards = speaksAsAnimal && ownsCapture && !isCall && !aboutTrial && advertised.includes("card");
+    // (Its page has a new lesson its data does not have yet: no Warmup, Trial or cards of the old one, `old-lesson.ts`.)
+    const oldLessonHidden = basePacket.species?.oldLessonHidden === true;
+    const cards = speaksAsAnimal && ownsCapture && !isCall && !aboutTrial && !oldLessonHidden && advertised.includes("card");
     // 3.4 C34-TALK: debates are hidden, so no offer is made unless animal_chat_config.debate_offers
     // turns them back on, whatever the build says it draws (a 3.3 build still says "debate").
     // A missing column, or no way to read it, is off.
@@ -1134,7 +1139,7 @@ export async function POST(request: Request) {
     arkSnapPending.catch(() => undefined);
     // SURVIVAL-ODDS: hunters can reach its own animal now and a Trial today would count: the Trial is then the one next thing, with the
     // real numbers (`voyage_danger_offer_v1`, service role). One read beside the others, no model call; a failure is no offer.
-    const arkDangerPending: Promise<ArkDangerOffer | null> = !preparing && speaksAsAnimal && ownsCapture && !aboutTrial && subject.captureId && viewer.userId && service
+    const arkDangerPending: Promise<ArkDangerOffer | null> = !preparing && !basePacket.species?.oldLessonHidden && speaksAsAnimal && ownsCapture && !aboutTrial && subject.captureId && viewer.userId && service
         ? loadArkDangerOffer(service as unknown as Parameters<typeof loadArkDangerOffer>[0], {userId: viewer.userId, captureId: subject.captureId})
         : Promise.resolve(null);
     arkDangerPending.catch(() => undefined);
@@ -1267,10 +1272,11 @@ export async function POST(request: Request) {
     const publicSteps = publicChat && advertised.includes("step") && !isCall && !isGreeting && !pageSummary && process.env.ASK_PUBLIC_STEPS !== "off"
         && (!viewer.signedIn || settings.suggestSteps !== false);
     const loop = owner?.loop ?? null;
-    const talk = await talkPending;
+    const talkRead = await talkPending;
+    const talk = talkRead && basePacket.species?.oldLessonHidden ? {...talkRead, lesson: null} : talkRead;
     const talkWild = loop && talk ? await talkWildPending : [];
     const warmupMissed = loop ? await warmupMissedPending : [];
-    const mayOfferWarmup = () => settings.suggestSteps !== false && companionWarmup({
+    const mayOfferWarmup = () => !oldLessonHidden && settings.suggestSteps !== false && companionWarmup({
         ownerProgress: owner?.progress ?? {},
         daysTalked: 0,
         offeredInConversation: conversationOffersWarmup(sentHistory)
@@ -1407,7 +1413,7 @@ export async function POST(request: Request) {
     const species = basePacket.species
         ? {
             ...basePacket.species,
-            ...(extras ? {trials: extras.trials, qualities: extras.qualities, bestTimeOfDay: extras.bestTimeOfDay} : {})
+            ...(extras ? {...(oldLessonHidden ? {} : {trials: extras.trials, qualities: extras.qualities}), bestTimeOfDay: extras.bestTimeOfDay} : {})
         }
         : null;
     const nature = speaksAsAnimal && species
@@ -1499,7 +1505,7 @@ export async function POST(request: Request) {
     let warmupVoiceDone: WarmupVoiceDone | null = null;
     let voiceQuiz: VoiceQuiz | null = null;
     const voiceLines: string[] = [];
-    if (callCards && loop && ownerSpeciesId && viewer.client) {
+    if (callCards && loop && ownerSpeciesId && viewer.client && !oldLessonHidden) {
         const reader = viewer.client;
         const warmupVoice = parseWarmupVoice(body.warmup_voice);
         if (warmupVoice || mayOfferWarmup()) {
@@ -1565,7 +1571,7 @@ export async function POST(request: Request) {
                     powerJustEarned: loop.powerJustEarned,
                     powerEarned: owner?.powerEarned ?? false,
                     warmup: companionWarmup({
-                        ownerProgress: owner?.progress ?? {},
+                        ownerProgress: oldLessonHidden ? {} : owner?.progress ?? {},
                         daysTalked: Number(owner?.bond?.counted?.days ?? 0) || 0,
                         offeredInConversation: conversationOffersWarmup(sentHistory)
                     }),
@@ -1575,7 +1581,7 @@ export async function POST(request: Request) {
                     asksForOther: !isGreeting && asksForOtherTrial(question ?? ""),
                     // On a call: whether a yes may hand the debate over now.
                     ...(callDebates ? {debateHandOver: debate.handOver} : {})
-                }), ...(talk ? [...talkLessonLines(talk.lesson), ...talkWildLines(talkWild), ...(cards && !isGreeting && settings.suggestSteps !== false ? talkTrialCardLines(extras?.trials ?? []) : [])] : []), ...warmupMissedLines(warmupMissed), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...(arkChat?.orderTurn || help.advice ? [] : helpCallLines(help.call)), ...voiceLines]
+                }), ...(talk ? [...talkLessonLines(talk.lesson), ...talkWildLines(talkWild), ...(cards && !isGreeting && settings.suggestSteps !== false ? talkTrialCardLines(species?.trials ?? []) : [])] : []), ...warmupMissedLines(warmupMissed), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...(arkChat?.orderTurn || help.advice ? [] : helpCallLines(help.call)), ...voiceLines]
             }
             : {})
     };
@@ -1790,7 +1796,8 @@ export async function POST(request: Request) {
         ...(debateCards ? ["debate" as const] : [])
     ];
     // The one next chip (`next.ts`): this turn's options, built from the person's state, never a route.
-    const drawsNext = nextAsked && Boolean(speciesId);
+    // (A summary of the page ends on its own three suggestions, so no other chip is offered in their place.)
+    const drawsNext = nextAsked && Boolean(speciesId) && !pageSummary;
     // SHOWCASE (owner 2026-12-19, `data-chart.ts`, `ark-mention-bare.ts`): a build that says "showcase" draws real charts (animaldex-datachart),
     // the feature chips (lesson, domain, chart) and the choices under a bare @mention. Typed chat only.
     const drawsShowcase = showcaseAsked && Boolean(speciesId);
@@ -1894,7 +1901,7 @@ export async function POST(request: Request) {
             sensitive: turnRead?.sensitive === true || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
             teen,
             offersSteps: settings.suggestSteps !== false,
-            warmup: ownerWarmup(owner?.progress),
+            warmup: oldLessonHidden ? null : ownerWarmup(owner?.progress),
             readyTrials: species?.trials?.length ?? 0,
             // Owner 12-18: no "See my place on the Ark" chip (the island pill opens the Ark), so the `ark` kind is never offered.
             letPass: nextSeen.letPass,

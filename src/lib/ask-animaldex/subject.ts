@@ -9,6 +9,7 @@
  */
 
 import {TRIAL_ASK_SUGGESTIONS} from "@/lib/animal-trial-ask";
+import {lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
 import type {AskThinkingHints} from "@/lib/ask-animaldex/thinking-phases";
 
 export type AskSubjectKind =
@@ -61,6 +62,8 @@ export type AskHints = AskThinkingHints & {
     } | null;
     frequencyBehavior: string | null;
     primaryFrequency: string | null;
+    /** Its page has a new lesson and its data does not yet: the chat shows nothing of the old one (`old-lesson.ts`). */
+    oldLessonHidden?: boolean;
 };
 
 export const EMPTY_ASK_HINTS: AskHints = {
@@ -238,7 +241,8 @@ export function askSuggestions(
         return [
             {title: words.openerWhoTitle, prompt: words.openerWhoPrompt},
             {title: words.openerDecideTitle, prompt: words.openerDecidePrompt},
-            {title: words.openerPowerTitle, prompt: words.openerPowerPrompt}
+            // Without a lesson of its own to tell, only where the page it is asked on tells one.
+            ...(hints.oldLessonHidden && !lessonSlugOfPath(subject.path) ? [] : [{title: words.openerPowerTitle, prompt: words.openerPowerPrompt}])
         ];
     }
 

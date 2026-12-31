@@ -101,6 +101,8 @@ export type AskSpeciesGrounding = {
      */
     trials?: AskAnimalTrial[];
     qualities?: string[];
+    /** Its page has a new lesson and its data does not yet: nothing of the old one is carried (`old-lesson.ts`). */
+    oldLessonHidden?: boolean;
     /** The field guide's best time of day, for when the animal is awake (`nature.ts`). */
     bestTimeOfDay?: string | null;
     /** The catalogue's species row, when the species is in the database. */

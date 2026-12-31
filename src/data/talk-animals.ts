@@ -10,6 +10,8 @@ import {
     type TalkCatalogRow,
     type TalkDisagreePair
 } from "@/lib/ask-animaldex/talk";
+import {fetchNewLessonSlugs} from "@/lib/animal-cases-server";
+import {hasNewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {resolveTalkSlug, type TalkCatalogIndex, type TalkResolution} from "@/lib/ask-animaldex/talk-resolve";
 import {collectionIdentityMatchKeys} from "@/lib/collection-identity-aliases";
 import {resolveArkTalkSlug} from "@/data/ark-chat-species";
@@ -181,8 +183,13 @@ async function getTalkCatalogState(): Promise<TalkCatalogState> {
 
 /** What the picker's search needs, for the catalog route: never the server's index. */
 export async function getTalkCatalog(): Promise<TalkCatalog> {
-    const {index: _index, ...catalog} = await getTalkCatalogState();
-    return catalog;
+    const [{index: _index, ...catalog}, newLessons] = await Promise.all([getTalkCatalogState(), fetchNewLessonSlugs()]);
+    return {...catalog, animals: catalog.animals.map((animal) => withoutOldPower(animal, newLessons))};
+}
+
+/** An animal whose page has a new lesson its data does not have yet is listed by its name alone (`old-lesson.ts`). */
+function withoutOldPower(animal: TalkAnimal, newLessons: ReadonlySet<string>): TalkAnimal {
+    return hasNewLesson(newLessons, animal.slug) ? {...animal, power: null} : animal;
 }
 
 export type TalkPickerRows = {popular: TalkAnimal[]; disagree: TalkDisagreePair[]};
@@ -226,9 +233,9 @@ function curatedFallbackRows(): TalkPickerRows {
  * address so no redirect stands between the page and its art.
  */
 export async function getTalkPickerRows(): Promise<TalkPickerRows> {
-    const catalog = await getTalkCatalogState();
+    const [catalog, newLessons] = await Promise.all([getTalkCatalogState(), fetchNewLessonSlugs()]);
     if (catalog.animals.length === 0) return curatedFallbackRows();
-    const bySlug = new Map(catalog.animals.map((animal) => [animal.slug, animal]));
+    const bySlug = new Map(catalog.animals.map((animal) => [animal.slug, withoutOldPower(animal, newLessons)]));
     const slugs = [...catalog.popular, ...catalog.disagree.flat()];
     const files = await resolveSpeciesArtworkFiles(slugs).catch(() => new Map<string, string | null>());
     const withIcon = (slug: string): TalkAnimal | null => {
@@ -329,7 +336,7 @@ export async function getTalkAnimal(slug: string): Promise<TalkAnimal | null> {
         if (!row) return null;
         const name = typeof row.display_name === "string" ? row.display_name.trim() : "";
         if (!name) return fallback;
-        return {slug, name, power: typeof row.principle_name === "string" && row.principle_name.trim() ? row.principle_name.trim() : null};
+        return withoutOldPower({slug, name, power: typeof row.principle_name === "string" && row.principle_name.trim() ? row.principle_name.trim() : null}, await fetchNewLessonSlugs());
     } catch {
         return fallback;
     }

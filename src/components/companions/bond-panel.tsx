@@ -72,6 +72,7 @@ export default function BondPanel({
     slug,
     name,
     powerName,
+    lessonHidden = false,
     openStep,
     onStepChange,
     onTalk,
@@ -97,6 +98,8 @@ export default function BondPanel({
     name: string;
     /** The Power's name when the bond has not said it. */
     powerName: string | null;
+    /** Its page has a new lesson its data does not have yet: no lesson name, Warmup or Trials of the old one here. */
+    lessonHidden?: boolean;
     /** The open step, as the caller keeps it in step with the chat. */
     openStep: AnimalStep | null;
     /** The step changed here (accepted, dropped, a Trial made it): the caller tells the other surfaces. */
@@ -141,7 +144,7 @@ export default function BondPanel({
     const captionLanguage = useTrialMotionCaptionLanguage();
 
     useEffect(() => {
-        if (!speciesProfileId) return;
+        if (!speciesProfileId || lessonHidden) return;
         const controller = new AbortController();
         void fetch(`/api/app/animal-trials?speciesProfileId=${encodeURIComponent(speciesProfileId)}${captionLanguage ? `&lang=${captionLanguage}` : ""}`, {
             headers: {Accept: "application/json"},
@@ -154,7 +157,7 @@ export default function BondPanel({
             })
             .catch(() => undefined);
         return () => controller.abort();
-    }, [captionLanguage, speciesProfileId]);
+    }, [captionLanguage, speciesProfileId, lessonHidden]);
 
     // A step finished in the chat joins the record.
     const doneCount = bond?.yourTrialsDone ?? 0;
@@ -217,7 +220,7 @@ export default function BondPanel({
         });
     };
 
-    const power = bond?.power.name ?? powerName;
+    const power = lessonHidden ? null : bond?.power.name ?? powerName;
     const artUrl = slug && !artFailed ? arkNamedIconUrl(slug) : null;
 
     return (
@@ -365,7 +368,7 @@ export default function BondPanel({
 
             {/* 9. Its Trials: one of them can be your step. */}
             <TrialRows
-                trials={trials}
+                trials={lessonHidden ? [] : trials}
                 name={name}
                 words={words}
                 openStep={openStep}

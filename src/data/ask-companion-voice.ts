@@ -39,6 +39,8 @@ function statSpeed(raw: unknown): number | null {
 export async function loadAskCompanion(species: AskSpeciesGrounding): Promise<AskCompanion> {
     const service = createSupabaseServiceClient();
     const id = species.speciesProfileId ?? null;
+    // The authored card and the qualities were written for the old lesson (`old-lesson.ts`): the record alone, then.
+    const hidden = species.oldLessonHidden === true;
     if (!service || !id) {
         return {voice: fallbackAskCompanionVoice({species}), speciesProfileId: id, stats: null};
     }
@@ -72,7 +74,7 @@ export async function loadAskCompanion(species: AskSpeciesGrounding): Promise<As
                 .order("assignment_rank", {ascending: true})
         ]);
 
-        const card = voiceRes.error
+        const card = voiceRes.error || hidden
             ? null
             : usableAskCompanionVoice(voiceRes.data, species.power?.principleName ?? null);
         const stats = askPersonaStatsFrom(statsRes.data?.canonical_game_stats);
@@ -91,7 +93,7 @@ export async function loadAskCompanion(species: AskSpeciesGrounding): Promise<As
         return {
             voice: fallbackAskCompanionVoice({
                 species,
-                qualities,
+                qualities: hidden ? [] : qualities,
                 speed: statSpeed(statsRes.data?.canonical_game_stats)
             }),
             speciesProfileId: canonicalId,
