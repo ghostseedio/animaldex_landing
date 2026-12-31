@@ -262,7 +262,8 @@ jobs:
         run: |
           set -euo pipefail
           IMAGE="${{ steps.meta.outputs.sha_tag }}"
-          if [ "${{ inputs.push }}" != "false" ]; then docker pull "$IMAGE"; fi
+          # The registry sometimes needs a few seconds before it knows an image that was just pushed (1 January 2027: "not found" one second after the push).
+          if [ "${{ inputs.push }}" != "false" ]; then for n in 1 2 3 4 5 6 7; do docker pull "$IMAGE" && break; echo "not there yet, try $n"; sleep 10; done; fi
           OS="$(docker image inspect --format '{{.Os}}' "$IMAGE")"
           ARCH="$(docker image inspect --format '{{.Architecture}}' "$IMAGE")"
           echo "Image OS/Arch: ${OS}/${ARCH}"
