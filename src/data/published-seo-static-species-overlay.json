@@ -755,12 +755,12 @@
         "dominance": 42,
         "intelligence": 45
       },
-      "spotlight": "Alpaca teaches Reassurance through a herd animal whose quiet humming keeps social distance from becoming fear. Soft fleece, alert ears, group grazing, and contact calls show communication as steady warmth rather than loud control.",
-      "typicalHabitat": "Native range keys: south_america. High Andean grasslands, cool pastures, and open herd spaces fit alpacas because they are grazing animals shaped by altitude, cold, and group awareness. The setting makes reassurance practical.",
+      "spotlight": "A small relative of the camel, bred by people in the Andes from the wild vicuña. It hums softly through the day, most of all when walking fast. In one herd fitted with recorders and trackers, a humming animal and its group tended to be closer together afterwards.",
+      "typicalHabitat": "Native range keys: south_america. High Andean grasslands up to about 4,800 metres, with cool days and nights below freezing. Wet meadows are its favourite grazing. There is no wild alpaca; it lives in herds kept by people.",
       "signatureTraits": [
-        "Soft humming maintains contact between herd members without turning every concern into alarm.",
-        "Dense fleece reflects a highland history where cold, altitude, and patience shaped the body.",
-        "Herd awareness makes calm a social behavior, not just an individual mood."
+        "Soft humming, more often while moving fast, and a smaller gap to the group afterwards.",
+        "Dense fleece, warmer and stronger than sheep's wool, for cold nights at high altitude.",
+        "Padded soles that are easy on thin mountain grass."
       ],
       "interestingFacts": [
         "A baby alpaca is called a cria and typically arrives after a pregnancy of roughly eleven months.",
@@ -771,13 +771,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Grazes mainly on grasses, sedges and other low pasture plants, supplemented with hay in managed herds. Food is chewed as cud and digested by fermentation in a three-compartment stomach, which extracts nutrients efficiently from poor forage.",
-        "predatorsSummary": "Pumas, foxes, dogs, and other predators make herd communication important. A calm contact hum can shift quickly into alarm when the group needs to respond.",
+        "predatorsSummary": "Pumas, foxes and dogs are the main dangers. The herd answers a threat with a high alarm call, which sounds quite different from the everyday hum.",
         "sleepPattern": "Alpacas are mainly active by day, grazing, resting, and ruminating in social groups.",
-        "lifespanEstimate": "Alpacas often live 15 to 20 years with good care. That lifespan makes long-term herd bonds, routine handling, and repeated calm communication central to the animal’s story.",
-        "femaleOffspringNotes": "A single cria is born after a gestation of about 11 to 11.5 months; twins are very rare. Births usually happen in the morning, and the cria, weighing about 6 to 9 kilograms, stands and suckles within a few hours. Weaning comes at around 6 months.",
+        "lifespanEstimate": "About five to ten years on the open plain; in human care it can grow far older, often 15 to 20 years.",
+        "femaleOffspringNotes": "A single cria is born after about eleven months; twins are very rare. Most births fall between late morning and mid-afternoon. The mother does not lick it clean, but hums to it and touches noses. The cria is on its feet within about three quarters of an hour. Weaning comes at around 6 months.",
         "sexDifferenceNotes": "Males may be larger and can develop fighting teeth, while females are shaped by pregnancy and cria care. Most visual differences are subtle, so behavior and herd role matter more than obvious display."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "alpine-ibex": {
       "animalDexNumber": 290,
@@ -927,12 +927,12 @@
         "dominance": 88,
         "intelligence": 40
       },
-      "spotlight": "American Alligator teaches Patience through armored stillness at the water’s edge. Eyes above water, hidden body, powerful tail, crushing jaws, and explosive strike show strength held back until the world comes close enough.",
-      "typicalHabitat": "Native range keys: north_america. Swamps, marshes, lakes, rivers, ponds, bayous, and wetland edges fit American Alligators because water hides the body while shorelines deliver prey. The habitat turns waiting into strategy.",
+      "spotlight": "At the cold northern edge of its range, an American alligator may push its nose through the surface before a pond freezes. It hangs below, slow and still, and breathes through that one small hole until the thaw.",
+      "typicalHabitat": "Native range keys: north_america. Swamps, marshes, lakes and rivers of the southeastern United States. In the Everglades alligators clear mud out of hollows, which hold water when the marsh is dry. At the northern edge of the range ponds can freeze over.",
       "signatureTraits": [
-        "Eyes and nostrils sit high, allowing the body to stay mostly submerged.",
-        "Armored scutes and a muscular tail support both defense and sudden movement.",
-        "Ambush hunting turns patience into explosive force at close range."
+        "Eyes and nostrils sit high, so the body can stay almost entirely under water.",
+        "In ice, some keep only the nostrils clear and breathe through a small hole.",
+        "In the cold season the body slows down, and the animal goes for months without eating."
       ],
       "interestingFacts": [
         "Alligators create small wet depressions that can hold water for other animals in dry periods.",
@@ -942,13 +942,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fish, turtles, birds, mammals, frogs, snakes, and carrion.",
-        "predatorsSummary": "Adult alligators have few natural predators, but eggs and young face raccoons, birds, snakes, larger alligators, and mammals. Nest guarding and water refuge protect the next generation.",
-        "sleepPattern": "American Alligators are most active in warm conditions and often hunt from dusk into night, while basking by day to regulate temperature. Their rhythm mixes solar recharge with hidden ambush.",
-        "lifespanEstimate": "Wild adults are thought to reach about 35 to 50 years, though ages are hard to confirm in the field; zoo animals have lived past 70.",
-        "femaleOffspringNotes": "Females build mound nests and guard eggs and hatchlings, sometimes carrying young gently in the mouth. Offspring matter because the same jaws used for power also become careful transport and defense.",
+        "predatorsSummary": "Raccoons, big fish, herons and larger alligators eat the young. Adults have few natural enemies.",
+        "sleepPattern": "Most active in warm weather, often hunting from dusk into the night and basking by day. In the cold season it hardly moves and does not eat for months; many spend it in a den in the bank.",
+        "lifespanEstimate": "In the wild 20 to 30 years by one account, about 50 by another. In human care one reached 73, and one from the Berlin and Moscow zoos about 84.",
+        "femaleOffspringNotes": "The mother heaps up plants for a nest and guards it. When the young call from inside the eggs she opens it and carries them to the water in her mouth, eight or ten at a time.",
         "sexDifferenceNotes": "Males grow larger than females and may defend territories or display with bellows."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "american-avocet": {
       "animalDexNumber": 384,
@@ -5387,12 +5387,14 @@
         "dominance": 47,
         "intelligence": 37
       },
-      "spotlight": "Canada Goose teaches Rotation through the burden-sharing logic of a flock. Its V-formation, honking contact, paired parents, and grazing family groups show that long travel becomes possible when leadership moves through the group instead of burning out one bird.",
-      "typicalHabitat": "Native range keys: north_america. Lakes, rivers, ponds, lawns, fields, wetlands, and park edges fit Canada Geese because they need open sightlines, grazing space, and water escape. The habitat supports both travel and family safety.",
+      "spotlight": "A large goose with a black head and neck and a white cheek patch. Before a family takes off, its members toss their heads again and again, which shows the white patch, until the others are ready to go too.",
+      "typicalHabitat": "Native range keys: north_america. Lakes, rivers, ponds, lawns, fields, wetlands and park edges, where it finds short grass to graze, a wide view and water to escape to. Many now live all year beside park ponds and golf courses.",
       "signatureTraits": [
-        "V-formation flight reduces drag for birds behind the leader during long travel.",
-        "Loud honking keeps flock members coordinated when visibility, distance, or fatigue changes.",
-        "Paired adults defend goslings strongly, making family protection part of the migration story."
+        "Black head and long black neck",
+        "White patch on each cheek that runs under the chin",
+        "Brown back with a paler breast",
+        "Loud, brassy honk in flight",
+        "Often flies in a V-shaped flock"
       ],
       "interestingFacts": [
         "Canada Geese often use the recognizable V shape during migration and local movement.",
@@ -5405,11 +5407,11 @@
         "dietSummary": "Grasses, sedges, grains, aquatic plants, and crop leftovers.",
         "predatorsSummary": "Foxes, coyotes, raccoons, gulls, eagles, and other nest or gosling predators make group alarm and adult defense important. The flock spreads vigilance across many eyes.",
         "sleepPattern": "Canada Geese feed and move mostly by day, resting on water or open ground where danger is visible. Their rhythm balances grazing, calling, flight, and watchfulness.",
-        "lifespanEstimate": "Canada Geese can live for many years, with some wild birds reaching two decades or more. Long life makes route memory, pair bonds, and repeated seasonal rotation part of the species logic.",
-        "femaleOffspringNotes": "Females lay eggs in ground nests near water, and both parents guard the goslings after hatching. The offspring story matters because rotation is not just travel efficiency; it carries young birds into a learned route system.",
+        "lifespanEstimate": "In Britain, a grown bird can expect about six more years; one ringed bird there reached 31.",
+        "femaleOffspringNotes": "The female sits on the eggs for 25 to 28 days while the male stands guard close by. The goslings leave the nest a day or two after hatching, feed themselves and fly at seven to nine weeks. Families with goslings often join up.",
         "sexDifferenceNotes": "Males and females look similar, though males are often larger."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "canada-lynx": {
       "animalDexNumber": 710,
@@ -5489,29 +5491,29 @@
         "dominance": 42,
         "intelligence": 42
       },
-      "spotlight": "Capybara teaches Social Calm through a large rodent whose peace is shared by the group. Riverside grazing, water refuge, communal resting, vocal contact, and tolerant presence show calm as a collective safety field.",
+      "spotlight": "The largest living rodent, at home where grass and water lie side by side. One heavy male holds the middle of the group. Weaker males are pushed to the edge, and together they give most of the alarm calls that send everybody into the water.",
       "typicalHabitat": "Native range keys: south_america. Rivers, marshes, ponds, flooded grasslands, wetlands, and forest edges fit Capybaras because water gives escape while grass gives food and group space.",
       "signatureTraits": [
-        "Large semi-aquatic body uses water as escape, cooling, and social space.",
-        "Group resting and grazing make calm a collective behavior.",
-        "Webbed feet and high-set senses suit life around river edges."
+        "Eyes, ears and nostrils set high, so it can sink almost completely and still notice what happens.",
+        "Partly webbed feet, and dives of up to five minutes.",
+        "Barks as an alarm: together, the low-ranking males at the edge give most of them."
       ],
       "interestingFacts": [
         "Capybaras are the largest living rodents, with adults often weighing roughly 35 to 65 kilograms.",
         "They are strong swimmers and can rest partly submerged.",
-        "Many other animals tolerate or perch near them because their calm presence is low-conflict.",
+        "At least nine kinds of birds find more to eat when they follow capybaras, and some clean off parasites.",
         "Capybaras eat some of their own droppings, which helps them extract more nutrition from tough grasses."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Grasses, aquatic plants, reeds, bark, and fruit.",
-        "predatorsSummary": "Jaguars, pumas, anacondas, caimans, harpy eagles, and humans pressure Capybaras. Group vigilance and water escape make calm possible without ignoring danger.",
+        "predatorsSummary": "Jaguars, pumas, anacondas, caimans, wild dogs and people hunt capybaras, and harpy eagles may take young ones. A bark sends the group into the water. When wild dogs attack, adults can form a ring facing outwards with the young inside.",
         "sleepPattern": "Capybaras are active by day or twilight depending on heat and disturbance, often resting together near water. Their rhythm follows group comfort and safety.",
-        "lifespanEstimate": "Wild capybaras usually live 6 to 10 years, with many taken by predators sooner; captive animals reach about 12.",
-        "femaleOffspringNotes": "Females give birth to precocial young that can join the group and nurse, sometimes with communal tolerance. Offspring make calm social space essential because many small bodies need shared vigilance near water.",
-        "sexDifferenceNotes": "Females are often slightly heavier, while males carry a large bare scent gland on top of the snout and one of them dominates the group. The Social Calm lesson is shared, but dominance and breeding roles shape group structure."
+        "lifespanEstimate": "About six years on average in the wild, with many taken by predators sooner; captive animals reach about 12.",
+        "femaleOffspringNotes": "Four or five young are born after about five months. They walk almost at once and can graze within a week. They move through the group together and drink from several females, not only from their own mother.",
+        "sexDifferenceNotes": "Females are often slightly heavier, while males carry a large bare scent gland on top of the snout. One male dominates the group and keeps the middle; weaker males are chased to the edge."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "caracal": {
       "animalDexNumber": 630,
@@ -6384,9 +6386,9 @@
       "fieldGuideVersion": "v1_pending",
       "fieldGuide": {
         "dietSummary": "Rotting plant and animal matter, crumbs, starches, grease and almost any edible waste.",
-        "predatorsSummary": "Spiders, centipedes, birds, lizards, rodents, pesticides, and drying conditions threaten them. Speed and hiding make persistence possible.",
+        "predatorsSummary": "Toads, frogs, lizards, spiders, centipedes, birds and rodents all hunt them. Fast runners feel the air an attacker pushes ahead of itself and are often in a crack before it arrives.",
         "sleepPattern": "They are mostly nocturnal, resting in cracks by day.",
-        "lifespanEstimate": "They often live around a year, enough for rapid reproduction and repeated escape.",
+        "lifespanEstimate": "It varies by species. An American cockroach takes well over a year to grow up at room temperature, and an adult female may then live about another year.",
         "femaleOffspringNotes": "Females produce egg cases with many young.",
         "sexDifferenceNotes": "In many species both sexes have wings, but females are often short-winged or wingless."
       },
@@ -9403,17 +9405,18 @@
         "dominance": 52,
         "intelligence": 45
       },
-      "spotlight": "Fallow Deer teaches Elegance through gentle movement that still carries strength. Spotted coats, palmate antlers, meadow grazing, and rut display show that power can stand tall without becoming harsh.",
+      "spotlight": "In autumn a fallow buck may groan about 3,000 times an hour and hardly eat. His groans become shorter and higher as he tires, and other bucks can hear it.",
       "typicalHabitat": "Native range keys: europe, north_africa_middle_east. Woodland edges, deer parks, meadows, mixed forest, estates, and open glades fit Fallow Deer because they need both grazing spaces and cover.",
       "signatureTraits": [
-        "Palmate antlers in males create a broad distinctive rut display.",
-        "Spotted coats and varied color forms give the species a storybook look.",
-        "Woodland-edge movement balances open grazing with nearby cover."
+        "Broad, flat antlers in males, complete at three or four years and shed around April.",
+        "A very deep groan, repeated up to about 54 times a minute in autumn.",
+        "Spotted coats, with darker, paler and white forms as well."
       ],
       "interestingFacts": [
-        "Fallow Deer can occur in several coat colors, including spotted, dark, pale, and white forms.",
-        "Males are called bucks and compete during the rut.",
-        "They have been moved widely by humans into parks and estates."
+        "In a test with hidden loudspeakers, bucks took tired groans from late in the season less seriously than fresh ones.",
+        "A buck loses about a quarter of his weight during the weeks of calling.",
+        "The Romans took fallow deer as far as England, where they died out; others were brought from what is now Turkey about the year 1000.",
+        "The fallow deer is the national animal of Antigua and Barbuda."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
@@ -9421,10 +9424,10 @@
         "predatorsSummary": "Wolves, lynx, dogs, foxes for fawns, and humans pressure Fallow Deer. Herding, cover, speed, and antler competition shape their survival.",
         "sleepPattern": "Fallow Deer are often active at dawn, dusk, and cooler daylight periods.",
         "lifespanEstimate": "Wild does can reach 12 to 16 years; bucks rarely pass 8 to 10. Park animals have lived to 20 or more.",
-        "femaleOffspringNotes": "Females give birth to fawns hidden in cover before they become strong enough to follow. Offspring show why elegance needs concealment as well as open meadow grace.",
-        "sexDifferenceNotes": "Sex difference is strong in the rut: males carry palmate antlers and compete, while females lack antlers and invest in fawn care. Elegance is shared in movement but displayed differently by sex."
+        "femaleOffspringNotes": "A doe has a single fawn in June or July, after about 229 days. It lies hidden at first and peeps to its mother.",
+        "sexDifferenceNotes": "Only the males grow antlers and groan in autumn. Females have no antlers and raise the fawn. For most of the year the two keep apart."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "false-gharial": {
       "animalDexNumber": 877,
@@ -11651,28 +11654,30 @@
         "dominance": 40,
         "intelligence": 43
       },
-      "spotlight": "Great Cormorant teaches Deep Work through a body built to go under and return with tools that fit the depth. Strong feet, streamlined shape, hooked bill, dark plumage, and wing drying show focus that accepts recovery as part of the task.",
-      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, sub_saharan_africa, east_asia, australia_oceania, north_america. Coasts, lakes, estuaries, reservoirs, rivers, cliffs, islands, and fishing waters fit Great Cormorants because they need deep feeding zones and safe resting sites.",
+      "spotlight": "A large, dark diving bird of coasts, lakes and rivers. The outer part of its body feathers soaks up water, which makes diving easier, while the middle stays waterproof and keeps a thin layer of air on the skin.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, sub_saharan_africa, east_asia, australia_oceania, north_america. Coasts, lakes, estuaries, reservoirs and rivers with fish, and cliffs, islands or trees where it can rest, dry and nest in colonies.",
       "signatureTraits": [
-        "Hooked bill: the tip grips fish after underwater pursuit.",
-        "Strong swimming feet: propulsion comes from below the surface.",
-        "Wing-drying posture: recovery is part of the fishing system."
+        "Hooked bill: the tip grips fish after a chase under water.",
+        "Strong webbed feet: they do the pushing while the wings stay folded.",
+        "Two-part body feathers: wet at the edge, waterproof in the middle.",
+        "Wings held out after a swim, probably to dry them."
       ],
       "interestingFacts": [
-        "Great Cormorants are widespread across Europe, Asia, Africa, and Australia.",
-        "They have long been associated with human fishing traditions in some cultures.",
-        "They often sit with wings spread after repeated dives."
+        "Great cormorants live in Europe, Asia, Africa, Australia and on the Atlantic side of North America.",
+        "In China people have fished with tame cormorants since about the fifth century.",
+        "Under water they see about as well as a person without goggles.",
+        "Males in Greenland dive every day even in the polar night, for about an hour in all."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Almost entirely fish: bottom-living kinds such as flatfish, eels and sculpins on coasts, and whatever species are commonest in lakes and rivers. It dives from the surface, usually for less than a minute, and brings large prey up to swallow head first.",
-        "predatorsSummary": "Eagles, gulls, foxes, raccoons, snakes, and human disturbance threaten colonies, eggs, or chicks. Group nesting and water access protect the work.",
-        "sleepPattern": "Great Cormorants are diurnal, diving through daylight and drying wings between efforts. Their rhythm is focused descent followed by visible reset.",
-        "lifespanEstimate": "Typically about 10 to 12 years for birds that survive to breed; the oldest ringed birds have passed 20.",
-        "femaleOffspringNotes": "Females lay eggs in stick or seaweed nests in colonies, and both parents feed the chicks. The young grow from repeated adult trips between depth, surface, and nest.",
+        "predatorsSummary": "Eagles, gulls, foxes, raccoons and snakes can take eggs, chicks or adults. Many adults end in fishing gear or are shot.",
+        "sleepPattern": "Active by day, with dives spread over the daylight hours and long rests on posts, rocks or trees in between. In the Arctic winter it also dives in the dark.",
+        "lifespanEstimate": "A bird that reaches breeding age in Britain can expect about eleven more years, and a ringed one passed twenty-one.",
+        "femaleOffspringNotes": "Pairs nest in colonies on cliffs or in trees. The chicks hatch naked and blind, and both parents feed them. On hot days the parents shade them and carry water to them.",
         "sexDifferenceNotes": "Males and females look similar, though males may average larger."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "great-curassow": {
       "animalDexNumber": 711,
@@ -11719,12 +11724,12 @@
         "dominance": 44,
         "intelligence": 37
       },
-      "spotlight": "Great Egret teaches White Elegance through a tall wader whose beauty ends in a clean strike. White plumage, long neck, spear bill, slow step, and sudden flash show stillness becoming useful without losing grace.",
+      "spotlight": "A tall white heron with a long neck, a yellow bill and black legs. It fishes in shallow water by standing or walking slowly and shooting out its bill. For the breeding season it grows long, loose plumes on its back.",
       "typicalHabitat": "Native range keys: north_america, south_america, europe, sub_saharan_africa, north_africa_middle_east, central_asia, south_asia, southeast_asia, east_asia, australia_oceania. Marshes, ponds, rivers, lakes, estuaries, rice fields, mangroves, and mudflats fit Great Egrets because shallow water gives room for poise and prey.",
       "signatureTraits": [
-        "White plume presence: breeding feathers made the species historically vulnerable to hunting.",
-        "Slow wading: stillness turns shallow water into opportunity.",
-        "Spear strike: the long bill finishes the patient approach."
+        "All-white plumage, with long, loose back plumes in the breeding season",
+        "Slow wading or standing still in shallow water",
+        "Long, S-shaped neck and a spear-like bill for a fast strike"
       ],
       "interestingFacts": [
         "Great Egrets were once heavily hunted for decorative plumes.",
@@ -11734,14 +11739,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Fish, frogs, crayfish, insects, snakes, and small mammals support White Elegance because each meal rewards patience, position, and one quick strike.",
+        "dietSummary": "Mostly fish, along with frogs, crayfish, insects, snakes and small mammals. It also steals food from smaller herons.",
         "predatorsSummary": "Raccoons, foxes, snakes, crows, gulls, and raptors threaten nests, eggs, or chicks. Colony nesting and tall trees reduce vulnerability.",
-        "sleepPattern": "Great Egrets are diurnal, hunting slowly in daylight and roosting in groups. Their rhythm turns white stillness into repeated precision.",
+        "sleepPattern": "Active by day. Outside the breeding season great egrets gather at dusk and sleep in company.",
         "lifespanEstimate": "Most wild birds live only a few years, but banded individuals have been recorded surviving more than 20 years.",
-        "femaleOffspringNotes": "Females lay eggs in stick nests, often in mixed colonies with other wading birds. Both parents feed the chicks, making graceful hunting directly serve the nest.",
-        "sexDifferenceNotes": "Males and females look similar, though breeding plumes and courtship displays appear seasonally. White Elegance is shared by both sexes rather than held in one ornamental sex."
+        "femaleOffspringNotes": "Both parents build a platform of sticks, usually in a tree and often near other wading birds. They take turns on three or four pale eggs for a little over three weeks, and both feed the young, which fly at six or seven weeks. Older chicks often attack younger ones.",
+        "sexDifferenceNotes": "Males and females look alike. In the breeding season it is the male that raises his plumes on a display platform to win a mate."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "great-frigatebird": {
       "animalDexNumber": 401,
@@ -12489,7 +12494,7 @@
         "dominance": 46,
         "intelligence": 29
       },
-      "spotlight": "Green Iguana teaches Recharge through a tree-dwelling lizard that receives strength before spending it. Basking posture, green body, dewlap, claws, tail, and shade-water movement show energy returning through the warmth it was built to need.",
+      "spotlight": "The Green Iguana is a large tree lizard of warm forests in Central and South America that lives mainly on leaves. Hatchlings lack the gut microbes this diet needs and get them in their first weeks, first from soil and then from the droppings of older iguanas.",
       "typicalHabitat": "Native range keys: north_america, south_america. Tropical forests, riverbanks, mangroves, gardens, canopy edges, and trees over water fit Green Iguanas because sun, shade, leaves, and escape routes must stay close.",
       "signatureTraits": [
         "Sun basking: body heat is gathered before feeding and movement.",
@@ -12497,7 +12502,8 @@
         "Tree-water escape: climbing and dropping into water create multiple exits."
       ],
       "interestingFacts": [
-        "Green Iguanas are mostly herbivorous as adults, feeding largely on leaves, flowers, and fruit.",
+        "Green Iguanas live mostly on leaves, with flowers and fruit, and microbes in the hind part of the gut ferment this food for them.",
+        "Hatchlings get the full set of these microbes by eating the droppings of older iguanas in the treetops.",
         "They can use their tails defensively like a whip.",
         "They often sleep on branches above water or safe drop routes.",
         "A pale scale on top of the head, called the parietal eye, senses light and helps them notice overhead shadows."
@@ -12506,12 +12512,12 @@
       "fieldGuide": {
         "dietSummary": "Leaves, flowers, fruit, and tender plant material.",
         "predatorsSummary": "Hawks, owls, snakes, cats, dogs, large fish, crocodilians, and humans threaten iguanas or eggs. Climbing, diving into water, and tail defense help protect them.",
-        "sleepPattern": "Green Iguanas are diurnal, basking in sun before feeding or moving. Their rhythm begins with recharge because cold strength cannot act well.",
-        "lifespanEstimate": "Wild lifespan is poorly measured, with estimates from about 8 to 20 years; well-kept captives often reach 15 to 20.",
-        "femaleOffspringNotes": "Females lay clutches of eggs in burrows or nest chambers, often after moving to suitable nesting ground. The young hatch independent, already needing warmth before action.",
+        "sleepPattern": "Green Iguanas are active by day and bask before they feed or move far. At night they rest on branches, and young ones sleep in heaps.",
+        "lifespanEstimate": "About 8 years in the wild by one estimate, though it is poorly measured; well-kept captives can pass 20.",
+        "femaleOffspringNotes": "Females dig a deep nest in the ground, often after moving to suitable nesting ground, lay their eggs and return a few times. After three to four months the young dig themselves out and look after themselves, often in small groups.",
         "sexDifferenceNotes": "Males are often larger with bigger dewlaps, larger jowls, and more pronounced spines, while females invest in eggs."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "green-jay": {
       "animalDexNumber": 83,
@@ -15582,12 +15588,12 @@
         "dominance": 41,
         "intelligence": 44
       },
-      "spotlight": "Laughing Kookaburra teaches Chorus through a family voice that marks territory like sunrise. Its laughing call, large bill, still perch, group calling, and dawn-dusk rhythm show that sound can bind a group before the day fully begins.",
-      "typicalHabitat": "Native range keys: australia_oceania. Eucalypt woodland, forest edges, parks, gardens, and open tree country fit the kookaburra because calls need carrying space and perches. The habitat turns family sound into a boundary.",
+      "spotlight": "A large kingfisher from the gum trees of eastern Australia that mostly hunts on land. Its loud laughing call marks the family's patch. Grown young often stay with their parents as helpers; in one study, more helpers did not mean more food for the chicks, but less work for every adult.",
+      "typicalHabitat": "Native range keys: australia_oceania. Eucalypt woodland, forest edges, parks, gardens and suburbs in eastern Australia, with tree holes or termite nests for breeding and open ground for hunting. People also took it to Tasmania, the far south-west and New Zealand.",
       "signatureTraits": [
-        "Dawn Chorus: family members call together to mark territory and contact.",
-        "Perch-and-Pounce Hunting: stillness on a branch becomes sudden ground action.",
-        "Heavy Kingfisher Bill: the strong bill helps handle insects, reptiles, and small prey."
+        "Family Call: several birds call together to mark the territory and keep in touch.",
+        "Perch-and-Pounce Hunting: a long, silent watch from a branch ends in a sudden drop to the ground.",
+        "Helpers at the Nest: grown young warm the eggs, bring food and guard the borders."
       ],
       "interestingFacts": [
         "Laughing Kookaburras are large kingfishers native to Australia.",
@@ -15599,11 +15605,11 @@
         "dietSummary": "Insects, lizards, small snakes, frogs, rodents, and other small animals.",
         "predatorsSummary": "Raptors, snakes, cats, foxes, and nest predators threaten adults, eggs, or young. Family groups and loud calls help make danger public quickly.",
         "sleepPattern": "Laughing Kookaburras are diurnal and especially vocal around dawn and dusk.",
-        "lifespanEstimate": "They can live for many years, especially in stable territories. A long life lets chorus become tradition, with familiar calls repeated across seasons.",
+        "lifespanEstimate": "They can live for many years. A pair stays together, probably for life, and keeps the same patch all year round.",
         "femaleOffspringNotes": "Females lay eggs in tree hollows or termite mounds, and family helpers may assist in raising young.",
         "sexDifferenceNotes": "Males and females are broadly similar, though females may be slightly larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "leafcutter-ant": {
       "animalDexNumber": 1256,
@@ -15794,8 +15800,8 @@
         "dominance": 18,
         "intelligence": 24
       },
-      "spotlight": "A stout, ground-living gecko of the dry, rocky grasslands of Pakistan and north-west India. Seized by the tail, it can shed it, and the dropped tail keeps writhing for a while, holding a predator's attention as the lizard escapes. The regrown tail is shorter, plumper and more plainly marked than the original.",
-      "typicalHabitat": "Native range keys: south_asia. Dry grasslands, rocky deserts, scrub, burrows, and warm shelters fit Leopard Geckos because heat and cover must be managed.",
+      "spotlight": "A stout, ground-living gecko of dry country from Iran and Afghanistan to Pakistan and India. Its thick tail is a store of fat. Seized by the tail, it can shed it and escape. In a laboratory study, young animals rebuilt the tail quickly, even on little food, and the new one held more fat than the original.",
+      "typicalHabitat": "Native range keys: central_asia, south_asia. Dry grassland, rocky desert and scrub, where it spends the day under rocks or in burrows and comes out at night to hunt.",
       "signatureTraits": [
         "Adults are yellow to tan with scattered black spots.",
         "Juveniles are banded dark and pale, not spotted.",
@@ -15805,21 +15811,21 @@
       ],
       "interestingFacts": [
         "After shedding its skin, a leopard gecko usually eats it.",
-        "In the colder parts of its range it spends the winter inactive underground.",
+        "It spends the colder months inactive. One December, two males were found asleep under the bark of a tree in Nepal, a metre and a half above the ground.",
         "Alarmed animals, especially young ones, can give a rasping squeal.",
-        "It has been bred in captivity for decades and is among the most commonly kept pet lizards.",
-        "Captive animals tend to leave their droppings in one chosen corner of the enclosure."
+        "It has been traded as a pet since the 1960s, and far more is known about captive animals than about wild ones.",
+        "In parts of the Punjab an old fear says that its spit causes leprosy. That is not true, and it has no venom."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Crickets, beetles, larvae, spiders, and small invertebrates.",
         "predatorsSummary": "Snakes, birds, mammals, and larger lizards threaten geckos. Hiding, tail storage, and tail release help survival.",
-        "sleepPattern": "Leopard Geckos are crepuscular or nocturnal, hiding by hot day and moving in cooler hours. Their rhythm conserves energy.",
+        "sleepPattern": "Leopard geckos hide by day under rocks or in burrows and are active at dusk and by night. In the colder parts of their range they are inactive in winter.",
         "lifespanEstimate": "Captive animals commonly live 15 to 20 years, and a few have passed 25. Wild lifespans are poorly known and thought to be considerably shorter.",
         "femaleOffspringNotes": "Through the warm months, females lay pairs of eggs in warm hidden sites. Several clutches may follow in one season. The soft-shelled eggs hatch after roughly one to three months, and the temperature of the nest decides whether the young are male or female.",
         "sexDifferenceNotes": "Males are heavier-built with broader heads. They have a V-shaped row of pores in front of the vent and two bulges at the base of the tail, both absent in females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "leopard-tortoise": {
       "animalDexNumber": 412,
@@ -19043,29 +19049,29 @@
         "dominance": 28,
         "intelligence": 42
       },
-      "spotlight": "Northern Cardinal teaches Devotion through red presence, pair song, and daily territorial care. Its voice does not only claim space; it keeps a bond alive through repeated signals, shared nesting, and familiar movement around shrubs and edges.",
-      "typicalHabitat": "Native range keys: north_america. Woodland edges, thickets, gardens, parks, hedgerows, and backyards fit cardinals because these spaces offer both visibility and dense nesting cover. The habitat supports devotion that is public and protected.",
+      "spotlight": "Female northern cardinals sing, even from the nest. In one study of 13 pairs, the male was more likely to come with food when she sang back, and least likely, in most pairs, when she repeated his own song.",
+      "typicalHabitat": "Native range keys: north_america. Woodland edges, thickets, hedges, parks and the bushes around houses. Cardinals do not migrate, and since the 1800s they have spread farther and farther north.",
       "signatureTraits": [
-        "Pair communication: both sexes can sing and call within the bond.",
-        "Red male display: color makes presence unmistakable.",
-        "Shrub-edge nesting: devotion is protected in dense cover."
+        "Song from the nest: the female answers her mate while she sits in the bushes.",
+        "Red male, brown female: he is easy to see, she is easy to miss.",
+        "Hidden nest: it stands in a tangle of vines or twigs."
       ],
       "interestingFacts": [
-        "Female Northern Cardinals sing, unlike many familiar songbirds where only males sing strongly.",
-        "Northern Cardinal pairs often stay together through the year, and males feed females beak to beak during courtship.",
-        "Their bright color and crest make them easy to recognize.",
-        "Territorial cardinals are well known for attacking their own reflections in windows and car mirrors during the breeding season."
+        "Young females learn as many songs as males in about a third of the time.",
+        "Pairs often stay together for several seasons, but not all do, and some chicks have a different father.",
+        "The bird was named after the red robes and caps of the cardinals of the Catholic Church.",
+        "Territorial cardinals, females too, may attack their own reflection in windows and car mirrors, sometimes for weeks."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Seeds, fruits, insects, and berries. Insects become especially important for feeding young.",
-        "predatorsSummary": "Hawks, owls, cats, snakes, raccoons, and nest predators make shrub cover and alert calls important. The bond survives by staying attentive to danger near home.",
-        "sleepPattern": "Cardinals are diurnal and often vocal early or around territory activity. The daily rhythm makes devotion repeatable: a bond is maintained in ordinary mornings.",
-        "lifespanEstimate": "Northern Cardinals may live several years if they survive predation and weather.",
-        "femaleOffspringNotes": "Females build cup nests in dense shrubs or vines and lay clutches that both parents help support through feeding. Reproduction turns song and territory into family maintenance.",
-        "sexDifferenceNotes": "Males are bright red, while females are warm brown with red accents. The difference balances visibility in display with camouflage around nesting."
+        "predatorsSummary": "Hawks, owls and cats take grown birds. Snakes, jays, squirrels and raccoons take eggs and chicks, and many nests are lost that way.",
+        "sleepPattern": "Cardinals are active by day and often sing early in the morning. In winter they are often seen in flocks.",
+        "lifespanEstimate": "About six in ten grown birds live on from one year to the next. The oldest one known in the wild was more than 15.",
+        "femaleOffspringNotes": "The female lays about three eggs and warms them alone for 11 to 13 days while the male brings her food. The chicks leave the nest after nine or ten days, and both parents go on feeding them for weeks.",
+        "sexDifferenceNotes": "Males are bright red, females warm brown with red accents. Both sing, and only the female warms the eggs."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "northern-fulmar": {
       "animalDexNumber": 173,
@@ -20084,12 +20090,13 @@
         "dominance": 72,
         "intelligence": 33
       },
-      "spotlight": "Ostrich teaches Grounded Momentum by turning flightlessness into open-ground mastery. Its long legs, huge stride, balancing wings, and alert eyes show that freedom does not always mean rising above the world; sometimes it means learning to move faster and farther across it.",
+      "spotlight": "The largest living bird, at home on open African plains. Several hens lay in one shallow nest, but only the main hen stays to guard it. She recognises her own eggs and keeps them in the middle, with the eggs of the other hens around the edge.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Open savannas, semi-dry plains, scrub and grasslands, with room to see far and run.",
       "signatureTraits": [
-        "Long-leg sprinting: the ostrich is built for speed over open land.",
-        "Grounded vision: large eyes help it scan danger across exposed spaces.",
-        "Wing balance: flightless wings still stabilize turns and high-speed movement."
+        "Shared nest: two to seven hens lay in one scrape, and one of them guards it.",
+        "Own eggs in the middle: the main hen recognises hers, and nobody knows how.",
+        "Long legs with two toes each: about 70 kilometres an hour over a short stretch.",
+        "Wings for balance: held out in a run, they help it keep upright and turn quickly."
       ],
       "interestingFacts": [
         "Ostriches are the largest living birds, and large males can stand well over two metres tall.",
@@ -20103,10 +20110,10 @@
         "predatorsSummary": "Lions, hyenas, cheetahs, leopards, and jackals pressure ostriches to stay alert and mobile. Their answer is not hiding in trees but scanning early, running hard, and kicking if cornered.",
         "sleepPattern": "Ostriches are mostly active by day, feeding and moving when vision is useful. Rest often comes in open areas where group vigilance and long sightlines help keep danger readable.",
         "lifespanEstimate": "Ostriches can live for several decades, especially in managed care.",
-        "femaleOffspringNotes": "Females lay large eggs in ground nests, often with communal nesting around a dominant pair.",
+        "femaleOffspringNotes": "In East Africa two to seven hens lay in one shallow scrape. The main hen sits by day and the male mostly by night, for about six weeks. She can warm only about 20 eggs and rolls out surplus ones, hardly ever her own. Several broods may stay together for a year or more.",
         "sexDifferenceNotes": "Males are usually black-and-white, while females are brownish-gray. The contrast reflects different roles in display, breeding, and camouflage around the nest."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "owl-butterfly": {
       "animalDexNumber": 212,
@@ -22460,8 +22467,8 @@
         "dominance": 66,
         "intelligence": 44
       },
-      "spotlight": "Red Deer teaches Rutting Presence through a stag whose autumn power makes the meadow listen. Roars, antlers, scent, posture, and contests turn a season into a stage where presence has consequence.",
-      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, central_asia. Woodland edges, moorland, meadows, forest clearings, and parkland fit Red Deer because the rut needs both cover and open display ground.",
+      "spotlight": "A large deer of woods, moors and mountain meadows. Calves follow their mothers for about a year and later use the same ground. Along the old Iron Curtain, collared red deer still mostly kept to their own side some 25 years after the border fence had gone.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east. Woodland, moorland, mountain meadows, forest clearings and parkland. In many hills the deer move up in summer, following young grass, and come down again before the snow, often along known paths.",
       "signatureTraits": [
         "Reddish-brown summer coat turning greyer brown in winter",
         "Pale buff rump patch around a short tail",
@@ -22477,13 +22484,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Grasses, heather, herbs, leaves, shoots, bark, and acorns.",
-        "predatorsSummary": "Wolves, lynx, bears, dogs, humans, and harsh winters threaten deer; calves face additional fox and eagle risk in some regions. Presence does not remove vulnerability.",
+        "predatorsSummary": "Wolves, lynx, bears, dogs, humans and harsh winters threaten deer; calves face additional fox and eagle risk in some regions. Newborn calves lie hidden, and later they stay close behind their mothers.",
         "sleepPattern": "Crepuscular, often feeding at dawn and dusk, with rutting activity intense in autumn.",
-        "lifespanEstimate": "Hinds may live 15 to 20 years in the wild; stags usually die younger, many before about 12, after years of costly rutting.",
+        "lifespanEstimate": "On the Scottish island of Rum, deer that reach adulthood live for about nine years on average for stags and ten for hinds. Single animals get much older.",
         "femaleOffspringNotes": "After about 8 months' gestation, a hind gives birth in late May or June to one spotted calf. It lies hidden in vegetation for its first days while the mother feeds nearby, suckles for several months, and daughters often stay in their mother's group for life.",
         "sexDifferenceNotes": "Stags are much larger than hinds and grow branched antlers every year, casting them in late winter or spring. In autumn stags develop a thick, shaggy neck mane. Hinds have no antlers."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "red-eyed-crocodile-skink": {
       "animalDexNumber": 551,
@@ -22531,7 +22538,7 @@
         "intelligence": 30
       },
       "spotlight": "Fallen fruit is a large part of the diet of this tortoise of tropical South America. Seeds swallowed with the fruit pass through the gut and are dropped far from the parent tree, so it acts as a seed disperser for forest plants.",
-      "typicalHabitat": "Native range keys: south_america. Tropical forests, savanna edges, clearings, and humid woodland floors fit Red-footed Tortoises because slow travel needs cover and forage.",
+      "typicalHabitat": "Native range keys: south_america. Savannas, open woods and the edges of forests, from Panama down to Argentina, and also some islands in the Caribbean.",
       "signatureTraits": [
         "Dark shell scutes with pale yellowish centres",
         "Elongated, high-domed shell with nearly straight sides",
@@ -22539,21 +22546,22 @@
         "Red or orange scales on the front legs"
       ],
       "interestingFacts": [
-        "The species name carbonarius comes from the Latin for charcoal, a reference to the dark shell.",
-        "Courting males bob their heads and make a clucking call that is often compared with a chicken's.",
-        "Populations on several Caribbean islands are thought to have been introduced by people long ago.",
-        "Like all tortoises, it is listed under CITES because of trade for food and pets."
+        "The species name carbonarius means to do with coal, a reference to the dark shell.",
+        "Males call with a row of clucks that sound like a chicken.",
+        "In a test, tortoises that had watched another go round a fence could do it too, while four that had not watched failed every time.",
+        "A study which found that they do not catch yawns won an Ig Nobel Prize in 2011.",
+        "In droppings that were checked, nine of ten seeds had come through whole, so the tortoise plants fruit trees as it walks."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fruit, flowers, leaves, fungi, carrion, and small invertebrates.",
-        "predatorsSummary": "Jaguars, foxes, birds, snakes, and humans threaten eggs, young, or adults. The shell protects the traveler.",
-        "sleepPattern": "They are active in warm humid periods and rest during heat or dryness. Their rhythm is slow progress with shelter always present.",
+        "predatorsSummary": "Jaguars, foxes, birds, snakes, and humans threaten eggs, young, or adults. In Venezuela people have long eaten it in the week before Easter, although it is protected by law there now.",
+        "sleepPattern": "They are active in warm, humid periods and rest during heat or dryness. Animals that were fed at a fixed time began to walk about in the hour before.",
         "lifespanEstimate": "Captive animals often live 30 to 50 years, and some are reported to have lived longer; lifespan in the wild is not well documented.",
-        "femaleOffspringNotes": "Clutches are small, usually fewer than about ten eggs, and a female may lay more than one clutch in a season; females lay eggs in ground nests without parental care. Incubation takes several months, and hatchlings are only about 4 to 5 cm long.",
+        "femaleOffspringNotes": "The mother digs a hole with her hind legs, lays a few eggs, often between two and seven, and leaves. They hatch after about five months, sometimes seven, and the young go their separate ways.",
         "sexDifferenceNotes": "Adult males have a concave plastron, a longer, thicker tail and a shell that is narrower at the middle, giving an hourglass outline from above; males also tend to grow larger than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "red-fox": {
       "animalDexNumber": 35,
@@ -24553,8 +24561,8 @@
         "dominance": 39,
         "intelligence": 72
       },
-      "spotlight": "Scarlet Macaw proves bright color can do practical work. Crushing bill, zygodactyl feet, flock calls, and rainforest flight make beauty inseparable from feeding, travel, and intelligence.",
-      "typicalHabitat": "Native range keys: south_america. Tropical rainforests, riverine forests, tall canopy, forest edges, and clay lick regions.",
+      "spotlight": "High in a tree hole, scarlet macaw chicks hatch days apart, and those that come five or more days after the first are often no longer fed. In a study in Peru, 28 chicks were raised by hand at first and then moved to foster parents; all were accepted and 25 flew.",
+      "typicalHabitat": "Native range keys: north_america, south_america. Tropical rainforests, riverine forests, tall canopy, forest edges, and clay lick regions.",
       "signatureTraits": [
         "Powerful curved bill cracks nuts and seeds that softer mouths cannot use.",
         "Brilliant red, yellow, and blue plumage turns canopy movement into a living signal.",
@@ -24572,11 +24580,11 @@
         "dietSummary": "Seeds, nuts, fruits, berries, flowers, and occasional clay minerals.",
         "predatorsSummary": "Raptors, snakes, monkeys at nests, humans, pet trade pressure, and forest loss threaten them. Intelligence and flock awareness help, but nest cavities are precious.",
         "sleepPattern": "Diurnal, flying, feeding, calling, and socializing by day, then roosting in trees at night.",
-        "lifespanEstimate": "Often several decades in the wild and much longer in care; colorful labor becomes a lifetime of pair bonds, routes, and learned food sources.",
-        "femaleOffspringNotes": "Females lay eggs in tree cavities, and chicks depend on long parental care because a clever canopy life takes time to grow into.",
+        "lifespanEstimate": "Usually 40 to 50 years.",
+        "femaleOffspringNotes": "The female lays two to four white eggs in a tree hole over several days and does most of the sitting, for a little more than three weeks. The father brings food in his crop. A young bird may stay with its parents for a year or two, and until it leaves there is no new brood.",
         "sexDifferenceNotes": "Males and females look alike. Males may average slightly larger with a heavier bill, but reliable sexing usually needs a DNA test."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "scarlet-rumped-cacique": {
       "animalDexNumber": 163,
@@ -27023,8 +27031,8 @@
         "dominance": 66,
         "intelligence": 55
       },
-      "spotlight": "Sun Bear teaches Hidden Honey through a small forest bear opening hard places for sweetness. Long tongue, curved claws, strong jaws, and tree climbing make value accessible where bark, logs, and bee nests hide it.",
-      "typicalHabitat": "Native range keys: southeast_asia. Tropical rainforests, lowland forest, fruiting trees, logs, and cavity-rich woodland.",
+      "spotlight": "The smallest bear in the world lives in the lowland forests of Southeast Asia. With long, curved claws it tears trunks open for stingless bees and licks out the honey with a tongue of up to 46 centimetres. Staff at a conservation centre on Borneo report that hornbills and flying squirrels use the holes afterwards.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia. Tropical rainforests, lowland forest, fruiting trees, logs, and cavity-rich woodland.",
       "signatureTraits": [
         "Very long tongue for reaching honey and insects",
         "Strong claws and jaws for opening logs and tree cavities",
@@ -27040,13 +27048,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Honey, bees, termites, ants, beetle larvae, fruit, figs, small vertebrates, and eggs.",
-        "predatorsSummary": "Tigers, leopards, large pythons, humans, and habitat loss threaten Sun Bears. Climbing, claws, and hidden forest movement protect a bear that survives by getting into places others cannot.",
-        "sleepPattern": "Sun Bears can be active by day or night, often shifting with disturbance and food. Their rhythm follows fruiting trees, insect nests, and the quiet chance to open hard places.",
-        "lifespanEstimate": "Sun Bears can live for decades.",
-        "femaleOffspringNotes": "Females give birth to one or two cubs in sheltered dens or tree-related cover, nursing and guarding them closely.",
-        "sexDifferenceNotes": "Males are generally larger, but both sexes share the long tongue, climbing ability, and extraction tools that carry the principle."
+        "predatorsSummary": "Tigers, leopards, large pythons, humans, and habitat loss threaten Sun Bears. They are trapped for their gallbladders, although the law forbids it, and shot where they eat crops. A wild sun bear can injure a person badly.",
+        "sleepPattern": "Sun Bears can be active by day or night, often shifting with disturbance and food. They nap on branches or fallen logs and have no winter sleep, because the forest offers food all year.",
+        "lifespanEstimate": "One Sun Bear in a zoo lived to be almost 25 years old.",
+        "femaleOffspringNotes": "Females give birth inside hollow trees, mostly to a single cub that is blind, naked and about 300 grams heavy. There is no fixed season. The young stay with the mother for two years or more.",
+        "sexDifferenceNotes": "Males are generally larger, but both sexes share the long tongue, the curved claws and the climbing ability."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "sun-conure": {
       "animalDexNumber": 689,

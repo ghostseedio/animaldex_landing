@@ -206,7 +206,7 @@ const CURATED_FALLBACK: TalkAnimal[] = [
     {slug: "little-owl", name: "Little Owl", power: "Night Focus Strategy"},
     {slug: "orca", name: "Orca", power: "Pod Intelligence"},
     {slug: "african-bush-elephant", name: "African Bush Elephant", power: "Memory Path"},
-    {slug: "western-honey-bee", name: "Western Honey Bee", power: "Colony Teamwork Strategy"},
+    {slug: "western-honey-bee", name: "Western Honey Bee", power: "Half the Telling"},
     {slug: "cheetah", name: "Cheetah", power: "Spring-Loaded Spine"},
     {slug: "honey-badger", name: "Honey Badger", power: "Fearlessness"},
     {slug: "gal-pagos-tortoise", name: "Galápagos Tortoise", power: "Longevity"},

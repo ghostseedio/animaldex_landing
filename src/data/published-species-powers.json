@@ -136,10 +136,10 @@
       "motto": "Attract. Don't chase."
     },
     "alpaca": {
-      "name": "Reassurance",
-      "expression": "Herd Contact Calls",
-      "lesson": "A quiet signal can keep the whole group from drifting into fear.",
-      "motto": "Hum before alarm."
+      "name": "No Reason Needed",
+      "expression": "A hello without a reason costs least on the day you think of it.",
+      "lesson": "Too long ago to write? Write anyway, and leave out the excuse.",
+      "motto": "The longer you wait, the bigger the hello has to be."
     },
     "alpine-ibex": {
       "name": "Cliff Balance",
@@ -166,10 +166,10 @@
       "motto": "Watch the hidden water."
     },
     "american-alligator": {
-      "name": "Patience",
-      "expression": "Still-Water Ambush",
-      "lesson": "The strongest move may be the one held until the world comes close enough.",
-      "motto": "Wait at the edge."
+      "name": "Caught Nose Up",
+      "expression": "Hard days don't let you choose. They keep whatever you were already doing.",
+      "lesson": "Put one good thing into easy days, because hard days keep what they find.",
+      "motto": "The ice keeps the pose it finds."
     },
     "american-avocet": {
       "name": "Elegant Sifting",
@@ -970,10 +970,10 @@
       "motto": "Sprint the night sand."
     },
     "canada-goose": {
-      "name": "Rotation",
-      "expression": "V-Formation Leadership",
-      "lesson": "A group travels farther when the burden of the front is shared.",
-      "motto": "Take the front, then share it."
+      "name": "Still a Question",
+      "expression": "A wish shown early is a question. Shown late, it is only news.",
+      "lesson": "Say that you'd like to go while you could still happily stay.",
+      "motto": "Show the wish while it is still a wish."
     },
     "canada-lynx": {
       "name": "Snowshoeing",
@@ -988,10 +988,10 @@
       "motto": "Be costly to attack."
     },
     "capybara": {
-      "name": "Social Calm",
-      "expression": "Riverside Group Ease",
-      "lesson": "Peace becomes stronger when the whole group can rest inside it.",
-      "motto": "Stay calm together."
+      "name": "No Rent Here",
+      "expression": "A place among others should not have to be paid for with work.",
+      "lesson": "Tell the one who helps most: you may stay without it, too.",
+      "motto": "You don't have to earn your place here."
     },
     "caracal": {
       "name": "Explosive Timing",
@@ -1144,10 +1144,10 @@
       "motto": "Live with the sting."
     },
     "cockroach": {
-      "name": "Resilient Survival",
-      "expression": "Adapt to changing environments with resilience and resourcefulness.",
-      "lesson": "You can begin again almost anywhere when you use what is already there.",
-      "motto": "Feel the wind, run."
+      "name": "The First to Go",
+      "expression": "Feel the first draft and go, without waiting for somebody else to look worried.",
+      "lesson": "Go while leaving still looks silly; don't wait for another face to agree.",
+      "motto": "Nobody else looks worried? They are looking at you."
     },
     "coconut-crab": {
       "name": "Crushing Grip",
@@ -1426,10 +1426,10 @@
       "motto": "Dry the wings."
     },
     "dragonfly": {
-      "name": "Aerial Precision",
-      "expression": "Change direction faster than doubt can follow.",
-      "lesson": "Mastery comes from fine control in motion, not just speed.",
-      "motto": "Turn in air."
+      "name": "Guess Before You Look",
+      "expression": "Say what you expect before you look, so that a surprise can reach you.",
+      "lesson": "Make your guess first, out loud. Only then can the answer surprise you.",
+      "motto": "No guess, no surprise."
     },
     "drill": {
       "name": "Troop Force",
@@ -1678,10 +1678,10 @@
       "motto": "Hide in lashes."
     },
     "fallow-deer": {
-      "name": "Elegance",
-      "expression": "Palmate-Antler Meadow Display",
-      "lesson": "Strength can move gently and still be seen.",
-      "motto": "Move gently, stand tall."
+      "name": "Hoarse from Proving It",
+      "expression": "Every proof that you are strong is paid for with some of that strength.",
+      "lesson": "Stop proving you are fine. The proving uses up the fine.",
+      "motto": "Proving you are strong costs strength."
     },
     "false-gharial": {
       "name": "Narrow Tooling",
@@ -2086,10 +2086,10 @@
       "motto": "Move in blue."
     },
     "great-cormorant": {
-      "name": "Deep Work",
-      "expression": "Hook-Bill Underwater Pursuit",
-      "lesson": "The task becomes clear when the tools fit the depth.",
-      "motto": "Dive, then dry."
+      "name": "The Dry Middle",
+      "expression": "Go down to somebody with a wet edge and a dry middle.",
+      "lesson": "Ask how it is for them, not how it would be for you.",
+      "motto": "Get wet with them. Keep the middle dry."
     },
     "great-curassow": {
       "name": "Stature",
@@ -2098,10 +2098,10 @@
       "motto": "Walk with the crest."
     },
     "great-egret": {
-      "name": "White Elegance",
-      "expression": "White-Wader Spear Strike",
-      "lesson": "Stillness becomes beautiful when it ends in one clean flash.",
-      "motto": "Strike in white."
+      "name": "Empty Hands",
+      "expression": "What we grab we soon stop seeing.",
+      "lesson": "Keep your hands empty a little longer, and go on looking.",
+      "motto": "The hand that takes ends the looking."
     },
     "great-frigatebird": {
       "name": "Lift",
@@ -2230,10 +2230,10 @@
       "motto": "Find river strength."
     },
     "green-iguana": {
-      "name": "Recharge",
-      "expression": "Canopy Sun Basking",
-      "lesson": "Strength returns when the body receives the warmth it was built to need.",
-      "motto": "Take the sun."
+      "name": "Too Small to Mention",
+      "expression": "People leave out the part that has become too easy for them to see.",
+      "lesson": "Watch someone who can do it, and ask about the part they didn't mention.",
+      "motto": "They don't know what they forgot to tell you."
     },
     "green-jay": {
       "name": "Coordination",
@@ -2764,10 +2764,10 @@
       "motto": "Swing the big saw."
     },
     "laughing-kookaburra": {
-      "name": "Chorus",
-      "expression": "Dawn Laugh Call",
-      "lesson": "A voice can bind the group and mark the day before the sun has fully arrived.",
-      "motto": "Laugh at dawn."
+      "name": "Enough Comes First",
+      "expression": "Help turns into rest only where somebody has said what is enough.",
+      "lesson": "Say what is enough first, and only then let the help in.",
+      "motto": "Say what's enough, or more help means more work."
     },
     "leafcutter-ant": {
       "name": "Repeated Path",
@@ -2800,10 +2800,10 @@
       "motto": "Secure Your Gains."
     },
     "leopard-gecko": {
-      "name": "Twilight Timing",
-      "expression": "Nocturnal Hide-and-Hunt",
-      "lesson": "Energy is protected by moving when the world fits your rhythm.",
-      "motto": "Move at twilight."
+      "name": "That's the Empty Talking",
+      "expression": "Don't judge or decide while you are empty. Fill up first.",
+      "lesson": "Don't judge yourself or your plans while you're empty. Fill up first.",
+      "motto": "That's not you. That's empty."
     },
     "leopard-tortoise": {
       "name": "Slow Distance",
@@ -3376,10 +3376,10 @@
       "motto": "Probe with the bare head."
     },
     "northern-cardinal": {
-      "name": "Devotion",
-      "expression": "Pair-Bond Song Defense",
-      "lesson": "A faithful voice can protect a bond as much as a boundary.",
-      "motto": "Sing your bond."
+      "name": "Near Isn't Inside",
+      "expression": "Closeness is not mind reading. Explain yourself to those you love, too.",
+      "lesson": "Tell the person closest to you what you'd have to explain to a stranger.",
+      "motto": "Close to me is not inside me."
     },
     "northern-fulmar": {
       "name": "Wind Trust",
@@ -3550,10 +3550,10 @@
       "motto": "Grip the fish."
     },
     "ostrich": {
-      "name": "Grounded Momentum",
-      "expression": "Flightless Open-Ground Sprinting",
-      "lesson": "Freedom does not always come from rising above. Sometimes it comes from mastering the ground beneath you.",
-      "motto": "Master the ground."
+      "name": "Who Put This Here",
+      "expression": "Other people's wishes soon feel like your own, so ask who brought them.",
+      "lesson": "Ask who put each wish there, then keep your own in the middle.",
+      "motto": "Forty eggs, all white. Which ones are yours?"
     },
     "owl-butterfly": {
       "name": "False Gaze",
@@ -3964,10 +3964,10 @@
       "motto": "Leap and bow together."
     },
     "red-deer": {
-      "name": "Rutting Presence",
-      "expression": "Autumn Roar Antler Display",
-      "lesson": "A season of power announces itself until the whole meadow listens.",
-      "motto": "Roar the autumn."
+      "name": "The Lost Because",
+      "expression": "Give a rule its reason, so that somebody can tell when it is over.",
+      "lesson": "Give every rule its reason, so that someone can tell when it's over.",
+      "motto": "Pass on the way, and the why."
     },
     "red-eyed-crocodile-skink": {
       "name": "Drama",
@@ -3982,10 +3982,10 @@
       "motto": "Land, then hold."
     },
     "red-footed-tortoise": {
-      "name": "Patient Travel",
-      "expression": "Forest-Floor Shell Walking",
-      "lesson": "A long road yields to the one willing to carry shelter with every step.",
-      "motto": "Carry the road."
+      "name": "Which Part Did It",
+      "expression": "Find the part that did the work, and copy that.",
+      "lesson": "Copy the part that did the work, not everything that came with it.",
+      "motto": "Catch the trick, not the yawn."
     },
     "red-fox": {
       "name": "Cunning",
@@ -4342,10 +4342,10 @@
       "motto": "Glow while working."
     },
     "scarlet-macaw": {
-      "name": "Colorful Labor",
-      "expression": "Canopy-Bill Feeding",
-      "lesson": "Bright color can still belong to practical work.",
-      "motto": "Work in color."
+      "name": "First Ask How Long",
+      "expression": "Late and weak look alike, and only the start tells them apart.",
+      "lesson": "Ask how long somebody has had before you judge how far they got.",
+      "motto": "Late looks just like weak. Ask when it started."
     },
     "scarlet-rumped-cacique": {
       "name": "Colony Craft",
@@ -4780,10 +4780,10 @@
       "motto": "Fit the jungle."
     },
     "sun-bear": {
-      "name": "Hidden Honey",
-      "expression": "Long-Tongue Tree Foraging",
-      "lesson": "Sweetness is found by the one willing to open the hard places.",
-      "motto": "Reach the honey."
+      "name": "Somebody Moved In",
+      "expression": "Go back and tell people what became of the thing they left behind.",
+      "lesson": "Tell someone what became of the thing they left behind.",
+      "motto": "Tell the bear who lives there now."
     },
     "sun-conure": {
       "name": "Joy Signal",

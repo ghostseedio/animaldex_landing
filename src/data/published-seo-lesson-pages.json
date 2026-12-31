@@ -159,20 +159,20 @@
       "slug": "african-lion",
       "displayName": "African Lion",
       "normalizedIdentityKey": "panthera_leo",
-      "principleName": "Pride Command",
-      "principleExpression": "Lead by anchoring the group, not outrunning it.",
-      "coreLesson": "People follow you longer when you use your strength to look after them.",
-      "biologicalBasis": "Lions are social big cats that hunt, defend territory, and raise young within pride structures.",
-      "shortMotto": "Lead the circle.",
+      "principleName": "Keep No List",
+      "principleExpression": "Decide by the job, not by who else is coming. Then collect no debts.",
+      "coreLesson": "Ask if you would do it alone. If yes, go, and keep no list.",
+      "biologicalBasis": "When strange roars were played, the same lionesses led again and again. They recognized the ones who lagged behind and did not punish them. But they did listen to how many strangers were calling, and were more careful with three than with one.",
+      "shortMotto": "Count the danger. Don't count who stayed behind.",
       "bestUseCases": [
-        "Leadership",
-        "Protective Strength",
-        "Family Care"
+        "Discernment",
+        "Letting Go",
+        "Courage"
       ],
-      "applicationExample": "A customer shouts at the new waiter, and the manager steps in front of him and takes over calmly.",
+      "applicationExample": "Four people share a kitchen, and each is sure of doing most. Ines picks the jobs she would do anyway, says no to one, and deletes her list.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "african-palm-civet",
@@ -463,20 +463,20 @@
       "slug": "amazon-sailfin-catfish",
       "displayName": "Amazon Sailfin Catfish",
       "normalizedIdentityKey": "amazon_sailfin_catfish",
-      "principleName": "Endurance Claim",
-      "principleExpression": "Still being there is its own kind of winning.",
-      "coreLesson": "Whoever sits out the bad season owns the good one.",
-      "biologicalBasis": "Amazon Sailfin Catfish gulps air at the surface and absorbs oxygen through a modified stomach wall, survives out of water for over a day while damp, and holds bank tunnels through the dry season — so it remains in stretches of river that most other fish have been driven out of.",
-      "shortMotto": "Outlast the water.",
+      "principleName": "What Goes First",
+      "principleExpression": "A second way works only if something else may stop, so settle beforehand what.",
+      "coreLesson": "On a good day, write down what you will drop on a bad one.",
+      "biologicalBasis": "When its water runs out of oxygen, this catfish swallows air and breathes with its stomach. In tests, 92 percent of its oxygen then came from air, and it lived on 43 percent of what it normally uses.",
+      "shortMotto": "A spare carries you only if you carry less.",
       "bestUseCases": [
-        "Long-Term Endurance",
-        "Toughness",
-        "Holding Ground"
+        "Doing More with Less",
+        "Mode Switching",
+        "Energy Management"
       ],
-      "applicationExample": "The conditions turn bad and everyone leaves, so you stay and the ground is yours.",
+      "applicationExample": "Inside the kitchen cupboard hangs a list: what stops when somebody is ill. In March the mother has a fever, and nobody has to ask. No ironing. Piano can wait.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "amazonian-giant-centipede",
@@ -843,20 +843,20 @@
       "slug": "american-toad",
       "displayName": "American Toad",
       "normalizedIdentityKey": "american_toad",
-      "principleName": "Short-pool Rush",
-      "principleExpression": "Commit the entire effort to the brief window before it closes.",
-      "coreLesson": "If you only have a short time, give it everything now instead of a little each day.",
-      "biologicalBasis": "American toads breed explosively at temporary spring pools, and their tadpoles develop within weeks so the young leave before the water dries.",
-      "shortMotto": "Spend it all before the pool dries.",
+      "principleName": "Sing Past the Rival",
+      "principleExpression": "Whoever stands beside you sets your tone, but somebody else is listening.",
+      "coreLesson": "Talk to the one you want to reach, not to the rival beside you.",
+      "biologicalBasis": "A male American toad singing alone sings higher and tries out different notes. Near a rival he drops his pitch and sounds larger. He sings for a female, and in a later test 33 females showed no clear preference for deep calls or high ones.",
+      "shortMotto": "Your rival sets the tune. Who are you singing for?",
       "bestUseCases": [
-        "Full Commitment",
-        "Seizing Opportunity",
-        "Right Timing"
+        "Clear Communication",
+        "Self-Expression",
+        "Reading the Room"
       ],
-      "applicationExample": "She finishes every module of the free course in the week before her access runs out.",
+      "applicationExample": "Two cousins outdo each other with travel stories. Their aunt, who has been away for a year, listens. Then Nilay asks her, \"And where did you live?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "american-white-pelican",
@@ -1033,20 +1033,20 @@
       "slug": "angelfish-freshwater",
       "displayName": "Freshwater Angelfish",
       "normalizedIdentityKey": "angelfish_freshwater",
-      "principleName": "Vertical Grace",
-      "principleExpression": "Hold your shape while moving through tight space.",
-      "coreLesson": "Cut your big task into slices thin enough to fit the gaps in your day.",
-      "biologicalBasis": "Freshwater Angelfish have tall laterally compressed bodies and move through planted freshwater environments with controlled motion.",
-      "shortMotto": "Glide upright.",
+      "principleName": "What the Water Knew",
+      "principleExpression": "Behind a small quarrel after a big change lies a question without an answer.",
+      "coreLesson": "Look under a small quarrel for the question a big change has reopened.",
+      "biologicalBasis": "Researchers kept angelfish in groups of three. After half the water was replaced they attacked each other more, even a day later. After only a quarter was replaced, everything was as before within an hour.",
+      "shortMotto": "Quarrels about cups are seldom about cups.",
       "bestUseCases": [
-        "Balance",
-        "Grace",
-        "Composure"
+        "Sensitivity",
+        "Pattern Recognition",
+        "Social Bonds"
       ],
-      "applicationExample": "Waiting for the bus each morning, a woman learns ten words of Italian, and by summer she orders lunch in it.",
+      "applicationExample": "Since the move, two sisters fight about one coat hook. Then their mother asks who gets to choose her bed first. The hook is forgotten.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "angora-goat",
@@ -1679,20 +1679,20 @@
       "slug": "asian-weaver-ant",
       "displayName": "Asian Weaver Ant",
       "normalizedIdentityKey": "asian_weaver_ant",
-      "principleName": "Collective Construction",
-      "principleExpression": "Build what one body could never hold alone.",
-      "coreLesson": "What many hands build together holds better than what one person props up alone.",
-      "biologicalBasis": "Asian Weaver Ants cooperate to pull leaves together and use larvae silk to build nests in trees.",
-      "shortMotto": "Build together.",
+      "principleName": "Between Two Pulls",
+      "principleExpression": "Work is often lost between two pulls, not in the pulling.",
+      "coreLesson": "Look where the work slides back between two pulls, and hold it there.",
+      "biologicalBasis": "Weaver ants bend stiff leaves with pulling chains. The front ants heave while the rear ants stretch out and hold. Researchers think this works like a ratchet: the leaf does not slide back. In larger teams the average force of each ant nearly doubled.",
+      "shortMotto": "The pull was good. It slid back after.",
       "bestUseCases": [
+        "Holding Ground",
         "Teamwork",
-        "Craftsmanship",
-        "Community"
+        "Problem Solving"
       ],
-      "applicationExample": "Six neighbors built the little library box on the corner, and so all six of them look after it.",
+      "applicationExample": "Amir learns twenty words on Sunday and has lost them by Friday. He gives up studying longer. Instead he sticks five of them on the bathroom mirror.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "asian-woolly-necked-stork",
@@ -1755,20 +1755,20 @@
       "slug": "asiatic-rhinoceros-beetle",
       "displayName": "Asiatic Rhinoceros Beetle",
       "normalizedIdentityKey": "oryctes_rhinoceros",
-      "principleName": "Strength In Resilience",
-      "principleExpression": "Harness your inner strength to overcome obstacles.",
-      "coreLesson": "Hard things give way to steady strength that keeps coming back.",
-      "biologicalBasis": "This beetle is known for its ability to push and burrow through dense materials, using its powerful horns and body strength.",
-      "shortMotto": "Power through persistence.",
+      "principleName": "Let It Open First",
+      "principleExpression": "An example shown too early goes through every fold of a new idea.",
+      "coreLesson": "Let people unfold their own idea first, and show them yours after.",
+      "biologicalBasis": "The beetle bores into the crown of a palm at night and cuts through leaves that are still folded. When such a leaf grows out and opens, the one tunnel shows as a row of V-shaped gaps.",
+      "shortMotto": "Let theirs open first. Then show yours.",
       "bestUseCases": [
-        "Strength",
-        "Resilience",
-        "Pressure Control"
+        "Right Timing",
+        "Caution",
+        "Gentleness"
       ],
-      "applicationExample": "A law student fails the bar exam twice, keeps grinding through the material and passes the third time.",
+      "applicationExample": "The twins want to invent a board game. Their father knows a good one. He says nothing, and waits. Theirs has a rule about sneezing.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "assassin-spider",
@@ -2325,20 +2325,20 @@
       "slug": "ball-python",
       "displayName": "Ball Python",
       "normalizedIdentityKey": "python_regius",
-      "principleName": "Leverage",
-      "principleExpression": "Coiled Pressure",
-      "coreLesson": "Power does not need to rush when it knows where to apply pressure.",
-      "biologicalBasis": "Ball Pythons are ambush predators. They strike at close range and use muscular coils to restrain prey with sustained pressure instead of chasing over long distances.",
-      "shortMotto": "Hold steady.",
+      "principleName": "The Same Silence",
+      "principleExpression": "We blame our own silence on fear and the other one's on not caring.",
+      "coreLesson": "Read the other one's silence the way you would read your own.",
+      "biologicalBasis": "A frightened ball python rolls up with its head in the middle. In one experiment with 30 young captive snakes, each had a shelter to itself, yet in four of five groups all six most often lay together.",
+      "shortMotto": "Your silence is shy. Theirs probably is, too.",
       "bestUseCases": [
-        "Leverage",
-        "Pressure Control",
-        "Patient Progress"
+        "Empathy",
+        "Belonging",
+        "Perspective"
       ],
-      "applicationExample": "The jar will not open. A grandmother presses her thumb on the middle of the lid, turns slowly, and it gives.",
+      "applicationExample": "Two cousins sit at opposite ends of the wedding table. Each tells her mother that the other one is stuck up. The mothers compare notes and laugh.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "ballan-wrasse",
@@ -3142,20 +3142,20 @@
       "slug": "black-bengal-goat",
       "displayName": "Black Bengal Goat",
       "normalizedIdentityKey": "black_bengal_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "black-billed-magpie",
@@ -3351,39 +3351,39 @@
       "slug": "black-molly",
       "displayName": "Common Molly",
       "normalizedIdentityKey": "molly_fish",
-      "principleName": "Brackish-Pool Ease",
-      "principleExpression": "Store one good encounter and draw on it for months.",
-      "coreLesson": "One good meeting can feed you for months if you keep what it gave you.",
-      "biologicalBasis": "Marble mollies are known for their ability to live in a wide range of water conditions, from freshwater to brackish environments.",
-      "shortMotto": "Store the meeting.",
+      "principleName": "The Wall Behind",
+      "principleExpression": "Everyone you meet is standing in front of something, and you see both.",
+      "coreLesson": "See someone in a second place before you decide what they are like.",
+      "biologicalBasis": "Black mollies prefer company that looks like them. When the same company waited on both sides of a tank, they preferred the group in front of black. There a black fish is hard to see, and in front of white it stands out.",
+      "shortMotto": "You never see just the fish. You see the wall behind it too.",
       "bestUseCases": [
-        "Adaptability",
-        "Going with the Flow",
-        "Toughness"
+        "Perspective",
+        "Discernment",
+        "Blending In"
       ],
-      "applicationExample": "After one long chat with a retired nurse, a student keeps her notes and draws on them for three different essays.",
+      "applicationExample": "In class Ishaan is slow and says little. At the market, behind his aunt's stall, he adds up nine prices in his head and jokes in two languages.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "black-moor-goldfish",
       "displayName": "Black Moor Goldfish",
       "normalizedIdentityKey": "black_moor_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "black-naped-oriole",
@@ -4605,20 +4605,20 @@
       "slug": "brahminy-kite",
       "displayName": "Brahminy Kite",
       "normalizedIdentityKey": "haliastur_indus",
-      "principleName": "Soaring Perspective Strategy",
-      "principleExpression": "Rise above challenges to gain a broader view.",
-      "coreLesson": "Step back far enough and the whole picture shows you what the details hid.",
-      "biologicalBasis": "Brahminy Kites are known for their soaring flight patterns, which allow them to survey large areas for prey and potential dangers.",
-      "shortMotto": "Elevate to see more.",
+      "principleName": "Crown and Broom",
+      "principleExpression": "Praise is not care. What you honor also needs one plain job from you.",
+      "coreLesson": "For something you praise, do one small job that nobody sees.",
+      "biologicalBasis": "The brahminy kite has long, sharp claws but weak feet, so large prey is out of reach. It swoops low and snatches small things without stopping, and it eats dead fish and waste as well as live prey.",
+      "shortMotto": "Praise it, then pick up a broom.",
       "bestUseCases": [
-        "Perspective",
-        "Seizing Opportunity",
-        "Pressure Control"
+        "Contribution",
+        "Humility",
+        "Discernment"
       ],
-      "applicationExample": "You stop counting daily takings and review the whole year, spotting a slow leak.",
+      "applicationExample": "Everybody toasts the coach. After the party, one girl stays and scrubs the drink stains out of his old training jacket.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "brangus-cattle",
@@ -5175,20 +5175,20 @@
       "slug": "bubble-eye-goldfish",
       "displayName": "Bubble Eye Goldfish",
       "normalizedIdentityKey": "bubble_eye_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "budgerigar",
@@ -5327,20 +5327,20 @@
       "slug": "bumblebee",
       "displayName": "Bumblebee",
       "normalizedIdentityKey": "bumblebee",
-      "principleName": "Warm Muscle",
-      "principleExpression": "Generate your own warmth and you can work when others cannot.",
-      "coreLesson": "Make your own warmth first, and you can start while others are still waiting.",
-      "biologicalBasis": "Bumblebees shiver their flight muscles to hold the thorax near thirty degrees Celsius without flying, which lets them forage in cold, dim and wet conditions that ground honeybees, and to sonicate flowers that release pollen only to vibration.",
-      "shortMotto": "Warm up, then work.",
+      "principleName": "Still Running",
+      "principleExpression": "Sitting still is not yet rest, because something inside may be running.",
+      "coreLesson": "Sitting down isn't resting yet. Find what's still running, and count it as work.",
+      "biologicalBasis": "A bumblebee queen starts her nest alone. She sits on her eggs and warms them by running her flight muscles without flying. On a cold day this burns energy about as fast as full flight. A wax cup of nectar keeps her going.",
+      "shortMotto": "Sitting still can burn like flying.",
       "bestUseCases": [
-        "Self-Regulation",
-        "Contribution",
-        "Toughness"
+        "Energy Management",
+        "Nurturing",
+        "Self-Reliance"
       ],
-      "applicationExample": "A swimmer warms up on the cold deck at dawn and trains while the others wait for the sun.",
+      "applicationExample": "Dad sits in the kitchen until midnight because Ida is not home yet. \"I was only sitting,\" he says. Ida makes breakfast for him the next day.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "burbot",
@@ -5973,39 +5973,39 @@
       "slug": "carrion-crow",
       "displayName": "Carrion Crow",
       "normalizedIdentityKey": "carrion_crow",
-      "principleName": "Tool Cache",
-      "principleExpression": "Set useful things aside before you need them.",
-      "coreLesson": "What you set aside on a good day carries you through a hard one.",
-      "biologicalBasis": "Carrion crows hide spare food and find it again from memory, and captive birds have used sticks and other objects to reach food.",
-      "shortMotto": "Plan and prepare.",
+      "principleName": "Room to Begin",
+      "principleExpression": "Others begin when something is left for them to do.",
+      "coreLesson": "Leave one job undone on purpose, so that somebody else can begin.",
+      "biologicalBasis": "In northern Spain, grown young often stay in the family, and some bring no food to the chicks. In one study five of eight such idle birds began to feed the brood, but only after a busy bird came less often.",
+      "shortMotto": "Do it all, and nobody else begins.",
       "bestUseCases": [
-        "Preparation",
-        "Planning",
-        "Memory"
+        "Family Care",
+        "Readiness",
+        "Letting Go"
       ],
-      "applicationExample": "On a quiet Sunday a father freezes three pots of soup, and in the week when everybody is sick, dinner is there.",
+      "applicationExample": "Every Saturday Anselm cooks for eleven. This time he peels the potatoes, says, \"The rest is yours,\" and sits down. The soup is too peppery. Next week two people help.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "cashmere-goat",
       "displayName": "Cashmere Goat",
       "normalizedIdentityKey": "cashmere_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "cat-flea",
@@ -6144,39 +6144,39 @@
       "slug": "celestial-eye-goldfish",
       "displayName": "Celestial Eye Goldfish",
       "normalizedIdentityKey": "celestial_eye_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "cellar-spider",
       "displayName": "Daddy Long-Legs Spider",
       "normalizedIdentityKey": "daddy_long_legs_spider",
-      "principleName": "Web Distance",
-      "principleExpression": "Create space, watch calmly, and respond without rushing in.",
-      "coreLesson": "Distance can help you see the whole situation.",
-      "biologicalBasis": "Cellar spiders use delicate webs, long legs, vibration sensing, and distance to detect movement before acting.",
-      "shortMotto": "Watch from space.",
+      "principleName": "No Secret Poison",
+      "principleExpression": "A gift that others made up for you must be guarded, so correct it.",
+      "coreLesson": "Praised for a gift you don't have? Say what you really did.",
+      "biologicalBasis": "The cellar spider has small, weak jaws and ordinary venom, yet it can kill a redback. It throws silk with exceptionally long legs while its body stays out of reach. People who saw it win believed in a terrible poison.",
+      "shortMotto": "There was no secret poison. It was the legs.",
       "bestUseCases": [
-        "Perspective",
-        "Composure",
-        "Patient Progress"
+        "Strategy",
+        "Discernment",
+        "Craftsmanship"
       ],
-      "applicationExample": "A painter takes five steps back from the wall and sees at once which corner is missing.",
+      "applicationExample": "\"You're just good at maps,\" says Theo. \"Thanks,\" says his sister. \"I got lost here twice. Now I look back at every corner.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "centipede",
@@ -6220,20 +6220,20 @@
       "slug": "central-bearded-dragon",
       "displayName": "Central Bearded Dragon",
       "normalizedIdentityKey": "bearded_dragon",
-      "principleName": "Calibration",
-      "principleExpression": "Sun-Basking Control",
-      "coreLesson": "Adjust yourself to the conditions before you spend your strength.",
-      "biologicalBasis": "Bearded Dragons rely on external heat to regulate body temperature. They bask, change posture, shift color, and retreat to shade or shelter to manage warmth.",
-      "shortMotto": "Adjust before acting.",
+      "principleName": "Who Pushed the Door",
+      "principleExpression": "A result shows that it can be done. Only the work shows how.",
+      "coreLesson": "Don't stop at the finished thing. Ask to see the hand at work.",
+      "biologicalBasis": "In one study, bearded dragons that had watched another dragon open a sliding door pushed it to the same side. Dragons that only saw the door slide by itself did not open it.",
+      "shortMotto": "Finished things hide the hand that made them.",
       "bestUseCases": [
-        "Self-Regulation",
-        "Preparation",
-        "Energy Management"
+        "Learning from Others",
+        "Sharp Observation",
+        "Patient Progress"
       ],
-      "applicationExample": "Your energy is low, so you adjust the room before spending your strength.",
+      "applicationExample": "Finn's sister draws perfect horses. He wants to give up, until he finds her wastebasket. It is full of horses with five legs.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "cettis-warbler",
@@ -6353,20 +6353,20 @@
       "slug": "cheviot-sheep",
       "displayName": "Cheviot Sheep",
       "normalizedIdentityKey": "cheviot_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "chicken-mite",
@@ -6828,20 +6828,20 @@
       "slug": "clun-forest-sheep",
       "displayName": "Clun Forest Sheep",
       "normalizedIdentityKey": "clun_forest_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "coa-jewel-caterpillar-moth",
@@ -6942,20 +6942,20 @@
       "slug": "cockatiel",
       "displayName": "Cockatiel",
       "normalizedIdentityKey": "nymphicus_hollandicus",
-      "principleName": "Melodic Connection",
-      "principleExpression": "Use your voice to create bonds and foster harmony.",
-      "coreLesson": "A warm voice, used often, keeps people close.",
-      "biologicalBasis": "Cockatiels are known for their ability to mimic sounds and melodies, which they use to communicate and strengthen social ties within their groups.",
-      "shortMotto": "Sing to Connect.",
+      "principleName": "Ahead of the Beat",
+      "principleExpression": "Whoever waits for each note is late. Whoever knows the tune can meet it.",
+      "coreLesson": "Learn somebody's tune by heart, so you can meet it instead of chasing it.",
+      "biologicalBasis": "Hand-raised cockatiels learned a whistled tune. When it played from a speaker, a silent bird often came in part of the way through, on time, and birds shifted their own timing to match the melody.",
+      "shortMotto": "Follow, and you're late. Know the tune, and you're together.",
       "bestUseCases": [
-        "Social Bonds",
-        "Speaking Up",
-        "Reading the Room"
+        "Right Timing",
+        "Memory",
+        "Coordination"
       ],
-      "applicationExample": "A family sings the same silly song on every car trip, and the squabbles fade by the second verse.",
+      "applicationExample": "Two movers carry a piano without a word. The new man asks where they slow down. By the third floor he bends his knees before the step comes.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "cocker-spaniel",
@@ -7132,20 +7132,20 @@
       "slug": "comet-goldfish",
       "displayName": "Comet Goldfish",
       "normalizedIdentityKey": "comet_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "commersons-dolphin",
@@ -7531,20 +7531,20 @@
       "slug": "common-european-harvestman",
       "displayName": "Common European Harvestman",
       "normalizedIdentityKey": "common_european_harvestman",
-      "principleName": "Adaptable Movement",
-      "principleExpression": "High-Slung Stilt-Leg Crossing",
-      "coreLesson": "Rough ground gets easier when you are willing to change your step.",
-      "biologicalBasis": "The Common European Harvestman uses its long, flexible legs to traverse various environments, from dense vegetation to open ground.",
-      "shortMotto": "Flex and adapt.",
+      "principleName": "Not Everything Goes Back",
+      "principleExpression": "Use the empty floor before you fill it again just as it was.",
+      "coreLesson": "Everything turned over? Don't put it all back. Ask what you'd choose again.",
+      "biologicalBasis": "This harvestman is usually the most common one in crops and other places that people keep disturbing. It eats many small animals and dead insects, builds no web, and lays its eggs in damp cracks in the soil or under stones.",
+      "shortMotto": "Look at the empty floor before you put it all back.",
       "bestUseCases": [
-        "Adaptability",
-        "Problem Solving",
-        "Balance"
+        "Renewal",
+        "Seizing Opportunity",
+        "Letting Go"
       ],
-      "applicationExample": "A wheelchair user plans three routes to every venue and switches calmly when a lift is broken.",
+      "applicationExample": "The room is painted, and the family carries everything back. At the big armchair Jiri stops. Nobody ever sat in it. That evening there is room to dance.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "common-european-toad",
@@ -7816,20 +7816,20 @@
       "slug": "common-harvestman",
       "displayName": "Harvestman",
       "normalizedIdentityKey": "harvestman",
-      "principleName": "Delicacy",
-      "principleExpression": "Long-Legged Night Wandering",
-      "coreLesson": "You do not need mass to move carefully through a vast world.",
-      "biologicalBasis": "Common Harvestmen have small bodies and very long legs used to move through vegetation, leaf litter, gardens, and meadows. They are nocturnal or crepuscular scavengers and predators of small organisms.",
-      "shortMotto": "Walk lightly.",
+      "principleName": "Two Legs Free",
+      "principleExpression": "Keep a part of you without weight, because only that part can feel.",
+      "coreLesson": "Leave part of yourself unloaded, above all when there is too much to carry.",
+      "biologicalBasis": "A long-legged harvestman walks on six legs. The second pair, its longest, does another job: it is held out in front and touches whatever is coming. After losing legs, some harvestmen walk on these two as well.",
+      "shortMotto": "What carries everything feels nothing.",
       "bestUseCases": [
-        "Gentleness",
-        "Letting Go",
-        "Knowing When to Leave"
+        "Sensitivity",
+        "Balance",
+        "Caution"
       ],
-      "applicationExample": "A delicate friendship needs care, so you move gently instead of forcing closeness.",
+      "applicationExample": "Moving day, and everybody carries two boxes. Only Aunt Ruth has empty hands. She is the one who holds the door and sees the cat slip out.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "common-hill-myna",
@@ -7892,20 +7892,20 @@
       "slug": "common-house-spider",
       "displayName": "Common House Spider",
       "normalizedIdentityKey": "common_house_spider",
-      "principleName": "Web Strategy",
-      "principleExpression": "Position your resources where they will be most effective.",
-      "coreLesson": "Put the good habit where you will trip over it every day.",
-      "biologicalBasis": "This spider builds its webs in locations where insects frequently pass, maximizing its chances of catching food without expending extra energy.",
-      "shortMotto": "Strategic placement wins.",
+      "principleName": "What Came Back",
+      "principleExpression": "What has cost the most is not what gives the most.",
+      "coreLesson": "Put your next hour where something came back, not where you've put the most.",
+      "biologicalBasis": "A 1964 study found that common house spiders settle more or less at random. If a web brings in too little, it is soon left. If it brings in enough, the spider keeps spinning until the whole corner is full.",
+      "shortMotto": "Count the flies, not the threads.",
       "bestUseCases": [
-        "Leverage",
-        "Strategy",
-        "Efficiency"
+        "Discernment",
+        "Letting Go",
+        "Commitment"
       ],
-      "applicationExample": "A man puts his running shoes in front of the coffee machine and is out the door before he can argue.",
+      "applicationExample": "Lina has knitted at the same scratchy scarf since October. Her drum pads lie under it. She puts the scarf in the drawer and plays until supper.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "common-housefly-catcher",
@@ -8139,20 +8139,20 @@
       "slug": "common-myna",
       "displayName": "Common Myna",
       "normalizedIdentityKey": "common_myna",
-      "principleName": "Pavement Pickings",
-      "principleExpression": "Read the room, then move.",
-      "coreLesson": "Move into what already stands, and make it yours from the inside.",
-      "biologicalBasis": "Common Mynas eat insects, fruit, grain and scraps and thrive in towns. They take nest holes by evicting other birds, which has made them a damaging invasive species where introduced.",
-      "shortMotto": "Adjust before the crisis.",
+      "principleName": "One Small Peck",
+      "principleExpression": "Whoever tries finds out; whoever stays away never hears that the danger is gone.",
+      "coreLesson": "Try an old fear again, somewhere a mistake costs little.",
+      "biologicalBasis": "In one study, mynas from built-up city blocks opened a strange food dish sooner than birds from leafy suburbs. In another, mynas in areas with many traps stayed closer to cover, in smaller groups. After seeing a person with a trap, they landed later.",
+      "shortMotto": "Boldness finds out. Caution never hears.",
       "bestUseCases": [
-        "Adaptability",
-        "Reading the Room",
-        "Seizing Opportunity"
+        "Exploration",
+        "Calculated Risk",
+        "Learning"
       ],
-      "applicationExample": "Instead of founding a new reading group, she joins the sleepy one at the library and brings three good books.",
+      "applicationExample": "Nora won't go down the big slide, since she got stuck once at four. She is nine. Dad waits at the bottom. She slides. \"That was all?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "common-nighthawk",
@@ -8633,20 +8633,20 @@
       "slug": "common-wall-gecko",
       "displayName": "Common Wall Gecko",
       "normalizedIdentityKey": "common_wall_gecko",
-      "principleName": "Wall Grip",
-      "principleExpression": "Secure your footing before moving forward.",
-      "coreLesson": "Change one thing at a time, and let everything else hold you while you move.",
-      "biologicalBasis": "Common wall geckos have specialized toe pads that allow them to cling to vertical surfaces, providing stability and grip.",
-      "shortMotto": "Grip before you leap.",
+      "principleName": "Slip or Slope",
+      "principleExpression": "After a slip, look whether it got steeper before you hold on tighter.",
+      "coreLesson": "After a slip, check whether it really got steeper before you hold on tighter.",
+      "biologicalBasis": "In one test, common wall geckos ran on level ground with their sticky toe pads rolled up. On slick plastic they slipped, and the pads stayed up. Only a slope brought them down, and on a gentle ramp the grip cost over half the speed.",
+      "shortMotto": "A slip is not a slope.",
       "bestUseCases": [
-        "Caution",
-        "Grounding",
-        "Balance"
+        "Discernment",
+        "Efficiency",
+        "Composure"
       ],
-      "applicationExample": "She starts the new job first and keeps her apartment, her friends and her Tuesday card game just as they are.",
+      "applicationExample": "Emil drops one plate, and from then on he carries them one by one. His aunt looks at the floor: dry. \"Take four,\" she says.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "common-wall-lizard",
@@ -8994,20 +8994,20 @@
       "slug": "crane-fly",
       "displayName": "Crane Fly",
       "normalizedIdentityKey": "crane_fly",
-      "principleName": "Delicate Navigation",
-      "principleExpression": "Move lightly through uncertainty.",
-      "coreLesson": "Most things need only half the force you give them.",
-      "biologicalBasis": "Crane flies are delicate, long-legged insects that navigate by light touch and short, careful movement.",
-      "shortMotto": "Move lightly.",
+      "principleName": "Leave a Seam",
+      "principleExpression": "A loss stays small where a place to stop was ready beforehand.",
+      "coreLesson": "Keep a seam between you and what you do, so a failure stays small.",
+      "biologicalBasis": "A crane fly's leg comes off at one certain joint near the body. Common kinds let go when a leg is held. The wingless snow fly lets go when a leg freezes, and was filmed doing it about two seconds after ice began to form.",
+      "shortMotto": "Leave a seam, and a failure stays small.",
       "bestUseCases": [
-        "Sensitivity",
-        "Gentleness",
+        "Resilience",
+        "Boundaries",
         "Letting Go"
       ],
-      "applicationExample": "He stops slamming the old car door, closes it with two fingers, and it clicks shut the first time.",
+      "applicationExample": "Yusuf sings the wrong verse in the show. \"I ruined it,\" he says. \"You sang one line twice,\" says his sister. \"The other forty were fine.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "crest-tailed-mulgara",
@@ -10248,20 +10248,20 @@
       "slug": "domestic-duck",
       "displayName": "Domestic Duck",
       "normalizedIdentityKey": "domestic_duck",
-      "principleName": "Steady Buoyancy",
-      "principleExpression": "Calm On Rough Water",
-      "coreLesson": "Keep working below the surface and let the calm be the part that shows.",
-      "biologicalBasis": "Domestic Ducks float high on air trapped in plumage whose hooked barbules zip into a water-shedding surface, kept in order by preening with gland oil, while webbed feet paddle out of sight.",
-      "shortMotto": "Calm above, working below.",
+      "principleName": "When the Rice Ripens",
+      "principleExpression": "A good habit can turn harmful without changing at all.",
+      "coreLesson": "Check what your best habit is doing now that the field has changed.",
+      "biologicalBasis": "In young rice a domestic duck eats weeds and insects and leaves the rough rice leaves alone. When the ears ripen, the same duck would eat the grain. So farmers take the ducks out in time.",
+      "shortMotto": "You stayed the same. The field did not.",
       "bestUseCases": [
-        "Composure",
-        "Discipline",
-        "Healthy Routine"
+        "Knowing the Season",
+        "Perspective",
+        "Contribution"
       ],
-      "applicationExample": "A nurse running a full ward answers a worried relative in an even voice while already reordering the next hour of tasks in her head. The family sees calm; the effort stays where it belongs.",
+      "applicationExample": "Ilse is nine, and at every curb her father still holds out his hand. \"What is that one for?\" she asks. He gives her one end of the shopping bag.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "domestic-ferret",
@@ -10286,20 +10286,20 @@
       "slug": "domestic-goat",
       "displayName": "Domestic Goat",
       "normalizedIdentityKey": "domestic_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "domestic-goose",
@@ -10381,20 +10381,20 @@
       "slug": "domestic-sheep",
       "displayName": "Domestic Sheep",
       "normalizedIdentityKey": "domestic_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "domestic-turkey",
@@ -10438,39 +10438,39 @@
       "slug": "dorper-sheep",
       "displayName": "Dorper Sheep",
       "normalizedIdentityKey": "dorper_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "dorset-sheep",
       "displayName": "Dorset Sheep",
       "normalizedIdentityKey": "dorset_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "downy-woodpecker",
@@ -10533,20 +10533,20 @@
       "slug": "drain-fly",
       "displayName": "Drain Fly",
       "normalizedIdentityKey": "drain_fly",
-      "principleName": "Overlooked Corners",
-      "principleExpression": "Take the place nobody is competing for.",
-      "coreLesson": "Do something good where nobody is looking. There is plenty of room there.",
-      "biologicalBasis": "Drain fly larvae live in the gelatinous film inside drains, sewage filter beds and water-filled tree holes, feeding on bacteria and decaying matter in wet, oxygen-poor pockets almost nothing else will occupy.",
-      "shortMotto": "Thrive where nobody looks.",
+      "principleName": "The Stop Comes First",
+      "principleExpression": "Whatever wears you out also wears out your sense of how you are.",
+      "coreLesson": "Set your stop while you are fresh. Tired, you can't tell any more.",
+      "biologicalBasis": "The drain fly's grub feeds head down in foul slime. Water-shy hairs hold the breathing holes at its tail up in the air, all the time. In one test, grubs kept from the surface died after about 24 hours.",
+      "shortMotto": "Never ask a tired head how tired it is.",
       "bestUseCases": [
-        "Finding Hidden Value",
-        "Humility",
-        "Contribution"
+        "Self-Regulation",
+        "Preparation",
+        "Pacing"
       ],
-      "applicationExample": "Nobody ever mentions the dusty shelf in the hallway, so one evening he simply wipes it and puts a plant on it.",
+      "applicationExample": "Ruth sews her costume until two in the morning and thinks that it is going very well. At breakfast she finds that she has sewn both sleeves shut.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "driver-ant",
@@ -10723,20 +10723,20 @@
       "slug": "east-friesian-sheep",
       "displayName": "East Friesian Sheep",
       "normalizedIdentityKey": "east_friesian_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "eastern-bettong",
@@ -10837,20 +10837,20 @@
       "slug": "eastern-cottontail",
       "displayName": "Eastern Cottontail",
       "normalizedIdentityKey": "eastern_cottontail",
-      "principleName": "Zigzag Escape",
-      "principleExpression": "Use unexpected moves to navigate challenges swiftly.",
-      "coreLesson": "When something stronger is chasing you, change direction instead of only running faster.",
-      "biologicalBasis": "Eastern Cottontails rely on their speed and zigzag patterns to confuse predators, using their white tails as decoys during high-speed escapes.",
-      "shortMotto": "Dodge and Dash.",
+      "principleName": "One Look Back",
+      "principleExpression": "A way out does its work once. Every further look spoils the clover.",
+      "coreLesson": "Check the way out once, then stop watching it.",
+      "biologicalBasis": "The eastern cottontail has larger eyes than the New England cottontail and notices something coming from farther away. In long outdoor pens it left the poor food and ate where the food was better, while its cousin was less picky and hardly left cover.",
+      "shortMotto": "Look back once. Then eat the clover.",
       "bestUseCases": [
-        "Knowing When to Leave",
-        "Agility",
-        "Sense of Direction"
+        "Trust",
+        "Calculated Risk",
+        "Knowing When to Leave"
       ],
-      "applicationExample": "A small footballer beats bigger defenders by changing direction when they expect a straight run.",
+      "applicationExample": "Mateo may leave the climbing club whenever he likes, so he thinks of nothing else. Then he agrees on three evenings first. Now he sees the wall.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "eastern-emerald-elysia",
@@ -10875,20 +10875,20 @@
       "slug": "eastern-gray-squirrel",
       "displayName": "Eastern Gray Squirrel",
       "normalizedIdentityKey": "eastern_gray_squirrel",
-      "principleName": "Cache Agility",
-      "principleExpression": "Move quickly, but save something for later.",
-      "coreLesson": "Leap around as much as you like, but put one small thing away for later every day.",
-      "biologicalBasis": "Eastern Gray Squirrels climb, leap, forage, and cache food for later use.",
-      "shortMotto": "Leap and store.",
+      "principleName": "Too Good to Use",
+      "principleExpression": "Each \"not today\" makes a good thing more special and harder to use.",
+      "coreLesson": "Use the good one now. Saved too long, it gets too good to use.",
+      "biologicalBasis": "White oak acorns sprout soon after they fall and lose much of their food to the seedling. Red oak acorns wait until spring. Squirrels ate about 85 percent of the white ones at once and stored about 60 percent of the red ones.",
+      "shortMotto": "Someday is where good things go stale.",
       "bestUseCases": [
-        "Saving for Later",
-        "Preparation",
-        "Memory"
+        "Right Timing",
+        "Discernment",
+        "Saving for Later"
       ],
-      "applicationExample": "Money is uncertain, so you prepare while things are still going well.",
+      "applicationExample": "The scented candle has stood in its box since the move. No evening was special enough. On Tuesday the soup burns, and Dad lights the candle. It smells wonderful.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "eastern-lesser-bamboo-lemur",
@@ -11521,20 +11521,20 @@
       "slug": "eurasian-collared-dove",
       "displayName": "Eurasian Collared Dove",
       "normalizedIdentityKey": "eurasian_collared_dove",
-      "principleName": "Urban Adaptation",
-      "principleExpression": "Embrace change by finding opportunities in new environments.",
-      "coreLesson": "Build your week on the plain things that are always there, and let big chances be a bonus.",
-      "biologicalBasis": "This dove has successfully spread across continents by nesting in trees and on buildings close to people and feeding on available urban resources.",
-      "shortMotto": "Nest where people feed.",
+      "principleName": "Cheap Enough to Lose",
+      "principleExpression": "What you can afford to lose, you can try again.",
+      "coreLesson": "Make your first try so small that losing it won't stop the second.",
+      "biologicalBasis": "Collared doves lay two eggs, almost never more, on a flimsy platform of sticks and twigs. When a nest is robbed, they try again. Some pairs in Britain raised five broods in one season. By 1959 the species had reached western Ireland.",
+      "shortMotto": "Build it so that you can lose it.",
       "bestUseCases": [
-        "Seizing Opportunity",
-        "Adaptability",
-        "Resourcefulness"
+        "Resilience",
+        "Efficiency",
+        "Momentum"
       ],
-      "applicationExample": "Every Friday a gardener picks up the used coffee grounds from the corner cafe, so her beds are always fed.",
+      "applicationExample": "Lina wants to write a play. She writes one page and lets two friends read it aloud in the kitchen. It is terrible. By Sunday there is a second page.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "eurasian-coot",
@@ -11654,20 +11654,20 @@
       "slug": "eurasian-tree-sparrow",
       "displayName": "Eurasian Tree Sparrow",
       "normalizedIdentityKey": "eurasian_tree_sparrow",
-      "principleName": "Social Synergy",
-      "principleExpression": "Leverage group dynamics to enhance resource access and safety.",
-      "coreLesson": "Good things go further and dangers shrink when you stay close to your group.",
-      "biologicalBasis": "These sparrows are known for their strong social nature, often seen in flocks where they communicate and cooperate to find resources and deter predators.",
-      "shortMotto": "Together, We Thrive.",
+      "principleName": "The Trouble That Wasn't",
+      "principleExpression": "The better someone keeps trouble away, the less you see of it.",
+      "coreLesson": "Picture a week without someone, and you will see what they prevent.",
+      "biologicalBasis": "Adult tree sparrows eat mostly seeds, and many insects in summer. Insects are the better food for their chicks. So the same bird takes grain from a field in one season and removes insects from it in another.",
+      "shortMotto": "When help works, nothing happens.",
       "bestUseCases": [
-        "Community",
-        "Safety in Numbers",
-        "Social Bonds"
+        "Perspective",
+        "Contribution",
+        "Discernment"
       ],
-      "applicationExample": "Roommates share job leads with each other and walk one another home after late shifts.",
+      "applicationExample": "Nobody thanks Teodora at the pool, because in nine summers nobody got hurt. A boy counts her whistles for one afternoon. Thirty-one.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "eurasian-wolf",
@@ -11844,20 +11844,20 @@
       "slug": "european-herring-gull",
       "displayName": "Herring Gull",
       "normalizedIdentityKey": "european_herring_gull",
-      "principleName": "Opportunistic Freedom",
-      "principleExpression": "Use open space to your advantage.",
-      "coreLesson": "There is a whole beach out there. If this spot is empty, walk on without sulking.",
-      "biologicalBasis": "European Herring Gulls thrive on coastlines, harbors, and cities by scavenging, kleptoparasitizing, and shifting tactics as habitats change.",
-      "shortMotto": "Use open space to your advantage.",
+      "principleName": "Look Away Once",
+      "principleExpression": "A stare stops people. It never shows you who they are.",
+      "coreLesson": "Look away once, over something small. Only then do you learn who waits.",
+      "biologicalBasis": "In one study, only 26 percent of the herring gulls tested touched food beside a person. Those that did took longer to come while the person looked straight at them.",
+      "shortMotto": "While you stare, you can't see who would have waited.",
       "bestUseCases": [
-        "Seizing Opportunity",
-        "Exploration",
-        "Self-Reliance"
+        "Trust",
+        "Sharp Observation",
+        "Calculated Risk"
       ],
-      "applicationExample": "The museum is closed, so a father buys two ice creams, and the afternoon becomes a walk along the river.",
+      "applicationExample": "Every day Dad asks if the rabbit has water. On Friday he forgets to ask. The bottle is full. \"I always do that,\" says Marit.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "european-hornet",
@@ -12015,20 +12015,20 @@
       "slug": "european-rabbit",
       "displayName": "European Rabbit",
       "normalizedIdentityKey": "european_rabbit",
-      "principleName": "Swivel-ear Scan",
-      "principleExpression": "Small signals matter.",
-      "coreLesson": "Turn toward a small noise before it becomes a big one.",
-      "biologicalBasis": "Rabbits use large ears, fast reactions, and constant scanning to detect danger early.",
-      "shortMotto": "Stay alert.",
+      "principleName": "Times a Thousand",
+      "principleExpression": "Good has a number in it. Ask what a thousand of it would do.",
+      "coreLesson": "Picture a thousand of it before you let out one.",
+      "biologicalBasis": "In 1859 a ship brought 24 rabbits from England to Australia. By 1900 there may have been 20 million, and they ate the pasture bare. In Spain and Portugal the same animal feeds eagles, and its burrows shelter lizards.",
+      "shortMotto": "Nice as one. What about a thousand?",
       "bestUseCases": [
-        "Alertness",
-        "Sharp Observation",
-        "Sensitivity"
+        "Perspective",
+        "Planning",
+        "Balance"
       ],
-      "applicationExample": "The car makes a faint new rattle, and a woman stops at the garage the same afternoon.",
+      "applicationExample": "Leo sends the class group one funny cat. By Friday there are thirty, and the message about the bus has drowned among them.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "european-rhinoceros-beetle",
@@ -12300,39 +12300,39 @@
       "slug": "fancy-guppy",
       "displayName": "Guppy",
       "normalizedIdentityKey": "fancy_guppy",
-      "principleName": "Bright Variation",
-      "principleExpression": "Let small differences become your charm.",
-      "coreLesson": "Change one small thing, and something old feels new again.",
-      "biologicalBasis": "Fancy Guppies are ornamental livebearers bred for diverse colors, fin shapes, and patterns.",
-      "shortMotto": "Vary brightly.",
+      "principleName": "Another Pool",
+      "principleExpression": "Change the company before you change yourself, and see what is left.",
+      "coreLesson": "Try yourself in another pool first, and repaint yourself later, if at all.",
+      "biologicalBasis": "In wild streams, scientists made some male patterns rare in one pool and common in another. Males with rare patterns found more mates and fathered more young. The same pattern had no edge where it was common. A male keeps his pattern for life.",
+      "shortMotto": "Same spots, other pool.",
       "bestUseCases": [
-        "Self-Expression",
-        "Playfulness",
-        "Self-Knowledge"
+        "Perspective",
+        "Self-Knowledge",
+        "Seizing Opportunity"
       ],
-      "applicationExample": "A couple eats the same Friday pizza as always, but this time on a blanket on the living room floor.",
+      "applicationExample": "At school Pavel is the worst at chess in the club. On holiday he teaches four cousins the game, and they call him Professor.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "fantail-goldfish",
       "displayName": "Fantail Goldfish",
       "normalizedIdentityKey": "fantail_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "fat-tailed-dunnart",
@@ -12452,20 +12452,20 @@
       "slug": "field-cricket",
       "displayName": "Two-spotted Cricket",
       "normalizedIdentityKey": "field_cricket",
-      "principleName": "Dusk Wing-song",
-      "principleExpression": "Embrace the night to find your rhythm and voice.",
-      "coreLesson": "Your voice carries furthest at the hour that suits you.",
-      "biologicalBasis": "Field crickets are nocturnal insects that use their chirping to attract mates and mark territory, thriving in the cooler, quieter nighttime environment.",
-      "shortMotto": "Find your night rhythm.",
+      "principleName": "Louder Than It Feels",
+      "principleExpression": "What we send out feels smaller to us than it is.",
+      "coreLesson": "Give back a little less than feels fair: your own noise feels small.",
+      "biologicalBasis": "A male two-spotted cricket sings in short, loud chirps, and his ears sit on his front legs, close to his wings. Each time he chirps, his nerves turn his hearing down. In the silence between chirps it comes back, so a rival's song arrives undimmed.",
+      "shortMotto": "I was louder than I thought. So were you.",
       "bestUseCases": [
-        "Rhythm",
-        "Speaking Up",
-        "Clear Communication"
+        "Self-Regulation",
+        "Perspective",
+        "Conflict Prevention"
       ],
-      "applicationExample": "A night owl stops forcing morning sessions and writes her best songs in the small hours.",
+      "applicationExample": "Nora slams her door a bit. Her sister slams hers a bit. By the fourth time a picture falls down, and both say the other one was louder.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "fieldfare",
@@ -12642,20 +12642,20 @@
       "slug": "fischers-lovebird",
       "displayName": "Fischer's Lovebird",
       "normalizedIdentityKey": "fischer_s_lovebird",
-      "principleName": "Close-perch Devotion",
-      "principleExpression": "Stay near enough that affection becomes a daily signal.",
-      "coreLesson": "Love grows while you sit close and do nothing special.",
-      "biologicalBasis": "Lovebirds are small parrots known for strong pair bonds, social contact, and close perching behavior.",
-      "shortMotto": "Perch close.",
+      "principleName": "Carry Something In",
+      "principleExpression": "Feeling at home begins with the first thing you carry in.",
+      "coreLesson": "Don't wait to feel at home. Carry in one small thing.",
+      "biologicalBasis": "Most parrots lay their eggs in a hole as they find it. A female Fischer's lovebird carries in strips of bark, one at a time in her beak, until a bulky nest with a roof and a tunnel stands inside.",
+      "shortMotto": "Feeling at home comes after the first load.",
       "bestUseCases": [
-        "Social Bonds",
-        "Partnership",
-        "Loyalty"
+        "Belonging",
+        "Craftsmanship",
+        "Commitment"
       ],
-      "applicationExample": "In the evening an old couple sits on the back step with one blanket around both of them, saying little.",
+      "applicationExample": "At the club everybody is friendly, but Tomas feels like a guest. He asks who waters the plant. Nobody does. Now he does, and people ask him about it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "flamboyant-cuttlefish",
@@ -13630,20 +13630,20 @@
       "slug": "ghost-ant",
       "displayName": "Ghost Ant",
       "normalizedIdentityKey": "ghost_ant",
-      "principleName": "Hairline-Crack Trails",
-      "principleExpression": "Embrace flexibility to navigate complex environments.",
-      "coreLesson": "When one way is blocked, try the next small opening instead of pushing harder.",
-      "biologicalBasis": "Ghost ants are known for their ability to move through diverse environments, using their small size and agility to access resources and avoid threats.",
-      "shortMotto": "Flex and Flow.",
+      "principleName": "Not Just Here",
+      "principleExpression": "A friendship that hangs on one place needs a second one.",
+      "coreLesson": "Ask which place keeps two of you together, then meet somewhere else, too.",
+      "biologicalBasis": "One ghost ant colony lives in many small nests. Scent trails join them, and ants walk back and forth from group to group. Some nest sites last only a few days or weeks, and the trails to the others are already there.",
+      "shortMotto": "The place kept us together. Now we do.",
       "bestUseCases": [
-        "Going with the Flow",
-        "Agility",
-        "Resilience"
+        "Social Bonds",
+        "Preparation",
+        "Adaptability"
       ],
-      "applicationExample": "A volunteer untangles a benefits claim by trying the phone, the form and the office in turn.",
+      "applicationExample": "Yuki and Ben only ever talk at the bus stop. In May Ben gets a bike for his birthday. The week before, Yuki asks him over for pancakes.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "ghost-mantis",
@@ -14276,20 +14276,20 @@
       "slug": "glofish-tetra",
       "displayName": "Black Skirt Tetra",
       "normalizedIdentityKey": "glofish_tetra",
-      "principleName": "Torn-skin Alarm",
-      "principleExpression": "When one fish is wounded, the whole shoal tightens.",
-      "coreLesson": "When you are hurt, tell the others at once, so they can help and be careful too.",
-      "biologicalBasis": "Like most ostariophysan fishes, characins such as Gymnocorymbus ternetzi are believed to carry alarm chemicals in epidermal cells that are released only when the skin is torn. Nearby shoalmates detect the cue by smell and respond by bunching together, freezing or fleeing.",
-      "shortMotto": "One wound warns all.",
+      "principleName": "Whose Light Was It",
+      "principleExpression": "A gift you have made better no longer shows who gave it.",
+      "coreLesson": "Search the idea you're proudest of for somebody else's light.",
+      "biologicalBasis": "Some black skirt tetras carry a gene for a fluorescent protein, first found in a jellyfish. Blue or ultraviolet light goes in, and another color comes out. The new color does not show which light it was. Without light, the fish does not shine.",
+      "shortMotto": "The better you make it yours, the easier you forget whose it was.",
       "bestUseCases": [
-        "Early Warning",
-        "Safety in Numbers",
-        "Community"
+        "Humility",
+        "Transformation",
+        "Memory"
       ],
-      "applicationExample": "After slipping on the wet stairs, a man puts up a note before he even checks his knee.",
+      "applicationExample": "Tilda is proud of her trick for folding paper boats. Her cousin finds an old photo: Tilda, age four, on the ferry, and a stranger's hands folding one.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "gloucestershire-old-spot-pig",
@@ -14352,20 +14352,20 @@
       "slug": "golden-guernsey-goat",
       "displayName": "Golden Guernsey Goat",
       "normalizedIdentityKey": "golden_guernsey_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "golden-hamster",
@@ -14466,20 +14466,20 @@
       "slug": "goldfish",
       "displayName": "Goldfish",
       "normalizedIdentityKey": "goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "goodfellows-tree-kangaroo",
@@ -14561,20 +14561,20 @@
       "slug": "grasshopper-and-locust",
       "displayName": "Grasshopper & Locust",
       "normalizedIdentityKey": "grasshopper_and_locust",
-      "principleName": "Leap Ready",
-      "principleExpression": "Stay light until the moment to jump.",
-      "coreLesson": "Sit still first. One good jump beats ten nervous hops.",
-      "biologicalBasis": "Grasshoppers store energy in powerful hind femora and explode into jumps when threatened, while green or brown tones hide them in vegetation.",
-      "shortMotto": "Coil, then leap.",
+      "principleName": "What Moves Back",
+      "principleExpression": "Size tells you nothing about distance. A small move of your own does.",
+      "coreLesson": "Make one small move, see what changes, and start there.",
+      "biologicalBasis": "Before a careful jump, grasshoppers and locusts slide the head from side to side. Near things shift more than far ones, and from that they judge the distance. In one study, moving the target during this look made locusts jump to fit a false distance.",
+      "shortMotto": "What moves when you move is close.",
       "bestUseCases": [
-        "Readiness",
-        "Mode Switching",
-        "Transformation"
+        "Sense of Direction",
+        "Learning",
+        "Decisive Action"
       ],
-      "applicationExample": "Instead of sending five angry texts, a boy waits until evening and makes one calm phone call.",
+      "applicationExample": "The garage has been full for years. Bilal carries out one bicycle. Suddenly there is a path to the window. He starts with the window.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "gray-angelfish",
@@ -15549,20 +15549,20 @@
       "slug": "grovesnail",
       "displayName": "Grovesnail",
       "normalizedIdentityKey": "cepaea_nemoralis",
-      "principleName": "Shell Retreat",
-      "principleExpression": "Withdraw when necessary to conserve energy and protect yourself.",
-      "coreLesson": "When the day dries you out, close up and rest, then come out again after the rain.",
-      "biologicalBasis": "Grovesnails retract into their shells to maintain moisture and protect themselves from threats.",
-      "shortMotto": "Retreat to Recharge.",
+      "principleName": "Only One Comes Home",
+      "principleExpression": "Comparing makes the difference look big. Choose by the one you will live with.",
+      "coreLesson": "Stop comparing. Picture just one of them with you, on an ordinary Tuesday.",
+      "biologicalBasis": "Grove snails have yellow, pink or brown shells, with or without bands. In hot city centers yellow is likelier, in crushing tests pink was stronger, and on brown ground yellow is rare. No color was best in all of them.",
+      "shortMotto": "You don't take the difference home.",
       "bestUseCases": [
-        "Recovery",
-        "Energy Management",
-        "Rhythm"
+        "Discernment",
+        "Self-Acceptance",
+        "Perspective"
       ],
-      "applicationExample": "She spends Saturday behind closed curtains with a book, and on Sunday she feels like seeing people again.",
+      "applicationExample": "Goran wants the biggest of twenty televisions on the wall. His daughter asks how many hang at home. One. They buy a middle one, and at home it looks enormous.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "guadalupe-murrelet",
@@ -15606,20 +15606,20 @@
       "slug": "guinea-pig",
       "displayName": "Guinea Pig",
       "normalizedIdentityKey": "cavia_porcellus",
-      "principleName": "Gentle Herding",
-      "principleExpression": "Stay safer by staying connected.",
-      "coreLesson": "A shy person gets braver with someone calm sitting right beside them.",
-      "biologicalBasis": "Guinea Pigs are social rodents that use vocalizations, group comfort, and caution in open spaces.",
-      "shortMotto": "Comfort in company.",
+      "principleName": "The Hill Gets Flatter",
+      "principleExpression": "Fear measures the hill and also who is standing beside you.",
+      "coreLesson": "Don't judge a hill alone. Look at it again beside a friend.",
+      "biologicalBasis": "In tests, a guinea pig moved to a strange cage showed a smaller rise in the stress hormone cortisol when a cage mate came along. For females, an unknown male made no difference. For grown males, only the favorite female helped.",
+      "shortMotto": "Alone, every hill looks steeper.",
       "bestUseCases": [
-        "Safety in Numbers",
         "Social Bonds",
-        "Courage"
+        "Perspective",
+        "Trust"
       ],
-      "applicationExample": "A shy friend needs confidence, so you make the setting feel safe.",
+      "applicationExample": "The box of Grandma's old papers has been standing there since May. Vera asks her brother to sit with her. He only eats crackers. By evening the box is empty.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "hackberry-emperor",
@@ -16689,20 +16689,20 @@
       "slug": "humboldt-penguin",
       "displayName": "Humboldt Penguin",
       "normalizedIdentityKey": "humboldt_penguin",
-      "principleName": "Cool Current Loyalty",
-      "principleExpression": "Stay close to your route, your partner, and the conditions that keep you alive.",
-      "coreLesson": "Stay near what feeds you, even if the spot itself is not very comfortable.",
-      "biologicalBasis": "Humboldt Penguins depend on cold Pacific currents, colony nesting, pair bonds, and repeated coastal foraging routes.",
-      "shortMotto": "Ride the current together",
+      "principleName": "An Easy No",
+      "principleExpression": "Build the way out into the question, so that a yes can be real.",
+      "coreLesson": "Ask so that a no is as easy to say as a yes.",
+      "biologicalBasis": "A nesting Humboldt penguin can sit still while its heart races at a person 150 meters away. It can need half an hour to settle. When someone walks up, it hardly moves, yet its heart beats about as fast as in a running penguin.",
+      "shortMotto": "Make the no easy, then trust the yes.",
       "bestUseCases": [
-        "Loyalty",
-        "Healthy Routine",
-        "Partnership"
+        "Sensitivity",
+        "Boundaries",
+        "Trust"
       ],
-      "applicationExample": "The room is tiny and loud, but a young dancer keeps it because the school is across the street.",
+      "applicationExample": "Nadia asks her neighbor, 'Could you babysit on Friday, or shall I ask my aunt?' The neighbor picks the aunt, and a week later she offers Tuesday herself.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "hummingbird-clearwing",
@@ -16784,20 +16784,20 @@
       "slug": "icelandic-sheep",
       "displayName": "Icelandic Sheep",
       "normalizedIdentityKey": "icelandic_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "ili-pika",
@@ -17088,20 +17088,20 @@
       "slug": "jacob-sheep",
       "displayName": "Jacob Sheep",
       "normalizedIdentityKey": "jacob_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "jambu-fruit-dove",
@@ -17620,20 +17620,20 @@
       "slug": "kiko-goat",
       "displayName": "Kiko Goat",
       "normalizedIdentityKey": "kiko_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "killdeer",
@@ -17962,20 +17962,20 @@
       "slug": "lamancha-goat",
       "displayName": "LaMancha Goat",
       "normalizedIdentityKey": "lamancha_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "lamprey",
@@ -18266,20 +18266,20 @@
       "slug": "leicester-longwool-sheep",
       "displayName": "Leicester Longwool Sheep",
       "normalizedIdentityKey": "leicester_longwool_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "leopard-cat",
@@ -18608,20 +18608,20 @@
       "slug": "lincoln-sheep",
       "displayName": "Lincoln Sheep",
       "normalizedIdentityKey": "lincoln_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "lined-day-gecko",
@@ -18646,20 +18646,20 @@
       "slug": "lionhead-goldfish",
       "displayName": "Lionhead Goldfish",
       "normalizedIdentityKey": "lionhead_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "lionhead-rabbit",
@@ -18969,20 +18969,20 @@
       "slug": "long-tailed-macaque",
       "displayName": "Long-tailed Macaque",
       "normalizedIdentityKey": "long_tailed_macaque",
-      "principleName": "Adaptive Mischief",
-      "principleExpression": "Learn the rule, then test the edge.",
-      "coreLesson": "Most places allow more than you have tried. Ask, look, and try one new thing.",
-      "biologicalBasis": "Long-tailed Macaques are adaptable social primates known for learning, opportunism, and flexible behavior around water, forests, and people.",
-      "shortMotto": "Test the edge.",
+      "principleName": "Worth Turning Back For",
+      "principleExpression": "You cannot find out what matters to somebody from inside your own head.",
+      "coreLesson": "Don't imagine what matters to someone. Ask, or see what they go back for.",
+      "biologicalBasis": "At Uluwatu temple in Bali, long-tailed macaques take things from visitors and give them back for food. In one study, older monkeys more often chose the item people pay more to get back. Juveniles did not yet favor such items.",
+      "shortMotto": "In their shoes you are still you.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning from Others",
-        "Reading the Room"
+        "Perspective",
+        "Reading the Room",
+        "Sharp Observation"
       ],
-      "applicationExample": "After two years at the library, a student asks at the desk and learns that she can borrow a sewing machine there.",
+      "applicationExample": "Everyone gives Aunt Lucía vases. Pablo has noticed what she always looks for when she visits: a good pair of scissors. He gives her one.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "long-tailed-manakin",
@@ -19444,20 +19444,20 @@
       "slug": "mallard",
       "displayName": "Mallard",
       "normalizedIdentityKey": "mallard",
-      "principleName": "Calm Flow",
-      "principleExpression": "Float through change while staying close to what keeps you safe.",
-      "coreLesson": "Peace comes from moving with the water, not fighting every ripple.",
-      "biologicalBasis": "Mallards feed, swim, migrate, and rest across changing wetlands while staying alert and socially connected.",
-      "shortMotto": "Float and follow.",
+      "principleName": "What Went Quiet",
+      "principleExpression": "Look for what has gone quiet, and give that side one eye.",
+      "coreLesson": "Look for what has gone quiet, and give that side one eye.",
+      "biologicalBasis": "Mallards can sleep with one half of the brain while the other half stays on duty and keeps one eye open. In one study, birds at the ends of a sleeping row did this far more than the birds in the middle.",
+      "shortMotto": "What you've stopped seeing never looks missing.",
       "bestUseCases": [
-        "Going with the Flow",
-        "Composure",
-        "Discernment"
+        "Perspective",
+        "Alertness",
+        "Trust"
       ],
-      "applicationExample": "The bus is late and it starts to drizzle. A man turns up his collar and goes on humming.",
+      "applicationExample": "Every evening Rosa counts the money in her shop. It looks fine. Her niece asks where all the people in the street have gone. Now Rosa counts them, too.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "malleefowl",
@@ -20090,20 +20090,20 @@
       "slug": "merino-sheep",
       "displayName": "Merino Sheep",
       "normalizedIdentityKey": "merino_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "merriams-kangaroo-rat",
@@ -20451,20 +20451,20 @@
       "slug": "molly-fish",
       "displayName": "Molly",
       "normalizedIdentityKey": "molly_fish_hidden_duplicate",
-      "principleName": "Brackish-Pool Ease",
-      "principleExpression": "Store one good encounter and draw on it for months.",
-      "coreLesson": "One good meeting can feed you for months if you keep what it gave you.",
-      "biologicalBasis": "Marble mollies are known for their ability to live in a wide range of water conditions, from freshwater to brackish environments.",
-      "shortMotto": "Store the meeting.",
+      "principleName": "The Wall Behind",
+      "principleExpression": "Everyone you meet is standing in front of something, and you see both.",
+      "coreLesson": "See someone in a second place before you decide what they are like.",
+      "biologicalBasis": "Black mollies prefer company that looks like them. When the same company waited on both sides of a tank, they preferred the group in front of black. There a black fish is hard to see, and in front of white it stands out.",
+      "shortMotto": "You never see just the fish. You see the wall behind it too.",
       "bestUseCases": [
-        "Adaptability",
-        "Going with the Flow",
-        "Toughness"
+        "Perspective",
+        "Discernment",
+        "Blending In"
       ],
-      "applicationExample": "After one long chat with a retired nurse, a student keeps her notes and draws on them for three different essays.",
+      "applicationExample": "In class Ishaan is slow and says little. At the market, behind his aunt's stall, he adds up nine prices in his head and jokes in two languages.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "mongolian-gerbil",
@@ -20774,20 +20774,20 @@
       "slug": "mourning-dove",
       "displayName": "Mourning Dove",
       "normalizedIdentityKey": "mourning_dove",
-      "principleName": "Soft Mourning",
-      "principleExpression": "Let gentleness carry the message farther than force.",
-      "coreLesson": "When someone is sad, your quiet company helps more than advice.",
-      "biologicalBasis": "Mourning Doves are gentle birds known for soft cooing calls, pair bonds, and fast direct flight.",
-      "shortMotto": "Coo softly.",
+      "principleName": "Leave the Name Out",
+      "principleExpression": "What you take in must leave you again. Let it go without the name.",
+      "coreLesson": "Someone's trouble heats you too. Let out the heat, leave out the name.",
+      "biologicalBasis": "In one study in desert air above 45 degrees Celsius, mourning doves kept their eggs at 40 degrees or less. Heat went from the eggs into the cooler parent. It seems to leave with evaporating water, which can dry the dove out.",
+      "shortMotto": "Let out the heat. Leave out the name.",
       "bestUseCases": [
-        "Gentleness",
-        "Presence",
-        "Empathy"
+        "Nurturing",
+        "Self-Regulation",
+        "Partnership"
       ],
-      "applicationExample": "You sit with a grieving friend and bring dinner instead of trying to fix their sadness with advice.",
+      "applicationExample": "Ilkay is cross at dinner. \"Somebody told me something sad, and I can't say who.\" \"Then don't,\" says her grandfather. \"Walk or cards?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "mud-dauber",
@@ -20907,20 +20907,20 @@
       "slug": "myotonic-goat",
       "displayName": "Myotonic Goat",
       "normalizedIdentityKey": "myotonic_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "namaqua-sandgrouse",
@@ -21135,20 +21135,20 @@
       "slug": "nigerian-dwarf-goat",
       "displayName": "Nigerian Dwarf Goat",
       "normalizedIdentityKey": "nigerian_dwarf_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "night-parrot",
@@ -21439,20 +21439,20 @@
       "slug": "nubian-goat",
       "displayName": "Nubian Goat",
       "normalizedIdentityKey": "nubian_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "nubian-ibex",
@@ -21496,20 +21496,20 @@
       "slug": "oberhasli-goat",
       "displayName": "Oberhasli Goat",
       "normalizedIdentityKey": "oberhasli_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "ocean-quahog",
@@ -21705,20 +21705,20 @@
       "slug": "oranda-goldfish",
       "displayName": "Oranda Goldfish",
       "normalizedIdentityKey": "oranda_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "orange-headed-thrush",
@@ -21990,20 +21990,20 @@
       "slug": "oriental-magpie-robin",
       "displayName": "Oriental Magpie-Robin",
       "normalizedIdentityKey": "oriental_magpie_robin",
-      "principleName": "Vocal Mastery",
-      "principleExpression": "Use your voice to establish your presence and connect.",
-      "coreLesson": "What you said ten times in the noise may need saying only once when it is quiet.",
-      "biologicalBasis": "This bird is known for its ability to mimic other birds and human-made sounds, creating a unique acoustic signature to deter rivals and attract mates.",
-      "shortMotto": "Speak and Connect.",
+      "principleName": "What's Missing Here",
+      "principleExpression": "A loss vanishes when nobody remembers it, so ask, and pass it on.",
+      "coreLesson": "Ask somebody older what used to be here that you never missed.",
+      "biologicalBasis": "The oriental magpie-robin nests close to homes, and the male repeats short, clear phrases again and again in the breeding season. In Singapore, where it was once common, numbers crashed from the 1970s on, and birds had to be released again.",
+      "shortMotto": "You can't miss what you never heard.",
       "bestUseCases": [
-        "Speaking Up",
-        "Clear Communication",
-        "Healthy Territory"
+        "Memory",
+        "Deep Listening",
+        "Belonging"
       ],
-      "applicationExample": "A father stops calling up the stairs about homework and asks his son on the quiet drive home.",
+      "applicationExample": "Grandma stops in front of the bank. \"Here we swam,\" she says. You laugh. She is not laughing. There was a pond, and it had frogs.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "oriental-pied-hornbill",
@@ -22921,20 +22921,20 @@
       "slug": "pearlscale-goldfish",
       "displayName": "Pearlscale Goldfish",
       "normalizedIdentityKey": "pearlscale_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "pekin-duck",
@@ -24118,20 +24118,20 @@
       "slug": "pygora-goat",
       "displayName": "Pygora Goat",
       "normalizedIdentityKey": "pygora_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "pyramid-sea-butterfly",
@@ -24403,20 +24403,20 @@
       "slug": "ranchu-goldfish",
       "displayName": "Ranchu Goldfish",
       "normalizedIdentityKey": "ranchu_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "ray",
@@ -24479,20 +24479,20 @@
       "slug": "red-ant",
       "displayName": "Red Ant",
       "normalizedIdentityKey": "red_ant",
-      "principleName": "Colony Signal Heat",
-      "principleExpression": "Move as one when the trail is clear.",
-      "coreLesson": "Shared signals turn many small efforts into one coordinated push.",
-      "biologicalBasis": "Red ants rely on pheromone trails and rapid recruitment so a scattered workforce becomes a coordinated colony response.",
-      "shortMotto": "Leave the trail.",
+      "principleName": "The No That Fades",
+      "principleExpression": "Tell people what failed, and put a date on the no.",
+      "coreLesson": "Tell people what failed, and put a date on the no.",
+      "biologicalBasis": "The small red house ant, often the pharaoh ant, marks a path without food with a scent that turns others away. In a test this mark was stronger than the one for food and worked for 78 minutes instead of 33. Then it was gone.",
+      "shortMotto": "Say what failed. Then let the no run out.",
       "bestUseCases": [
-        "Coordination",
-        "Clear Communication",
-        "Momentum"
+        "Early Warning",
+        "Learning",
+        "Contribution"
       ],
-      "applicationExample": "Six friends carry a piano up the stairs, and it only moves when one of them counts to three.",
+      "applicationExample": "The swings are no good, say the older kids. Ben asks since when. Two summers ago. They go and look, and there is a new chain.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "red-assassin-bug",
@@ -24745,20 +24745,20 @@
       "slug": "red-eared-slider",
       "displayName": "Red-eared Slider",
       "normalizedIdentityKey": "trachemys_scripta_elegans",
-      "principleName": "Patient Browsing Strategy",
-      "principleExpression": "Long Sun Basking",
-      "coreLesson": "Taking time to warm up properly makes everything you do afterwards work better.",
-      "biologicalBasis": "Red-eared sliders bask for long spells on logs and banks because their digestion, growth and health depend on body heat from the sun. When disturbed, they slide quickly into the water.",
-      "shortMotto": "Warm up first.",
+      "principleName": "The Tuesday Test",
+      "principleExpression": "The future only looks empty because nothing has been written in it yet.",
+      "coreLesson": "Say yes to something far off only if you'd do it this Tuesday.",
+      "biologicalBasis": "A red-eared slider hatches about an inch long and can grow to a foot. It can live 30 years in the wild, and one in human care passed 41. Released pets made it the most widespread freshwater turtle in the world.",
+      "shortMotto": "Next winter will be as full as this week.",
       "bestUseCases": [
-        "Patient Progress",
-        "Decisiveness",
-        "Exploration"
+        "Planning",
+        "Commitment",
+        "Decisiveness"
       ],
-      "applicationExample": "A swimmer does a full warm-up before the race and swims faster than on the day she rushed straight in.",
+      "applicationExample": "\"Will you help me move in May?\" asks a friend. Milan thinks of this Saturday. \"The morning, yes,\" he says. \"The piano, no.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "red-fan-parrot",
@@ -24859,20 +24859,20 @@
       "slug": "red-junglefowl",
       "displayName": "Red Junglefowl",
       "normalizedIdentityKey": "red_junglefowl",
-      "principleName": "Alertness",
-      "principleExpression": "Stay vigilant and aware of your surroundings.",
-      "coreLesson": "Noticing early gives you time to choose instead of just reacting.",
-      "biologicalBasis": "Red Junglefowl are known for their acute hearing and visual acuity, which allow them to detect threats quickly and react accordingly.",
-      "shortMotto": "Stay sharp, stay safe.",
+      "principleName": "What Else Moved",
+      "principleExpression": "A change also moves things you never meant to touch, so look there, too.",
+      "coreLesson": "Change one thing, then look at what you never meant to change.",
+      "biologicalBasis": "In Sweden, researchers bred red junglefowl for one thing only: calm when a person comes near. After several generations the birds were also heavier, grew faster and were bolder with strange objects. Later, the calm line's chicks played more.",
+      "shortMotto": "Pull one thread, and the whole sweater moves.",
       "bestUseCases": [
-        "Alertness",
-        "Early Warning",
-        "Reading the Room"
+        "Discernment",
+        "Curiosity",
+        "Adaptability"
       ],
-      "applicationExample": "A cyclist hears a car door click ahead and swerves wide a second before it swings open.",
+      "applicationExample": "Mina moved her desk to the window for the light. It works. A week later her father asks why she no longer hums. From there she cannot hear his radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "red-lady-beetle",
@@ -25790,20 +25790,20 @@
       "slug": "romney-sheep",
       "displayName": "Romney Sheep",
       "normalizedIdentityKey": "romney_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "rose-ringed-parakeet",
@@ -25980,20 +25980,20 @@
       "slug": "ruddy-ground-dove",
       "displayName": "Ruddy Ground Dove",
       "normalizedIdentityKey": "ruddy_ground_dove",
-      "principleName": "Grounded Camouflage",
-      "principleExpression": "Blend into your environment to observe and learn.",
-      "coreLesson": "When something startles you, stop first. You can still leave a moment later.",
-      "biologicalBasis": "The Ruddy Ground Dove uses its coloration to camouflage in open fields and urban areas, allowing it to forage on the ground with minimal disturbance.",
-      "shortMotto": "Blend and Observe.",
+      "principleName": "Pebble in the Shoe",
+      "principleExpression": "Small things stay longest, because they never seem worth a word.",
+      "coreLesson": "Say the small thing that seems too small to say.",
+      "biologicalBasis": "Ruddy ground dove pairs stay close together on the ground at nearly all times. When more than three or four meters lie between them, the male flickers his wings, and then he flies or runs until he has found the female.",
+      "shortMotto": "Too small to mention? Then it will stay.",
       "bestUseCases": [
-        "Blending In",
-        "Sharp Observation",
-        "Learning"
+        "Sensitivity",
+        "Partnership",
+        "Conflict Prevention"
       ],
-      "applicationExample": "A rude message lights up the screen, and a woman lays the phone face down before she decides anything.",
+      "applicationExample": "Every evening Tom's brother leaves the hall light on. It's nothing. On day two hundred Tom says it, in one sentence. \"Oh,\" says his brother, and turns it off.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "ruff",
@@ -26170,20 +26170,20 @@
       "slug": "saanen-goat",
       "displayName": "Saanen Goat",
       "normalizedIdentityKey": "saanen_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "sac-spider",
@@ -26987,20 +26987,20 @@
       "slug": "seven-spotted-ladybird",
       "displayName": "Seven-spot Ladybird",
       "normalizedIdentityKey": "seven_spotted_ladybird",
-      "principleName": "Spotted Helpfulness",
-      "principleExpression": "Small guardianship can protect the whole garden.",
-      "coreLesson": "Usefulness does not need to be large when it appears in the right place.",
-      "biologicalBasis": "Seven-spotted Ladybirds feed on aphids and are recognized as beneficial insects in gardens and crops.",
-      "shortMotto": "Guard the leaves.",
+      "principleName": "The First Hand",
+      "principleExpression": "An empty place keeps people away. One first hand ends that.",
+      "coreLesson": "Be the first hand somewhere. An empty place stays empty until someone comes.",
+      "biologicalBasis": "Young seven-spots leave a chemical trace where they walk. In one study, mothers held back their eggs in dishes with these tracks. The tracks of the two-spot ladybird, a close relative, did not hold them back.",
+      "shortMotto": "Nobody goes where nobody is. Go there.",
       "bestUseCases": [
-        "Contribution",
-        "Humility",
-        "Protective Strength"
+        "Exploration",
+        "Sharp Observation",
+        "Courage"
       ],
-      "applicationExample": "A small favor, like tying a shoe, turns a hard morning around.",
+      "applicationExample": "Nobody has asked the new teacher a question all week. Ravi asks where she got her shoes. After that there are four hands in the air.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "seventeen-year-cicada",
@@ -27044,20 +27044,20 @@
       "slug": "shetland-sheep",
       "displayName": "Shetland Sheep",
       "normalizedIdentityKey": "shetland_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "shiba-inu",
@@ -27196,20 +27196,20 @@
       "slug": "shubunkin-goldfish",
       "displayName": "Shubunkin Goldfish",
       "normalizedIdentityKey": "shubunkin_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "siamese-algae-eater",
@@ -28051,39 +28051,39 @@
       "slug": "sooty-headed-bulbul",
       "displayName": "Sooty-headed Bulbul",
       "normalizedIdentityKey": "sooty_headed_bulbul",
-      "principleName": "Adaptive Harmony",
-      "principleExpression": "Embrace change and adapt to new environments.",
-      "coreLesson": "Keep more than one way open, and change will not knock you over.",
-      "biologicalBasis": "This bird is known for its ability to live in various habitats, using its adaptability and melodious calls to thrive in changing landscapes.",
-      "shortMotto": "Adapt and thrive.",
+      "principleName": "The Second Verse",
+      "principleExpression": "What everybody knows gets repeated. Ask for what only one person knows.",
+      "coreLesson": "Everybody agrees? Ask who knows something that nobody has said yet.",
+      "biologicalBasis": "The sooty-headed bulbul lives in gardens and hedges and eats many kinds of fruit. On Java children sing about it. Yet we found no study that says how long its eggs take to hatch or who feeds the young.",
+      "shortMotto": "Everyone knows the first verse. Ask for the second.",
       "bestUseCases": [
-        "Versatility",
-        "Adaptability",
-        "Belonging"
+        "Curiosity",
+        "Deep Listening",
+        "Speaking Up"
       ],
-      "applicationExample": "A guitarist also repairs instruments, so in the winter without concerts there is still work on the bench.",
+      "applicationExample": "The choir agrees how lovely the lake will be. Wulan asks what nobody has said yet. In May, says a boy, the ferry does not run.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "southdown-sheep",
       "displayName": "Southdown Sheep",
       "normalizedIdentityKey": "southdown_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "southeastern-five-lined-skink",
@@ -29191,20 +29191,20 @@
       "slug": "stick-insect",
       "displayName": "Stick Insect",
       "normalizedIdentityKey": "stick_insect",
-      "principleName": "Living Disguise",
-      "principleExpression": "Become so still that the world mistakes you for place.",
-      "coreLesson": "You can be useful from the background. Not every helper has to stand in front.",
-      "biologicalBasis": "Stick insects resemble twigs or leaves and use stillness, camouflage, and body shape to avoid detection by predators.",
-      "shortMotto": "Disappear by fitting.",
+      "principleName": "The Wings That Paid",
+      "principleExpression": "A repair is often paid for by something that has not begun. Ask what.",
+      "coreLesson": "Ask who pays for a repair, even if they are not here yet.",
+      "biologicalBasis": "A young stick insect can drop a trapped leg and grow a new one. In one winged species, insects that lost a leg early, before they had wings, became adults with wings too small for their bodies. They flew worse, even with plenty of food.",
+      "shortMotto": "The bill goes to whatever can't complain yet.",
       "bestUseCases": [
-        "Blending In",
-        "Stillness",
-        "Going with the Flow"
+        "Recovery",
+        "Finding Hidden Value",
+        "Perspective"
       ],
-      "applicationExample": "A shy helper avoids drama by working quietly in the background.",
+      "applicationExample": "All spring the family looked after Grandpa, and that was right. In June Leo's mother says, \"Your birthday paid for this. Which day do you want back?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "stick-mantis",
@@ -29457,20 +29457,20 @@
       "slug": "suffolk-sheep",
       "displayName": "Suffolk Sheep",
       "normalizedIdentityKey": "suffolk_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "sugar-glider",
@@ -30084,20 +30084,20 @@
       "slug": "texel-sheep",
       "displayName": "Texel Sheep",
       "normalizedIdentityKey": "texel_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "thick-billed-murre",
@@ -30350,20 +30350,20 @@
       "slug": "toggenburg-goat",
       "displayName": "Toggenburg Goat",
       "normalizedIdentityKey": "toggenburg_goat",
-      "principleName": "Narrow-Ledge Footing",
-      "principleExpression": "Growth starts at the edge of comfort.",
-      "coreLesson": "Growth starts at the edge of comfort.",
-      "biologicalBasis": "Goats climb difficult terrain and investigate places many animals avoid.",
-      "shortMotto": "Go where others won't.",
+      "principleName": "A Second Taste",
+      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
+      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
+      "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
-        "Courage",
-        "Calculated Risk",
-        "Exploration"
+        "Learning",
+        "Discernment",
+        "Curiosity"
       ],
-      "applicationExample": "You want confidence, so you try the edge of your comfort zone.",
+      "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "toque-macaque",
@@ -30483,20 +30483,20 @@
       "slug": "triangulate-combfoot",
       "displayName": "Triangulate Combfoot",
       "normalizedIdentityKey": "steatoda_triangulosa",
-      "principleName": "Strategic Webbing",
-      "principleExpression": "Design your environment to catch opportunities.",
-      "coreLesson": "Before a hard talk, tie down the time, the place and the topic. The rest gets calmer.",
-      "biologicalBasis": "The Triangulate Combfoot spider builds irregular webs in corners and crevices, optimizing its environment to catch unsuspecting insects.",
-      "shortMotto": "Weave for success.",
+      "principleName": "The Thread Holds It",
+      "principleExpression": "You can leave a thing unfinished once something other than you is holding it.",
+      "coreLesson": "Unfinished is fine. Tie it to an hour and a place, then let go.",
+      "biologicalBasis": "This small spider lifts heavy prey with stretched threads. In one study, four spiders each used 29 to 73 threads to raise a cockroach. Each thread ties the catch to the web above and goes on pulling while the spider is away.",
+      "shortMotto": "It isn't done. It just no longer hangs on you.",
       "bestUseCases": [
-        "Seizing Opportunity",
-        "Planning",
-        "Strategy"
+        "Efficiency",
+        "Letting Go",
+        "Resourcefulness"
       ],
-      "applicationExample": "Before the talk about their father's house, a sister writes to both brothers: Sunday, two hours, only the roof.",
+      "applicationExample": "The birdhouse has three walls, and it is ten at night. Grandma writes on the wood: \"Sunday, nine, shed. First the roof.\" Emil goes to bed.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "tricolored-heron",
@@ -30882,20 +30882,20 @@
       "slug": "valais-blacknose-sheep",
       "displayName": "Valais Blacknose Sheep",
       "normalizedIdentityKey": "valais_blacknose_sheep",
-      "principleName": "Trust",
-      "principleExpression": "Not every problem is solved alone.",
-      "coreLesson": "Not every problem is solved alone.",
-      "biologicalBasis": "Sheep survive through flock cohesion, mutual vigilance, and shared safety.",
-      "shortMotto": "Trust creates stability.",
+      "principleName": "They All Have Names",
+      "principleExpression": "\"They all look the same\" tells you where you stand, not who they are.",
+      "coreLesson": "\"They're all the same\" means you haven't looked. Learn one by name.",
+      "biologicalBasis": "Sheep learned the faces of 50 other sheep and still knew them more than two years later. In one study, a sheep alone in a dark barn moved and called less, and its heart slowed, when it saw the picture of a sheep it knew.",
+      "shortMotto": "They only look the same from far away.",
       "bestUseCases": [
-        "Trust",
-        "Safety in Numbers",
-        "Teamwork"
+        "Memory",
+        "Belonging",
+        "Composure"
       ],
-      "applicationExample": "A problem feels too big alone, so you ask for help before breaking down.",
+      "applicationExample": "\"The big kids are all mean,\" says Pia. Then one of them, Malik, ties her shoe on the climbing wall. Now there is Malik, and some others.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "vampire-crab",
@@ -31034,20 +31034,20 @@
       "slug": "veiltail-goldfish",
       "displayName": "Veiltail Goldfish",
       "normalizedIdentityKey": "veiltail_goldfish",
-      "principleName": "Curiosity Strategy",
-      "principleExpression": "Explore your environment with gentle curiosity.",
-      "coreLesson": "Gentle curiosity finds what hurry walks past.",
-      "biologicalBasis": "Goldfish are known for their inquisitive nature, often exploring their tanks and interacting with their environment.",
-      "shortMotto": "Explore with curiosity.",
+      "principleName": "Change It First",
+      "principleExpression": "Don't let it out raw. Change it first, then let it go.",
+      "coreLesson": "Don't let it out raw. Change it first, then let it go.",
+      "biologicalBasis": "Without oxygen, any working body makes lactic acid, and in most fish it piles up and kills. A goldfish's muscles turn it into alcohol first, and only that leaves through the gills. It and its closest kin can last up to five months that way.",
+      "shortMotto": "What can't leave you as it is can leave as something else.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Self-Regulation",
+        "Letting Go",
+        "Resilience"
       ],
-      "applicationExample": "A retiree wanders into a pottery class just to look and ends up with a new weekly habit.",
+      "applicationExample": "Mia types a furious message to her teacher and does not send it. She makes one sentence of it: \"Can you show me why number four is wrong?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "velvet-swimming-crab",
@@ -31832,20 +31832,20 @@
       "slug": "western-honey-bee",
       "displayName": "Western Honey Bee",
       "normalizedIdentityKey": "western_honey_bee",
-      "principleName": "Colony Teamwork Strategy",
-      "principleExpression": "Collaborate effectively to achieve shared goals.",
-      "coreLesson": "Big things get done when everyone owns one small part and shares what they find.",
-      "biologicalBasis": "Western Honey Bees operate within a highly organized colony structure, where each bee has specific tasks such as foraging, nursing, or defending the hive.",
-      "shortMotto": "Every bee, one hive.",
+      "principleName": "Half the Telling",
+      "principleExpression": "A message is made by two: one who tells it and one who follows.",
+      "coreLesson": "Want it told well? Let the teller see that you're following.",
+      "biologicalBasis": "A honey bee that has found food dances the direction and the distance in the dark hive. In one study dancers with few followers gave both less precisely. A crowd of young bees that did not follow made no difference.",
+      "shortMotto": "Half of every story is the listener.",
       "bestUseCases": [
-        "Teamwork",
-        "Coordination",
-        "Rhythm"
+        "Deep Listening",
+        "Clear Communication",
+        "Learning from Others"
       ],
-      "applicationExample": "A school play comes together because actors, painters and lighting crew each own one job.",
+      "applicationExample": "Lina's little brother explains his game, and it makes no sense. She sits down on the floor and asks who the blue one is. Now it makes sense.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "western-meadowlark",
@@ -32136,20 +32136,20 @@
       "slug": "white-tailed-deer",
       "displayName": "White-tailed Deer",
       "normalizedIdentityKey": "white_tailed_deer",
-      "principleName": "Swerving Bounds",
-      "principleExpression": "When faced with challenges, change your path unexpectedly.",
-      "coreLesson": "Under pressure, the way out is often sideways, not straight ahead.",
-      "biologicalBasis": "White-tailed deer employ a zigzagging escape pattern to confuse predators, making it difficult for them to predict the deer's next move.",
-      "shortMotto": "Zigzag to Survive.",
+      "principleName": "Let It Be Awkward",
+      "principleExpression": "A trick lives in the few polite seconds between noticing and saying.",
+      "coreLesson": "Let it be awkward. Say what you noticed, and go.",
+      "biologicalBasis": "When a hunter comes near, a white-tailed deer lifts its white tail and runs. One study found that it waves at the hunter, mostly from a safe distance, and less on a second flight. What the tail says is not settled.",
+      "shortMotto": "A trick lives on your good manners.",
       "bestUseCases": [
-        "Element of Surprise",
-        "Agility",
+        "Boundaries",
+        "Speaking Up",
         "Knowing When to Leave"
       ],
-      "applicationExample": "When the talk at the table gets loud, a father suggests going on with it on a walk, and by the bridge they agree.",
+      "applicationExample": "A man at the bus stop asks Lina to type her address into his phone. Refusing feels rude. \"No, that's strange,\" she says, and goes to the driver.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "white-throated-dipper",
@@ -32288,20 +32288,20 @@
       "slug": "wild-turkey",
       "displayName": "Wild Turkey",
       "normalizedIdentityKey": "wild_turkey",
-      "principleName": "Flock Caution",
-      "principleExpression": "Grow bold only after the group has read the field.",
-      "coreLesson": "Before you step into the open, check with the people around you.",
-      "biologicalBasis": "Juvenile Wild Turkeys rely on flock structure, alertness, ground movement, and cover while developing survival skills.",
-      "shortMotto": "Check with the flock.",
+      "principleName": "There for Good News",
+      "principleExpression": "Good news needs a visitor just as much as bad news does.",
+      "coreLesson": "Show up for someone's good news the way you would for bad news.",
+      "biologicalBasis": "In a California study, some male wild turkeys courted in teams. Genetic tests showed that the partners were brothers or half brothers. The leaders had about seven young each over the study, and their helpers had none.",
+      "shortMotto": "Bad days get visitors. Good days need them, too.",
       "bestUseCases": [
-        "Caution",
-        "Safety in Numbers",
-        "Learning from Others"
+        "Loyalty",
+        "Humility",
+        "Protective Strength"
       ],
-      "applicationExample": "She reads the angry message to her sister before she sends it, and then she deletes half of it.",
+      "applicationExample": "Your friend got into the team, and you did not. You take a breath and ask, \"Where were you when you heard?\" She talks for ten minutes.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "willow-tit",
@@ -32820,20 +32820,20 @@
       "slug": "yellow-legged-gull",
       "displayName": "Yellow-legged Gull",
       "normalizedIdentityKey": "yellow_legged_gull",
-      "principleName": "Trawler-wake Pickings",
-      "principleExpression": "Adapt your strategy to seize unexpected opportunities.",
-      "coreLesson": "When the plan changes, look first at what the change has left within reach.",
-      "biologicalBasis": "Yellow-legged Gulls are known for their flexible diet and foraging behaviors, allowing them to thrive in diverse environments.",
-      "shortMotto": "Seize the moment.",
+      "principleName": "The Reason Comes Too",
+      "principleExpression": "Worry reaches the others by itself. Only the reason has to be told.",
+      "coreLesson": "Somebody near you already feels your worry. Say what it is about.",
+      "biologicalBasis": "In one study with 90 gull eggs, embryos that heard alarm calls moved more, and the egg beside them, kept in silence, began to move too. Its chick hid as quickly as the others and stayed as small as they did.",
+      "shortMotto": "They feel it anyway. Tell them what it is.",
       "bestUseCases": [
-        "Seizing Opportunity",
-        "Versatility",
-        "Adaptability"
+        "Sensitivity",
+        "Clear Communication",
+        "Early Warning"
       ],
-      "applicationExample": "A caterer pivots to boxed lunches the moment a canceled event leaves the kitchen full of food.",
+      "applicationExample": "Mom closes the laptop too hard. \"Not you,\" she says to Sami at once. \"The bank lost a letter of mine.\" Sami goes on eating.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "yellow-mongoose",

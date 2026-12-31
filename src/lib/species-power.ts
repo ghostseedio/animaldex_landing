@@ -40,7 +40,7 @@ function powerOf(row: LessonRow, name: string): CatalogSpeciesPower {
 /**
  * Hand-coded pages that stand for a catalog animal under another slug: the
  * catalog's "african-lion" is the site's /animals/lion (it 308s there), and
- * the chat for either must answer as Pride Command, not the Lion page's local
+ * the chat for either must answer with the same lesson, not the Lion page's local
  * cluster "Teamwork". Built from the catalog lesson snapshot through the same
  * identity aliases the species resolver uses.
  */
