@@ -7,10 +7,9 @@ import {copyResponse, missingCopyResponse} from "@/lib/machine-copies/response";
  * One page as Markdown: the lists of the guides ("/animals.md") and the pages that say what AnimalDex is. Made at build
  * time. (Two of them can change without a deploy and have a route of their own: ../blog and ../support.)
  */
-export const dynamic = "force-static";
+// (Written for every request: some follow the switch of the weekly Ark, and a kept route does not hear of a switch.)
+export const dynamic = "force-dynamic";
 export const dynamicParams = false;
-/** Made again every hour: some follow the switch of the weekly Ark. */
-export const revalidate = 3600;
 
 // `family` is a page's name here: folders side by side must share the name of their parameter.
 export function generateStaticParams() {

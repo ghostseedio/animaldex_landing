@@ -53,6 +53,9 @@ const DYNAMIC_ALLOWLIST = [
     // The two lists that can change without a deploy: the articles (the admin publishes them) and Help (a switch).
     "app/md/blog/route.ts",
     "app/md/support/route.ts",
+    // /llms.txt and the pages' own copies: they follow the switch of the weekly Ark, which a kept route never hears of. A few milliseconds from memory.
+    "app/llms.txt/route.ts",
+    "app/md/[family]/route.ts",
     // A public card's lesson/upload video (3.4 P3c): noindex, its file is a signed link that expires, so it is
     // signed per request (a published Ark moment canonicalises to the cached /videos/ark-moment page).
     "app/[locale]/(composited)/videos/card-video/[id]/page.tsx"
