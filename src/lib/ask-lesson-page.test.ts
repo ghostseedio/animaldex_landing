@@ -96,6 +96,7 @@ test("a story is given whole, with the lesson it came to; a full case with all i
     for (const part of ["Strongest clue, Clue b1: The young climb.", "Its body, what it tells us", "What does not fit: One team's study.", "Its body, Clue b0 (Fact)", "What people believe, Clue f1 (Belief · Islanders): The dragon is a sister."]) {
         assert.ok(long.includes(part), part);
     }
+    assert.match(long, /\nA coincidence \((strong|fun|reach)\), /, "a full case's coincidences are told in full");
     assert.match(lessonPageBrief(LESSON, null, null), /^The lesson's name: Patience\nThe lesson: Wait for the right moment\./);
     for (const text of [told, long, lessonPageBrief(LESSON, null, null)]) assert.doesNotMatch(text, /undefined|null|\[object|https?:/);
 });

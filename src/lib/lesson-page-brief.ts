@@ -4,7 +4,7 @@
  * long: all it came to is told, then as many of its clues as there is room for, some of every part.
  */
 import type {LessonBreakdown} from "@/data/lesson-breakdowns";
-import {STORY_LABELS, caseClue, caseLabel, lessonIsOfCase, type AnimalCase} from "@/lib/animal-cases";
+import {STORY_LABELS, caseClue, caseLabel, caseTheory, lessonIsOfCase, type AnimalCase} from "@/lib/animal-cases";
 
 export const LESSON_BRIEF_MAX = 9_000;
 
@@ -33,6 +33,9 @@ const storyLines = (data: AnimalCase): Line[] => [
 const caseLines = (data: AnimalCase): Line[] => [
     line("How it opens", data.opening),
     ...data.strongestClues.map(({clue, text}) => line(`Strongest clue, ${caseClue(data, clue)?.clue ?? "of all"}`, text)),
+    ...caseTheory(data).theory.map((block) => line(`Our theory, ${block.clue}`, block.text)),
+    // (Told in full: people ask about them most, and without them the red ant did not know the Red Sea on its own page.)
+    ...data.coincidences.entries.map((one) => line(`A coincidence (${one.rating.toLowerCase()}), ${one.clue}`, one.text)),
     ...data.parts.map((part) => line(`${part.title}, what it tells us`, part.tellsUs)),
     line("Coincidences, what they tell us", data.coincidences.tellsUs),
     line("How our idea changed", data.ideas.howItChanged),
