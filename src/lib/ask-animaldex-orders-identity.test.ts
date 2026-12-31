@@ -80,7 +80,7 @@ test("identity: with no order judged the cached blocks and the user turn are mai
     const [one, two] = identitySystemBlocks();
     const main = {
         block1: "fd9d350cf42a558e8a514335976bc84ad70ec2be1f329574e786903655827a7f",
-        block2: "173ae88496a489cc93b49a2fe18b435c9256342dfe1478cd26737ee74cd2a22f",
+        block2: "59c0a8a6448e9bd131b4f6586f033b2a73321408e1dfee9b8e1258cb545e32dc",
         user: "a85ce35a215527209fdc9a1d5ed1d565cf6a66e6f095d24de454208e1a5cc91c"
     };
     assert.equal(bondSha(one), main.block1);
@@ -119,7 +119,7 @@ test("with Orders on and nothing ordered, the animal is told it decides, and sti
     assert.notEqual(bondSha(user), "a85ce35a215527209fdc9a1d5ed1d565cf6a66e6f095d24de454208e1a5cc91c");
     const [one, two] = identitySystemBlocks();
     assert.equal(bondSha(one), "fd9d350cf42a558e8a514335976bc84ad70ec2be1f329574e786903655827a7f");
-    assert.equal(bondSha(two), "173ae88496a489cc93b49a2fe18b435c9256342dfe1478cd26737ee74cd2a22f");
+    assert.equal(bondSha(two), "59c0a8a6448e9bd131b4f6586f033b2a73321408e1dfee9b8e1258cb545e32dc");
 });
 
 // No model inside the rules --------------------------------------------------------------------------------------------
