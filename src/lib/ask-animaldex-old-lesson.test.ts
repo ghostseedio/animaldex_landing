@@ -8,7 +8,7 @@ import {PAGE_SUMMARY_LINES, lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-p
 import {hasNewLesson, withNewLesson, type NewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {buildAskStreamingSystemPrompt} from "@/lib/ask-animaldex/prompt";
 import {askSuggestions, emptyAskSubject, EMPTY_ASK_HINTS} from "@/lib/ask-animaldex/subject";
-import {replySuggestions} from "@/lib/ask-animaldex/suggestions";
+import {replySuggestions, suggestionsMessageId} from "@/lib/ask-animaldex/suggestions";
 
 const three = ["Why the end seat?", "What does not fit?", "Who watches the middle?"];
 
@@ -16,8 +16,19 @@ test("every finished reply ends with its next steps, a reply that must stand alo
     assert.deepEqual(replySuggestions({status: "complete", followUpPrompts: three}), three);
     assert.equal(replySuggestions({status: "streaming", followUpPrompts: three}), null);
     assert.equal(replySuggestions({status: "complete", followUpPrompts: []}), null);
+
+    // Under every newest finished reply, whatever was asked, and not only where the reply brought an offer of its own.
+    const said = {id: "u1", role: "user", status: "complete"}, reply = {id: "a1", role: "assistant", status: "complete"};
+    assert.equal(suggestionsMessageId([said, reply], {sending: false}), "a1");
+    assert.equal(suggestionsMessageId([said, reply, {...said, id: "u2"}, {...reply, id: "a2"}], {sending: false}), "a2");
+    assert.equal(suggestionsMessageId([said, reply], {sending: true}), null);
+    assert.equal(suggestionsMessageId([said, reply], {sending: false, typingId: "a1"}), null);
+    assert.equal(suggestionsMessageId([said, {...reply, status: "streaming"}], {sending: false}), null);
+    assert.equal(suggestionsMessageId([said, {...reply, next: {type: "ark"}}], {sending: false}), null);
+    assert.equal(suggestionsMessageId([said], {sending: false}), null);
+    assert.equal(suggestionsMessageId([], {sending: false}), null);
     const chat = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
-    assert.match(chat, /message\.id === nextChipId && !message\.next && !talkNext && !quota\.reached && !deadChat\s+\? replySuggestions\(message\) : null/);
+    assert.match(chat, /message\.id === suggestionsId && !talkNext && !quota\.reached && !deadChat\s+\? replySuggestions\(message\) : null/);
 });
 
 test("the animal's chat draws them under the reply", () => {
