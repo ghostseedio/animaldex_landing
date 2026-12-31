@@ -356,7 +356,7 @@
   "american-robin": {
    "id": "ac4ed238-7a6c-48a9-ab7d-e4d38198ecbd",
    "name": "American Robin",
-   "principle": "Seasonal Signal"
+   "principle": "Here All Winter"
   },
   "american-toad": {
    "id": "8279af6f-94bc-4100-b7b1-8303987541fe",
@@ -781,7 +781,7 @@
   "axolotl": {
    "id": "9f99b80f-8643-4a43-b568-773bcececf05",
    "name": "Axolotl",
-   "principle": "Regeneration"
+   "principle": "What Still Stands"
   },
   "aye-aye": {
    "id": "8f3cabeb-2054-4ff3-9898-0b1576b6c869",
@@ -961,7 +961,7 @@
   "barn-owl": {
    "id": "77afa7fe-b132-4d7c-8ee5-fd32f3de64f6",
    "name": "Barn Owl",
-   "principle": "Acoustic Precision"
+   "principle": "Notch by Notch"
   },
   "barn-swallow": {
    "id": "389d6e31-1cd3-491e-b92d-3c23a94b2a1e",
@@ -1366,7 +1366,7 @@
   "black-vulture": {
    "id": "d0d1c412-a1d6-4944-b2fe-afea3710315a",
    "name": "Black Vulture",
-   "principle": "Convergence"
+   "principle": "Watch the Landing"
   },
   "black-winged-stilt": {
    "id": "66eb71c9-11b9-4fe3-b6cb-7fee337145fc",
@@ -2016,7 +2016,7 @@
   "cabbage-white": {
    "id": "dbd0ef13-e10e-465e-8d05-1ebf157b90b0",
    "name": "Small Cabbage White",
-   "principle": "Opportunistic Range"
+   "principle": "The First Bite"
   },
   "cacomistle": {
    "id": "19464aa7-b8d2-4757-9336-e24371840a54",
@@ -2606,7 +2606,7 @@
   "common-blackbird": {
    "id": "cd6ec310-7866-4c64-8e21-386d2ca64959",
    "name": "Common Blackbird",
-   "principle": "Low-branch Discernment"
+   "principle": "The One Next Door"
   },
   "common-bream": {
    "id": "132b0f22-4307-4dcf-95b5-266f719f694f",
@@ -2781,7 +2781,7 @@
   "common-hippopotamus": {
    "id": "42982c1c-912b-4112-8f86-ece278dceeeb",
    "name": "Common Hippopotamus",
-   "principle": "River Territory"
+   "principle": "The Way Past You"
   },
   "common-house-gecko": {
    "id": "dafecca6-88b1-466b-81ee-605924ab306f",
@@ -2891,7 +2891,7 @@
   "common-pill-woodlouse": {
    "id": "89950403-4a81-4fcc-8aa9-d2e57d906519",
    "name": "Common Pill Woodlouse",
-   "principle": "Roll-up Defense"
+   "principle": "Put the Lid On"
   },
   "common-pipistrelle": {
    "id": "c19d6044-b021-4bf5-af43-e6ce386675e4",
@@ -3056,7 +3056,7 @@
   "common-wood-pigeon": {
    "id": "96f373a1-0287-4366-b768-457c0d5b5ebd",
    "name": "Common Wood Pigeon",
-   "principle": "Woodland Commute"
+   "principle": "The Full Bag"
   },
   "cone-headed-grasshopper": {
    "id": "85e6e1a5-4ef0-450b-95da-2b3e65955894",
@@ -3086,7 +3086,7 @@
   "corn-snake": {
    "id": "182e58d6-041e-410f-999d-ca137416495c",
    "name": "Corn Snake",
-   "principle": "Tracking"
+   "principle": "Seen at the Scene"
   },
   "corsac-fox": {
    "id": "244c3056-c79d-4fb1-a47d-2413815e5b1b",
@@ -3136,7 +3136,7 @@
   "coypu": {
    "id": "0b84428a-4cce-44c8-af78-b44be673a7d8",
    "name": "Coypu",
-   "principle": "Waterline Nursing"
+   "principle": "Thank the Frost"
   },
   "cozumel-coati": {
    "id": "9782a5de-33b5-40bd-842b-c8165083c5a9",
@@ -3386,7 +3386,7 @@
   "darkling-beetle": {
    "id": "04a9477d-94ea-4273-9963-f54d3a5107c0",
    "name": "Darkling Beetle",
-   "principle": "Dry Ground Economy"
+   "principle": "Let It Reach You"
   },
   "darwin-s-bark-spider": {
    "id": "7badf8bb-cd36-4c79-966f-e66c395ccf08",
@@ -3561,7 +3561,7 @@
   "domestic-canary": {
    "id": "f9e08065-8a52-4c71-a6b9-1fefb7af17f1",
    "name": "Domestic Canary",
-   "principle": "Vocal Mastery Strategy"
+   "principle": "Pass It On Anyway"
   },
   "domestic-cat": {
    "id": "5c5fab8a-0426-4588-8024-a1d30bcbbca2",
@@ -3871,7 +3871,7 @@
   "eclectus-parrot": {
    "id": "f8ada820-0a1f-4fe0-a906-287fd5a5955f",
    "name": "Eclectus Parrot",
-   "principle": "Color Contrast"
+   "principle": "The Other Drawer"
   },
   "edible-nest-swiftlet": {
    "id": "5020f1d9-64c5-41c6-93e7-c3e5002e3ac1",
@@ -4006,7 +4006,7 @@
   "emu": {
    "id": "3b8a166c-8356-4da3-ac38-edabca7b5e86",
    "name": "Emu",
-   "principle": "Grounded Freedom"
+   "principle": "The Bent Knee"
   },
   "epaulette-shark": {
    "id": "ffff6f91-88c4-40fa-bc08-0188680cc680",
@@ -4086,7 +4086,7 @@
   "eurasian-magpie": {
    "id": "f195db52-aa89-4f53-807c-4203b8686132",
    "name": "Eurasian Magpie",
-   "principle": "Mirror-mind Curiosity"
+   "principle": "The Thorny Roof"
   },
   "eurasian-oystercatcher": {
    "id": "56939801-883f-45d6-9c5e-cfb273c78a96",
@@ -4236,7 +4236,7 @@
   "european-robin": {
    "id": "f31c79b2-a355-482c-bd93-039ce352d597",
    "name": "European Robin",
-   "principle": "Territory"
+   "principle": "Your Turn to Sing"
   },
   "european-roller": {
    "id": "23081427-3018-4eaf-99a5-e2914c68904c",
@@ -4421,7 +4421,7 @@
   "firebug": {
    "id": "a8a6fe0f-8cab-4410-b726-b9cc057ecc1e",
    "name": "Firebug",
-   "principle": "Social Bonding Pattern"
+   "principle": "Fine for Them"
   },
   "firefly": {
    "id": "6e2d2914-a609-49f0-96f5-d3dee50e83f8",
@@ -5623,6 +5623,11 @@
    "name": "Grey Field Slug",
    "principle": "Moist Retreat"
   },
+  "grey-heron": {
+   "id": "18bed140-4543-4a6f-b741-d32f764b75ce",
+   "name": "Grey Heron",
+   "principle": "The Other Clock"
+  },
   "grey-seal": {
    "id": "8704b505-d69f-41be-a151-f32baf014582",
    "name": "Grey Seal",
@@ -5636,7 +5641,7 @@
   "greylag-goose": {
    "id": "53582e40-dcc8-4621-a272-476b00dcbf4a",
    "name": "Greylag Goose",
-   "principle": "Flock Memory"
+   "principle": "Come Empty-Handed"
   },
   "grizzly-bear": {
    "id": "948715a6-8307-438b-a05e-1851aa81d57c",
@@ -7396,7 +7401,7 @@
   "mealworm-beetle": {
    "id": "d31c8b4f-a897-4043-96b0-79ad3884c482",
    "name": "Mealworm Beetle",
-   "principle": "Resourcefulness"
+   "principle": "Hours That Build"
   },
   "medicinal-leech": {
    "id": "296ab82e-67fa-4f8a-8bf7-06c73c819835",
@@ -7426,7 +7431,7 @@
   "meerkat": {
    "id": "1ecdb4fb-75ce-484f-8a9c-c7b7d4bcaf01",
    "name": "Meerkat",
-   "principle": "Vigilance"
+   "principle": "The Honest Squeak"
   },
   "melipona": {
    "id": "16835e93-f1a1-497f-b682-cad63d7b798b",
@@ -7721,7 +7726,7 @@
   "mute-swan": {
    "id": "bdaef7f3-d1b7-4370-a4ac-830512e5ca95",
    "name": "Mute Swan",
-   "principle": "Silent Grace"
+   "principle": "Read the Wings"
   },
   "nacunda-nighthawk": {
    "id": "eac6f24d-d6ee-44e2-ae4d-e7a14e1ddc8d",
@@ -7926,7 +7931,7 @@
   "northern-mockingbird": {
    "id": "59aa8155-f4b9-45dd-8947-842a918ef052",
    "name": "Northern Mockingbird",
-   "principle": "Vocal Adaptability"
+   "principle": "Where the Copy Breaks"
   },
   "northern-palm-squirrel": {
    "id": "60f14a66-e891-452a-ba22-ef8d89929fa3",
@@ -8906,7 +8911,7 @@
   "praying-mantis": {
    "id": "dfaac2ce-f56e-40e0-b908-b3198c8eaec6",
    "name": "Praying Mantis",
-   "principle": "Stillness"
+   "principle": "The Moment It Turned"
   },
   "prevosts-squirrel": {
    "id": "5e1c4971-3c50-48c7-85d1-5aa5731fd23f",
@@ -9331,7 +9336,7 @@
   "red-panda": {
    "id": "34657509-d276-44a4-a19c-6d81c933a7ee",
    "name": "Red Panda",
-   "principle": "Gentle Climbing"
+   "principle": "The Extra Word"
   },
   "red-paper-wasp": {
    "id": "28f614e6-20e0-4906-83c3-71fda5a56f41",
@@ -10501,7 +10506,7 @@
   "southern-cassowary": {
    "id": "c9a44c8e-8425-4c51-9238-a04b94266773",
    "name": "Southern Cassowary",
-   "principle": "Seed Bearing"
+   "principle": "Far From the Tree"
   },
   "southern-elephant-seal": {
    "id": "9e3f0a09-03cf-4a06-95d9-1b817b100f9a",
@@ -10526,7 +10531,7 @@
   "southern-lapwing": {
    "id": "652bdcc0-0419-466a-b881-02087ba56b03",
    "name": "Southern Lapwing",
-   "principle": "Theatrical Defense"
+   "principle": "Step Off the Nest"
   },
   "southern-lechwe": {
    "id": "5b8d3151-671e-4f06-846c-ace22f797ece",
@@ -11021,12 +11026,12 @@
   "sulcata-tortoise": {
    "id": "5a6ad5db-3c4c-4b70-873d-bbbc33bee27f",
    "name": "Sulcata Tortoise",
-   "principle": "Desert Refuge"
+   "principle": "A Soft Place First"
   },
   "sulphur-crested-cockatoo": {
    "id": "325e2b70-5065-4ab1-a9c0-3c73628217bd",
    "name": "Sulphur-crested Cockatoo",
-   "principle": "Transmission"
+   "principle": "Who Had It First"
   },
   "sumatran-bamboo-rat": {
    "id": "568b6ff1-2c65-4626-8306-5feb71fa778b",
@@ -12599,10 +12604,10 @@
    "slug": "american-robin-learns-from-eastern-gray-squirrel",
    "receiverSlug": "american-robin",
    "donorSlug": "eastern-gray-squirrel",
-   "receiverPrinciple": "Seasonal Signal",
+   "receiverPrinciple": "Here All Winter",
    "donorPrinciple": "Too Good to Use",
    "name": "Resourceful Renewal",
-   "expression": "Seasonal Signal learns to integrate resource caching, enhancing survival during unpredictable seasonal changes.",
+   "expression": "Here All Winter learns to keep a store for later, so that the quiet months out of sight are fed as well as the bright ones on the lawn.",
    "scenarioTags": [
     "seasonal_change",
     "resource_management",

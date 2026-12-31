@@ -805,20 +805,20 @@
       "slug": "american-robin",
       "displayName": "American Robin",
       "normalizedIdentityKey": "american_robin",
-      "principleName": "Seasonal Signal",
-      "principleExpression": "Announce the turning point when it is time to begin again.",
-      "coreLesson": "Notice what the season is doing, and change one small thing to go along with it.",
-      "biologicalBasis": "American Robins are familiar songbirds associated with seasonal movement, foraging on lawns, and visible dawn singing.",
-      "shortMotto": "Sing the change.",
+      "principleName": "Here All Winter",
+      "principleExpression": "The day you first notice something is often not the day it began.",
+      "coreLesson": "Don't call it new yet. Ask who saw it before you did.",
+      "biologicalBasis": "American robins eat worms on open lawns while the ground is soft and berries in the woods when it freezes. Some winter as far north as Canada, so a \"first robin of spring\" may have spent the winter only a few miles away.",
+      "shortMotto": "Maybe it didn't arrive. Maybe you looked up.",
       "bestUseCases": [
-        "Knowing the Season",
-        "Renewal",
-        "Sharp Observation"
+        "Perspective",
+        "Versatility",
+        "Knowing the Season"
       ],
-      "applicationExample": "On the first cold evening she puts the iced tea away, takes out the thick blanket, and goes to bed early.",
+      "applicationExample": "Dad stands in the doorway. \"Since when can you play the piano?\" Lucía does not stop. \"Since October.\" He sits down on the stairs and listens.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "american-shorthair-cat",
@@ -5460,20 +5460,20 @@
       "slug": "cabbage-white",
       "displayName": "Small Cabbage White",
       "normalizedIdentityKey": "pieris_rapae",
-      "principleName": "Opportunistic Range",
-      "principleExpression": "Thrive by using food humans already grow.",
-      "coreLesson": "Find the one trick that makes a common thing easy, and you are at home anywhere.",
-      "biologicalBasis": "Cabbage Whites (Pieris rapae) specialize on brassicas and have spread globally with cultivated cabbage-family crops.",
-      "shortMotto": "Follow the food.",
+      "principleName": "The First Bite",
+      "principleExpression": "What came first decides what tastes right, and it feels like our own taste.",
+      "coreLesson": "Ask whether you dislike it, or only met the other one first.",
+      "biologicalBasis": "In one study newly hatched cabbage white caterpillars ate cowpea, a bean plant. After 6 to 30 hours on cabbage they refused it. Nothing in the bean leaf was found to repel them, and with cabbage extract on it they ate it.",
+      "shortMotto": "Not bad. Just not first.",
       "bestUseCases": [
-        "Seizing Opportunity",
-        "Adaptability",
-        "Exploration"
+        "Self-Knowledge",
+        "Discernment",
+        "Mastering a Niche"
       ],
-      "applicationExample": "Once she can cook a good pot of rice, a student eats well in every cheap kitchen she lives in.",
+      "applicationExample": "Priya says the new club's warm-up is wrong. \"Wrong,\" asks the coach, \"or not the one you learned first?\" She keeps the arm part and drops the jumping.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "cactus-mouse",
@@ -7227,20 +7227,20 @@
       "slug": "common-blackbird",
       "displayName": "Common Blackbird",
       "normalizedIdentityKey": "common_blackbird",
-      "principleName": "Low-branch Discernment",
-      "principleExpression": "Stay close to cover while you decide what is safe.",
-      "coreLesson": "When the signals are mixed, stop and check before you trust them.",
-      "biologicalBasis": "Female and juvenile Common Blackbirds are more muted than males and forage near cover while staying alert to danger.",
-      "shortMotto": "Judge from cover.",
+      "principleName": "The One Next Door",
+      "principleExpression": "Before you send far away, look who nearby can already do it.",
+      "coreLesson": "Look for who already manages it nearby, before you send far away.",
+      "biologicalBasis": "Blackbirds were forest birds and have lived in towns since the 1820s. A gene study across Europe and North Africa found that towns differ more from each other than forests do, and it traced most town birds to the countryside, not to other towns.",
+      "shortMotto": "Somebody nearby already knows how.",
       "bestUseCases": [
-        "Caution",
-        "Discernment",
-        "Decisiveness"
+        "Finding Hidden Value",
+        "Adaptability",
+        "Community"
       ],
-      "applicationExample": "The apartment is cheap and the pictures are perfect, so she asks for a visit before she sends any money.",
+      "applicationExample": "A choir saves up for a yodeling teacher from Switzerland. The caretaker, stacking chairs, says his grandmother was from the Alps. Then he shows them.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "common-bream",
@@ -7854,20 +7854,20 @@
       "slug": "common-hippopotamus",
       "displayName": "Common Hippopotamus",
       "normalizedIdentityKey": "common_hippopotamus",
-      "principleName": "River Territory",
-      "principleExpression": "Hold your ground where water and land meet.",
-      "coreLesson": "Guard the place that keeps you well, and say so before anyone pushes in.",
-      "biologicalBasis": "Common Hippopotamuses are large semi-aquatic mammals that defend river territories and spend much time in water.",
-      "shortMotto": "Guard the river.",
+      "principleName": "The Way Past You",
+      "principleExpression": "Read sudden anger by the way it was going, not only by the face.",
+      "coreLesson": "Someone suddenly furious? Look over your shoulder. You may be blocking their way home.",
+      "biologicalBasis": "A hippo spends the day in water because its thin skin burns and dries out, and walks at night to grass that can lie kilometers away. It uses the same paths each time. People are warned never to stand between a hippo and its goal.",
+      "shortMotto": "Look what's behind you.",
       "bestUseCases": [
-        "Healthy Territory",
-        "Holding Ground",
-        "Protective Strength"
+        "Perspective",
+        "Conflict Prevention",
+        "Reading the Room"
       ],
-      "applicationExample": "A mother hangs a sign on the bathroom door and takes her twenty minutes in the tub.",
+      "applicationExample": "At closing time a man snaps at the girl who is mopping. She turns around: behind her the pickup window is closing. She pulls her bucket aside.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "common-house-gecko",
@@ -8215,20 +8215,20 @@
       "slug": "common-pill-woodlouse",
       "displayName": "Common Pill Woodlouse",
       "normalizedIdentityKey": "armadillidium_vulgare",
-      "principleName": "Roll-up Defense",
-      "principleExpression": "Embrace your inner strength by protecting your vulnerabilities.",
-      "coreLesson": "Know your soft spot, and let what is strong in you cover it.",
-      "biologicalBasis": "Armadillidium vulgare curls into a tight ball to protect its vulnerable underside with a hard exoskeleton, deterring predators.",
-      "shortMotto": "Shield with Strength.",
+      "principleName": "Put the Lid On",
+      "principleExpression": "Close the door after good company too, not only after bad.",
+      "coreLesson": "Slip away for a quiet hour after good company, not only after bad.",
+      "biologicalBasis": "The pill woodlouse breathes with parts on its soft underside that must stay damp. In very dry air, rolled-up ones lost about 35 percent less water than open ones, with no enemy anywhere near.",
+      "shortMotto": "You don't need an enemy to close the door.",
       "bestUseCases": [
-        "Self-Defense",
-        "Safe Shelter",
-        "Self-Regulation"
+        "Energy Management",
+        "Self-Regulation",
+        "Protective Strength"
       ],
-      "applicationExample": "A nervous speaker builds the talk around a tight script, so the shaky parts stay covered.",
+      "applicationExample": "It is the best wedding in years. At four Aunt Pilar lies down on the coats in the back room. At five she is dancing again.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "common-poorwill",
@@ -8747,20 +8747,20 @@
       "slug": "common-wood-pigeon",
       "displayName": "Common Wood Pigeon",
       "normalizedIdentityKey": "common_wood_pigeon",
-      "principleName": "Woodland Commute",
-      "principleExpression": "Fill fast in the field, digest in the wood.",
-      "coreLesson": "Take it in quickly while you are there, and think it over slowly at home.",
-      "biologicalBasis": "Columba palumbus flies between woodland roosts and open farmland, rapidly filling its crop with grain, clover, brassica leaves and seeds on exposed ground, then retreating to trees to digest in safety.",
-      "shortMotto": "Feed fast, digest safe.",
+      "principleName": "The Full Bag",
+      "principleExpression": "Count what is left, not what you took away.",
+      "coreLesson": "Count what is left, not what you took away.",
+      "biologicalBasis": "Of ringed wood pigeons reported in Britain, 79 percent had been shot or trapped. The species still grew steadily, and since 1967 it has more than doubled. Near Cambridge, green fields in winter set how many birds there were.",
+      "shortMotto": "A full bag is not an empty field.",
       "bestUseCases": [
-        "Mode Switching",
-        "Healthy Routine",
-        "Caution"
+        "Discernment",
+        "Resilience",
+        "Seizing Opportunity"
       ],
-      "applicationExample": "A journalist spends an intense hour at a press conference collecting quotes and documents, then returns to a quiet office to check facts and write the story.",
+      "applicationExample": "Every Friday the office fills a bag from the fridge and is proud. A trainee takes pictures for four weeks. The fridge is as full as ever.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "cone-headed-grasshopper",
@@ -8918,20 +8918,20 @@
       "slug": "coypu",
       "displayName": "Coypu",
       "normalizedIdentityKey": "coypu",
-      "principleName": "Waterline Nursing",
-      "principleExpression": "Put what matters where it still works while you are moving.",
-      "coreLesson": "Keep the important things where you can reach them even on the move.",
-      "biologicalBasis": "Female Coypu carry their nipples high on the flanks rather than on the belly, above the waterline of a swimming animal, so the litter can nurse while the mother swims instead of waiting for her to haul out.",
-      "shortMotto": "Feed them mid-swim.",
+      "principleName": "Thank the Frost",
+      "principleExpression": "Before you thank the plan, ask what would have happened anyway.",
+      "coreLesson": "Something got better? Ask what the weather did before you praise the plan.",
+      "biologicalBasis": "Coypus come from warm parts of South America. Swimming in cold water costs them much energy, and many die in hard European winters. By one researcher's later estimate, the frost of 1962 to 1963 killed 90 percent of England's, while trappers were at work.",
+      "shortMotto": "Maybe it was the winter.",
       "bestUseCases": [
-        "Nurturing",
-        "Family Care",
-        "Efficiency"
+        "Discernment",
+        "Knowing the Season",
+        "Humility"
       ],
-      "applicationExample": "A busy mother keeps snacks, wipes, and homework in the car so the day works while they drive.",
+      "applicationExample": "The hall is packed on Friday. 'More posters!' says the director. Odile asks people why they came. The movie theater next door has a burst pipe.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "cozumel-coati",
@@ -9678,20 +9678,20 @@
       "slug": "darkling-beetle",
       "displayName": "Darkling Beetle",
       "normalizedIdentityKey": "darkling_beetle",
-      "principleName": "Dry Ground Economy",
-      "principleExpression": "Seal in water and scavenge whatever the dry ground offers.",
-      "coreLesson": "In lean times, what you do not waste is as good as what you earn.",
-      "biologicalBasis": "Darkling beetles (Tenebrionidae) are mostly ground-dwelling scavengers of dead plant and animal matter. Many desert species have fused wing cases enclosing a humid air space that reduces water loss, and some collect fog or dew on the body.",
-      "shortMotto": "Lose little, eat anything.",
+      "principleName": "Let It Reach You",
+      "principleExpression": "What has already landed on you helps only when you let it in.",
+      "coreLesson": "Let a good word reach you. Stop before you wave it off.",
+      "biologicalBasis": "In one study the backs of four kinds of Namib darkling beetle caught about the same water from the same fog. Of the living beetles only one kind, Onymacris unguicularis, tilted head down, so that the water could run to its mouth.",
+      "shortMotto": "It already landed on you. Now tilt.",
       "bestUseCases": [
-        "Doing More with Less",
-        "Energy Management",
-        "Self-Regulation"
+        "Stillness",
+        "Long-Term Endurance",
+        "Finding Hidden Value"
       ],
-      "applicationExample": "A student on a tight budget cooks in bulk, freezes portions and fixes her dripping radiator, so the month ends with money left over.",
+      "applicationExample": "\"You saved my holiday,\" says a customer. Luka writes it on the job card, with what it meant, and pins it above his bench.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "darwin-s-bark-spider",
@@ -10172,20 +10172,20 @@
       "slug": "domestic-canary",
       "displayName": "Domestic Canary",
       "normalizedIdentityKey": "serinus_canaria",
-      "principleName": "Vocal Mastery Strategy",
-      "principleExpression": "Use your voice to create connection and express identity.",
-      "coreLesson": "Sing badly for a while. That is how most people learn to sing well.",
-      "biologicalBasis": "Domestic canaries are renowned for their ability to sing complex and varied songs, a trait developed through selective breeding to enhance their vocal abilities.",
-      "shortMotto": "Sing Your Truth.",
+      "principleName": "Pass It On Anyway",
+      "principleExpression": "What you hand on may be faulty; a beginner can put it right.",
+      "coreLesson": "Pass it on to a beginner, even if yours is not perfect.",
+      "biologicalBasis": "Young canaries whose only teachers were males with odd songs sang almost normally. In another study young birds copied computer songs that broke the rules, and as they grew up they rebuilt them into the phrases of real canary song.",
+      "shortMotto": "A poor song is enough to wake a good one.",
       "bestUseCases": [
-        "Self-Expression",
-        "Speaking Up",
-        "Learning"
+        "Learning",
+        "Renewal",
+        "Trust"
       ],
-      "applicationExample": "A man who thinks he cannot draw fills one page with ugly horses every night and smiles at the last one.",
+      "applicationExample": "Mrs. Okoye tells her grandson a story in her mother's language, with holes in it. A week later he tells it to his bear. He has filled the holes.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "domestic-cat",
@@ -11084,20 +11084,20 @@
       "slug": "eclectus-parrot",
       "displayName": "Eclectus Parrot",
       "normalizedIdentityKey": "eclectus_parrot",
-      "principleName": "Color Contrast",
-      "principleExpression": "Let difference become a clear signal.",
-      "coreLesson": "You do not have to match your partner. Two different parts can make one good team.",
-      "biologicalBasis": "Eclectus Parrots are sexually dimorphic parrots with striking color differences and strong social communication.",
-      "shortMotto": "Show the contrast.",
+      "principleName": "The Other Drawer",
+      "principleExpression": "Lay two puzzles side by side and ask if each is half of one.",
+      "coreLesson": "Lay two puzzles side by side and ask if each is half of one.",
+      "biologicalBasis": "Male eclectus parrots are green and females are red. A red female was named in 1776 and a green male in 1786, as two species. In 1874 Adolf Meyer showed they belong together: all his green birds were males and all his red ones females.",
+      "shortMotto": "Every one a \"he\"? Then find the \"she.\"",
       "bestUseCases": [
-        "Self-Expression",
-        "Self-Knowledge",
-        "Partnership"
+        "Pattern Recognition",
+        "Partnership",
+        "Perspective"
       ],
-      "applicationExample": "At the bake sale, one sister wears red and sells while the other in green keeps the oven going.",
+      "applicationExample": "Two notes in a hostel kitchen: somebody opens the window at night, and the heater can't be turned down. A girl reads both and checks the heater.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "edible-nest-swiftlet",
@@ -11578,20 +11578,20 @@
       "slug": "eurasian-magpie",
       "displayName": "Eurasian Magpie",
       "normalizedIdentityKey": "eurasian_magpie",
-      "principleName": "Mirror-mind Curiosity",
-      "principleExpression": "Recognize the self, then investigate the world more intelligently.",
-      "coreLesson": "You can test what you believe instead of defending it.",
-      "biologicalBasis": "Eurasian Magpies are corvids known for complex social behavior, problem solving, caching, and evidence of mirror self-recognition in studies.",
-      "shortMotto": "Notice and learn.",
+      "principleName": "The Thorny Roof",
+      "principleExpression": "A spike guards whoever sits behind it, so turn it outward.",
+      "coreLesson": "Take the spike that was meant for you, and turn it outward.",
+      "biologicalBasis": "Magpies often roof their nests with thorny twigs. In Antwerp a magpie nest held 148 strips of the metal spikes that keep birds off buildings, with 604 points in the roof alone. The birds had most likely pulled them off the hospital themselves.",
+      "shortMotto": "A thorn guards whoever sits behind it.",
       "bestUseCases": [
-        "Curiosity",
-        "Learning",
-        "Memory"
+        "Resourcefulness",
+        "Protective Strength",
+        "Discernment"
       ],
-      "applicationExample": "A girl is sure that nobody would come. She puts up a note for a reading club anyway, and six people turn up.",
+      "applicationExample": "Other bakers call Ngozi's bread \"the doormat\". She paints a sign: \"Doormats, still warm.\" By noon there is a line, and the joke is hers.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "eurasian-oystercatcher",
@@ -12604,20 +12604,20 @@
       "slug": "firebug",
       "displayName": "Firebug",
       "normalizedIdentityKey": "firebug",
-      "principleName": "Social Bonding Pattern",
-      "principleExpression": "Foster strong connections within your community.",
-      "coreLesson": "Before you call yourself lazy, change your spot. Next to busy friends, work rubs off on you.",
-      "biologicalBasis": "Firebugs are known for their social behavior, frequently clustering together in large groups for warmth and protection.",
-      "shortMotto": "Strength in numbers.",
+      "principleName": "Fine for Them",
+      "principleExpression": "That a place suits the others does not show that it suits you.",
+      "coreLesson": "Find out what suits you, even where everyone else is fine.",
+      "biologicalBasis": "In 1964 firebugs at Harvard never became adults. The cause was a paper towel made from balsam fir, which acts like the insects' own signal to stay young. It worked only on firebugs and their closest kin, and other insects did not mind it.",
+      "shortMotto": "Fine for them proves nothing about you.",
       "bestUseCases": [
-        "Community",
-        "Safety in Numbers",
-        "Social Bonds"
+        "Self-Knowledge",
+        "Sensitivity",
+        "Discernment"
       ],
-      "applicationExample": "After three stuck evenings alone, a writer takes her laptop to a friend's busy kitchen, and the pages come.",
+      "applicationExample": "Everyone loves the bright new office. Samira does ten pages in the dim storeroom, in half the time. On Tuesdays the little table there is hers.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "firefly-squid",
@@ -15470,6 +15470,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "grey-heron",
+      "displayName": "Grey Heron",
+      "normalizedIdentityKey": "ardea_cinerea",
+      "principleName": "The Other Clock",
+      "principleExpression": "After a miss, wait as long as the other one needs, not you.",
+      "coreLesson": "After a miss, wait as long as the other one needs, not you.",
+      "biologicalBasis": "In a Polish study, young grey herons in July struck about 1.5 times a minute and caught almost nothing. Grown birds struck 0.6 times and caught 0.37 fish. By September both struck seldom and did equally well.",
+      "shortMotto": "The fish decides when it's over.",
+      "bestUseCases": [
+        "Right Timing",
+        "Patient Progress",
+        "Learning"
+      ],
+      "applicationExample": "Priya has hurt Ylva and written three messages. She writes one last line, \"No need to answer,\" and leaves it. On Thursday Ylva sits down beside her.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-31"
+    },
+    {
       "slug": "grey-seal",
       "displayName": "Grey Seal",
       "normalizedIdentityKey": "grey_seal",
@@ -15511,20 +15530,20 @@
       "slug": "greylag-goose",
       "displayName": "Greylag Goose",
       "normalizedIdentityKey": "greylag_goose",
-      "principleName": "Flock Memory",
-      "principleExpression": "Return to the familiar route with the group intact.",
-      "coreLesson": "If you like someone, pick the next time before you say goodbye.",
-      "biologicalBasis": "Greylag Geese are social waterfowl known for pair bonds, flock movement, vocal communication, and migration traditions.",
-      "shortMotto": "Return together.",
+      "principleName": "Come Empty-Handed",
+      "principleExpression": "Go to somebody who is having a hard time, even with nothing to offer.",
+      "coreLesson": "Visit somebody who is having a hard time, even with nothing to offer.",
+      "biologicalBasis": "Grown greylag geese may rejoin parents that have no young that year. In one study relatives hardly ever helped each other in quarrels any more, yet the stress hormone fell in females. In males it did not, but young males won more quarrels.",
+      "shortMotto": "Come empty-handed. Come anyway.",
       "bestUseCases": [
-        "Loyalty",
-        "Memory",
-        "Sense of Direction"
+        "Presence",
+        "Family Care",
+        "Loyalty"
       ],
-      "applicationExample": "Two old friends never leave the lake before they have chosen the next Sunday, and so they still meet after ten years.",
+      "applicationExample": "Oskar's dog has died. Jamal has deleted three messages. He walks over and says, \"I don't know what to say.\" They sit on the steps for an hour.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "groundhog",
@@ -19938,20 +19957,20 @@
       "slug": "mealworm-beetle",
       "displayName": "Mealworm Beetle",
       "normalizedIdentityKey": "tenebrio_molitor",
-      "principleName": "Resourcefulness",
-      "principleExpression": "Utilize available resources to thrive in any environment.",
-      "coreLesson": "You can make something good from what others leave behind.",
-      "biologicalBasis": "Mealworm beetles are known for their ability to consume a wide range of organic materials, allowing them to survive in diverse conditions.",
-      "shortMotto": "Thrive with what's around.",
+      "principleName": "Hours That Build",
+      "principleExpression": "Some hours only keep you going. Others build you. This is not about food.",
+      "coreLesson": "Don't quit the filler yet. Add one thing that builds you.",
+      "biologicalBasis": "In one study mealworms on packing foam alone lived a month, but only about 0.5 percent of its carbon became body. In another, larvae on mostly bran grew up. Whether they digest the foam at all is disputed.",
+      "shortMotto": "Kept going isn't growing.",
       "bestUseCases": [
-        "Resourcefulness",
-        "Efficiency",
+        "Discernment",
+        "Transformation",
         "Doing More with Less"
       ],
-      "applicationExample": "A student cooks a good dinner from whatever is left in the shared fridge.",
+      "applicationExample": "Emeka sorts parcels all week. He asks for Thursdays at the repair bench. The other four days are as before, and oddly shorter.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "medicinal-leech",
@@ -20907,20 +20926,20 @@
       "slug": "mute-swan",
       "displayName": "Mute Swan",
       "normalizedIdentityKey": "mute_swan",
-      "principleName": "Silent Grace",
-      "principleExpression": "Protect beauty without making noise about it.",
-      "coreLesson": "You can hold your line quietly and still be taken seriously.",
-      "biologicalBasis": "Mute Swans are large graceful waterbirds known for pair bonds, territorial defense, and mostly quiet presence.",
-      "shortMotto": "Grace guards.",
+      "principleName": "Read the Wings",
+      "principleExpression": "Enjoy what is lovely, then ask what it is telling you.",
+      "coreLesson": "Enjoy what is lovely, then ask what it is telling you.",
+      "biologicalBasis": "When a mute swan is angry, it arches its wings, lays its head far back and swims forward in jerks. This is its threat. Many people find it the loveliest pose of the bird.",
+      "shortMotto": "Lovely is not the same as friendly.",
       "bestUseCases": [
+        "Confident Display",
         "Boundaries",
-        "Grace",
-        "Gentle Strength"
+        "Discernment"
       ],
-      "applicationExample": "Her boss asks for one more weekend. She smiles, says that it does not work for her, and that is that.",
+      "applicationExample": "Everybody admires the invitation with the gold edge. Only Ingeborg reads it to the end. It says that the guests pay for themselves.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "myotonic-goat",
@@ -21344,20 +21363,20 @@
       "slug": "northern-mockingbird",
       "displayName": "Northern Mockingbird",
       "normalizedIdentityKey": "northern_mockingbird",
-      "principleName": "Vocal Adaptability",
-      "principleExpression": "Embrace diverse communication to connect and protect.",
-      "coreLesson": "Borrow good things openly from anyone, and repeat them until they become part of you.",
-      "biologicalBasis": "This bird's mimicry skills allow it to confuse competitors and charm potential partners, ensuring its survival and success.",
-      "shortMotto": "Speak with diversity.",
+      "principleName": "Where the Copy Breaks",
+      "principleExpression": "Copy closely, and keep the spot where the copy turns into you.",
+      "coreLesson": "Copy it closely, then keep the spot where it came out yours.",
+      "biologicalBasis": "A mockingbird that copies another bird well uses the two sound makers in its chest the way the original singer does. Where it uses them differently, the copy differs in a predictable way. Hardest to copy is what makes the other song its own.",
+      "shortMotto": "Where the copy breaks, you begin.",
       "bestUseCases": [
-        "Versatility",
-        "Learning from Others",
-        "Learning"
+        "Self-Expression",
+        "Deep Listening",
+        "Craftsmanship"
       ],
-      "applicationExample": "A baker likes how her choir director counts people in, and now she starts every shift that way.",
+      "applicationExample": "Teo copies his uncle's drum part. One beat always comes late. \"Again,\" says the uncle, \"the late one.\" Now the band has a song that limps.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "northern-pig-tailed-macaque",
@@ -28222,20 +28241,20 @@
       "slug": "southern-lapwing",
       "displayName": "Southern Lapwing",
       "normalizedIdentityKey": "southern_lapwing",
-      "principleName": "Theatrical Defense",
-      "principleExpression": "Use creative distraction to protect your interests.",
-      "coreLesson": "When a question comes too close, you may gently lead the talk somewhere else.",
-      "biologicalBasis": "The Southern Lapwing performs injury-feigning displays to lure predators away from its nest, ensuring the safety of its young.",
-      "shortMotto": "Defend with Drama.",
+      "principleName": "Step Off the Nest",
+      "principleExpression": "Step away from what you're guarding; silence right on top of it points there.",
+      "coreLesson": "Step away from what you're guarding; silence right on top of it points there.",
+      "biologicalBasis": "Southern lapwings lay their eggs in the open and call loudly when somebody comes near. A saying among gauchos has it that they shout in one place and have their eggs in another. No study we found has measured that.",
+      "shortMotto": "Loud over here, eggs over there.",
       "bestUseCases": [
-        "Strategic Bluffing",
         "Protective Strength",
-        "Courage"
+        "Clear Communication",
+        "Reading the Room"
       ],
-      "applicationExample": "Asked again when she will have children, a woman smiles and asks her aunt about the new puppy.",
+      "applicationExample": "\"Why did you leave the team?\" asks the aunt. Tarek doesn't stare at his plate this time. \"Long story. Who taught you to throw?\" She talks for ten minutes.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "southern-lechwe",
@@ -29514,20 +29533,20 @@
       "slug": "sulcata-tortoise",
       "displayName": "Sulcata Tortoise",
       "normalizedIdentityKey": "sulcata_tortoise",
-      "principleName": "Desert Refuge",
-      "principleExpression": "Heat-Escape Burrow Digging",
-      "coreLesson": "When the world burns above, wisdom builds below.",
-      "biologicalBasis": "Sulcata Tortoises dig deep burrows to escape extreme heat and dryness in arid African habitats, using strong legs and heavy bodies.",
-      "shortMotto": "Build below heat.",
+      "principleName": "A Soft Place First",
+      "principleExpression": "Toughness begins in a soft place and shows in a hard one.",
+      "coreLesson": "Want somebody strong? Give them a soft place first, then the sun.",
+      "biologicalBasis": "Sulcatas live at the hot, dry edge of the Sahara and spend long stretches in burrows up to 15 meters long. In one study, fifty young ones grew tall humps on their shells in dry air and much lower ones in damp air.",
+      "shortMotto": "Nobody gets tough from sun alone.",
       "bestUseCases": [
         "Safe Shelter",
-        "Energy Management",
-        "Self-Regulation"
+        "Toughness",
+        "Nurturing"
       ],
-      "applicationExample": "A quiet room becomes the safe place when the day feels too loud.",
+      "applicationExample": "The new apprentice is afraid of customers. They practice after closing time, with tea, where nobody minds a mistake. In the third week he walks to the counter alone.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     {
       "slug": "sumatran-bamboo-rat",

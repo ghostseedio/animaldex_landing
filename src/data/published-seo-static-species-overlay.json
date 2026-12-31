@@ -1906,7 +1906,7 @@
         "dominance": 28,
         "intelligence": 32
       },
-      "spotlight": "Axolotl turns Regeneration into a philosophy of staying aquatic: it keeps feathery gills, repairs damage, and masters the water before chasing transformation.",
+      "spotlight": "The axolotl keeps its feathery gills and its water life for good. After a clean cut it grows back just the part of a limb that is gone, because the cells at the end know where on the limb they sit.",
       "typicalHabitat": "Native range keys: north_america. Cool, still, plant-rich fresh water, such as the old lakes and canals of Xochimilco.",
       "signatureTraits": [
         "External feathery gills",
@@ -1915,20 +1915,21 @@
         "Broad smiling head"
       ],
       "interestingFacts": [
-        "Axolotls can regenerate limbs and parts of organs.",
-        "They usually remain aquatic and juvenile-looking as adults.",
-        "Wild axolotls are native to the lake and canal systems around Mexico City."
+        "From a cut at the wrist it grows a hand; from a cut near the shoulder it grows all the rest of the limb. After a bite, extra or missing toes are common.",
+        "It usually stays aquatic and larva-like as an adult.",
+        "Wild axolotls are native to the lake and canal system beside Mexico City.",
+        "A count in 2014 came to about 36 axolotls per square kilometre there."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "They eat worms, insect larvae, small crustaceans, small fish, and other aquatic prey.",
-        "predatorsSummary": "Birds, larger fish, pollution, invasive species, and habitat loss threaten them. Their healing power is extraordinary, but it cannot repair a destroyed lake.",
-        "sleepPattern": "They are often crepuscular or nocturnal, resting in cover and feeding in lower light. Their rhythm favors calm movement and repair over frantic activity.",
-        "lifespanEstimate": "Axolotls commonly live 10 to 15 years in care and can survive for years in suitable water. The lifespan gives repeated chances to recover, grow, and remain what they are.",
-        "femaleOffspringNotes": "Females lay many eggs attached to aquatic plants or surfaces, and larvae develop in water with external gills. The next generation begins already committed to the aquatic path.",
-        "sexDifferenceNotes": "Males often have a more swollen cloaca and longer tail, while females are rounder when carrying eggs. The differences support breeding, but both sexes share the regenerative aquatic design."
+        "predatorsSummary": "Large fish such as introduced carp and tilapia, other axolotls, polluted water and lost habitat threaten them. They can regrow a leg, but not a drained lake.",
+        "sleepPattern": "They may be active at any time of the day, and rest in cover on the bottom.",
+        "lifespanEstimate": "Five to six years is usual in laboratories; some reach 10 to 15.",
+        "femaleOffspringNotes": "Females lay many eggs on water plants or other surfaces. The larvae have external gills and keep them for life.",
+        "sexDifferenceNotes": "Males often have a more swollen cloaca, while females are rounder. Both regrow limbs."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "aye-aye": {
       "animalDexNumber": 853,
@@ -2328,8 +2329,8 @@
         "dominance": 45,
         "intelligence": 38
       },
-      "spotlight": "Barn Owl teaches Acoustic Precision through a heart-shaped face designed to hear the hidden. Silent wings, facial disc, asymmetrical ears, pale ghostlike flight, and talons show darkness becoming readable through sound.",
-      "typicalHabitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Barns, grasslands, marsh edges, farms, cliffs, old buildings, and open hunting fields fit Barn Owls because small mammals rustle where sound can guide the strike.",
+      "spotlight": "The barn owl hunts by sight and by sound. Its heart-shaped face leads sound to ears set at different heights, and its brain turns the difference into a map. A young owl sets this map by its eyes, and a grown one can still correct it, best in small steps or when it has to hunt.",
+      "typicalHabitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Rough grassland, farmland and marsh edges with many small mammals, and dry holes for the nest in hollow trees, cliffs, barns and church towers.",
       "signatureTraits": [
         "Heart-shaped facial disc: sound is funneled toward the ears.",
         "Asymmetrical ears: uneven placement helps locate hidden prey precisely.",
@@ -2342,14 +2343,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Voles, mice, rats, shrews, small birds, and insects support Acoustic Precision because prey is often located by hearing before sight.",
+        "dietSummary": "Voles, mice, rats and shrews, and now and then small birds and insects.",
         "predatorsSummary": "Great horned owls, raccoons, foxes, snakes, cats, and human disturbance can threaten Barn Owls or nests. Hidden cavities and quiet flight help protect them.",
-        "sleepPattern": "Barn Owls are nocturnal, hunting when their hearing gives them a strong advantage. Their rhythm turns night into a map of sound.",
-        "lifespanEstimate": "Barn Owls often live only a few years in the wild, though some survive much longer. Every hunting season depends on sharp hearing, safe cavities, and enough small mammals nearby.",
-        "femaleOffspringNotes": "Females lay eggs in cavities, barns, cliffs, or nest boxes, and chicks may hatch at different times. Offspring depend on repeated prey deliveries, making listening directly support the nest.",
-        "sexDifferenceNotes": "Females are often slightly larger and may show more spotting, while males can be paler. Both sexes share the acoustic hunting design that defines the principle."
+        "sleepPattern": "Active mostly from dusk to dawn. By day it rests in a hollow tree, a barn, a cliff or thick cover, and it should not be disturbed there.",
+        "lifespanEstimate": "Many die in their first year. In Britain a bird that reaches breeding age lives about four years; one ringed bird passed 15.",
+        "femaleOffspringNotes": "The female lays 4 to 6 eggs in a dry hole and sits from the first one, so the chicks hatch days apart. The owlets call in turn before food arrives, and the hungriest calls most.",
+        "sexDifferenceNotes": "Females are often a little heavier and more spotted, while males tend to be paler."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "barn-swallow": {
       "animalDexNumber": 32,
@@ -3775,12 +3776,12 @@
         "dominance": 52,
         "intelligence": 48
       },
-      "spotlight": "Black Vulture teaches Convergence through a scavenger that finds food by gathering on signs. Social flight, visual searching, flock feeding, and following other vultures show many wings turning scattered clues into one discovery.",
-      "typicalHabitat": "Native range keys: north_america, south_america. Open country, forests, roadsides, towns, dumps, farms, and warm skies fit Black Vultures because carrion is unpredictable and social searching expands the map.",
+      "spotlight": "A black scavenger with a bare, wrinkled head, broad wings and a short tail. Its nose is weak and its eyes are sharp. It finds much of its food by itself, and in covered country it watches where turkey vultures, which can smell a carcass, go down.",
+      "typicalHabitat": "Native range keys: north_america, south_america. Open country, roadsides, towns, dumps and farms. It avoids high mountains and dense forest.",
       "signatureTraits": [
-        "Social foraging helps birds locate unpredictable carrion sources.",
-        "Visual searching and following other scavengers compensate for weaker smell than Turkey Vultures.",
-        "Group roosting and feeding turn many eyes into one search system."
+        "Bare, wrinkled black head and a short, square tail",
+        "White patch near each wing tip, and quick, hasty flaps between glides",
+        "Weak sense of smell, sharp eyes, and a habit of watching other vultures"
       ],
       "interestingFacts": [
         "Black Vultures rely more on sight and social cues than smell compared with Turkey Vultures.",
@@ -3792,12 +3793,12 @@
       "fieldGuide": {
         "dietSummary": "Mostly carrion, along with refuse, eggs, and occasionally newborn livestock or small animals it kills. It finds food by sight rather than smell, often following turkey vultures to carcasses, and groups then crowd in to feed.",
         "predatorsSummary": "Adults have few predators, but eggs and chicks may face raccoons, foxes, snakes, owls, and human disturbance. Hidden nest sites and group roosting reduce risk.",
-        "sleepPattern": "Black Vultures are diurnal, soaring and watching other birds when thermals rise. Their rhythm begins when light and air make collective searching useful.",
+        "sleepPattern": "Active by day. It takes to the air later in the morning than the turkey vulture, when rising warm air makes soaring easy, and sleeps in company.",
         "lifespanEstimate": "The oldest banded wild bird was at least 25 years old. Typical lifespans are shorter and not well measured.",
-        "femaleOffspringNotes": "Females lay eggs in hidden sites such as hollow logs, caves, thickets, or abandoned structures rather than building elaborate nests. Offspring make convergence private: social feeding supports young hidden away from the flock scene.",
-        "sexDifferenceNotes": "Males and females look similar, so the Convergence lesson is not based on sex display. It is shared through flock behavior, visual searching, and scavenger cooperation."
+        "femaleOffspringNotes": "The female lays two eggs on the bare floor of a cave, a hollow log or an empty building. Both parents sit on them for five to six weeks and may go on feeding the young for up to eight months after the first flight.",
+        "sexDifferenceNotes": "Males and females look alike."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "blackbuck": {
       "animalDexNumber": 622,
@@ -6927,28 +6928,29 @@
         "dominance": 33,
         "intelligence": 28
       },
-      "spotlight": "Corn Snake teaches Tracking through a tongue that reads invisible trails. Its slender body, patterned camouflage, climbing ability, and Jacobson’s-organ scent work show that the hidden path opens to the one who samples the world carefully.",
-      "typicalHabitat": "Native range keys: north_america. Fields, pine woods, barns, forest edges, abandoned buildings, and brush fit Corn Snakes because rodents leave chemical stories there. The habitat is full of signs that eyes alone might miss.",
+      "spotlight": "A slender, orange and red constrictor of the southeastern United States that climbs well and spends much of its time in rodent burrows. It never eats corn: it came into the old corn cribs for the rats.",
+      "typicalHabitat": "Native range keys: north_america. Woods, rocky hillsides, fields, barns and empty buildings, wherever rodents live.",
       "signatureTraits": [
         "Tongue Sampling: chemical particles are gathered and read through the Jacobson’s organ.",
         "Rodent Tracking: scent trails guide the snake through barns, fields, brush, and edges.",
         "Quiet Constriction: once found, prey is held by controlled pressure rather than noise."
       ],
       "interestingFacts": [
-        "Corn Snakes are nonvenomous constrictors native to the southeastern United States.",
+        "Corn snakes are nonvenomous constrictors, but they bite if they are cornered or grabbed.",
         "They are strong climbers and often hunt rodents.",
-        "Their belly pattern is one possible source of the common name."
+        "The name may come from old corn cribs or from the checkered belly, which looks like Indian corn.",
+        "They are sometimes killed because people take them for the venomous copperhead."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Mice, rats, small birds, eggs, and lizards.",
-        "predatorsSummary": "Hawks, owls, foxes, raccoons, larger snakes, and humans threaten Corn Snakes. Camouflage, climbing, freezing, and quiet escape help protect the tracker while it follows prey.",
+        "predatorsSummary": "Hawks, owls, foxes, raccoons, larger snakes and humans threaten corn snakes. They rely on camouflage, lying still and a quick retreat.",
         "sleepPattern": "Corn Snakes are often crepuscular or nocturnal, especially in warm weather.",
-        "lifespanEstimate": "Around 6 to 8 years is typical in the wild. Captive corn snakes commonly reach 15 to 20 years, and a few have passed 30.",
-        "femaleOffspringNotes": "Females lay clutches of eggs in warm, sheltered, humid places such as rotting logs or hidden cavities. The young hatch already carrying the tracking body plan: tongue, scent organ, and stealth.",
+        "lifespanEstimate": "Unknown in the wild, and probably shorter than in human care, where many pass 15 years and the oldest known one passed 32.",
+        "femaleOffspringNotes": "Females lay 10 to 30 eggs in warm, damp places such as rotting stumps and leave them. The young hatch after about two months and look after themselves.",
         "sexDifferenceNotes": "Males and females look similar, though females may be heavier and males may have longer tails."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "corsac-fox": {
       "animalDexNumber": 615,
@@ -8992,8 +8994,8 @@
         "dominance": 58,
         "intelligence": 38
       },
-      "spotlight": "Emu teaches Grounded Freedom through a flightless bird that turns distance into stride. Long legs, shaggy feathers, strong body, and open-country movement show that freedom can be built on the ground instead of above it.",
-      "typicalHabitat": "Native range keys: australia_oceania. Australian outback, open woodland, savanna, scrubland, grassland, and dry plains fit Emus because their power needs space to walk, run, and follow seasonal food.",
+      "spotlight": "The emu is a tall flightless bird that covers long distances on foot, mostly towards places where rain has fallen. At middling speeds it runs with bent knees and one foot always on the ground, which a computer model has shown to be the cheapest run its legs allow.",
+      "typicalHabitat": "Native range keys: australia_oceania. Grassland, open woodland, savanna, scrub and coastal country over most of Australia. It avoids thick rainforest and the driest desert, and usually needs to drink every day, unless the weather is cool and its food juicy.",
       "signatureTraits": [
         "Flightless stride: long legs replace wings as the main travel tool.",
         "Three-toed feet: strong feet support speed across open ground.",
@@ -9008,13 +9010,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Seeds, fruit, flowers, shoots, insects, and young plants.",
-        "predatorsSummary": "Dingoes, eagles for chicks, feral dogs, humans, and drought pressure Emus. Speed, size, vigilance, and strong kicks help protect them.",
+        "predatorsSummary": "Dingoes take eggs and chicks and sometimes attack adults, and eagles take chicks. Emus are fast and leap aside, and they can kick hard enough to badly hurt a dingo or a person, so people should keep their distance.",
         "sleepPattern": "Emus are diurnal, walking, feeding, and resting with heat and food availability.",
-        "lifespanEstimate": "Emus can live 10 to 20 years or more depending on conditions. A long-lived ground bird benefits from remembering routes, seasonal food, and open-country danger.",
-        "femaleOffspringNotes": "Females lay large dark green eggs, but males usually incubate them and guard the striped chicks. Offspring notes are central here because grounded freedom begins under a father’s stillness.",
-        "sexDifferenceNotes": "Females are often larger and may compete for mates, while males incubate and parent the chicks. This reverses many familiar bird expectations and makes the species especially specific."
+        "lifespanEstimate": "About 5 to 10 years in the wild, up to about 20 in human care.",
+        "femaleOffspringNotes": "The female lays large dark green eggs and usually leaves. The male sits for about eight weeks without eating or drinking and then guards the striped chicks for five to seven months.",
+        "sexDifferenceNotes": "Females are usually a little larger and heavier, and make deep booming sounds, while males grunt. The males do the sitting and lead the chicks."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     "eurasian-bittern": {
       "animalDexNumber": 715,
@@ -9301,28 +9303,29 @@
         "dominance": 23,
         "intelligence": 42
       },
-      "spotlight": "European Robin teaches Territory through a small bird that makes itself impossible to ignore. Its red breast, upright posture, and repeated song turn gardens, hedgerows, and woodland edges into claimed space, showing that presence is built by returning to the same patch with a clear voice.",
-      "typicalHabitat": "Native range keys: europe, north_africa_middle_east. Woodland of almost any kind with a shady, shrubby understorey and damp ground, including conifer forest, as well as parks, churchyards and gardens in western Europe. Eastern and northern birds keep more to forest interior, and many winter around the Mediterranean in scrub, maquis and olive groves.",
+      "spotlight": "A small songbird with an orange-red face and breast, common in woods, hedges and gardens. In spring a pair shares one patch. In autumn male and female part, and each defends its own patch through the winter with song.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, central_asia. Woodland of almost any kind with a shady, shrubby understorey and damp ground, including conifer forest, as well as parks, churchyards and gardens in western Europe. Eastern and northern birds keep more to forest interior, and many winter around the Mediterranean in scrub, maquis and olive groves.",
       "signatureTraits": [
-        "Red-breast signal: the robin carries a visible territorial marker on a small body.",
-        "Song defense: both males and females can use voice to hold feeding or nesting space.",
-        "Edge confidence: it thrives where gardens, hedges, lawns, and woods meet."
+        "Orange-red face and breast, the same in both sexes",
+        "Upright stance with drooped wings and a flicked tail",
+        "Both males and females sing to hold a winter patch",
+        "At home where gardens, hedges, lawns and woods meet"
       ],
       "interestingFacts": [
-        "European Robins are strongly territorial for their size.",
-        "Females may sing too, especially around winter territory.",
-        "The red breast is important in visual encounters with rivals."
+        "That female robins sing was shown in 1924 by J. H. Burkitt, a civil engineer who marked his birds with rings.",
+        "Outside the breeding season male and female hold separate territories, and both sing.",
+        "In noisy cities robins sing at night, mainly in places that are loud by day."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Insects, worms, spiders, berries, and seeds make the territory practical. The robin defends space because food access, winter survival, and nesting opportunity are all tied to the patch it knows.",
+        "dietSummary": "Insects, worms, spiders, berries and seeds. In winter each robin defends a patch that has to feed it alone, but in hard frost several may gather where there is food.",
         "predatorsSummary": "Cats, sparrowhawks, owls, corvids, snakes, and nest predators make the robin’s clear signal useful. A small bird cannot overpower every threat, so it uses visibility, song, and quick retreat to reduce danger early.",
         "sleepPattern": "Robins are active by day and often sing early in the morning or through winter light.",
         "lifespanEstimate": "Most wild robins live only about 1 to 2 years, as cold winters and predators kill many young birds; a few ringed birds have been recorded living beyond 8 years.",
-        "femaleOffspringNotes": "Females build cup nests in sheltered cover and lay clutches that depend on nearby food and defended space. The nest turns territory into care for the next generation.",
-        "sexDifferenceNotes": "Males and females look similar compared with many birds, and both can carry territorial voice."
+        "femaleOffspringNotes": "The female builds a cup of moss, leaves and hair near the ground and lays four or five eggs. They hatch after about two weeks, and the young leave the nest about two weeks later. Many pairs raise two broods.",
+        "sexDifferenceNotes": "Males and females look alike, and in autumn and winter both sing. In spring the male does most of the singing."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "european-roller": {
       "animalDexNumber": 497,
@@ -17774,28 +17777,29 @@
         "dominance": 38,
         "intelligence": 58
       },
-      "spotlight": "Meerkat teaches Vigilance through a group that buys freedom with watchfulness. Upright sentries, alarm calls, digging claws, social foraging, and rotating duty show safety as a shared responsibility.",
+      "spotlight": "A slender mongoose of dry southern Africa that lives in groups and digs for insects with long, curved claws. Older group members teach the pups to handle scorpions in three steps, and they go by the sound of the pups' begging calls.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Dry savannas, scrub, desert edges, open plains, and burrow systems fit Meerkats because food is found in exposed ground while safety depends on nearby tunnels and sentries.",
       "signatureTraits": [
-        "Rotating sentries: individuals take watch while others forage.",
-        "Burrow mob life: safety is organized around tunnels, calls, and group roles.",
-        "Upright posture: standing high turns a small body into a horizon scanner."
+        "Lookouts: one animal often watches while others forage, most readily when it has eaten.",
+        "Burrow life in groups: pups are born below ground and fed by the whole group.",
+        "Upright posture: standing on its hind legs, a small body sees further."
       ],
       "interestingFacts": [
         "Meerkats use different alarm calls for different kinds of threats.",
-        "They can eat scorpions and other difficult desert prey after careful handling.",
-        "Young meerkats learn foraging skills through social teaching and practice."
+        "Pups get dead scorpions first, then live ones without a sting, then whole ones.",
+        "A babysitter may stay at the burrow for a day and go 24 hours without a meal.",
+        "They have sharp teeth and can carry rabies, so they are no pets."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Insects, scorpions, spiders, lizards, eggs, small mammals, and roots.",
-        "predatorsSummary": "Eagles, hawks, jackals, snakes, and wild cats pressure Meerkats constantly. Rotating sentry behavior lets the group feed without everyone being blind to danger.",
+        "predatorsSummary": "Martial eagles, tawny eagles and jackals are the worst dangers, and snakes take some as well. A lookout calls, and the group runs for its burrows or faces a jackal or cobra together.",
         "sleepPattern": "Meerkats are diurnal, warming up near burrows before foraging and returning underground to rest.",
-        "lifespanEstimate": "Meerkats often live around 6 to 10 years in the wild, with longer lives possible under safer care.",
-        "femaleOffspringNotes": "Females usually give birth in underground burrows, and the group helps babysit, feed, and guard the pups. Offspring survival depends on the mob turning watchfulness into shared labor.",
-        "sexDifferenceNotes": "Males and females look broadly similar, though dominant breeding animals shape the group’s reproductive structure. The useful difference is less visual than social: who watches, who breeds, who helps, and when."
+        "lifespanEstimate": "About 5 to 15 years in the wild; many pups die in their first months.",
+        "femaleOffspringNotes": "Usually one pair has the young, born in a burrow. Others in the group babysit and feed the pups until these can look after themselves at about three months.",
+        "sexDifferenceNotes": "Males and females look much alike and weigh about the same, a little over 700 grams."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "mexican-beaded-lizard": {
       "animalDexNumber": 908,
@@ -21610,12 +21614,12 @@
         "dominance": 22,
         "intelligence": 22
       },
-      "spotlight": "Praying Mantis teaches Stillness through a predator that stores force inside patience. Folded raptorial forelegs, triangular head, rotating gaze, camouflage, and sudden strike show that waiting is not emptiness; it is distance being measured.",
+      "spotlight": "A long-bodied hunter with spined front legs, a triangular head and two large eyes that face forward. Mantises are the only insects known to judge distance by comparing the views of both eyes, and they do it by looking for change.",
       "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Gardens, grasslands, shrubs, forests, stems and leafy edges, where they sit still and wait for prey.",
       "signatureTraits": [
-        "Raptorial Forelegs: spined arms fold like traps until prey comes close.",
-        "Measured Waiting: stillness saves energy while attention stays active.",
-        "Rotating Head: the mantis can track movement with unusually flexible visual focus."
+        "Raptorial forelegs: spined arms fold like traps until prey comes close.",
+        "Two forward-facing eyes: together they tell the mantis how far away a moving thing is.",
+        "Rotating head: the mantis can track movement with unusually flexible visual focus."
       ],
       "interestingFacts": [
         "Praying mantises are ambush predators with spiny grasping forelegs.",
@@ -21627,11 +21631,11 @@
         "dietSummary": "Flies, moths, crickets, grasshoppers, bees, and other insects.",
         "predatorsSummary": "Birds, bats, spiders, lizards, frogs, and larger insects threaten mantises. Camouflage, stillness, sudden movement, and egg cases help the species persist.",
         "sleepPattern": "Many mantises are active by day, though some also hunt at dusk or night depending on species.",
-        "lifespanEstimate": "Praying mantises often live months to about a year, depending on species and climate. The brief adult life makes each still hunt a focused use of limited time.",
+        "lifespanEstimate": "Praying mantises often live months to about a year, depending on species and climate. Where winters are cold the adults die with the frost and the eggs survive in their foam case.",
         "femaleOffspringNotes": "Females lay eggs inside a protective foam case called an ootheca.",
         "sexDifferenceNotes": "Females are often larger than males, and in some species mating can be risky for males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "proboscis-monkey": {
       "animalDexNumber": 872,
@@ -22864,7 +22868,7 @@
         "dominance": 45,
         "intelligence": 46
       },
-      "spotlight": "Red Panda makes gentleness practical. Its pseudo-thumb, claws, ringed tail, and bamboo browsing show that a soft presence can still grip tightly enough to live in cold branches.",
+      "spotlight": "A climber of cool mountain forests with thick red fur, a ringed tail and a wrist bone that works as an extra thumb. It was the first animal to be called panda; the giant panda, a bear, got the name later.",
       "typicalHabitat": "Native range keys: south_asia, east_asia. Red Pandas live in temperate Himalayan and mountain forests with bamboo understory.",
       "signatureTraits": [
         "Pseudo-thumb wrist bone for gripping bamboo",
@@ -22873,21 +22877,21 @@
         "Bamboo-heavy diet in cool mountain forests"
       ],
       "interestingFacts": [
-        "Red Pandas are not close relatives of giant pandas despite also eating bamboo.",
-        "Their pseudo-thumb, an enlarged wrist bone, helps them grip and handle bamboo stems.",
-        "They use their bushy tails for balance and warmth.",
-        "They are mostly arboreal and often rest in trees."
+        "It was the first animal to be called panda, 44 years before the giant one became known to Western science.",
+        "It is not a close relative of the giant panda, although both eat bamboo and have an enlarged wrist bone.",
+        "Its extra thumb probably began as a help for climbing thin branches.",
+        "It digests only about a quarter of the bamboo that it swallows."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "They eat mostly bamboo leaves and shoots, plus fruit, acorns, insects, eggs, and small foods.",
         "predatorsSummary": "Predators include snow leopards, martens, birds of prey on young, and humans through habitat loss. Their defense is climbing, camouflage, nocturnal/crepuscular movement, and retreat into branches.",
-        "sleepPattern": "Often crepuscular or nocturnal, resting in trees and becoming active in cooler hours. The rhythm makes gentleness efficient: move when the forest is quiet, rest when energy must be saved.",
-        "lifespanEstimate": "Often 8 to 10 years in the wild, longer in care. The lifespan why is that gentle strategies still demand discipline when food is low-energy and weather is cold.",
-        "femaleOffspringNotes": "Females give birth in tree hollows or sheltered nests and raise small litters alone. Offspring begin as hidden warmth, making gentle climbing first a mother's protective architecture.",
+        "sleepPattern": "Most active at dusk, at dawn and in the night; it rests in trees by day.",
+        "lifespanEstimate": "Often 8 to 10 years, with about 14 as the limit.",
+        "femaleOffspringNotes": "Females give birth in hollow trees or sheltered nests, usually to two furry cubs in early summer, and raise them alone for about a year.",
         "sexDifferenceNotes": "Sexes look similar, though males may be slightly larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "red-river-hog": {
       "animalDexNumber": 315,
@@ -25793,10 +25797,10 @@
       "spotlight": "A flightless relative of the emu and the heaviest bird in Australia: adults stand 1.5 to 1.8 metres tall and the largest weigh over 70 kilograms. The body feathers are coarse and hair-like, and the wings are reduced to a few bare quills. Its deep booming call is among the lowest-pitched sounds known from any bird.",
       "typicalHabitat": "Native range keys: australia_oceania. Southern Cassowary usually lives in tropical rainforest, swamp forest, and dense fruiting vegetation.",
       "signatureTraits": [
-        "Huge feet and powerful legs for moving through dense rainforest",
-        "Casque and tall body that part vegetation like a living wedge",
-        "Fruit-heavy diet that disperses large seeds through droppings",
-        "Solitary presence that still serves the wider forest community"
+        "Glossy black, hair-like feathers with a bright blue neck and red wattles",
+        "Tall casque on the head, which seems to give off heat on hot days",
+        "Three-toed feet with a dagger-like inner claw up to 12 cm long",
+        "Mostly alone, except for a father with his striped chicks"
       ],
       "interestingFacts": [
         "Cassowary droppings can carry seeds far from parent trees.",
@@ -25808,12 +25812,12 @@
       "fieldGuide": {
         "dietSummary": "Southern Cassowary feeds on fallen fruit, fungi, insects, and small animals, with fruit shaping its forest role.",
         "predatorsSummary": "Adults have few natural predators, but dogs kill chicks and sometimes adults, feral pigs destroy nests, and road traffic is a leading recorded cause of death in Queensland. In New Guinea people hunt it. A cornered bird kicks forwards, striking with a dagger-like inner claw about 12 centimetres long.",
-        "sleepPattern": "Diurnal, walking and feeding by day, then resting in dense cover so the forest work continues without constant exposure.",
-        "lifespanEstimate": "Wild lifespan is poorly known but thought to be about 40 years; captive birds have lived past 40 and reportedly beyond 60.",
-        "femaleOffspringNotes": "Females lay large green eggs, then males incubate and guard chicks, turning father care into the hidden nursery of a rainforest gardener.",
-        "sexDifferenceNotes": "Females are larger and brighter, while males do most incubation and chick care, reversing the expected script in a way that fits this unusual forest builder."
+        "sleepPattern": "Active by day, above all in the early and late hours, and resting in dense cover in between.",
+        "lifespanEstimate": "How old they get in the forest is not well known. In zoos they have reached 20 to 40 years.",
+        "femaleOffspringNotes": "The female lays three to five green eggs on the ground and leaves. The male sits on them for about 50 days and guards the striped chicks for eight to 18 months before he drives them off.",
+        "sexDifferenceNotes": "Females are larger and more brightly coloured. The male alone sits on the eggs and raises the chicks."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "southern-ground-hornbill": {
       "animalDexNumber": 897,
@@ -26907,28 +26911,28 @@
         "dominance": 44,
         "intelligence": 76
       },
-      "spotlight": "Sulphur-crested Cockatoo teaches Transmission through a loud, social mind that turns discovery into shared behavior. Its crest, strong beak, gripping feet, flock calls, and problem-solving show that intelligence becomes more powerful when one bird’s trick can travel to another.",
-      "typicalHabitat": "Native range keys: australia_oceania. Woodlands, forest edges, farms, parks, cities, and open tree country fit the cockatoo because intelligence needs both tools and witnesses. The habitat gives objects to open, food to learn, and flocks to teach.",
+      "spotlight": "A big white parrot with a yellow crest, a strong bill and a very loud voice. It lives in flocks, watches its neighbours closely and picks up new habits from them. In Sydney the trick of opening bins spread from three suburbs to 44 in this way.",
+      "typicalHabitat": "Native range keys: australia_oceania. Woodlands, forest edges, farmland, parks and towns with old trees whose hollows it can nest in.",
       "signatureTraits": [
         "Flock Learning: useful behavior can spread through watching, testing, and copying.",
         "Beak-and-Foot Tools: the cockatoo manipulates the world with a strong hooked beak and zygodactyl feet.",
         "Loud Contact: sharp calls keep the flock connected across trees, distance, and disturbance."
       ],
       "interestingFacts": [
-        "Sulphur-crested Cockatoos are highly social parrots with strong problem-solving ability.",
-        "They can manipulate objects with both beak and feet.",
-        "Their loud calls help maintain contact in open woodland and urban settings."
+        "Of about 500 marked birds in Sydney, only around one in ten could open a bin, and most of those were males.",
+        "Four trained birds were the start for 349 wild ones that ate dyed almonds within ten days.",
+        "While they have eggs and small chicks, the parents keep unusually quiet."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Seeds, nuts, roots, fruit, crops, and insects.",
-        "predatorsSummary": "Large raptors, snakes, nest predators, humans, and habitat loss create pressure around feeding and nesting. Flock alarm, loud contact, and learned caution make survival social rather than solitary.",
-        "sleepPattern": "Sulphur-crested Cockatoos are diurnal, feeding, calling, flying, and investigating during daylight. The day becomes a classroom where discoveries can be seen, repeated, and passed on.",
-        "lifespanEstimate": "They can live for decades, especially in captivity.",
-        "femaleOffspringNotes": "Females lay eggs in tree hollows, and both parents may care for the young. Nest cavities make learning begin in protected darkness before the young join the louder intelligence of the flock.",
+        "predatorsSummary": "Powerful owls take some adults, and goannas and ravens are a danger to eggs and young. While a flock feeds on the ground, a few birds sit in the trees and scream when danger comes.",
+        "sleepPattern": "Active by day. Flocks feed in the morning and late afternoon, rest in the heat of midday and gather at a shared roost in the evening.",
+        "lifespanEstimate": "Around 40 years in the wild, often longer in care.",
+        "femaleOffspringNotes": "The female lays two or three eggs in a high tree hollow. Both parents sit on them for about four weeks and feed the chicks, which fly at about ten weeks and stay near them all year.",
         "sexDifferenceNotes": "Males and females look similar, though eye color can differ in adults."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "sumatran-orangutan": {
       "animalDexNumber": 964,

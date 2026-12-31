@@ -352,10 +352,10 @@
       "motto": "Leap with the rain."
     },
     "axolotl": {
-      "name": "Regeneration",
-      "expression": "Regrow what was lost before rushing into a different form.",
-      "lesson": "Recover first, improve second, transform only when necessary.",
-      "motto": "Master where you are before chasing what's next."
+      "name": "What Still Stands",
+      "expression": "Count what still stands, and grow only the missing piece.",
+      "lesson": "Count what still stands, and grow only the missing piece.",
+      "motto": "Don't start over. Start where it broke."
     },
     "aye-aye": {
       "name": "Finger Percussion",
@@ -424,10 +424,10 @@
       "motto": "Ring the forest."
     },
     "barn-owl": {
-      "name": "Acoustic Precision",
-      "expression": "Heart-Face Sound Hunting",
-      "lesson": "The unseen becomes visible to the one shaped to hear it.",
-      "motto": "Hear the hidden."
+      "name": "Notch by Notch",
+      "expression": "Break a big mistake into pieces small enough to believe they're yours.",
+      "lesson": "Break a big mistake into pieces small enough to believe they're yours.",
+      "motto": "Cut the mistake down to your size."
     },
     "barn-swallow": {
       "name": "Continuity",
@@ -682,10 +682,10 @@
       "motto": "Glide in black."
     },
     "black-vulture": {
-      "name": "Convergence",
-      "expression": "Flock-Guided Scavenging",
-      "lesson": "What one eye misses, many wings can find together.",
-      "motto": "Gather on the sign."
+      "name": "Watch the Landing",
+      "expression": "Watch what those who know do themselves, not only what they advise.",
+      "lesson": "Ask those who know what they do themselves, not only what they advise.",
+      "motto": "Don't watch the circling. Watch who lands."
     },
     "blackbuck": {
       "name": "Elegant Speed",
@@ -1246,10 +1246,10 @@
       "motto": "Dance sideways."
     },
     "corn-snake": {
-      "name": "Tracking",
-      "expression": "Tongue-Guided Scent Detection",
-      "lesson": "The hidden path reveals itself to the one who reads what others cannot see.",
-      "motto": "Read the trail."
+      "name": "Seen at the Scene",
+      "expression": "Ask why somebody is there before you count them among the causes.",
+      "lesson": "Ask what the one at the scene came for, before anyone gets blamed.",
+      "motto": "Always at the scene? Maybe it came to help."
     },
     "corsac-fox": {
       "name": "Steppe Fit",
@@ -1606,10 +1606,10 @@
       "motto": "Move with the troupe."
     },
     "emu": {
-      "name": "Grounded Freedom",
-      "expression": "Flightless Outback Striding",
-      "lesson": "Not every freedom needs wings; some are built stride by stride.",
-      "motto": "Stride the outback."
+      "name": "The Bent Knee",
+      "expression": "Judge someone's way of doing it by what it costs, not how it looks.",
+      "lesson": "Judge someone's way of doing it by what it costs, not how it looks.",
+      "motto": "Odd to look at. Right for these legs."
     },
     "eurasian-bittern": {
       "name": "Reed Disguise",
@@ -1660,10 +1660,10 @@
       "motto": "Explore with spines."
     },
     "european-robin": {
-      "name": "Territory",
-      "expression": "Song-Defended Presence",
-      "lesson": "Claim your space with a voice clear enough that the world knows where you stand.",
-      "motto": "Hold your patch."
+      "name": "Your Turn to Sing",
+      "expression": "Now and then, take a turn at what others always do for you.",
+      "lesson": "Take a turn now and then at what someone always does for you.",
+      "motto": "Whoever is always sung for forgets the tune."
     },
     "european-roller": {
       "name": "Rolling Display",
@@ -3142,10 +3142,10 @@
       "motto": "Dance while risen."
     },
     "meerkat": {
-      "name": "Vigilance",
-      "expression": "Rotating Sentry Duty",
-      "lesson": "The group stays free because someone is willing to watch the horizon.",
-      "motto": "Watch the horizon."
+      "name": "The Honest Squeak",
+      "expression": "Show how far you are in your own words instead of saying yes.",
+      "lesson": "Tell it back in your own words, so others hear how far you are.",
+      "motto": "Don't say you've got it. Say it back."
     },
     "mexican-beaded-lizard": {
       "name": "Beaded Slow Venom",
@@ -3814,10 +3814,10 @@
       "motto": "Whistle the town."
     },
     "praying-mantis": {
-      "name": "Stillness",
-      "expression": "Raptorial Ambush",
-      "lesson": "Waiting is not doing nothing. You are letting the right moment come within reach.",
-      "motto": "Wait within reach."
+      "name": "The Moment It Turned",
+      "expression": "Two views that disagree can still share the moment something changed.",
+      "lesson": "Ask both sides when it changed, not who is right.",
+      "motto": "Two stories can differ and still jump at the same spot."
     },
     "proboscis-monkey": {
       "name": "Odd Utility",
@@ -4036,10 +4036,10 @@
       "motto": "Stride and call."
     },
     "red-panda": {
-      "name": "Gentle Climbing",
-      "expression": "Pseudo-Thumb Bamboo Feeding",
-      "lesson": "A soft presence can still hold tightly to the branch that feeds it.",
-      "motto": "Grip the bamboo softly."
+      "name": "The Extra Word",
+      "expression": "An extra word tells you who was taken for the normal one.",
+      "lesson": "Notice who gets the extra word, and ask who goes without one.",
+      "motto": "Lesser? Than whom?"
     },
     "red-river-hog": {
       "name": "Rooting Confidence",
@@ -4552,10 +4552,10 @@
       "motto": "Slip through leaves."
     },
     "southern-cassowary": {
-      "name": "Seed Bearing",
-      "expression": "Rainforest Fruit Dispersal",
-      "lesson": "The strongest steps are the ones that leave forests behind them.",
-      "motto": "Carry the forest."
+      "name": "Far From the Tree",
+      "expression": "Take what you learned to a place where your teacher never stood.",
+      "lesson": "Take what you learned to a place where your teacher never stood.",
+      "motto": "Love the tree. Grow somewhere else."
     },
     "southern-ground-hornbill": {
       "name": "Ground Authority",
@@ -4756,10 +4756,10 @@
       "motto": "Warn before war."
     },
     "sulphur-crested-cockatoo": {
-      "name": "Transmission",
-      "expression": "Flock-Taught Problem Solving",
-      "lesson": "A discovery becomes stronger when it can travel from one mind to another.",
-      "motto": "Pass the trick on."
+      "name": "Who Had It First",
+      "expression": "Count where a story began, not how many people repeat it.",
+      "lesson": "Count where a story began, not how many people repeat it.",
+      "motto": "A hundred voices can be one voice."
     },
     "sumatran-orangutan": {
       "name": "Canopy Thought",

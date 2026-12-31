@@ -3753,7 +3753,7 @@
       "normalizedIdentityKey": "american_robin",
       "heroTitle": "American Robin — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-12T23:15:33.640881+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/american-robin",
         "alt": "American Robin AnimalDex species guide",
@@ -3820,7 +3820,7 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Earthworms, insects, berries, and fruit.",
+          "dietSummary": "Insects, earthworms and other small animals while the ground is soft; berries and other fruit above all in autumn and winter. Fruit makes up about 60 per cent of the year's food.",
           "predatorsSummary": "Cats, hawks, snakes, raccoons, and nest predators threaten it.",
           "sleepPattern": "The day starts in the half-light before dawn, and feeding continues until after sunset. Outside the breeding season birds gather at dusk in communal roosts in dense trees, some holding many thousands. Nesting females sleep on the nest while their mates go to the roost.",
           "lifespanEstimate": "About 2 years on average in the wild, and many die in their first year. The oldest banded bird on record was nearly 14.",
@@ -30652,7 +30652,7 @@
       "normalizedIdentityKey": "common_blackbird",
       "heroTitle": "Common Blackbird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-20T11:47:53.559085+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/common-blackbird",
         "alt": "Common Blackbird AnimalDex species guide",
@@ -30692,11 +30692,11 @@
           "Flies off low with a loud, rattling alarm call"
         ],
         "whyInteresting": [
+          "The first town blackbirds were noted in the 1820s in Bamberg and Erlangen, two German towns 35 kilometres apart.",
           "Many birds from Scandinavia and northern Europe move south and west for the winter, while most in western Europe stay put all year.",
           "Settlers took it to Australia and New Zealand in the nineteenth century, and it is now common in both.",
           "It is widely regarded as the national bird of Sweden.",
-          "Birds with patches of white feathers turn up fairly often, especially in towns.",
-          "In mild winters town birds may start nesting weeks earlier than those in woodland."
+          "Birds with patches of white feathers turn up fairly often, especially in towns."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -30722,7 +30722,7 @@
           "dietSummary": "Worms, insects, berries, and fallen fruit.",
           "predatorsSummary": "Cats, hawks, foxes, snakes, and nest predators threaten it.",
           "sleepPattern": "Among the first birds stirring before sunrise and the last to go to roost. It sleeps in dense shrubs, ivy or evergreens, and birds settling for the night give a persistent 'chink-chink' call. In winter several may share a roost.",
-          "lifespanEstimate": "Typically about 3 years in the wild, with many young dying in their first year. Ringed birds have been recorded at more than 14 years.",
+          "lifespanEstimate": "About three years is typical in the wild, with many young dying in their first year. The oldest known wild bird reached almost 22 years.",
           "femaleOffspringNotes": "The female builds a mud-plastered cup of grass and twigs in a hedge, shrub or creeper. She lays 3 to 5 blue-green eggs freckled with reddish brown and incubates them for about two weeks. Chicks fledge after a further two weeks, and two or three broods are usual.",
           "sexDifferenceNotes": "Males are black with yellow bills; females and juveniles are browner."
         }
@@ -33486,7 +33486,7 @@
       "normalizedIdentityKey": "common_hippopotamus",
       "heroTitle": "Common Hippopotamus — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/common-hippopotamus",
         "alt": "Common Hippopotamus AnimalDex species guide",
@@ -33554,9 +33554,9 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Almost entirely short grass, cropped with broad horny lips on grazing walks that can take it several kilometres from water. An adult eats roughly 40 kilograms in a session, little for its size. Occasional feeding on carcasses has been recorded.",
-          "predatorsSummary": "Lions, crocodiles for young, drought, and humans threaten hippos. Territory protects access to the water they cannot live without.",
+          "predatorsSummary": "Lions, hyenas and crocodiles take calves; grown hippos have hardly any enemies but people, drought and the loss of their rivers.",
           "sleepPattern": "They rest in water by day and graze mostly at night.",
-          "lifespanEstimate": "Hippos can live around 40 years, making territory a long claim on necessary space.",
+          "lifespanEstimate": "Around 40 to 50 years, with some passing 60 in human care.",
           "femaleOffspringNotes": "After a gestation of about eight months, a cow gives birth to one calf, often in shallow water, and keeps it apart from the herd for its first weeks. Newborns weigh roughly 25 to 50 kilograms, and young calves rest on the mother's back in deep water.",
           "sexDifferenceNotes": "Males are larger and more territorial; females defend calves and use the same water refuge."
         }
@@ -35200,7 +35200,7 @@
       "normalizedIdentityKey": "armadillidium_vulgare",
       "heroTitle": "Common Pill Woodlouse — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-16T01:52:29.486015+00:00",
-      "updatedAt": "2026-09-28T22:23:21.946025+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/common-pill-woodlouse",
         "alt": "Common Pill Woodlouse AnimalDex species guide",
@@ -35268,7 +35268,7 @@
           "dietSummary": "Dead leaves, rotting wood and other decaying plant matter, with some fungi, algae and tender seedlings. It shreds this material with its mouthparts and also eats its own droppings, passing food through the gut a second time.",
           "predatorsSummary": "Woodlouse-hunting spiders of the genus Dysdera, whose long fangs can pierce the armour, take many, as do centipedes, ground beetles, shrews, toads and some birds. It depends on plates hardened with calcium carbonate and on staying hidden in daylight.",
           "sleepPattern": "Mainly nocturnal, coming out after dark to feed when the air is humid. Daylight hours are spent under stones, bark or litter, though it may walk about by day in damp weather. In winter it moves deeper into the soil and becomes inactive.",
-          "lifespanEstimate": "Usually 2 to 3 years, with some individuals reaching 4.",
+          "lifespanEstimate": "About a year and a half on average, with some individuals reaching a few years.",
           "femaleOffspringNotes": "The female carries her eggs in a fluid-filled pouch under the body for about a month. A brood ranges from about 20 to more than 100 young, released as pale miniatures with six pairs of legs. One to three broods are raised a year.",
           "sexDifferenceNotes": "Males tend to be uniformly dark slate-grey, while females are often paler or mottled with yellow or brown. A breeding female shows a pale brood pouch between the legs. Otherwise the sexes are hard to separate without magnification."
         }
@@ -37711,7 +37711,7 @@
       "normalizedIdentityKey": "common_wood_pigeon",
       "heroTitle": "Common Wood Pigeon — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.525774+00:00",
-      "updatedAt": "2026-09-28T23:51:38.135177+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/common-wood-pigeon",
         "alt": "Common Wood Pigeon AnimalDex species guide",
@@ -37777,10 +37777,10 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Grain, seeds, clover, the leaves of oilseed rape and other brassicas, buds, acorns, beech nuts and ivy berries. It feeds on the ground and in trees, filling its crop fast and digesting later in safety.",
+          "dietSummary": "Grain, seeds, clover, the leaves of oilseed rape and cabbage plants, buds, acorns, beech nuts and ivy berries. It fills its crop quickly, but leaves take a long time to digest, so it rests for much of the day.",
           "predatorsSummary": "Goshawks and peregrines take adults, and foxes catch birds on the ground. Crows, magpies, jays and squirrels raid nests. Flocks take off with a loud clatter of wings that alerts other birds.",
           "sleepPattern": "Active by day. It roosts at night in trees, often in large communal roosts in woodland during winter, and rests in cover through the middle of hot days.",
-          "lifespanEstimate": "Typically about 3 years in the wild; British ringing records include birds of more than 15 years.",
+          "lifespanEstimate": "About three more years once a bird has reached breeding age; one ringed British bird passed 17.",
           "femaleOffspringNotes": "A flimsy twig platform in a tree or hedge holds 2 white eggs, incubated by both parents for about 17 days. Both feed the chicks on crop milk, and they fledge at about four to five weeks. Several broods a year are common.",
           "sexDifferenceNotes": "The sexes look alike and cannot be reliably told apart in the field."
         }
@@ -38703,7 +38703,7 @@
         "Coypu identification"
       ],
       "analysis": {
-        "summary": "Coypu teaches Waterline Nursing through a mother built so that feeding her young never requires stopping — her nipples sit high on her flanks, above the water she is swimming in.",
+        "summary": "A heavy brown rodent from the marshes of South America, with orange front teeth, webbed hind feet and a round tail. Its fur is dense, but hard frost is its limit: in cold European winters many coypus starve or freeze, and in mild years the numbers climb again.",
         "scientificName": "Myocastor coypus",
         "category": "Mammal",
         "identification": [
@@ -38727,10 +38727,10 @@
           "Heavy-bodied rodent of 5 to 9 kg"
         ],
         "whyInteresting": [
-          "The high-set nipples let the young feed while the female is swimming at the surface.",
-          "The orange colour of the incisors comes from iron in the enamel, which hardens them.",
+          "The mother's teats sit high on her flanks. It is thought that the young can drink there while she floats, but we know of nobody who has recorded it.",
+          "The orange colour of the front teeth comes from iron in the enamel, which helps them to last.",
           "It is native to South America; populations in North America, Europe and Asia descend from fur-farm animals that escaped or were released.",
-          "It can eat a quarter of its body weight in plants a day, and its burrowing collapses the riverbanks it digs into.",
+          "It can eat about a quarter of its body weight in plants a day, and its burrows can weaken banks and dikes.",
           "It is also widely called nutria, which is the Spanish word for otter, applied to the wrong animal."
         ],
         "respectfulSpotting": [
@@ -38755,10 +38755,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Reeds, rushes, roots and aquatic plants, cropped in huge quantities.",
-          "predatorsSummary": "Caimans, big cats and raptors take them in South America; introduced populations face dogs, alligators and people. Their answer is water — a coypu heads for the channel and can stay under for several minutes.",
+          "predatorsSummary": "Caimans, big cats and raptors take them in South America; introduced populations face dogs, alligators and people. Hard frost is an enemy as well. They escape into the water and can stay under for more than ten minutes.",
           "sleepPattern": "Mostly nocturnal and crepuscular, resting by day in a bankside burrow or on a platform of trampled reeds.",
-          "lifespanEstimate": "Few coypu live past three years in the wild, though captive animals can reach six or more. It is a short life spent almost entirely in and beside water, which is why the anatomy is arranged around swimming rather than around a den.",
-          "femaleOffspringNotes": "Litters are born fully furred with their eyes open and can swim within hours. They nurse at the waterline from a mother who does not have to leave the water to feed them.",
+          "lifespanEstimate": "Up to about six years in the wild, though many die in their first years.",
+          "femaleOffspringNotes": "Litters are born fully furred with their eyes open and nibble plants within hours. They still drink milk for seven to eight weeks.",
           "sexDifferenceNotes": "Males are somewhat larger. Both sexes have orange front teeth. Females have their nipples high on their sides."
         }
       }
@@ -41855,7 +41855,7 @@
       "normalizedIdentityKey": "darkling_beetle",
       "heroTitle": "Darkling Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-25T06:46:24.055+00:00",
-      "updatedAt": "2026-11-16T04:16:24.868+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/darkling-beetle",
         "alt": "Darkling Beetle AnimalDex species guide",
@@ -41871,7 +41871,7 @@
         "Darkling Beetle identification"
       ],
       "analysis": {
-        "summary": "A family of around 20,000 beetles, many of them flightless desert walkers. In the driest species the wing cases are fused into a sealed shell over an air pocket, cutting water loss so well that some live where rain almost never falls.",
+        "summary": "A family of around 20,000 beetles, many of them flightless desert walkers. Under the wing cases of many flightless kinds lies an air space, and in the Namib a few species drink the fog that settles on their own backs.",
         "scientificName": "Tenebrionidae",
         "category": "Insect",
         "identification": [
@@ -43868,7 +43868,7 @@
       "normalizedIdentityKey": "serinus_canaria",
       "heroTitle": "Domestic Canary — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-14T10:52:11.216247+00:00",
-      "updatedAt": "2026-09-25T19:14:25.878+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/domestic-canary",
         "alt": "Domestic Canary AnimalDex species guide",
@@ -43884,7 +43884,7 @@
         "Domestic Canary identification"
       ],
       "analysis": {
-        "summary": "Domestic Canary teaches Carried Song. Bred from a drab island finch for four centuries, what it offers is not size or colour but a voice shaped by the people who kept it.",
+        "summary": "A small finch bred by people for centuries from a streaked, greenish bird of the Atlantic islands. It is kept above all for its song, which a young male copies from what he hears and then sorts into phrases.",
         "scientificName": "Serinus canaria",
         "category": "Bird",
         "identification": [
@@ -43893,8 +43893,8 @@
           "Small conical seed-eating bill",
           "Constant, restless perch-to-perch movement"
         ],
-        "habitat": "Native range keys: domestic_global. Kept in cages and aviaries worldwide, with the wild ancestor in scrub and woodland on the Atlantic islands. Carried Song belongs to a bird whose habitat became a household.",
-        "nativeRange": "Native range keys: domestic_global. Kept in cages and aviaries worldwide, with the wild ancestor in scrub and woodland on the Atlantic islands. Carried Song belongs to a bird whose habitat became a household.",
+        "habitat": "Native range keys: domestic_global. Kept in cages and aviaries worldwide, with the wild ancestor in scrub and woodland on the Atlantic islands.",
+        "nativeRange": "Native range keys: domestic_global. Kept in cages and aviaries worldwide, with the wild ancestor in scrub and woodland on the Atlantic islands.",
         "rarityScore": 6,
         "rarityReason": "AnimalDex canonical rarity score: 6/100, maintained by the live indexed species profile."
       },
@@ -43907,9 +43907,10 @@
         ],
         "whyInteresting": [
           "Every domestic canary descends from the wild Atlantic canary of the Canary Islands, Madeira and the Azores.",
+          "Young canaries whose only teachers sang oddly still developed nearly normal song.",
           "The wild bird is mostly grey-green; the familiar yellow is a domestic mutation.",
           "Miners carried canaries underground because the birds show distress from carbon monoxide long before people do.",
-          "Song breeds such as the Roller and the Timbrado are judged on tune rather than appearance."
+          "Some canaries bred for a low, rolling song hear high notes poorly."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -43937,7 +43938,7 @@
           "sleepPattern": "Canaries are diurnal, singing most strongly in the morning light and settling at dusk. Their rhythm made them companionable in a house long before recorded sound.",
           "lifespanEstimate": "A well-kept canary lives around ten years.",
           "femaleOffspringNotes": "Hens lay three to five eggs in a small cup nest and incubate while the male feeds them.",
-          "sexDifferenceNotes": "Males sing far more than females and are the birds kept for voice. The difference is the whole reason the bird was domesticated."
+          "sexDifferenceNotes": "Males sing far more than females and are the birds kept for voice."
         }
       }
     },
@@ -47647,7 +47648,7 @@
         "Eclectus Parrot identification"
       ],
       "analysis": {
-        "summary": "Early naturalists took the male and female for different species. Research on Cape York suggests why they differ: males forage widely in the open canopy, where green is hard for hawks to see, while females spend months at the nest hollow, where bright red advertises that it is taken.",
+        "summary": "The male is green and the female red and blue, so early naturalists took them for two species. Research on Cape York suggests why they differ: males fly out for fruit, where green is hard for hawks to see, while females guard a rare nest hole, where red shows that it is taken.",
         "scientificName": "Eclectus roratus",
         "category": "Bird",
         "identification": [
@@ -47698,11 +47699,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Fruit, figs, seeds, nuts, flowers, and nectar.",
-          "predatorsSummary": "Raptors, snakes, monitor lizards, and humans threaten eggs and birds. Hollow nesting and social calls protect visible color.",
-          "sleepPattern": "They are diurnal, feeding and calling by day, roosting in trees at night.",
-          "lifespanEstimate": "They can live decades, especially in care, making identity a long communication style.",
-          "femaleOffspringNotes": "Females nest in hollows and lay usually two eggs, often defending the cavity.",
-          "sexDifferenceNotes": "Males are green; females are red and blue or purple."
+          "predatorsSummary": "Peregrine falcons and rufous owls hunt them, and snakes and monitor lizards may take eggs and chicks. Heavy rain can flood the nest hole.",
+          "sleepPattern": "Active by day, when they feed and call. At night they rest in trees, and a breeding female stays at her nest hole.",
+          "lifespanEstimate": "Not well known in the wild. In human care about 20 to 30 years.",
+          "femaleOffspringNotes": "The female usually lays two eggs in a deep tree hole, which she may guard for up to eleven months a year while males bring food. In one study only 18 in 100 eggs led to a young bird that flew.",
+          "sexDifferenceNotes": "Males are green with red flanks and an orange upper bill. Females are red and blue with a black bill. They were described as two species."
         }
       }
     },
@@ -49740,7 +49741,7 @@
       "normalizedIdentityKey": "eurasian_magpie",
       "heroTitle": "Eurasian Magpie — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:42:51.624756+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/eurasian-magpie",
         "alt": "Eurasian Magpie AnimalDex species guide",
@@ -49756,7 +49757,7 @@
         "Eurasian Magpie identification"
       ],
       "analysis": {
-        "summary": "Eurasian Magpies are intelligent corvids that cache food, inspect novelty, and adapt to varied habitats. Their black-and-white contrast matches a mind built for noticing, remembering, and testing opportunities.",
+        "summary": "A black and white member of the crow family with a long tail, at home in farmland, parks and towns. It often roofs its nest with thorny twigs, and a few city magpies have used metal bird spikes for the same job.",
         "scientificName": "Pica pica",
         "category": "Bird",
         "identification": [
@@ -49780,6 +49781,7 @@
           "White outer wing feathers flash in flight"
         ],
         "whyInteresting": [
+          "Magpie nests built partly from metal anti-bird spikes have been found in Belgium, the Netherlands and Scotland.",
           "A 2008 study reported magpies recognising themselves in a mirror, though a later attempt to repeat the test did not.",
           "A 2014 study found no sign that magpies are drawn to shiny objects; the birds tended to avoid them.",
           "In Britain the counting rhyme 'One for sorrow, two for joy' links sightings of magpies to luck.",
@@ -49810,7 +49812,7 @@
           "predatorsSummary": "Goshawks and eagle owls kill adults, while crows, martens and cats take eggs and young. Magpies answer with harsh chattering alarm calls and mob intruders in groups. People have long trapped and shot them to protect gamebirds and songbirds.",
           "sleepPattern": "Busy from first light to dusk. Pairs roost in dense trees or thorn scrub within their territory, and in winter many birds gather at shared roosts that can hold dozens or even hundreds.",
           "lifespanEstimate": "Typically around 5 years for birds that reach breeding age; the oldest ringed wild bird on record was over 21.",
-          "femaleOffspringNotes": "Both birds build the nest, a mud-lined cup roofed with thorny sticks. The female lays 5 to 8 greenish, brown-speckled eggs in April and incubates them alone for about three weeks while the male feeds her. Young fledge at around four weeks.",
+          "femaleOffspringNotes": "Both birds build the nest, a clay-lined cup often roofed with thorny sticks. In Britain the female usually lays five or six eggs in the second half of April and incubates them for about 20 days. The young leave the nest at around four weeks.",
           "sexDifferenceNotes": "Males and females have identical plumage. Males average slightly larger and heavier, but the overlap is wide, so the sexes cannot be reliably separated in the field except by behaviour at the nest."
         }
       }
@@ -54560,7 +54562,7 @@
       "normalizedIdentityKey": "firebug",
       "heroTitle": "Firebug — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-09T16:37:19.39164+00:00",
-      "updatedAt": "2026-09-28T23:48:02.625673+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/firebug",
         "alt": "Firebug AnimalDex species guide",
@@ -54627,7 +54629,7 @@
           "dietSummary": "Pierces fallen seeds of lime trees and mallow-family plants with a needle-like beak and sucks out the contents. It also feeds on dead insects and insect eggs, and sometimes on other firebugs.",
           "predatorsSummary": "Its bright colours warn that it tastes bad, and most birds avoid it. Scent glands release defensive chemicals when it is disturbed. Spiders and other invertebrate predators are thought to take some nymphs and adults.",
           "sleepPattern": "Active by day, especially in warm sunshine. It spends cold nights and the whole winter sheltered as an adult in crevices, leaf litter and bark near the base of its food trees.",
-          "lifespanEstimate": "About one year: nymphs hatch in spring and summer, become adult by late summer, overwinter and breed the next spring, dying by early summer.",
+          "lifespanEstimate": "Usually one to two years: nymphs hatch in spring and summer, become adult by late summer, overwinter and breed the next spring.",
           "femaleOffspringNotes": "Females lay batches of several dozen eggs in shallow holes in soil or leaf litter in spring. Nymphs pass through five moults over summer, bright red with black markings, and receive no parental care.",
           "sexDifferenceNotes": "The sexes look alike in colour and pattern. Females are slightly larger and broader, and males can be told by the tip of the abdomen seen from below."
         }
@@ -67186,7 +67188,7 @@
       "normalizedIdentityKey": "ardea_cinerea",
       "heroTitle": "Grey Heron — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-12T17:17:06.288224+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/grey-heron",
         "alt": "Grey Heron AnimalDex species guide",
@@ -67252,7 +67254,7 @@
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261209",
         "fieldGuide": {
-          "dietSummary": "Mainly fish such as eels, roach, perch and sticklebacks, plus frogs, newts, small mammals such as voles, young waterbirds, beetles, and sometimes earthworms in fields. It waits motionless or wades slowly, then spears or grabs prey with a lightning thrust of the bill and swallows it whole.",
+          "dietSummary": "Mainly fish such as eels, roach, perch and sticklebacks, plus frogs, newts, small mammals such as voles, young waterbirds, beetles, and sometimes earthworms in fields. It wades slowly or stands still, then shoots out its neck, seizes the prey with its bill and swallows it whole.",
           "predatorsSummary": "Adults are rarely taken, though eagles, large hawks and foxes occasionally catch them. Crows and other nest raiders take eggs and chicks, so herons nest in tall trees in colonies where many pairs raise the alarm together.",
           "sleepPattern": "Active by day and at dusk and dawn, with some fishing at night. It roosts at night in trees or on islands, and by day it often stands hunched and still on one leg at the water's edge.",
           "lifespanEstimate": "Typically about 5 years in the wild, though the oldest ringed birds have exceeded 20 years.",
@@ -67509,7 +67511,7 @@
       "normalizedIdentityKey": "greylag_goose",
       "heroTitle": "Greylag Goose — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/greylag-goose",
         "alt": "Greylag Goose AnimalDex species guide",
@@ -67576,7 +67578,7 @@
           "dietSummary": "Greylag Goose feeds on grasses, aquatic plants, grains, roots, and some invertebrates.",
           "predatorsSummary": "Threatened adults stretch out the neck and hiss, ganders charge intruders, and feeding flocks usually keep some birds on watch. Foxes are the chief danger at the nest, taking eggs, goslings and sitting females, and white-tailed eagles take some adults.",
           "sleepPattern": "Greylag Goose rests in water edges, islands, open fields, and flock roosts with clear sightlines. Flocks fly out to feed at dawn and return to roost at dusk, and may feed on moonlit nights.",
-          "lifespanEstimate": "Typically about 8 to 10 years in the wild; ringed birds have lived beyond 20.",
+          "lifespanEstimate": "Typically about 8 to 10 years in the wild. The oldest ringed bird in the British records passed 19, and the oldest in Europe 27.",
           "femaleOffspringNotes": "The female lays usually 4 to 6 eggs in a down-lined ground nest among reeds or on an island and incubates them for about 28 days while the gander stands guard. Goslings feed themselves from hatching, fly at 8 to 9 weeks and stay with their parents through the first winter.",
           "sexDifferenceNotes": "The sexes look alike. The gander is usually larger, with a longer, thicker neck, which is often noticeable when a pair stands together."
         }
@@ -86689,8 +86691,8 @@
           "Smooth metaterga crossed by a deep transverse groove",
           "Dense aggregations under decaying litter layers"
         ],
-        "habitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Moist leaf litter, compost mulch, humid forest floors, garden beds, and roadside plantings where decaying organic matter stays damp under cover.",
-        "nativeRange": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Moist leaf litter, compost mulch, humid forest floors, garden beds, and roadside plantings where decaying organic matter stays damp under cover.",
+        "habitat": "Native range keys: south_asia. Moist leaf litter, compost mulch, humid forest floors, garden beds, and roadside plantings where decaying organic matter stays damp under cover. People have also carried it to Singapore, Fiji, Mauritius and other islands.",
+        "nativeRange": "Native range keys: south_asia. Moist leaf litter, compost mulch, humid forest floors, garden beds, and roadside plantings where decaying organic matter stays damp under cover. People have also carried it to Singapore, Fiji, Mauritius and other islands.",
         "rarityScore": 7,
         "rarityReason": "AnimalDex canonical rarity score: 7/100, maintained by the live indexed species profile."
       },
@@ -89101,7 +89103,7 @@
       "normalizedIdentityKey": "mute_swan",
       "heroTitle": "Mute Swan — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/mute-swan",
         "alt": "Mute Swan AnimalDex species guide",
@@ -89123,7 +89125,7 @@
         "identification": [
           "Orange-red bill with a black base and knob",
           "Neck held in a gentle S-curve, bill angled down",
-          "Wings often raised in an arch over the back while swimming",
+          "Wings arched over the back and head laid far back as a threat",
           "All-white adults; young birds grey-brown"
         ],
         "habitat": "Native range keys: europe, central_asia. Ponds, lakes, slow rivers, canals, and reed edges.",
@@ -89135,7 +89137,7 @@
         "behaviorTraits": [
           "Orange-red bill with a black base and knob",
           "Neck held in a gentle S-curve, bill angled down",
-          "Wings often raised in an arch over the back while swimming",
+          "Wings arched over the back and head laid far back as a threat",
           "All-white adults; young birds grey-brown"
         ],
         "whyInteresting": [
@@ -89167,11 +89169,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Aquatic plants, submerged vegetation, grasses, and grains.",
-          "predatorsSummary": "Foxes, mink, large birds, dogs, and humans threaten eggs or young; adults defend strongly. Grace is soft until the boundary is crossed.",
+          "predatorsSummary": "Foxes, mink, large birds, dogs and people threaten eggs or young. Adults defend the nest strongly and can badly hurt anyone who comes too close.",
           "sleepPattern": "They are diurnal, resting on water and feeding in steady cycles.",
-          "lifespanEstimate": "They can live many years, sometimes decades, making pair bonds and territory long-term.",
-          "femaleOffspringNotes": "Females lay eggs in large nests and both parents guard cygnets.",
-          "sexDifferenceNotes": "Males are usually larger with a larger bill knob; females share the same elegant defense."
+          "lifespanEstimate": "About ten more years on average once grown; the oldest ringed bird in Britain reached 29.",
+          "femaleOffspringNotes": "The female lays 5 to 7 eggs in most nests and does nearly all of the sitting, for about five weeks, while the male stands guard. Both parents look after the cygnets.",
+          "sexDifferenceNotes": "Males are usually larger, with a larger knob on the bill. The arched-wing threat is seen most in males."
         }
       }
     },
@@ -91128,7 +91130,7 @@
       "normalizedIdentityKey": "northern_mockingbird",
       "heroTitle": "Northern Mockingbird — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-10T02:36:58.325999+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/northern-mockingbird",
         "alt": "Northern Mockingbird AnimalDex species guide",
@@ -91168,11 +91170,11 @@
           "Opens wings in jerky steps while foraging"
         ],
         "whyInteresting": [
-          "Males keep adding sounds through life, so older birds tend to have larger repertoires.",
+          "A comparison of recordings of 15 birds over many years found that their collections of sounds did not grow with age, while an earlier study of four males pointed the other way.",
+          "It copies mostly birds whose songs are close to its own in pitch and speed; the mourning dove sings too low and slow for it.",
           "In a Florida study, nesting mockingbirds learned to pick out individual people who had approached their nest and attacked them on later visits.",
           "In the nineteenth century so many were trapped for sale as cage birds that the species became scarce around some eastern cities.",
-          "The scientific name Mimus polyglottos means many-tongued mimic.",
-          "The purpose of the wing-flash display is not settled; it may startle insects into moving or warn off predators."
+          "The scientific name Mimus polyglottos means many-tongued mimic."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -119640,7 +119642,7 @@
       "normalizedIdentityKey": "southern_lapwing",
       "heroTitle": "Southern Lapwing — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-06T16:11:11.359042+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/southern-lapwing",
         "alt": "Southern Lapwing AnimalDex species guide",
@@ -119656,7 +119658,7 @@
         "Southern Lapwing identification"
       ],
       "analysis": {
-        "summary": "The Southern Lapwing teaches Theatrical Defense through loud courage and distraction. Around nests and chicks, it may call, display, dive, or act injured to pull attention away from vulnerable young. Its lesson is that protection is sometimes performance: the right drama can move danger away from what matters.",
+        "summary": "The southern lapwing nests on open ground and is known for its noise. It calls at every sound, runs and flies at intruders and has a sharp spur on each wing. People of the plains say that it shouts away from its eggs. No study we know of has measured this.",
         "scientificName": "Vanellus chilensis",
         "category": "Bird",
         "identification": [
@@ -125349,7 +125351,7 @@
         "Sulcata Tortoise identification"
       ],
       "analysis": {
-        "summary": "Sulcata Tortoise teaches Desert Refuge through a heavy grazer building coolness below a burning world. Massive shell, digging legs, dry grass diet, and heat-escape burrows make wisdom a shelter dug before crisis.",
+        "summary": "The largest tortoise of any mainland, and a strong digger at the southern edge of the Sahara. Its burrows can reach about 15 metres. In one study its young grew tall humps on their shells in dry air and much lower ones in damp air.",
         "scientificName": "Centrochelys sulcata",
         "category": "Reptile",
         "identification": [
@@ -125371,10 +125373,10 @@
           "Long-lived desert-edge endurance through slow repeated habits"
         ],
         "whyInteresting": [
-          "Sulcata Tortoises are among the largest tortoise species in the world.",
-          "They can dig extensive burrows that buffer extreme heat.",
-          "They are strongly adapted to dry Sahel and savanna-edge environments.",
-          "Their grazing can shape local vegetation around burrow areas."
+          "It is the largest tortoise living on any continent.",
+          "Its burrows can reach about 15 metres.",
+          "In great heat it drools and spreads the spit over its front legs to cool down.",
+          "After young ones were released in Senegal, more than eight in ten were still alive four years later."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -125398,11 +125400,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Dry grasses, weeds, leaves, flowers, succulents and tough plants. Its slow body saves water well.",
-          "predatorsSummary": "Eggs and hatchlings face birds, mammals, reptiles, and ants, while adults mainly face humans, dogs, and habitat pressure. Burrows and size defend the life built beneath heat.",
+          "predatorsSummary": "Monitor lizards dig up the eggs, and small ones have to hide. From about 30 kilograms on, it is probably safe from every hunter except people.",
           "sleepPattern": "Sulcata Tortoises are active in cooler parts of the day and retreat to burrows during extreme heat or dryness.",
-          "lifespanEstimate": "Sulcata Tortoises can live for many decades, often beyond 70 years in protected care.",
+          "lifespanEstimate": "About 54 years on average in human care; some are thought to live much longer.",
           "femaleOffspringNotes": "Females dig nests and lay large clutches of eggs in soil, leaving hatchlings to face heat and predators alone.",
-          "sexDifferenceNotes": "Males are usually larger, with longer tails and more concave plastrons. The difference supports mating, while both sexes share the desert-building refuge body."
+          "sexDifferenceNotes": "Males grow much larger than females and ram each other in fights."
         }
       }
     },
