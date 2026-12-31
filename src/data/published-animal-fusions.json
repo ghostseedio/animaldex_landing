@@ -1151,7 +1151,7 @@
   "black-ant": {
    "id": "a1b2c3d4-e5f6-4789-a012-3456789abcde",
    "name": "Black Ant",
-   "principle": "Quiet Trail Persistence"
+   "principle": "Taste, Then Tell"
   },
   "black-bellied-whistling-duck": {
    "id": "f64b4a3a-4bb1-4d69-aebc-84b4203f2756",
@@ -2786,7 +2786,7 @@
   "common-house-gecko": {
    "id": "dafecca6-88b1-466b-81ee-605924ab306f",
    "name": "Common House Gecko",
-   "principle": "Adaptive Adhesion"
+   "principle": "Within Earshot"
   },
   "common-house-spider": {
    "id": "97daf592-8f28-42bc-aa2d-72c07c7c0fd3",
@@ -3566,7 +3566,7 @@
   "domestic-cat": {
    "id": "5c5fab8a-0426-4588-8024-a1d30bcbbca2",
    "name": "Domestic Cat",
-   "principle": "Self-chosen Rhythm"
+   "principle": "Language for Two"
   },
   "domestic-cattle": {
    "id": "2fddd050-5015-4d27-9b0c-858d0f77f1ca",
@@ -3581,7 +3581,7 @@
   "domestic-dog": {
    "id": "c54e5eca-48bc-4b31-bef6-7f69515e76f7",
    "name": "Domestic Dog",
-   "principle": "Companion Readiness"
+   "principle": "Side by Side"
   },
   "domestic-duck": {
    "id": "18f53290-95ab-4586-bb7e-2b5f7620a563",
@@ -6031,7 +6031,7 @@
   "house-fly": {
    "id": "adfa18d0-3389-4138-a047-fe3cec529386",
    "name": "House Fly",
-   "principle": "Soften First"
+   "principle": "Equal Footing"
   },
   "house-mouse": {
    "id": "4c6d24eb-9e67-4846-b27b-e5afda912f57",
@@ -9616,7 +9616,7 @@
   "rock-pigeon": {
    "id": "5a370930-2d55-46b3-a52e-30d52498b362",
    "name": "Domestic Pigeon",
-   "principle": "Many Ways Home"
+   "principle": "Homeward Pull"
   },
   "rock-ptarmigan": {
    "id": "2b8af98e-2116-40f5-af3c-a68fa48ccdc7",
@@ -11896,7 +11896,7 @@
   "water-monitor": {
    "id": "8084dcc0-3207-473e-979e-8f0bf4ae1d14",
    "name": "Water Monitor",
-   "principle": "Sustained Range"
+   "principle": "Second Look"
   },
   "water-rail": {
    "id": "c8952ba6-7b18-4e4c-984d-f3052c6285bd",
@@ -12668,7 +12668,7 @@
    "slug": "domestic-cat-learns-from-domestic-chicken",
    "receiverSlug": "domestic-cat",
    "donorSlug": "domestic-chicken",
-   "receiverPrinciple": "Self-chosen Rhythm",
+   "receiverPrinciple": "Language for Two",
    "donorPrinciple": "True Call",
    "name": "Persistent Foraging",
    "expression": "The Calico cat learns to engage in consistent exploration and resource gathering, inspired by the chicken's methodical scratching and pecking.",
@@ -12688,7 +12688,7 @@
    "slug": "domestic-cat-learns-from-domestic-rabbit",
    "receiverSlug": "domestic-cat",
    "donorSlug": "domestic-rabbit",
-   "receiverPrinciple": "Self-chosen Rhythm",
+   "receiverPrinciple": "Language for Two",
    "donorPrinciple": "Constant Listening",
    "name": "Alert Relaxation",
    "expression": "The Domestic Cat learns to remain aware of its surroundings while resting, similar to how the Domestic Rabbit listens while relaxed.",
@@ -12708,7 +12708,7 @@
    "slug": "domestic-cat-learns-from-eurasian-tree-sparrow",
    "receiverSlug": "domestic-cat",
    "donorSlug": "eurasian-tree-sparrow",
-   "receiverPrinciple": "Self-chosen Rhythm",
+   "receiverPrinciple": "Language for Two",
    "donorPrinciple": "Social Synergy",
    "name": "Social Awareness",
    "expression": "The Calico domestic cat learns to observe and engage with others when it enhances its resource access and safety.",
@@ -12728,7 +12728,7 @@
    "slug": "domestic-dog-learns-from-american-crow",
    "receiverSlug": "domestic-dog",
    "donorSlug": "american-crow",
-   "receiverPrinciple": "Companion Readiness",
+   "receiverPrinciple": "Side by Side",
    "donorPrinciple": "Face Memory",
    "name": "Pattern Recognition",
    "expression": "Companion Readiness learns to anticipate needs by recognizing familiar patterns in human behavior.",
@@ -12748,8 +12748,8 @@
    "slug": "domestic-dog-learns-from-rock-pigeon",
    "receiverSlug": "domestic-dog",
    "donorSlug": "rock-pigeon",
-   "receiverPrinciple": "Companion Readiness",
-   "donorPrinciple": "Many Ways Home",
+   "receiverPrinciple": "Side by Side",
+   "donorPrinciple": "Homeward Pull",
    "name": "Urban Awareness",
    "expression": "Companion Readiness learns to navigate and utilize urban environments for better support and resourcefulness.",
    "scenarioTags": [

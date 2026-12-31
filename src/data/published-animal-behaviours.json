@@ -3954,11 +3954,11 @@
     {
       "slug": "black-ant",
       "name": "Black Ant",
-      "archetype": "A Trail That Fades",
+      "archetype": "Drink First, Then Mark",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Laying pheromone on the return from food • Reinforcing the trail only while the source lasts • Letting it evaporate when the food runs out",
+          "label": "Drinking first • Marking by quality • Fading marks",
           "frequency": "MID"
         }
       ],
@@ -3967,7 +3967,7 @@
         "viewBox": "0 0 100 50",
         "description": "An even mid-height rhythm, because foragers walk and re-mark the trail in a steady stream."
       },
-      "closingLine": "Since foragers keep walking and re-marking the trails in a steady, shared rhythm, it operates as a mid-frequency system."
+      "closingLine": "Because ants drink and mark trip after trip at an everyday pace, this is a single mid-frequency system."
     },
     {
       "slug": "black-caiman",
@@ -9702,20 +9702,20 @@
     {
       "slug": "common-house-gecko",
       "name": "Common House Gecko",
-      "archetype": "Setal Adhesion Wall Grip",
+      "archetype": "Short Loud Chirp Signal",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Vertical • Waiting • Nightly",
+          "label": "Short • Loud • Nearby",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 39 L 8 32 L 13 35 L 20 28 L 27 34 L 35 27 L 41 34 L 49 29 L 56 34 L 64 28 L 71 34 L 79 30 L 86 35 L 93 34 L 100 38",
+        "pathD": "M 0 38 L 6 38 L 10 22 L 14 36 L 18 22 L 22 36 L 26 22 L 30 38 L 42 38 L 46 22 L 50 36 L 54 22 L 58 36 L 62 22 L 66 38 L 78 38 L 82 22 L 86 36 L 90 22 L 94 36 L 100 38",
         "viewBox": "0 0 100 50",
-        "description": "Repeated short strikes from a held position through the night — many small events, none of them dominant."
+        "description": "Short, even groups of chirps with quiet gaps between them."
       },
-      "closingLine": "Because returns come from repeated small captures at a held position, it is a mid-frequency system."
+      "closingLine": "Because brief bursts repeat at a steady, everyday pace, this is a single mid-frequency system."
     },
     {
       "slug": "common-house-spider",
@@ -12524,24 +12524,24 @@
     {
       "slug": "domestic-cat",
       "name": "Domestic Cat",
-      "archetype": "The Patient Opportunist",
+      "archetype": "Kept Call and Sudden Pounce",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Calm • Watchful • Rhythmic",
+          "label": "Calling • Answered • Learning",
           "frequency": "MID"
         },
         {
-          "label": "Precise • Fast • Opportunistic",
+          "label": "Still • Sudden • Brief",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 34 Q 12 28 24 34 T 48 34 T 64 34 L 70 8 L 76 34 Q 88 28 100 34",
+        "pathD": "M 0 30 Q 6 20 12 30 T 24 30 T 36 30 T 48 30 T 60 30 L 70 34 L 74 5 L 78 34 L 82 30 Q 87 20 92 30 T 100 30",
         "viewBox": "0 0 100 50",
-        "description": "A controlled mid-frequency rhythm interrupted by a precise high-frequency pounce."
+        "description": "An even rhythm of call and answer, broken once by the low wait and tall spike of a pounce."
       },
-      "closingLine": "The cat is therefore a bimodal system: cruise quietly, then act fast when the opening is right."
+      "closingLine": "Because an everyday exchange with a person sits beside the short burst of the hunt, this is a bimodal system."
     },
     {
       "slug": "domestic-dog",
@@ -12559,7 +12559,7 @@
         "viewBox": "0 0 100 50",
         "description": "An irregular attentive ripple whose peaks do not repeat evenly, because the rhythm belongs to the household rather than to the animal."
       },
-      "closingLine": "Because the system is a continuous, cheap and unbroken reading of another species' attention, it operates as a mid-frequency system."
+      "closingLine": "Because the system is a cheap and continuous reading of another species, it operates as a mid-frequency system."
     },
     {
       "slug": "donkey",
@@ -12694,20 +12694,20 @@
     {
       "slug": "rock-pigeon",
       "name": "Domestic Pigeon",
-      "archetype": "Homing on Several Maps",
+      "archetype": "Homing to a Learned Loft",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Reading the sun's position against an internal clock • Sensing magnetic field and low-frequency sound • Following remembered landmarks near home",
+          "label": "Learning home while young • Reading the sun and wind-borne smells • Flying a familiar road",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 8 25 L 14 31 L 22 26 L 29 30 L 36 24 L 43 31 L 51 26 L 58 30 L 65 24 L 72 31 L 80 26 L 87 30 L 94 25 L 100 30",
+        "pathD": "M 0 30 Q 6 22 12 30 T 24 30 T 36 30 T 48 30 T 60 30 T 72 30 T 84 30 T 96 30 L 100 30",
         "viewBox": "0 0 100 50",
-        "description": "A steady repeating pattern of moderate depth, because navigation is a continuous correcting process rather than a series of decisions."
+        "description": "An even, middle rhythm, because the bird keeps heading for one place and checks its course as it goes."
       },
-      "closingLine": "Since orientation is corrected continuously, it operates as a mid-frequency system."
+      "closingLine": "Because the bird steers at a steady pace through the whole flight, this is a single mid-frequency system."
     },
     {
       "slug": "domestic-rabbit",
@@ -21454,20 +21454,20 @@
     {
       "slug": "house-fly",
       "name": "House Fly",
-      "archetype": "Eating by Dissolving and Sponging",
+      "archetype": "Tasting Every Landing Place",
       "frequency": "HIGH",
       "modes": [
         {
-          "label": "Regurgitating fluid onto solid food • Dissolving it outside the body • Sponging the liquid up through channelled mouthparts",
+          "label": "Tasting with the feet • Short landings one after another • Carrying dirt along",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 2 18 L 4 31 L 7 29 L 9 17 L 11 31 L 15 30 L 17 19 L 19 31 L 23 29 L 25 17 L 27 31 L 31 30 L 34 18 L 36 31 L 40 29 L 43 17 L 45 31 L 50 30 L 53 19 L 55 31 L 60 29 L 63 17 L 65 31 L 70 30 L 73 18 L 75 31 L 81 29 L 84 17 L 86 31 L 92 30 L 95 18 L 97 31 L 100 30",
+        "pathD": "M 0 40 L 4 40 L 6 14 L 8 36 L 10 24 L 12 40 L 17 40 L 19 14 L 21 36 L 23 24 L 25 40 L 30 40 L 32 14 L 34 36 L 36 24 L 38 40 L 43 40 L 45 14 L 47 36 L 49 24 L 51 40 L 56 40 L 58 14 L 60 36 L 62 24 L 64 40 L 69 40 L 71 14 L 73 36 L 75 24 L 77 40 L 82 40 L 84 14 L 86 36 L 88 24 L 90 40 L 95 40 L 97 14 L 100 40",
         "viewBox": "0 0 100 50",
-        "description": "An extremely dense run of brief identical events, because the animal feeds and moves in very short repeated bouts all day."
+        "description": "Quick short bursts follow one another with hardly a gap, one for each landing, and each burst looks like the last."
       },
-      "closingLine": "Since feeding bouts recur constantly, it operates as a high-frequency system."
+      "closingLine": "Because the system is a quick run of short landings, each tasted through the feet, this is a single high-frequency system."
     },
     {
       "slug": "house-mouse",
@@ -42558,7 +42558,7 @@
     {
       "slug": "water-monitor",
       "name": "Water Monitor",
-      "archetype": "Gular-Pumped Edge Patrol",
+      "archetype": "Slow Waterside Searcher",
       "frequency": "MID",
       "modes": [
         {
@@ -42567,11 +42567,11 @@
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 8 26 L 16 30 L 24 26 L 32 30 L 40 26 L 48 30 L 56 26 L 64 30 L 72 26 L 80 30 L 88 26 L 96 30 L 100 28",
+        "pathD": "M 0 28 L 8 24 L 16 28 L 24 24 L 32 28 Q 38 33 44 34 L 56 34 Q 62 33 68 28 L 76 24 L 84 28 L 92 24 L 100 28",
         "viewBox": "0 0 100 50",
-        "description": "A long unvarying working rhythm with no rest gaps cut into it."
+        "description": "An unhurried rhythm at a middle level, with one long, quiet pause in the middle of the day."
       },
-      "closingLine": "Continuous undramatic coverage of a very long edge makes this a mid-frequency system."
+      "closingLine": "Because this wide search, from live fish and rats to eggs and carrion, runs at one unhurried pace, it is a single mid-frequency system."
     },
     {
       "slug": "water-rail",

@@ -12997,7 +12997,7 @@
       "normalizedIdentityKey": "black_ant",
       "heroTitle": "Black Ant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T13:16:42.026109+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/black-ant",
         "alt": "Black Ant AnimalDex species guide",
@@ -13013,33 +13013,33 @@
         "Black Ant identification"
       ],
       "analysis": {
-        "summary": "The Odorous House Ant runs one colony across many nests and many queens at once, shifting brood and workers between them whenever conditions change. No single nest is the colony, which is exactly why the colony is so hard to remove.",
+        "summary": "The black garden ant usually marks the way to food after a good drink. In one laboratory, even a trail walked 500 times was gone within about a day. Each nest has one queen.",
         "scientificName": "Formicidae",
         "category": "Insect",
         "identification": [
-          "Small dark brown to black ants, mostly a few millimetres long",
-          "Thorax profile uneven and dipped when seen from the side",
-          "The odorous house ant smells of coconut or blue cheese when crushed",
-          "Trails run along skirting boards, worktops, kerbs and pipework"
+          "Small brown-black, finely haired ants; workers about 3 to 5 millimetres long",
+          "No sting, and the bite is too small to hurt; they can spray formic acid",
+          "Queen about twice as long as a worker, at 8 to 9 millimetres",
+          "Nests in soil, often under paving"
         ],
-        "habitat": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Soil nests, rotting wood, leaf litter, under stones, tree trunks, and buildings wherever Formicidae colonies can forage.",
-        "nativeRange": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Soil nests, rotting wood, leaf litter, under stones, tree trunks, and buildings wherever Formicidae colonies can forage.",
+        "habitat": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Soil nests in lawns, flower beds and under paving. Common almost everywhere in Europe, and brought by people to Vancouver and Halifax in Canada.",
+        "nativeRange": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Soil nests in lawns, flower beds and under paving. Common almost everywhere in Europe, and brought by people to Vancouver and Halifax in Canada.",
         "rarityScore": 4,
         "rarityReason": "AnimalDex canonical rarity score: 4/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Small dark brown to black ants, mostly a few millimetres long",
-          "Thorax profile uneven and dipped when seen from the side",
-          "The odorous house ant smells of coconut or blue cheese when crushed",
-          "Trails run along skirting boards, worktops, kerbs and pipework"
+          "Small brown-black, finely haired ants; workers about 3 to 5 millimetres long",
+          "No sting, and the bite is too small to hurt; they can spray formic acid",
+          "Queen about twice as long as a worker, at 8 to 9 millimetres",
+          "Nests in soil, often under paving"
         ],
         "whyInteresting": [
-          "Crushing an odorous house ant releases a coconut-like smell from glands at the rear of the abdomen, which gives that species its name.",
-          "A single colony can hold dozens of queens and many thousands of workers spread across separate nests that all belong to the same society.",
-          "Odorous house ant colonies split and relocate readily, sometimes several times in a season, which is why slow bait works on them and spraying does not.",
-          "They farm aphids and scale insects for honeydew and will defend those herds from ladybirds and lacewings.",
-          "The odorous house ant is native right across North America, and one of the most frequently encountered ants inside houses there."
+          "One queen lays the eggs, and the workers are all females.",
+          "A young queen takes off her own wings and feeds her first daughters from her fat and flight muscles, eating nothing for weeks.",
+          "In about one case in five, two to five young queens start a nest together, then fight until one is left when workers appear.",
+          "They milk aphids for sweet drops, defend them against enemies and also eat some of them.",
+          "A scout usually marks the way home only if she could drink as much as she wanted."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -13062,11 +13062,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "v1_pending",
         "fieldGuide": {
-          "dietSummary": "Honeydew from tended aphids and scale insects, plus nectar, small insects and almost anything sweet indoors. Foraging runs on shared scent trails, so the colony locates and empties a food source far faster than any single ant could.",
-          "predatorsSummary": "Spiders, larger ants and ground-feeding birds take foragers off the trail. The odorous house ant's answer is not defence but redundancy: losing a nest, or even a queen, does not end it.",
-          "sleepPattern": "There is no colony-wide rest. Workers run in overlapping shifts around the clock, with foraging heaviest through the evening and night in warm weather.",
-          "lifespanEstimate": "Workers live a few months and queens several years. Around buildings, an odorous house ant colony carries many queens at once and outlives any of them; many other ants have a single queen, and the colony usually fades after she dies.",
-          "femaleOffspringNotes": "In the odorous house ant, several queens may lay into the same colony and brood is carried between nests as conditions shift, so no single queen's output decides whether the colony continues.",
+          "dietSummary": "Sweet drops from aphids, some of the aphids themselves, plant nectar and small insects. Workers also come indoors for sugary food.",
+          "predatorsSummary": "Swifts and gulls eat the flying swarms. The young queen of another ant, Lasius umbratus, can get herself adopted by garden ant workers, and their own queen is then done away with.",
+          "sleepPattern": "Active from March to October, by day and by night, then a winter rest in the nest. How this ant sleeps has not been studied, as far as we know.",
+          "lifespanEstimate": "In the laboratory, workers lived about a year on average. One queen was kept for at least 18 years. In the wild, queens are put at five to seven years, or up to fifteen.",
+          "femaleOffspringNotes": "Each nest has one queen. She mates on one flight, with one male or several, keeps the sperm for life and lays the eggs. Her daughters are the workers.",
           "sexDifferenceNotes": "Workers are all sterile females and look alike. Males are winged, appear only for mating flights and die soon after; queens are noticeably larger and shed their wings once mated."
         }
       }
@@ -33565,7 +33565,7 @@
       "normalizedIdentityKey": "house_gecko",
       "heroTitle": "Common House Gecko — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-11T11:47:55.563643+00:00",
-      "updatedAt": "2026-09-28T07:51:29.601453+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/common-house-gecko",
         "alt": "Common House Gecko AnimalDex species guide",
@@ -33607,8 +33607,8 @@
         "whyInteresting": [
           "The toe pads carry many thousands of microscopic hairs that stick by weak molecular attraction, without glue or suction, so the grip works on glass and releases when peeled.",
           "It cannot blink, and cleans the clear scale over each eye by licking it.",
-          "Where it has been introduced, in Australia, Hawaii and the Pacific islands, it has pushed native geckos away from lit walls.",
-          "The name 'chichak' used across Malaysia and Indonesia copies the sound of its call.",
+          "On Pacific islands it wins the food at the lamps from the smaller mourning gecko. Near Mauritius it is linked to the loss of native night geckos.",
+          "The name 'chichak' used across Malaysia and Indonesia copies the sound of its call. In Bengal, Malaysia and Bali, some people say that a chirp right after your words means they are true.",
           "Body colour pales at night and darkens in daylight, which helps a resting gecko match the surface it is on."
         ],
         "respectfulSpotting": [
@@ -33635,9 +33635,9 @@
           "dietSummary": "Moths, flies, mosquitoes, termites, cockroaches and small spiders, caught with a short dash after waiting near a light. Larger individuals sometimes eat smaller geckos.",
           "predatorsSummary": "Cats, rats, snakes, large spiders, praying mantises and birds such as mynas and shrikes. A seized gecko sheds its tail, which keeps twitching while the animal escapes, and a shorter replacement grows back within weeks.",
           "sleepPattern": "Nocturnal. It spends the day pressed into cracks, behind picture frames or under roofing and comes out at dusk, staying active through the night wherever a light draws insects.",
-          "lifespanEstimate": "Around five years in the wild and up to eight or more in captivity.",
+          "lifespanEstimate": "Usually given as about five years. Its maximum has not been established.",
           "femaleOffspringNotes": "Females lay two hard-shelled, round eggs at a time in a crevice or behind furniture, several times a year, and can store sperm for months. Eggs hatch after about six to nine weeks and the young receive no care.",
-          "sexDifferenceNotes": "Males are slightly larger with a broader head and a row of pores on the underside of the thighs, and they are the ones that call and fight over feeding spots."
+          "sexDifferenceNotes": "Males are slightly larger with a broader head and a row of pores on the underside of the thighs. They give the loud call and fight over feeding spots. Females may have a quiet call of their own."
         }
       }
     },
@@ -43944,7 +43944,7 @@
       "normalizedIdentityKey": "cat",
       "heroTitle": "Domestic Cat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-06T15:54:08.875149+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/domestic-cat",
         "alt": "Domestic Cat AnimalDex species guide",
@@ -43960,7 +43960,7 @@
         "Domestic Cat identification"
       ],
       "analysis": {
-        "summary": "Descended from the African wildcat, the domestic cat began living beside people in the Near East around 10,000 years ago, drawn to rodents in grain stores. It still hunts alone, and sleeps for 12 to 16 hours a day. Its body has changed little from that of its wild ancestor.",
+        "summary": "The domestic cat descends from the African wildcat, and it still hunts alone. About 9,500 years ago, a cat was buried beside a person on Cyprus. Whether the house cat began in the Near East, in Egypt or in both is not settled. Most cats sleep 10 to 13 hours a day. Its body has changed little from that of its wild ancestor.",
         "scientificName": "Felis catus",
         "category": "Mammal",
         "identification": [
@@ -43970,8 +43970,8 @@
           "Supple spine and long balancing tail",
           "Rough tongue covered in backward-pointing spines"
         ],
-        "habitat": "Native range keys: domestic_global. Homes, gardens, barns, streets, and human-edge habitats fit because Self-Chosen Rhythm needs safe retreats, perches, and chosen contact.",
-        "nativeRange": "Native range keys: domestic_global. Homes, gardens, barns, streets, and human-edge habitats fit because Self-Chosen Rhythm needs safe retreats, perches, and chosen contact.",
+        "habitat": "Native range keys: domestic_global. Homes, farms, streets and wild land on every continent except Antarctica, and on many islands.",
+        "nativeRange": "Native range keys: domestic_global. Homes, farms, streets and wild land on every continent except Antarctica, and on many islands.",
         "rarityScore": 5,
         "rarityReason": "AnimalDex canonical rarity score: 5/100, maintained by the live indexed species profile."
       },
@@ -43985,10 +43985,10 @@
         ],
         "whyInteresting": [
           "Cats cannot taste sweetness, because the gene for one part of the sweet receptor no longer works.",
-          "A falling cat twists in mid-air to land feet first, a righting reflex that is fully developed by about seven weeks of age.",
-          "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second.",
+          "A falling cat turns in the air, front half first and rear half after it, and usually lands on its feet.",
+          "Purring continues on both the in-breath and the out-breath, typically at about 20 to 30 vibrations per second.",
           "Adult cats seldom miaow at one another, and the call is directed mostly at people.",
-          "Each ear is moved by about 30 muscles and can swivel through roughly 180 degrees independently of the other."
+          "Cats hear from 48 hertz up to 85,000 hertz, one of the widest ranges measured in a mammal."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -44012,9 +44012,9 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Meat-based food and small prey.",
-          "predatorsSummary": "Dogs, coyotes, cars, disease, larger wildlife, and unsafe outdoor life threaten cats. Boundaries matter because independence is not invincibility.",
+          "predatorsSummary": "Coyotes, foxes, mountain lions, alligators and large snakes take cats. In one English study, injury, most often on the road, was the main cause of death before the age of five.",
           "sleepPattern": "Cats are often crepuscular, resting deeply and becoming active around dawn and dusk.",
-          "lifespanEstimate": "Many cats live 12 to 18 years or more with care, making rhythm a long household relationship.",
+          "lifespanEstimate": "In a study of 4,009 recorded deaths in England, the middle age was 14. Deaths bunched at about one year and sixteen years.",
           "femaleOffspringNotes": "Females can bear litters of kittens that learn through play, nursing, and observation.",
           "sexDifferenceNotes": "Males are often larger, but individual and breed differences vary."
         }
@@ -44110,7 +44110,7 @@
       "normalizedIdentityKey": "dog",
       "heroTitle": "Domestic Dog — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-08T17:47:00.425922+00:00",
-      "updatedAt": "2026-12-23T22:41:43.509+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/domestic-dog",
         "alt": "Domestic Dog AnimalDex species guide",
@@ -44150,7 +44150,7 @@
           "Coat, ear shape and muzzle length vary widely between breeds"
         ],
         "whyInteresting": [
-          "A dog's nose holds hundreds of millions of scent-detecting cells, many times more than a human nose.",
+          "A dog's nose is far better than ours, and smell is thought to be its strongest sense.",
           "Dogs see blues and yellows but cannot tell red from green, because their eyes have two types of cone cell rather than three.",
           "They cool mainly by panting, since the sweat glands that help with cooling are largely confined to the paw pads.",
           "Many dogs carry several copies of a gene for digesting starch, whereas wolves usually have only two.",
@@ -44178,10 +44178,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Commercial food, meat, scraps, and varied omnivorous diets.",
-          "predatorsSummary": "Large predators, vehicles, disease, neglect, and conflict threaten dogs. Readiness works best when loyalty is returned with care and boundaries.",
-          "sleepPattern": "Dogs often match human routines while keeping flexible rest cycles. The rhythm fits because companionship means being ready when the household changes.",
-          "lifespanEstimate": "Many dogs live about 10 to 15 years depending on size and health, making readiness a long relationship rather than one trick.",
-          "femaleOffspringNotes": "Females bear litters and pups develop through play, nursing, and social learning.",
+          "predatorsSummary": "Large predators, vehicles, disease, neglect and conflict threaten dogs.",
+          "sleepPattern": "Dogs often match human routines while keeping flexible rest cycles. In one study, learning a command changed their brain waves during sleep.",
+          "lifespanEstimate": "Many dogs live about 10 to 15 years, depending on size and health. In records of 584,734 British dogs, the middle life span was 12.5 years.",
+          "femaleOffspringNotes": "After about nine weeks in the womb, a litter of usually three to nine pups is born blind and deaf. In one study, pups began exploring at four weeks, and before eight weeks a short time with people could end their fear.",
           "sexDifferenceNotes": "Males are often larger, but breed variation is stronger than sex difference."
         }
       }
@@ -71718,7 +71718,7 @@
       "normalizedIdentityKey": "house_fly",
       "heroTitle": "House Fly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-30T19:50:52.678184+00:00",
-      "updatedAt": "2026-09-28T23:39:05.560882+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/house-fly",
         "alt": "House Fly AnimalDex species guide",
@@ -71761,7 +71761,7 @@
           "Sticky pads and paired claws on each foot let it walk up glass and across ceilings.",
           "Two knobbed stalks behind the wings, the halteres, beat in time with them and work as balance organs for fast turns.",
           "The pale, legless larvae crawl to drier ground to pupate inside a hardened brown case formed from their own last larval skin.",
-          "Its wings beat roughly 200 times a second, which produces the familiar buzzing hum.",
+          "Its wings beat about 130 to 180 times a second, which produces the familiar buzzing hum.",
           "Many populations have evolved resistance to insecticides that once controlled them."
         ],
         "respectfulSpotting": [
@@ -71788,7 +71788,7 @@
           "dietSummary": "Liquids from food waste, manure, carrion, and decaying matter.",
           "predatorsSummary": "Spiders, birds, frogs, lizards, wasps and other predatory insects, plus human fly control. Fast reactions and quick takeoff help individuals escape, and rapid breeding lets populations recover quickly from losses.",
           "sleepPattern": "Diurnal; House Flies are most active in warm daylight and rest on walls, ceilings, or sheltered surfaces at night.",
-          "lifespanEstimate": "Adults often live weeks, but the life cycle can turn rapidly from egg to larva to adult in warm conditions.",
+          "lifespanEstimate": "Adults usually live two to four weeks, about two months at most. In warm weather an egg becomes a winged adult in 7 to 10 days.",
           "femaleOffspringNotes": "Females lay many eggs in manure or decaying organic matter, letting larvae develop directly inside the food source.",
           "sexDifferenceNotes": "Females are usually larger, while males often have closer-set eyes; both look similar to casual observers."
         }
@@ -109834,7 +109834,7 @@
       "normalizedIdentityKey": "columba_livia_domestica",
       "heroTitle": "Domestic Pigeon — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-29T23:12:49.196143+00:00",
-      "updatedAt": "2026-12-17T07:04:47.401+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/rock-pigeon",
         "alt": "Domestic Pigeon AnimalDex species guide",
@@ -109850,7 +109850,7 @@
         "Domestic Pigeon identification"
       ],
       "analysis": {
-        "summary": "First kept by people at least 5,000 years ago, domestic pigeons descend from the wild rock dove. Feral flocks in towns are their escaped descendants. Homing breeds steer by the sun, the Earth's magnetic field and familiar landmarks and smells.",
+        "summary": "Kept by people for thousands of years, domestic pigeons descend from the wild rock dove. Feral flocks in towns come from tame birds that got loose. Homing breeds steer by the sun, by familiar landmarks and, from strange places, seemingly by smell.",
         "scientificName": "Columba livia domestica",
         "category": "Bird",
         "identification": [
@@ -109875,9 +109875,8 @@
         ],
         "whyInteresting": [
           "Pigeons drink by sucking water up with the bill held under the surface, whereas most birds must scoop and tilt the head back.",
-          "Racing pigeons commonly fly at about 70 to 90 kilometres per hour, and faster with a following wind.",
           "Charles Darwin bred fancy pigeons and used their many varieties as evidence in On the Origin of Species.",
-          "A pigeon named Cher Ami carried a message in 1918 that helped to rescue nearly 200 trapped American soldiers.",
+          "A pigeon named Cher Ami came in badly wounded with a message in 1918. Army records do not prove the legend that it saved a trapped battalion.",
           "In laboratory tests, pigeons learned to sort paintings by Monet from paintings by Picasso."
         ],
         "respectfulSpotting": [
@@ -109904,7 +109903,7 @@
           "dietSummary": "Seeds, grains, buds, and urban scraps.",
           "predatorsSummary": "Peregrine falcons, hawks, cats, rats and humans. Pigeons feed and fly in flocks, where many eyes spot danger, and burst into fast, clattering takeoff when a predator appears.",
           "sleepPattern": "Diurnal; pigeons feed and commute by day, then roost on sheltered ledges that repeat the city-cliff pattern.",
-          "lifespanEstimate": "Feral pigeons often live a few years in the wild and longer in protected settings; Urban success comes from constant reuse of safe sites.",
+          "lifespanEstimate": "British ringing records give about three years for a bird that reaches breeding age. One university database gives up to 35 years in captivity, which would be a rare exception.",
           "femaleOffspringNotes": "Females usually lay two eggs in simple ledge nests, and both parents feed chicks with crop milk.",
           "sexDifferenceNotes": "Males and females look similar, though males are often slightly larger and more display-heavy during courtship."
         }

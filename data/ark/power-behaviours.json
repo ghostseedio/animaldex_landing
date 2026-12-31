@@ -3,9 +3,9 @@
  "version": "power-behaviours-1",
  "counts": {
   "kinds": 2487,
-  "matched": 655,
+  "matched": 654,
   "recipe": 514,
-  "hunt": 99,
+  "hunt": 98,
   "defence": 20,
   "escape": 34,
   "court": 12
@@ -6210,12 +6210,10 @@
   {
    "slug": "domestic-cat",
    "name": "Domestic Cat",
-   "power": "Self-chosen Rhythm",
-   "on": [
-    "hunt"
-   ],
-   "how": "crouches motionless and waits, then pounces",
-   "source": "Power “Self-chosen Rhythm” (“Engage when the timing belongs to you.”) ↔ hunt act pounce, its text: “Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears.”. \"Engage when the timing belongs to you\" is the long motionless wait before the pounce"
+   "power": "Language for Two",
+   "on": [],
+   "how": null,
+   "source": "none: a lesson about answering each other until both understand; its hunt in the Ark (crouch, wait, pounce) shows nothing of that"
   },
   {
    "slug": "domestic-chicken",

@@ -59141,96 +59141,114 @@
     {
       "slug": "water-monitor",
       "species": "Asian Water Monitor",
-      "title": "Breathe While You Move",
-      "objective": "Most lizards run out of air when they sprint. Monitor lizards pump extra air into their lungs with their throat, so they can keep going when others have to stop. Its principle is Sustained Range. The metaphor? Go at a pace you can breathe at.",
-      "instructions": "Pick a job you usually rush, such as cleaning, running or homework. Set a timer for ten minutes and do it at a pace where you could still chat. When the time is up, you should have breath left.",
-      "animalRule": "If you could not talk at this pace, slow down.",
-      "userBenefit": "Sprinting through a job and then collapsing costs you more than it gives. A pace you can breathe at still works tomorrow.",
-      "principleName": "Sustained Range",
-      "mechanismConnection": "Varanus salvator belongs to the monitor lizards, which push extra air into their lungs with the throat while they move and so keep going longer than most lizards.",
+      "title": "Give One Old Thing a New Job",
+      "objective": "A water monitor picks up smells with its forked tongue and finds food in what others leave behind. Its principle is Second Look. The metaphor? Look twice, and a thing that was written off may get a second life.",
+      "instructions": "Find something clean and whole at home that is meant for the trash: a jar, a box, an old shirt. Look at it twice. Then give it a new job and use it today.",
+      "animalRule": "Use only what you already have, and pick a thing you had already given up on.",
+      "userBenefit": "You save something useful, and you get better at seeing what things are still good for.",
+      "principleName": "Second Look",
+      "mechanismConnection": "Water monitors pick up smells with their forked tongue. They also eat scraps and dead animals that others have left lying.",
       "frequency": "MID",
       "difficulty": 2,
-      "estimatedMinutes": 12,
+      "estimatedMinutes": 15,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 7.6,
+        "loop": 9,
         "beats": [
           {
             "at": 0,
             "events": [
               {
                 "at": 0.3,
-                "type": "timer",
-                "until": 6,
-                "seconds": 600
+                "type": "look",
+                "actor": "you",
+                "until": 2.2,
+                "target": "jar"
               },
               {
-                "at": 0.3,
-                "pose": "point",
-                "type": "pose",
-                "actor": "you"
+                "at": 0.6,
+                "type": "pulse",
+                "actor": "jar",
+                "until": 2.3
               }
             ],
-            "caption": "Start a ten-minute timer on a task you sprint"
+            "caption": "Find one thing meant for the trash"
           },
           {
-            "at": 1.6,
+            "at": 2.8,
             "events": [
               {
-                "at": 1.7,
-                "to": 230,
-                "dur": 3,
-                "gait": "walk",
-                "type": "move",
+                "at": 3,
+                "pose": "think",
+                "type": "pose",
                 "actor": "you"
               },
               {
-                "at": 2.2,
+                "at": 3.3,
                 "type": "bubble",
                 "actor": "you",
-                "glyph": "chat",
-                "style": "speech",
-                "until": 4.4
+                "glyph": "bulb",
+                "style": "thought",
+                "until": 5.2
               }
             ],
-            "caption": "Keep an easy pace you can talk at"
+            "caption": "Look at it twice"
           },
           {
-            "at": 5,
+            "at": 5.6,
             "events": [
               {
-                "at": 5.1,
-                "pose": "wave",
-                "type": "pose",
-                "actor": "you"
+                "at": 5.8,
+                "type": "transform",
+                "actor": "jar",
+                "glyph": "flower"
               },
               {
-                "at": 5.8,
+                "at": 6.2,
+                "type": "cross",
+                "actor": "bin"
+              },
+              {
+                "at": 7.2,
                 "type": "check",
-                "actor": "you"
+                "actor": "jar"
               }
             ],
-            "caption": "Finish without being wrecked"
+            "caption": "Give it a new job and use it"
           }
         ],
         "actors": {
+          "bin": {
+            "x": 300,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bin"
+          },
+          "jar": {
+            "x": 180,
+            "y": 96,
+            "kind": "item",
+            "size": "m",
+            "glyph": "jar"
+          },
           "you": {
-            "x": 50,
+            "x": 70,
             "kind": "figure"
           }
         }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Start a ten-minute timer on a task you sprint",
-          "Keep an easy pace you can talk at",
-          "Finish without being wrecked"
+          "Find one thing meant for the trash",
+          "Look at it twice",
+          "Give it a new job and use it"
         ],
         "captions": [
-          "Mulai pengatur waktu sepuluh menit untuk tugas yang biasa Anda kebut",
-          "Jaga tempo santai yang masih bisa sambil bicara",
-          "Selesaikan tanpa kelelahan"
+          "Cari satu benda yang akan dibuang",
+          "Lihat dua kali",
+          "Beri tugas baru, lalu pakai"
         ]
       }
     },
@@ -192535,116 +192553,115 @@
     {
       "slug": "black-ant",
       "species": "Black Ant",
-      "title": "Keep the Trail Warm",
-      "objective": "An ant trail is only scent, and scent fades. What keeps it alive is not one big push but every ant that walks it and adds a little more. If the ants stop walking, the trail is gone. Its principle is Quiet Trail Persistence. The metaphor? A small step today keeps the path open for tomorrow.",
-      "instructions": "In the next ten minutes, go back to one good habit you have let slip and do the smallest version of it: one page, five squats, one kind message, one glass of water. Do not make up for lost days. Just put today's mark on the trail.",
-      "animalRule": "Do only the smallest version, and do not try to catch up on the days you missed.",
-      "userBenefit": "A habit rarely dies because you missed a day. It dies because coming back feels like a big job. One tiny step keeps it alive.",
-      "principleName": "Quiet Trail Persistence",
-      "mechanismConnection": "Black ants lay scent trails that fade with time, so a route stays strong only while returning ants keep adding to it.",
+      "title": "Try It First, Then Tell a Friend",
+      "objective": "A black ant drinks before she marks the way to food, and the better the drink, the more she marks. Its principle is Taste, Then Tell. The metaphor? Try a thing yourself before you praise it or run it down.",
+      "instructions": "In the next thirty minutes, try something people praise that you have never tried: a song, a game, a short story. Then tell a friend how good you found it.",
+      "animalRule": "Try it before you say a word about it, and tell only what you found out yourself.",
+      "userBenefit": "Friends trust your word more when they know you have tried it yourself.",
+      "principleName": "Taste, Then Tell",
+      "mechanismConnection": "A black ant drinks at a find before she lays a trail home. The better the drink, the more she marks the way for others.",
       "frequency": "HIGH",
-      "difficulty": 3,
-      "estimatedMinutes": 5,
+      "difficulty": 2,
+      "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.8,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 60
-          },
-          "habit": {
-            "kind": "item",
-            "glyph": "book",
-            "x": 260,
-            "y": 100,
-            "size": "m"
-          }
-        },
+        "loop": 9,
         "beats": [
           {
             "at": 0,
-            "caption": "Go back to a habit you let slip",
             "events": [
               {
-                "type": "look",
-                "at": 0.2,
-                "actor": "you",
-                "target": "habit",
-                "until": 2.1
-              },
-              {
+                "at": 0.4,
                 "type": "pulse",
-                "at": 0.5,
-                "actor": "habit",
+                "actor": "thing",
                 "until": 2.2
+              },
+              {
+                "at": 0.5,
+                "type": "look",
+                "actor": "you",
+                "until": 2.1,
+                "target": "thing"
               }
-            ]
+            ],
+            "caption": "Pick something that people praise"
           },
           {
-            "at": 2.7,
-            "caption": "Do only the smallest version of it",
+            "at": 2.6,
             "events": [
               {
-                "type": "move",
                 "at": 2.8,
-                "actor": "you",
-                "to": 205,
-                "dur": 1.1,
-                "gait": "walk"
-              },
-              {
+                "pose": "reach",
                 "type": "pose",
-                "at": 4.1,
-                "actor": "you",
-                "pose": "reach"
+                "actor": "you"
               },
               {
-                "type": "transform",
-                "at": 4.6,
-                "actor": "habit",
-                "glyph": "page"
+                "at": 3.2,
+                "type": "holding",
+                "actor": "you",
+                "glyph": "headphones",
+                "until": 5
               }
-            ]
+            ],
+            "caption": "Try it yourself first"
           },
           {
-            "at": 5.6,
-            "caption": "Put today's mark on the trail",
+            "at": 5.4,
             "events": [
               {
+                "at": 5.6,
+                "pose": "stand",
                 "type": "pose",
-                "at": 5.7,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "you"
               },
               {
-                "type": "check",
-                "at": 6,
-                "actor": "habit"
-              },
-              {
+                "at": 5.8,
                 "type": "bubble",
-                "at": 6.3,
                 "actor": "you",
-                "glyph": "smile",
+                "glyph": "thumbs",
                 "style": "speech",
-                "until": 7.8
+                "until": 7.4
+              },
+              {
+                "at": 7.8,
+                "type": "check",
+                "actor": "friend"
               }
-            ]
+            ],
+            "caption": "Tell a friend how good you found it"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "thing": {
+            "x": 175,
+            "y": 96,
+            "kind": "item",
+            "size": "m",
+            "glyph": "music"
+          },
+          "friend": {
+            "x": 290,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Go back to a habit you let slip",
-          "Do only the smallest version of it",
-          "Put today's mark on the trail"
+          "Pick something that people praise",
+          "Try it yourself first",
+          "Tell a friend how good you found it"
         ],
         "captions": [
-          "Kembali ke kebiasaan baik yang sempat terhenti",
-          "Lakukan versi terkecilnya saja",
-          "Tinggalkan jejak Anda untuk hari ini"
+          "Pilih sesuatu yang dipuji orang",
+          "Coba sendiri dulu",
+          "Beri tahu teman seberapa bagus menurutmu"
         ]
       }
     },
@@ -247805,112 +247822,111 @@
     {
       "slug": "domestic-dog",
       "species": "Domestic Dog",
-      "title": "Notice Before They Ask",
-      "objective": "A dog keeps checking back to your face. It follows where you look and where you point, and it is ready when something changes. That is what makes it such good company: it is not only near you, it is paying attention. Its principle is Companion Readiness. The metaphor? Stay near, keep looking, and be ready when they need you.",
-      "instructions": "Pick one person you will be around today. Watch for one small thing that would help them: a drink, a charger, a hand with the bags, ten quiet minutes. Do it before they ask, then let them get on with their day.",
-      "animalRule": "It has to be something they need, not something you feel like doing, and you do it without being asked.",
-      "userBenefit": "People feel looked after when someone notices. One small thing at the right moment says more than a big offer they have to ask for.",
-      "principleName": "Companion Readiness",
-      "mechanismConnection": "Canis familiaris follows human pointing and gaze and looks back to human faces for cues, which helps it respond to small changes in what a person does.",
+      "title": "Join Someone for Ten Minutes, Their Way",
+      "objective": "Dogs were the first animals to live with people, long before farms. Its principle is Side by Side. The metaphor? Be with someone the way they are, without taking over.",
+      "instructions": "Ask someone at home what they are doing. Join in for ten minutes, their way. Do not take over, and do not tell them how to do it.",
+      "animalRule": "Do it their way for the whole ten minutes, and leave your own plans until after.",
+      "userBenefit": "Ten minutes in somebody else's world bring you closer than an hour of talking about yours.",
+      "principleName": "Side by Side",
+      "mechanismConnection": "Dogs lived beside people before any other tame animal did. A dog follows where its person looks and points, and stays close.",
       "frequency": "MID",
       "difficulty": 2,
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.9,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 70
-          },
-          "them": {
-            "kind": "figure",
-            "x": 285,
-            "tone": "other",
-            "facing": "left"
-          }
-        },
+        "loop": 9,
         "beats": [
           {
             "at": 0,
-            "caption": "Watch for one small thing they need",
             "events": [
               {
-                "type": "look",
-                "at": 0.2,
+                "at": 0.4,
+                "type": "bubble",
                 "actor": "you",
-                "target": "them",
-                "until": 2.2
+                "glyph": "question",
+                "style": "speech",
+                "until": 1.6
               },
               {
+                "at": 1.4,
                 "type": "bubble",
-                "at": 0.6,
-                "actor": "them",
-                "glyph": "bottle",
-                "style": "thought",
-                "until": 2.4
+                "actor": "friend",
+                "glyph": "puzzle",
+                "style": "speech",
+                "until": 2.5
               }
-            ]
+            ],
+            "caption": "Ask someone what they are doing"
           },
           {
-            "at": 2.8,
-            "caption": "Get it before they ask",
+            "at": 2.6,
             "events": [
               {
-                "type": "pose",
-                "at": 3,
-                "actor": "you",
-                "pose": "carry"
+                "at": 2.8,
+                "to": 165,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               },
               {
-                "type": "holding",
-                "at": 3.1,
-                "actor": "you",
-                "glyph": "bottle",
-                "until": 5.2
+                "at": 4.6,
+                "pose": "carry",
+                "type": "pose",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Join in, their way"
           },
           {
             "at": 5.2,
-            "caption": "Bring it, then let them get on",
             "events": [
               {
-                "type": "move",
-                "at": 5.3,
-                "actor": "you",
-                "to": 215,
-                "dur": 1.1,
-                "gait": "walk"
+                "at": 5.4,
+                "type": "timer",
+                "until": 7.6,
+                "seconds": 600
               },
               {
-                "type": "give",
-                "at": 6.5,
-                "from": "you",
-                "to": "them",
-                "glyph": "bottle",
-                "dur": 0.8
-              },
-              {
+                "at": 7.8,
                 "type": "check",
-                "at": 7.5,
-                "actor": "them"
+                "actor": "task"
               }
-            ]
+            ],
+            "caption": "Stay for ten minutes without taking over"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 60,
+            "kind": "figure"
+          },
+          "task": {
+            "x": 215,
+            "y": 96,
+            "kind": "item",
+            "size": "m",
+            "glyph": "puzzle"
+          },
+          "friend": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Watch for one small thing they need",
-          "Get it before they ask",
-          "Bring it, then let them get on"
+          "Ask someone what they are doing",
+          "Join in, their way",
+          "Stay for ten minutes without taking over"
         ],
         "captions": [
-          "Amati satu hal kecil yang dibutuhkan seseorang",
-          "Siapkan sebelum dia meminta",
-          "Berikan, lalu biarkan dia lanjut beraktivitas"
+          "Tanya seseorang apa yang dia lakukan",
+          "Ikutlah, dengan caranya",
+          "Temani sepuluh menit tanpa mengambil alih"
         ]
       }
     },
@@ -291421,134 +291437,115 @@
     {
       "slug": "domestic-cat",
       "species": "Domestic Cat",
-      "title": "Pick Your Moment, Then Pounce",
-      "objective": "A cat spends most of its day resting and watching. Then it picks a moment, and for a few seconds it gives everything. Nobody tells it when. The rest and the burst both belong to the cat. Its principle is Self-chosen Rhythm. The metaphor? Choose your own moment, give it everything, then rest.",
-      "instructions": "In the next ten minutes, choose one small job nobody told you to do, such as washing the cups or answering that message. Decide the exact minute you will start. When it comes, do it fast and in one go. Then stop completely.",
-      "animalRule": "You choose the start minute yourself, and once you begin you do not stop until the job is done.",
-      "userBenefit": "Jobs feel heavy when they are ordered or when they drift through the whole day. Picking the moment yourself turns the same job into a short burst that feels like yours.",
-      "principleName": "Self-chosen Rhythm",
-      "mechanismConnection": "Felis catus alternates long, cheap stretches of resting and watching with brief, intense bursts of hunting that it starts itself.",
+      "title": "Answer Without a Single Word",
+      "objective": "Grown cats seldom meow at each other, yet they go on meowing at people, and people answer. Its principle is Language for Two. The metaphor? Two who keep answering each other find a way to understand.",
+      "instructions": "For the next five minutes, talk with someone at home without words. Use only your hands, your face and sounds. Keep answering, even when you do not understand.",
+      "animalRule": "No words, spoken or written, and answer every time, even if you have to guess.",
+      "userBenefit": "You find out how much you can say with your face and hands, and how much another person tells you that way.",
+      "principleName": "Language for Two",
+      "mechanismConnection": "Grown cats meow mostly at people, not at other cats. A cat and its person learn from each other's answers which sound means what.",
       "frequency": "HIGH",
-      "difficulty": 4,
+      "difficulty": 2,
       "estimatedMinutes": 5,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.7,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 70
-          },
-          "job": {
-            "kind": "item",
-            "glyph": "cup",
-            "x": 270,
-            "y": 104,
-            "size": "m"
-          },
-          "when": {
-            "kind": "item",
-            "glyph": "clock",
-            "x": 170,
-            "y": 48,
-            "size": "s",
-            "hidden": true
-          }
-        },
+        "loop": 9.4,
         "beats": [
           {
             "at": 0,
-            "caption": "Pick one small job nobody asked for",
             "events": [
               {
+                "at": 0.4,
+                "pose": "wave",
                 "type": "pose",
-                "at": 0.3,
-                "actor": "you",
-                "pose": "think"
+                "actor": "you"
               },
               {
-                "type": "bubble",
-                "at": 0.5,
-                "actor": "you",
-                "glyph": "cup",
-                "style": "thought",
-                "until": 2.3
-              },
-              {
-                "type": "pulse",
                 "at": 0.6,
-                "actor": "job",
-                "until": 2.2
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "hand",
+                "style": "speech",
+                "until": 2.6
               }
-            ]
+            ],
+            "caption": "Say something with your hands and face"
           },
           {
-            "at": 2.7,
-            "caption": "Choose the minute you will start",
+            "at": 3,
             "events": [
               {
-                "type": "pose",
-                "at": 2.8,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "show",
-                "at": 2.9,
-                "actor": "when"
-              },
-              {
-                "type": "pulse",
                 "at": 3.2,
-                "actor": "when",
-                "until": 4.7
+                "pose": "wave",
+                "type": "pose",
+                "actor": "friend"
+              },
+              {
+                "at": 3.4,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 5.2
               }
-            ]
+            ],
+            "caption": "Watch what comes back"
           },
           {
-            "at": 5.2,
-            "caption": "Then do it fast, in one go, and stop",
+            "at": 5.6,
             "events": [
               {
-                "type": "move",
-                "at": 5.4,
-                "actor": "you",
-                "to": 222,
-                "dur": 0.8,
-                "gait": "run"
-              },
-              {
+                "at": 5.8,
+                "pose": "point",
                 "type": "pose",
-                "at": 6.3,
-                "actor": "you",
-                "pose": "reach"
+                "actor": "you"
               },
               {
+                "at": 6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 7.4
+              },
+              {
+                "at": 7.9,
                 "type": "check",
-                "at": 6.9,
-                "actor": "job"
+                "actor": "you"
               },
               {
-                "type": "pose",
-                "at": 7.3,
-                "actor": "you",
-                "pose": "stand"
+                "at": 8.1,
+                "type": "check",
+                "actor": "friend"
               }
-            ]
+            ],
+            "caption": "Answer anyway, even if you must guess"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 110,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 250,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one small job nobody asked for",
-          "Choose the minute you will start",
-          "Then do it fast, in one go, and stop"
+          "Say something with your hands and face",
+          "Watch what comes back",
+          "Answer anyway, even if you must guess"
         ],
         "captions": [
-          "Pilih satu tugas kecil yang tak diminta siapa pun",
-          "Tentukan persis pukul berapa Anda mulai",
-          "Lalu kerjakan cepat, sekali jalan, dan berhenti"
+          "Katakan sesuatu dengan tangan dan wajah",
+          "Perhatikan apa jawabannya",
+          "Tetap jawab, meski harus menebak"
         ]
       }
     },
@@ -364150,116 +364147,117 @@
     {
       "slug": "house-fly",
       "species": "House Fly",
-      "title": "Soften It, Then Take It In",
-      "objective": "A house fly cannot bite. It puts fluid on solid food, waits until it softens and then soaks it up. The food is the same as before. It just comes in a form the fly can manage. Its principle is Soften First. The metaphor? Do not bite into it. Soften it first.",
-      "instructions": "Think of one thing you are avoiding because it feels too big. In the next ten minutes, do not try to finish it. Only make it easier to start: open the file, lay out the tools or write down three small steps. Then do the first tiny one.",
-      "animalRule": "First you make it easier, then you take only the first small step. Nothing more is asked today.",
-      "userBenefit": "Most hard things are only hard as a whole. Once there is one soft edge, starting stops being scary.",
-      "principleName": "Soften First",
-      "mechanismConnection": "Musca domestica has no biting mouthparts. It dissolves solid food with saliva and fluid from its crop, then sponges up the liquid.",
+      "title": "Thank Someone Nobody Thanks",
+      "objective": "A house fly lands on dung and on cake with the same feet and makes no difference between them. Its principle is Equal Footing. The metaphor? Speak to everyone as you speak to a friend.",
+      "instructions": "In the next thirty minutes, thank one person you know whose work is easy to miss: who cleans, cooks or carries things. Use the voice you use for a friend.",
+      "animalRule": "Use the same voice as for the person you look up to, never a smaller one.",
+      "userBenefit": "Somebody who is often overlooked feels seen, and you notice who keeps things running.",
+      "principleName": "Equal Footing",
+      "mechanismConnection": "A house fly tastes with its feet and lands on dung and on cake alike. It makes no difference between a rich table and a poor one.",
       "frequency": "HIGH",
-      "difficulty": 4,
-      "estimatedMinutes": 8,
+      "difficulty": 2,
+      "estimatedMinutes": 5,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 70
-          },
-          "big": {
-            "kind": "item",
-            "glyph": "mountain",
-            "x": 270,
-            "y": 86,
-            "size": "l"
-          }
-        },
+        "loop": 8.8,
         "beats": [
           {
             "at": 0,
-            "caption": "Pick one thing that feels too big",
             "events": [
               {
-                "type": "look",
-                "at": 0.2,
-                "actor": "you",
-                "target": "big",
-                "until": 2.1
+                "at": 0.4,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
               },
               {
+                "at": 0.6,
                 "type": "bubble",
-                "at": 0.5,
                 "actor": "you",
-                "glyph": "question",
+                "glyph": "eye",
                 "style": "thought",
-                "until": 2.3
-              }
-            ]
-          },
-          {
-            "at": 2.7,
-            "caption": "Make it easier to start, nothing more",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.8,
-                "actor": "you",
-                "pose": "think"
+                "until": 2.4
               },
               {
-                "type": "transform",
-                "at": 3.4,
-                "actor": "big",
-                "glyph": "stairs"
-              },
-              {
+                "at": 0.9,
                 "type": "pulse",
-                "at": 3.6,
-                "actor": "big",
-                "until": 5
+                "actor": "work",
+                "until": 2.4
               }
-            ]
+            ],
+            "caption": "Think of someone whose work is easy to miss"
           },
           {
-            "at": 5.5,
-            "caption": "Then do the first tiny step",
+            "at": 2.8,
             "events": [
               {
-                "type": "pose",
-                "at": 5.55,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
+                "at": 3,
+                "to": 190,
+                "dur": 1.6,
+                "gait": "walk",
                 "type": "move",
-                "at": 5.7,
+                "actor": "you"
+              }
+            ],
+            "caption": "Go to them"
+          },
+          {
+            "at": 5,
+            "events": [
+              {
+                "at": 5.2,
+                "type": "bubble",
                 "actor": "you",
-                "to": 212,
-                "dur": 1,
-                "gait": "walk"
+                "glyph": "heart",
+                "style": "speech",
+                "until": 7
               },
               {
+                "at": 6.6,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "friend"
+              },
+              {
+                "at": 7.4,
                 "type": "check",
-                "at": 7.1,
-                "actor": "big"
+                "actor": "friend"
               }
-            ]
+            ],
+            "caption": "Thank them in your friendly voice"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "work": {
+            "x": 320,
+            "y": 112,
+            "kind": "item",
+            "size": "s",
+            "glyph": "bucket"
+          },
+          "friend": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one thing that feels too big",
-          "Make it easier to start, nothing more",
-          "Then do the first tiny step"
+          "Think of someone whose work is easy to miss",
+          "Go to them",
+          "Thank them in your friendly voice"
         ],
         "captions": [
-          "Pilih satu hal yang terasa terlalu besar",
-          "Buat lebih mudah dimulai, itu saja",
-          "Lalu lakukan langkah kecil pertamanya"
+          "Pikirkan orang yang kerjanya luput",
+          "Datangi orang itu",
+          "Ucapkan terima kasih dengan ramah"
         ]
       }
     },
@@ -378848,116 +378846,121 @@
     {
       "slug": "domestic-cat",
       "species": "Domestic Cat",
-      "title": "Stop at a Clean Point",
-      "objective": "A cat washes until it has had enough, and then it stops. Nobody tells it when. It ends things at a point of its own choosing and walks away without looking back. Its principle is Self-chosen Rhythm. The metaphor? End it yourself, before something else does.",
-      "instructions": "Before you start your next task, choose where you will stop: after this page, this email, this shelf. If someone is around, tell them when you will be free. Work up to that point, note the next step and stop, even if you could go on.",
-      "animalRule": "The stopping point is chosen before you start, and you do not work past it.",
-      "userBenefit": "Work that ends because you are interrupted or worn out keeps running in your head. An end you chose lets you really rest, and lets others know when you are theirs again.",
-      "principleName": "Self-chosen Rhythm",
-      "mechanismConnection": "Felis catus breaks its day into many short bouts of grooming, resting and play, which it starts and ends by itself.",
+      "title": "Ask for It With One Sound",
+      "objective": "Each home with a cat ends up with its own sounds, because both sides keep answering. Its principle is Language for Two. The metaphor? A sound means nothing at first. Two who keep answering give it a meaning.",
+      "instructions": "Pick one sound, like a click or a hum, and one small thing you want, like the salt. Make only that sound to someone at home until they find out what it means.",
+      "animalRule": "No words and no pointing. Make the sound again, and smile when they get close.",
+      "userBenefit": "You feel how a sound gets its meaning, and how much another person wants to understand you.",
+      "principleName": "Language for Two",
+      "mechanismConnection": "Grown cats meow mostly at people. They keep the sounds that get an answer, so a cat and its person come to understand each other.",
       "frequency": "MID",
       "difficulty": 2,
-      "estimatedMinutes": 15,
+      "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.6,
+        "loop": 9.4,
         "beats": [
           {
             "at": 0,
             "events": [
               {
                 "at": 0.4,
-                "type": "show",
-                "actor": "stop"
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "music",
+                "style": "speech",
+                "until": 2.4
               },
               {
-                "at": 0.6,
-                "type": "step",
-                "actor": "work",
-                "index": 0
+                "at": 0.8,
+                "type": "pulse",
+                "actor": "salt",
+                "until": 2.4
               }
             ],
-            "caption": "Pick a clean point to stop at"
+            "caption": "Pick one sound for one thing you want"
           },
           {
-            "at": 1.7,
+            "at": 2.8,
             "events": [
               {
-                "at": 2,
-                "type": "step",
-                "actor": "work",
-                "index": 1
+                "at": 3,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "question",
+                "style": "speech",
+                "until": 4.4
               },
               {
-                "at": 3.2,
-                "type": "step",
-                "actor": "work",
-                "index": 2
-              },
-              {
-                "at": 3.8,
-                "type": "check",
-                "actor": "stop"
+                "at": 4.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "music",
+                "style": "speech",
+                "until": 6
               }
             ],
-            "caption": "Work up to that point, not past it"
+            "caption": "Make only that sound while they guess"
           },
           {
-            "at": 4.6,
+            "at": 6.4,
             "events": [
               {
-                "at": 4.8,
-                "type": "show",
-                "actor": "note"
+                "at": 6.6,
+                "to": "you",
+                "dur": 0.9,
+                "from": "friend",
+                "type": "give",
+                "glyph": "jar"
               },
               {
-                "at": 5.5,
+                "at": 7.8,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 9
+              },
+              {
+                "at": 8,
                 "type": "check",
-                "actor": "note"
+                "actor": "you"
               }
             ],
-            "caption": "Note where you stopped, then stop"
+            "caption": "They have it: now it is your word"
           }
         ],
         "actors": {
-          "note": {
-            "x": 180,
-            "y": 150,
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "salt": {
+            "x": 325,
+            "y": 104,
             "kind": "item",
             "size": "s",
-            "glyph": "note",
-            "hidden": true
+            "glyph": "jar"
           },
-          "stop": {
-            "x": 236,
-            "y": 44,
-            "kind": "item",
-            "size": "s",
-            "glyph": "flag",
-            "hidden": true
-          },
-          "work": {
-            "y": 92,
-            "kind": "list",
-            "glyphs": [
-              "page",
-              "page",
-              "page"
-            ]
+          "friend": {
+            "x": 260,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
           }
         }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a clean point to stop at",
-          "Work up to that point, not past it",
-          "Note where you stopped, then stop"
+          "Pick one sound for one thing you want",
+          "Make only that sound while they guess",
+          "They have it: now it is your word"
         ],
         "captions": [
-          "Pilih titik berhenti yang rapi",
-          "Bekerjalah sampai titik itu, jangan lewati",
-          "Catat tempat Anda berhenti, lalu berhenti"
+          "Pilih bunyi untuk satu benda yang kamu mau",
+          "Buat hanya bunyi itu selagi dia menebak",
+          "Sudah tertebak: sekarang itu katamu"
         ]
       }
     },
@@ -405832,122 +405835,113 @@
     {
       "slug": "common-house-gecko",
       "species": "Common House Gecko",
-      "title": "Test the Foothold First",
-      "objective": "A house gecko can walk up a wall because its feet grip and let go in turn. As one foot lets go, others are already holding. Every step starts from something that holds. Its principle is Adaptive Adhesion. The metaphor? Find your grip, then move.",
-      "instructions": "Pick one plan for this week that feels shaky. Write down the one thing that has to hold for it to work: the money, the time, someone's yes, the right tool. Check that one thing today. Only then take the next step.",
-      "animalRule": "The check comes before the move. If it does not hold, change the plan instead of hoping.",
-      "userBenefit": "Plans usually slip at one weak point nobody checked. Testing it first saves you the fall.",
-      "principleName": "Adaptive Adhesion",
-      "mechanismConnection": "Hemidactylus frenatus climbs with toe pads covered in microscopic hairs, attaching and peeling off its feet in turn so that part of the body is always held.",
+      "title": "Walk Over and Say It Once",
+      "objective": "A house gecko is small, but its short call is heard in the whole room because it lives close by. Its principle is Within Earshot. The metaphor? Go near, say it short, and you will be heard.",
+      "instructions": "Think of one thing you want to tell someone at home. Walk over, wait until they look up, and say it in one sentence. Then listen.",
+      "animalRule": "Say it in one sentence, close by, and never call it from another room.",
+      "userBenefit": "People hear you better when you are near and brief, and you hear them too.",
+      "principleName": "Within Earshot",
+      "mechanismConnection": "The common house gecko gives a short row of clicks. It lives on our walls, so people hear it, small as it is.",
       "frequency": "MID",
       "difficulty": 2,
-      "estimatedMinutes": 10,
+      "estimatedMinutes": 5,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.9,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 55
-          },
-          "hold": {
-            "kind": "item",
-            "glyph": "link",
-            "x": 175,
-            "y": 104,
-            "size": "m"
-          },
-          "goal": {
-            "kind": "item",
-            "glyph": "flag",
-            "x": 295,
-            "y": 96,
-            "size": "m"
-          }
-        },
+        "loop": 8.8,
         "beats": [
           {
             "at": 0,
-            "caption": "Find the one thing that has to hold",
             "events": [
               {
-                "type": "look",
-                "at": 0.2,
-                "actor": "you",
-                "target": "hold",
-                "until": 2
+                "at": 0.4,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
               },
               {
-                "type": "pulse",
-                "at": 0.4,
-                "actor": "hold",
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "chat",
+                "style": "thought",
                 "until": 2.2
               }
-            ]
+            ],
+            "caption": "Think of one thing to tell someone"
           },
           {
-            "at": 2.7,
-            "caption": "Check it before you move on",
+            "at": 2.6,
             "events": [
               {
-                "type": "move",
                 "at": 2.8,
-                "actor": "you",
-                "to": 120,
-                "dur": 0.9,
-                "gait": "walk"
+                "to": 205,
+                "dur": 1.6,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               },
               {
-                "type": "pose",
-                "at": 3.8,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 4.4,
-                "actor": "hold"
+                "at": 4.6,
+                "type": "look",
+                "actor": "friend",
+                "until": 5.6,
+                "target": "you"
               }
-            ]
+            ],
+            "caption": "Walk over and wait until they look up"
           },
           {
-            "at": 5.5,
-            "caption": "Then take the next step",
+            "at": 5.9,
             "events": [
               {
-                "type": "pose",
-                "at": 5.55,
+                "at": 6.1,
+                "type": "bubble",
                 "actor": "you",
-                "pose": "stand"
+                "glyph": "chat",
+                "style": "speech",
+                "until": 7.2
               },
               {
-                "type": "move",
-                "at": 5.7,
-                "actor": "you",
-                "to": 240,
-                "dur": 1.2,
-                "gait": "walk"
+                "at": 7.4,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 8.2
               },
               {
+                "at": 7.6,
                 "type": "check",
-                "at": 7.2,
-                "actor": "goal"
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Say it in one sentence, then listen"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 60,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 280,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "right"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find the one thing that has to hold",
-          "Check it before you move on",
-          "Then take the next step"
+          "Think of one thing to tell someone",
+          "Walk over and wait until they look up",
+          "Say it in one sentence, then listen"
         ],
         "captions": [
-          "Cari satu hal yang jadi tumpuan rencana Anda",
-          "Cek dulu sebelum lanjut",
-          "Baru ambil langkah berikutnya"
+          "Pikirkan satu hal untuk disampaikan",
+          "Datangi dan tunggu sampai ia menoleh",
+          "Katakan satu kalimat, lalu dengarkan"
         ]
       }
     },
@@ -433301,133 +433295,119 @@
     {
       "slug": "rock-pigeon",
       "species": "Domestic Pigeon",
-      "title": "Three Ways to Get There",
-      "objective": "A homing pigeon does not trust one sense alone. It uses the sun, the Earth's magnetic field, smells and landmarks. If clouds hide the sun, it still finds its way home. Its principle is Many Ways Home. The metaphor? Never rely on one way home.",
-      "instructions": "Think of one place you have to reach this week: school, work, an appointment. Write down three different ways to get there on time, such as the bus, a bike and a lift from a neighbor. Check that each one would really work.",
-      "animalRule": "The three ways may not depend on the same thing, such as the same bus line or the same person.",
-      "userBenefit": "When your only way fails, you panic. With two more in your pocket, it is just a change of plan.",
-      "principleName": "Many Ways Home",
-      "mechanismConnection": "Columba livia finds its way home with several cues, among them the sun, the Earth's magnetic field, smells and familiar landmarks.",
+      "title": "Look at Your Seat Like a Stranger",
+      "objective": "A homing pigeon flies back to the home it learned when young, whether or not it is still a good one. Its principle is Homeward Pull. The metaphor? Look at the place you always go back to, and pick it again only if it is still good.",
+      "instructions": "Go to a place you always go back to: your seat, your bench, your corner store. Look at it like a stranger: would you pick it today? Stay, or try the next one.",
+      "animalRule": "Look first and choose after, and knowing the way does not count as a reason.",
+      "userBenefit": "You find out whether you like the old place, or only know it.",
+      "principleName": "Homeward Pull",
+      "mechanismConnection": "Homing pigeons head back to the home they learned when young, even from places they have never seen. The pull does not tell them whether that home is still good.",
       "frequency": "MID",
       "difficulty": 2,
       "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9,
+        "loop": 9.2,
         "beats": [
           {
             "at": 0,
             "events": [
               {
-                "at": 0.3,
+                "at": 0.4,
+                "to": 125,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 1.9,
                 "type": "pulse",
-                "actor": "goal",
-                "until": 1.6
+                "actor": "old",
+                "until": 2.6
               }
             ],
-            "caption": "Pick one outcome you have to reach"
+            "caption": "Go to the seat you always pick"
           },
           {
-            "at": 1.9,
+            "at": 2.8,
             "events": [
               {
-                "at": 2,
-                "type": "show",
-                "actor": "r1"
-              },
-              {
-                "at": 2.2,
-                "to": "goal",
-                "from": "r1",
-                "type": "give",
-                "glyph": "bike"
-              },
-              {
                 "at": 3,
-                "type": "show",
-                "actor": "r2"
+                "type": "look",
+                "actor": "you",
+                "until": 5.6,
+                "target": "old"
               },
               {
                 "at": 3.2,
-                "to": "goal",
-                "from": "r2",
-                "type": "give",
-                "glyph": "phone"
-              },
-              {
-                "at": 4,
-                "type": "show",
-                "actor": "r3"
-              },
-              {
-                "at": 4.2,
-                "to": "goal",
-                "from": "r3",
-                "type": "give",
-                "glyph": "mail"
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 5.4
               }
             ],
-            "caption": "Set up three separate ways to get there"
+            "caption": "Look at it like a stranger"
           },
           {
-            "at": 5.3,
+            "at": 6,
             "events": [
               {
-                "at": 5.4,
-                "type": "cross",
-                "actor": "r2"
+                "at": 6.2,
+                "to": 240,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               },
               {
-                "at": 6.2,
+                "at": 7.8,
+                "type": "pulse",
+                "actor": "new",
+                "until": 8.4
+              },
+              {
+                "at": 8.2,
                 "type": "check",
-                "actor": "goal"
+                "actor": "you"
               }
             ],
-            "caption": "Check that losing any one still gets you there"
+            "caption": "Stay, or try the next one"
           }
         ],
         "actors": {
-          "r1": {
-            "x": 110,
-            "y": 50,
-            "kind": "item",
-            "glyph": "bike",
-            "hidden": true
-          },
-          "r2": {
-            "x": 110,
+          "new": {
+            "x": 285,
             "y": 96,
             "kind": "item",
-            "glyph": "phone",
-            "hidden": true
+            "size": "m",
+            "glyph": "sofa"
           },
-          "r3": {
-            "x": 110,
-            "y": 142,
-            "kind": "item",
-            "glyph": "mail",
-            "hidden": true
-          },
-          "goal": {
-            "x": 270,
+          "old": {
+            "x": 170,
             "y": 96,
             "kind": "item",
-            "size": "l",
-            "glyph": "flag"
+            "size": "m",
+            "glyph": "chair"
+          },
+          "you": {
+            "x": 50,
+            "kind": "figure"
           }
         }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one outcome you have to reach",
-          "Set up three separate ways to get there",
-          "Check that losing any one still gets you there"
+          "Go to the seat you always pick",
+          "Look at it like a stranger",
+          "Stay, or try the next one"
         ],
         "captions": [
-          "Pilih satu hasil yang harus Anda capai",
-          "Siapkan tiga jalur terpisah untuk mencapainya",
-          "Pastikan kehilangan satu jalur tetap sampai tujuan"
+          "Datangi tempat yang selalu kamu pilih",
+          "Lihat seperti orang baru",
+          "Tetap di situ, atau coba berikutnya"
         ]
       }
     },
@@ -448639,14 +448619,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Shrink one skill to two minutes",
-          "Do today's two minutes now",
-          "Set the time and place for tomorrow"
+          "Find one small thing worth sharing",
+          "Call someone at home over",
+          "Show it when they arrive"
         ],
         "captions": [
-          "Persingkat satu latihan jadi dua menit",
-          "Sekarang, kerjakan jatah dua menit hari ini",
-          "Tentukan waktu dan tempat untuk besok"
+          "Cari satu hal kecil untuk dibagikan",
+          "Panggil seseorang di rumah",
+          "Tunjukkan saat ia datang"
         ]
       }
     },
@@ -455741,14 +455721,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Tell a joke",
-          "Stop before the last line and count to three",
-          "Then say the last line"
+          "Throw it so that it turns once in the air",
+          "It falls over: change one thing and throw again",
+          "Try after try, until it stands"
         ],
         "captions": [
-          "Ceritakan sebuah lelucon",
-          "Berhenti sebelum baris akhir, hitung tiga",
-          "Lalu ucapkan baris terakhirnya"
+          "Lempar agar berputar sekali di udara",
+          "Jatuh: ubah satu hal, lempar lagi",
+          "Coba terus, sampai ia berdiri"
         ]
       }
     },

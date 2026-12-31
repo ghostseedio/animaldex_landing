@@ -29546,11 +29546,11 @@
         "dominance": 63,
         "intelligence": 42
       },
-      "spotlight": "Water Monitor teaches Sustained Range through a large lizard moving through riverbank, mangrove, wetland, and city edge without drama. Swimming tail, claws, forked tongue, scavenging, and hunting make long effort edge-fluent.",
-      "typicalHabitat": "Native range keys: south_asia, southeast_asia. Rivers, canals, mangroves, swamps, wetlands, rice fields, forests, coastlines, and urban waterways fit Water Monitors because range is built at land-water edges.",
+      "spotlight": "The Asian water monitor is the second largest lizard in the world, after the Komodo dragon. It swims with a flattened tail, smells with a forked tongue, hunts live prey and also eats carrion and leftovers.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia. From Sri Lanka and northeast India to southern China and Indonesia: rivers, canals, mangroves, swamps, wetlands, rice fields, forests, coasts and city waterways.",
       "signatureTraits": [
         "Strong tail powers swimming and balances the body on land.",
-        "Forked tongue reads scent trails along water and urban edges.",
+        "Forked tongue picks up smells from the air and the ground.",
         "Large claws support climbing, digging, and gripping banks.",
         "Broad diet lets it survive in wild wetlands and human-adjacent places."
       ],
@@ -29565,11 +29565,11 @@
         "dietSummary": "Fish, crabs, eggs, birds, rodents, carrion, reptiles, insects, and scraps.",
         "predatorsSummary": "Crocodiles, large snakes, raptors when young, bigger monitors, dogs, humans, and road traffic threaten them. Swimming, climbing, biting, and retreat provide many answers.",
         "sleepPattern": "Water Monitors are diurnal, basking before moving through water and banks.",
-        "lifespanEstimate": "Zoo records show more than 15 years; survival in the wild has been little studied.",
+        "lifespanEstimate": "Sources disagree, from about 10 to 25 years in captivity; little is known from the wild.",
         "femaleOffspringNotes": "Females lay eggs in burrows, termite mounds, or protected soil where warmth and cover support incubation. The next generation starts hidden near the same edges adults patrol.",
-        "sexDifferenceNotes": "Males are often larger and more robust, while both sexes share the same swim-walk foraging design. Range belongs to the whole body plan."
+        "sexDifferenceNotes": "Males are often larger and more robust, while both sexes swim, walk and search for food in much the same way."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "water-scorpion": {
       "animalDexNumber": 211,
