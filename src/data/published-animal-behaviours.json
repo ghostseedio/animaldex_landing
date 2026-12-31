@@ -618,24 +618,24 @@
     {
       "slug": "alligator-gar",
       "name": "Alligator Gar",
-      "archetype": "Scales Studied as Armour Material",
+      "archetype": "Slow Drift, Quick Mending",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Hanging motionless • Heavily armoured • Rarely moving far",
+          "label": "Slow genes • Same plan • Millions of years",
           "frequency": "LOW"
         },
         {
-          "label": "Lunging • Sideways • At fish",
+          "label": "Small slips • Fixed early • Not yet tested",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 41 L 15 40.2 L 22 41 L 24 7.2 L 28 38 L 38 41.7 L 57 40.4 L 67 41 L 69 9.5 L 73 38 L 100 41",
+        "pathD": "M 0 40 L 46 40 L 50 8 L 54 40 L 100 40",
         "viewBox": "0 0 100 50",
-        "description": "A long flat line of hanging still, cut by rare sharp spikes as the jaws snap sideways."
+        "description": "A long flat line for the slow change over millions of years, and one short, narrow spike for a slip that is put right at once."
       },
-      "closingLine": "This is a bimodal system, low and high: long, armoured stillness broken by a rare, fast snap of the jaws."
+      "closingLine": "Because an extremely slow drift runs beside quick, small corrections, this is a bimodal system."
     },
     {
       "slug": "alligator-snapping-turtle",
@@ -2124,20 +2124,20 @@
     {
       "slug": "asian-palm-civet",
       "name": "Asian Palm Civet",
-      "archetype": "Ripeness-Selected Seed Passage",
+      "archetype": "A Choice Made Fruit by Fruit",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Moving the canopy • Taking only ripe fruit • Depositing the seed elsewhere",
+          "label": "Sniff • Choose • Leave the rest",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 40 L 14 40 L 17 26 L 24 24 L 31 27 L 38 23 L 45 27 L 52 24 L 59 26 L 66 23 L 73 27 L 80 25 L 84 40 L 100 40",
+        "pathD": "M 0 28 Q 6 20 12 28 T 25 28 T 38 28 T 50 28 T 62 28 T 75 28 T 88 28 T 100 28",
         "viewBox": "0 0 100 50",
-        "description": "A flat daytime floor with a raised active block dropped into the middle of it, because the animal's operating day is a bounded night shift."
+        "description": "An even wave at middle height, like a night in which one fruit after another is tested and taken or left."
       },
-      "closingLine": "Because that nightly search is continuous, unhurried and repeated year-round, it operates as a mid-frequency system."
+      "closingLine": "Because it tests and chooses one fruit after another at a steady pace through the night, it is a single mid-frequency system."
     },
     {
       "slug": "asian-small-clawed-otter",
@@ -4366,20 +4366,20 @@
     {
       "slug": "black-and-white-colobus",
       "name": "Black-and-white Colobus",
-      "archetype": "A Thumb Removed to Move Faster",
+      "archetype": "A White Coat That Fades",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Leaping between crowns • Hooking with four fingers • Sitting to digest",
+          "label": "White coat • Many arms • Slow fading",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 12 24 L 24 31 L 36 23 L 48 30 L 60 25 L 72 31 L 84 24 L 100 29",
+        "pathD": "M 0 38 Q 10 33 20 33 Q 34 34 48 38 L 100 40",
         "viewBox": "0 0 100 50",
-        "description": "A leaping rhythm interrupted by long sedentary digestion."
+        "description": "A nearly flat line with one gentle rise near the start, for the white weeks when other females reach for the baby."
       },
-      "closingLine": "This is a low-frequency system."
+      "closingLine": "Because the coat and the handling both change once, slowly, over months, it is a single low-frequency system."
     },
     {
       "slug": "black-and-white-ruffed-lemur",
@@ -22180,24 +22180,24 @@
     {
       "slug": "indochinese-tiger",
       "name": "Indochinese Tiger",
-      "archetype": "An Intact Forest With Nothing In It",
+      "archetype": "From the Deer Up to the Tiger",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Holding a huge territory • One large kill • Days at the carcass",
+          "label": "Prey grows • Cubs live • Numbers rise",
           "frequency": "LOW"
         },
         {
-          "label": "Ambushing • Short rush • Throat bite",
+          "label": "Creep • Rush • Bite",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 41 L 12 39.4 L 19 41 L 21 9.7 L 25 38 L 35 40.6 L 57 40.6 L 67 41 L 69 8.1 L 73 38 L 100 41",
+        "pathD": "M 0 41 L 22 41 L 46 40 L 60 40 L 64 39 L 67 8 L 70 39 L 74 40 L 100 40",
         "viewBox": "0 0 100 50",
-        "description": "A long low line of rest and patrol, broken by rare sharp peaks when the tiger charges."
+        "description": "A long, nearly flat line for the slow years in which prey and cubs increase, and one tall, narrow spike for the rush of a hunt."
       },
-      "closingLine": "Long quiet intervals between large kills, each made in one short explosive charge, make this a bimodal system, low and high."
+      "closingLine": "Because a slow build-up over years is joined to rushes that last seconds, this is a bimodal system."
     },
     {
       "slug": "indonesian-blue-tongued-skink",
@@ -31796,20 +31796,20 @@
     {
       "slug": "proboscis-monkey",
       "name": "Proboscis Monkey",
-      "archetype": "Resonating Nose Amplification",
+      "archetype": "The Second Round of Chewing",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Calling • Fermenting • Riverside",
+          "label": "Tough leaves • Slow stomach • Finer pieces",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 34 L 8 22 L 14 33 Q 24 35 34 34 L 42 23 L 48 33 Q 58 35 68 34 L 76 22 L 82 33 Q 92 35 100 34",
+        "pathD": "M 0 27 Q 7 19 14 27 T 28 27 T 42 27 T 56 27 T 70 27 T 84 27 T 98 27 L 100 27",
         "viewBox": "0 0 100 50",
-        "description": "Regular deep calls punctuating a steady feeding rhythm — the sound marks the day rather than interrupting it."
+        "description": "An even wave at middle height, for the steady daily round of eating, resting and digesting."
       },
-      "closingLine": "Because feeding and calling run as a steady daily cycle, it is a mid-frequency system."
+      "closingLine": "Because eating and digesting run at a steady everyday pace, it is a single mid-frequency system."
     },
     {
       "slug": "pronghorn",
@@ -34020,20 +34020,20 @@
     {
       "slug": "rhinoceros-hornbill",
       "name": "Rhinoceros Hornbill",
-      "archetype": "Sealed-Cavity Fig Delivery",
+      "archetype": "A Wall Worked From Inside",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Commuting • Provisioning • Reliable",
+          "label": "Walled hole • Daily feeding • Closed again",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 37 L 8 24 L 14 26 L 20 34 L 30 35 L 36 23 L 42 25 L 48 34 L 58 35 L 64 22 L 70 25 L 76 34 L 86 35 L 92 25 L 96 28 L 100 36",
+        "pathD": "M 0 26 Q 6 18 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "Repeated delivery runs of almost identical shape — a schedule rather than a hunt, held for months without variation."
+        "description": "An even wave at middle height, for the steady visits to the slit from the first day to the last."
       },
-      "closingLine": "Because the whole system depends on a repeated dependable circuit rather than reserves or bursts, it is a mid-frequency system."
+      "closingLine": "Because the feeding goes on evenly at an everyday pace behind the wall, it is a single mid-frequency system."
     },
     {
       "slug": "rhinoceros-iguana",
@@ -34212,20 +34212,20 @@
     {
       "slug": "ring-tailed-lemur",
       "name": "Ring-tailed Lemur",
-      "archetype": "Scent-Loaded Tail Flag",
+      "archetype": "A Light Scent in a Heavy Paste",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Troop • Marking • Daily",
+          "label": "Two glands • One mixture • Lasting mark",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 39 L 8 24 L 13 30 L 20 26 L 28 31 L 36 25 L 43 31 L 51 27 L 58 32 L 66 26 L 73 32 L 81 28 L 88 34 L 94 35 L 100 38",
+        "pathD": "M 0 25 Q 5 17 10 25 T 20 25 T 30 25 T 40 25 T 50 25 T 60 25 T 70 25 T 80 25 T 90 25 T 100 25",
         "viewBox": "0 0 100 50",
-        "description": "A steady troop rhythm with a raised start — the day opens with sunning and settles into coordinated foraging."
+        "description": "An even wave at middle height, for the scent marks a male renews on his round day after day."
       },
-      "closingLine": "Because troop coherence is maintained by continuous signalling and repeated daily routine, it is a mid-frequency system."
+      "closingLine": "Because the marks are laid and renewed steadily in everyday life, it is a single mid-frequency system."
     },
     {
       "slug": "ring-tailed-vontsira",
@@ -38462,20 +38462,20 @@
     {
       "slug": "spotted-hyena",
       "name": "Spotted Hyena",
-      "archetype": "Acid Gut Behind Cracking Premolars",
+      "archetype": "Backing That Works Unseen",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Travelling • Running down • Processing",
+          "label": "Meet • Weigh up backing • Give way",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 9 25 L 18 30 L 27 24 L 36 30 L 45 25 L 54 30 L 63 24 L 72 30 L 81 25 L 90 30 L 100 27",
+        "pathD": "M 0 26 Q 6 18 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "A long tireless working rhythm that neither peaks nor stops."
+        "description": "An even wave at middle height, like meetings that follow one another all day and are settled without much noise."
       },
-      "closingLine": "Continuous travel, hunting and processing makes this a mid-frequency system."
+      "closingLine": "Because these small meetings are settled one after another in the everyday life of the clan, it is a single mid-frequency system."
     },
     {
       "slug": "spotted-jellyfish",
@@ -39498,24 +39498,24 @@
     {
       "slug": "sumatran-tiger",
       "name": "Sumatran Tiger",
-      "archetype": "Close-Striped Understorey Approach",
+      "archetype": "Cover on the Ground as a Road",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Stalking • Broken-outlined • Hours",
+          "label": "Stay in cover • Creep • Wait",
           "frequency": "LOW"
         },
         {
-          "label": "Rushed • Short • Seconds",
+          "label": "Break out • Rush • Seconds",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 41 L 18 40 L 34 41 L 48 40 L 56 41 L 59 8 L 62 41 L 76 40 L 88 41 L 94 40 L 96 41 L 98 10 L 100 40",
+        "pathD": "M 0 40 L 30 40 L 52 39 L 70 39 L 73 38 L 76 9 L 79 38 L 83 39 L 100 39",
         "viewBox": "0 0 100 50",
-        "description": "Long flat approach broken by two very narrow spikes — the attack is a fraction of the hunt."
+        "description": "A long, nearly flat line for slow movement in cover, and one tall, narrow spike for the few seconds in the open."
       },
-      "closingLine": "Because the animal needs both the long invisible approach and the brief total commitment, it is a bimodal system."
+      "closingLine": "Because long, slow movement in cover is broken only by rushes that last seconds, this is a bimodal system."
     },
     {
       "slug": "sun-bear",

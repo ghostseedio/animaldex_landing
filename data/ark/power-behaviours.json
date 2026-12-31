@@ -3,9 +3,9 @@
  "version": "power-behaviours-1",
  "counts": {
   "kinds": 2487,
-  "matched": 570,
-  "recipe": 458,
-  "hunt": 82,
+  "matched": 567,
+  "recipe": 457,
+  "hunt": 80,
   "defence": 13,
   "escape": 29,
   "court": 11
@@ -308,10 +308,10 @@
   {
    "slug": "alligator-gar",
    "name": "Alligator Gar",
-   "power": "Ancient Strength",
+   "power": "Small Mends",
    "on": [],
    "how": null,
-   "source": "none: \"Armored River Ambush\"; its only behaviour is escape, which is not an ambush"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "alligator-snapping-turtle",
@@ -1047,10 +1047,10 @@
   {
    "slug": "asian-palm-civet",
    "name": "Asian Palm Civet",
-   "power": "Nocturnal Opportunism",
+   "power": "Freely Given",
    "on": [],
    "how": null,
-   "source": "none: \"Find value when others have stopped looking\" has no matching act; grooming, yawning and escape are generic"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "asian-small-clawed-otter",
@@ -10524,12 +10524,10 @@
   {
    "slug": "indochinese-tiger",
    "name": "Indochinese Tiger",
-   "power": "Shadow Power",
-   "on": [
-    "hunt"
-   ],
-   "how": "stalks silently, then launches a short, powerful pounce",
-   "source": "Power “Shadow Power” (“Striped Jungle Stalking”) ↔ hunt act pounce, its text: “After a silent stalk, the tiger waits for the opportune moment, then launches a sudden, powerful, short-distance attack.”. “Striped Jungle Stalking”: the hunt is a silent stalk then a sudden pounce"
+   "power": "What It Lives On",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "indonesian-blue-tongued-skink",
@@ -14951,10 +14949,10 @@
   {
    "slug": "poodle",
    "name": "Poodle",
-   "power": "Companion Readiness",
+   "power": "Comb While It's Easy",
    "on": [],
    "how": null,
-   "source": "none: “Loyalty becomes useful when it is attentive, flexible, and prepared to respond.” is not what the offered behaviours (call_bout) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "goldendoodle",
@@ -15097,10 +15095,10 @@
   {
    "slug": "proboscis-monkey",
    "name": "Proboscis Monkey",
-   "power": "Odd Utility",
+   "power": "From Why to How",
    "on": [],
    "how": null,
-   "source": "none: “River-Nose Swimming”: mutual grooming and stretching do not show swimming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "pronghorn",
@@ -16116,10 +16114,10 @@
   {
    "slug": "rhinoceros-hornbill",
    "name": "Rhinoceros Hornbill",
-   "power": "Casque Presence",
+   "power": "The Mud Inside",
    "on": [],
    "how": null,
-   "source": "none: “Helmet-Bill Rainforest Flight”: a duet call and preening do not show the casque carrying purpose"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "rhinoceros-iguana",
@@ -16210,13 +16208,10 @@
   {
    "slug": "ring-tailed-lemur",
    "name": "Ring-tailed Lemur",
-   "power": "Kinship",
-   "on": [
-    "recipe:bask_sun",
-    "recipe:allogroom"
-   ],
-   "how": "basks in the sun, and troop members groom one another",
-   "source": "Power “Kinship” (“Sun-Basking Troop Bonds”) ↔ recipe bask_sun, from its text: “Sun-basking posture that turns warmth into ritual”; recipe allogroom, from its text: “Members groom one another with a comb formed by the forward-pointing lower front teeth”. “Sun-Basking Troop Bonds”: the troop's sun-basking and mutual grooming show warmth shared as kinship"
+   "power": "The Dull Paste",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "ring-tailed-vontsira",
@@ -18185,10 +18180,10 @@
   {
    "slug": "spotted-hyena",
    "name": "Spotted Hyena",
-   "power": "Bone Economy",
+   "power": "Somebody at Your Back",
    "on": [],
    "how": null,
-   "source": "none: “Bone-Crushing Resource Use”: whoop calls, grooming and escape do not show using what remains"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "spotted-jellyfish",
@@ -18652,12 +18647,10 @@
   {
    "slug": "sumatran-tiger",
    "name": "Sumatran Tiger",
-   "power": "Dense Stealth",
-   "on": [
-    "hunt"
-   ],
-   "how": "gets very close undetected, then attacks suddenly",
-   "source": "Power “Dense Stealth” (“Compact Jungle Stripe Ambush”) ↔ hunt act pounce, its text: “Sumatran Tigers are ambush predators, relying on getting very close to their prey undetected before launching a sudden, powerful attack.”. “Compact Jungle Stripe Ambush”: it relies on stealth in the thick of its world"
+   "power": "The Bare Stretch",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "sun-bear",

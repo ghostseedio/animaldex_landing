@@ -6686,10 +6686,10 @@
         "scientificName": "Paradoxurus hermaphroditus",
         "category": "Mammal",
         "identification": [
-          "Grey-brown coat with three rows of dark stripes or spots along the back",
-          "Dark face mask with pale patches above and below the eyes",
-          "Long, dark tail with no rings",
-          "Dark legs and feet"
+          "Grey-brown coat with dark stripes or spots along the back",
+          "Dark face mask with pale patches",
+          "Tail almost as long as the body, without rings",
+          "Climbs well and is awake at night"
         ],
         "habitat": "Native range keys: south_asia, southeast_asia. Tropical forest, plantations, roofs, gardens, and fruiting trees.",
         "nativeRange": "Native range keys: south_asia, southeast_asia. Tropical forest, plantations, roofs, gardens, and fruiting trees.",
@@ -6698,16 +6698,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Grey-brown coat with three rows of dark stripes or spots along the back",
-          "Dark face mask with pale patches above and below the eyes",
-          "Long, dark tail with no rings",
-          "Dark legs and feet"
+          "Grey-brown coat with dark stripes or spots along the back",
+          "Dark face mask with pale patches",
+          "Tail almost as long as the body, without rings",
+          "Climbs well and is awake at night"
         ],
         "whyInteresting": [
-          "The name hermaphroditus is usually said to come from a scent gland in both sexes that early naturalists mistook for testes on females.",
-          "Kopi luwak coffee is made from beans collected from its droppings, and many civets are now kept caged for the trade.",
-          "When threatened it can spray a foul-smelling secretion from glands near the anus.",
-          "It is listed as Least Concern by the IUCN because of its wide range and tolerance of disturbed habitat."
+          "Its second name, hermaphroditus, is misleading: there are males and females, and both have scent glands under the tail.",
+          "Coffee made from its droppings is sold at high prices, and many civets are caught and caged for it. That makes them suffer.",
+          "In 105 droppings from the south of India there were 4,234 seeds, most of them from coffee.",
+          "It is common in many places and also lives in parks and under the roofs of houses."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -6731,10 +6731,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Fruit, coffee cherries, insects, small vertebrates, eggs, and nectar.",
-          "predatorsSummary": "Pythons, large raptors, carnivores, dogs, and humans threaten them. Climbing and darkness protect the opportunist.",
+          "predatorsSummary": "Big cats, large snakes, crocodiles and dogs hunt it. People kill it in orchards and catch it for the coffee trade.",
           "sleepPattern": "Active at night. It rests by day in trees or hidden spaces.",
-          "lifespanEstimate": "They may live over a decade in wild or protected conditions, making opportunism a durable habit.",
-          "femaleOffspringNotes": "Females give birth to small litters in hidden dens.",
+          "lifespanEstimate": "About 15 to 20 years in the wild; the oldest in human care reached 24.",
+          "femaleOffspringNotes": "After about two months the female gives birth to two to five young in a tree hollow. They weigh about 80 grams, open their eyes after 11 days and are weaned at two months.",
           "sexDifferenceNotes": "The sexes look alike and cannot be told apart in the field. Males are reported to average slightly larger, but the overlap is wide."
         }
       }
@@ -73439,7 +73439,7 @@
       "normalizedIdentityKey": "indochinese_tiger",
       "heroTitle": "Indochinese Tiger — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/indochinese-tiger",
         "alt": "Indochinese Tiger AnimalDex species guide",
@@ -73455,32 +73455,32 @@
         "Indochinese Tiger identification"
       ],
       "analysis": {
-        "summary": "The Indochinese Tiger is shadow power in forest form. Its stripes, muscle, and solitary stalking show that the greatest force is often the one the forest hides best.",
+        "summary": "A darker, slimmer tiger of mainland Southeast Asia. It lives on deer, wild pigs and wild oxen, and where these have come back, as in the west of Thailand, the tigers have too.",
         "scientificName": "Panthera tigris corbetti",
         "category": "Mammal",
         "identification": [
-          "Striped forest camouflage",
-          "Solitary ambush hunting",
-          "Powerful muscular body",
-          "Silent padded movement"
+          "Darker coat with short, narrow stripes",
+          "Smaller than the Bengal tiger",
+          "Lives and hunts alone",
+          "Creeps up close before a short rush"
         ],
-        "habitat": "Native range keys: southeast_asia. Indochinese Tigers live in tropical and subtropical forests, rugged hills, and remote protected landscapes.",
-        "nativeRange": "Native range keys: southeast_asia. Indochinese Tigers live in tropical and subtropical forests, rugged hills, and remote protected landscapes.",
+        "habitat": "Native range keys: southeast_asia. Tropical forests and hills of mainland Southeast Asia with cover, water and enough large prey. Today it breeds mainly in Thailand, with a smaller number in Myanmar.",
+        "nativeRange": "Native range keys: southeast_asia. Tropical forests and hills of mainland Southeast Asia with cover, water and enough large prey. Today it breeds mainly in Thailand, with a smaller number in Myanmar.",
         "rarityScore": 93,
         "rarityReason": "AnimalDex canonical rarity score: 93/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Striped forest camouflage",
-          "Solitary ambush hunting",
-          "Powerful muscular body",
-          "Silent padded movement"
+          "Darker coat with short, narrow stripes",
+          "Smaller than the Bengal tiger",
+          "Lives and hunts alone",
+          "Creeps up close before a short rush"
         ],
         "whyInteresting": [
-          "Indochinese Tigers are adapted to forests and rugged landscapes of mainland Southeast Asia.",
-          "Each tiger needs large territories and healthy prey populations.",
-          "Their stripes break up the body outline in shadow and vegetation.",
-          "They are highly threatened by habitat loss, poaching, and prey decline."
+          "Every tiger has its own stripes, so a computer can tell them apart in camera pictures.",
+          "In 19 years, 291 tigers older than a year were recognised in three reserves in Thailand.",
+          "It is considered gone from Cambodia, Laos and Vietnam.",
+          "It was named corbetti in 1968, after the hunter and conservationist Jim Corbett."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -73504,11 +73504,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Takes mainly large hoofed mammals such as sambar, muntjac, wild pig and young gaur or banteng, stalking close under cover before a short rush that ends with a bite to the throat or neck. Smaller animals are taken when large prey is scarce.",
-          "predatorsSummary": "Adult tigers have few natural predators, but humans are the major threat through poaching, conflict, and habitat loss.",
+          "predatorsSummary": "Grown tigers have no natural enemies. People are the danger: poaching, wire snares, lost forest and the loss of the deer and pigs they live on.",
           "sleepPattern": "They are often active at night, dusk, and dawn, resting in cover during hotter hours.",
-          "lifespanEstimate": "Wild tigers may live around 10 to 15 years, with longer lives possible in care. Their lifespan is tied to territory, prey, and secrecy — the hidden conditions behind visible strength.",
+          "lifespanEstimate": "Tigers usually live 8 to 10 years in the wild and often 16 to 18 in human care.",
           "femaleOffspringNotes": "Litters of usually two to four cubs are born blind after a gestation of about 100 to 110 days, in a den hidden in thick cover or among rocks. The mother raises them alone; they follow her on hunts from a few months old and leave at about two years.",
-          "sexDifferenceNotes": "Males are generally larger than females, but both carry stripes and solitary hunting skill."
+          "sexDifferenceNotes": "Males are larger, about 150 to 195 kilograms against 100 to 130 for females, and a male's area often covers those of several females."
         }
       }
     },

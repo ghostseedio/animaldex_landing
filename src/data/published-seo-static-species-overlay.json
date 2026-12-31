@@ -685,30 +685,31 @@
         "dominance": 74,
         "intelligence": 30
       },
-      "spotlight": "Alligator Gar carries Ancient Strength in slow rivers. Armor-like scales, air-gulping ability, a toothy snout, and ambush patience prove that old designs endure when they still solve present water.",
-      "typicalHabitat": "Native range keys: north_america. Large slow rivers, bayous, oxbows, reservoirs, floodplains, and brackish coastal waters fit Alligator Gar because ancient strength works where oxygen, depth, and cover change.",
+      "spotlight": "The largest of the seven gars and one of the biggest freshwater fish in North America. It wears thick, interlocking scales, gulps air at the surface and may live for many decades. In Texas rivers it sometimes has fertile young with the longnose gar, although the two branches parted over 100 million years ago.",
+      "typicalHabitat": "Native range keys: north_america. Slow rivers, bayous, oxbow lakes, reservoirs, flooded meadows and brackish coastal bays. It needs flooded plants in spring to spawn.",
       "signatureTraits": [
-        "Ganoid scales form hard armor that protects the body.",
-        "Long toothy jaws suit sudden grabs in slow water.",
-        "Air-breathing ability helps in warm or low-oxygen habitats.",
-        "Ambush style makes patience more valuable than constant chase."
+        "Thick, diamond-shaped scales that lock into each other.",
+        "Broad snout with two rows of teeth in the upper jaw.",
+        "A swim bladder that works like a lung.",
+        "Genes that change extremely slowly."
       ],
       "interestingFacts": [
-        "Alligator gar belong to an ancient lineage of fishes.",
-        "They can surface to gulp air using a vascularized swim bladder.",
-        "Their eggs are toxic to many animals, adding another old defensive layer.",
-        "They are among the largest freshwater fishes in North America."
+        "Alligator gars and longnose gars can have fertile young in the wild, although their ancestors parted over 100 million years ago.",
+        "They can surface to gulp air and may take up to 70 percent of their oxygen that way.",
+        "Their eggs are poisonous to people and must never be eaten.",
+        "No attack on a person is known, but a caught gar can injure people with its teeth as it thrashes about.",
+        "People long killed them as trash fish; studies in Texas found that they mostly eat carp, shad and other plain fish."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fish, waterbirds, turtles, crustaceans, and opportunistic prey.",
-        "predatorsSummary": "Adults have few natural predators besides humans and large alligators, while eggs and young face fish, birds, and reptiles. Armor takes time to become full protection.",
+        "predatorsSummary": "Large alligators and people are about all an adult has to fear. Eggs and young are eaten by other fish, birds and reptiles.",
         "sleepPattern": "Mostly crepuscular or nocturnal in many settings, but can be active whenever prey and temperature make ambush favorable.",
-        "lifespanEstimate": "Growth rings in the ear bones show that many adults live several decades. The oldest females have been aged at well over 60 years, and males tend to die younger.",
-        "femaleOffspringNotes": "Females release eggs in vegetated shallow water during floods or warm seasons, and the young begin as small vulnerable versions of a future armored giant.",
-        "sexDifferenceNotes": "Females are typically larger, especially as they age, making long life and reproduction part of the species' heavy endurance."
+        "lifespanEstimate": "Many adults live for several decades. The record fish from Mississippi, caught in 2011, was probably at least 95.",
+        "femaleOffspringNotes": "Females spawn over flooded plants in spring, but only when high water reaches them, so strong years are rare. The young hold on to plants with a small disc under the snout and look like drifting sticks.",
+        "sexDifferenceNotes": "Females grow larger than males and usually live longer."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "alligator-snapping-turtle": {
       "animalDexNumber": 741,
@@ -3035,28 +3036,29 @@
         "dominance": 52,
         "intelligence": 62
       },
-      "spotlight": "The Black-and-white Colobus makes arboreal style functional. Its cape-like fur, long limbs, and leaf-eating specialization show that dramatic style has weight when it moves with real skill.",
+      "spotlight": "A black monkey with a long white cape and a bushy white tail tip. It lives in the trees of Central and East Africa and spends more than half the day resting while its stomach works on leaves. Its young are born pure white and are passed around among the females.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Black-and-white Colobus monkeys live in African forests, riverine woodland, and canopy habitats.",
       "signatureTraits": [
-        "Flowing black-and-white mantle and tail",
-        "Long limbs for canopy leaps",
-        "Reduced thumbs for branch movement",
-        "Leaf-specialist digestive system"
+        "White fringe along the sides and a bushy white tail tip",
+        "Young born pure white with a pink face",
+        "Four long fingers and hardly any thumb",
+        "A stomach with several rooms for digesting leaves"
       ],
       "interestingFacts": [
-        "Colobus monkeys have reduced thumbs, which may help with fast branch movement.",
-        "Their specialized stomach helps digest leaves that many primates use less heavily.",
-        "Infants are born mostly white before developing adult coloration.",
-        "Groups move through forest canopies with striking leaps and calls."
+        "The thumb is missing or only a small bump; the name colobus comes from a Greek word for maimed.",
+        "Infants are born pure white and reach the adult colours at about three to four months.",
+        "Other females carry a newborn about, sometimes up to 25 metres from its mother.",
+        "Males roar in chorus at night and before dawn.",
+        "Guerezas rest for more than half of the day."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "They eat leaves, young shoots, fruit, seeds, and flowers, with leaves forming a major part of the diet.",
-        "predatorsSummary": "Leopards, crowned eagles, chimpanzees, and humans can threaten them. Their defense is group vigilance, canopy escape, and alarm behavior, showing that grace still needs community and height.",
+        "predatorsSummary": "Crowned eagles, leopards and sometimes chimpanzees hunt them, and people do too. They live in small groups, stay high in the trees and give alarm calls.",
         "sleepPattern": "They are diurnal, feeding and resting in trees through the day.",
-        "lifespanEstimate": "They may live around 20 years in the wild and longer in care. A long life allows style and skill to become practiced movement rather than a single performance.",
-        "femaleOffspringNotes": "Females usually give birth to one infant, often pale or white, and group members may handle or help protect young. The bright infant stage makes family care visible inside the canopy community.",
-        "sexDifferenceNotes": "Males are often somewhat larger, but both sexes wear black and white. Babies are born all white and get the adult colors as they grow."
+        "lifespanEstimate": "About 20 years in the wild; some have passed 30 in human care.",
+        "femaleOffspringNotes": "Females usually have one infant about every 20 months. It is born white with pink skin and is handled by several females in its first weeks. By three to four months it has the colours of the adults.",
+        "sexDifferenceNotes": "Males are often somewhat larger; both sexes are black and white. Young males usually reach the adult colours a little earlier than females."
       },
       "updatedAt": "2026-12-31"
     },
@@ -21651,7 +21653,7 @@
         "dominance": 54,
         "intelligence": 58
       },
-      "spotlight": "Proboscis Monkey turns oddness into utility. A long nose, webbed feet, swimming ability, and leaf-specialized gut make sense together only when the animal is read through river forest life.",
+      "spotlight": "A large leaf-eating monkey found only on Borneo, never far from water. Grown males have a long nose that deepens their calls. In 2011 it became the first wild primate reported to bring leaves back up and chew them again, somewhat like a cow.",
       "typicalHabitat": "Native range keys: southeast_asia, borneo. Proboscis Monkeys live in mangroves, riverine forest, peat swamp, and coastal forest of Borneo.",
       "signatureTraits": [
         "Large male nose used in display and resonance",
@@ -21660,21 +21662,22 @@
         "Mangrove and river-edge social groups"
       ],
       "interestingFacts": [
-        "Male Proboscis Monkeys have much larger noses than females.",
-        "They are strong swimmers and may leap into water from trees.",
-        "Their chambered stomach helps process leaves and unripe fruit.",
-        "They are closely tied to mangroves, rivers, and swamp forests."
+        "It was the first wild primate reported to chew its food a second time, somewhat like a cow.",
+        "Grown males have much larger noses than females, and the nose makes their calls deeper.",
+        "They jump into rivers from branches and can swim up to 20 metres under water.",
+        "Several groups often gather in neighbouring trees by the river in the evening.",
+        "Babies are born with a blue face that turns grey at about ten weeks."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "They eat leaves, unripe fruit, seeds, flowers, and some other plant matter.",
-        "predatorsSummary": "Predators include crocodiles, clouded leopards, pythons, and eagles on young. Their defense includes trees, group vigilance, swimming, and choosing river-edge routes where odd abilities become protection.",
-        "sleepPattern": "Day-active, they feed and move in groups, often sleeping near rivers. The rhythm shows utility as place-based: the troop rests and travels where water and trees create escape options.",
-        "lifespanEstimate": "Often around 15 to 20 years in the wild. The lifespan why is that oddness becomes durable when it is used daily, not hidden or apologized for.",
-        "femaleOffspringNotes": "Females usually bear one infant, which is carried and protected within the group. Young learn river-edge life slowly, inheriting not just a body but a social map of water, leaves, and danger.",
-        "sexDifferenceNotes": "Males are much larger with bigger noses and stronger display roles; females are smaller and more infant-focused."
+        "predatorsSummary": "Clouded leopards hunt them in the trees, and crocodiles and false gharials wait in the rivers. Pythons, monitor lizards and eagles may take young ones. They cross rivers at narrow places and sleep in trees with a way out along the branches.",
+        "sleepPattern": "Active by day. In the evening the groups come to the river and settle in trees next to each other above the water, seldom in the same trees two nights running.",
+        "lifespanEstimate": "Not well known in the wild. In human care some have lived for more than 25 years.",
+        "femaleOffspringNotes": "Females usually have one infant. It is born with a blue face that turns grey at about ten weeks, and it is weaned at about seven months.",
+        "sexDifferenceNotes": "Males weigh about twice as much as females and have much larger noses. The nose goes on growing until a male is fully grown."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "pronghorn": {
       "animalDexNumber": 175,
@@ -23327,20 +23330,20 @@
         "dominance": 51,
         "intelligence": 44
       },
-      "spotlight": "The upturned casque of this very large hornbill, found from the Malay Peninsula to Sumatra, Java and Borneo, is a light, hollow shell of keratin thought to amplify its calls. The orange and red colour is not built in: the bird rubs it on with tinted oil from the preen gland above the tail.",
+      "spotlight": "A very large hornbill of the rainforests from the Malay Peninsula to Sumatra, Java and Borneo. Its upturned casque is a light, hollow shell of keratin thought to amplify its calls. Mother and chick live behind a wall of mud and droppings and are fed through a slit; when she leaves, the chick helps to close the hole again.",
       "typicalHabitat": "Native range keys: southeast_asia. Rhinoceros Hornbill usually lives in Southeast Asian rainforest canopy and tall old-growth trees.",
       "signatureTraits": [
-        "large casque",
-        "huge bill",
-        "loud calls",
-        "fruit dispersal"
+        "Upturned, hollow casque on top of a huge bill",
+        "Orange and red colour that the bird wipes on with preen oil",
+        "Loud calls and noisy wingbeats",
+        "Nest hole walled up to a narrow slit"
       ],
       "interestingFacts": [
-        "It is the state bird of Sarawak in Malaysian Borneo, where the Iban carve its likeness, the kenyalang, for ceremonies.",
-        "Fledglings leave the nest with almost no casque; it takes several years to reach full size.",
-        "Pairs call in duet, a deep 'hok' from the male answered by a higher 'hak' from the female, often just before taking flight.",
-        "As in other hornbills, the first two neck vertebrae are fused, which helps support the heavy bill.",
-        "Hornbills lack the small feathers that cover the base of the flight quills under the wing, so air rushing between the quills makes each wingbeat audible."
+        "It is the national bird of Malaysia and the state bird of Sarawak.",
+        "Bill and casque are white underneath; the orange and red come from an oil the bird wipes on while preening.",
+        "Pairs call in duet, a deep 'hok' from the male answered by a higher 'hak' from the female.",
+        "The male may bring food to the nest slit up to thirteen times a day.",
+        "When the mother has left, the nest hole is closed again with the chick inside."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
@@ -23348,10 +23351,10 @@
         "predatorsSummary": "Large eagles may take adults, though records are few. People are the main danger: birds are hunted for meat and for the tail feathers and casques used in ornament, and logging removes the big old trees that hold nest holes. Pairs keep high in the canopy and leave noisily when disturbed.",
         "sleepPattern": "Rhinoceros Hornbill is diurnal, flying and calling through the canopy.",
         "lifespanEstimate": "Zoo birds have been recorded living for more than 30 years; wild birds have not been followed long enough to give a figure.",
-        "femaleOffspringNotes": "The female walls herself into a tree hole, leaving a slit through which the male passes food. She usually lays 1 or 2 eggs and incubates for about six weeks. As in the great hornbill, she is thought to break out part-way through the nestling period, leaving the chick to reseal the gap.",
+        "femaleOffspringNotes": "The female is walled into a tree hole with a slit through which the male passes food. She lays 1 or 2 eggs and incubates for about six weeks. When the chick is about 45 days old she breaks out, and the hole is closed again with the chick inside until it is about 80 days old. In zoos both parents and the chick have been seen to do this.",
         "sexDifferenceNotes": "The male has a red eye ringed with black skin; the female's eye is whitish with a red ring. Males are also larger, and their casque carries black markings that the female's lacks."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "rhinoceros-iguana": {
       "animalDexNumber": 867,
@@ -23504,30 +23507,31 @@
         "dominance": 36,
         "intelligence": 52
       },
-      "spotlight": "A cat-sized primate that spends more time on the ground than any other lemur, walking on all fours. Troops usually number 10 to 20 and can reach about 30. Members groom one another with a comb formed by the forward-pointing lower front teeth.",
-      "typicalHabitat": "Native range keys: sub_saharan_africa. Ring-tailed Lemur usually lives in dry forests, scrub, rocky areas, and gallery forests of Madagascar.",
+      "spotlight": "A cat-sized primate from the dry south of Madagascar that spends more time on the ground than any other lemur. Troops usually number 10 to 20 and can reach about 30, and females are in charge. Males mix a quick scent from the wrist with a heavy paste from the chest, which seems to make their marks last longer.",
+      "typicalHabitat": "Native range keys: sub_saharan_africa. Dry forests, thorny scrub, rocky areas and riverside woods in the south and southwest of Madagascar.",
       "signatureTraits": [
-        "Bold ringed tail used as a visible group signal",
-        "Sun-basking posture that turns warmth into ritual",
-        "Scent marking that strengthens social identity",
-        "Female-led troops with strong social bonds"
+        "Tail with about thirteen black and white bands, held up like a flag",
+        "Sits upright in the morning sun to warm up",
+        "Males mix two scents, one light and one heavy",
+        "Females rank above males"
       ],
       "interestingFacts": [
-        "Ring-tailed Lemurs live naturally only in Madagascar, mainly in the dry south and southwest of the island.",
-        "They often sit upright with bellies facing the sun.",
-        "Their tails help group members see each other in scrubby habitat.",
-        "Scent marking can be part of social competition and communication."
+        "Ring-tailed Lemurs live wild only in Madagascar, mainly in the dry south and southwest of the island.",
+        "They sunbathe mostly on mornings below about 13 °C.",
+        "Only males have scent glands on the wrists and chest; both sexes have glands under the tail.",
+        "In a stink fight a male rubs his tail over wrist and chest and waves it at his rival.",
+        "Lemurs can bite hard and are wild animals, not pets."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Ring-tailed Lemur feeds on fruit, leaves, flowers, bark, sap, and occasional insects.",
         "predatorsSummary": "Fossas, Madagascar harrier-hawks, buzzards and large boas hunt them, and dogs and cats near villages take young. Troop members give different alarm calls for birds of prey and for ground predators: at the first they look up and move lower, at the second they climb.",
-        "sleepPattern": "Day-active, sleeping in groups and warming after cool nights, so shared heat becomes a daily ritual rather than just comfort.",
+        "sleepPattern": "Active by day. The troop sleeps huddled in trees and warms up in the morning sun after cold nights.",
         "lifespanEstimate": "Wild females seldom live beyond 16 to 20 years; males are harder to follow because they change troops. In zoos many reach their late twenties and a few pass 30.",
-        "femaleOffspringNotes": "Females usually give birth to a single infant carried on belly then back, making kinship physical before it becomes social.",
-        "sexDifferenceNotes": "Females are socially dominant in many troops, so the group’s warmth is organized around female authority and family continuity."
+        "femaleOffspringNotes": "Females usually have a single infant each year. It rides on the mother's belly for about two weeks and then on her back, and is fully weaned at about five months.",
+        "sexDifferenceNotes": "Females rank above all males and stay in the troop where they were born; males change troops every few years. Only males have scent glands on the wrists and chest."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "ringed-seal": {
       "animalDexNumber": 572,
@@ -26359,30 +26363,30 @@
         "dominance": 82,
         "intelligence": 72
       },
-      "spotlight": "Spotted Hyena teaches Bone Economy through a social carnivore that turns remains into nourishment. Bone-crushing jaws, clan intelligence, endurance hunting, and strong digestion make leftovers valuable.",
+      "spotlight": "A strong, spotted hunter of the African plains that lives in clans led by females. It catches most of its own food and can crack big bones. In one large study, who gave way to whom depended less on weight than on who could count on more help.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Savannas, grasslands, open woodland, semi-desert, and prey-rich plains.",
       "signatureTraits": [
-        "Bone-crushing jaws and strong digestive system",
-        "Complex clan society with rank and communication",
-        "Endurance movement for hunting and scavenging",
-        "Efficient use of carcasses that others leave unfinished"
+        "Strong jaws that crack large bones",
+        "Clans of 3 to 80 animals in which females lead",
+        "Rounded ears and spots that fade with age",
+        "Whoops, groans and the famous giggle"
       ],
       "interestingFacts": [
-        "Spotted Hyenas are skilled hunters as well as scavengers.",
-        "Their powerful jaws and heavy teeth can crack large bones, and they digest bone efficiently.",
-        "Female spotted hyenas are socially dominant in many clans.",
-        "Their vocalizations include whoops, giggles, and other social calls."
+        "In one study in the Kalahari, about 70 per cent of their food was prey they had killed themselves.",
+        "A cub takes its place in the clan from the mother who raises it, even if she adopted it.",
+        "The giggle is given mostly around food and seems to come from the hyena that is being pushed about.",
+        "Hair and hooves are not digested; they come up again as pellets."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Antelope, zebra, wildebeest, small animals, carrion, and bones.",
-        "predatorsSummary": "Lions, humans, disease, and clan conflict threaten them, while cubs face additional risk. Social structure and dens protect, but the clan must keep negotiating power.",
+        "dietSummary": "Wildebeest, zebra, gazelles and other hoofed animals, most of them caught by the hyenas themselves, and also carrion, bones and small animals.",
+        "predatorsSummary": "Lions kill many hyenas, and people kill them too. Cubs can be killed by hyenas of other clans and even of their own.",
         "sleepPattern": "Spotted Hyenas are mostly nocturnal or crepuscular, though active by day in some areas.",
-        "lifespanEstimate": "Adults in the wild commonly reach 10 to 15 years and some females pass 20; captive hyenas have lived about 25 years.",
-        "femaleOffspringNotes": "Females give birth in dens, nurse cubs for a long time, and raise them within clan politics.",
-        "sexDifferenceNotes": "Females are usually larger and socially dominant, with unusual reproductive anatomy. The sex difference is central because power and care are strongly organized through females."
+        "lifespanEstimate": "Up to about 20 years in the wild. In human care many live longer; the oldest known reached 41.",
+        "femaleOffspringNotes": "Usually two cubs, born after about 110 days with open eyes and nearly black fur. The mother moves them to a shared den after two to six weeks, feeds only her own and gives milk for 12 to 18 months.",
+        "sexDifferenceNotes": "Females are a little heavier and lead the clan. Adult females mostly stand above the males that have moved in, partly because they can count on more support and, as a study in Kenya found, partly because they are quicker to attack. The outer sex organs look alike, so the sexes are hard to tell apart."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "spotted-salamander": {
       "animalDexNumber": 389,
@@ -27019,30 +27023,30 @@
         "dominance": 94,
         "intelligence": 58
       },
-      "spotlight": "Sumatran Tiger carries Dense Stealth as compact jungle power, using dark tight stripes and a smaller body to fit a forest where every opening is narrow.",
+      "spotlight": "The smallest living tiger, found only on the island of Sumatra. Its dark stripes stand close together. It lives in thick forest, and between forests it is likelier to pass where plants cover the ground.",
       "typicalHabitat": "Native range keys: southeast_asia, sumatra. Sumatran Tigers live in lowland forest, peat swamp, mountain forest, and dense jungle on Sumatra.",
       "signatureTraits": [
-        "Compact tiger body",
-        "Dense dark striping",
-        "Solitary ambush hunting",
-        "Tropical forest specialist"
+        "Smallest living tiger",
+        "Dark stripes that stand close together",
+        "A ruff like a beard around the face",
+        "Keeps to thick cover"
       ],
       "interestingFacts": [
-        "It is the smallest surviving tiger subspecies, with males often weighing about 100 to 140 kilograms.",
-        "Its stripes are often darker and closer together than many mainland tigers.",
-        "It lives only on Sumatra, the last surviving Sunda island tiger since the Javan and Bali tigers vanished.",
-        "The IUCN lists the Sumatran Tiger as Critically Endangered, with only a few hundred thought to remain."
+        "It weighs about 118 kilograms on average, far less than the tigers of Siberia.",
+        "It lives only on Sumatra; the tigers of Java and Bali died out in the last century.",
+        "It is listed as critically endangered, and only a few hundred are thought to be left.",
+        "In a book first printed in 1783, the traveller William Marsden wrote that people on Sumatra called it nenek, ancestor."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "They hunt deer, wild pigs, monkeys, birds, and other animals. The diet fits Dense Stealth because the tiger must get close before power becomes useful.",
-        "predatorsSummary": "Adults have no regular natural predator, but habitat loss, poaching, conflict, and prey decline threaten them. The forest is as important as the claws.",
+        "dietSummary": "Almost any animal it can get, from birds and monkeys to wild pigs and deer. It creeps up through cover and jumps from close by.",
+        "predatorsSummary": "Grown tigers have no natural enemies. Lost forest, poaching, snares and conflicts with people threaten them.",
         "sleepPattern": "They are mostly crepuscular and nocturnal, resting in cover and hunting when stealth improves.",
-        "lifespanEstimate": "They may live more than a decade in the wild and longer in care. A solitary hunter’s lifespan depends on territory, prey, and avoiding people.",
-        "femaleOffspringNotes": "Females give birth to small litters in hidden dens and raise cubs alone. Cubs learn stealth slowly from the mother’s forest routes.",
-        "sexDifferenceNotes": "Males are larger than females and hold larger territories. The difference reflects solitary command, while both sexes carry the same striped ambush design."
+        "lifespanEstimate": "About 15 years in the wild and about 20 in human care.",
+        "femaleOffspringNotes": "The mother raises her cubs alone in a hidden den. About half of young tigers may not live to grow up.",
+        "sexDifferenceNotes": "Males are larger than females and use larger areas. Both have the same close stripes."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "sun-bear": {
       "animalDexNumber": 791,
