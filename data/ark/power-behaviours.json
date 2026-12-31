@@ -3,10 +3,10 @@
  "version": "power-behaviours-1",
  "counts": {
   "kinds": 2487,
-  "matched": 595,
-  "recipe": 469,
-  "hunt": 88,
-  "defence": 17,
+  "matched": 590,
+  "recipe": 467,
+  "hunt": 86,
+  "defence": 16,
   "escape": 32,
   "court": 12
  },
@@ -782,10 +782,10 @@
   {
    "slug": "angus-cattle",
    "name": "Angus Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is not shown by grooming, yawning or display"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "anhinga",
@@ -991,10 +991,10 @@
   {
    "slug": "asian-elephant",
    "name": "Asian Elephant",
-   "power": "Gentle Weight",
+   "power": "Step Off the Mat",
    "on": [],
    "how": null,
-   "source": "none: \"Let strength stay calm until care requires force\"; a generic call bout does not show gentleness"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "asian-fairy-bluebird",
@@ -1383,10 +1383,10 @@
   {
    "slug": "ayrshire-cattle",
    "name": "Ayrshire Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is not shown by grooming, yawning or display"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "azure-winged-magpie",
@@ -1656,10 +1656,10 @@
   {
    "slug": "barn-funnel-weaver",
    "name": "Barn Funnel Weaver",
-   "power": "Funnel Retreat",
+   "power": "Long Enough",
    "on": [],
    "how": null,
-   "source": "none: \"Create a safe retreat to regroup and plan\" is not shown by the strike-and-drag hunt; no regrouping act among the options"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "barn-owl",
@@ -1906,10 +1906,10 @@
   {
    "slug": "belted-galloway-cattle",
    "name": "Belted Galloway Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is not shown by grooming, yawning or display"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "belted-kingfisher",
@@ -2059,10 +2059,10 @@
   {
    "slug": "black-and-yellow-garden-spider",
    "name": "Black-and-yellow Garden Spider",
-   "power": "Zigzag Web Banner",
+   "power": "One Bright Band",
    "on": [],
    "how": null,
-   "source": "none: \"Make the working structure visible enough to protect it\" (zigzag banner) is not shown by the web hunt or by blurring the web"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "black-and-yellow-mud-dauber",
@@ -3330,10 +3330,10 @@
   {
    "slug": "brown-swiss-cattle",
    "name": "Brown Swiss Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is not shown by grooming, yawning, display or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "brown-throated-sunbird",
@@ -3382,12 +3382,10 @@
   {
    "slug": "budgerigar",
    "name": "Budgerigar",
-   "power": "Social Mimicry",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls to its flock, shifting its contact calls to match its companions'",
-   "source": "Power “Social Mimicry” (“Learn the song that keeps the flock close.”) ↔ recipe call_bout, from its text: “Adults go on learning calls: birds that pair up or join a new group alter their contact calls until they match those of their companions”. \"Learn the song that keeps the flock close\": it adjusts its calls to match its group's"
+   "power": "Pick Your Side",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "budgetts-frog",
@@ -4062,10 +4060,10 @@
   {
    "slug": "charolais-cattle",
    "name": "Charolais Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is not shown by grooming, yawning, display or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "cheetah",
@@ -4444,12 +4442,10 @@
   {
    "slug": "cobweb-spider",
    "name": "Cobweb Spider",
-   "power": "Comb-Foot Silk Fling",
-   "on": [
-    "hunt"
-   ],
-   "how": "waits by its irregular cobweb and traps whatever blunders into it",
-   "source": "Power “Comb-Foot Silk Fling” (“Wait by your tangle and wrap whatever stumbles into it.”) ↔ hunt act web, its text: “Irregular cobwebs work differently from neat orb webs”. \"Wait by your tangle and wrap whatever stumbles into it\": its web-trap hunt"
+   "power": "The Right Loose End",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "cochin-chicken",
@@ -6068,10 +6064,10 @@
   {
    "slug": "dexter-cattle",
    "name": "Dexter Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is abstract; grooming, stretching, courting and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "dhole",
@@ -6224,18 +6220,18 @@
   {
    "slug": "domestic-goose",
    "name": "Domestic Goose",
-   "power": "Vigilant Watch",
+   "power": "Thank the False Alarm",
    "on": [],
    "how": null,
-   "source": "none: \"Stay alert and aware\" is vigilance; the generic call or dabbling does not show watching"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "domestic-horse",
    "name": "Domestic Horse",
-   "power": "Partnered Power",
+   "power": "Ask Without Nodding",
    "on": [],
    "how": null,
-   "source": "none: \"Strength works best when shared\" is a partnership with a handler; mutual grooming and rolling do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "domestic-pig",
@@ -6248,12 +6244,10 @@
   {
    "slug": "domestic-rabbit",
    "name": "Domestic Rabbit",
-   "power": "Constant Listening",
-   "on": [
-    "defence:thump"
-   ],
-   "how": "freezes, then bolts in a zigzag for cover and thumps a warning",
-   "source": "Power “Constant Listening” (“Calm Body, Working Ears”) ↔ defence move thump, its text: “A rabbit freezes first, then bolts in a zigzag for cover, and thumps a hind foot on the ground to warn others.”. \"the ears can keep working\" is the listening freeze that ends in a warning thump"
+   "power": "No First Day",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "domestic-sheep",
@@ -8145,10 +8139,10 @@
   {
    "slug": "geometer-moth",
    "name": "Geometer Moth",
-   "power": "Measured Advance",
+   "power": "Color of the Twig",
    "on": [],
    "how": null,
-   "source": "none: \"Move in measured steps and the distance still closes\" is its looping crawl; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "geometric-tortoise",
@@ -9615,10 +9609,10 @@
   {
    "slug": "guernsey-cattle",
    "name": "Guernsey Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is abstract; grooming, stretching, courting and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "guianan-cock-of-the-rock",
@@ -9937,10 +9931,10 @@
   {
    "slug": "hereford-cattle",
    "name": "Hereford Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is abstract; grooming, stretching, courting and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "hermanns-tortoise",
@@ -9981,10 +9975,10 @@
   {
    "slug": "highland-cattle",
    "name": "Highland Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is abstract; grooming, stretching, courting and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "himalayan-goral",
@@ -10093,10 +10087,10 @@
   {
    "slug": "holstein-friesian",
    "name": "Holstein Friesian",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated create extraordinary results\" is abstract; grooming, stretching, courting and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "honduran-white-bat",
@@ -10287,10 +10281,10 @@
   {
    "slug": "house-sparrow",
    "name": "House Sparrow",
-   "power": "Adaptability",
+   "power": "Leave Some Crumbs",
    "on": [],
    "how": null,
-   "source": "none: “Everyday success often comes from noticing small opportunities quickly.” is not what the offered behaviours (call_bout, court) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "house-wren",
@@ -10483,12 +10477,10 @@
   {
    "slug": "indian-peafowl",
    "name": "Indian Peafowl",
-   "power": "Magnificence",
-   "on": [
-    "recipe:court_display"
-   ],
-   "how": "a male displays his train to a female",
-   "source": "Power “Magnificence” (“Train-Fan Courtship”) ↔ recipe court_display, from its text: “Magnificence belongs especially to male courtship, while female camouflage protects the next generation”. \"Train-Fan Courtship\": \"Some gifts are meant to be opened fully in the light\""
+   "power": "After the Fan Falls",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "indian-pied-myna",
@@ -10856,10 +10848,10 @@
   {
    "slug": "jersey-cattle",
    "name": "Jersey Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: “Ordinary actions repeated create extraordinary results.” is not what the offered behaviours (court) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "jersey-giant-chicken",
@@ -10906,12 +10898,10 @@
   {
    "slug": "jumping-spider",
    "name": "Jumping Spider",
-   "power": "Courage",
-   "on": [
-    "hunt"
-   ],
-   "how": "stalks its prey, pauses, then pounces on a silk dragline",
-   "source": "Power “Courage” (“Silk-Anchored Pounce”) ↔ hunt act jump, its text: “Before pouncing, jumping spiders often stalk their prey, moving slowly and pausing to re-evaluate their position and the target's movement.”. \"Silk-Anchored Pounce\": the leap that has both aim and a lifeline"
+   "power": "Read the Blur",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "june-beetle",
@@ -11148,10 +11138,10 @@
   {
    "slug": "koi",
    "name": "Koi",
-   "power": "Ornamental Perseverance",
+   "power": "Walk Around the Pond",
    "on": [],
    "how": null,
-   "source": "none: “Let care and survival make beauty visible.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "komodo-dragon",
@@ -11644,10 +11634,10 @@
   {
    "slug": "limousin-cattle",
    "name": "Limousin Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: “Ordinary actions repeated create extraordinary results.” is not what the offered behaviours (court) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "limpkin",
@@ -12977,10 +12967,10 @@
   {
    "slug": "mosquito",
    "name": "Mosquito",
-   "power": "Needle Persistence",
+   "power": "Before the Whisper",
    "on": [],
    "how": null,
-   "source": "none: “Find the smallest opening and use it.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "mossy-frog",
@@ -13869,10 +13859,10 @@
   {
    "slug": "orb-weaver-spider",
    "name": "Orb-weaver Spider",
-   "power": "Rebuilt Daily",
+   "power": "The Dry Round First",
    "on": [],
    "how": null,
-   "source": "none: “Take down yesterday's work and build it again where it now belongs.” is not what the offered behaviours (hunt) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "orca",
@@ -14921,10 +14911,10 @@
   {
    "slug": "plume-moth",
    "name": "Plume Moth",
-   "power": "Delicate Specialization",
+   "power": "The Hungry Test",
    "on": [],
    "how": null,
-   "source": "none: “Win by fitting a narrow niche precisely.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "plymouth-rock-chicken",
@@ -17188,10 +17178,10 @@
   {
    "slug": "shield-stink-bug",
    "name": "Shield & Stink Bug",
-   "power": "Foul On Contact",
+   "power": "One Drop Less",
    "on": [],
    "how": null,
-   "source": "none: \"Make the cost of touching you immediate\" is not shown by a bug cluster or grooming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "shih-tzu",
@@ -17277,10 +17267,10 @@
   {
    "slug": "shorthorn-cattle",
    "name": "Shorthorn Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated\" is not shown by grooming, yawning or courting"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "siamang",
@@ -17489,10 +17479,10 @@
   {
    "slug": "simmental-cattle",
    "name": "Simmental Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated\" is not shown by grooming, yawning or courting"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "sitatunga",
@@ -17637,10 +17627,10 @@
   {
    "slug": "snail",
    "name": "Snail",
-   "power": "Carried Roof",
+   "power": "The Fresh Trail",
    "on": [],
    "how": null,
-   "source": "none: \"Carry Your Shelter\" is not shown by a courtship dart"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "snakefly",
@@ -19138,10 +19128,10 @@
   {
    "slug": "texas-longhorn-cattle",
    "name": "Texas Longhorn Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated\" is not shown by grooming, yawning or courting"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "texas-tortoise",
@@ -19957,10 +19947,10 @@
   {
    "slug": "wagyu-cattle",
    "name": "Wagyu Cattle",
-   "power": "Consistency",
+   "power": "Held, Not Empty",
    "on": [],
    "how": null,
-   "source": "none: \"Ordinary actions repeated\" is not shown by grooming, yawning or courting"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "wahoo",

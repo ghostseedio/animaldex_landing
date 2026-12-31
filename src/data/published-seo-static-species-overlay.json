@@ -1625,7 +1625,7 @@
         "dominance": 92,
         "intelligence": 90
       },
-      "spotlight": "Asian elephants live in close family groups. They are quietly strong, very skilled with their trunks and have long memories.",
+      "spotlight": "Female Asian elephants and their young live in small groups that change from day to day, with friendships that last for years; grown males mostly live apart. In a test, elephants stepped off a mat when their own weight was holding down what they wanted to lift.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia. Forests, grasslands, scrub, and wetland edges across South and Southeast Asia.",
       "signatureTraits": [
         "Twin-domed head with a dip along the middle",
@@ -1644,8 +1644,8 @@
       "fieldGuide": {
         "dietSummary": "Herbivorous, eating grasses, leaves, bark, fruit, palms, and cultivated plants near human edges.",
         "predatorsSummary": "Adults have few natural predators, while calves may be vulnerable to tigers in some regions.",
-        "sleepPattern": "Sleeps in short periods, often with alternating rest and feeding through the day and night.",
-        "lifespanEstimate": "Can live for many decades, often around 60 years under favorable conditions.",
+        "sleepPattern": "Sleeps in short periods, lying down or standing, and feeds for much of the day and night.",
+        "lifespanEstimate": "Often about 60 to 70 years; when the last set of molars is worn down it can no longer chew.",
         "femaleOffspringNotes": "Females give birth to single calves after long gestation and raise them within social groups.",
         "sexDifferenceNotes": "Males are larger; tusk size varies by sex and population."
       },
@@ -14112,8 +14112,8 @@
         "dominance": 42,
         "intelligence": 42
       },
-      "spotlight": "Indian Peafowl teaches Magnificence through a body that opens its gift fully in the light. The male’s train, eye-spots, fan display, shimmer, and vibration turn attraction into a visual identity that cannot be half-shown.",
-      "typicalHabitat": "Native range keys: south_asia. Open forest, scrub, farmland edges, palace grounds, villages, and parklands fit Indian Peafowl because display needs ground space, roosting trees, and nearby cover. Magnificence works best where stage and refuge meet.",
+      "spotlight": "The male Indian peafowl carries a train of long feathers above his real tail and shakes it at the hens until the eyespots seem to float. After the breeding season he sheds all of it. A new train grows in the same places before the next season.",
+      "typicalHabitat": "Native range keys: south_asia. Open forest, scrub, farmland edges, palace grounds, villages and parklands, with water nearby, open ground for the display and tall trees for roosting.",
       "signatureTraits": [
         "Male train feathers form a huge fan used in courtship display.",
         "Eye-spots and shimmering color turn movement into visual attraction.",
@@ -14121,6 +14121,7 @@
       ],
       "interestingFacts": [
         "The famous train is made of elongated upper tail coverts, not the true tail feathers.",
+        "The train is shed after the breeding season and grown again, some 200 feathers each year.",
         "Peafowl roost in trees despite spending much time on the ground.",
         "Peahens choose among displaying males, which fan their trains and shake them so the feathers rattle and shimmer.",
         "The Indian Peafowl is the national bird of India, where it is protected by law."
@@ -14128,13 +14129,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Seeds, grains, shoots, fruit, insects, small reptiles, and other small animals.",
-        "predatorsSummary": "Leopards, dogs, jackals, pythons, mongooses, raptors, and nest predators pressure peafowl to stay alert despite their ornament. The train is magnificent, but survival still depends on roosting, alarm calls, and cover.",
-        "sleepPattern": "Indian Peafowl are active by day, foraging, calling, and displaying in light, then roosting high in trees at night. Their rhythm saves the full fan for visible hours.",
-        "lifespanEstimate": "Wild birds are usually put at around 10 to 15 years, though few have been followed for life; well-kept captive birds commonly reach 20 or more.",
-        "femaleOffspringNotes": "Females lay eggs in ground nests and raise peachicks that must follow, hide, and feed soon after hatching. Offspring keep the display honest because visual glory still has to lead to survival on the ground.",
-        "sexDifferenceNotes": "Sex difference is central: males carry the huge train and brilliant colors, while females are more cryptic. Magnificence belongs especially to male courtship, while female camouflage protects the next generation."
+        "predatorsSummary": "Leopards, tigers, wild dogs and jackals take adults, mostly by surprise. A male with a train cannot see well behind him when he displays or drinks. Tall roosting trees, alarm calls and dense cover protect the birds.",
+        "sleepPattern": "Active by day, foraging, calling and displaying. At night the birds roost high in trees, which they climb branch by branch.",
+        "lifespanEstimate": "Many birds live for around 20 years, up to about 25.",
+        "femaleOffspringNotes": "Females lay their eggs in ground nests and raise the chicks. The chicks are yellow and brown and follow her soon after hatching.",
+        "sexDifferenceNotes": "Males have a bright blue neck and, for about half the year, the long train. Females are brown, grey and cream, have no train, and choose among the displaying males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "indian-rhinoceros": {
       "animalDexNumber": 1821,
@@ -14749,7 +14750,7 @@
         "dominance": 12,
         "intelligence": 27
       },
-      "spotlight": "Jumping Spider teaches Courage through a leap that is never blind. Forward-facing eyes, distance judgment, stalking pauses, and silk draglines show bravery with aim and a lifeline, not reckless motion.",
+      "spotlight": "Jumping spiders hunt without a web. Large forward-facing eyes, short stops and a silk line come before each leap. In one species, a layer of the eye that always sees a blurred picture seems to do the measuring.",
       "typicalHabitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania. Leaves, walls, bark, grass, gardens, rocks and sunny surfaces.",
       "signatureTraits": [
         "Forward vision: large front eyes judge prey and distance.",
@@ -14758,17 +14759,18 @@
       ],
       "interestingFacts": [
         "Jumping spiders have some of the best vision among spiders.",
-        "They hunt actively instead of relying only on webs.",
+        "They hunt actively instead of relying on webs.",
         "Many species perform visual courtship displays, with males waving their legs and showing colourful body parts to females.",
+        "In one species, jumps fell short in red light, probably because the spider judges distance by how blurred green light looks.",
         "The jumping spider family, Salticidae, is the largest spider family, with more than 6,000 described species worldwide."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Flies, mosquitoes, small insects and other tiny arthropods. The spider creeps close and leaps on its prey.",
-        "predatorsSummary": "Birds, wasps, lizards, frogs, ants, and larger spiders make measured courage important. The dragline gives the leap a way back.",
-        "sleepPattern": "Jumping spiders are mostly active by day because vision drives their hunting and courtship. Light is part of their courage system.",
+        "predatorsSummary": "Birds, wasps, lizards, frogs, ants and larger spiders. If a leap fails, the spider can climb back up its own silk line.",
+        "sleepPattern": "Jumping spiders are mostly active by day, because their hunting and courtship depend on sight. They rest at night; in one species, Portia, true sleep with quiet and twitching spells has been described.",
         "lifespanEstimate": "Many live a few months to a year or more, depending on the species and the conditions.",
-        "femaleOffspringNotes": "Females lay eggs in silk retreats and often guard egg sacs. Reproduction turns silk from safety line into nursery wall.",
+        "femaleOffspringNotes": "Females lay their eggs in silk retreats and often guard the egg sacs.",
         "sexDifferenceNotes": "Males may be more colorful, smaller, or display with leg and body movements, while females are often larger. The differences support visual courtship and egg production."
       },
       "updatedAt": "2026-12-31"
@@ -18992,12 +18994,13 @@
         "dominance": 48,
         "intelligence": 69
       },
-      "spotlight": "North American Raccoon teaches Dexterity through paws that investigate the world before judging it. Its sensitive fingers, night foraging, object turning, washing-like handling, and urban problem-solving show that hidden value opens for the one willing to touch, test, and try again.",
+      "spotlight": "The Common Raccoon finds and opens food with sensitive front paws, mostly at night. In one study, wild raccoons that had failed at a harder latch learned an easy one first and then opened harder ones too.",
       "typicalHabitat": "Native range keys: north_america. Deciduous and mixed woodland close to streams, lakes and marshes is the core habitat, where old trees provide hollow dens and water provides food. It has also moved into farmland, suburbs and cities, denning in attics, chimneys, culverts and storm drains.",
       "signatureTraits": [
-        "Sensitive Paws: the raccoon reads texture, shape, and movement through unusually tactile front feet.",
-        "Night Problem-Solver: darkness becomes workable because touch, memory, and curiosity stay active.",
-        "Object Testing: lids, shells, trash, water edges, and crevices become puzzles instead of barriers."
+        "Black mask across the eyes",
+        "Bushy tail with dark rings",
+        "Slender front paws with five long toes, used almost like fingers",
+        "Stocky body that puts on much fat before winter"
       ],
       "interestingFacts": [
         "Raccoons have highly sensitive front paws that help them identify and handle food.",
@@ -19007,13 +19010,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "An omnivore taking fruit, nuts, insects, crayfish, frogs, eggs, small animals, carrion and human food waste. It forages largely by touch, using sensitive, nimble front paws to feel under stones and in water and to open shells, nests and bins.",
-        "predatorsSummary": "Coyotes, bobcats, dogs, owls, cars, disease, and humans create pressure around a raccoon’s nightly search. Its answer is not pure speed; it survives through climbing, hiding, memory, and careful handling of opportunity.",
+        "predatorsSummary": "Coyotes, bobcats, dogs and owls take raccoons, mostly young ones; cars, traps, hunger and disease end many more lives. It climbs well and hides in dens by day.",
         "sleepPattern": "Raccoons are mostly nocturnal, moving when darkness reduces exposure and human activity often leaves openings.",
         "lifespanEstimate": "North American Raccoons often live only a few years in the wild, though they can live much longer in captivity.",
-        "femaleOffspringNotes": "Females usually raise litters in tree cavities, dens, buildings, or sheltered spaces. The young learn by following, touching, climbing, and experimenting, making dexterity something practiced from the start.",
-        "sexDifferenceNotes": "Males are usually larger than females, but the Dexterity lesson belongs to both. The species is not built around dramatic male display; it is built around clever hands, flexible feeding, and practical contact with the world."
+        "femaleOffspringNotes": "Females usually raise two to five kits in tree cavities, dens or buildings. The kits stay in the den for eight to ten weeks and then go along with their mother for the rest of their first year.",
+        "sexDifferenceNotes": "Males are usually heavier than females, by about 10 to 30 percent, and look much the same. They take no part in raising the young."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "northern-bald-ibis": {
       "animalDexNumber": 915,

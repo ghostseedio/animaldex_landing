@@ -12096,7 +12096,7 @@
       "normalizedIdentityKey": "betta",
       "heroTitle": "Siamese Fighting Fish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T04:27:51.957098+00:00",
-      "updatedAt": "2026-09-28T07:51:29.601453+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/betta",
         "alt": "Siamese Fighting Fish AnimalDex species guide",
@@ -12112,7 +12112,7 @@
         "Siamese Fighting Fish identification"
       ],
       "analysis": {
-        "summary": "The Betta teaches Territorial Display through color, fins, bubbles, and boundary. Male bettas flare their gills and spread their fins to show rivals that the space is already claimed, often making the warning visible before a fight becomes necessary. Its lesson is that clear presence can prevent messy conflict.",
+        "summary": "Male bettas spread their fins and flare their gill covers at a rival, which makes them look bigger and costs them breath. They can take oxygen from the air as well. In an encounter one fish leads the other to the surface, and each takes a gulp.",
         "scientificName": "Betta splendens",
         "category": "Fish",
         "identification": [
@@ -12166,7 +12166,7 @@
           "dietSummary": "A carnivore that takes mosquito larvae, water fleas, small worms and insects that fall onto the surface, snapped up with an upturned mouth. It does poorly on plant-based food.",
           "predatorsSummary": "Herons, egrets, kingfishers, snakeheads, water snakes and large aquatic insects. In weedy shallows it hides among stems, and it can jump between puddles when a pool shrinks.",
           "sleepPattern": "Active by day and rests at night, often lying on a leaf near the surface or wedged among plants, with colours noticeably paler while it sleeps.",
-          "lifespanEstimate": "Usually two to four years in an aquarium, and occasionally five or more with warm, clean water.",
+          "lifespanEstimate": "About two years on average in captivity; some live longer with warm, clean water.",
           "femaleOffspringNotes": "The male builds a raft of bubbles at the surface, wraps the female to release the eggs, then collects them in his mouth and places them in the nest. He guards eggs and fry alone for several days and drives the female away.",
           "sexDifferenceNotes": "Males carry the long fins and strongest colours in domestic strains and flare their gill covers at rivals. Females are smaller with short fins and show a white egg spot under the belly."
         }
@@ -12834,7 +12834,7 @@
       "normalizedIdentityKey": "black_and_yellow_garden_spider",
       "heroTitle": "Black-and-yellow Garden Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-27T15:14:53.528029+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/black-and-yellow-garden-spider",
         "alt": "Black-and-yellow Garden Spider AnimalDex species guide",
@@ -12874,7 +12874,7 @@
         "whyInteresting": [
           "In this species a male's heart has been shown to stop during mating, leaving his body attached to the female.",
           "Many individuals eat the central part of their web and spin it anew, recycling much of the silk.",
-          "Its bite is not dangerous to people, and it seldom bites unless it is held or pressed.",
+          "Its bite is not known to be dangerous, though an allergy can make any bite serious, and it seldom bites unless it is held or pressed.",
           "Local names across North America include yellow garden spider, writing spider and corn spider."
         ],
         "respectfulSpotting": [
@@ -23736,7 +23736,7 @@
       "normalizedIdentityKey": "cairina_moschata",
       "heroTitle": "Muscovy Duck — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T04:27:51.957098+00:00",
-      "updatedAt": "2026-12-22T18:12:14.873+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/cairina-moschata",
         "alt": "Muscovy Duck AnimalDex species guide",
@@ -23752,7 +23752,7 @@
         "Muscovy Duck identification"
       ],
       "analysis": {
-        "summary": "The Muscovy Duck teaches Independent Roosting through a duck that does not follow every expected duck rule. Its quieter voice, strong claws, perching habits, red facial caruncles, and independent farm presence show that standing apart can still be practical. Its lesson is that independence works best when it still knows where to rest.",
+        "summary": "The Muscovy is a separate species from the farm ducks that descend from the mallard. It comes from the forests of tropical America, perches in trees and nests in hollows. The female broods for about 35 days, and she leaves the nest more often once the eggs make heat of their own.",
         "scientificName": "Cairina moschata domestica",
         "category": "Bird",
         "identification": [
@@ -23806,8 +23806,8 @@
           "dietSummary": "Grazes grass and water plants and takes insects, slugs, worms and small fish, along with grain and kitchen scraps around people. It eats enough flies and mosquito larvae that some farms keep it for pest control.",
           "predatorsSummary": "Foxes, dogs, raccoons and large raptors take adults, and rats, crows and snapping turtles take eggs and ducklings. Roosting off the ground at night, with clawed feet that grip a branch, is its main answer.",
           "sleepPattern": "Active by day and roosts at night in trees, on fences or on roofs rather than on open water, settling at dusk and coming down at first light.",
-          "lifespanEstimate": "Typically 8 to 12 years when kept, and occasionally up to 20; wild and free-ranging birds usually live far shorter lives.",
-          "femaleOffspringNotes": "The duck nests in tree hollows, nest boxes or sheltered corners and lays 8 to 16 eggs, incubating them alone for about 35 days, a week longer than most ducks. Ducklings leave the nest within a day and stay with her for ten to twelve weeks.",
+          "lifespanEstimate": "Typically seven to eight years; some kept birds live longer.",
+          "femaleOffspringNotes": "The duck nests in tree hollows, nest boxes or sheltered corners and incubates for about 35 days, a week longer than common farm ducks. In one farm study nearly a quarter of the brooded nests held eggs of more than one female. The ducklings soon leave the nest and follow her.",
           "sexDifferenceNotes": "Drakes are close to twice the weight of ducks, roughly 5 to 7 kg against 2.5 to 4 kg, with larger red caruncles and a low hiss in place of a quack. Ducks give a quiet trill."
         }
       }
@@ -29196,7 +29196,7 @@
       "normalizedIdentityKey": "clothes_and_house_moth",
       "heroTitle": "Clothes & House Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-05T06:31:02.461254+00:00",
-      "updatedAt": "2026-11-20T13:15:28.392+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/clothes-and-house-moth",
         "alt": "Clothes & House Moth AnimalDex species guide",
@@ -29235,7 +29235,8 @@
         ],
         "whyInteresting": [
           "Webbing clothes moths (Tineola) are plain golden and avoid light; case-bearing moths haul a portable case.",
-          "Adult clothes moths usually do not eat fabric — larvae cause the holes.",
+          "Adult clothes moths do not eat fabric; their larvae cause the holes.",
+          "Clean wool lacks B vitamins and salts, so the larvae grow slowly on it or not at all.",
           "Brown house moths and white-shouldered house moths often appear near kitchens as well as wardrobes."
         ],
         "respectfulSpotting": [
@@ -29259,10 +29260,10 @@
         "seoIndexable": true,
         "fieldGuideVersion": "manual:20260808120000_index_pantry_clothes_moths",
         "fieldGuide": {
-          "dietSummary": "Keratin-rich fibers (wool, fur, feathers), soiled fabric, and household detritus depending on species.",
+          "dietSummary": "Larvae eat keratin-rich fibres (wool, fur, feathers) and do best where they are soiled with sweat or food; some species live on household debris. Adult clothes moths do not feed.",
           "predatorsSummary": "Spiders and other household predators may take adults; cleaning and sealed storage limit larvae.",
           "sleepPattern": "Often crepuscular or nocturnal; hide in dark storage by day.",
-          "lifespanEstimate": "Weeks to months per generation indoors; cool storage slows development.",
+          "lifespanEstimate": "From egg to adult in one to three months when warm and well fed; larvae of the webbing clothes moth can take up to two and a half years when conditions are poor.",
           "femaleOffspringNotes": "Eggs are laid on fabric or debris; larvae feed for extended periods before pupating.",
           "sexDifferenceNotes": "Adults are similar by sex for most household species; wing pattern and larval habit are better ID cues."
         }
@@ -29532,7 +29533,7 @@
         "Cobweb Spider identification"
       ],
       "analysis": {
-        "summary": "Cobweb spiders build loose, tangled webs, often in the corners of houses. Sticky threads run down to the ground and pull small insects into the air when they snap.",
+        "summary": "Cobweb spiders build loose, tangled webs, often in the corners of houses. In many kinds, tight threads with drops of glue run down to the ground. Their lower ends are fastened weakly, so they come off when an insect pulls, and lift it into the air.",
         "scientificName": "Theridiidae",
         "category": "Arachnid",
         "identification": [
@@ -29555,8 +29556,9 @@
         ],
         "whyInteresting": [
           "Cobweb spiders often build messy three-dimensional webs instead of circles",
-          "Some use sticky gumfoot lines to catch walking insects",
-          "Females may guard egg sacs within the web structure"
+          "Many use sticky gumfoot lines that come off at the ground and lift walking insects",
+          "Females may guard egg sacs within the web structure",
+          "More than 250 kinds in the family live as thieves or lodgers in the webs of other spiders"
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -44029,7 +44031,7 @@
       "normalizedIdentityKey": "domestic_cattle",
       "heroTitle": "Cow — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/domestic-cattle",
         "alt": "Cow AnimalDex species guide",
@@ -44097,11 +44099,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Grass, hay, silage, grains, and forage.",
-          "predatorsSummary": "Predators, disease, heat, injury, and poor husbandry threaten cattle; herd care and routine reduce stress.",
+          "predatorsSummary": "Wolves, bears and big cats can take cattle, mostly calves; disease, heat and injury threaten them more often than hunters do.",
           "sleepPattern": "Cattle graze, ruminate, and rest in repeated cycles.",
-          "lifespanEstimate": "Cattle may live 15 to 20 years, though farm use varies.",
+          "lifespanEstimate": "Can live more than 20 years, though few farm cattle do, because people decide when their lives end.",
           "femaleOffspringNotes": "Females give birth to one calf after a long gestation and produce milk.",
-          "sexDifferenceNotes": "Bulls are larger and more muscular; cows carry pregnancy and milk, making consistency visible in different roles."
+          "sexDifferenceNotes": "Bulls are larger and more muscular; cows carry the calf and give milk, which comes down best in a place they know. A cow with a calf can attack people, so keep well away."
         }
       }
     },
@@ -44444,7 +44446,7 @@
       "normalizedIdentityKey": "domestic_goose",
       "heroTitle": "Domestic Goose — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-23T07:12:11.360875+00:00",
-      "updatedAt": "2026-12-19T15:22:59.967+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/domestic-goose",
         "alt": "Domestic Goose AnimalDex species guide",
@@ -44460,7 +44462,7 @@
         "Domestic Goose identification"
       ],
       "analysis": {
-        "summary": "Descended from the wild greylag goose, this heavy-bodied farmyard bird has been kept for meat, eggs and down for at least 3,000 years. A grazing flock always has some heads raised, and a stranger is met with loud honking, hissing and outstretched necks. That habit has made geese working guard animals on farms for centuries.",
+        "summary": "Descended from the wild greylag goose, and in most Chinese breeds from the swan goose, this heavy-bodied farmyard bird is kept for meat, eggs and down, and geese have lived with people for about 7,000 years. In a grazing flock usually some bird is looking up, and a stranger is met with loud honking, hissing and outstretched necks. That habit has made geese working guard animals.",
         "scientificName": "Anser anser domesticus",
         "category": "Bird",
         "identification": [
@@ -44527,7 +44529,7 @@
       "normalizedIdentityKey": "horse",
       "heroTitle": "Domestic Horse — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-08T17:51:46.40697+00:00",
-      "updatedAt": "2026-12-22T20:55:50.953+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/domestic-horse",
         "alt": "Domestic Horse AnimalDex species guide",
@@ -44565,9 +44567,10 @@
           "Wide breed and color diversity"
         ],
         "whyInteresting": [
-          "Piebald and other coat patterns are color variations, not separate species.",
+          "Piebald and other coat patterns are colour variations, not separate species.",
           "Mustangs and Brumbies are feral domestic horses, not true wild horses.",
-          "Przewalski's Horse is the only remaining never-domesticated wild horse species."
+          "DNA from 273 ancient horses traces modern domestic horses to the grasslands around the lower Volga and Don rivers.",
+          "A horse notices a single fly landing and ripples that patch of skin to shake it off."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -44592,7 +44595,7 @@
         "fieldGuide": {
           "dietSummary": "Primarily grasses and forage; managed diets vary by work and breed.",
           "predatorsSummary": "Adults face few wild predators; foals may be vulnerable to large carnivores in open range.",
-          "sleepPattern": "Polyphasic rest with short standing sleep bouts and occasional lying rest.",
+          "sleepPattern": "Dozes standing, held up by bands in the legs, and has to lie down for its deepest sleep. Never surprise one from behind: a startled horse can kick hard.",
           "lifespanEstimate": "Often 25–30 years in care, varying by breed and workload.",
           "femaleOffspringNotes": "Mares usually produce a single foal after about 11 months of gestation.",
           "sexDifferenceNotes": "Stallions and geldings vs mares differ mainly in reproductive anatomy and sometimes build."
@@ -44689,7 +44692,7 @@
       "normalizedIdentityKey": "domestic_rabbit",
       "heroTitle": "Domestic Rabbit — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-16T17:24:18.26669+00:00",
-      "updatedAt": "2026-11-20T07:46:51.675+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/domestic-rabbit",
         "alt": "Domestic Rabbit AnimalDex species guide",
@@ -44705,11 +44708,11 @@
         "Domestic Rabbit identification"
       ],
       "analysis": {
-        "summary": "The Domestic Rabbit descends from the European Rabbit and keeps its wild ancestor's senses: long ears that turn independently, eyes set high on the sides of the head, and a nose that twitches many times a second. It is a prey animal that goes on watching while it appears to rest.",
+        "summary": "The Domestic Rabbit descends from the European Rabbit. It became tame through many small shifts over many litters, and nobody can name the year. It keeps its ancestor's long ears, which turn independently, but the part of the brain that sounds the alarm is smaller.",
         "scientificName": "Oryctolagus cuniculus domesticus",
         "category": "Mammal",
         "identification": [
-          "Long ears that swivel independently",
+          "Long ears, upright or drooping; upright ones swivel independently",
           "Eyes set high on the sides of the head",
           "Nose that twitches constantly",
           "Powerful hind legs and a short upturned tail",
@@ -44722,7 +44725,7 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Long ears that swivel independently",
+          "Long ears, upright or drooping; upright ones swivel independently",
           "Eyes set high on the sides of the head",
           "Nose that twitches constantly",
           "Powerful hind legs and a short upturned tail",
@@ -44759,7 +44762,7 @@
           "dietSummary": "Grass and hay make up most of the diet, with leafy plants, herbs and bark. It re-eats soft droppings produced overnight, which passes food through the gut twice and recovers vitamins and protein made by gut bacteria.",
           "predatorsSummary": "Foxes, dogs, cats, stoats, ferrets, hawks and owls. A rabbit freezes first, then bolts in a zigzag for cover, and thumps a hind foot on the ground to warn others.",
           "sleepPattern": "Most active at dawn and dusk. It dozes in short spells through the day and night, often with eyes open, and sleeps deeply only where it feels safe, stretched on its side.",
-          "lifespanEstimate": "Typically eight to twelve years as a pet, with small breeds living longest; wild European rabbits rarely reach three.",
+          "lifespanEstimate": "A well-kept pet may reach about nine years or more; in the wild as many as nine out of ten rabbits die in their first year.",
           "femaleOffspringNotes": "A doe carries her litter for about 31 days and gives birth to four to twelve blind, hairless kits in a nest lined with fur pulled from her own chest. She nurses them only once or twice a day, and they are weaned at six to eight weeks.",
           "sexDifferenceNotes": "Does are often slightly larger than bucks and many develop a dewlap, a fold of skin under the chin. Bucks have a broader head and mark territory with a scent gland under the chin."
         }
@@ -86701,7 +86704,8 @@
         ],
         "whyInteresting": [
           "It has no eyes and feels its way with its antennae.",
-          "Like its relatives, it can give off a smelly fluid to defend itself."
+          "Like nearly all flat-backed millipedes, it gives off hydrogen cyanide to defend itself. The fluid can irritate skin and eyes, so look and do not touch.",
+          "Up to nearly 200 have been counted on a single square metre."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -93317,7 +93321,7 @@
       "normalizedIdentityKey": "orb_weaver_spider",
       "heroTitle": "Orb-weaver Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-18T01:37:25.830755+00:00",
-      "updatedAt": "2026-12-17T05:54:40.635+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/orb-weaver-spider",
         "alt": "Orb-weaver Spider AnimalDex species guide",
@@ -93384,7 +93388,7 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Flies, mosquitoes, moths, wasps, beetles and other flying insects caught in the web. The spider bites and wraps prey in silk, then feeds on the liquefied contents. It also eats its old web, recovering most of the silk protein.",
+          "dietSummary": "Flies, mosquitoes, moths, wasps, beetles and other flying insects caught in the web. The spider bites and wraps prey in silk, then feeds on the liquefied contents. Many also eat the old web, which returns some water and a part of the silk; in one test it was at most about a third.",
           "predatorsSummary": "Birds, lizards, mud-dauber and spider-hunting wasps, and other spiders. Many orb-weavers hide in a curled leaf beside the web holding a signal thread, and drop to the ground on a safety line when disturbed.",
           "sleepPattern": "Most species build at dusk and sit at the hub or in a nearby retreat through the night, then take the web down around dawn. Some, such as garden spiders, keep the web up and sit in it by day.",
           "lifespanEstimate": "About one year for most species in temperate regions: spiderlings hatch in spring, adults mature by late summer and die with the first hard frosts. Females of some tropical species live two years or more.",
@@ -115351,7 +115355,7 @@
       "normalizedIdentityKey": "stink_bug",
       "heroTitle": "Shield & Stink Bug — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-20T13:49:19.137385+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/shield-stink-bug",
         "alt": "Shield & Stink Bug AnimalDex species guide",
@@ -115367,7 +115371,7 @@
         "Shield & Stink Bug identification"
       ],
       "analysis": {
-        "summary": "A shield bug's defence costs nothing to carry and works the instant it is needed. The aldehyde mix from its thoracic glands is not dangerous — it is memorable, which turns out to be enough.",
+        "summary": "The scent of a shield bug is more than a stink. In one study a trace of it drew newly hatched young together, while a large amount scattered them, and enemies such as lizards may hesitate when they meet it.",
         "scientificName": "Pentatomoidea",
         "category": "Insect",
         "identification": [
@@ -115376,8 +115380,8 @@
           "Five-segmented antennae and a piercing beak folded under the head",
           "Nymphs are rounder than adults and often boldly patterned"
         ],
-        "habitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Vegetation of almost every kind — crops, hedgerows, orchards, woodland edge and gardens. A defence that costs nothing to carry travels well, which is part of why the group is everywhere.",
-        "nativeRange": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Vegetation of almost every kind — crops, hedgerows, orchards, woodland edge and gardens. A defence that costs nothing to carry travels well, which is part of why the group is everywhere.",
+        "habitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Vegetation of almost every kind: crops, hedgerows, orchards, woodland edge and gardens. Some species spend the winter in houses.",
+        "nativeRange": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Vegetation of almost every kind: crops, hedgerows, orchards, woodland edge and gardens. Some species spend the winter in houses.",
         "rarityScore": 8,
         "rarityReason": "AnimalDex canonical rarity score: 8/100, maintained by the live indexed species profile."
       },
@@ -115389,11 +115393,11 @@
           "Nymphs are rounder than adults and often boldly patterned"
         ],
         "whyInteresting": [
-          "The smell comes from aldehyde mixtures in metathoracic glands, released in a fraction of a second when the bug is seized.",
+          "Adults release their scent from glands on the thorax, while the young carry theirs on the back.",
+          "In one study on the southern green stink bug, a trace of scent attracted hatchlings and a large dose repelled them.",
           "Some species guard their egg batches and newly hatched nymphs, which is unusual among true bugs.",
-          "Nymphs cluster tightly after hatching, which concentrates the chemical signal and makes the group harder to sample.",
-          "The mouthparts are a piercing beak — most species feed on plant sap, but a number are predators of caterpillars and beetle larvae.",
-          "Pentatomoidea is a large superfamily found on every continent except Antarctica."
+          "The mouthparts are a piercing beak; most species feed on plant sap, but a number hunt caterpillars and beetle larvae.",
+          "The fluid can irritate skin and eyes; one man needed treatment after it got into his eye."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -115417,7 +115421,7 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Mostly plant sap taken through the beak from stems, leaves and developing fruit, though some are predatory on soft-bodied insects. Feeding is slow and exposed, which is precisely the situation the chemical defence is for.",
-          "predatorsSummary": "Birds, spiders, assassin bugs and parasitoid wasps. Most vertebrates learn after one attempt, which is what makes an unpleasant-but-harmless defence work; parasitoid wasps, which attack the eggs, are unaffected by it.",
+          "predatorsSummary": "Birds, spiders, assassin bugs and parasitoid wasps. The scent makes some hunters hesitate but does not stop all of them, and tiny wasps that attack the eggs can even be drawn by it.",
           "sleepPattern": "Active by day on vegetation, sheltering low in leaf litter or bark crevices at night, and many species overwinter as adults in dense aggregations.",
           "lifespanEstimate": "One year for most species, with adults of some overwintering and reappearing in spring.",
           "femaleOffspringNotes": "Eggs are laid in neat regular batches on the underside of leaves, often in a precise grid. In several species the female stands over the batch and the newly hatched nymphs until they disperse.",
@@ -117853,7 +117857,7 @@
       "normalizedIdentityKey": "snail",
       "heroTitle": "Snail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T02:09:02.462239+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/snail",
         "alt": "Snail AnimalDex species guide",
@@ -117897,7 +117901,8 @@
           "A snail's shell grows with it from the opening outward; the tiny tip at the centre of the spiral is the shell it hatched with.",
           "Most snail shells coil to the right, and the rare left-coiling individuals usually cannot mate with the rest.",
           "Many land snails fire a chalky dart into their partner during courtship, which improves the chances of their own sperm being used.",
-          "A snail can crawl across the edge of a razor blade unharmed, because the foot rides on a layer of slime."
+          "A periwinkle that follows a fresh trail lays down only about a quarter of the slime that the first snail needed.",
+          "Cone snails of warm seas have a venomous harpoon that can kill a person, so a cone-shaped shell is never to be touched, even if it looks empty. Garden snails can carry a worm that makes people ill, so wash your hands after touching one."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -138005,7 +138010,7 @@
       "normalizedIdentityKey": "wolf_spider",
       "heroTitle": "Carolina Wolf Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-19T07:29:46.611674+00:00",
-      "updatedAt": "2026-12-21T06:54:32.12+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/wolf-spider",
         "alt": "Carolina Wolf Spider AnimalDex species guide",
@@ -138072,7 +138077,7 @@
         "fieldGuideVersion": "creator_v2_full_field_guide_20260704",
         "fieldGuide": {
           "dietSummary": "Mainly insects such as crickets, grasshoppers, beetles and caterpillars, plus other spiders; small frogs or lizards are occasionally reported. It hunts by pursuit or short ambush near its burrow, seizing prey with its legs and biting.",
-          "predatorsSummary": "Birds, lizards, toads, shrews, centipedes and spider-hunting wasps take it. It escapes by sprinting into its burrow; cornered, it rears up to show its fangs and may bite. The bite is painful to people but not dangerous.",
+          "predatorsSummary": "Birds, lizards, toads, shrews, centipedes and spider-hunting wasps take it. It escapes by sprinting into its burrow; cornered, it rears up to show its fangs and may bite. A bite mostly itches or hurts, but in some people it has left sores, and an allergy can make it serious.",
           "sleepPattern": "Mostly nocturnal, hunting on open ground after dark. By day it rests in its burrow or under stones and debris, often waiting just inside the entrance.",
           "lifespanEstimate": "Usually about 1 to 2 years; females tend to outlive males, which often die within months of reaching maturity.",
           "femaleOffspringNotes": "The female spins a round egg sac and carries it attached to her spinnerets for several weeks. The hatched spiderlings, often more than a hundred, climb onto her back and ride there for roughly a week before dispersing.",

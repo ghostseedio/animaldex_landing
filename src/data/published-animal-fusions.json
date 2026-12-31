@@ -566,7 +566,7 @@
   "asian-elephant": {
    "id": "191f2749-42e2-4209-a400-3bc9d2b49b00",
    "name": "Asian Elephant",
-   "principle": "Gentle Weight"
+   "principle": "Step Off the Mat"
   },
   "asian-fairy-bluebird": {
    "id": "310391ac-7463-431c-9556-6d4941fe6acb",
@@ -956,7 +956,7 @@
   "barn-funnel-weaver": {
    "id": "fd53d066-8530-46a7-956e-e0e867265fc1",
    "name": "Barn Funnel Weaver",
-   "principle": "Funnel Retreat"
+   "principle": "Long Enough"
   },
   "barn-owl": {
    "id": "77afa7fe-b132-4d7c-8ee5-fd32f3de64f6",
@@ -1076,7 +1076,7 @@
   "betta": {
    "id": "0dec6f68-b986-4e94-af52-2eb980b1601d",
    "name": "Siamese Fighting Fish",
-   "principle": "Territorial Display"
+   "principle": "Up for Air"
   },
   "bharal": {
    "id": "a9955f5c-7f4c-46be-93b7-707c3ffad710",
@@ -1141,7 +1141,7 @@
   "black-and-yellow-garden-spider": {
    "id": "7944dae5-f764-42dd-b327-cf6bb834dd8e",
    "name": "Black-and-yellow Garden Spider",
-   "principle": "Zigzag Web Banner"
+   "principle": "One Bright Band"
   },
   "black-and-yellow-mud-dauber": {
    "id": "9c82630b-1de8-4952-964f-1466594587f2",
@@ -1901,7 +1901,7 @@
   "budgerigar": {
    "id": "0460706f-157c-4a90-a963-108f3e8b2668",
    "name": "Budgerigar",
-   "principle": "Social Mimicry"
+   "principle": "Pick Your Side"
   },
   "budgetts-frog": {
    "id": "27e9d143-cd8e-4fcb-8f70-948c6852aca6",
@@ -2041,7 +2041,7 @@
   "cairina-moschata": {
    "id": "0bf9ae47-74fb-4198-99ca-18ed92677be0",
    "name": "Muscovy Duck",
-   "principle": "Independent Roosting"
+   "principle": "Off the Nest"
   },
   "cairo-spiny-mouse": {
    "id": "ba26528c-17c3-498e-945a-30e241309c85",
@@ -2466,7 +2466,7 @@
   "clothes-and-house-moth": {
    "id": "72ef8c4b-c5ae-41ac-95cf-e9ed691cd410",
    "name": "Clothes & House Moth",
-   "principle": "Hidden Appetite"
+   "principle": "Put Away Clean"
   },
   "clouded-leopard": {
    "id": "b6129317-27ce-4519-b8a1-1365d75583c1",
@@ -2506,7 +2506,7 @@
   "cobweb-spider": {
    "id": "b0eab734-d195-4a9d-bde1-bb4010ec24da",
    "name": "Cobweb Spider",
-   "principle": "Comb-Foot Silk Fling"
+   "principle": "The Right Loose End"
   },
   "cockatiel": {
    "id": "0c3cedaa-4dde-4425-9f64-ad219ee74aae",
@@ -3571,7 +3571,7 @@
   "domestic-cattle": {
    "id": "2fddd050-5015-4d27-9b0c-858d0f77f1ca",
    "name": "Cow",
-   "principle": "Consistency"
+   "principle": "Held, Not Empty"
   },
   "domestic-chicken": {
    "id": "cf059266-56af-4199-adba-64d2d7c0e623",
@@ -3601,12 +3601,12 @@
   "domestic-goose": {
    "id": "268f5132-fbda-4c29-bc28-a81a84220539",
    "name": "Domestic Goose",
-   "principle": "Vigilant Watch"
+   "principle": "Thank the False Alarm"
   },
   "domestic-horse": {
    "id": "388ba305-d222-4846-ba68-d63c478eb071",
    "name": "Domestic Horse",
-   "principle": "Partnered Power"
+   "principle": "Ask Without Nodding"
   },
   "domestic-pig": {
    "id": "31df92dc-8e74-4ac4-b7ec-0afbf47c467d",
@@ -3616,7 +3616,7 @@
   "domestic-rabbit": {
    "id": "b1a61d2c-1e09-48df-94a4-9a7eeacdf257",
    "name": "Domestic Rabbit",
-   "principle": "Constant Listening"
+   "principle": "No First Day"
   },
   "domestic-sheep": {
    "id": "617e6954-141f-43e1-87e2-fb18aa8a338a",
@@ -4726,7 +4726,7 @@
   "geometer-moth": {
    "id": "55a02894-3cb0-4e45-ace5-55105f9c96ef",
    "name": "Geometer Moth",
-   "principle": "Measured Advance"
+   "principle": "Color of the Twig"
   },
   "geometric-tortoise": {
    "id": "0d642316-c535-4ae1-976e-860dca33c3ab",
@@ -6046,7 +6046,7 @@
   "house-sparrow": {
    "id": "9945b305-6774-40b7-8f78-42e5da92b9c3",
    "name": "House Sparrow",
-   "principle": "Adaptability"
+   "principle": "Leave Some Crumbs"
   },
   "house-wren": {
    "id": "8ebf65aa-5eff-494c-a5d4-24fa8e4e60eb",
@@ -6161,7 +6161,7 @@
   "indian-peafowl": {
    "id": "134d4e28-0d87-4160-8985-91aff80d7212",
    "name": "Indian Peafowl",
-   "principle": "Magnificence"
+   "principle": "After the Fan Falls"
   },
   "indian-pied-myna": {
    "id": "69f97454-6fe6-402f-b410-30a35154f6b7",
@@ -6401,7 +6401,7 @@
   "jumping-spider": {
    "id": "747e75a1-58dc-4a20-8e26-f842e122fbe4",
    "name": "Jumping Spider",
-   "principle": "Courage"
+   "principle": "Read the Blur"
   },
   "june-beetle": {
    "id": "ad97a5d3-c6b9-4b23-87b5-acffbec7cb1d",
@@ -6536,7 +6536,7 @@
   "koi": {
    "id": "efad7fed-353c-4cb5-aa83-56ba047c98c6",
    "name": "Koi",
-   "principle": "Ornamental Perseverance"
+   "principle": "Walk Around the Pond"
   },
   "komodo-dragon": {
    "id": "3aa1fb77-3f0b-4a0f-9c86-790111a40c08",
@@ -7476,7 +7476,7 @@
   "millipede": {
    "id": "fb0ab993-5017-4448-ad23-0687a060439e",
    "name": "Yellow-spotted Millipede",
-   "principle": "Segmented Defense"
+   "principle": "Separate Rooms"
   },
   "mimic-octopus": {
    "id": "040a057a-c0eb-4d2f-911f-13fd524ea0f9",
@@ -7601,7 +7601,7 @@
   "mosquito": {
    "id": "4c32ff29-d553-4485-9dd1-c151e150e97a",
    "name": "Mosquito",
-   "principle": "Needle Persistence"
+   "principle": "Before the Whisper"
   },
   "mossy-frog": {
    "id": "45e95294-4f14-49bd-93db-0246013cf24d",
@@ -7846,7 +7846,7 @@
   "north-american-raccoon": {
    "id": "e498205a-9ccf-4c96-a2eb-adeebf10b59b",
    "name": "North American Raccoon",
-   "principle": "Dexterity"
+   "principle": "No Half Locks"
   },
   "north-american-river-otter": {
    "id": "9cc564b7-8823-499e-a416-cfeb89e5a7df",
@@ -8136,7 +8136,7 @@
   "orb-weaver-spider": {
    "id": "6606eac5-d009-4142-a6cf-1da9228949d7",
    "name": "Orb-weaver Spider",
-   "principle": "Rebuilt Daily"
+   "principle": "The Dry Round First"
   },
   "orca": {
    "id": "c26bc483-cfd7-4524-9eeb-b24874bf6c65",
@@ -8796,7 +8796,7 @@
   "plume-moth": {
    "id": "780820fa-a726-49e1-8799-4bf293f7fa0a",
    "name": "Plume Moth",
-   "principle": "Delicate Specialization"
+   "principle": "The Hungry Test"
   },
   "pointed-snail": {
    "id": "d1aa76b6-2ba2-453c-9b48-d8e637867a4b",
@@ -10136,7 +10136,7 @@
   "shield-stink-bug": {
    "id": "c95c412f-7585-4d4f-874b-6f28f4eae453",
    "name": "Shield & Stink Bug",
-   "principle": "Foul On Contact"
+   "principle": "One Drop Less"
   },
   "shingleback-skink": {
    "id": "2a9a8dff-8986-4be5-b3ea-54c5a45b7bdf",
@@ -10376,7 +10376,7 @@
   "snail": {
    "id": "7604cbe3-c30c-473b-ad5e-3ae813be3169",
    "name": "Snail",
-   "principle": "Carried Roof"
+   "principle": "The Fresh Trail"
   },
   "snakefly": {
    "id": "3c89c074-9aad-4497-b0f5-372851074233",
@@ -12251,7 +12251,7 @@
   "wolf-spider": {
    "id": "a1e6f503-55bb-48ef-8104-378d9e626f5f",
    "name": "Carolina Wolf Spider",
-   "principle": "Grounded Pursuit"
+   "principle": "The Ride Along"
   },
   "wolverine": {
    "id": "12bddce2-0d71-47b8-b330-3e5338a5774f",
@@ -12619,7 +12619,7 @@
    "slug": "betta-learns-from-bala-shark",
    "receiverSlug": "betta",
    "donorSlug": "bala-shark",
-   "receiverPrinciple": "Territorial Display",
+   "receiverPrinciple": "Up for Air",
    "donorPrinciple": "Group Harmony",
    "name": "Community Defense",
    "expression": "Betta learns to display territoriality not just for self but also to protect the group, enhancing community strength.",
@@ -12699,7 +12699,7 @@
    "receiverSlug": "domestic-cat",
    "donorSlug": "domestic-rabbit",
    "receiverPrinciple": "Language for Two",
-   "donorPrinciple": "Constant Listening",
+   "donorPrinciple": "No First Day",
    "name": "Alert Relaxation",
    "expression": "The Domestic Cat learns to remain aware of its surroundings while resting, similar to how the Domestic Rabbit listens while relaxed.",
    "scenarioTags": [
@@ -12938,10 +12938,10 @@
    "slug": "mosquito-learns-from-black-swan",
    "receiverSlug": "mosquito",
    "donorSlug": "black-swan",
-   "receiverPrinciple": "Needle Persistence",
+   "receiverPrinciple": "Before the Whisper",
    "donorPrinciple": "Composure",
    "name": "Calm Focus",
-   "expression": "Needle Persistence learns to maintain focus with a calm demeanor, enhancing precision in challenging environments.",
+   "expression": "Before the Whisper learns to stay calm: look with your own eyes first, and keep that calm look when everybody around you already knows the answer.",
    "scenarioTags": [
     "precision",
     "stealth",
