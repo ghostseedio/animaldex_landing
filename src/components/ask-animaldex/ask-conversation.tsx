@@ -5630,13 +5630,16 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
         : null;
     const suggestionRow = suggestions && !aware && !mentionChoices ? (
         <div className="flex flex-wrap gap-2" data-testid="summary-suggestions">
-            {suggestions.slice(0, 3).map((prompt) => (
+            {suggestions.slice(0, 3).map((prompt, index) => (
                 <button
                     key={prompt}
                     type="button"
                     disabled={isSending}
                     onClick={() => actions.onFollowUp(prompt)}
-                    className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 text-left text-xs font-semibold text-ink-100 transition-colors hover:border-primary-300/40 hover:text-white disabled:opacity-40"
+                    // The first is the one to take: filled, the others outlined.
+                    className={`rounded-full border px-3.5 py-2 text-left text-[13px] font-semibold leading-4 transition-colors disabled:opacity-40 ${index === 0
+                        ? "border-primary-400 bg-primary-400 text-canvas-950 hover:bg-primary-300"
+                        : "border-white/15 bg-white/[0.06] text-ink-100 hover:border-primary-300/40 hover:text-white"}`}
                 >
                     {prompt}
                 </button>

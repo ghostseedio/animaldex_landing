@@ -4,11 +4,11 @@ import {test} from "node:test";
 import {forgetNewLessonSlugs, fetchNewLessonSlugs} from "@/lib/animal-cases-server";
 import {fallbackAskCompanionVoice} from "@/lib/ask-animaldex/companion";
 import {askAnimalRecordJSON, askAnimalRecordLines, type AskSpeciesGrounding} from "@/lib/ask-animaldex/grounding";
-import {lessonSlugOfPath, summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
+import {PAGE_SUMMARY_LINES, lessonSlugOfPath, summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
 import {hasNewLesson, withNewLesson, type NewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {askSuggestions, emptyAskSubject, EMPTY_ASK_HINTS} from "@/lib/ask-animaldex/subject";
 
-const three = ["Do you really sleep with one eye open?", "What does not fit?", "Who watches the middle?"];
+const three = ["Why the end seat?", "What does not fit?", "Who watches the middle?"];
 
 test("a summary of the page shows its three suggestions, and no other reply does", () => {
     const reply = {status: "complete", followUpPrompts: three};
@@ -90,6 +90,16 @@ test("'Explain your lesson' is offered wherever it is asked: there is a lesson t
         const offered = askSuggestions({...emptyAskSubject(path), scope: "species", slug: "mallard"}, hints).map((one) => one.prompt);
         assert.ok(offered.includes("Explain your lesson like I'm 5"), path);
     }
+});
+
+test("the suggestions under a summary read as buttons: short ones only, the recommended one first and highlighted", () => {
+    const asked = "Summarise this page for me.";
+    const long = "So is the end duck a hero guarding its friends?";
+    assert.deepEqual(summarySuggestions({status: "complete", followUpPrompts: ["Why the end seat?", long, "What doesn't fit?"]}, asked), ["Why the end seat?", "What doesn't fit?"]);
+    assert.deepEqual(summarySuggestions({status: "complete", followUpPrompts: [long, "How do you pick which eye stays open?"]}, asked), ["How do you pick which eye stays open?"]);
+    assert.match(PAGE_SUMMARY_LINES.join(" "), /each 2 to 4 words and at most 24 characters/);
+    const chat = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
+    assert.match(chat, /index === 0\s+\? "border-primary-400 bg-primary-400 text-canvas-950/);
 });
 
 test("the list of new lessons is asked once, and a table that does not answer changes nothing", async () => {
