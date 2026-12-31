@@ -126,6 +126,7 @@ import {
     type AskNext
 } from "@/lib/ask-animaldex/next-chip";
 import {summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
+import {NOT_THE_PAGE, outsideClickCloses} from "@/lib/ask-animaldex/outside-click";
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
 import {clearFrontDoorDraft, frontDoorMessageWaiting, takeFrontDoorMessage} from "@/components/talk-front-door/front-door-store";
 import {firstMessageOrigin} from "@/lib/talk-front-door";
@@ -1676,6 +1677,26 @@ function AskConversation({
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [close, confirmingClear, reportTarget, debateSheet, reporting, leaveReportMode, onPage, debateEdit, leaveDebateEdit]);
+
+    // A click on the page beside the chat closes it. (On a phone the sheet covers the page and has its own way out, the dark part above it.)
+    const sheetOpen = Boolean(debateEdit || reporting || debateSheet || reportTarget || confirmingClear);
+    useEffect(() => {
+        if (onPage) return;
+        const onClick = (event: MouseEvent) => {
+            // The path as it was at the tap: a chip that is gone by now was still inside.
+            const path = event.composedPath();
+            const closes = outsideClickCloses({
+                onSomethingElse: Boolean(panelRef.current && path.includes(panelRef.current)) || path.some((part) => part instanceof Element && part.matches(NOT_THE_PAGE)),
+                sheetOpen: sheetOpen || document.querySelector("[aria-modal='true']") !== null,
+                unsentText: composerValueRef.current,
+                onCall,
+                markedText: window.getSelection()?.toString() ?? ""
+            });
+            if (closes) close();
+        };
+        document.addEventListener("click", onClick);
+        return () => document.removeEventListener("click", onClick);
+    }, [close, onPage, onCall, sheetOpen]);
 
     useEffect(() => {
         if (hasConversation) return;
