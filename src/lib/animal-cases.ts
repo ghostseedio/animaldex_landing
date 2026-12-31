@@ -269,7 +269,8 @@ export function caseClue(data: AnimalCase, id: string): CaseBlock | null {
 export function caseLabel(block: CaseBlock): string {
     if (block.label === "Fact") return block.certainty === "disputed" ? "Fact, still disputed" : block.certainty === "one study" ? "Fact, from one study" : "Fact";
     if (block.label === "Belief") return ["Belief", block.people, block.place, block.period].filter(Boolean).join(" · ");
-    return "Our reading";
+    // (The table keeps the label "Our reading"; people read "Our theory": the owner, 31 December 2026.)
+    return "Our theory";
 }
 
 /** "3 fit, 4 partly, 6 against" */

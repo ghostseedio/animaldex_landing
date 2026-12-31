@@ -140,7 +140,7 @@ test("a statement says what kind it is, and two pages of one house do not read t
     assert.equal(caseLabel(caseClue(data, "h1")!), "Fact, still disputed");
     assert.equal(caseLabel(caseClue(data, "f1")!), "Belief · Islanders · Komodo · told today");
     assert.equal(caseLabel(caseClue(data, "i1")!), "Belief · Carl Jung", "what a thinker wrote carries the name");
-    assert.equal(caseLabel(caseClue(data, "i2")!), "Our reading", "what we make of it does not");
+    assert.equal(caseLabel(caseClue(data, "i2")!), "Our theory", "what we make of it does not");
     assert.deepEqual(caseSourceLinks(data, ["s1", "s2"]).map((link) => link.name), ["San Diego Zoo", "San Diego Zoo (2)"]);
     assert.equal(caseTally(data.ideas.entries[0]), "1 fit, 1 partly, 1 against");
 });

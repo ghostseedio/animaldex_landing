@@ -169,7 +169,7 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
             <section id="case-evidence" className="flex scroll-mt-24 flex-col gap-10">
                 <div>
                     <h2 className="part-title">The evidence</h2>
-                    <p className="part-intro">A fact has a source you can open. A belief says who holds it, where and when. Our reading is what we make of it ourselves.</p>
+                    <p className="part-intro">A fact has a source you can open. A belief says who holds it, where and when. Our theory is what we make of it ourselves.</p>
                     <nav aria-label="Parts of the case" className="mt-4 flex flex-wrap gap-2">
                         {jumps.map(([id, title]) => <a key={id} href={`#${id}`} className="chip chip-link">{title}</a>)}
                     </nav>
