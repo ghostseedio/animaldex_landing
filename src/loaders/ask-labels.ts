@@ -116,7 +116,6 @@ export async function getAskDrawerLabels(locale: string): Promise<AskDrawerLabel
         failedLimitSignedIn: askT("failedLimitSignedIn"),
         failedLimitPro: askT("failedLimitPro"),
         failedNoCredits: askT("failedNoCredits"),
-        disclaimer: askT("disclaimer"),
         aiTagLabel: askT("aiTagLabel"),
         // The fixed greeting under the animal's face in an empty chat (the owner, 2026-11-06).
         goodMorning: askT("goodMorning"),

@@ -201,7 +201,6 @@ function TalkChatShell({name, power, slug, onMenu, words, labels, showsCapabilit
                         <p className="min-h-[2.25rem] flex-1 py-1.5 text-[15px] leading-6 text-ink-400">{labels.placeholderFollowUpAnimal.replace("{animal}", name)}</p>
                         <span aria-hidden="true" className="mb-0.5 h-9 w-9 shrink-0 rounded-full bg-white/8" />
                     </div>
-                    <p className="mt-2 text-[11px] leading-4 text-ink-400">{labels.disclaimer}</p>
                 </div>
             </div>
         </div>

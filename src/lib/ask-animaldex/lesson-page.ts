@@ -41,22 +41,3 @@ export const PAGE_SUMMARY_LINES: readonly string[] = [
     "- The follow-ups after it: three things to ask you next, each 2 to 4 words and at most 24 characters, like buttons. The one",
     "  most worth asking comes first. One is about what does not fit. (\"Why the end seat?\", \"What doesn't fit?\", \"Who else can?\")"
 ];
-
-/** The longest suggestion that still reads as a button, in characters. */
-export const SUGGESTION_LONGEST = 32;
-
-/**
- * The three suggestions drawn under a summary of the page, the recommended one first (it is drawn highlighted). A chat draws none under its other replies (no chips above the
- * message bar: the owner, 2026-11-06); a summary was asked for by a button, and its reader goes on by another.
- */
-export function summarySuggestions(
-    message: {status: string; followUpPrompts: readonly string[]},
-    askedBefore: string | null
-): readonly string[] | null {
-    if (message.status !== "complete" || !message.followUpPrompts.length) return null;
-    if (askedBefore === null || !PAGE_SUMMARY_QUESTIONS.includes(askedBefore.trim())) return null;
-    // Buttons, not sentences (the owner, 2026-12-31): a long one is left out, and if all are long the shortest stands alone.
-    const length = (prompt: string) => Array.from(prompt.trim()).length;
-    const short = message.followUpPrompts.filter((prompt) => length(prompt) <= SUGGESTION_LONGEST).slice(0, 3);
-    return short.length > 0 ? short : [[...message.followUpPrompts].sort((a, b) => length(a) - length(b))[0]];
-}
