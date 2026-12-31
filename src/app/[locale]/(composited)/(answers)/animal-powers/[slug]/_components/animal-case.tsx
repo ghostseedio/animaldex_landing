@@ -6,7 +6,7 @@ import {caseClue, caseLabel, caseSourceLinks, caseTally, type AnimalCase, type C
 // them, and what does not fit. Every word is in the page; of a long list the first two stand open and the rest is folded.
 
 const OPEN_CLUES = 2;
-const SHORT_LIST = 4;
+const SHORT_LIST = 6;
 /** The entries that stand open, and the ones in the fold. */
 const halves = <T,>(entries: T[]): [open: T[], folded: T[]] =>
     entries.length > SHORT_LIST ? [entries.slice(0, OPEN_CLUES), entries.slice(OPEN_CLUES)] : [entries, []];
@@ -180,11 +180,31 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
                 <section id="case-ideas" className="flex scroll-mt-24 flex-col gap-5">
                     <div>
                         <h2 className="part-title">The ideas we tested</h2>
-                        <p className="part-intro">{`We wrote down ${inWords(ideas.entries.length)} possible meanings and held each one against the same ${ideas.entries[0].tests.length} clues.`}</p>
+                        <p className="part-intro">
+                            {ideas.entries[0].tests.length > 0
+                                ? `We wrote down ${inWords(ideas.entries.length)} possible meanings and held each one against the same ${ideas.entries[0].tests.length} clues.`
+                                : `We wrote down ${inWords(ideas.entries.length)} possible meanings. This is why each one lost or won.`}
+                        </p>
                     </div>
                     {ideas.howItChanged ? <p className={READING}>{ideas.howItChanged}</p> : null}
+                    {ideas.entries[0].tests.length === 0 ? (
+                        <dl className="rows max-w-[52rem]">
+                            {ideas.entries.map((idea) => (
+                                <div key={idea.name} className="grid grid-cols-1 gap-1 py-4 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-6">
+                                    <dt className="font-semibold leading-7 text-white">
+                                        {idea.name}
+                                        {idea.verdict ? <span className="block text-sm font-normal leading-6 text-ink-300">{idea.verdict === "won" ? "Won" : "Lost"}</span> : null}
+                                    </dt>
+                                    <dd className="leading-7 text-ink-200">
+                                        <p className="font-semibold text-ink-100">{idea.sentence}</p>
+                                        {idea.outcome ? <p>{idea.outcome}</p> : null}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    ) : null}
                     <div className="max-w-[52rem]">
-                        {ideas.entries.map((idea) => (
+                        {ideas.entries.filter((idea) => idea.tests.length > 0).map((idea) => (
                             <details key={idea.name} className="fold">
                                 <summary>
                                     <h3>

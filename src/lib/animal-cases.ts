@@ -22,6 +22,8 @@ export type CaseIdea = {
     name: string;
     sentence: string;
     outcome: string | null;
+    /** A shorter page says in one word how an idea ended, in place of a list of clues it was held against. */
+    verdict: "won" | "lost" | null;
     tests: {clue: string; verdict: "fits" | "partly" | "against"; why: string}[];
 };
 /** One part of a page told as a story: a heading of its own and its paragraphs. The parts and their order are the same for every animal. */
@@ -159,6 +161,7 @@ export function decodeAnimalCase(row: unknown): AnimalCase | null {
                     name: ideaName,
                     sentence: ideaSentence,
                     outcome: words(one.outcome),
+                    verdict: oneOf(one.verdict, ["won", "lost"] as const) ?? null,
                     tests: list(one.tests).flatMap((test) => {
                         const {clue, why} = bag(test);
                         const verdict = oneOf(bag(test).verdict, ["fits", "partly", "against"] as const);
