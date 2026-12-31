@@ -1,5 +1,5 @@
 ## AnimalDex Privacy Policy
-#### Effective December 30, 2026
+#### Effective December 31, 2026
 
 AnimalDex ("AnimalDex," "we," "our," or "the app") is operated by GHOSTSEED LTD for the AnimalDex mobile app and related services. For privacy questions, contact `support@animaldex.app`.
 
@@ -30,10 +30,11 @@ AnimalDex uses information to:
 3. Save captures, collections, libraries, cards, and user progress.
 4. Operate public discovery, community profiles, packs, missions, feeds, reactions, and shared captures.
 5. Operate the shared Ark: bring an animal aboard when a user's capture identifies it, show who brought it (as described under "The shared Ark" below), show how well their animals are doing as the steps they work on go well, and show the short stories users choose to share.
-6. Enable direct messages, trades, challenges, blocks, and reports.
-7. Verify purchases, credits, subscriptions, and AnimalDex Pro entitlement, and pay out earnings.
-8. Moderate content, prevent abuse, protect safety, investigate reports, enforce policies, provide support, and debug technical issues.
-9. Improve reliability, security, and product quality, count how AnimalDex is used, and learn which adverts bring people.
+6. Run "Last one standing", the weekly contest on the Ark: take in the animals people captured, count hearts, XP and prizes, and see from the countries where someone's photos of the last 90 days were taken, and from their age if we know it, whether they can win Credits or add hearts.
+7. Enable direct messages, trades, challenges, blocks, and reports.
+8. Verify purchases, credits, subscriptions, and AnimalDex Pro entitlement, and pay out earnings.
+9. Moderate content, prevent abuse, protect safety, investigate reports, enforce policies, provide support, and debug technical issues.
+10. Improve reliability, security, and product quality, count how AnimalDex is used, and learn which adverts bring people.
 
 ## Third-Party Processors
 AnimalDex works with the companies below. Each line says what a company does for us and which data it gets. Many of them, such as the app stores, Google, Paddle, Wise, Open-Meteo and OpenStreetMap, also handle this data under their own privacy rules.

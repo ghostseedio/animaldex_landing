@@ -1,5 +1,5 @@
 ## AnimalDex Terms of Use
-#### Effective January 1, 2027
+#### Effective December 31, 2026
 
 These Terms of Use ("Terms") govern access to AnimalDex ("AnimalDex," "we," "our," or "the app"), operated by GHOSTSEED LTD. By creating an account, using the app, uploading content, buying credits, subscribing to AnimalDex Pro, or using community features, you accept these Terms. If you do not accept them, do not use AnimalDex.
 
