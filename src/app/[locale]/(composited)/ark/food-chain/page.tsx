@@ -1,10 +1,12 @@
+import {redirect} from "next/navigation";
+import {loadArkWeek} from "@/lib/ark-week/on";
 import type {Metadata} from "next";
 import ArkFoodChainExplorer from "@/components/ark/ark-food-chain-explorer";
 import TextPage, {LinkRow, TEXT_LOOK, TextSection} from "@/components/seo/text-page";
 import {arkFoodChainSpeciesList, readArkFoodChainAboard, readArkFoodChainFeatured} from "@/data/ark-food-chain";
 import {readPublicArk} from "@/data/ark-public";
 import {localeConfig} from "@/i18n";
-import {ARK_FOOD_CHAIN_PATH, ARK_PAGES_UPDATED, ECOSYSTEM_SIMULATION_PATH, arkCountsLine, arkPageImage} from "@/lib/seo/ark-pages";
+import {ARK_FOOD_CHAIN_PATH, ARK_HOW_IT_WORKS_PATH, ARK_PAGES_UPDATED, ECOSYSTEM_SIMULATION_PATH, arkCountsLine, arkPageImage} from "@/lib/seo/ark-pages";
 import {buildPageMetadata} from "@/lib/seo/page-metadata";
 import {breadcrumbJsonLd, webPageJsonLd, type JsonLd} from "@/lib/seo/structured-data";
 import {getLocalePath} from "@/lib/site";
@@ -49,6 +51,8 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 }
 
 export default async function ArkFoodChainPage({params}: Props) {
+    // (With the weekly Ark: who eats whom stands in its rules.)
+    if (await loadArkWeek()) redirect(getLocalePath(pageLocale(params.locale), ARK_HOW_IT_WORKS_PATH));
     const locale = pageLocale(params.locale);
     const [{words, page}, seo, read, snapshot, {words: ark}] = await Promise.all([
         getFoodChainWords(locale),

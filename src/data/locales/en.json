@@ -9073,6 +9073,7 @@
     "example": "An example week",
     "appTitle": "Photograph your first animal",
     "yours": "Your animals in the week",
+    "articleNote": "Since this article was written the Ark has changed: every Monday all animals start on one island with one heart, and on Sunday one is left standing.",
     "day1": "Everyone starts with one heart.",
     "day2": "They look for food, hide and make friends.",
     "day3": "You can tell yours one thing a day.",
@@ -10797,5 +10798,59 @@
     "decline_hungry": "The {species} would rather look for food.",
     "decline_danger_near": "The {species} won't come: it thinks a hunter is near the spot.",
     "decline_not_now": "The {species} doesn't feel like it right now."
+  },
+  "arkWeekOver": {
+    "appShell": {
+      "proIncludes": "Pro includes unlimited captures and 100 messages a day with any animal."
+    },
+    "appCredits": {
+      "proDetailMonthly": "Unlimited captures, {credits} Credits every month, and 100 messages a day with any animal.",
+      "proDetailYearly": "Unlimited captures, {credits} Credits every month, and 100 messages a day with any animal, billed once a year.",
+      "benefitCreditsDetail": "Added every month, and unused Credits carry over."
+    },
+    "pageAnswers": {
+      "bestDive3AnimalDex": "Each indexed species holds five stats—dominance, speed, size, intelligence and rarity—and head-to-head comparison pages run across speed, strength, intelligence, stealth, durability and agility. On the Ark, every animal people photographed starts on one island each Monday, and on Sunday one is left standing."
+    },
+    "pageProfile": {
+      "arkStoriesSelf": "My animals on the Ark"
+    },
+    "pages": {
+      "about": {
+        "metaDescription": "Photograph real animals and talk to them. Every Monday they all start on one island on the Ark, and on Sunday one is left standing.",
+        "intro": "AnimalDex starts with a real animal you meet: in the wild, at a zoo, in a garden or at home. Photograph it, and the app identifies its species and turns it into a companion you can talk to. Every Monday it starts on the Ark's island with everyone else's animals.",
+        "research": {
+          "title": "A world to watch",
+          "p1": "The Ark is a shared simulation of animal species. Every Monday all the animals people photographed start on one island with one heart, the water falls, and on Sunday one is left standing. Who eats whom comes from each animal's field guide.",
+          "p2": "You follow your own animals, and everyone else's, in one world that is the same for everybody."
+        },
+        "pointOfView": {
+          "p2": "On the Ark, each animal has its own week: whom it got away from, which friends it made and how far it came."
+        },
+        "fieldGuides": {
+          "p2": "It is not a scientific model. The rules are simplified so one shared world can run for everyone, and nothing on the Ark says how many of any animal live in the wild. Who takes part is whoever people have photographed, so its mix of species is not nature's."
+        },
+        "privacy": {
+          "p1": "The Ark shows kinds, numbers and what happens on the island. A winner's person is named only from the age of 18. Where anyone photographed an animal, and what anyone talks about with their companions, is never shown."
+        },
+        "facts": {
+          "what": "An app for meeting real animals: photograph one, learn its lesson, and watch it on the Ark, where every week one is left standing. Free on iPhone, Android and the web."
+        },
+        "aboard": {
+          "kicker": "The Ark",
+          "title": "And the week begins.",
+          "body": "Every Monday it starts on the island with everyone else's animals, each with one heart. On Sunday, one is left standing.",
+          "inset": "The same Komodo dragon, on the Ark"
+        }
+      },
+      "animalSimulation": {
+        "metaDescription": "A live animal simulation: every Monday all the animals people photographed start on one island, and on Sunday one is left standing."
+      },
+      "ecosystemSimulation": {
+        "metaDescription": "A live ecosystem: who eats whom comes from field guides, the water falls all week, and on Sunday one animal is left standing."
+      },
+      "animalSurvival": {
+        "metaDescription": "What helps an animal survive: every Monday they all start on one island with one heart, and on Sunday one is left standing."
+      }
+    }
   }
 }

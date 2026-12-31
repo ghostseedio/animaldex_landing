@@ -1,5 +1,6 @@
+import {loadArkWeek} from "@/lib/ark-week/on";
 import type {Metadata} from "next";
-import {notFound, permanentRedirect} from "next/navigation";
+import {notFound, permanentRedirect, redirect} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {readArkVoyage, type ArkVoyageRead} from "@/data/ark-voyage";
 import {readArkFounder} from "@/data/ark-founders";
@@ -106,6 +107,8 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 }
 
 export default async function PersonArkPage({params, searchParams}: Props) {
+    // (With the weekly Ark nobody's animals are listed there: the week is one page for everybody.)
+    if (await loadArkWeek()) redirect(getLocalePath(params.locale, "/ark"));
     const handle = normalizePublicHandle(params.handle);
     if (!handle) notFound();
     const profile = await getPublicProfileCard(handle);

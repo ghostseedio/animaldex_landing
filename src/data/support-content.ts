@@ -1,3 +1,4 @@
+import {arkWeekIsOn} from "@/lib/ark-week/on";
 import {survival36Words} from "@/lib/survival-36-words";
 import type {SurvivalPublicFlow} from "@/lib/survival-public-config";
 import {survivalWords} from "@/lib/survival-words";
@@ -538,7 +539,18 @@ function survivalContent(content: SupportContent, locale: string, halfHearts: bo
     };
 }
 
+/** With the weekly Ark: what Credits pay for there, and the week in one answer, where the old Ark's hearts were explained. */
+function weekContent(content: SupportContent, locale: string): SupportContent {
+    const words = locale === "id"
+        ? {from: ["memulihkan hati hewan", "menyembuhkan hati hewan"], to: "menambah hati untuk hewanmu di Ark", question: "Bagaimana cara kerja Ark?", answer: "Setiap Senin semua hewan yang difoto orang mulai di satu pulau, masing-masing dengan satu hati. Airnya surut sepanjang minggu, dan pada hari Minggu tinggal satu yang tersisa. Ikut serta gratis. Setiap hari kamu bisa mengatakan satu hal kepada hewanmu. Orang dewasa bisa menambah hati di aplikasi dengan Kredit; hati itu hanya berlaku untuk minggu itu."}
+        : {from: ["healing an animal's hearts"], to: "adding hearts for your animal on the Ark", question: "How does the Ark work?", answer: "Every Monday all the animals people photographed start on one island, each with one heart. The water falls all week, and on Sunday one is left standing. Taking part is free. You can tell your animal one thing a day. Adults can add hearts in the app for Credits; they count for that week only."};
+    const told = (answer: string) => words.from.reduce((text, from) => text.replace(from, words.to), answer);
+    const sections = content.sections.map((section) => ({...section, items: section.items.map((item) => ({...item, answer: told(item.answer)}))}));
+    return {...content, sections: sections.map((section, index) => (index === 0 ? {...section, items: [...section.items, {question: words.question, slug: "how-does-the-ark-week-work", answer: words.answer, searchAliases: ["ark", "week", "heart", "last one standing"]}]} : section))};
+}
+
 export function getSupportContent(locale: string, survives: SurvivalPublicFlow = false) {
     const content = locale === "id" ? id : en;
+    if (arkWeekIsOn()) return weekContent(content, locale);
     return survives ? survivalContent(content, locale, survives === "half-hearts") : content;
 }

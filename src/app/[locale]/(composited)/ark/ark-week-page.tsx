@@ -4,7 +4,6 @@ import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import ArkCredits from "@/app/[locale]/(composited)/ark/ark-credits";
 import ArkSpeciesList from "@/app/[locale]/(composited)/ark/ark-species-list";
 import Link from "@/app/[locale]/_components/link";
-import ArkFoodChainSection from "@/components/ark/ark-food-chain-section";
 import {WeekRules} from "@/components/ark-week/week-blocks";
 import WeekHall from "@/components/ark-week/week-hall";
 import {WeekTen, WeekToday} from "@/components/ark-week/week-today";
@@ -21,7 +20,7 @@ import {fillArkWords} from "@/lib/ark-words";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {around, withNumber} from "@/lib/season";
 import {seasonWordsOf} from "@/lib/season-words";
-import {ABOUT_PATH, ARK_FOOD_CHAIN_PATH, ARK_HOW_IT_WORKS_PATH, ARK_RENDER_IMAGE} from "@/lib/seo/ark-pages";
+import {ABOUT_PATH, ARK_HOW_IT_WORKS_PATH, ARK_RENDER_IMAGE} from "@/lib/seo/ark-pages";
 import {clampMetaDescription} from "@/lib/seo/page-metadata";
 import {arkJsonLd, arkSeasonJsonLd, breadcrumbJsonLd, jsonLdHtml, siteNavigationJsonLd, webPageJsonLd} from "@/lib/seo/structured-data";
 import {getAbsoluteUrl} from "@/lib/site";
@@ -72,7 +71,7 @@ export default async function ArkWeekPage({locale, asked}: {locale: string; /** 
                     breadcrumbJsonLd(locale, [{name: ark.seo.breadcrumbHome, path: "/"}, {name, path: "/ark"}]),
                     siteNavigationJsonLd(locale, [
                         {name: word(nav, "animalDexArk"), path: "/ark"}, {name: words.linkWeek, path: "/how-it-works"},
-                        {name: word(nav, "arkFoodChain"), path: ARK_FOOD_CHAIN_PATH}, {name: word(nav, "aboutAnimalDex"), path: ABOUT_PATH}
+                        {name: word(nav, "aboutAnimalDex"), path: ABOUT_PATH}
                     ])
                 ])}}
             />
@@ -106,8 +105,6 @@ export default async function ArkWeekPage({locale, asked}: {locale: string; /** 
                 <WeekToday />
                 <WeekHall />
 
-                {await ArkFoodChainSection({locale, limit: 6, headingLevel: 2, revalidate: 300})}
-
                 <section aria-labelledby="ark-about" className="grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-2">
                     <div className="min-w-0">
                         <h2 id="ark-about" className="part-title">{words.aboutTitle}</h2>
@@ -136,7 +133,6 @@ export default async function ArkWeekPage({locale, asked}: {locale: string; /** 
                         links={[
                             {href: WEEK_PATH, label: words.linkWeek, note: words.linkWeekNote},
                             {href: ARK_HOW_IT_WORKS_PATH, label: pages.how.linkRules, note: pages.how.linkRulesNote},
-                            {href: ARK_FOOD_CHAIN_PATH, label: word(seo, "arkSummary.foodTitle"), note: word(seo, "arkSummary.foodBody")},
                             {href: "/tier-list/ark-survival", label: pages.lasts.title, note: pages.lasts.helpsIntro},
                             {href: ABOUT_PATH, label: words.linkResearch, note: words.linkResearchNote}
                         ]}

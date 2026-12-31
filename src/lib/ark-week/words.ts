@@ -12,6 +12,7 @@ export const ARK_WEEK_WORDS_EN = {
     example: "An example week",
     appTitle: "Photograph your first animal",
     yours: "Your animals in the week",
+    articleNote: "Since this article was written the Ark has changed: every Monday all animals start on one island with one heart, and on Sunday one is left standing.",
 
     // A week in eight sentences, Monday to the crown.
     day1: "Everyone starts with one heart.",

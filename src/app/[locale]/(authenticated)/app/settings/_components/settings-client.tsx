@@ -1,5 +1,6 @@
 "use client";
 
+import {useOldArkRests} from "@/components/ark/use-old-ark-rests";
 import {forgetTalkLetIn} from "@/lib/talk-let-in";
 import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
@@ -429,6 +430,8 @@ export function PushPreferencesList({initial}: {initial: PushPreferences}) {
     const w = useSettingsWords();
     const describeError = useUserFacingError();
     const [preferences, setPreferences] = useState(initial);
+    // (With the weekly Ark there is no upkeep to hear about.)
+    const oldArkRests = useOldArkRests();
     const [error, setError] = useState<string | null>(null);
     const icons: Record<keyof PushPreferences, React.ReactNode> = {
         captureUpdates: SettingsIcons.photo,
@@ -456,7 +459,7 @@ export function PushPreferencesList({initial}: {initial: PushPreferences}) {
             title={w.alertTypes}
             footer={error ?? w.alertTypesFooter}
         >
-            {PUSH_PREFERENCE_ROWS.map((row, index) => (
+            {PUSH_PREFERENCE_ROWS.filter((row) => !(oldArkRests && row.id === "arkUpkeep")).map((row, index) => (
                 <div key={row.id}>
                     {index > 0 ? <SettingsDivider /> : null}
                     <SettingsToggleRow

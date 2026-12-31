@@ -1,3 +1,8 @@
+import {loadLocaleMessages} from "@/loaders/locale";
+import {seasonWordsOf} from "@/lib/season-words";
+import {arkWeekWordsOf} from "@/lib/ark-week/words";
+import {weekRules} from "@/lib/ark-week/how";
+import {loadArkWeek, ARK_WEEK_WRITTEN} from "@/lib/ark-week/on";
 import type {ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
@@ -104,8 +109,35 @@ function SectionLinks({links}: {links: Array<{href: string; label: string}>}) {
     );
 }
 
+async function WeekSimulationPage({locale, id}: {locale: string; id: SimulationPageId}) {
+    const config = SIMULATION_PAGES[id];
+    const [page, seo, messages] = await Promise.all([getPageWords(locale, `pages.${id}`), getPageWords(locale, "seo"), loadLocaleMessages(locale)]);
+    const words = arkWeekWordsOf(messages.arkWeek), rules = weekRules(words, seasonWordsOf(messages.appSeason));
+    const crumbs = [{name: word(seo, "breadcrumbHome"), href: "/"}, {name: word(seo, "breadcrumbArk"), href: ARK_PATH}, {name: word(page, "breadcrumb"), href: config.path}];
+    return (
+        <TextPage
+            crumbs={crumbs}
+            crumbsLabel={word(seo, "breadcrumbLabel")}
+            title={word(page, "title")}
+            intro={<p>{words.aboutBody}</p>}
+            action={<LinkRow links={[{href: ARK_PATH, label: word(page, "openArk"), primary: true}, {href: ARK_HOW_IT_WORKS_PATH, label: word(page, "howLink")}]} />}
+            jsonLd={[
+                webPageJsonLd({locale, path: config.path, name: word(page, "title"), description: word(page, "metaDescription"), image: arkPageImage(), dateModified: ARK_WEEK_WRITTEN}),
+                breadcrumbJsonLd(locale, crumbs.map((crumb) => ({name: crumb.name, path: crumb.href})))
+            ]}
+        >
+            <TextSection id="week" title={words.weekTitle}>
+                <p className={TEXT_LOOK}>{words.weekIntro}</p>
+                <ul className="flex max-w-[44rem] list-disc flex-col gap-2 pl-5">{rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+            </TextSection>
+        </TextPage>
+    );
+}
+
 export default async function SimulationPage({locale, id}: {locale: string; id: SimulationPageId}) {
     const config = SIMULATION_PAGES[id];
+    // (With the weekly Ark these pages tell the week: the counts, the day's births and deaths and the food chain were the Ark of before.)
+    if (await loadArkWeek()) return WeekSimulationPage({locale, id});
     const remote = !isSeoSsgRemoteForbidden();
     const [page, seo, {words: ark}, snapshot, summary, report] = await Promise.all([
         getPageWords(locale, `pages.${id}`),

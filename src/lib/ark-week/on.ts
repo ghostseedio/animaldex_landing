@@ -3,8 +3,8 @@
  * Ark are the pages of before, word for word. On: everybody sees the week.
  *
  * Whoever renders something asks `loadArkWeek()` once; what it heard stands here for the helpers below it that cannot wait (`arkWeekIsOn`).
- * The read carries a tag, so that the pages that are kept (ISR) turn over as soon as `/api/ark/week-switch` is called, and within an hour
- * without that. A development server started with `ARK_WEEK_SAMPLE=1` shows a made-up week instead.
+ * The read carries a tag, and every page's words are read through it (`loaders/locale.ts`), so that every kept page (ISR) is made again as soon
+ * as `/api/ark/week-switch` is called; the week's own pages turn over within an hour without that. A development server started with `ARK_WEEK_SAMPLE=1` shows a made-up week instead.
  */
 
 import {createClient} from "@supabase/supabase-js";
@@ -32,14 +32,17 @@ export function arkWeekSwitchesOf(flags: unknown): ArkWeekSwitches {
 export const arkWeekSwitches = (): ArkWeekSwitches => (isArkWeekSample() ? {week: true, sale: true, prizes: true} : held.adexArkWeek ?? OFF);
 export const arkWeekIsOn = (): boolean => arkWeekSwitches().week;
 
-/** Asks the server. A failed read keeps what was heard before; never read while the site is built. */
-export async function loadArkWeek(): Promise<boolean> {
+/**
+ * Asks the server. A failed read keeps what was heard before. `keep`: how long a page that asks may go without asking again, in seconds; false:
+ * as long as the page itself is kept (the pages that have nothing of the week's own, so that asking never makes them be made more often).
+ */
+export async function loadArkWeek(keep: number | false = 3600): Promise<boolean> {
     const url = getSupabaseUrl(), key = getSupabaseAuthKey();
-    if (isArkWeekSample() || !url || !key || process.env.NEXT_PHASE === "phase-production-build" || process.env.ADEX_SEO_SSG_NO_REMOTE === "1") return arkWeekIsOn();
+    if (isArkWeekSample() || !url || !key) return arkWeekIsOn();
     try {
         const kept = createClient(url, key, {
             auth: {persistSession: false, autoRefreshToken: false, detectSessionInUrl: false},
-            global: {fetch: (input, init) => fetch(input, {...init, next: {revalidate: 3600, tags: [ARK_WEEK_TAG]}, signal: AbortSignal.timeout(1500)} as RequestInit)}
+            global: {fetch: (input, init) => fetch(input, {...init, next: {revalidate: keep, tags: [ARK_WEEK_TAG]}, signal: AbortSignal.timeout(1500)} as RequestInit)}
         });
         const {data, error} = await kept.rpc("app_feature_flags_v1");
         if (!error) held.adexArkWeek = arkWeekSwitchesOf(data);

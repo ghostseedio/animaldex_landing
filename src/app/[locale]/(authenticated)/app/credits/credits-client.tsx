@@ -1,5 +1,6 @@
 "use client";
 
+import {useOldArkRests} from "@/components/ark/use-old-ark-rests";
 import {useCallback, useEffect, useState} from "react";
 import {AppPage, AppPageHeader, AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {useUserFacingError} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
@@ -143,7 +144,8 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                 : words.subscribedOther;
 
     // Pro's words follow `survival_pro_upkeep`: once upkeep is charged, nothing says Pro covers it.
-    const upkeepCharged = useSurvivalOn(true, "proUpkeep");
+    const oldArkRests = useOldArkRests();
+    const upkeepCharged = useSurvivalOn(true, "proUpkeep") && !oldArkRests;
     const locale = useAppLocale();
     const benefitLines = upkeepCharged ? proBenefitsWithUpkeepCharged(proBenefitLines(webStoreProBenefits(selected), words), locale) : proBenefitLines(webStoreProBenefits(selected), words);
     const planDetail = upkeepCharged

@@ -1,3 +1,4 @@
+import {loadArkWeek} from "@/lib/ark-week/on";
 import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 /**
@@ -8,6 +9,8 @@ import {createSupabasePublicClient} from "@/lib/supabase/server";
 export type SurvivalPublicFlow = boolean | "half-hearts";
 
 export async function readSurvivalPublicFlow(): Promise<SurvivalPublicFlow> {
+    // (The weekly Ark takes the old hearts' place in Help: the words below it ask `arkWeekIsOn`.)
+    await loadArkWeek();
     try {
         return await requireSurvivalPublicFlow();
     } catch {

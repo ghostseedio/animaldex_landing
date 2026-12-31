@@ -1,5 +1,6 @@
 "use client";
 
+import {useOldArkRests} from "@/components/ark/use-old-ark-rests";
 import {useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {useWebStoreAvailability} from "@/app/[locale]/(authenticated)/app/_components/web-store-availability";
@@ -27,7 +28,8 @@ export function PurchaseChoice({
     onRefresh: () => void;
 }) {
     const describeError = useUserFacingError();
-    const upkeepCharged = useSurvivalOn(true, "proUpkeep");
+    const oldArkRests = useOldArkRests();
+    const upkeepCharged = useSurvivalOn(true, "proUpkeep") && !oldArkRests;
     const locale = useAppLocale();
     const {words} = useAppShellChrome();
     const credits = (n: number) => (n === 1 ? words.creditOne : words.creditMany.replace("{n}", String(n)));

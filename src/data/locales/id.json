@@ -9075,6 +9075,7 @@
     "example": "Contoh satu minggu",
     "appTitle": "Foto hewan pertamamu",
     "yours": "Hewanmu minggu ini",
+    "articleNote": "Sejak artikel ini ditulis, Ark sudah berubah: setiap Senin semua hewan mulai di satu pulau dengan satu hati, dan pada hari Minggu tinggal satu yang tersisa.",
     "day1": "Semua mulai dengan satu hati.",
     "day2": "Mereka mencari makan, bersembunyi, dan berteman.",
     "day3": "Kamu bisa memberi tahu hewanmu satu hal sehari.",
@@ -10799,5 +10800,59 @@
     "decline_hungry": "{species} lebih suka mencari makan.",
     "decline_danger_near": "{species} tidak mau datang: mengira ada pemburu di dekat tempat itu.",
     "decline_not_now": "{species} sedang tidak ingin datang."
+  },
+  "arkWeekOver": {
+    "appShell": {
+      "proIncludes": "Pro mencakup tangkapan tanpa batas dan 100 pesan sehari dengan hewan mana pun."
+    },
+    "appCredits": {
+      "proDetailMonthly": "Tangkapan tanpa batas, {credits} Kredit setiap bulan, dan 100 pesan sehari dengan hewan mana pun.",
+      "proDetailYearly": "Tangkapan tanpa batas, {credits} Kredit setiap bulan, dan 100 pesan sehari dengan hewan mana pun, ditagih setahun sekali.",
+      "benefitCreditsDetail": "Ditambahkan setiap bulan, dan Kredit yang tidak terpakai tetap ada."
+    },
+    "pageAnswers": {
+      "bestDive3AnimalDex": "Setiap spesies terindeks punya lima stat—dominasi, kecepatan, ukuran, kecerdasan, dan kelangkaan—dan halaman perbandingan langsung mencakup kecepatan, kekuatan, kecerdasan, kemampuan menyelinap, ketahanan, dan kelincahan. Di Ark, setiap hewan yang difoto orang mulai di satu pulau setiap Senin, dan pada hari Minggu tinggal satu yang tersisa."
+    },
+    "pageProfile": {
+      "arkStoriesSelf": "Hewanku di Ark"
+    },
+    "pages": {
+      "about": {
+        "metaDescription": "Foto hewan sungguhan dan ajak bicara. Setiap Senin mereka semua mulai di satu pulau di Ark, dan pada hari Minggu tinggal satu.",
+        "intro": "AnimalDex dimulai dari hewan sungguhan yang kamu temui: di alam liar, di kebun binatang, di taman, atau di rumah. Potret hewan itu, dan aplikasi mengenali spesiesnya lalu menjadikannya teman yang bisa kamu ajak bicara. Setiap Senin ia mulai di pulau Ark bersama hewan semua orang.",
+        "research": {
+          "title": "Dunia untuk diamati",
+          "p1": "Ark adalah simulasi bersama dari spesies-spesies hewan. Setiap Senin semua hewan yang difoto orang mulai di satu pulau dengan satu hati, airnya surut, dan pada hari Minggu tinggal satu yang tersisa. Siapa memakan siapa diambil dari panduan lapangan setiap hewan.",
+          "p2": "Kamu mengikuti hewanmu sendiri, dan milik semua orang lainnya, di satu dunia yang sama untuk semua orang."
+        },
+        "pointOfView": {
+          "p2": "Di Ark, setiap hewan punya minggunya sendiri: dari siapa ia lolos, teman yang didapatnya, dan sejauh mana ia bertahan."
+        },
+        "fieldGuides": {
+          "p2": "Ark bukan model ilmiah. Aturannya disederhanakan agar satu dunia bersama bisa berjalan untuk semua orang, dan tidak ada apa pun di Ark yang menyatakan berapa banyak hewan apa pun hidup di alam liar. Yang ikut adalah apa pun yang difoto orang, jadi campuran spesiesnya bukan campuran alam."
+        },
+        "privacy": {
+          "p1": "Ark menampilkan jenis, angka, dan apa yang terjadi di pulau. Pemilik pemenang disebut namanya hanya mulai usia 18 tahun. Tempat siapa pun memotret hewan, dan apa yang dibicarakan siapa pun dengan temannya, tidak pernah ditampilkan."
+        },
+        "facts": {
+          "what": "Aplikasi untuk menemui hewan sungguhan: foto seekor, pelajari pelajarannya, dan saksikan ia di Ark, tempat setiap minggu tinggal satu yang tersisa. Gratis di iPhone, Android, dan web."
+        },
+        "aboard": {
+          "kicker": "Ark",
+          "title": "Dan minggunya dimulai.",
+          "body": "Setiap Senin ia mulai di pulau bersama hewan semua orang, masing-masing dengan satu hati. Pada hari Minggu tinggal satu yang tersisa.",
+          "inset": "Komodo yang sama, di Ark"
+        }
+      },
+      "animalSimulation": {
+        "metaDescription": "Simulasi hewan langsung: setiap Senin semua hewan yang difoto orang mulai di satu pulau, dan pada hari Minggu tinggal satu yang tersisa."
+      },
+      "ecosystemSimulation": {
+        "metaDescription": "Ekosistem langsung: siapa memakan siapa berasal dari panduan lapangan, airnya surut sepanjang minggu, dan pada hari Minggu tinggal satu hewan."
+      },
+      "animalSurvival": {
+        "metaDescription": "Apa yang membantu hewan bertahan: setiap Senin semuanya mulai di satu pulau dengan satu hati, dan pada hari Minggu tinggal satu."
+      }
+    }
   }
 }

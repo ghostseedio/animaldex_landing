@@ -1,3 +1,6 @@
+import {loadLocaleMessages} from "@/loaders/locale";
+import {arkWeekWordsOf} from "@/lib/ark-week/words";
+import {arkWeekIsOn} from "@/lib/ark-week/on";
 import {Fragment, type ReactNode} from "react";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {Metadata} from "next";
@@ -468,6 +471,9 @@ export async function generateMetadata({params}: BlogPostPageProps): Promise<Met
     });
 }
 
+/** The articles of November 2026 that count what happened on the Ark of then. */
+const OF_THE_ARK_BEFORE = new Set(["animal-simulation-vs-animal-simulator-games", "food-web-simulation-real-species", "animal-survival-rates-real-species"]);
+
 export default async function BlogPostPage({params}: BlogPostPageProps) {
     const {locale, slug} = params;
     const t = await getScopedTranslator(locale, "blog");
@@ -651,6 +657,11 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                         <ArticleTocInline items={tocItems} label={t("contentsLabel")} />
                     </div>
 
+                    {arkWeekIsOn() && OF_THE_ARK_BEFORE.has(post.slug) ? (
+                        <p className="max-w-[44rem] font-semibold leading-7 text-white" data-testid="article-ark-changed">
+                            {arkWeekWordsOf((await loadLocaleMessages(locale)).arkWeek).articleNote} <Link href="/ark" className="link">AnimalDex Ark</Link>
+                        </p>
+                    ) : null}
                     {matchupGuide ? <MatchupGuideSections guide={matchupGuide} /> : null}
                     {articleLesson ? <ArticleLesson data={articleLesson} /> : null}
                     <ArticleBeliefs slug={post.slug} locale={locale} />

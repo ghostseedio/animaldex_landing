@@ -115,8 +115,8 @@ import {arkPageSummary} from "@/lib/ark-page-summary";
 
 type Props = {params: {locale: string}; searchParams: {/** Development's made-up week only: `before`, `running`, `final`, `over` or `none`. */ week?: string; rules?: string; fixture?: string; snapshot?: string; islands?: string; island?: string; focus?: string; follow?: string; guide?: string; arrival?: string; hour?: string; since?: string; publicStory?: string; record?: string; replay?: string; logDays?: string; lite?: string; lang?: string; rig?: string; rigv?: string; models?: string; founders?: string; lifespans?: string; feed?: string; hearts?: string; mine?: string}};
 
-/** What opens the 3D world by itself: one animal, one island, the recorder, or development's own data. Without any of it, /ark is the week. */
-const OWN_VIEW = ["focus", "follow", "guide", "arrival", "island", "record", "replay", "fixture", "snapshot"] as const satisfies ReadonlyArray<keyof Props["searchParams"]>;
+/** What still opens the 3D world with the weekly Ark: the recorder and development's own data. A link to one animal or island lands on the week. */
+const OWN_VIEW = ["record", "fixture", "snapshot"] as const satisfies ReadonlyArray<keyof Props["searchParams"]>;
 const isWeek = async (searchParams: Props["searchParams"]): Promise<boolean> => !OWN_VIEW.some((asked) => searchParams[asked] !== undefined) && loadArkWeek();
 
 type FixtureMode = "full" | "early" | "grow" | "sizes" | "micro" | "layers" | "herd1000" | "herd5" | "placeholder" | "eggs";

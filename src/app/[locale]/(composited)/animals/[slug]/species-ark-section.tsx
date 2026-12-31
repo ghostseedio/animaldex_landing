@@ -1,3 +1,4 @@
+import {loadArkWeek} from "@/lib/ark-week/on";
 import Link from "@/app/[locale]/_components/link";
 import {SpeciesArkAlone, SpeciesArkCount, SpeciesArkLost} from "@/app/[locale]/(composited)/animals/[slug]/species-client-parts";
 import {readArkFoodChainAboard, readArkFoodChainEntry} from "@/data/ark-food-chain";
@@ -65,6 +66,8 @@ function trendDate(since: string): string {
 }
 
 export async function loadSpeciesArk({slug, speciesProfileId}: {slug: string; speciesProfileId: string | null}): Promise<SpeciesArk | null> {
+    // (With the weekly Ark: who is aboard, lost or born there is the Ark of before.)
+    if (await loadArkWeek(false)) return null;
     const [{words}, snapshot, links, canBoard, read, inTheArk, extinctions] = await Promise.all([
         getArkWords("en"),
         readPublicArk(REVALIDATE_SECONDS),

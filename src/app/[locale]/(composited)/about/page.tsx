@@ -1,3 +1,4 @@
+import {arkWeekIsOn} from "@/lib/ark-week/on";
 import type {Metadata} from "next";
 import type {ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
@@ -329,7 +330,7 @@ export default async function AboutPage({params}: Props) {
             <AboutStory steps={steps} label={w("heroLabel")} />
 
             {/* 2. The Ark: real counts, real moments. */}
-            <section aria-labelledby="about-ark-title" className="theme-dark bg-[#06110b] pt-20 md:pt-28">
+            {arkWeekIsOn() ? null : <section aria-labelledby="about-ark-title" className="theme-dark bg-[#06110b] pt-20 md:pt-28">
                 <BandHead id="about-ark-title" index="01" eyebrow={w("arkBand.eyebrow")} title={w("arkBand.title")} intro={w("arkBand.intro")} />
                 {counts && counts.animals ? (
                     <dl className="mt-10 grid grid-cols-3 gap-px border-y border-white/10 bg-white/10 md:mt-14">
@@ -355,7 +356,7 @@ export default async function AboutPage({params}: Props) {
                         {w("arkBand.cta")}
                     </Link>
                 </div>
-            </section>
+            </section>}
 
             {/* 3. The people: today's photographs, and the places they share them. */}
             <section aria-labelledby="about-people-title" className="pt-20 md:pt-28">
