@@ -260,7 +260,7 @@
         "dominance": 95,
         "intelligence": 90
       },
-      "spotlight": "African Bush Elephant is known for matriarchal groups, long-range movement, water knowledge, and immense strength.",
+      "spotlight": "African bush elephants live in groups led by an older female. They travel long distances, remember where to find water and are immensely strong.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Savannas, woodlands, deserts, wetlands, and mixed African landscapes where water and forage shift seasonally.",
       "signatureTraits": [
         "Largest living land animal",
@@ -284,7 +284,7 @@
         "femaleOffspringNotes": "Females carry calves through a long pregnancy and raise them with help from the herd.",
         "sexDifferenceNotes": "Males are larger and often leave natal herds, while females remain in family groups."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "african-civet": {
       "animalDexNumber": 337,
@@ -1625,7 +1625,7 @@
         "dominance": 92,
         "intelligence": 90
       },
-      "spotlight": "Asian Elephant is known for family bonds, quiet strength, trunk skill, and long memory.",
+      "spotlight": "Asian elephants live in close family groups. They are quietly strong, very skilled with their trunks and have long memories.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia. Forests, grasslands, scrub, and wetland edges across South and Southeast Asia.",
       "signatureTraits": [
         "Twin-domed head with a dip along the middle",
@@ -1649,7 +1649,7 @@
         "femaleOffspringNotes": "Females give birth to single calves after long gestation and raise them within social groups.",
         "sexDifferenceNotes": "Males are larger; tusk size varies by sex and population."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "atlantic-puffin": {
       "animalDexNumber": 459,
@@ -1871,7 +1871,7 @@
         "dominance": 28,
         "intelligence": 32
       },
-      "spotlight": "Australian Green Tree Frog is known for moisture awareness, still waiting, nocturnal calling, and sudden climbing movement.",
+      "spotlight": "A tree frog that is good at sensing moisture. It waits very still, calls at night and can climb off suddenly.",
       "typicalHabitat": "Native range keys: australia_oceania. Woodlands, wetlands, gardens, buildings, and humid refuges across northern and eastern Australia.",
       "signatureTraits": [
         "Sticky toe pads for climbing",
@@ -1894,7 +1894,7 @@
         "femaleOffspringNotes": "Females lay eggs in water after rain, and tadpoles develop in ponds or temporary pools.",
         "sexDifferenceNotes": "Females are often larger, while males call to attract mates."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "axolotl": {
       "animalDexNumber": 928,
@@ -1907,7 +1907,7 @@
         "intelligence": 32
       },
       "spotlight": "Axolotl turns Regeneration into a philosophy of staying aquatic: it keeps feathery gills, repairs damage, and masters the water before chasing transformation.",
-      "typicalHabitat": "Native range keys: north_america. Axolotls belong to cool, still, plant-rich freshwater such as the historic lakes and canals of Xochimilco. The habitat matters because regeneration works best in the calm aquatic world they are built to master.",
+      "typicalHabitat": "Native range keys: north_america. Cool, still, plant-rich fresh water, such as the old lakes and canals of Xochimilco.",
       "signatureTraits": [
         "External feathery gills",
         "Aquatic adult form",
@@ -2012,7 +2012,7 @@
         "dominance": 70,
         "intelligence": 52
       },
-      "spotlight": "Bactrian Camel is known for fat-storing humps, tough feet, dryland endurance, and steady movement.",
+      "spotlight": "A camel with two humps that store fat and tough feet. It can walk steadily for long periods in dry country.",
       "typicalHabitat": "Native range keys: central_asia, east_asia, domestic_global. Cold deserts, dry steppes, rocky basins, and arid travel corridors of Central Asia.",
       "signatureTraits": [
         "Two fat-storing humps",
@@ -2036,7 +2036,7 @@
         "femaleOffspringNotes": "Females give birth to a single calf after long gestation and nurse it for many months.",
         "sexDifferenceNotes": "Males are typically larger and may show stronger breeding-season behavior."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "bairds-tapir": {
       "animalDexNumber": 838,
@@ -2130,7 +2130,7 @@
         "A brighter red face can signal better health in uakaris.",
         "They live in forests that flood seasonally, forcing movement through changing canopy routes.",
         "They can crack tough seeds many animals avoid.",
-        "Their most memorable feature is also socially meaningful."
+        "Their tail is much shorter than that of other monkeys in the Americas."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
@@ -2141,7 +2141,7 @@
         "femaleOffspringNotes": "Females usually have one infant that clings and develops within the group, learning recognition in a world where faces and calls matter.",
         "sexDifferenceNotes": "Males are generally larger; both sexes share the red facial signal, making health and presence visible across the group."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "bali-myna": {
       "animalDexNumber": 975,
@@ -2890,7 +2890,7 @@
         "dominance": 96,
         "intelligence": 62
       },
-      "spotlight": "Bengal Tiger is known for solitary range control, striped camouflage, patient stalking, and decisive attack.",
+      "spotlight": "A striped hunter that lives alone and holds its own range. It stalks patiently and then attacks suddenly.",
       "typicalHabitat": "Native range keys: south_asia. Forests, grasslands, wetlands, and mangrove regions across South Asia where cover and prey overlap.",
       "signatureTraits": [
         "Orange coat crossed by narrow black vertical stripes",
@@ -2914,7 +2914,7 @@
         "femaleOffspringNotes": "Females raise cubs alone, teaching them to hunt before independence.",
         "sexDifferenceNotes": "Males are larger and hold wider territories than females."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "bharal": {
       "animalDexNumber": 536,
@@ -3054,9 +3054,9 @@
         "sleepPattern": "They are diurnal, feeding and resting in trees through the day.",
         "lifespanEstimate": "They may live around 20 years in the wild and longer in care. A long life allows style and skill to become practiced movement rather than a single performance.",
         "femaleOffspringNotes": "Females usually give birth to one infant, often pale or white, and group members may handle or help protect young. The bright infant stage makes family care visible inside the canopy community.",
-        "sexDifferenceNotes": "Males are often somewhat larger, but both sexes wear the black-and-white design. The most symbolic difference is age-based: white infants grow into the dramatic adult form."
+        "sexDifferenceNotes": "Males are often somewhat larger, but both sexes wear black and white. Babies are born all white and get the adult colors as they grow."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "black-and-white-ruffed-lemur": {
       "animalDexNumber": 929,
@@ -4758,7 +4758,7 @@
         "dominance": 92,
         "intelligence": 62
       },
-      "spotlight": "Brown Bear is known for power, range awareness, maternal defense, and seasonal patience.",
+      "spotlight": "Brown bears are huge and strong, and mothers fiercely defend their cubs. They eat as much as they can in summer and autumn, then spend the winter asleep in a den.",
       "typicalHabitat": "Native range keys: north_america, europe, central_asia, south_asia, east_asia, arctic_antarctic. Forests, mountains, tundra edges, river valleys, and open wildlands across northern regions.",
       "signatureTraits": [
         "Muscular hump of fat and muscle above the shoulders",
@@ -4782,7 +4782,7 @@
         "femaleOffspringNotes": "Females usually give birth in winter dens and protect cubs for multiple years.",
         "sexDifferenceNotes": "Males are much larger than females and range more widely."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "brown-pelican": {
       "animalDexNumber": 154,
@@ -5003,7 +5003,7 @@
         "dominance": 30,
         "intelligence": 60
       },
-      "spotlight": "Burrowing Parakeet makes home by digging into a shared wall. Cliff tunnels, colony noise, seed feeding, and social flight show how many small doors can turn one bank into a neighborhood.",
+      "spotlight": "Burrowing parakeets dig nest tunnels into cliffs and riverbanks. A colony on the coast of Patagonia holds tens of thousands of nests and is the largest parrot colony known.",
       "typicalHabitat": "Native range keys: south_america. Dry cliffs, riverbanks, coastal bluffs, scrub, grassland edges, and open woodland.",
       "signatureTraits": [
         "Digs tunnel nests into cliffs, banks, or soft earth.",
@@ -5022,11 +5022,11 @@
         "dietSummary": "Seeds, fruits, berries, buds, and plant material.",
         "predatorsSummary": "Raptors, snakes, foxes, cats, humans, nest disturbance, and erosion threaten colonies. Many eyes and many doors help, but exposed cliffs are still vulnerable.",
         "sleepPattern": "Diurnal, feeding and calling by day, then returning to roost or nest tunnels where the colony gathers.",
-        "lifespanEstimate": "Often 10 to 20 years or more in protected conditions; long life lets the same colony wall become a repeating social inheritance.",
+        "lifespanEstimate": "Often 10 to 20 years or more in protected conditions.",
         "femaleOffspringNotes": "Females lay eggs deep in tunnel nests, and chicks grow inside a cliff that is both nursery and neighborhood.",
         "sexDifferenceNotes": "Males and females look alike in the field. Measurements show that males average slightly larger and tend to have a larger red belly patch, but the overlap is too great to sex a bird by eye."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "bush-dog": {
       "animalDexNumber": 861,
@@ -5611,14 +5611,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "An omnivorous bottom feeder taking insect larvae, molluscs, crustaceans, seeds and plant matter, sifted from sediment rather than hunted. That feeding method is the principle in action: the food is won by disturbing the bed, and disturbing the bed is what reshapes the water above it.",
+        "dietSummary": "An omnivorous bottom feeder. It sifts insect larvae, molluscs, crustaceans, seeds and plant matter out of the mud, stirring up the water as it goes.",
         "predatorsSummary": "Pike, catfish, otters, herons and cormorants take small carp; a full-grown one has very few predators beyond people. Size, a thick scaled hide and the murk it creates all work in its favour as it grows.",
         "sleepPattern": "Active mostly around dawn and dusk in the shallows, and quiet through the coldest months, when it groups in deeper water and feeds very little.",
         "lifespanEstimate": "Commonly 15 to 20 years, and individuals well over 40 are recorded in ponds.",
         "femaleOffspringNotes": "A large female broadcasts hundreds of thousands of sticky eggs over flooded vegetation in spring, with no parental care at all. Survival is a numbers game, which suits a fish that can occupy water almost nothing else tolerates.",
         "sexDifferenceNotes": "Males and females look alike outside the breeding season. Spawning males develop small white tubercles on the head and gill covers; females are deeper-bodied when carrying eggs."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "cattle-egret": {
       "animalDexNumber": 13,
@@ -5909,7 +5909,7 @@
         "dominance": 72,
         "intelligence": 32
       },
-      "spotlight": "Chinese Cobra is known for hood display, fast warning, venom defense, and ridge-like body movement.",
+      "spotlight": "A snake that spreads its hood as a quick warning. It is venomous.",
       "typicalHabitat": "Native range keys: east_asia. Woodlands, shrublands, agricultural edges, rocky areas, and warm lowland habitats in southern China and nearby regions.",
       "signatureTraits": [
         "Expandable hood",
@@ -5932,7 +5932,7 @@
         "femaleOffspringNotes": "Females lay eggs in protected warm places; young are independent after hatching.",
         "sexDifferenceNotes": "Sex differences are modest, though males may be larger in some populations."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "chinese-crocodile-lizard": {
       "animalDexNumber": 945,
@@ -6298,7 +6298,7 @@
         "intelligence": 32
       },
       "spotlight": "Clown Triggerfish teaches Locked Boundary through a reef fish whose defense can physically click into place. Bold pattern, strong jaws, territorial reef behavior, and locking trigger spine make boundaries visible, memorable, and hard to move.",
-      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania, indian_ocean, north_pacific, coral_triangle, red_sea. Coral reefs, lagoons, reef slopes, caves, and crevices fit Clown Triggerfish because a locked boundary only works where structure can hold the body.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania, indian_ocean, north_pacific, coral_triangle, red_sea. Coral reefs, lagoons, reef slopes, caves and crevices.",
       "signatureTraits": [
         "Large round white spots on the dark lower half of the body",
         "Yellow net-like pattern over the dark back",
@@ -6383,14 +6383,14 @@
       ],
       "fieldGuideVersion": "v1_pending",
       "fieldGuide": {
-        "dietSummary": "Decaying organic matter, crumbs, starches, grease, and almost any edible waste support the principle because flexibility keeps survival open.",
+        "dietSummary": "Rotting plant and animal matter, crumbs, starches, grease and almost any edible waste.",
         "predatorsSummary": "Spiders, centipedes, birds, lizards, rodents, pesticides, and drying conditions threaten them. Speed and hiding make persistence possible.",
         "sleepPattern": "They are mostly nocturnal, resting in cracks by day.",
         "lifespanEstimate": "They often live around a year, enough for rapid reproduction and repeated escape.",
         "femaleOffspringNotes": "Females produce egg cases with many young.",
-        "sexDifferenceNotes": "In many species both sexes have wings, but females are often short-winged or wingless. The lesson sits in whole-body resilience."
+        "sexDifferenceNotes": "In many species both sexes have wings, but females are often short-winged or wingless."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2026-12-31"
     },
     "coconut-crab": {
       "animalDexNumber": 680,
@@ -6563,10 +6563,10 @@
         "predatorsSummary": "Birds, snakes, fish, larger lizards, mammals, and humans threaten basilisks.",
         "sleepPattern": "Common Basilisks are diurnal, basking and foraging by day so body heat can power sudden escape.",
         "lifespanEstimate": "Common Basilisks can live for several years.",
-        "femaleOffspringNotes": "Females lay eggs in soil or hidden nesting sites near suitable habitat. Offspring fit the principle because young basilisks must quickly rely on speed, cover, and water-edge timing.",
+        "femaleOffspringNotes": "Females lay eggs in soil or hidden nest sites. Young basilisks must soon rely on speed and cover near water.",
         "sexDifferenceNotes": "Males are usually larger with more obvious crests, while females are less ornamented. The difference adds display, but both sexes rely on the same timed escape logic."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "common-genet": {
       "animalDexNumber": 164,
@@ -6579,7 +6579,7 @@
         "intelligence": 48
       },
       "spotlight": "A slender, short-legged carnivore about the size of a small cat, pale grey-buff with rows of dark spots and a crest of black hair along the spine that it raises when alarmed. Its claws can be partly drawn back, which keeps them sharp for climbing. Droppings are left at regular latrines on prominent rocks, walls and branches.",
-      "typicalHabitat": "Native range keys: sub_saharan_africa, north_africa_middle_east, europe. Woodland, scrub, rocky areas, farms, tree cover, and forest edges fit Common Genets because they need routes above and below ground.",
+      "typicalHabitat": "Native range keys: sub_saharan_africa, north_africa_middle_east, europe. Woodland, scrub, rocky areas, farms and forest edges. It moves both on the ground and in trees.",
       "signatureTraits": [
         "Spotted coat breaks the outline in branches and rocks.",
         "Long tail gives balance during climbing and leaps.",
@@ -6787,7 +6787,7 @@
         "intelligence": 92
       },
       "spotlight": "Common Raven teaches Foresight through a mind that stores value before hunger arrives. Its food caches, watchful intelligence, social awareness, and flexible problem-solving turn the future into something prepared for, hidden, remembered, and recovered.",
-      "typicalHabitat": "Native range keys: north_america, europe, central_asia, east_asia, arctic_antarctic. Mountains, forests, tundra, coasts, deserts, cliffs, farms, and towns fit the raven because its real habitat advantage is mental flexibility. It reads openings wherever resources appear.",
+      "typicalHabitat": "Native range keys: north_america, europe, central_asia, east_asia, arctic_antarctic. Mountains, forests, tundra, coasts, deserts, cliffs, farms and towns.",
       "signatureTraits": [
         "Food caching: ravens hide surplus meals for later use.",
         "Memory and observation: they track both their own stores and the attention of others.",
@@ -8083,7 +8083,7 @@
         "intelligence": 14
       },
       "spotlight": "Dung Beetle teaches Renewal by turning waste into movement, food, soil, and future. Rolling, burying, tunneling, and brooding around dung show that value is not always found in clean places; sometimes it is made by returning what others abandon.",
-      "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Grasslands, savannas, pastures, forests, and places with large mammals fit dung beetles because their resource appears where animals leave waste.",
+      "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Grasslands, savannas, pastures and forests with large animals that leave dung.",
       "signatureTraits": [
         "Dung rolling: waste becomes a movable resource.",
         "Burial work: nutrients are returned into soil instead of staying exposed.",
@@ -9060,7 +9060,7 @@
         "intelligence": 43
       },
       "spotlight": "Eurasian Eagle-Owl teaches Sovereignty through a predator that does not need to hurry to be felt. Huge orange eyes, ear tufts, cliff ledges, deep calls, silent flight, and crushing talons show power as calm command before movement.",
-      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, central_asia, south_asia, east_asia. Cliffs, rocky slopes, forest edges, ravines, open country, and secluded ledges fit the eagle-owl because sovereignty needs height, cover, and command of surrounding ground. The habitat gives it a throne and a hunting field.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, central_asia, south_asia, east_asia. Cliffs, rocky slopes, forest edges, ravines, open country and quiet ledges.",
       "signatureTraits": [
         "Cliffside Authority: elevated nest and perch sites make the owl part of the landscape above danger.",
         "Silent Approach: broad wings and soft feathers let power arrive without warning.",
@@ -9576,7 +9576,7 @@
         "intelligence": 12
       },
       "spotlight": "Soft-bodied beetles of the family Lampyridae, with around 2,000 described species. Many produce light in a lantern near the tip of the abdomen, where the enzyme luciferase oxidises a compound called luciferin, and in many flashing species the males' flash length and interval differ from species to species, helping females recognise their own kind.",
-      "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Meadows, woodland edges, wetlands, gardens, and warm dark evenings fit because Timed Glow needs darkness where a small signal can be seen.",
+      "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Meadows, woodland edges, wetlands and gardens, where warm dark evenings let their light show.",
       "signatureTraits": [
         "Shield-like pronotum that usually hides the head from above",
         "Soft, flexible wing cases rather than hard, rigid ones",
@@ -9595,12 +9595,12 @@
       "fieldGuide": {
         "dietSummary": "Larvae often eat snails, worms, or soft-bodied prey, while adults may eat little, nectar, or pollen depending on species. The diet shows that the glow is only one stage of the life.",
         "predatorsSummary": "Spiders, birds, frogs, bats, and light pollution threaten them. Darkness itself is part of their protection and communication.",
-        "sleepPattern": "Adults are most visible at dusk and night, when flashing works. The rhythm is the principle: a signal gains power from timing.",
+        "sleepPattern": "Adults are seen most at dusk and at night, when their flashes show up.",
         "lifespanEstimate": "Many adult fireflies live only weeks, while larvae may live much longer.",
         "femaleOffspringNotes": "Females lay eggs in moist soil or vegetation, and larvae develop hidden before glowing adults appear.",
         "sexDifferenceNotes": "Males often fly and flash; females may flash from vegetation or remain wingless in some species. Sex difference shapes the signal system."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "fisher": {
       "animalDexNumber": 288,
@@ -11142,10 +11142,10 @@
         "predatorsSummary": "Foxes, wild cats, raptors, snakes, and humans can threaten adults, eggs, or chicks. The bright male must balance visibility with the protection of thick vegetation.",
         "sleepPattern": "Golden Pheasants are mostly active by day, foraging on the ground and roosting in trees.",
         "lifespanEstimate": "They can live several years in wild or managed settings, with longer lives under care.",
-        "femaleOffspringNotes": "Females lay clutches in concealed ground nests and provide most direct incubation. Reproduction shows why radiance and camouflage both matter in the same species.",
+        "femaleOffspringNotes": "Females lay their eggs in a hidden nest on the ground and do most of the sitting alone. Their brown, barred feathers make them hard to see.",
         "sexDifferenceNotes": "Males are brilliantly colored, while females are brown and cryptic."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "golden-poison-frog": {
       "animalDexNumber": 825,
@@ -12032,7 +12032,7 @@
         "dominance": 96,
         "intelligence": 48
       },
-      "spotlight": "Great White Shark is known for dorsal silhouette, sensory range, ambush speed, and ocean dominance.",
+      "spotlight": "The great white shark senses prey from far away and often attacks from below in one fast rush. Its tall back fin sometimes shows above the water.",
       "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Temperate and subtropical coastal waters, offshore routes, seal colonies, and productive marine edges worldwide.",
       "signatureTraits": [
         "Iconic dorsal fin",
@@ -13528,9 +13528,9 @@
         "sleepPattern": "Hooded Vultures are diurnal, soaring and searching by day.",
         "lifespanEstimate": "Hooded Vultures can live for decades when protected.",
         "femaleOffspringNotes": "Females usually lay a single egg in a tree nest, and both parents help raise the chick.",
-        "sexDifferenceNotes": "Males and females look similar, so the lesson is not based on display difference. Both sexes carry the same slim-billed, useful scavenging design."
+        "sexDifferenceNotes": "Males and females look alike. Both have the same slim bill for scavenging."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "hoolock-gibbon": {
       "animalDexNumber": 830,
@@ -14140,7 +14140,7 @@
         "dominance": 94,
         "intelligence": 47
       },
-      "spotlight": "Indian Rhinoceros is known for armor-like skin, mass, grazing endurance, and territorial force.",
+      "spotlight": "Indian rhinos have thick skin in folds like armour and a huge body. They spend much time grazing and can be fierce.",
       "typicalHabitat": "Native range keys: south_asia. Tall grasslands, riverine forests, floodplains, and wetlands in South Asia.",
       "signatureTraits": [
         "Single thick horn on the end of the snout",
@@ -14163,7 +14163,7 @@
         "femaleOffspringNotes": "Females give birth to a single calf after a long gestation and protect it closely.",
         "sexDifferenceNotes": "Males are generally larger and more territorial than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "indian-rock-python": {
       "animalDexNumber": 541,
@@ -14489,7 +14489,7 @@
         "dominance": 53,
         "intelligence": 76
       },
-      "spotlight": "Japanese Macaque is known for troop structure, seasonal adaptation, alert faces, and social learning.",
+      "spotlight": "Japanese macaques live in troops, cope with changing seasons and learn from one another.",
       "typicalHabitat": "Native range keys: east_asia. Forests, mountains, snowy regions, and island landscapes across Japan.",
       "signatureTraits": [
         "Expressive face and troop signals",
@@ -14513,7 +14513,7 @@
         "femaleOffspringNotes": "Females usually raise single infants with strong mother-infant bonds and troop social learning.",
         "sexDifferenceNotes": "Males are larger, while females remain central to troop continuity and kin groups."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "japanese-serow": {
       "animalDexNumber": 501,
@@ -14744,7 +14744,7 @@
         "intelligence": 27
       },
       "spotlight": "Jumping Spider teaches Courage through a leap that is never blind. Forward-facing eyes, distance judgment, stalking pauses, and silk draglines show bravery with aim and a lifeline, not reckless motion.",
-      "typicalHabitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania. Leaves, walls, bark, grass, gardens, rocks, and sunny surfaces fit jumping spiders because they need visual hunting stages with small hiding places and clear launch points.",
+      "typicalHabitat": "Native range keys: north_america, south_america, europe, north_africa_middle_east, sub_saharan_africa, central_asia, south_asia, southeast_asia, east_asia, australia_oceania. Leaves, walls, bark, grass, gardens, rocks and sunny surfaces.",
       "signatureTraits": [
         "Forward vision: large front eyes judge prey and distance.",
         "Silk safety line: many jumps are backed by a dragline.",
@@ -14758,14 +14758,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Flies, mosquitoes, small insects, and other tiny arthropods support the Courage lesson because the spider must close distance and leap at moving prey.",
+        "dietSummary": "Flies, mosquitoes, small insects and other tiny arthropods. The spider creeps close and leaps on its prey.",
         "predatorsSummary": "Birds, wasps, lizards, frogs, ants, and larger spiders make measured courage important. The dragline gives the leap a way back.",
         "sleepPattern": "Jumping spiders are mostly active by day because vision drives their hunting and courtship. Light is part of their courage system.",
-        "lifespanEstimate": "Many live months to a year or more depending on species and conditions. Their lesson is built from many small stalks, not one giant jump.",
+        "lifespanEstimate": "Many live a few months to a year or more, depending on the species and the conditions.",
         "femaleOffspringNotes": "Females lay eggs in silk retreats and often guard egg sacs. Reproduction turns silk from safety line into nursery wall.",
         "sexDifferenceNotes": "Males may be more colorful, smaller, or display with leg and body movements, while females are often larger. The differences support visual courtship and egg production."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "kagu": {
       "animalDexNumber": 936,
@@ -14981,7 +14981,7 @@
         "dominance": 87,
         "intelligence": 42
       },
-      "spotlight": "King Cobra is known for height, hood display, nest defense, and snake-hunting specialization.",
+      "spotlight": "The king cobra can raise the front of its body high off the ground and spread a narrow hood. It hunts mainly other snakes, and the female guards her nest.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia. Forests, wetlands, bamboo thickets, and edge habitats across South and Southeast Asia.",
       "signatureTraits": [
         "Tall defensive hood display",
@@ -15333,7 +15333,7 @@
         "dominance": 41,
         "intelligence": 32
       },
-      "spotlight": "Korean Rat Snake is known for climbing, constriction, habitat variety, and quiet movement.",
+      "spotlight": "The Korean rat snake climbs well, squeezes its prey and moves quietly through many kinds of places.",
       "typicalHabitat": "Native range keys: east_asia. Grasslands, dry scrub, rocky areas, forest edges, and river or lake margins in Korea and nearby regions.",
       "signatureTraits": [
         "Non-venomous constrictor strategy",
@@ -15356,7 +15356,7 @@
         "femaleOffspringNotes": "Females lay eggs in protected warm sites where the young hatch independently.",
         "sexDifferenceNotes": "Sex differences are subtle, though mature males may be longer-tailed and more active in breeding periods."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "kori-bustard": {
       "animalDexNumber": 545,
@@ -15438,7 +15438,7 @@
         "dominance": 60,
         "intelligence": 45
       },
-      "spotlight": "Lace Monitor is known for climbing, scavenging, forked-tongue investigation, and forest-edge alertness.",
+      "spotlight": "A large Australian lizard that climbs trees well, eats dead animals and samples scents with its forked tongue, often along forest edges.",
       "typicalHabitat": "Native range keys: australia_oceania. Forests, woodlands, rocky gullies, and riverine landscapes of eastern Australia.",
       "signatureTraits": [
         "Large climbing monitor body",
@@ -15462,7 +15462,7 @@
         "femaleOffspringNotes": "Females lay eggs in protected sites such as termite mounds or soil chambers.",
         "sexDifferenceNotes": "Males are usually larger and may compete during breeding periods."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "lake-oku-clawed-frog": {
       "animalDexNumber": 993,
@@ -17165,7 +17165,7 @@
         "Huge wing-like pectoral fins that turn size into grace",
         "Cephalic lobes that guide plankton-rich water into the mouth",
         "Cleaning-station visits that show trust and patience",
-        "Open-water intelligence expressed through smooth movement"
+        "A very large brain, the largest of any fish studied so far"
       ],
       "interestingFacts": [
         "Manta Rays are filter feeders despite their huge size.",
@@ -17180,9 +17180,9 @@
         "sleepPattern": "Active by day and night, gliding continuously through open water, conserving force by making motion smooth instead of frantic.",
         "lifespanEstimate": "Estimated at about 40 years or more; few wild animals have been followed for long enough to be sure.",
         "femaleOffspringNotes": "Females give birth to usually one large live pup after a long reproductive cycle, making each new life a major investment rather than a swarm.",
-        "sexDifferenceNotes": "Females are generally larger; males have claspers used in mating, while both sexes share the winged calm that defines the lesson."
+        "sexDifferenceNotes": "Females are generally larger. Males have claspers, which are used in mating."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "mantidfly": {
       "animalDexNumber": 179,
@@ -18089,9 +18089,9 @@
         "sleepPattern": "Moorish Idols are diurnal, foraging by day and sheltering in reef structure.",
         "lifespanEstimate": "Lifespan is not known for wild Moorish idols, and the species rarely survives long in aquaria, so captive records give no useful figure.",
         "femaleOffspringNotes": "Spawning takes place in open water above the reef, and the fertilised eggs float away on the current with no parental care. The larvae spend a long time drifting and reportedly settle onto reefs at a comparatively large size.",
-        "sexDifferenceNotes": "Males and females look very similar, so the species lesson is not about dimorphism. The shared body shape, stripe, and banner fin carry the iconic signal."
+        "sexDifferenceNotes": "Males and females look very similar. Both have bold stripes and a long, banner-like fin on the back."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "moose": {
       "animalDexNumber": 254,
@@ -18699,7 +18699,7 @@
         "dominance": 64,
         "intelligence": 64
       },
-      "spotlight": "New Zealand Fur Seal is known for rocky hauling grounds, agile swimming, social breeding colonies, and marine hunting.",
+      "spotlight": "A seal that hauls out on rocks, swims with great agility, breeds in colonies and hunts at sea.",
       "typicalHabitat": "Native range keys: australia_oceania, south_pacific, australia_coastal. Rocky coastlines, offshore islands, and productive marine waters around New Zealand and southern Australia.",
       "signatureTraits": [
         "Pointed snout with long pale whiskers",
@@ -18723,7 +18723,7 @@
         "femaleOffspringNotes": "Females give birth to a single pup and alternate nursing visits with foraging trips.",
         "sexDifferenceNotes": "Males are much larger and defend breeding territories."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "nicobar-pigeon": {
       "animalDexNumber": 662,
@@ -20085,7 +20085,7 @@
         "intelligence": 33
       },
       "spotlight": "Ostrich teaches Grounded Momentum by turning flightlessness into open-ground mastery. Its long legs, huge stride, balancing wings, and alert eyes show that freedom does not always mean rising above the world; sometimes it means learning to move faster and farther across it.",
-      "typicalHabitat": "Native range keys: sub_saharan_africa. Open savannas, semi-arid plains, scrub, and grasslands fit the ostrich because there is room to see and run. The habitat turns exposure into advantage when the body is built for ground speed.",
+      "typicalHabitat": "Native range keys: sub_saharan_africa. Open savannas, semi-dry plains, scrub and grasslands, with room to see far and run.",
       "signatureTraits": [
         "Long-leg sprinting: the ostrich is built for speed over open land.",
         "Grounded vision: large eyes help it scan danger across exposed spaces.",
@@ -20299,7 +20299,7 @@
         "intelligence": 74
       },
       "spotlight": "A displaying male snaps off a stick or picks a hard seed pod, trims it to shape, and beats it against a hollow limb. This large, smoky-black cockatoo of New Guinea and the tip of Cape York in Australia is one of very few birds known to make a tool for producing sound.",
-      "typicalHabitat": "Native range keys: australia_oceania. Rainforest, woodland, tree hollows, and old-growth nesting areas fit Palm Cockatoos because drumming and nesting need resonant trees.",
+      "typicalHabitat": "Native range keys: australia_oceania. Rainforest and woodland with old trees. Tree hollows are used for nests, and the birds drum on wood.",
       "signatureTraits": [
         "Tall crest of long, narrow, backward-curving dark feathers",
         "Bare red cheek patch that deepens in colour when excited",
@@ -21237,7 +21237,7 @@
         "intelligence": 42
       },
       "spotlight": "The commonest and most widespread of Africa's three zebras wears a stripe pattern as individual as a fingerprint. What the stripes are for is still argued over: field experiments show that biting flies land less often on striped coats, while an older idea holds that the stripes of a running herd make single animals hard to pick out.",
-      "typicalHabitat": "Native range keys: sub_saharan_africa. Savannas, open grasslands, scrub, and water-linked plains fit zebras because herds need grazing and sightlines.",
+      "typicalHabitat": "Native range keys: sub_saharan_africa. Savannas, open grasslands, scrub and plains with water, where the herd can graze and keep watch.",
       "signatureTraits": [
         "Broad black and white stripes usually continue onto the belly.",
         "Stripes run vertically on the neck and horizontally on the rump.",
@@ -21590,7 +21590,7 @@
         "intelligence": 22
       },
       "spotlight": "Praying Mantis teaches Stillness through a predator that stores force inside patience. Folded raptorial forelegs, triangular head, rotating gaze, camouflage, and sudden strike show that waiting is not emptiness; it is distance being measured.",
-      "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Gardens, grasslands, shrubs, forests, stems, and leafy edges fit mantises because prey must come within reach. The habitat turns still perches into hunting stations.",
+      "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Gardens, grasslands, shrubs, forests, stems and leafy edges, where they sit still and wait for prey.",
       "signatureTraits": [
         "Raptorial Forelegs: spined arms fold like traps until prey comes close.",
         "Measured Waiting: stillness saves energy while attention stays active.",
@@ -26156,7 +26156,7 @@
         "dominance": 86,
         "intelligence": 90
       },
-      "spotlight": "Sperm Whale is known for echolocation, deep diving, social pods, and pressure endurance.",
+      "spotlight": "Sperm whales find prey with clicks and echoes. They dive very deep, cope with huge pressure and live in social groups.",
       "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Deep oceans worldwide, especially offshore waters where squid-rich depths are accessible.",
       "signatureTraits": [
         "Massive square head",
@@ -26179,7 +26179,7 @@
         "femaleOffspringNotes": "Females nurse calves for years and live in social groups that help protect young.",
         "sexDifferenceNotes": "Males grow much larger than females and often range more widely."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "spiny-devil-katydid": {
       "animalDexNumber": 559,
@@ -27637,12 +27637,12 @@
       "fieldGuide": {
         "dietSummary": "Grasses, sedges, herbs, shrubs, and tough seasonal forage.",
         "predatorsSummary": "Wolves can threaten foals, while harsh winters, drought, disease, and human pressure challenge herds.",
-        "sleepPattern": "Takhi graze and rest in shifting daily rhythms, often moving with weather, water, and herd safety. Their rhythm fits Wild Return because freedom must be practiced every day on real ground.",
+        "sleepPattern": "Takhi graze and rest at changing times, often depending on weather, water and the safety of the herd.",
         "lifespanEstimate": "Around 20 years is typical in zoos, where some are reported to have lived beyond 30; figures for free-living herds are still few.",
         "femaleOffspringNotes": "Females give birth to one foal that must stand and follow the herd quickly.",
         "sexDifferenceNotes": "Stallions are larger and defend bands, while mares carry herd continuity through foals and movement knowledge."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "takin": {
       "animalDexNumber": 732,
@@ -28008,7 +28008,7 @@
         "dominance": 8,
         "intelligence": 8
       },
-      "spotlight": "Termite carries Ventilated Labor through a specific body plan, habitat choice, and survival rhythm. The principle is visible in how it feeds, moves, avoids danger, and places the next generation.",
+      "spotlight": "Some of these termites build tall mounds that let stale air out of the nest. Inside, they grow a fungus that helps them digest plants.",
       "typicalHabitat": "Native range keys: sub_saharan_africa, south_asia, southeast_asia. Savannas, woodlands, soil mounds, and decaying plant zones.",
       "signatureTraits": [
         "Large fungus-growing Macrotermes mounds of packed clay",
@@ -28018,21 +28018,19 @@
         "Winged alates emerging in brief rainy-season swarms"
       ],
       "interestingFacts": [
-        "Termite shows Ventilated Labor through concrete biology.",
         "Its daily rhythm connects food, shelter, and risk.",
-        "Young survive best when placed in the right habitat.",
-        "Predators explain why the principle matters."
+        "Young survive best when placed in the right habitat."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Plant fiber, dead wood, grasses, and fungus gardens.",
         "predatorsSummary": "Ants, aardvarks, birds, reptiles, mammals, and mound damage threaten termites; walls, soldiers, and tunnels protect labor.",
         "sleepPattern": "Termite colonies work day and night in shifts, with workers maintaining tunnels, fungus, brood, and ventilation continuously.",
-        "lifespanEstimate": "Individual workers may live months, while queens and colonies can persist for years, making Ventilated Labor larger than one body.",
+        "lifespanEstimate": "Individual workers may live months, while queens and colonies can last for years.",
         "femaleOffspringNotes": "Queens lay huge numbers of eggs, while sterile workers and soldiers care for brood and defend the colony structure.",
         "sexDifferenceNotes": "Castes differ strongly: queens, kings, workers, soldiers, and winged reproductives have different bodies and jobs."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "thorny-devil": {
       "animalDexNumber": 515,
@@ -30165,9 +30163,9 @@
         "sleepPattern": "Diurnal, soaring when thermals rise and feeding when visibility and air lift make searching efficient.",
         "lifespanEstimate": "Not well documented for this species. Large vultures are long-lived, and 20 years or more is considered likely for birds that reach adulthood.",
         "femaleOffspringNotes": "Females typically lay one egg in a tree nest, so each chick represents a slow replacement for a bird doing a critical job.",
-        "sexDifferenceNotes": "Sexes are broadly similar in appearance, so the principle rests on the shared scavenging role rather than display difference."
+        "sexDifferenceNotes": "Males and females look broadly similar. Both feed as scavengers."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "white-nosed-coati": {
       "animalDexNumber": 124,
@@ -31220,7 +31218,7 @@
         "intelligence": 42
       },
       "spotlight": "A small African member of the weasel family that meets danger with a fixed sequence. It first fluffs its fur, arches its back and lifts its tail, growling or screaming. If that fails it turns and sprays a stinging, foul fluid from glands beneath the tail. It has also been known to go limp and feign death.",
-      "typicalHabitat": "Native range keys: sub_saharan_africa. Savannas, scrub, open woodland, grasslands, and burrows fit Zorillas because they need cover near hunting ground.",
+      "typicalHabitat": "Native range keys: sub_saharan_africa. Savannas, scrub, open woodland, grasslands and burrows.",
       "signatureTraits": [
         "Four white stripes run from the crown down the black back.",
         "Three white patches mark the face, one on the forehead and one on each cheek.",

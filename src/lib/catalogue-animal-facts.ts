@@ -39,8 +39,11 @@ export function saysNothing(text: string | null | undefined): boolean {
     return !text?.trim() || EMPTY_TEXT.test(text.trim());
 }
 
-/** Field guides the catalogue got for 60 new animals on 29 December 2026, written without sources. */
-const WITHOUT_SOURCES = "fill_20261229";
+/**
+ * Field guides written without sources: those of July 2026, whose sentence patterns were put into plain lines on
+ * 31 December, and those of 60 new animals of 29 December. A real rewrite carries a version of its own.
+ */
+const WITHOUT_SOURCES = ["where_to_look_v1_20260731", "fill_20261229"];
 
 /**
  * The catalogue's entry with our hand-written facts in the places where the catalogue says nothing, or says it without
@@ -52,7 +55,7 @@ export function withCatalogueAnimalFacts(entry: SpeciesEntry): SpeciesEntry {
     if (!facts) return entry;
 
     const {analysis, premiumDetails, databaseSource} = entry;
-    const oursFirst = databaseSource?.fieldGuideVersion === WITHOUT_SOURCES;
+    const oursFirst = WITHOUT_SOURCES.includes(databaseSource?.fieldGuideVersion ?? "");
     const open = (theirs: string | null) => oursFirst || saysNothing(theirs);
     // An entry whose opening is empty has no list of its own either: its lists are the same pattern cut in pieces.
     const patterned = open(analysis.summary);

@@ -71,6 +71,15 @@ test("our facts, which have sources, go before the texts the catalogue got witho
     assert.equal(databaseSource?.fieldGuide.lifespanEstimate, null, "nothing is said where no source says anything");
 });
 
+test("our facts also go before the plain lines that replaced the sentence patterns of July", () => {
+    const raw = rawEntry("african-pygmy-kingfisher");
+    const ours = CATALOGUE_ANIMAL_FACTS["african-pygmy-kingfisher"];
+    assert.ok(!saysNothing(raw.analysis.summary) && raw.analysis.summary !== ours.summary);
+    const {analysis} = withCatalogueAnimalFacts(raw);
+    assert.equal(analysis.summary, ours.summary);
+    assert.deepEqual(analysis.identification, ours.identification);
+});
+
 test("a scientific name the catalogue misspells is right on the page, in its search words and in the text copy", () => {
     const corrected = Object.entries(CATALOGUE_ANIMAL_FACTS).filter(([, facts]) => facts.scientificName);
     assert.ok(corrected.length >= 2);
