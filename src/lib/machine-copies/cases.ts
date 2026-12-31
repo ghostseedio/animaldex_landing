@@ -21,6 +21,12 @@ function storyInText(data: AnimalCase): Piece[] {
     ];
 }
 
+/** A meaning we tested: how many clues spoke for it, or (on the shorter kind of page) whether it won, and why. */
+function ideaInText(idea: AnimalCase["ideas"]["entries"][number]): string {
+    const told = `**${plain(idea.name)}** (${idea.tests.length > 0 || !idea.verdict ? caseTally(idea) : idea.verdict}): ${sentence(idea.sentence)}`;
+    return idea.tests.length === 0 && idea.outcome ? `${told} ${sentence(idea.outcome)}` : told;
+}
+
 /** The parts of the case, in the page's order. `toldAbove`: the lesson beside it is the case's own and tells its example and motto. */
 export function caseInText(data: AnimalCase, toldAbove = false): Piece[] {
     if (data.story.length > 0) return storyInText(data);
@@ -40,7 +46,7 @@ export function caseInText(data: AnimalCase, toldAbove = false): Piece[] {
         ...data.parts.map((part) => section(part.title, list(part.blocks.map((block) =>
             `**${plain(block.clue)}** (${plain(caseLabel(block))}): ${sentence(block.text)}${from(block.sources)}`)), tells(part.tellsUs))),
         section("Coincidences", list(data.coincidences.entries.map((entry) => `**${plain(entry.clue)}** (${entry.rating}): ${sentence(entry.text)}${from(entry.sources)}`)), tells(data.coincidences.tellsUs)),
-        section("The ideas we tested", data.ideas.howItChanged && sentence(data.ideas.howItChanged), list(data.ideas.entries.map((idea) => `**${plain(idea.name)}** (${caseTally(idea)}): ${sentence(idea.sentence)}`))),
+        section("The ideas we tested", data.ideas.howItChanged && sentence(data.ideas.howItChanged), list(data.ideas.entries.map(ideaInText))),
         section("Would another animal fit as well?", list(data.neighbors.entries.map((other) => `**${plain(other.animal)}:** ${sentence(other.why)}${from(other.sources)}`)), tells(data.neighbors.tellsUs)),
         section("What does not fit", list(data.doesNotFit.map((text) => sentence(text)))),
         section("What we looked for and did not find", list(data.notFound.map((text) => sentence(text))))

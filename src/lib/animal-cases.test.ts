@@ -145,6 +145,23 @@ test("a statement says what kind it is, and two pages of one house do not read t
     assert.equal(caseTally(data.ideas.entries[0]), "1 fit, 1 partly, 1 against");
 });
 
+test("a page of the shorter kind says which meaning won or lost, and why, on the page's text copy too", () => {
+    const ideas = {
+        entries: [
+            {name: "The brave guard", sentence: "Someone stays awake for the others.", verdict: "lost", outcome: "Nothing in the study shows it.", tests: []},
+            {name: "The open side", sentence: "Face the side nobody covers.", verdict: "won", outcome: "It is what was measured.", tests: []}
+        ],
+        how_it_changed: "We had to take the medal back."
+    };
+    const data = decodeAnimalCase({...ROW, sections: {...ROW.sections, ideas}})!;
+    assert.deepEqual(data.ideas.entries.map(({verdict}) => verdict), ["lost", "won"]);
+
+    const text = caseInText(data).filter(Boolean).join("\n\n");
+    assert.match(text, /\*\*The brave guard\*\* \(lost\): Someone stays awake for the others\. Nothing in the study shows it\./);
+    assert.match(text, /\*\*The open side\*\* \(won\): Face the side nobody covers\. It is what was measured\./);
+    assert.doesNotMatch(text, /0 fit/);
+});
+
 test("an old reading says who speaks, whatever the tradition is called", () => {
     const told = (tradition: string) => {
         const inner_readings = {blocks: [{id: "i1", clue: "A clue", label: "Belief", tradition, text: "A text.", sources: []}]};
