@@ -125,6 +125,8 @@ import {
     askNextTapBody,
     type AskNext
 } from "@/lib/ask-animaldex/next-chip";
+import {summarySuggestions} from "@/lib/ask-animaldex/lesson-page";
+import {NOT_THE_PAGE, outsideClickCloses} from "@/lib/ask-animaldex/outside-click";
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
 import {clearFrontDoorDraft, frontDoorMessageWaiting, takeFrontDoorMessage} from "@/components/talk-front-door/front-door-store";
 import {firstMessageOrigin} from "@/lib/talk-front-door";
@@ -839,6 +841,8 @@ function AskConversation({
     const threadKey = askThreadKey(subject);
     const hints = context?.hints ?? EMPTY_ASK_HINTS;
     const resolvedSubject = context?.subject ?? subject;
+    // Its page has a new lesson and its data does not yet: nothing made for the old one is drawn (`old-lesson.ts`).
+    const lessonHidden = hints.oldLessonHidden === true;
     // The animal itself talks here, and its thread is a messenger (the apps'
     // one-to-one chat since AnimalDex bdfaccde). The site-wide assistant keeps
     // its answers pinned under the question instead.
@@ -1674,6 +1678,26 @@ function AskConversation({
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [close, confirmingClear, reportTarget, debateSheet, reporting, leaveReportMode, onPage, debateEdit, leaveDebateEdit]);
 
+    // A click on the page beside the chat closes it. (On a phone the sheet covers the page and has its own way out, the dark part above it.)
+    const sheetOpen = Boolean(debateEdit || reporting || debateSheet || reportTarget || confirmingClear);
+    useEffect(() => {
+        if (onPage) return;
+        const onClick = (event: MouseEvent) => {
+            // The path as it was at the tap: a chip that is gone by now was still inside.
+            const path = event.composedPath();
+            const closes = outsideClickCloses({
+                onSomethingElse: Boolean(panelRef.current && path.includes(panelRef.current)) || path.some((part) => part instanceof Element && part.matches(NOT_THE_PAGE)),
+                sheetOpen: sheetOpen || document.querySelector("[aria-modal='true']") !== null,
+                unsentText: composerValueRef.current,
+                onCall,
+                markedText: window.getSelection()?.toString() ?? ""
+            });
+            if (closes) close();
+        };
+        document.addEventListener("click", onClick);
+        return () => document.removeEventListener("click", onClick);
+    }, [close, onPage, onCall, sheetOpen]);
+
     useEffect(() => {
         if (hasConversation) return;
         // On a phone the keyboard would cover the animal's greeting, as the
@@ -2118,7 +2142,8 @@ function AskConversation({
         turn: talkTurn.count,
         ask: talkAskNow,
         typing: talkTyping,
-        openedAt: visit.openedAt
+        openedAt: visit.openedAt,
+        lessonHidden
     });
     const talkWait = talk.read?.wait;
     useEffect(() => {
@@ -2289,7 +2314,7 @@ function AskConversation({
         ? labels.trialHero
         : ownerName && animalName
             ? labels.ownersAnimal.replace("{owner}", ownerName).replace("{animal}", animalName)
-            : persona?.tagline ?? (nickname ? animalName : labels.inOwnWords);
+            : lessonHidden ? null : persona?.tagline ?? (nickname ? animalName : labels.inOwnWords);
     // What the "i" beside the lesson's name explains (the owner, 2026-12-18, as iOS): this animal's own lesson, from what the chat
     // already holds; none on an Ark visit, where the line under the name is the visit's, nor with no lesson named.
     const lessonName = hints.principleName?.trim() || null;
@@ -2311,7 +2336,7 @@ function AskConversation({
     // Under the name in the header: typing while it answers, else how it is.
     const headerStatus = ownerName && animalName
         ? labels.ownersAnimal.replace("{owner}", ownerName).replace("{animal}", animalName)
-        : persona?.tagline ?? (nickname ? animalName : labels.inOwnWords);
+        : lessonHidden ? null : persona?.tagline ?? (nickname ? animalName : labels.inOwnWords);
     /**
      * "Ask another animal" under a public chat's reply to a real problem (SPEC
      * section 4.4): a reply holding a heading or a numbered list, read from
@@ -2648,7 +2673,7 @@ function AskConversation({
 
     // The Warmup: from the animal's `training` card or the Bond tab, run in the
     // thread as the animal's messages, a question at a time (iOS AnimalWarmupRun).
-    const warmupTraining = useSpeciesTraining(ownerChat ? companionSpeciesProfileId : null);
+    const warmupTraining = useSpeciesTraining(ownerChat && !lessonHidden ? companionSpeciesProfileId : null);
     const training = warmupTraining.training;
     const setTraining = warmupTraining.setTraining;
     // Runs whose answers are being checked, and the ones that could not be.
@@ -2773,7 +2798,7 @@ function AskConversation({
             : [...current, createAskMessage("assistant", "", {warmup: first})]));
     }, [training, speech, openWarmupItem, transformThread, retryWarmup]);
     /** What a reply's Warmup offer shows: loading, the offer, done, or nothing for an animal without one. */
-    const warmupOfferState: "loading" | "offer" | "passed" | "hidden" = !warmupTraining.didLoad
+    const warmupOfferState: "loading" | "offer" | "passed" | "hidden" = lessonHidden ? "hidden" : !warmupTraining.didLoad
         ? "loading"
         : !training?.available
             ? "hidden"
@@ -2831,10 +2856,10 @@ function AskConversation({
     const [trialBusy, setTrialBusy] = useState<StepFrequency | null>(null);
     const [trialProblem, setTrialProblem] = useState<{messageId: string; text: string} | null>(null);
     // Read once a reply in the thread offers them, so the one it pointed at opens in place.
-    const trialsWanted = useMemo(() => ownerChat && messages.some((message) => message.role === "assistant"
+    const trialsWanted = useMemo(() => ownerChat && !lessonHidden && messages.some((message) => message.role === "assistant"
         && message.status === "complete"
         && !message.cardsDismissed
-        && askReplyCards(message.text).some((card) => card.kind === "trial")), [ownerChat, messages]);
+        && askReplyCards(message.text).some((card) => card.kind === "trial")), [ownerChat, lessonHidden, messages]);
     useEffect(() => {
         setTrials(null);
     }, [companionSpeciesProfileId]);
@@ -3542,7 +3567,7 @@ function AskConversation({
         message,
         warmupUnavailable: warmupOfferState === "hidden",
         warmupStarted: messages.some((entry) => entry.warmup?.runId === message.id),
-        trialsUnavailable: trials !== null && trials.length === 0,
+        trialsUnavailable: lessonHidden || trials !== null && trials.length === 0,
         debatesOffered
     });
     const replySpecial = (message: AskMessage) => {
@@ -3811,6 +3836,7 @@ function AskConversation({
                                 slug={resolvedSubject.slug}
                                 name={animalName ? companionDisplayName(nickname, animalName, labels.companions.displayName) : labels.title}
                                 powerName={hints.principleName}
+                                lessonHidden={lessonHidden}
                                 openStep={openStep}
                                 onStepChange={setOpenStep}
                                 onTalk={() => setShowingBond(false)}
@@ -3979,7 +4005,9 @@ function AskConversation({
                                     companionWords={words}
                                     appHref={page?.appHref ?? "/#download"}
                                     // Its lesson in the simplest words, until it was asked for here.
-                                    onLesson={hints.principleName?.trim() && !quota.reached && !aiGate.blocked && !onCall
+                                    trialsHidden={lessonHidden}
+                                    // (With its new lesson not named under it, the model still has that one to tell.)
+                                    onLesson={(hints.principleName?.trim() || lessonHidden) && !quota.reached && !aiGate.blocked && !onCall
                                         && !messages.some((message) => message.role === "user" && message.text.trim() === talkWords.capLesson)
                                         ? () => submit(talkWords.capLesson, "chip")
                                         : null}
@@ -4020,6 +4048,8 @@ function AskConversation({
                                             )
                                         ) : null}
                                         <AnimalMessageRow
+                                            suggestions={message.id === lastMessageId && !animalTalking && !quota.reached && !deadChat
+                                                ? summarySuggestions(message, askedBefore(message.id)) : null}
                                             message={message}
                                             labels={labels}
                                             isLast={message.id === lastMessageId}
@@ -5038,7 +5068,7 @@ function AskConversation({
                                 // "Try asking" (ORDER-HINTS): 2-3 orders this animal could be given; a tap sends the words as a normal message.
                                 <OrderHintsRow
                                     title={orderHints.read.title}
-                                    hints={orderHints.read.hints.slice(0, ORDER_HINTS_MOST)}
+                                    hints={orderHints.read.hints.filter((hint) => !lessonHidden || !hint.id.startsWith("lesson.") || hint.id === "lesson.simple").slice(0, ORDER_HINTS_MOST)}
                                     onPick={(hint) => {
                                         trackEvent("order_hint_tapped", {hint: hint.id, surface: "web"});
                                         submit(hint.words, "chip");
@@ -5526,6 +5556,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     signInHref,
     reportable = false,
     nextOffer = null,
+    suggestions = null,
     mentionChoices = null,
     aware = null,
     resolvesFollowUp = false,
@@ -5538,6 +5569,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     isSending: boolean;
     /** The one next thing it offered, while it shows (the newest finished reply only; 3.4 C34-TALK). */
     nextOffer?: AskNext | null;
+    /** Under a summary of the page: what to ask next (`summarySuggestions`). */
+    suggestions?: readonly string[] | null;
     /** What it could do about the animal they @mentioned alone, while it shows (the newest finished reply only; SHOWCASE). */
     mentionChoices?: MentionChoices | null;
     /** ARK-AWARE: the chips under the animal's own line or under this reply, while they show (the newest finished message only). */
@@ -5595,6 +5628,21 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const awareRow = aware && (aware.chips.length > 0 || aware.seenChoices.length > 0)
         ? <AwareChipsRow chips={aware.chips} seenChoices={aware.seenChoices} window={aware.line?.window ?? null} onChip={(chip) => actions.onAwareChip(message, chip)} onSeen={(choice) => actions.onAwareSeen(message, choice)} />
         : null;
+    const suggestionRow = suggestions && !aware && !mentionChoices ? (
+        <div className="flex flex-wrap gap-2" data-testid="summary-suggestions">
+            {suggestions.slice(0, 3).map((prompt) => (
+                <button
+                    key={prompt}
+                    type="button"
+                    disabled={isSending}
+                    onClick={() => actions.onFollowUp(prompt)}
+                    className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 text-left text-xs font-semibold text-ink-100 transition-colors hover:border-primary-300/40 hover:text-white disabled:opacity-40"
+                >
+                    {prompt}
+                </button>
+            ))}
+        </div>
+    ) : null;
     const mentionRow = mentionChoices ? <MentionChoicesRow choices={mentionChoices} onPick={(choice) => actions.onMentionChoice(message, choice)} /> : null;
     const intentChip = intent ? <AskIntentChipView chip={intent} locale={locale} onTap={() => actions.onIntent(message)} /> : null;
     // 3.6 Ark cards (the order card, the Circle link, a friend, a warning): kept with the reply, drawn under it.
@@ -5742,7 +5790,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || mentionRow || awareRow || intentChip || arkCardList.length) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || mentionRow || awareRow || intentChip || suggestionRow || arkCardList.length) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {arkCardList.length ? <SurfaceBoundary name="ark-message-cards"><ArkMessageCards cards={arkCardList} /></SurfaceBoundary> : null}
                             {voice?.notice ? (
@@ -5783,6 +5831,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                             {event}
                             {intentChip}
                             {nextChip}
+                            {suggestionRow}
                             {mentionRow}
                             {awareRow}
                             {askAnother ? (

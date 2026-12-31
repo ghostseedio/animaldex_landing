@@ -39,6 +39,7 @@ export default function TalkCapabilities({
     companionWords,
     appHref,
     onLesson = null,
+    trialsHidden = false,
     busy = false,
     onReveal
 }: {
@@ -54,6 +55,8 @@ export default function TalkCapabilities({
     appHref: string;
     /** Asks for its lesson in simple words. Null where it has none, where it was asked for, or where nothing can be sent. */
     onLesson?: (() => void) | null;
+    /** Its Trials were made for a lesson its page no longer has. */
+    trialsHidden?: boolean;
     /** An answer is being written: nothing can be sent until it ends. */
     busy?: boolean;
     /** Something opened here: the thread shows it, rather than staying on its newest message. */
@@ -117,8 +120,8 @@ export default function TalkCapabilities({
                 {/* (Centred by its margins: a centred flex row that is too wide would lose its first chip on the left.) */}
                 <div className="flex w-max gap-1.5 px-4 sm:mx-auto">
                     {onLesson ? <CapabilityChip icon={<TalkSign kind="lesson" />} label={words.capLesson} onClick={onLesson} disabled={busy} testId="talk-capability-lesson" /> : null}
-                    <CapabilityChip icon={<FlagIcon />} label={fillWords(words.capTrials, {animal: name})} pressed={open === "trials"} onClick={() => toggle("trials")} testId="talk-capability-trials" />
-                    <CapabilityChip icon={<StepIcon />} label={words.capStep} pressed={open === "step"} onClick={() => toggle("step")} testId="talk-capability-step" />
+                    {trialsHidden ? null : <CapabilityChip icon={<FlagIcon />} label={fillWords(words.capTrials, {animal: name})} pressed={open === "trials"} onClick={() => toggle("trials")} testId="talk-capability-trials" />}
+                    {trialsHidden ? null : <CapabilityChip icon={<StepIcon />} label={words.capStep} pressed={open === "step"} onClick={() => toggle("step")} testId="talk-capability-step" />}
                     {/* 3.4 R9: Debates hidden (nobody used them); the chip and its app panel go with them. */}
                     {entryHidden("debates") ? null : <CapabilityChip icon={<LockIcon />} label={words.capDebates} quiet pressed={open === "app"} onClick={() => toggle("app")} title={words.locked} testId="talk-capability-app" />}
                 </div>

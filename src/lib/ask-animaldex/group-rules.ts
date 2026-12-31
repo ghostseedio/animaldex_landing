@@ -24,6 +24,8 @@ export type AskGroupParticipant = {
     animalName: string;
     nickname: string | null;
     powerName: string;
+    /** Its lesson's name is told to the models and not drawn under it (`old-lesson.ts`). */
+    hidePowerName?: boolean;
     voice: AskCompanionVoice;
 };
 

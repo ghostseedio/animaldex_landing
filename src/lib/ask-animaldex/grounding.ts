@@ -11,6 +11,7 @@
  * `@/data/ask-grounding`, so the prompt shape can be tested without a network.
  */
 
+import type {NewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {askKindVerdictPromptSection, type AskKindVerdict} from "@/lib/ask-animaldex/kind-verdict";
 import type {AskConversationTurn, AskScope} from "@/lib/ask-animaldex/prompt";
 import {askMemorySection, type AskMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
@@ -101,6 +102,10 @@ export type AskSpeciesGrounding = {
      */
     trials?: AskAnimalTrial[];
     qualities?: string[];
+    /** Its page has a new lesson and its data does not yet: nothing of the old one is carried (`old-lesson.ts`). */
+    oldLessonHidden?: boolean;
+    /** Then: the lesson its page came to, which the model is told in place of the old one. */
+    newLesson?: NewLesson;
     /** The field guide's best time of day, for when the animal is awake (`nature.ts`). */
     bestTimeOfDay?: string | null;
     /** The catalogue's species row, when the species is in the database. */
@@ -422,8 +427,18 @@ function candidateSummary(species: AskSpeciesGrounding) {
                 core_pattern: clean(species.power.corePattern, 300),
                 biological_basis: clean(species.power.biologicalBasis, 300)
             }
-            : null,
+            : species.newLesson ? recordNewLesson(species.newLesson) : null,
         system_archetype: species.systemDynamics?.archetypeName ?? null
+    };
+}
+
+/** A lesson newer than the animal's data, in the same fields, so that the rules that name them still hold. */
+function recordNewLesson({word, sentence, motto}: NewLesson) {
+    return {
+        source: "its lesson, from our own page: the newest one, and the only one you have. Where page_text is given, it comes first.",
+        principle_name: word,
+        core_lesson: sentence,
+        ...(motto ? {short_motto: motto} : {})
     };
 }
 
@@ -487,7 +502,7 @@ function recordDynamics(dynamics: AskSystemDynamics) {
  */
 export function askAnimalRecordJSON(species: AskSpeciesGrounding, stats: AskPersonaStats | null = null): string {
     return JSON.stringify({
-        power: species.power ? recordPower(species.power) : null,
+        power: species.power ? recordPower(species.power) : species.newLesson ? recordNewLesson(species.newLesson) : null,
         field_guide: fieldGuideContext(species),
         system_dynamics: species.systemDynamics ? recordDynamics(species.systemDynamics) : null,
         stats: stats ? {...stats, scale: "0-100, relative to every animal in AnimalDex"} : null,

@@ -15,6 +15,9 @@ import "server-only";
  */
 
 import {askLessonPageText} from "@/data/ask-lesson-page";
+import {fetchNewLessonSlugs} from "@/lib/animal-cases-server";
+import {lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
+import {withNewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {getAppCaptureDetail, getPublicCaptureDetail} from "@/data/authenticated-app";
 import {getEnhancedAnimalPowerProfile} from "@/data/species-animal-power";
 import {getArkChatSpecies} from "@/data/ark-chat-species";
@@ -160,9 +163,10 @@ export async function buildAskSpeciesGrounding(
     const resolved = await getResolvedSpeciesBySlug(slug) ?? await getArkChatSpecies(slug);
     if (!resolved) return null;
 
-    const [power, principle] = await Promise.all([
+    const [power, principle, newLessons] = await Promise.all([
         getEnhancedAnimalPowerProfile(resolved.speciesProfileId),
-        resolveSpeciesBehaviorProfile(resolved.slug)
+        resolveSpeciesBehaviorProfile(resolved.slug),
+        fetchNewLessonSlugs()
     ]);
     const dynamics = options.withDynamics === false
         ? null
@@ -172,7 +176,7 @@ export async function buildAskSpeciesGrounding(
     const diet = getSpeciesDietContent(resolved);
     const guide = resolved.databaseSource?.fieldGuide;
 
-    return {
+    const grounding: AskSpeciesGrounding = {
         slug: resolved.slug,
         speciesProfileId: resolved.speciesProfileId ?? null,
         name: resolved.name,
@@ -198,6 +202,7 @@ export async function buildAskSpeciesGrounding(
         relatedSpecies: relatedSpeciesFor(resolved.slug),
         relatedLocations: getLocationsFeaturingSpecies(resolved.slug)
     };
+    return withNewLesson(grounding, newLessons, slug);
 }
 
 function detailText(details: Record<string, unknown> | null, ...keys: string[]): string | null {
@@ -280,12 +285,15 @@ export async function buildAskCaptureGrounding(captureId: string | null): Promis
 export async function buildAskSubjectGrounding(subject: AskSubject): Promise<AskSpeciesGrounding | null> {
     if (subject.scope !== "species" || !subject.slug) return null;
 
-    const [species, capture] = await Promise.all([
+    const [species, capture, newLessons] = await Promise.all([
         buildAskSpeciesGrounding(subject.slug),
-        buildAskCaptureGrounding(subject.captureId)
+        buildAskCaptureGrounding(subject.captureId),
+        fetchNewLessonSlugs()
     ]);
 
-    return mergeCaptureGrounding(species, capture, subject.slug);
+    const merged = mergeCaptureGrounding(species, capture, subject.slug);
+    // (The card's own analysis still carries the old lesson, so it is taken out after the two are one.)
+    return merged && withNewLesson(merged, newLessons, lessonSlugOfPath(subject.path), subject.slug);
 }
 
 /** Suggestion and waiting-line material, derived from the same grounding. */
@@ -298,6 +306,7 @@ export function buildAskHints(species: AskSpeciesGrounding | null): AskHints {
         archetypeName: dynamics?.archetypeName ?? null,
         domains: dynamics?.crossDomain.map((mapping) => mapping.domain) ?? [],
         failureModes: dynamics?.failureModes.map((mode) => mode.title) ?? [],
+        ...(species.oldLessonHidden ? {oldLessonHidden: true} : {}),
         transition: dynamics?.transition
             ? {
                 // The signature's own kind is not carried in the packet, so a

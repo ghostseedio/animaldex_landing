@@ -61,6 +61,8 @@ export type AskHints = AskThinkingHints & {
     } | null;
     frequencyBehavior: string | null;
     primaryFrequency: string | null;
+    /** Its page has a new lesson and its data does not yet: the chat shows nothing of the old one (`old-lesson.ts`). */
+    oldLessonHidden?: boolean;
 };
 
 export const EMPTY_ASK_HINTS: AskHints = {

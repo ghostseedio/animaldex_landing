@@ -1,5 +1,7 @@
 import {NextResponse} from "next/server";
 import {talkSlugsForSpecies} from "@/data/talk-animals";
+import {fetchNewLessonSlugs} from "@/lib/animal-cases-server";
+import {hasNewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -67,11 +69,12 @@ export async function GET(request: Request) {
     }
     const rows = Array.isArray(data) ? data as Array<Record<string, unknown>> : [];
     const ids = rows.map((row) => String(row.species_profile_id ?? "")).filter((id) => UUID_PATTERN.test(id));
-    const [slugs, talk] = await Promise.all([slugsFor(ids), talkSlugsForSpecies(ids)]);
+    const [slugs, talk, newLessons] = await Promise.all([slugsFor(ids), talkSlugsForSpecies(ids), fetchNewLessonSlugs()]);
     return NextResponse.json({
         companions: rows.map((row) => {
             const id = String(row.species_profile_id ?? "").toLowerCase();
-            return {...row, slug: slugs.get(id) ?? null, talk_slug: talk.get(id) ?? null};
+            const hidden = hasNewLesson(newLessons, slugs.get(id), talk.get(id));
+            return {...row, ...(hidden ? {power_name: null} : {}), slug: slugs.get(id) ?? null, talk_slug: talk.get(id) ?? null};
         }),
         available: true
     });

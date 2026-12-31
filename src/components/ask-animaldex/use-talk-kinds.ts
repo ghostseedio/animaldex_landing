@@ -8,7 +8,7 @@
 
 import {useEffect, useMemo, useRef, useState} from "react";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
-import {TALK_IDEAS_WAIT_MS, decodeTalkRead, talkStatusesAfter, type TalkAsk, type TalkRead, type TalkStatusAt} from "@/lib/talk-kinds";
+import {TALK_IDEAS_WAIT_MS, decodeTalkRead, isTalkReport, talkStatusesAfter, type TalkAsk, type TalkRead, type TalkStatusAt} from "@/lib/talk-kinds";
 import {keepTalkLetIn, talkAnswerSays, talkHeadStands, wasLetIntoTalk} from "@/lib/talk-let-in";
 
 /** As the chat opens: longer than this and it is today's chat. */
@@ -35,7 +35,7 @@ export type TalkKindsState = {
 const NO_STATUSES: readonly TalkStatusAt[] = [];
 const OFF: TalkKindsState = {phase: "off", head: false, read: null, asking: false, statuses: NO_STATUSES};
 
-export function useTalkKinds({captureId, viewerId, speciesProfileId, enabled, turn, ask, typing, openedAt}: {
+export function useTalkKinds({captureId, viewerId, speciesProfileId, enabled, turn, ask, typing, openedAt, lessonHidden = false}: {
     captureId: string | null;
     /** The account that is signed in. */
     viewerId: string | null;
@@ -50,6 +50,8 @@ export function useTalkKinds({captureId, viewerId, speciesProfileId, enabled, tu
     typing: boolean;
     /** When this chat opened: its first status stands after what was written before. */
     openedAt: number;
+    /** Its page has a new lesson its data does not have yet: no idea or status of the old one (`old-lesson.ts`). */
+    lessonHidden?: boolean;
 }): TalkKindsState {
     const switchedOn = useAppFeatureFlag("talk_two_kinds", false, enabled && Boolean(captureId));
     const [state, setState] = useState<{captureId: string; read: TalkRead | null; statuses: readonly TalkStatusAt[]; today?: unknown; unanswered?: boolean; unread?: boolean} | null>(null);
@@ -118,10 +120,18 @@ export function useTalkKinds({captureId, viewerId, speciesProfileId, enabled, tu
         };
     }, [active, captureId, speciesProfileId, turn]);
 
+    const drawn = useMemo(() => {
+        if (!lessonHidden || !known?.read) return {read: known?.read ?? null, statuses: known?.statuses ?? NO_STATUSES};
+        return {
+            read: {...known.read, lesson: null, ideas: known.read.ideas.filter((idea) => idea.kind !== "lesson" || idea.id === "lesson.simple" || isTalkReport(idea))},
+            statuses: known.statuses.map((status) => ({...status, lesson: null}))
+        };
+    }, [lessonHidden, known]);
+
     if (!active) {
         const head = enabled && switchedOn && talkHeadStands({phase: "off", unanswered: known?.unanswered === true, letInBefore});
         return enabled && switchedOn && known?.today !== undefined ? {...OFF, head, today: known.today} : {...OFF, head};
     }
     if (!known?.read) return {phase: "asking", head: talkHeadStands({phase: "asking", unanswered: false, letInBefore}), read: null, asking: true, statuses: NO_STATUSES, ...(waits ? {unread: true} : {})};
-    return {phase: "on", head: true, read: known.read, asking: settled !== turn, statuses: known.statuses};
+    return {phase: "on", head: true, read: drawn.read, asking: settled !== turn, statuses: drawn.statuses};
 }
