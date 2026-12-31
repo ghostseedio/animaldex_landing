@@ -5,7 +5,7 @@ import FaqList from "@/app/[locale]/(composited)/_components/faq-list";
 import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import SpeciesPicture from "@/app/[locale]/(composited)/animals/species-picture";
-import {getBlogPost} from "@/data/blog";
+import {getLessonBreakdown} from "@/data/lesson-breakdowns";
 import {
     getBehaviorLessonBySlug,
     getLocalRelatedBehaviorLessons,
@@ -14,6 +14,7 @@ import {
 import {getSpeciesBySlug} from "@/data/species";
 import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {getSpeciesImageAltText} from "@/data/species-images";
+import {symbolismArticleOf} from "@/data/symbolism-articles";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAbsoluteUrl} from "@/lib/site";
 import {getPublishedEnglishLessonStaticParams} from "@/lib/published-seo-page-data";
@@ -25,13 +26,17 @@ import {ogContentImage} from "@/lib/og/og-image";
 import {stripBrandSuffix, templateSafeTitle, TITLE_MAX} from "@/lib/brand-title";
 import {articleAuthorship, ogCardImageUrl} from "@/lib/seo/structured-data";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
+import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {STORY_MEDIA_REVALIDATE_SECONDS} from "@/lib/species-story-media";
 import AnimalStory from "@/app/[locale]/(composited)/_components/animal-story";
 import {lessonIsOfCase, lessonWithCase} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {lessonSpeaker} from "@/lib/lesson-speaker";
+import {lessonSymbolism, symbolismMeta} from "@/lib/lesson-symbolism";
 import AnimalCaseSections from "./_components/animal-case";
 import LessonBreakdownSections from "./_components/lesson-breakdown";
+import SymbolismSection from "./_components/symbolism-section";
 
 export const revalidate = false;
 export const dynamicParams = false;
@@ -57,16 +62,20 @@ export async function generateMetadata({params}: AnimalLessonPageProps): Promise
     if (!found) {
         return {};
     }
-    const lesson = lessonWithCase(found, await getLessonCase(params.locale, found.slug));
+    const animalCase = await getLessonCase(params.locale, found.slug);
+    const lesson = lessonWithCase(found, animalCase);
 
     // The question alone where the lesson's name would push the title past what a result shows.
+    const question = t("detailHeroTitle", {animal: lesson.displayName});
     const fullTitle = t("detailMetaTitle", {animal: lesson.displayName, principle: lesson.principleName});
-    const title = stripBrandSuffix(fullTitle).length > TITLE_MAX ? t("detailHeroTitle", {animal: lesson.displayName}) : fullTitle;
+    // A page that tells what people have believed says so, unless the animal has an article for that.
+    const symbolism = symbolismArticleOf(lesson.slug) ? null : symbolismMeta(lesson, animalCase, {question});
+    const title = symbolism?.title ?? (stripBrandSuffix(fullTitle).length > TITLE_MAX ? question : fullTitle);
     const metadata = buildContentMetadata({
         locale: params.locale,
         pathname: `/animal-powers/${originalLessonSlug(lesson.slug)}`,
         title,
-        description: t("detailMetaDescription", {
+        description: symbolism?.description ?? t("detailMetaDescription", {
             animal: lesson.displayName,
             principle: lesson.principleName,
             lesson: lesson.coreLesson
@@ -114,7 +123,11 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
     // None where the story came to another lesson: the company stays, without the old lesson's quality over it.
     const sharedQuality = getSharedQuality(lesson);
     const hasAnimalPage = isPublishedAnimalSlug(lesson.slug);
-    const symbolismPost = getBlogPost(`${lesson.slug}-symbolism`);
+    const symbolismArticle = symbolismArticleOf(lesson.slug);
+    const symbolism = lessonSymbolism(lesson, animalCase, getLessonBreakdown(lesson.slug));
+    // On a page about a whole group or a rock, one real animal speaks, under its own name.
+    const speaker = lessonSpeaker(lesson.slug);
+    const speakerName = (speaker === lesson.slug ? lesson : await getBehaviorLessonBySlug(speaker) ?? lesson).displayName;
     const pageUrl = getAbsoluteUrl(params.locale, `/animal-powers/${originalLessonSlug(lesson.slug)}`);
     const faqItems = [
         {
@@ -186,7 +199,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
     const faqSchema = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        mainEntity: faqItems.map((item) => ({
+        mainEntity: [...(symbolism ? [symbolism] : []), ...faqItems].map((item) => ({
             "@type": "Question",
             name: item.question,
             acceptedAnswer: {"@type": "Answer", text: item.answer}
@@ -195,7 +208,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
 
     const alsoAbout = [
         ...(hasAnimalPage ? [{href: `/animals/${originalAnimalSlug(lesson.slug)}`, label: t("animalProfileLink", {animal: lesson.displayName})}] : []),
-        ...(symbolismPost ? [{href: `/blog/${symbolismPost.slug}`, label: t("relatedSymbolism", {animal: lesson.displayName}), note: t("relatedMeanings")}] : []),
+        ...(symbolismArticle ? [{href: `/blog/${symbolismArticle}`, label: t("relatedSymbolism", {animal: lesson.displayName}), note: t("relatedMeanings")}] : []),
         ...(quality ? [{href: `/qualities/${qualityPageSlug(quality)}`, label: quality, note: t("relatedPrinciples")}] : []),
         {href: "/animal-wisdom", label: t("exploreWisdom")},
         {href: "/animals", label: t("browseEncyclopedia")}
@@ -283,6 +296,8 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 <p className="mt-3 text-base leading-7 text-ink-300">{t("biologyNote")}</p>
             </section>}
 
+            {symbolism ? <SymbolismSection data={symbolism} article={symbolismArticle} /> : null}
+
             {animalCase && isStory ? <AnimalStory data={animalCase} /> : animalCase ? <AnimalCaseSections data={animalCase} toldAbove={lessonIsOfCase(lesson, animalCase)} /> : params.locale === "en" ? <LessonBreakdownSections slug={lesson.slug} /> : null}
 
             {lesson.bestUseCases.length > 0 ? (
@@ -357,6 +372,17 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
             </section>
 
             <NextLinks title={t("relatedIndexesTitle", {animal: lesson.displayName})} links={alsoAbout} />
+
+            {/* The floating button: a tap, and the animal sums this page up in its own voice. */}
+            <AskSubjectBridge
+                scope="species"
+                slug={speaker}
+                name={speakerName}
+                title={t("detailHeroTitle", {animal: lesson.displayName})}
+                summary={lesson.coreLesson}
+                avatarUrl={speciesPictureSrc(speaker)}
+                launcher={{label: t("summariseLauncher"), question: t("summariseQuestion")}}
+            />
         </article>
     );
 }

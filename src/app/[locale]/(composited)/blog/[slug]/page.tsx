@@ -13,6 +13,7 @@ import {ArticleTocInline, ArticleTocRail} from "@/app/[locale]/(composited)/blog
 import {MINIMUM_TOC_SECTIONS} from "@/app/[locale]/(composited)/blog/_components/article-toc-config";
 import ArticleAppCta from "@/app/[locale]/(composited)/blog/_components/article-app-cta";
 import ArticleBeliefs from "@/app/[locale]/(composited)/blog/_components/article-beliefs";
+import ArticleLesson from "@/app/[locale]/(composited)/blog/_components/article-lesson";
 import {buildNarrationText, isReadFromPage, SAY, SAY_CELLS, SAY_FAQ, sayInstead} from "@/app/[locale]/(composited)/blog/_components/article-narration";
 import PostTiles from "@/app/[locale]/(composited)/blog/_components/editorial-card";
 import GuideRows from "@/app/[locale]/(composited)/locations/_components/guide-rows";
@@ -24,6 +25,7 @@ import {BlogLink, getBlogPost, getMentionedSpeciesSlugs, getRelatedBlogPosts, ge
 import type {BlogSubsection} from "@/data/blog/types";
 import {getSpeciesBySlug} from "@/data/species";
 import {getSystemsIntelligenceEntriesForSpeciesSlugs} from "@/data/species-systems-intelligence";
+import {lessonForArticle} from "@/data/symbolism-articles";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {originalAddress, originalAnimalSlug} from "@/lib/same-animal-pages";
 import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
@@ -478,6 +480,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
     // The short video is English: only the English article carries it.
     const video = locale === "en" ? await getPublishedContentVideo(post.slug) : null;
     const matchupGuide = getArticleMatchupGuide(post.slug);
+    const articleLesson = locale === "en" ? await lessonForArticle(post.slug) : null;
     const relatedPosts = getRelatedBlogPosts(post.slug, 3);
     const relatedChallenges = getRelatedChallengesForBlogPost(post.slug, 4);
     const relatedAnswerPages = getAnswerPagesForIntents(post.searchIntents, 3);
@@ -649,6 +652,7 @@ export default async function BlogPostPage({params}: BlogPostPageProps) {
                     </div>
 
                     {matchupGuide ? <MatchupGuideSections guide={matchupGuide} /> : null}
+                    {articleLesson ? <ArticleLesson data={articleLesson} /> : null}
                     <ArticleBeliefs slug={post.slug} locale={locale} />
 
                     <div className={bodyLook}>

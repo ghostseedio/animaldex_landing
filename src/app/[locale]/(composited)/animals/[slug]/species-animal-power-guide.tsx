@@ -2,6 +2,7 @@ import type {ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import type {DreamReading} from "@/lib/animal-dream-reading";
 import type {AnimalMeaningSections} from "@/lib/animal-meaning-sections";
+import {animalInSentence} from "@/lib/animal-name";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 
 type SpeciesAnimalPowerGuideProps = {
@@ -23,6 +24,8 @@ type SpeciesAnimalPowerGuideProps = {
     meaning: Omit<AnimalMeaningSections, "faq"> | null;
     /** /animal-powers/<slug> when published: owns "what can we learn from…". */
     lessonHref: string | null;
+    /** The part of that page about what the animal symbolizes, for the animals whose page has it. */
+    symbolismHref: string | null;
     /** What makes this Power yours, for whoever is reading, and "Talk to it". */
     ownership: ReactNode;
     /** The Trial that gives this lesson, acted out, for the animals that have the clip. */
@@ -49,6 +52,7 @@ export default function SpeciesAnimalPowerGuide({
     dream,
     meaning,
     lessonHref,
+    symbolismHref,
     ownership,
     trialScene,
     caseShort,
@@ -84,7 +88,10 @@ export default function SpeciesAnimalPowerGuide({
 
             {meaning ? (
                 <div id="meaning" className={FOLDS_CLASS}>
-                    <Fold title={meaning.symbolism.question} open><p>{meaning.symbolism.answer}</p></Fold>
+                    <Fold title={meaning.symbolism.question} open>
+                        <p>{meaning.symbolism.answer}</p>
+                        {symbolismHref ? <p><Link href={symbolismHref} className="link">{`More on what the ${animalInSentence(animalName)} symbolizes`}</Link></p> : null}
+                    </Fold>
                     <Fold title={meaning.spiritAnimal.question}><p>{meaning.spiritAnimal.answer}</p></Fold>
                     <Fold title={meaning.lifeAreas.question}>
                         <p>{meaning.lifeAreas.intro}</p>

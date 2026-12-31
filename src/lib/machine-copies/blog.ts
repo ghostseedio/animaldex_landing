@@ -4,6 +4,7 @@
  * database cannot be read and the repository has none, because "there is no such article" would be wrong. Server only,
  * like the reader.
  */
+import {lessonForArticle} from "@/data/symbolism-articles";
 import {getBlogCards, getManagedBlogPost} from "@/lib/admin-content";
 import {articleCopy} from "@/lib/machine-copies/articles";
 import {pageUrl, quoteLine} from "@/lib/machine-copies/links";
@@ -11,7 +12,7 @@ import {day, link, list, markdownDocument, section, sentence} from "@/lib/machin
 
 export async function blogCopy(slug: string): Promise<string | null> {
     const post = await getManagedBlogPost(slug);
-    return post ? articleCopy(post) : null;
+    return post ? articleCopy(post, await lessonForArticle(post.slug)) : null;
 }
 
 /** "/blog.md": every article, the newest first, read the way the blog's front page reads them. */

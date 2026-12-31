@@ -1239,10 +1239,14 @@ function AskConversation({
         // Never into a chat with someone else's Ark animal: it was meant for another one.
         if (!context || subject.ark) return;
         const pending = takePendingQuestion();
+        if (!pending) return;
+        // The chat ends with this very question and its answer (a second tap on "Summarise this"): there it is to read, at no message.
+        const [asked, answer] = askSessionStore.messages(threadKey).slice(-2);
+        if (asked?.role === "user" && asked.text === pending && answer?.role === "assistant" && answer.status === "complete") return;
         // (Only a tapped suggestion opens the chat with a question.)
-        if (pending) void send(pending, {tapped: true});
+        void send(pending, {tapped: true});
         // `questionRequest`: a question asked while the drawer is already open.
-    }, [context, subject.ark, questionRequest, takePendingQuestion, send]);
+    }, [context, subject.ark, threadKey, questionRequest, takePendingQuestion, send]);
     // The Talk front door (docs/talk-front-door/SPEC.md, section 4.4): what
     // they typed before this chat opened is sent once, as their first message
     // here, with `origin: "front_door"`, once the subject has resolved. Only

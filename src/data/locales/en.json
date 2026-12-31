@@ -1807,7 +1807,9 @@
     "ctaBody": "AnimalDex helps you scan animals, collect species, and learn what real animal behavior can teach about survival, emotion, instinct, and intelligence.",
     "browseEncyclopedia": "Browse Animal Encyclopedia",
     "nextLessonTitle": "What can we learn from the {animal}?",
-    "nextLessonButton": "Next animal"
+    "nextLessonButton": "Next animal",
+    "summariseLauncher": "Summarise this",
+    "summariseQuestion": "Summarise this page for me."
   },
   "animalSymbolism": {
     "eyebrow": "Symbolism Index",
@@ -1816,6 +1818,9 @@
     "metaTitle": "Animal Symbolism | AnimalDex",
     "metaDescription": "Browse AnimalDex animal symbolism guides for axolotl, snake, octopus, and more. Each guide connects cultural symbolism to biology-backed behavior patterns.",
     "guidesTitle": "Long-form animal symbolism pages",
+    "yourAnimalTitle": "What does your animal symbolize?",
+    "yourAnimalDescription": "Find your animal. Its page says what it stands for to us and what we can learn from how it lives. The ones below also tell what people have believed, with sources.",
+    "yourAnimalPlaceholder": "Your animal",
     "readGuide": "Read guide",
     "strategyTitle": "Explore survival strategies",
     "strategyDescription": "Symbolism often maps to repeatable behavior patterns in nature. Use the qualities hub to browse precision, stealth, teamwork, memory, and other animal qualities.",

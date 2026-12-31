@@ -69,8 +69,9 @@ const PARTS: [key: string, title: string, more: string][] = [
     ["inner_readings", "Old readings and inner meanings", "more old readings"]
 ];
 
-/** Who speaks in an old reading, as its label says it. ("other" names its teller in the text.) */
-const TRADITIONS: Record<string, string> = {Jung: "Carl Jung", Theosophy: "Theosophy", Gnostic: "Gnostic", Kundalini: "Yoga", "Bill Donahue": "Bill Donahue"};
+/** Who speaks in an old reading, as its label says it: the school or the book by its own name. ("other" names its teller in the text.) */
+const TRADITIONS: Record<string, string | undefined> = {Jung: "Carl Jung", Kundalini: "Yoga", other: undefined};
+const readBy = (tradition: string | null) => tradition === null ? undefined : tradition in TRADITIONS ? TRADITIONS[tradition] : tradition;
 
 type Bag = Record<string, unknown>;
 const bag = (value: unknown): Bag => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Bag : {};
@@ -112,7 +113,7 @@ export function decodeAnimalCase(row: unknown): AnimalCase | null {
                 id, clue, text, label,
                 sources: known(block.sources),
                 certainty: oneOf(block.certainty, ["settled", "disputed", "one study"] as const),
-                people: words(block.people) ?? TRADITIONS[words(block.tradition) ?? ""],
+                people: words(block.people) ?? readBy(words(block.tradition)),
                 place: words(block.place) ?? undefined,
                 period: words(block.period) ?? undefined
             }];

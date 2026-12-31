@@ -21,6 +21,7 @@ import {
 } from "@/lib/ask-animaldex/companion";
 import type {AskPersonaStats} from "@/lib/ask-animaldex/persona";
 import {REFERRAL_OPENING_RULES} from "@/lib/ask-animaldex/companion-focus";
+import {lessonPageLines} from "@/lib/ask-animaldex/lesson-page";
 
 export type AskPowerEvidence = {
     title: string;
@@ -215,6 +216,8 @@ export type AskPageContext = {
     kind: string;
     /** A short description of what is on the page, for article and location surfaces. */
     summary: string | null;
+    /** An animal's lesson page: what it says, read by us (@/data/ask-lesson-page), never taken from the request. */
+    text?: string | null;
 };
 
 export type AskGroundingPacket = {
@@ -673,6 +676,8 @@ export function buildAskUserPrompt(params: {
     kindVerdict?: AskKindVerdict | null;
     /** The turn's own guide (`reply-guards.ts` turnGuideLines), and what holds for this person (`under-18.ts`). */
     turnGuide?: string[] | null;
+    /** Species scope: how this one reply is told, in place of the mode's closing lines (a summary of the page: `lesson-page.ts`). */
+    closing?: readonly string[] | null;
 }): string {
     const {packet} = params;
     const history = (params.conversationHistory ?? [])
@@ -681,6 +686,7 @@ export function buildAskUserPrompt(params: {
         .slice(-8);
 
     const pageLine = pageContextLine(packet);
+    const pageText = packet.pageContext?.text;
 
     const historyLine = history.length > 0 ? `recent_conversation:\n${JSON.stringify(history)}` : "";
     const trialContext = packet.trialContext?.trim() || null;
@@ -695,6 +701,8 @@ export function buildAskUserPrompt(params: {
             `user_message: ${params.userQuestion}`,
             "",
             ...speciesContextLines({packet, recordInSystem: params.recordInSystem, pageLine}),
+            // (Not for a hello, which says nothing of the page.)
+            ...(pageText ? lessonPageLines(pageText) : []),
             params.kindVerdict ? askKindVerdictPromptSection(params.kindVerdict) : "",
             ...(params.turnGuide ?? []),
             params.historyAsTurns ? "" : historyLine,
@@ -702,6 +710,8 @@ export function buildAskUserPrompt(params: {
             "Answer the person's latest message, as yourself.",
             ...(trialContext
                 ? [SPECIES_TRIAL_CLOSING_INSTRUCTION]
+                : params.closing
+                ? params.closing
                 : packet.mode === "auto"
                 ? ANIMAL_AUTO_CLOSING_INSTRUCTION
                 : packet.mode === "chat"

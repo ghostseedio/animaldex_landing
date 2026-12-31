@@ -629,6 +629,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                         basisQuestion: meaningSections.basisQuestion
                     }}
                     lessonHref={lessonHref}
+                    symbolismHref={lessonHref && !legendaryBeast ? `${lessonHref}#symbolism` : null}
                     caseShort={animalCase && lessonHref ? <SpeciesCaseShort data={animalCase} href={lessonHref} /> : null}
                     ownership={(
                         <SpeciesPowerOwnership

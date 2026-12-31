@@ -1813,7 +1813,9 @@
     "ctaBody": "AnimalDex membantu kamu memindai hewan, mengoleksi spesies, dan mempelajari apa yang bisa diajarkan perilaku hewan nyata tentang bertahan hidup, emosi, naluri, dan kecerdasan.",
     "browseEncyclopedia": "Jelajahi Ensiklopedia Hewan",
     "nextLessonTitle": "Apa yang bisa kita pelajari dari {animal}?",
-    "nextLessonButton": "Hewan berikutnya"
+    "nextLessonButton": "Hewan berikutnya",
+    "summariseLauncher": "Ringkas ini",
+    "summariseQuestion": "Ringkas halaman ini untukku."
   },
   "animalSymbolism": {
     "eyebrow": "Indeks Simbolisme",
@@ -1822,6 +1824,9 @@
     "metaTitle": "Simbolisme Hewan | AnimalDex",
     "metaDescription": "Jelajahi panduan simbolisme hewan AnimalDex untuk axolotl, ular, gurita, dan lainnya. Setiap panduan menghubungkan simbolisme budaya dengan pola perilaku berbasis biologi.",
     "guidesTitle": "Halaman simbolisme hewan panjang",
+    "yourAnimalTitle": "Apa yang dilambangkan hewanmu?",
+    "yourAnimalDescription": "Cari hewanmu. Halamannya menceritakan apa maknanya bagi kami dan apa yang bisa kita pelajari dari cara hidupnya. Halaman di bawah ini juga menceritakan apa yang pernah dipercaya orang, lengkap dengan sumbernya.",
+    "yourAnimalPlaceholder": "Hewanmu",
     "readGuide": "Baca panduan",
     "strategyTitle": "Jelajahi strategi bertahan hidup",
     "strategyDescription": "Simbolisme sering berkaitan dengan pola perilaku yang berulang di alam. Gunakan hub kualitas untuk menjelajahi precision, stealth, teamwork, memory, dan kualitas hewan lainnya.",

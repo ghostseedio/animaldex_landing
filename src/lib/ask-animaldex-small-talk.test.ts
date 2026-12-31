@@ -85,7 +85,7 @@ test("a prestarted reply hands over what arrived early, then the rest; a failure
 
 test("the stream route: small talk skips the verdict, every typed turn reads the crisis check first, and a small-talk reply starts beside it", () => {
     const route = readCode("src/app/api/ask/stream/route.ts");
-    assert.ok(route.includes("const smallTalk = !isGreeting && !stepReportId && !subject.trialContext && !isCall && smallTalkByWords({"));
+    assert.ok(route.includes("const smallTalk = pageSummary || !isGreeting && !stepReportId && !subject.trialContext && !isCall && smallTalkByWords({"));
     assert.ok(route.includes("const messageRead = smallTalk ? null : await kindVerdict;"));
     assert.ok(route.includes("if (!isGreeting && !deferCrisis) {\n        const crisis = await crisisFor();\n        if (crisis.crisis) return await crisisResponse(crisis);"));
     assert.ok(route.includes("const prestarted = earlySource ? prestartAnswerSource(earlySource) : null;"));

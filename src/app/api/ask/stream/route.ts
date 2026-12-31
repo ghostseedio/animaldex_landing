@@ -280,6 +280,7 @@ import {
     recordNextShown,
     type ArkStoryToday
 } from "@/lib/ask-animaldex/next-data";
+import {asksForPageSummary, PAGE_SUMMARY_LINES} from "@/lib/ask-animaldex/lesson-page";
 import {smallTalkByWords} from "@/lib/ask-animaldex/small-talk";
 import {askTimingLine} from "@/lib/ask-animaldex/ask-timing";
 import {prestartAnswerSource} from "@/lib/ask-animaldex/answer-prestart";
@@ -784,11 +785,15 @@ export async function POST(request: Request) {
     // "I did it" (3.2): this message is their report on the open step, if it
     // still is that step (checked with the loop below).
     const stepReportId = isGreeting ? null : resolveStepReport(body.step_report)?.stepId ?? null;
+    // "Summarise this", tapped on its lesson page (`lesson-page.ts`): it tells what that page says. Nobody has to read what they meant, and
+    // the small-talk model answers, whichever account asks.
+    const pageSummary = !isGreeting && !isCall && speaksAsAnimal && !subject.trialContext &&
+        asksForPageSummary({question: question ?? "", tapped: wordsWereTapped(body), pageText: basePacket.pageContext?.text});
     // Small talk the words alone can route (`small-talk.ts`, the owner's
     // small-talk shortcut, as the apps' function does): a hello, a thanks, a
     // laugh goes to the small-talk model without waiting for its kind's
     // verdict. Never a step report, a Trial question or a call.
-    const smallTalk = !isGreeting && !stepReportId && !subject.trialContext && !isCall && smallTalkByWords({
+    const smallTalk = pageSummary || !isGreeting && !stepReportId && !subject.trialContext && !isCall && smallTalkByWords({
         message: question ?? "",
         names: [card?.nickname, basePacket.species?.name],
         lastAnimalMessage: history.filter((turn) => turn.role === "assistant").at(-1)?.content ?? null
@@ -1259,7 +1264,7 @@ export async function POST(request: Request) {
     // ASK_PUBLIC_STEPS=off turns it off.
     // Only for a client that draws it ("step" in supported_visuals, as the 3.2
     // apps send it; the web chat says it on every one-to-one turn).
-    const publicSteps = publicChat && advertised.includes("step") && !isCall && !isGreeting && process.env.ASK_PUBLIC_STEPS !== "off"
+    const publicSteps = publicChat && advertised.includes("step") && !isCall && !isGreeting && !pageSummary && process.env.ASK_PUBLIC_STEPS !== "off"
         && (!viewer.signedIn || settings.suggestSteps !== false);
     const loop = owner?.loop ?? null;
     const talk = await talkPending;
@@ -1452,7 +1457,8 @@ export async function POST(request: Request) {
         ...(orderVocabulary && turnRead ? {order_prompt: {acts: orderVocabulary.ids.length, chars: askOrderPromptLines(orderAskFor(orderVocabulary)!).join("\n").length}} : {}),
         ...(talk ? {talk: {story_untold: talk.lesson?.story === false, wild: talkWild.length}} : {}),
         ...(warmupMissed.length > 0 ? {warmup_missed: warmupMissed.length} : {}),
-        ...(help.said !== "none" ? {help: {kind: help.call?.kind ?? null, said: help.said}} : {})
+        ...(help.said !== "none" ? {help: {kind: help.call?.kind ?? null, said: help.said}} : {}),
+        ...(pageSummary ? {page_summary: true} : {})
     };
     const orderTimingFields = Object.keys(orderTimingNotes).length > 0 ? {notes: orderTimingNotes} : {};
     const talkPrompt: TalkPrompt | null = talk ? {trialWord: trialWord(languageName), storyUntold: talk.lesson?.story === false} : null;
@@ -1461,7 +1467,8 @@ export async function POST(request: Request) {
         ? null
         : isCall
         ? [talk ? TALK_CALL_REPLY_LINE : CALL_REPLY_LINE]
-        : !nature
+        // (A summary has its own lines, the last ones of its message.)
+        : !nature || pageSummary
         ? null
         : [
             askReplyLengthLine(lengthTier),
@@ -1522,6 +1529,8 @@ export async function POST(request: Request) {
     }
     const packet = {
         ...groundedPacket,
+        // The words of the page they read go with a written answer. A call and a passing "thanks" do without them.
+        ...(groundedPacket.pageContext && (isCall || smallTalk && !pageSummary) ? {pageContext: {...groundedPacket.pageContext, text: null}} : {}),
         ...(groundedPacket.scope === "species"
             ? {
                 mode,
@@ -1793,7 +1802,8 @@ export async function POST(request: Request) {
         // A build that draws real charts is no longer told how to sketch a made-up one (animaldex-chart): its charts come only from
         // its record (`chart_options`, data-chart.ts).
         // (AWARE-FIX: an order turn's reply is the animal saying it will (or won't) and the order card: no block of any kind.)
-        supportedVisuals: arkChat?.orderTurn ? [] : drawsShowcase ? drawable.filter((name) => name !== "chart") : drawable,
+        // (Nor does a summary of the page: it is told in words.)
+        supportedVisuals: arkChat?.orderTurn || pageSummary ? [] : drawsShowcase ? drawable.filter((name) => name !== "chart") : drawable,
         languageName,
         languageScript,
         languageFromMessage,
@@ -1818,7 +1828,7 @@ export async function POST(request: Request) {
         // VOICE-PARITY: a call that draws cards runs the loop too (its spoken rules: prompt.ts).
         companionLoop: loop && (!isCall || callCards) ? {offersSteps: settings.suggestSteps, debates: debateCards} : null,
         call: isCall,
-        rich: wordsOnly ? null : rich,
+        rich: wordsOnly || pageSummary ? null : rich,
         // The build draws the one "what's next" chip (`next.ts`): its rule and the hidden NEXT line.
         next: drawsNext,
         // A call that takes debates: the spoken offer and the hand-over (SPEC section 6).
@@ -2029,7 +2039,8 @@ export async function POST(request: Request) {
                         kind: turnKind,
                         hasTake: Boolean(verdictForPrompt),
                         needs: turnRead?.needs ?? null,
-                        depth: turnDepth,
+                        // (A summary goes to the small model, and is no small talk: its own lines follow.)
+                        depth: pageSummary ? null : turnDepth,
                         message: question ?? "",
                         replies: recentAnimalReplies(history),
                         vocabulary: recordVocabulary([JSON.stringify(species ?? {})]),
@@ -2054,7 +2065,8 @@ export async function POST(request: Request) {
                         sensitive: turnRead?.sensitive === true || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
                         columns: rich?.columns
                     }), ...(wordsOnly ? [TALK_WORDS_ONLY_LINE] : []), ...extra]
-                    : safetyLines.length > 0 ? safetyLines : null
+                    : safetyLines.length > 0 ? safetyLines : null,
+                closing: pageSummary ? PAGE_SUMMARY_LINES : null
             });
     };
     const userPrompt = userPromptWith(true);

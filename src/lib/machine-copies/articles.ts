@@ -7,6 +7,7 @@ import {articleUnderGuide, getArticleMatchupGuide} from "@/data/matchup-guides";
 import {matchupGuideInText} from "@/lib/machine-copies/comparisons";
 import type {BlogLink, BlogPost, BlogSection, BlogSectionCard} from "@/data/blog/types";
 import {getArticleBreakdown} from "@/data/lesson-breakdowns";
+import type {ArticleLesson} from "@/data/symbolism-articles";
 import {articleBeliefsInText} from "@/lib/machine-copies/breakdowns";
 import type {ArticleBlock} from "@/lib/article-blocks";
 import {htmlPartInWords, type PartWords} from "@/lib/html-part-words";
@@ -15,7 +16,8 @@ import {shortAnswers, sourcedRows, sourcesInText, videoInText} from "@/lib/machi
 import {blocks, day, distinct, link, list, markdownDocument, plain, section, sentence, table, type Piece} from "@/lib/machine-copies/markdown";
 import {originalAddress} from "@/lib/same-animal-pages";
 
-export function articleCopy(saved: BlogPost): string {
+/** `lesson`: for an article about an animal's symbolism, what it says of the animal's lesson page. */
+export function articleCopy(saved: BlogPost, lesson: ArticleLesson | null = null): string {
     const post = articleUnderGuide(saved);
     const url = pageUrl(`/blog/${post.slug}`);
     const guide = getArticleMatchupGuide(post.slug);
@@ -25,6 +27,7 @@ export function articleCopy(saved: BlogPost): string {
         post.title,
         plain(post.description),
         ...(guide ? [guide.answer.join(" "), ...matchupGuideInText(guide)] : []),
+        lesson && section("Its lesson", `${link(lesson.title, pageUrl(`/animal-powers/${lesson.slug}`))}: ${sentence(lesson.text)}`),
         ...(breakdown ? articleBeliefsInText(breakdown) : []),
         ...post.sections.map((part) => sectionCopy(part, url)),
         section("Questions and answers", ...(post.faq ?? []).map((item) => `**${plain(item.question)}** ${sentence(item.answer)}`)),

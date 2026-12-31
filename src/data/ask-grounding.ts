@@ -14,6 +14,7 @@ import "server-only";
  * grounding the model in content AnimalDex never wrote.
  */
 
+import {askLessonPageText} from "@/data/ask-lesson-page";
 import {getAppCaptureDetail, getPublicCaptureDetail} from "@/data/authenticated-app";
 import {getEnhancedAnimalPowerProfile} from "@/data/species-animal-power";
 import {getArkChatSpecies} from "@/data/ark-chat-species";
@@ -396,7 +397,7 @@ export async function buildAskPacket(params: {
     const {subject, question} = params;
 
     if (subject.scope === "species" && subject.slug) {
-        const species = await buildAskSubjectGrounding(subject);
+        const [species, pageText] = await Promise.all([buildAskSubjectGrounding(subject), askLessonPageText(subject.path)]);
         if (species) {
             return {
                 scope: "species",
@@ -406,7 +407,8 @@ export async function buildAskPacket(params: {
                     path: subject.path,
                     title: subject.title ?? species.name,
                     kind: subject.kind,
-                    summary: subject.summary
+                    summary: subject.summary,
+                    text: pageText
                 },
                 hasReaderPhoto: subject.hasReaderPhoto
             };

@@ -6,13 +6,15 @@
  * One concept (DECISIONS §8, 2026-11-01): the generic "Ask AnimalDex"
  * assistant is retired from public pages.
  * - A species page keeps its animal's pill, "Talk to the {animal}", which
- *   opens the drawer.
+ *   opens the drawer. A page may give the pill its own words and question: on
+ *   a lesson page the animal's says "Summarise this".
  * - Elsewhere, only where the header hides its own Talk button (below
  *   1280 px), a "Talk to an animal" pill links to /talk, once the hero has
  *   scrolled away.
  * - Either pill appears once the first screen has scrolled away (the hero
- *   carries its own Talk button), and steps aside whenever it would sit over
- *   something tappable, so it never covers a link, a button or a field.
+ *   carries its own Talk button; a page with its own words for the pill has no
+ *   other, so there it shows at once), and steps aside whenever it would sit
+ *   over something tappable, so it never covers a link, a button or a field.
  *
  * Mounted once for the whole site. The panel itself is loaded on demand, so a
  * reader who never opens it never downloads the markdown renderer, the visual
@@ -234,7 +236,7 @@ export default function AskAnimalDexSurface({words}: {words: AskLauncherWords}) 
 }
 
 function AskSurface({words}: {words: AskLauncherWords}) {
-    const {isOpen, open, close, subject, avatarUrl, locale} = useAskAnimalDex();
+    const {isOpen, open, close, subject, avatarUrl, launcher, locale} = useAskAnimalDex();
     // On the Talk page the page is the chat: a drawer left open elsewhere closes, so it doesn't reopen on the next page.
     const onTalk = subject.kind === "talk";
     useEffect(() => {
@@ -306,8 +308,8 @@ function AskSurface({words}: {words: AskLauncherWords}) {
         const frame = requestAnimationFrame(() => startTransition(() => setConversationReady(true)));
         return () => cancelAnimationFrame(frame);
     }, [isOpen]);
-    // Both pills wait for the first screen to scroll away: the hero carries its own Talk button.
-    const placement = usePillPlacement(mounted && !quiet, true);
+    // Both pills wait for the first screen to scroll away: the hero carries its own Talk button. A page's own pill has no other.
+    const placement = usePillPlacement(mounted && !quiet, !launcher);
     // A species page's primary action is its animal's chat: once the page is
     // idle, the conversation's words and code come in, so the drawer opens on the tap
     // instead of after a download (the context is read on intent, not here).
@@ -329,13 +331,13 @@ function AskSurface({words}: {words: AskLauncherWords}) {
     if (quiet) return null;
 
     if (speaksAsAnimal) {
-        const label = words.speakLauncher.replace("{animal}", subject.name ?? "");
+        const label = launcher?.label ?? words.speakLauncher.replace("{animal}", subject.name ?? "");
         return (
             <FloatingPill shown={placement.shown} pillRef={setPillRef}>
                 {({tabIndex, className}) => (
                     <button
                         type="button"
-                        onClick={() => open()}
+                        onClick={() => open(launcher?.question)}
                         onPointerEnter={() => warmDrawer(locale, subject)}
                         onPointerDown={() => warmDrawer(locale, subject)}
                         onTouchStart={() => warmDrawer(locale, subject)}

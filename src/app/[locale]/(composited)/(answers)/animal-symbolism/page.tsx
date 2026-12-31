@@ -3,7 +3,12 @@ import {templateSafeTitle} from "@/lib/brand-title";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import NextLinks from "@/app/[locale]/(composited)/_components/next-links";
-import {blogPosts} from "@/data/blog";
+import {publishedLessonCount} from "@/data/lesson-index";
+import {getBehaviorLessonBySlug} from "@/data/species-behavior-lessons";
+import {speciesPictureSrc} from "@/data/species-artwork-index";
+import {getBlogCards} from "@/lib/admin-content";
+import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fillHubIndex, hubIndexWords} from "@/lib/hub-index-words";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale, getSiteUrl} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {getScopedTranslator} from "@/loaders/translation";
@@ -22,7 +27,26 @@ export function generateStaticParams() {
     return [{locale: "en"}, {locale: "id"}];
 }
 
-const symbolismPosts = blogPosts.filter((post) => post.slug.endsWith("-symbolism"));
+/** Every lesson as one line each, and where the search box leads. English only, like the lessons. */
+const LESSON_INDEX_PATH = "/animal-powers/a-z";
+/** Well-known animals whose lesson page tells what people have believed about them. The ones with a guide are in the list of guides. */
+const TOLD_ANIMALS = [
+    "northern-cardinal", "american-robin", "carrion-crow", "barn-owl", "mourning-dove", "eurasian-magpie",
+    "mute-swan", "indian-peafowl", "great-white-pelican", "domestic-goose", "domestic-chicken", "wild-turkey",
+    "white-tailed-deer", "red-squirrel", "european-rabbit", "domestic-dog", "domestic-horse", "domestic-cattle",
+    "domestic-goat", "domestic-sheep", "asian-elephant", "bengal-tiger", "koi", "komodo-dragon",
+    "western-honey-bee", "ladybug", "praying-mantis", "orb-weaver-spider", "snail", "common-house-gecko"
+];
+
+/** Each with a line from what people have told about it: "The night the dogs said nothing". */
+async function readToldAnimals() {
+    const animals = await Promise.all(TOLD_ANIMALS.map(async (slug) => {
+        const [lesson, animalCase] = await Promise.all([getBehaviorLessonBySlug(slug), fetchAnimalCase(slug, {revalidate})]);
+        const told = animalCase?.story.find((part) => part.key === "beliefs")?.title ?? animalCase?.parts.find((part) => part.key === "beliefs")?.blocks[0]?.clue;
+        return lesson ? {slug, name: lesson.displayName, line: told ?? lesson.principleName} : null;
+    }));
+    return animals.flatMap((animal) => animal ?? []);
+}
 
 /** "Fox Symbolism: Clever Adaptation…": the animal first, and what it stands for after it in a quieter voice. */
 function GuideTitle({title}: {title: string}) {
@@ -65,6 +89,9 @@ export async function generateMetadata({params}: AnimalSymbolismPageProps): Prom
 
 export default async function AnimalSymbolismPage({params}: AnimalSymbolismPageProps) {
     const t = await getScopedTranslator(params.locale, "animalSymbolism");
+    const lessonWords = await getScopedTranslator(params.locale, "animalLessons");
+    const symbolismPosts = (await getBlogCards()).filter((post) => post.slug.endsWith("-symbolism"));
+    const toldAnimals = await readToldAnimals();
     const schema = {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
@@ -75,7 +102,7 @@ export default async function AnimalSymbolismPage({params}: AnimalSymbolismPageP
         hasPart: symbolismPosts.map((post) => ({
             "@type": "BlogPosting",
             headline: post.title,
-            url: post.canonicalUrl || getAbsoluteUrl(params.locale, `/blog/${post.slug}`),
+            url: getAbsoluteUrl(params.locale, `/blog/${post.slug}`),
             datePublished: post.publishedAt,
             dateModified: post.updatedAt
         }))
@@ -105,6 +132,33 @@ export default async function AnimalSymbolismPage({params}: AnimalSymbolismPageP
                         </li>
                     ))}
                 </ul>
+            </section>
+
+            <section id="your-animal" className="scroll-mt-24">
+                <h2 className="part-title">{t("yourAnimalTitle")}</h2>
+                <p className="part-intro">{t("yourAnimalDescription")}</p>
+                {/* A plain form: the list of every lesson finds the lines with this text (animal-powers/a-z). */}
+                <form action={LESSON_INDEX_PATH} method="get" role="search" className="mt-5 flex max-w-3xl gap-2">
+                    <input name="q" type="search" aria-label={lessonWords("searchLabel")} placeholder={t("yourAnimalPlaceholder")} className="field min-w-0 flex-1" />
+                    <button type="submit" className="btn btn-main">{lessonWords("searchButton")}</button>
+                </form>
+                <ul className="picks mt-6">
+                    {toldAnimals.map((animal) => (
+                        <li key={animal.slug}>
+                            <Link href={`/animal-powers/${animal.slug}#symbolism`}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img loading="lazy" decoding="async" src={speciesPictureSrc(animal.slug)} alt="" width={64} height={64} />
+                                <div>
+                                    <h3>{animal.name}</h3>
+                                    <p>{animal.line}</p>
+                                </div>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+                <Link href={LESSON_INDEX_PATH} className="btn btn-second mt-6">
+                    {fillHubIndex(hubIndexWords(params.locale).lessonsIndexLink, {count: publishedLessonCount.toLocaleString(params.locale)})}
+                </Link>
             </section>
 
             <section className="max-w-3xl">

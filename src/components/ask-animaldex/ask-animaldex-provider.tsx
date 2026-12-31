@@ -37,6 +37,8 @@ export type AskSubjectDeclaration = {
     companionSpeciesProfileId?: string | null;
     /** Opened from another of their animals' referral: this one speaks first about it. */
     referralId?: string | null;
+    /** The page's own floating button: its words, and the question a tap opens the chat with. Without it, "Talk to the …". */
+    launcher?: {label: string; question: string} | null;
 };
 
 /**
@@ -70,6 +72,7 @@ type AskContextValue = {
     companionSpeciesProfileId: string | null;
     /** The referral this chat was opened from, if any. */
     referralId: string | null;
+    launcher: {label: string; question: string} | null;
     locale: string;
     isOpen: boolean;
     open: (question?: string, action?: AskOpenAction) => void;
@@ -150,6 +153,7 @@ export function AskAnimalDexProvider({locale, children}: {locale: string; childr
         avatarUrl: declaration?.avatarUrl ?? null,
         companionSpeciesProfileId: declaration?.companionSpeciesProfileId ?? null,
         referralId: declaration?.referralId ?? null,
+        launcher: declaration?.launcher ?? null,
         locale,
         isOpen,
         open,
@@ -164,6 +168,7 @@ export function AskAnimalDexProvider({locale, children}: {locale: string; childr
         declaration?.avatarUrl,
         declaration?.companionSpeciesProfileId,
         declaration?.referralId,
+        declaration?.launcher,
         locale,
         isOpen,
         open,
@@ -223,6 +228,7 @@ export function useAskAnimalDex(): AskContextValue {
         avatarUrl: null,
         companionSpeciesProfileId: null,
         referralId: null,
+        launcher: null,
         locale: "en",
         isOpen: false,
         open: () => undefined,

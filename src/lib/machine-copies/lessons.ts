@@ -1,9 +1,11 @@
 /** The plain-text copy of an animal's lesson (/animal-powers/<slug>.md): what people take from how it lives. */
 import {getBlogPost} from "@/data/blog";
 import {getLessonBreakdown} from "@/data/lesson-breakdowns";
+import {symbolismArticleOf} from "@/data/symbolism-articles";
 import {getBehaviorLessonBySlug, getLocalRelatedBehaviorLessons, getSharedQuality} from "@/data/species-behavior-lessons";
 import {lessonIsOfCase, lessonWithCase} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {lessonSymbolism} from "@/lib/lesson-symbolism";
 import {caseInText} from "@/lib/machine-copies/cases";
 import {animalLink, isLegendary, isPublishedAnimal} from "@/lib/machine-copies/catalogue";
 import {distinct, facts, link, markdownDocument, plain, section, sentence} from "@/lib/machine-copies/markdown";
@@ -31,14 +33,16 @@ export async function lessonCopy(slug: string): Promise<string | null> {
     });
     const related = getLocalRelatedBehaviorLessons(slug, 3, found).filter((other) => isPublishedLessonSlug(other.slug));
     const sharedQuality = getSharedQuality(lesson);
-    const symbolism = getBlogPost(`${lesson.slug}-symbolism`);
+    const article = symbolismArticleOf(lesson.slug);
     const breakdown = getLessonBreakdown(lesson.slug);
+    const symbolism = lessonSymbolism(lesson, animalCase, breakdown);
 
     return markdownDocument(
         {title, url, type: "animal lesson", animal: lesson.displayName, lesson: lesson.principleName},
         title,
         `The ${animal}'s lesson is ${sentence(lesson.principleName)} ${sentence(lesson.coreLesson)}`,
         picture(slug, lesson.displayName),
+        symbolism && section(plain(symbolism.question), plain(symbolism.ours), symbolism.believed && `**What people have believed:** ${sentence(symbolism.believed)}`),
         isStory ? null : section("The behaviour behind it", sentence(lesson.biologicalBasis)),
         ...(animalCase ? caseInText(animalCase, lessonIsOfCase(lesson, animalCase)) : breakdown ? breakdownInText(breakdown) : []),
         section("The lesson in use", facts([
@@ -53,7 +57,7 @@ export async function lessonCopy(slug: string): Promise<string | null> {
         section("Related guides", facts([
             ["The animal", isPublishedAnimal(slug) && animalLink(slug)],
             [sharedQuality ? `Other lessons for ${plain(sharedQuality.toLowerCase())}` : "Other lessons", related.map((other) => link(other.displayName, pageUrl(`/animal-powers/${other.slug}`))).join(", ")],
-            ["What it stands for", symbolism && link(symbolism.title, pageUrl(`/blog/${symbolism.slug}`))]
+            ["What it stands for", article && link(getBlogPost(article)?.title ?? `${lesson.displayName} symbolism`, pageUrl(`/blog/${article}`))]
         ])),
         section("Source", `Text: AnimalDex. ${quoteLine(url)}`)
     );

@@ -1286,7 +1286,9 @@ test("an article is gone only when the database says so: one that cannot be read
     };
     db.written = [written("only-in-the-admin"), written("a-draft", {is_published: false}), written("axolotl-symbolism", {}, {updatedAt: "2099-01-01"})];
     assert.deepEqual(await all(), ["the admin's", GONE, GONE, "the admin's"]);
-    assert.ok(calls.every((call) => Number(call.init.next?.revalidate) <= 300), "one read that Next may not keep, and it refuses the page");
+    // (The article's own words for five minutes, the lesson of its animal for a day.)
+    const kept = calls.map((call) => Number(call.init.next?.revalidate));
+    assert.ok(kept.every((seconds) => seconds > 0) && Math.min(...kept) <= 300, "one read that Next may not keep, and it refuses the page");
     db.down.add("admin_content_entries");
     assert.deepEqual(await all(), [ERROR, ERROR, ERROR, "the site's own"]);
     db.down.clear();
