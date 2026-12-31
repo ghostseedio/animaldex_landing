@@ -30,7 +30,7 @@ export function useCardDeck(slug: string | null, path: string): CardDeck {
     return known && known.key === key ? known.deck : NO_CARDS;
 }
 
-const BUTTON = "rounded-lg border px-3 py-2 text-left text-[13px] font-semibold leading-4 transition-colors active:opacity-70 disabled:opacity-40";
+const BUTTON = "rounded-control border px-3 py-2 text-left text-[13px] font-semibold leading-4 transition-colors active:opacity-70 disabled:opacity-40";
 const PLAIN = `${BUTTON} border-white/12 bg-white/[0.06] text-ink-100 hover:border-primary-300/40 hover:text-white`;
 const FILLED = `${BUTTON} border-primary-400 bg-primary-400 text-canvas-950 hover:bg-primary-300`;
 
@@ -68,7 +68,7 @@ export function CardSteps({steps, offer, disabled, onPick}: {
                 ) : null}
             </div>
             {open ? (
-                <div className="flex flex-col gap-2.5 rounded-lg border border-white/10 p-3" data-testid="card-more">
+                <div className="flex flex-col gap-2.5 rounded-control border border-white/10 p-3" data-testid="card-more">
                     {more.map(([title, cards]) => (
                         <div key={title} className="flex flex-col gap-1.5">
                             <p className="text-[11px] font-bold uppercase leading-4 tracking-wide text-ink-400">{title}</p>
@@ -131,12 +131,12 @@ function Quiz({slug, questions}: {slug: string; questions: NonNullable<ChatCard[
 /** One card, flat in the thread: what kind of thing, its title, a picture if it has one, its words and its sources. */
 export function ChatCardView({card, slug, appHref, appLabel}: {card: ChatCard; slug: string | null; appHref: string; appLabel: string}) {
     return (
-        <div className="flex w-full max-w-[26rem] flex-col gap-2 rounded-lg border border-white/10 bg-white/[0.04] p-3" data-testid="chat-card" data-kind={card.kind}>
+        <div className="flex w-full max-w-[26rem] flex-col gap-2 rounded-control border border-white/10 bg-white/[0.04] p-3" data-testid="chat-card" data-kind={card.kind}>
             <p className="text-[11px] font-bold uppercase leading-4 tracking-wide text-primary-300">{card.eyebrow}</p>
             <p className="text-[15px] font-semibold leading-5 text-white">{card.title}</p>
             {card.picture ? (
                 <figure className="flex flex-col gap-1">
-                    <Image src={card.picture.src} alt={card.picture.alt} width={card.picture.width} height={card.picture.height} sizes="400px" className="h-auto w-full rounded-md" />
+                    <Image src={card.picture.src} alt={card.picture.alt} width={card.picture.width} height={card.picture.height} sizes="400px" className="h-auto w-full rounded-tag" />
                     <figcaption className="text-[11px] leading-4 text-ink-400">
                         {card.picture.caption}{" "}
                         {card.picture.page ? <a href={card.picture.page} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{card.picture.credit}</a> : card.picture.credit}
