@@ -280,7 +280,9 @@ import {
     recordNextShown,
     type ArkStoryToday
 } from "@/lib/ask-animaldex/next-data";
-import {asksForPageSummary, PAGE_SUMMARY_LINES} from "@/lib/ask-animaldex/lesson-page";
+import {asksForPageSummary, pageSummaryLines} from "@/lib/ask-animaldex/lesson-page";
+import {loadCardDeck} from "@/data/ask-cards";
+import {nextSteps, NO_CARDS, shownCardLines} from "@/lib/ask-animaldex/cards";
 import {smallTalkByWords} from "@/lib/ask-animaldex/small-talk";
 import {askTimingLine} from "@/lib/ask-animaldex/ask-timing";
 import {prestartAnswerSource} from "@/lib/ask-animaldex/answer-prestart";
@@ -1852,7 +1854,13 @@ export async function POST(request: Request) {
     // (Advice for its call for help is about the animal itself too: `help-advice.ts`.)
     const arkOnly = Boolean(help.advice) || arkOnlyTurn({greeting: isGreeting, self: arkChat?.noted.self === "self", ordered: arkChat?.orderTurn === true, read: turnRead});
     // (An order's answer and a refusal being talked over keep their question; a call's is spoken as it comes.)
-    const cutsQuestion = arkOnly && !isCall && !arkChat?.orderTurn && !arkChat?.awareDone;
+    const cutsQuestion = arkOnly && !isCall && !arkChat?.orderTurn && !arkChat?.awareDone && !pageSummary;
+    // The chat's cards (`ask-animaldex/cards.ts`): which of them they have opened, and the button a summary's question leads to.
+    const seenCards = Array.isArray(body.shown_cards) ? body.shown_cards.filter((id): id is string => typeof id === "string").slice(-30) : [];
+    const cardDeck = speaksAsAnimal && !isCall && subject.slug && (pageSummary || seenCards.length > 0)
+        ? await loadCardDeck(subject.slug, subject.path)
+        : NO_CARDS;
+    const summaryButton = pageSummary && body.locale === "en" ? nextSteps(cardDeck, []).buttons[0]?.label ?? null : null;
     // In the days after its card's animal died, that thread's hello carries no Ark news.
     const arkQuietAfterDeath = arkChat?.noted.self === "kin_after_death" && diedRecently(arkSelfFacts, askedAt);
     // SHOWCASE (owner 2026-12-19): the choices under the reply to a bare @mention (`done.mention_choices`, `ark-mention-bare.ts`): the animal's own
@@ -2028,7 +2036,7 @@ export async function POST(request: Request) {
     const safetyLines = safetyPromptLines(safety, {teenMode: isGreeting || !speaksAsAnimal});
     const arkOnlyGuide = arkOnly ? arkOnlyLines(arkSelfFacts, askedAt, arkChat?.orderTurn === true, arkSnapLines.length > 0) : [];
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines, ...(help.advice ? helpAdviceLines(help.advice.part, arkChat?.orderTurn === true) : arkOnlyGuide), ...safetyLines];
+        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...shownCardLines(cardDeck, seenCards), ...chartLines, ...aroundLines, ...mentionLines, ...(help.advice ? helpAdviceLines(help.advice.part, arkChat?.orderTurn === true) : arkOnlyGuide), ...safetyLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({
@@ -2073,7 +2081,7 @@ export async function POST(request: Request) {
                         columns: rich?.columns
                     }), ...(wordsOnly ? [TALK_WORDS_ONLY_LINE] : []), ...extra]
                     : safetyLines.length > 0 ? safetyLines : null,
-                closing: pageSummary ? PAGE_SUMMARY_LINES : null
+                closing: pageSummary ? pageSummaryLines(summaryButton) : null
             });
     };
     const userPrompt = userPromptWith(true);

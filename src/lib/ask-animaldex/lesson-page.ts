@@ -41,3 +41,19 @@ export const PAGE_SUMMARY_LINES: readonly string[] = [
     "- The follow-ups after it: three things to ask you next, each 2 to 4 words and at most 24 characters, like buttons. The one",
     "  most worth asking comes first. One is about what does not fit. (\"Why the end seat?\", \"What doesn't fit?\", \"Who else can?\")"
 ];
+
+/**
+ * The summary's lines where the chat has cards: it ends with one short question that leads to the first button (the owner,
+ * 2026-12-31), and it writes no suggestions of its own that would be read. Without a button, the lines as they are.
+ */
+export function pageSummaryLines(button: string | null): readonly string[] {
+    if (!button) return PAGE_SUMMARY_LINES;
+    return PAGE_SUMMARY_LINES.map((line) => line
+        .replace("alone.", "alone on its line.")
+        .replace(", and no question at the end.", "."))
+        .concat([
+            `- After the motto, one last short line: a question that makes them want to tap the button "${button}" under your reply,`,
+            "  in your own voice and about your lesson (for \"In money\": \"Want to see how this works with money?\"). Only that one",
+            "  question, and promise nothing the button's name does not say."
+        ]);
+}

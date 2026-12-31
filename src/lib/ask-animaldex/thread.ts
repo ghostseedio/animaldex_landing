@@ -14,6 +14,7 @@
  */
 
 import {splitAiLine} from "@/lib/ask-animaldex/ai-line";
+import type {ChatCard} from "@/lib/ask-animaldex/cards";
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import type {MentionChoices} from "@/lib/ark-mention-choices";
@@ -139,6 +140,10 @@ export type AskMessage = {
      * it, so the run is still there when the thread is reopened.
      */
     warmup?: AskWarmupItem;
+    /** A card they tapped, as its own message in the thread (`cards.ts`): its text is empty, so it is never history for the model. */
+    card?: ChatCard;
+    /** The section of its page this reply shows (`[[show:<id>]]`), by the clue's id. */
+    show?: string;
 };
 
 /** ARK-AWARE: the row of chips under a message; `line` when the animal said it unprompted (its topic, for Skip; a lesson's words). */
@@ -251,6 +256,7 @@ export function createAskMessage(
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
         ...debateIdField(overrides.debateId),
         ...warmupField(overrides.warmup),
+        ...cardFields(overrides),
         ...callFields(overrides),
         ...(overrides.failureKind ? {failureKind: overrides.failureKind} : {})
     };
@@ -283,6 +289,13 @@ function intentChipField(raw: unknown): {intentChip?: AskIntentChip} {
 /** A started debate's id as stored, or nothing. */
 function debateIdField(raw: unknown): {debateId?: string} {
     return typeof raw === "string" && /^[0-9a-f-]{36}$/i.test(raw) ? {debateId: raw.toLowerCase()} : {};
+}
+
+/** A card and a shown section as stored, or nothing: a broken one is dropped, never the thread. */
+function cardFields(row: {card?: unknown; show?: unknown}): Pick<AskMessage, "card" | "show"> {
+    const card = row.card && typeof row.card === "object" ? row.card as ChatCard : null;
+    const whole = card && typeof card.id === "string" && typeof card.title === "string" && Array.isArray(card.text) && Array.isArray(card.sources);
+    return {...(whole ? {card} : {}), ...(typeof row.show === "string" && /^[a-z0-9_-]{1,40}$/.test(row.show) ? {show: row.show} : {})};
 }
 
 /** A Warmup question as stored, or nothing: a malformed one is dropped, never the thread. */
@@ -420,6 +433,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),
         ...warmupField(row.warmup),
+        ...cardFields(row),
         ...callFields(row),
         ...(status === "failed" ? failedFields(row) : {})
     };

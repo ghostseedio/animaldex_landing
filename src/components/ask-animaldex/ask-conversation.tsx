@@ -126,6 +126,8 @@ import {
     type AskNext
 } from "@/lib/ask-animaldex/next-chip";
 import {replySuggestions} from "@/lib/ask-animaldex/suggestions";
+import {nextSteps, type ChatCard} from "@/lib/ask-animaldex/cards";
+import {CardSteps, ChatCardView, useCardDeck} from "@/components/ask-animaldex/chat-cards";
 import {NOT_THE_PAGE, outsideClickCloses} from "@/lib/ask-animaldex/outside-click";
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
 import {clearFrontDoorDraft, frontDoorMessageWaiting, takeFrontDoorMessage} from "@/components/talk-front-door/front-door-store";
@@ -2305,6 +2307,22 @@ function AskConversation({
         });
     }, [quota.reached, limitShown, limitTier, resolvedSubject.slug]);
 
+    // MARK: The animal's cards (`cards.ts`): in English, as their words are, for the animal's own chat.
+    const deck = useCardDeck(messenger && !arkTalk && !aboutTrial && locale === "en" ? resolvedSubject.slug : null, resolvedSubject.path);
+    const seenCards = messages.flatMap((message) => message.card ? [message.card.id] : []);
+    const showCard = (card: ChatCard) => transformThread((current) => [...current, createAskMessage("assistant", "", {card})]);
+    const cardView = (card: ChatCard) => (
+        <ChatCardView card={card} slug={resolvedSubject.slug} appHref={page?.appHref ?? "/#download"} appLabel="Get the app" />
+    );
+    /** Under the newest reply or card: its next steps. Not under a reply that offers nothing (a safety answer). */
+    const cardSteps = (message: AskMessage) => {
+        if (deck.cards.length === 0 || message.id !== messages[messages.length - 1]?.id || message.role !== "assistant" || message.status !== "complete") return null;
+        if (animalTalking || deadChat || !message.card && message.followUpPrompts.length === 0) return null;
+        const steps = nextSteps(deck, seenCards, [...messages].reverse().find((one) => one.role === "user")?.text ?? "");
+        const offer = message.id === nextChipId && message.next && !talkNext ? {label: message.next.label, onTap: () => rowClosuresRef.current.openNext(message)} : null;
+        return steps.buttons.length > 0 || offer ? <CardSteps key={message.id} steps={steps} offer={offer} disabled={isSending} onPick={showCard} /> : null;
+    };
+
     // MARK: The messenger's own parts
 
     // Under the name on the animal's card: the Trial it is about, whose it is,
@@ -4046,7 +4064,14 @@ function AskConversation({
                                                 <ArkMessageLabel kind={message.arkMessage.kind} messageId={message.animalMessageId ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} locale={locale} createdAt={message.createdAt} moment={words.ark.match.snapMoment} />
                                             )
                                         ) : null}
-                                        <AnimalMessageRow
+                                        {message.card ? (
+                                            <div className="flex flex-col items-start gap-2.5">
+                                                {cardView(message.card)}
+                                                {cardSteps(message)}
+                                            </div>
+                                        ) : <AnimalMessageRow
+                                            steps={cardSteps(message)}
+                                            shownSection={message.show && deck.sections[message.show] ? cardView(deck.sections[message.show]) : null}
                                             // The one offer of a signed-in chat (its chip) stands alone; every other finished reply has its next steps.
                                             suggestions={message.id === nextChipId && !message.next && !talkNext && !quota.reached && !deadChat
                                                 ? replySuggestions(message) : null}
@@ -4088,7 +4113,7 @@ function AskConversation({
                                             }) ? page.words.askAnother : null}
                                             // Steps and debates need an animal of their own, captured in the app (W13, JRN-6).
                                             askAnotherSignUp={message.id === firstRealProblemId ? signUpOffer : null}
-                                        />
+                                        />}
                                         {message.role === "assistant" && message.arkMessage?.kind === "ark_post" ? (
                                             <AnimalPostActions
                                                 messageId={message.animalMessageId ?? null}
@@ -5555,6 +5580,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     reportable = false,
     nextOffer = null,
     suggestions = null,
+    steps = null,
+    shownSection = null,
     mentionChoices = null,
     aware = null,
     resolvesFollowUp = false,
@@ -5569,6 +5596,10 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     nextOffer?: AskNext | null;
     /** Under the newest finished reply: what to ask next (`replySuggestions`). */
     suggestions?: readonly string[] | null;
+    /** The animal's cards it can go on with (`cards.ts`): they stand in place of the suggestions and the next chip. */
+    steps?: React.ReactNode;
+    /** The section of its page this reply shows. */
+    shownSection?: React.ReactNode;
     /** What it could do about the animal they @mentioned alone, while it shows (the newest finished reply only; SHOWCASE). */
     mentionChoices?: MentionChoices | null;
     /** ARK-AWARE: the chips under the animal's own line or under this reply, while they show (the newest finished message only). */
@@ -5622,11 +5653,11 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const voice = voicePhase ? {phase: voicePhase, allowance: voiceAllowance, notice: voiceNotice, onToggle: () => actions.onToggleVoice(message)} : null;
     const askAnother = askAnotherLabel ? {label: askAnotherLabel, onAsk: () => actions.onAskAnother(message), signUp: askAnotherSignUp} : null;
     // (ARK-AWARE: its chips are this reply's one offer, as the mention choices are: no next chip beside them.)
-    const nextChip = nextOffer && !aware ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
+    const nextChip = nextOffer && !aware && !steps ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
     const awareRow = aware && (aware.chips.length > 0 || aware.seenChoices.length > 0)
         ? <AwareChipsRow chips={aware.chips} seenChoices={aware.seenChoices} window={aware.line?.window ?? null} onChip={(chip) => actions.onAwareChip(message, chip)} onSeen={(choice) => actions.onAwareSeen(message, choice)} />
         : null;
-    const suggestionRow = suggestions && !aware && !mentionChoices ? (
+    const suggestionRow = suggestions && !steps && !aware && !mentionChoices ? (
         <div className="flex flex-wrap gap-2" data-testid="reply-suggestions">
             {suggestions.slice(0, 3).map((prompt, index) => (
                 <button
@@ -5791,7 +5822,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || mentionRow || awareRow || intentChip || suggestionRow || arkCardList.length) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || mentionRow || awareRow || intentChip || suggestionRow || steps || shownSection || arkCardList.length) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {arkCardList.length ? <SurfaceBoundary name="ark-message-cards"><ArkMessageCards cards={arkCardList} /></SurfaceBoundary> : null}
                             {voice?.notice ? (
@@ -5831,8 +5862,10 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                             {checkIn}
                             {event}
                             {intentChip}
+                            {shownSection}
                             {nextChip}
                             {suggestionRow}
+                            {steps}
                             {mentionRow}
                             {awareRow}
                             {askAnother ? (

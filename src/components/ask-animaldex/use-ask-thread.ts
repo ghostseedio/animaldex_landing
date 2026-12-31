@@ -32,6 +32,7 @@ import {
 } from "@/lib/ask-animaldex/thread";
 import type {AskSubject} from "@/lib/ask-animaldex/subject";
 import {decorateFollowUps} from "@/lib/ask-animaldex/wild-profile";
+import {takeShowMarker} from "@/lib/ask-animaldex/cards";
 import {parseAskPersonaFrame, type AskPersonaFrame} from "@/lib/ask-animaldex/persona";
 import {isCallFrame} from "@/lib/ask-animaldex/call-events";
 import type {CallPrepare, CallPrepareReply} from "@/lib/ask-animaldex/call-prepare";
@@ -598,6 +599,8 @@ export function useAskThread(params: {
             ...(options.joins?.length ? {joins: [...options.joins]} : {}),
             ...(options.stepReportId ? {stepReportId: options.stepReportId} : {}),
             ...(options.tapped ? {tapped: true} : {}),
+            // The chat's cards they have opened, so that "that card" means something to the animal (`cards.ts`).
+            ...(current.some((message) => message.card) ? {shown_cards: current.flatMap((message) => message.card ? [message.card.id] : [])} : {}),
             ...(options.stepReportId && options.stepReportThumb
                 ? {stepReportThumb: options.stepReportThumb, stepReportKind: options.stepReportKind ?? "photo"}
                 : {})
@@ -651,7 +654,7 @@ export function useAskThread(params: {
             // into the middle of an answer, which is the one streaming failure a
             // reader would definitely notice — cheap enough to defend twice.
             const {line, said} = splitAiLine(answer);
-            next[index] = {...next[index], ...(line ? {aiLine: line} : {}), ...(said ? {text: visibleAnswerSoFar(said), status: "streaming" as const} : {})};
+            next[index] = {...next[index], ...(line ? {aiLine: line} : {}), ...(said ? {text: takeShowMarker(visibleAnswerSoFar(said)).text, status: "streaming" as const} : {})};
             replace(next);
         };
 
@@ -682,13 +685,16 @@ export function useAskThread(params: {
             const next = [...thread];
             if (!failed) answered = text;
             const {line} = splitAiLine(answer);
+            // (The section of its page it shows: taken out of its words, drawn as a card under them.)
+            const shown = takeShowMarker(text);
             next[index] = {
                 ...next[index],
                 ...(line ? {aiLine: line} : {}),
+                ...(!failed && shown.show ? {show: shown.show} : {}),
                 ...(emergency ? {atOnce: true} : {}),
                 ...(!failed && quiet ? {quiet: true} : {}),
                 ...(!failed && aboutArk ? {about: "ark" as const} : {}),
-                text,
+                text: shown.text,
                 status: failed ? "failed" : "complete",
                 followUpPrompts: failed ? [] : followUps,
                 // Kept with the reply it happened in, through reloads.
