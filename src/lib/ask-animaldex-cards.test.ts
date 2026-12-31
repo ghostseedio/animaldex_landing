@@ -98,6 +98,16 @@ test("the summary ends with a question that leads to the first button", () => {
     assert.match(lines, /tap the button "The lesson in money"/);
     assert.doesNotMatch(lines, /no question at the end/);
     assert.equal(pageSummaryLines(null), PAGE_SUMMARY_LINES);
+    // (The example is the button's own: one fixed example was copied word for word, whatever the button said.)
+    for (const [button, question] of [
+        ["The lesson in money", "Want to see this lesson in money?"], ["How we found the lesson", "Want to know how we found it?"],
+        ["What speaks against it", "Want to hear what speaks against it?"], ["Want to try it yourself?", "Want to try it yourself?"],
+        ["A duck in our own head", "Want to hear about \"A duck in our own head\"?"]
+    ]) {
+        const own = pageSummaryLines(button).join("\n");
+        assert.ok(own.includes(`like: "${question}"`), button);
+        assert.equal(/in business/.test(own), false, button);
+    }
 });
 
 test("a card stays in the thread when the chat is opened again, with no words of its own", () => {
