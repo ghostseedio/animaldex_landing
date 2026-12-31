@@ -1,5 +1,5 @@
 ## AnimalDex Terms of Use
-#### Effective December 26, 2026
+#### Effective January 1, 2027
 
 These Terms of Use ("Terms") govern access to AnimalDex ("AnimalDex," "we," "our," or "the app"), operated by GHOSTSEED LTD. By creating an account, using the app, uploading content, buying credits, subscribing to AnimalDex Pro, or using community features, you accept these Terms. If you do not accept them, do not use AnimalDex.
 
@@ -25,6 +25,25 @@ AnimalDex may offer subscriptions, consumable credits, and other paid features.
 7. Apple purchases and subscriptions are also subject to Apple terms and policies.
 
 If AnimalDex uses Apple's standard End User License Agreement, that agreement is available at [https://www.apple.com/legal/internet-services/itunes/dev/stdeula/](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/).
+
+## Last One Standing
+"Last one standing" is a weekly contest on the Ark, run by GHOSTSEED LTD (address above). Apple and Google are not sponsors of it and are not involved in it in any way.
+
+**Who is in.** Everyone aged 13 or older, with every animal captured before the week begins. (People, and a few kinds of animals the Ark does not know yet, cannot take part.) Taking part is free and automatic. You do not have to buy anything: photos of pets and farm animals are free, and a photo costs the same whether or not a week is running. Animals captured later join the next week.
+
+**How it works.** A week begins on Monday at 12:00 UTC and ends when one animal is left, on Sunday. Every animal starts with one heart and can have up to five. It loses hearts when it is caught, hungry, thirsty or hurt. With none left, it is out until the next Monday. Its kind, its level, its hearts, what its person tells it, and chance decide. Our computer plays the week step by step, so nobody knows the result in advance. You can give one instruction a day. An animal may refuse it, and a refusal does not count.
+
+**Hearts you add.** If we know that you are 18 or older, you can add hearts to an animal for Credits, up to five a week for each animal. They count for that week only. If the week can no longer use a heart you added, or if we call the week off, you get its Credits back.
+
+**What you can win.** The last animal earns its person the crown, shown in the Hall of Fame. Every animal earns XP: 5 for each day it lasted, up to 35, and 100, 75 and 50 more for the first three. In the countries listed below, people we know to be 18 or older can also win Credits: 30, 20 and 10 for the first three, counting only each person's best animal. Whoever added a heart to an animal in that week plays for the crown and XP, not for Credits. People who work on AnimalDex, and accounts used for testing, cannot win Credits.
+
+**Countries where Credits can be won.** Austria, Costa Rica, Czechia, France, Germany, Greece, Ireland, Japan, Lithuania, Luxembourg, New Zealand, Peru, Slovakia, Spain, Sweden, Switzerland, United Kingdom. We go by the countries in which the photos you captured in the last 90 days were taken. Everywhere else you play for the crown and XP.
+
+**What the Credits are.** They can only be used in AnimalDex. They cannot be sold, transferred or exchanged for money, and they do not count towards payments to creators.
+
+**What others see.** The kind of an animal, its number, its place in the contest, and its photo if you made that photo public. Your username and profile picture are shown with it only if we know that you are 18 or older, and never to anybody you have blocked or who has blocked you.
+
+**Changes and mistakes.** We may change, pause or end the contest, and we may correct or repeat a week that went wrong because of an error, abuse or a technical fault. What you have already received stays yours, unless you got it by breaking these Terms.
 
 ## User Content
 AnimalDex may let you upload animal photos, videos, notes, profile content, messages, pack listings, captures, trades, challenges, Ark stories, and other content. You are responsible for the content you submit and must have the rights needed to upload and share it.
