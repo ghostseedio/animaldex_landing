@@ -95,6 +95,7 @@ function answerFromSamples(look: string, query: URLSearchParams, words: SeasonWo
             case "/api/season/card": return json({card: card.card});
             case "/api/season/hall": return json({hall: winners});
             case "/api/season/quiet": quiet = sent.quiet === true; return json({ok: true, quiet});
+            case "/api/season/heart": return json({ok: true, answer: {ok: false, reason: "moment"}});
             case "/api/season/choose": chosen = sent.choice; return json({ok: true, chosen});
         }
         // Everything else the frame would ask: nobody is there to answer.

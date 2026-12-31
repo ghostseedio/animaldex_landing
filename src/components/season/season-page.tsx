@@ -204,9 +204,9 @@ export default function SeasonPage({raw, words, language}: {raw: unknown; words:
     const [first, ...others] = theirs;
     const holders = season?.prizes.some((prize) => prize.holder) ? <SeasonHoldersBand key="holders" prizes={season.prizes} say={say} onOpen={open} /> : null;
     const hall = season?.hall ?? [];
-    const got = season?.got ? <p className="px-4 pb-1 text-[16px] font-semibold tabular-nums text-white xl:px-6" data-testid="season-got">{seasonGotLine(words, season.got, say.locale)}</p> : null;
+    // (As in the apps: what theirs were given stands over them once the week is over.)
+    const got = isOver && season?.got ? <p className="px-4 pb-1 text-[16px] font-semibold tabular-nums text-white xl:px-6" data-testid="season-got">{seasonGotLine(words, season.got, say.locale)}</p> : null;
     const bands = season ? [
-        !isNamed && got ? <div key="got" className="py-3">{got}</div> : null,
         isOver && !isWide ? holders : null,
         isNamed ? <section key="mine"><BandHeader>{words.yourAnimals}</BandHeader>{got}{first}</section> : isBefore ? first : null,
         ...others,
