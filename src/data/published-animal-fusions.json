@@ -966,7 +966,7 @@
   "barn-swallow": {
    "id": "389d6e31-1cd3-491e-b92d-3c23a94b2a1e",
    "name": "Barn Swallow",
-   "principle": "Continuity"
+   "principle": "Ask About the Winter"
   },
   "barnacle-goose": {
    "id": "e60cba16-938e-48c6-8514-6085562c06ff",
@@ -1356,7 +1356,7 @@
   "black-swan": {
    "id": "4937286b-da9e-4b66-ba50-c372f16f4e66",
    "name": "Black Swan",
-   "principle": "Composure"
+   "principle": "White When It Opens"
   },
   "black-tailed-jackrabbit": {
    "id": "cddbbf92-f375-49cf-a8eb-82850a1a25f2",
@@ -2721,7 +2721,7 @@
   "common-flesh-fly": {
    "id": "722feb8e-4d1e-4218-abb4-efad5820abbc",
    "name": "Common Flesh Fly",
-   "principle": "Opportunity Recycling"
+   "principle": "Until It Can Walk"
   },
   "common-frog": {
    "id": "442b11e1-be59-47ad-a864-1630771b128b",
@@ -4146,7 +4146,7 @@
   "european-crane-fly": {
    "id": "e6d1605b-fff5-4b9e-a2b6-81e912197828",
    "name": "European Crane Fly",
-   "principle": "Brief Burst"
+   "principle": "What's Done Can Go"
   },
   "european-eel": {
    "id": "2cd9475c-b249-4b50-a623-7e42bd6cde11",
@@ -4261,7 +4261,7 @@
   "european-stick-insect": {
    "id": "8a9fcfd5-3719-4416-a263-5c2d73bb98dd",
    "name": "European Stick Insect",
-   "principle": "Branch Stillness"
+   "principle": "The Same Half Twice"
   },
   "european-stonechat": {
    "id": "0f43d720-ced3-4209-bf25-d87bb482e7e5",
@@ -4771,7 +4771,7 @@
   "giant-african-millipede": {
    "id": "3059c7ed-af58-4025-9077-3960895f524c",
    "name": "Giant African Millipede",
-   "principle": "Decomposition"
+   "principle": "Feet on the Ground"
   },
   "giant-anteater": {
    "id": "5336fbdf-1c98-412d-b9d9-07117b6dc160",
@@ -7536,7 +7536,7 @@
   "monarch-butterfly": {
    "id": "565360de-d10a-4f17-80ac-da1701cf4ddd",
    "name": "Monarch Butterfly",
-   "principle": "Inherited Migration"
+   "principle": "The Turning Winter"
   },
   "mongolian-gerbil": {
    "id": "b33063cd-3b1e-48ac-bb2d-478766635422",
@@ -7716,7 +7716,7 @@
   "multicolored-asian-lady-beetle": {
    "id": "9aeb2894-f612-4e00-b7bc-1f786c9d511e",
    "name": "Multicolored Asian Lady Beetle",
-   "principle": "Polka-Dot Defense"
+   "principle": "Still Carrying It"
   },
   "musk-ox": {
    "id": "d491897a-7d5b-4747-b51a-9d384c06a7f2",
@@ -8276,7 +8276,7 @@
   "owlet-moth": {
    "id": "03e80648-1a11-40c4-82cb-0b76adeeee05",
    "name": "Owlet Moth",
-   "principle": "Bat-Alert Eardrums"
+   "principle": "One Whole Ear"
   },
   "paca": {
    "id": "5d9db45e-5b6b-4981-b01f-54a80b7242bf",
@@ -8501,7 +8501,7 @@
   "peacock-butterfly": {
    "id": "20d8a84d-cd33-418e-b017-98f328a0ead3",
    "name": "Peacock Butterfly",
-   "principle": "Eyespot Startle"
+   "principle": "Sound for the Dark"
   },
   "peacock-fly": {
    "id": "10f09552-8f14-4d71-a335-09a16494d09b",
@@ -8821,7 +8821,7 @@
   "polyphemus-moth": {
    "id": "d225b128-0de6-41f2-b1ea-2e23f7740b64",
    "name": "Polyphemus Moth",
-   "principle": "Eyespot Warning"
+   "principle": "The One Right After"
   },
   "pompeii-worm": {
    "id": "cc69b227-85ff-450c-92fa-5f8832d50867",
@@ -9326,7 +9326,7 @@
   "red-necked-wallaby": {
    "id": "ebabd793-d6e8-4916-b45e-45bb940a9622",
    "name": "Red-necked Wallaby",
-   "principle": "Pouch Reserve"
+   "principle": "The Hand That Holds"
   },
   "red-palm-weevil": {
    "id": "02cac3e0-47d8-4b8c-8494-d62492340c90",
@@ -10951,7 +10951,7 @@
   "stone-centipede": {
    "id": "997a9232-177a-4fbc-be36-0922b3f41107",
    "name": "Stone Centipede",
-   "principle": "Segmented Escape"
+   "principle": "A Coat of Earth"
   },
   "stoplight-loosejaw": {
    "id": "3fc71da2-c952-421d-9273-b2ff2d91953d",
@@ -11401,7 +11401,7 @@
   "tilapia": {
    "id": "f17b4330-317e-46ae-9441-c1eb92048b05",
    "name": "Nile Tilapia",
-   "principle": "Adaptive Hardiness"
+   "principle": "A Lake That Stays"
   },
   "timneh-parrot": {
    "id": "1fd5c5ac-38d0-4c57-8635-8e0ad4c147cb",
@@ -12241,7 +12241,7 @@
   "winter-white-dwarf-hamster": {
    "id": "44bbe45c-8a79-45c8-9df6-b16a0154e176",
    "name": "Winter White Dwarf Hamster",
-   "principle": "Snow-Season Moult"
+   "principle": "Same Day, Two Seasons"
   },
   "wire-tailed-manakin": {
    "id": "f0581eec-e346-49be-88de-bf675e04d6a0",

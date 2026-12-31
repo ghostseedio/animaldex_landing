@@ -67157,128 +67157,118 @@
     {
       "slug": "black-swan",
       "species": "Black Swan",
-      "title": "Carry a Full Glass",
-      "objective": "A black swan glides over the lake as if nothing could disturb it. Below, its big feet are paddling, but the surface hardly moves. You notice it from far away, although it makes no fuss at all. Its principle is Composure. The metaphor? When the water is calm, so are you.",
-      "instructions": "Fill a glass with water right up to the edge. Carry it once through your home and back without spilling a drop. Notice your shoulders, your breath and your steps on the way. Then do the most stressful thing of your day in exactly this way, only without the glass.",
-      "animalRule": "Keep to flat floors and go on breathing. If it spills, wipe it up and start again.",
-      "userBenefit": "Nobody gets calm on command. With a full glass in your hand, your body finds the way by itself, and it can remember that later.",
-      "principleName": "Composure",
-      "mechanismConnection": "Cygnus atratus glides on the surface with its long neck held high while its large webbed feet push it forward under the water.",
+      "title": "Watch Someone Do What They Love",
+      "objective": "A black swan's flight feathers are white, and nobody can see them until the wings open. Its principle is White When It Opens. The metaphor? You have only seen the folded wing of most people, so go and watch one open.",
+      "instructions": "Choose somebody in your family or among your friends. Ask them to do something they love while you watch for ten minutes. Then write down one thing you had never seen while they were sitting.",
+      "animalRule": "Only watching. No tips, no phone, and no verdict before the ten minutes are over.",
+      "userBenefit": "You see somebody you thought you knew as if a second color had appeared.",
+      "principleName": "White When It Opens",
+      "mechanismConnection": "The black swan keeps its white flight feathers hidden under the folded wing, and they show only when it has room to run and open its wings.",
       "frequency": "MID",
-      "difficulty": 2,
-      "estimatedMinutes": 8,
+      "difficulty": 1,
+      "estimatedMinutes": 15,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.15,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "cup",
-            "x": 300,
-            "y": 96,
-            "size": "m"
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Carry a full glass through your home",
             "events": [
               {
-                "type": "move",
-                "at": 0.1,
-                "actor": "you",
-                "to": 245,
-                "dur": 1.1,
-                "gait": "walk"
-              },
-              {
-                "type": "move",
-                "at": 1.55,
-                "actor": "you",
-                "to": 80,
-                "dur": 1.1,
-                "gait": "walk"
-              }
-            ]
-          },
-          {
-            "at": 2.9,
-            "caption": "Notice your breath, shoulders and steps",
-            "events": [
-              {
-                "type": "slide",
-                "at": 3.05,
-                "actor": "a",
-                "x": 190,
-                "y": 100,
-                "dur": 0.5
-              },
-              {
-                "type": "look",
-                "at": 3.3,
-                "actor": "you",
-                "target": "a",
-                "until": 5.2
-              },
-              {
-                "type": "bubble",
-                "at": 3.5,
-                "actor": "you",
-                "glyph": "eye",
-                "style": "thought",
-                "until": 5.1
-              },
-              {
-                "type": "pulse",
-                "at": 3.6,
-                "actor": "a",
-                "until": 5.2
-              }
-            ]
-          },
-          {
-            "at": 5.6,
-            "caption": "Do your hardest task the same calm way",
-            "events": [
-              {
-                "type": "move",
-                "at": 5.7,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
-              },
-              {
+                "at": 0.2,
+                "pose": "sit",
                 "type": "pose",
-                "at": 6.55,
-                "actor": "you",
-                "pose": "reach"
+                "actor": "friend"
               },
               {
-                "type": "check",
-                "at": 7.45,
-                "actor": "a"
+                "at": 0.6,
+                "type": "look",
+                "actor": "you",
+                "until": 2.6,
+                "target": "friend"
+              },
+              {
+                "at": 0.8,
+                "type": "hide",
+                "actor": "ball"
               }
-            ]
+            ],
+            "caption": "You know this one. Sitting."
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "friend"
+              },
+              {
+                "at": 3.4,
+                "type": "show",
+                "actor": "ball"
+              },
+              {
+                "at": 3.8,
+                "type": "pulse",
+                "actor": "ball",
+                "until": 6
+              }
+            ],
+            "caption": "Watch them do what they love"
+          },
+          {
+            "at": 6.6,
+            "events": [
+              {
+                "at": 6.8,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "star",
+                "style": "thought",
+                "until": 8.8
+              },
+              {
+                "at": 9,
+                "type": "check",
+                "actor": "ball"
+              }
+            ],
+            "caption": "So that was in there"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "ball": {
+            "x": 240,
+            "y": 70,
+            "kind": "item",
+            "size": "m",
+            "glyph": "music"
+          },
+          "friend": {
+            "x": 280,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Carry a full glass through your home",
-          "Notice your breath, shoulders and steps",
-          "Do your hardest task the same calm way"
+          "You know this one. Sitting.",
+          "Watch them do what they love",
+          "So that was in there"
         ],
         "captions": [
-          "Bawa segelas penuh keliling rumah",
-          "Perhatikan napas, bahu dan langkah",
-          "Kerjakan tugas tersulit setenang itu juga"
+          "Orang ini kamu kenal. Saat duduk.",
+          "Lihat ia melakukan yang ia cintai",
+          "Ternyata itu ada di dalamnya"
         ]
       }
     },
@@ -102744,169 +102734,126 @@
     {
       "slug": "tilapia",
       "species": "Nile Tilapia",
-      "title": "Draw a Wild Line Through It",
-      "objective": "A Nile tilapia does not get to choose its water. The pond gets warm, the lake sinks, the river turns a little salty. Where other fish give up, the tilapia looks at what is there now and makes a life out of that. Its principle is Adaptive Hardiness. The metaphor? The line is here to stay. Put it to work.",
-      "instructions": "Start a simple drawing, like a house or a cat. After three minutes, close your eyes and draw one wild line right across it. The line belongs to the picture now. Make it a road, a snake or the wind. Go on until it looks as if you had planned it.",
-      "animalRule": "No erasing and no starting over.",
-      "userBenefit": "A plan with a wild line through it is not ruined. After a while, you see things in it that you would never have planned.",
-      "principleName": "Adaptive Hardiness",
-      "mechanismConnection": "Oreochromis niloticus lives in water of very different warmth and salt content and switches between many foods, so people farm it in many parts of the world.",
+      "title": "Keep One Promise to the Minute",
+      "objective": "Young Nile tilapias swim back into their mother's mouth in danger, and she lets them in. Its principle is A Lake That Stays. The metaphor? A small promise that is kept is water in which somebody can learn to wait.",
+      "instructions": "Tell somebody at home that you will do one small thing for them at an exact time within the next hour. Set a timer. Keep the promise on the minute, and don't mention how well you did.",
+      "animalRule": "Only something you can surely do. No second promise until this one is kept.",
+      "userBenefit": "Somebody can lean on your word a little more than this morning.",
+      "principleName": "A Lake That Stays",
+      "mechanismConnection": "In large, steady water the Nile tilapia goes on growing and breeds late, and the fry dare to swim out because their mother lets them back in.",
       "frequency": "MID",
-      "difficulty": 2,
-      "estimatedMinutes": 15,
+      "difficulty": 1,
+      "estimatedMinutes": 20,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.9,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "home",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "eye",
-            "x": 140,
-            "y": 62,
-            "size": "m",
-            "hidden": true
-          },
-          "c": {
-            "kind": "item",
-            "glyph": "path",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Draw one small picture",
             "events": [
               {
-                "type": "move",
-                "at": 0.1,
-                "actor": "you",
-                "to": 140,
-                "dur": 0.5,
-                "gait": "walk"
-              },
-              {
-                "type": "holding",
-                "at": 0.8,
-                "actor": "you",
-                "glyph": "pencil",
-                "until": 2.3
-              },
-              {
-                "type": "pose",
-                "at": 0.85,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 2,
-                "actor": "a"
-              }
-            ]
-          },
-          {
-            "at": 2.8,
-            "caption": "Close your eyes and draw one wild line",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.82,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "pose",
-                "at": 2.85,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "hide",
-                "at": 2.85,
-                "actor": "a"
-              },
-              {
-                "type": "show",
-                "at": 2.95,
-                "actor": "b"
-              },
-              {
-                "type": "cross",
-                "at": 3.6,
-                "actor": "b"
-              },
-              {
+                "at": 0.3,
                 "type": "bubble",
-                "at": 4,
                 "actor": "you",
-                "glyph": "path",
-                "style": "thought",
-                "until": 5.3
+                "glyph": "cup",
+                "style": "speech",
+                "until": 2.2
+              },
+              {
+                "at": 0.6,
+                "type": "pulse",
+                "actor": "clock",
+                "until": 2.4
               }
-            ]
+            ],
+            "caption": "\"At four, I'll bring you tea\""
           },
           {
-            "at": 5.5,
-            "caption": "Make something good out of it",
+            "at": 3,
             "events": [
               {
-                "type": "hide",
-                "at": 5.55,
-                "actor": "b"
+                "at": 3.2,
+                "type": "check",
+                "actor": "clock"
               },
               {
-                "type": "show",
-                "at": 5.65,
-                "actor": "c"
+                "at": 3.6,
+                "to": 235,
+                "dur": 1.8,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               },
               {
-                "type": "pose",
-                "at": 5.8,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
-                "type": "transform",
-                "at": 6.5,
-                "actor": "c",
-                "glyph": "wave"
-              },
-              {
-                "type": "pulse",
-                "at": 6.9,
-                "actor": "c",
-                "until": 7.9
+                "x": 262,
+                "y": 100,
+                "at": 3.6,
+                "dur": 1.8,
+                "type": "slide",
+                "actor": "cup"
               }
-            ]
+            ],
+            "caption": "It is four"
+          },
+          {
+            "at": 6.2,
+            "events": [
+              {
+                "at": 6.4,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "friend"
+              },
+              {
+                "at": 7.2,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "heart",
+                "style": "thought",
+                "until": 9.2
+              }
+            ],
+            "caption": "Kept, on the minute"
           }
-        ]
+        ],
+        "actors": {
+          "cup": {
+            "x": 110,
+            "y": 104,
+            "kind": "item",
+            "size": "s",
+            "glyph": "cup"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "clock": {
+            "x": 180,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "clock"
+          },
+          "friend": {
+            "x": 290,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Draw one small picture",
-          "Close your eyes and draw one wild line",
-          "Make something good out of it"
+          "\"At four, I'll bring you tea\"",
+          "It is four",
+          "Kept, on the minute"
         ],
         "captions": [
-          "Buat satu gambar kecil",
-          "Pejamkan mata dan tarik satu garis liar",
-          "Ubah itu jadi sesuatu yang baik"
+          "\"Jam empat, aku bawakan teh\"",
+          "Sekarang jam empat",
+          "Ditepati, tepat waktu"
         ]
       }
     },
@@ -128397,162 +128344,127 @@
     {
       "slug": "polyphemus-moth",
       "species": "Polyphemus Moth",
-      "title": "Find Your Loudest Hey",
-      "objective": "A polyphemus moth cannot bite or sting. It has one bold signal: two giant eyes that appear in a flash when its wings open. The bird jumps back, and the moth gets away. Its principle is Eyespot Warning. The metaphor? One bold signal, and you have time to go.",
-      "instructions": "Could you shout if you really had to? In the next ten minutes, find out. Tell the people around you first. Then plant both feet on the ground and shout \"HEY!\" from your belly into a thick pillow or a rolled-up jacket, three times. Save the loudest for last.",
-      "animalRule": "Only for practice and for real danger. Never to scare someone for fun.",
-      "userBenefit": "In a bad moment, many people find that no sound comes out. If you have done it once, your voice knows the way.",
-      "principleName": "Eyespot Warning",
-      "mechanismConnection": "When it is disturbed, Antheraea polyphemus opens its wings so fast that the large eyespots underneath can startle a bird.",
+      "title": "Ask What Came After Good News",
+      "objective": "A polyphemus moth's feelers wipe out each whiff of scent almost at once, so that the next one can be noticed. Its principle is The One Right After. The metaphor? Big news can hide whatever comes right behind it, so somebody has to ask.",
+      "instructions": "In the next thirty minutes, ask somebody at home for good news from this week, and be happy with them. Then ask, \"What came right after it?\" and write down the answer.",
+      "animalRule": "Only one piece of news. No second question before you have been happy with them.",
+      "userBenefit": "You hear the part of a story that nobody else asked for.",
+      "principleName": "The One Right After",
+      "mechanismConnection": "In the moth a whiff of scent is wiped out of the feeler almost at once, so the next whiff is noticed. People have to clear the way with a question.",
       "frequency": "HIGH",
-      "difficulty": 2,
-      "estimatedMinutes": 4,
+      "difficulty": 1,
+      "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.2,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left"
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "cushion",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Tell the others what you are about to do",
             "events": [
               {
-                "type": "pose",
-                "at": 0.3,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
-                "type": "bubble",
-                "at": 0.4,
-                "actor": "you",
-                "glyph": "chat",
-                "style": "speech",
-                "until": 1.9
-              },
-              {
-                "type": "bubble",
-                "at": 1.6,
-                "actor": "them",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 2.7
-              }
-            ]
-          },
-          {
-            "at": 2.9,
-            "caption": "Shout loud into a thick pillow",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.92,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
+                "at": 0.1,
                 "type": "hide",
-                "at": 2.95,
-                "actor": "them"
+                "actor": "page"
               },
               {
-                "type": "pose",
-                "at": 3.1,
-                "actor": "you",
-                "pose": "carry"
-              },
-              {
-                "type": "holding",
-                "at": 3.15,
-                "actor": "you",
-                "glyph": "cushion",
-                "until": 5.4
-              },
-              {
+                "at": 0.5,
                 "type": "bubble",
-                "at": 3.8,
-                "actor": "you",
-                "glyph": "heart",
-                "style": "thought",
-                "until": 5.2
+                "actor": "friend",
+                "glyph": "trophy",
+                "style": "speech",
+                "until": 2.6
+              },
+              {
+                "at": 1.2,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Hear the good news first"
           },
           {
-            "at": 5.6,
-            "caption": "Do it three times",
+            "at": 3.2,
             "events": [
               {
+                "at": 3.4,
+                "pose": "stand",
                 "type": "pose",
-                "at": 5.62,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "you"
               },
               {
-                "type": "move",
+                "at": 3.9,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 5.6
+              },
+              {
                 "at": 5.7,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
-              },
-              {
-                "type": "show",
-                "at": 5.75,
-                "actor": "a"
-              },
-              {
-                "type": "tally",
-                "at": 6.2,
-                "n": 3,
-                "until": 8.3
-              },
-              {
-                "type": "pulse",
-                "at": 6.5,
-                "actor": "a",
-                "until": 8.2
-              },
-              {
-                "type": "pose",
-                "at": 6.55,
-                "actor": "you",
-                "pose": "reach"
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "key",
+                "style": "speech",
+                "until": 7.4
               }
-            ]
+            ],
+            "caption": "What came right after it?"
+          },
+          {
+            "at": 7.5,
+            "events": [
+              {
+                "at": 7.7,
+                "type": "show",
+                "actor": "page"
+              },
+              {
+                "at": 8,
+                "type": "pulse",
+                "actor": "page",
+                "until": 9
+              },
+              {
+                "at": 9.1,
+                "type": "check",
+                "actor": "page"
+              }
+            ],
+            "caption": "Write that part down"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "page": {
+            "x": 150,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          },
+          "friend": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Tell the others what you are about to do",
-          "Shout loud into a thick pillow",
-          "Do it three times"
+          "Hear the good news first",
+          "What came right after it?",
+          "Write that part down"
         ],
         "captions": [
-          "Beri tahu yang lain apa yang akan Anda lakukan",
-          "Teriak keras ke bantal tebal",
-          "Lakukan tiga kali"
+          "Dengarkan dulu kabar baiknya",
+          "Apa yang datang sesudahnya?",
+          "Tulis bagian itu"
         ]
       }
     },
@@ -144539,174 +144451,131 @@
     {
       "slug": "monarch-butterfly",
       "species": "Monarch Butterfly",
-      "title": "For Someone You Will Never Meet",
-      "objective": "The monarch butterflies that fly south in the fall have never made the trip before, and neither have their parents. The ones who knew the way are long gone. But the way itself lives on in every small butterfly. Its principle is Inherited Migration. The metaphor? The card is small. The way it can go is long.",
-      "instructions": "Which small thing do the people you love always do? The soup when someone is sick, the silly goodbye? Write or draw on one card how it goes, so that a stranger could do it a hundred years from now. Put the card where it can travel, like a cookbook or a photo box.",
-      "animalRule": "Only one card, and it says whose idea it was.",
-      "userBenefit": "Recipes and songs get lost because everybody thinks somebody else will remember. Now one of them is safe, and you know again why you love it.",
-      "principleName": "Inherited Migration",
-      "mechanismConnection": "Danaus plexippus completes its yearly journey over several generations, so the butterflies that fly south have never seen the place they are heading for.",
+      "title": "Draw an Arrow for One Stopped Thing",
+      "objective": "In one experiment, weeks of cold turned monarchs from south to north, and monarchs without the cold went on heading south. Its principle is The Turning Winter. The metaphor? A stop can turn you around, if you look at the compass before you go on.",
+      "instructions": "Choose one thing of yours that has stopped, like a hobby or a half-read book. Draw an arrow for the way it was going. Then draw a second arrow for the way you want it to go now.",
+      "animalRule": "Only one stopped thing. No starting again before both arrows are drawn.",
+      "userBenefit": "You know whether to go on, turn or let it rest.",
+      "principleName": "The Turning Winter",
+      "mechanismConnection": "Monarchs hang still in the cold forest for months, and there the direction turns from south to north. Without that still time the old direction stays.",
       "frequency": "LOW",
       "difficulty": 1,
-      "estimatedMinutes": 20,
+      "estimatedMinutes": 15,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.1,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "note",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "book",
-            "x": 250,
-            "y": 102,
-            "size": "l",
-            "hidden": true
-          }
-        },
+        "loop": 10.5,
         "beats": [
           {
             "at": 0,
-            "caption": "Think of a small thing your people always do",
             "events": [
               {
-                "type": "pose",
-                "at": 0.15,
-                "actor": "you",
-                "pose": "think"
-              },
-              {
-                "type": "bubble",
-                "at": 0.4,
-                "actor": "you",
-                "glyph": "heart",
-                "style": "thought",
-                "until": 2.4
-              }
-            ]
-          },
-          {
-            "at": 2.7,
-            "caption": "Write it on a card",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.72,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "move",
-                "at": 2.8,
-                "actor": "you",
-                "to": 140,
-                "dur": 0.5,
-                "gait": "walk"
-              },
-              {
-                "type": "show",
-                "at": 2.85,
-                "actor": "a"
-              },
-              {
-                "type": "holding",
-                "at": 3.5,
-                "actor": "you",
-                "glyph": "pencil",
-                "until": 5
-              },
-              {
-                "type": "pose",
-                "at": 3.55,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 4.7,
-                "actor": "a"
-              }
-            ]
-          },
-          {
-            "at": 5.5,
-            "caption": "Leave it for somebody to find",
-            "events": [
-              {
-                "type": "pose",
-                "at": 5.52,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
+                "at": 0.1,
                 "type": "hide",
-                "at": 5.55,
-                "actor": "a"
+                "actor": "comp"
               },
               {
-                "type": "show",
-                "at": 5.65,
-                "actor": "b"
-              },
-              {
-                "type": "pose",
-                "at": 5.65,
+                "at": 0.4,
+                "type": "look",
                 "actor": "you",
-                "pose": "carry"
+                "until": 2.4,
+                "target": "thing"
               },
               {
-                "type": "holding",
-                "at": 5.7,
+                "at": 0.8,
+                "type": "bubble",
                 "actor": "you",
-                "glyph": "note",
-                "until": 6.6
-              },
-              {
-                "type": "move",
-                "at": 5.8,
-                "actor": "you",
-                "to": 195,
-                "dur": 0.8,
-                "gait": "walk"
-              },
-              {
-                "type": "give",
-                "at": 6.7,
-                "from": "you",
-                "to": "b",
-                "glyph": "note",
-                "dur": 0.6
-              },
-              {
-                "type": "check",
-                "at": 7.5,
-                "actor": "b"
+                "glyph": "snow",
+                "style": "thought",
+                "until": 2.6
               }
-            ]
+            ],
+            "caption": "Something has stopped"
+          },
+          {
+            "at": 3.2,
+            "events": [
+              {
+                "at": 3.4,
+                "type": "show",
+                "actor": "comp"
+              },
+              {
+                "at": 3.8,
+                "type": "pulse",
+                "actor": "comp",
+                "until": 5.4
+              },
+              {
+                "at": 4,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "Which way was it going?"
+          },
+          {
+            "at": 6.2,
+            "events": [
+              {
+                "at": 6.4,
+                "type": "transform",
+                "actor": "comp",
+                "glyph": "rotate"
+              },
+              {
+                "at": 6.8,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7.4,
+                "type": "pulse",
+                "actor": "comp",
+                "until": 8.6
+              },
+              {
+                "at": 9,
+                "type": "check",
+                "actor": "comp"
+              }
+            ],
+            "caption": "Which way now?"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "comp": {
+            "x": 270,
+            "y": 60,
+            "kind": "item",
+            "size": "l",
+            "glyph": "compass"
+          },
+          "thing": {
+            "x": 180,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "book"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Think of a small thing your people always do",
-          "Write it on a card",
-          "Leave it for somebody to find"
+          "Something has stopped",
+          "Which way was it going?",
+          "Which way now?"
         ],
         "captions": [
-          "Pikirkan kebiasaan kecil orang-orang terdekat",
-          "Tulis di selembar kartu",
-          "Tinggalkan agar ditemukan seseorang"
+          "Ada yang terhenti",
+          "Tadinya ke arah mana?",
+          "Sekarang ke arah mana?"
         ]
       }
     },
@@ -153906,165 +153775,146 @@
     {
       "slug": "european-crane-fly",
       "species": "European Crane Fly",
-      "title": "Give the Gap to One Person",
-      "objective": "As a grub, a European crane fly lives under the grass for most of a year. As an adult with wings and very long legs, it has only a few days. It hardly eats. The short time goes to the one thing that matters to it: finding a partner. Its principle is Brief Burst. The metaphor? Short is fine. Just do not cut it into pieces.",
-      "instructions": "Find a short gap in your day, like while the rice cooks or right after dinner. Today the whole gap goes to one person who matters to you. Sit down with them, or call. Talk about one thing, and stay with it until the gap is over.",
-      "animalRule": "One person, one gap, and nothing else at the same time.",
-      "userBenefit": "We wait for a free evening to talk to the people we love, and it does not come. Fifteen minutes are already there.",
-      "principleName": "Brief Burst",
-      "mechanismConnection": "Tipula paludosa spends most of its life as a grub in the soil, and the adult lives only for some days, long enough to mate and lay eggs.",
+      "title": "Pack a Bag of Finished Things",
+      "objective": "A crane fly gathers for most of a year in the soil and then carries a load that she can hardly lift. Its principle is What's Done Can Go. The metaphor? You only see how much you have been carrying once it stands in one bag.",
+      "instructions": "Walk slowly through your room and collect what is finished but not yet given: things to return, pictures to give, letters to post. Put them all in one bag by the door. Write the names on a list beside it.",
+      "animalRule": "Only things that are done go in. No new work is begun on the way.",
+      "userBenefit": "You know exactly what is waiting, and it no longer waits in your head.",
+      "principleName": "What's Done Can Go",
+      "mechanismConnection": "A grub gathers for months in the soil, until the grown crane fly carries so many ripe eggs that she skips and jumps and has to unload close by.",
       "frequency": "LOW",
       "difficulty": 1,
-      "estimatedMinutes": 15,
+      "estimatedMinutes": 25,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.1,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "user",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left",
-            "hidden": true
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "chat",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 11,
         "beats": [
           {
             "at": 0,
-            "caption": "Pick one person you like",
             "events": [
               {
-                "type": "pose",
-                "at": 0.3,
-                "actor": "you",
-                "pose": "think"
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "book",
+                "until": 1.4
               },
               {
-                "type": "bubble",
-                "at": 0.5,
-                "actor": "you",
-                "glyph": "question",
-                "style": "thought",
+                "at": 1.2,
+                "type": "pulse",
+                "actor": "pic",
                 "until": 2.2
               },
               {
+                "at": 2,
                 "type": "pulse",
-                "at": 0.7,
-                "actor": "a",
-                "until": 2.3
+                "actor": "mail",
+                "until": 3
               }
-            ]
+            ],
+            "caption": "What is finished and still here?"
           },
           {
-            "at": 2.7,
-            "caption": "Sit down with somebody",
+            "at": 3.4,
             "events": [
               {
-                "type": "hide",
-                "at": 2.75,
-                "actor": "a"
-              },
-              {
-                "type": "pose",
-                "at": 3,
-                "actor": "you",
-                "pose": "sit"
-              },
-              {
-                "type": "timer",
-                "at": 3.1,
-                "seconds": 600,
-                "until": 5.3
-              },
-              {
-                "type": "bubble",
+                "x": 305,
+                "y": 80,
                 "at": 3.5,
-                "actor": "you",
-                "glyph": "leaf",
-                "style": "thought",
-                "until": 5.2
+                "dur": 1,
+                "type": "slide",
+                "actor": "book"
+              },
+              {
+                "x": 315,
+                "y": 80,
+                "at": 4.5,
+                "dur": 1,
+                "type": "slide",
+                "actor": "pic"
+              },
+              {
+                "x": 310,
+                "y": 84,
+                "at": 5.5,
+                "dur": 0.9,
+                "type": "slide",
+                "actor": "mail"
+              },
+              {
+                "at": 3.6,
+                "to": 230,
+                "dur": 2.6,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "All of it into one bag"
           },
           {
-            "at": 5.5,
-            "caption": "Give somebody your full attention",
+            "at": 7.2,
             "events": [
               {
-                "type": "pose",
-                "at": 5.52,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "show",
-                "at": 5.6,
-                "actor": "them"
-              },
-              {
-                "type": "move",
-                "at": 5.6,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
-              },
-              {
-                "type": "show",
-                "at": 5.65,
-                "actor": "b"
-              },
-              {
-                "type": "pose",
-                "at": 6,
-                "actor": "them",
-                "pose": "reach"
-              },
-              {
-                "type": "pose",
-                "at": 6.45,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
                 "at": 7.4,
-                "actor": "b"
+                "type": "check",
+                "actor": "bag"
+              },
+              {
+                "at": 7.8,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Now it can leave the house"
           }
-        ]
+        ],
+        "actors": {
+          "bag": {
+            "x": 310,
+            "y": 100,
+            "kind": "item",
+            "size": "l",
+            "glyph": "bag"
+          },
+          "pic": {
+            "x": 210,
+            "y": 60,
+            "kind": "item",
+            "size": "s",
+            "glyph": "palette"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "book": {
+            "x": 150,
+            "y": 70,
+            "kind": "item",
+            "size": "s",
+            "glyph": "book"
+          },
+          "mail": {
+            "x": 250,
+            "y": 80,
+            "kind": "item",
+            "size": "s",
+            "glyph": "mail"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one person you like",
-          "Sit down with somebody",
-          "Give somebody your full attention"
+          "What is finished and still here?",
+          "All of it into one bag",
+          "Now it can leave the house"
         ],
         "captions": [
-          "Pilih satu orang yang Anda sukai",
-          "Duduk bersama seseorang",
-          "Beri seseorang perhatian penuh Anda"
+          "Apa yang selesai dan masih ada?",
+          "Semuanya masuk satu tas",
+          "Kini bisa keluar rumah"
         ]
       }
     },
@@ -179190,157 +179040,124 @@
     {
       "slug": "common-flesh-fly",
       "species": "Common Flesh Fly",
-      "title": "Hurry, Use That Bad Mood",
-      "objective": "Where something smells bad and other animals turn away, the flesh fly arrives fast. It has no time to lose, because the smelly thing will soon be gone. Its young are not even laid as eggs. They are born alive and can start at once. Its principle is Opportunity Recycling. The metaphor? It stinks, but it is full of energy.",
-      "instructions": "Annoyed? Restless? Good, but hurry. It will not last. In the next ten minutes, give that mood a job for rough hands: scrub a pan, tear up old boxes, rub a desk until it shines. In a good mood? Then borrow the silliest annoyance of your day.",
-      "animalRule": "Rough with the pan, never with people, animals or things that can break.",
-      "userBenefit": "Nobody likes a bad mood, but there is a lot of strength in it. Used quickly, it leaves a clean pan and often a better evening.",
-      "principleName": "Opportunity Recycling",
-      "mechanismConnection": "Sarcophaga carnaria gives birth to live larvae instead of laying eggs, so no time is lost waiting for eggs to hatch.",
+      "title": "Carry One Message Until It Starts",
+      "objective": "A flesh fly carries her eggs until they hatch and sets down young that can already crawl. Its principle is Until It Can Walk. The metaphor? Things get lost between two hands, so let go when the second one has closed.",
+      "instructions": "In the next thirty minutes, take one message or thing you would have left lying for somebody at home. Carry it to them yourself. Stay until they say it back or begin, and then let go.",
+      "animalRule": "Only one message or thing. No note, no text and no shouting through the house.",
+      "userBenefit": "One thing gets done that would have been left lying.",
+      "principleName": "Until It Can Walk",
+      "mechanismConnection": "The fly keeps her eggs inside until they hatch and sets down live larvae, so nothing has to lie still and wait between her and the next step.",
       "frequency": "HIGH",
-      "difficulty": 3,
+      "difficulty": 1,
       "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "brush",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "sparkles",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Something annoys you",
             "events": [
               {
-                "type": "pose",
-                "at": 0.15,
+                "at": 0.4,
+                "type": "look",
                 "actor": "you",
-                "pose": "think"
+                "until": 2.2,
+                "target": "egg"
               },
               {
-                "type": "bubble",
-                "at": 0.4,
-                "actor": "you",
-                "glyph": "flame",
-                "style": "thought",
-                "until": 2.4
+                "at": 0.6,
+                "type": "pulse",
+                "actor": "egg",
+                "until": 1.8
+              },
+              {
+                "at": 2.2,
+                "type": "hide",
+                "actor": "egg"
               }
-            ]
+            ],
+            "caption": "Left lying, it only lies there"
           },
           {
-            "at": 2.7,
-            "caption": "Scrub, rub or tear with it for ten minutes",
+            "at": 2.8,
             "events": [
               {
-                "type": "pose",
-                "at": 2.72,
+                "at": 3,
+                "type": "holding",
                 "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "move",
-                "at": 2.8,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
-              },
-              {
-                "type": "show",
-                "at": 2.85,
-                "actor": "a"
-              },
-              {
-                "type": "timer",
-                "at": 3.2,
-                "seconds": 600,
+                "glyph": "message",
                 "until": 5.4
               },
               {
-                "type": "pose",
-                "at": 3.65,
-                "actor": "you",
-                "pose": "reach"
+                "at": 3.2,
+                "to": 225,
+                "dur": 1.8,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Carry it all the way"
           },
           {
-            "at": 5.6,
-            "caption": "Look at what you have done",
+            "at": 5.5,
             "events": [
               {
-                "type": "pose",
-                "at": 5.62,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "hide",
-                "at": 5.65,
-                "actor": "a"
-              },
-              {
-                "type": "move",
-                "at": 5.7,
-                "actor": "you",
-                "to": 48,
+                "at": 5.6,
+                "to": "friend",
                 "dur": 0.7,
-                "gait": "walk"
+                "from": "you",
+                "type": "give",
+                "glyph": "message"
               },
               {
-                "type": "show",
-                "at": 5.75,
-                "actor": "b"
-              },
-              {
-                "type": "look",
-                "at": 6.5,
-                "actor": "you",
-                "target": "b",
-                "until": 8.1
-              },
-              {
+                "at": 6.6,
                 "type": "bubble",
-                "at": 6.8,
-                "actor": "you",
-                "glyph": "smile",
+                "actor": "friend",
+                "glyph": "thumbs",
                 "style": "speech",
-                "until": 8
+                "until": 8.4
+              },
+              {
+                "at": 8.5,
+                "type": "check",
+                "actor": "friend"
               }
-            ]
+            ],
+            "caption": "Let go when they have it"
           }
-        ]
+        ],
+        "actors": {
+          "egg": {
+            "x": 150,
+            "y": 110,
+            "kind": "item",
+            "size": "s",
+            "glyph": "egg"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 280,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Something annoys you",
-          "Scrub, rub or tear with it for ten minutes",
-          "Look at what you have done"
+          "Left lying, it only lies there",
+          "Carry it all the way",
+          "Let go when they have it"
         ],
         "captions": [
-          "Ada yang membuat Anda kesal",
-          "Gosok atau robek dengan rasa kesal, sepuluh menit",
-          "Lihat apa yang sudah Anda kerjakan"
+          "Ditinggal, ia cuma tergeletak",
+          "Bawa sampai tujuan",
+          "Lepas saat sudah dipegang"
         ]
       }
     },
@@ -184100,172 +183917,138 @@
     {
       "slug": "owlet-moth",
       "species": "Owlet Moth",
-      "title": "Is It Real? How Close Is It?",
-      "objective": "Owlet moths have tiny, simple ears that hear hunting bats. A faint call means that the bat is far away, so the moth turns and flies off. A loud call means that it is close, so the moth drops or spins out of the way. It does not need to know more. Its principle is Bat-Alert Eardrums. The metaphor? Two questions. Then turn, drop or go on.",
-      "instructions": "What worries you right now: a rumor, a headline, a strange noise? In the next five minutes, ask two questions out loud. Is it real? How close is it? If it is not real, drop it. If it is far away, go on with your day. If it is close, do one thing about it now.",
-      "animalRule": "No third question. \"What if\" does not count.",
-      "userBenefit": "Worry loves long lists of questions. With only two, you soon know whether there is something to do or nothing at all.",
-      "principleName": "Bat-Alert Eardrums",
-      "mechanismConnection": "Moths of the family Noctuidae have simple ears with only two hearing cells each, which is enough to tell a distant bat from a close one.",
+      "title": "Catch Every Interruption on One Sheet",
+      "objective": "Mites in an owlet moth nearly all crowd into one ear, so the other ear can still hear a bat. Its principle is One Whole Ear. The metaphor? Small bites do less harm when they all land in the same place.",
+      "instructions": "In the next thirty minutes, catch each small thing that pulls at you on one sheet: a thought, an errand, a message. Go on with what you are doing. Then do the whole sheet in one go.",
+      "animalRule": "Only one sheet counts. Nothing on it is done before the time is up, unless somebody needs you right away.",
+      "userBenefit": "You feel how long half an hour is when nothing takes a bite out of it.",
+      "principleName": "One Whole Ear",
+      "mechanismConnection": "Mites crowd into one ear of the owlet moth and ruin it, and later mites join the full ear, so the other ear stays able to hear bats and set off a dive.",
       "frequency": "HIGH",
-      "difficulty": 3,
-      "estimatedMinutes": 5,
+      "difficulty": 1,
+      "estimatedMinutes": 30,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.2,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left",
-            "hidden": true
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "bin",
-            "x": 165,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "question",
-            "x": 235,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "c": {
-            "kind": "item",
-            "glyph": "star",
-            "x": 305,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Pick one thing that worries you",
             "events": [
               {
-                "type": "pose",
-                "at": 0.15,
-                "actor": "you",
-                "pose": "think"
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "phone",
+                "until": 1.6
               },
               {
-                "type": "bubble",
-                "at": 0.4,
-                "actor": "you",
-                "glyph": "question",
-                "style": "thought",
+                "at": 1.2,
+                "type": "pulse",
+                "actor": "mail",
                 "until": 2.4
+              },
+              {
+                "at": 0.6,
+                "type": "look",
+                "actor": "you",
+                "until": 2.4,
+                "target": "phone"
               }
-            ]
+            ],
+            "caption": "Small things pull at you"
           },
           {
-            "at": 2.7,
-            "caption": "Ask if it is real and how close it is",
+            "at": 3,
             "events": [
               {
+                "x": 285,
+                "y": 70,
+                "at": 3.2,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "phone"
+              },
+              {
+                "x": 312,
+                "y": 70,
+                "at": 4.2,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "mail"
+              },
+              {
+                "at": 3.4,
+                "pose": "sit",
                 "type": "pose",
-                "at": 2.72,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "show",
-                "at": 2.8,
-                "actor": "them"
-              },
-              {
-                "type": "pose",
-                "at": 3,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
-                "type": "bubble",
-                "at": 3.1,
-                "actor": "you",
-                "glyph": "question",
-                "style": "speech",
-                "until": 4.6
-              },
-              {
-                "type": "bubble",
-                "at": 4.3,
-                "actor": "them",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 5.4
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Put them all on one sheet"
           },
           {
-            "at": 5.6,
-            "caption": "Then decide",
+            "at": 6.2,
             "events": [
               {
+                "at": 6.3,
+                "pose": "stand",
                 "type": "pose",
-                "at": 5.62,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "you"
               },
               {
-                "type": "hide",
-                "at": 5.65,
-                "actor": "them"
+                "at": 6.8,
+                "to": 250,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               },
               {
-                "type": "show",
-                "at": 5.7,
-                "actor": "a"
-              },
-              {
-                "type": "pose",
-                "at": 5.8,
-                "actor": "you",
-                "pose": "think"
-              },
-              {
-                "type": "show",
-                "at": 6.15,
-                "actor": "b"
-              },
-              {
-                "type": "show",
-                "at": 6.6,
-                "actor": "c"
-              },
-              {
+                "at": 8.5,
                 "type": "check",
-                "at": 7.4,
-                "actor": "b"
+                "actor": "sheet"
               }
-            ]
+            ],
+            "caption": "Then do them in one go"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "mail": {
+            "x": 250,
+            "y": 45,
+            "kind": "item",
+            "size": "s",
+            "glyph": "mail"
+          },
+          "phone": {
+            "x": 200,
+            "y": 60,
+            "kind": "item",
+            "size": "s",
+            "glyph": "phone"
+          },
+          "sheet": {
+            "x": 300,
+            "y": 96,
+            "kind": "item",
+            "size": "l",
+            "glyph": "list"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one thing that worries you",
-          "Ask if it is real and how close it is",
-          "Then decide"
+          "Small things pull at you",
+          "Put them all on one sheet",
+          "Then do them in one go"
         ],
         "captions": [
-          "Pilih satu hal yang membuat Anda khawatir",
-          "Tanya apakah itu nyata dan sedekat apa",
-          "Lalu putuskan"
+          "Hal kecil menarik-narikmu",
+          "Taruh semua di satu lembar",
+          "Lalu bereskan sekaligus"
         ]
       }
     },
@@ -192239,173 +192022,133 @@
     {
       "slug": "peacock-butterfly",
       "species": "Peacock Butterfly",
-      "title": "Know What You Will Speak Up For",
-      "objective": "With its wings closed, a peacock butterfly is as dark as an old leaf, and it just sits there. If something comes too close, it opens them, and four big eyes look back. It does not do that for every breeze. Its principle is Eyespot Startle. The metaphor? Wings closed until it really matters.",
-      "instructions": "Before dinner, class or a group chat today, finish this sentence: \"I will speak up if someone ...\" Choose only one ending, like \"laughs at my sister\" or \"gets left out.\" Then go in. Let everything smaller pass, with a calm face and quiet hands.",
-      "animalRule": "Only one thing, and you choose it before you go in.",
-      "userBenefit": "If you want to answer everything, you are tense the whole time. If you know your one point, you can relax until it comes.",
-      "principleName": "Eyespot Startle",
-      "mechanismConnection": "The underside of Aglais io looks like a dark leaf, but when it is disturbed, it opens its wings and shows four large eyespots.",
+      "title": "Explain One Rule Through Three Doors",
+      "objective": "A peacock butterfly's false eyes stop small birds, and its hiss makes mice in the dark more likely to run. Its principle is Sound for the Dark. The metaphor? What reaches one person passes another by, so try a second door before you get louder.",
+      "instructions": "Choose one rule of a game you know well. Explain it to somebody at home three times: only in words, only with your hands, and only with a drawing. Ask which door let it in.",
+      "animalRule": "Only one rule for all three doors. No repeating the same door louder.",
+      "userBenefit": "You find out how to get through to somebody close to you.",
+      "principleName": "Sound for the Dark",
+      "mechanismConnection": "The butterfly sends a picture and a sound with one beat of its wings. Birds react to the eyes, mice in the dark to the hiss.",
       "frequency": "MID",
-      "difficulty": 2,
-      "estimatedMinutes": 5,
+      "difficulty": 1,
+      "estimatedMinutes": 12,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "chat",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "chat",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left",
-            "hidden": true
-          }
-        },
+        "loop": 10.5,
         "beats": [
           {
             "at": 0,
-            "caption": "Decide what you will speak up for",
             "events": [
               {
-                "type": "move",
                 "at": 0.1,
-                "actor": "you",
-                "to": 140,
-                "dur": 0.5,
-                "gait": "walk"
-              },
-              {
-                "type": "holding",
-                "at": 0.8,
-                "actor": "you",
-                "glyph": "pencil",
-                "until": 2.3
-              },
-              {
-                "type": "pose",
-                "at": 0.85,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 2,
-                "actor": "a"
-              }
-            ]
-          },
-          {
-            "at": 2.8,
-            "caption": "Stay calm",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.82,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "pose",
-                "at": 2.85,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
                 "type": "hide",
-                "at": 2.85,
-                "actor": "a"
+                "actor": "page"
               },
               {
-                "type": "show",
-                "at": 2.95,
-                "actor": "b"
-              },
-              {
-                "type": "pulse",
-                "at": 3.1,
-                "actor": "b",
-                "until": 5.1
-              },
-              {
+                "at": 0.5,
                 "type": "bubble",
-                "at": 3.3,
                 "actor": "you",
-                "glyph": "clock",
+                "glyph": "dice",
+                "style": "speech",
+                "until": 2.2
+              },
+              {
+                "at": 1.4,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "question",
                 "style": "thought",
-                "until": 5
+                "until": 2.8
               }
-            ]
+            ],
+            "caption": "First door: only words"
           },
           {
-            "at": 5.4,
-            "caption": "Stand up for somebody",
+            "at": 3.2,
             "events": [
               {
-                "type": "hide",
-                "at": 5.45,
-                "actor": "b"
-              },
-              {
-                "type": "show",
-                "at": 5.5,
-                "actor": "them"
-              },
-              {
+                "at": 3.4,
+                "pose": "point",
                 "type": "pose",
-                "at": 5.7,
-                "actor": "you",
-                "pose": "point"
+                "actor": "you"
               },
               {
-                "type": "bubble",
-                "at": 5.8,
-                "actor": "you",
-                "glyph": "shield",
-                "style": "speech",
-                "until": 7.3
+                "at": 4.2,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
               },
               {
-                "type": "bubble",
-                "at": 7,
-                "actor": "them",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 8.1
+                "at": 5,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Second door: only hands"
+          },
+          {
+            "at": 6.2,
+            "events": [
+              {
+                "at": 6.4,
+                "type": "show",
+                "actor": "page"
+              },
+              {
+                "at": 6.8,
+                "type": "pulse",
+                "actor": "page",
+                "until": 7.8
+              },
+              {
+                "at": 7.9,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "bulb",
+                "style": "speech",
+                "until": 9.6
+              },
+              {
+                "at": 9,
+                "type": "check",
+                "actor": "page"
+              }
+            ],
+            "caption": "Third door: a drawing"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "page": {
+            "x": 180,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "pencil"
+          },
+          "friend": {
+            "x": 280,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Decide what you will speak up for",
-          "Stay calm",
-          "Stand up for somebody"
+          "First door: only words",
+          "Second door: only hands",
+          "Third door: a drawing"
         ],
         "captions": [
-          "Tentukan hal apa yang akan Anda bela",
-          "Tetap tenang",
-          "Bela seseorang"
+          "Pintu pertama: hanya kata",
+          "Pintu kedua: hanya tangan",
+          "Pintu ketiga: gambar"
         ]
       }
     },
@@ -206214,150 +205957,118 @@
     {
       "slug": "tilapia",
       "species": "Nile Tilapia",
-      "title": "Let It Melt, Then Use It",
-      "objective": "Many fish need water that stays the way they know it. A Nile tilapia takes what comes: warm or cooler, fresh or a little salty, a lot of food or not much. When its pond changes, it does not wait for the old pond to come back. Its principle is Adaptive Hardiness. The metaphor? The ice is gone. Say hello to the water.",
-      "instructions": "Put a small ice cube on a plate in a warm spot and sit beside it until it is gone. Do not hurry it. What else in your life is changing right now, and what could it be good for? When the ice is water, give the water a job. A thirsty plant will do.",
-      "animalRule": "Hands off while it melts, and no water goes down the drain.",
-      "userBenefit": "Holding on to something that is melting only gives you cold hands. When you stop, you can see what it turns into.",
-      "principleName": "Adaptive Hardiness",
-      "mechanismConnection": "Oreochromis niloticus can live with a wide range of temperatures, salt levels and foods, and in crowded or poor water it simply breeds at a smaller size.",
+      "title": "Draw the Lake Behind One Hurry",
+      "objective": "In one study, Nile tilapias in small reservoirs bred sooner and smaller than those in large lakes. Its principle is A Lake That Stays. The metaphor? Hurry is often a report about the water, so draw the water before you scold the fish.",
+      "instructions": "Think of a time when you grabbed the small thing at once. Draw the lake you were in: what could run out, who had let you down? Add one thing that would have let you wait.",
+      "animalRule": "Only one hurry of your own. No drawing of somebody else's.",
+      "userBenefit": "You may think more kindly of a choice you used to scold yourself for.",
+      "principleName": "A Lake That Stays",
+      "mechanismConnection": "In small water or thin air the Nile tilapia grows slowly and begins as a small fish, and the size follows the water, not the character.",
       "frequency": "LOW",
-      "difficulty": 1,
-      "estimatedMinutes": 25,
+      "difficulty": 2,
+      "estimatedMinutes": 20,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.1,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "sprout",
-            "x": 250,
-            "y": 102,
-            "size": "l",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Sit beside an ice cube until it melts",
             "events": [
               {
-                "type": "pose",
-                "at": 0.3,
-                "actor": "you",
-                "pose": "sit"
-              },
-              {
-                "type": "timer",
                 "at": 0.4,
-                "seconds": 600,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "hourglass",
+                "style": "thought",
                 "until": 2.6
-              },
-              {
-                "type": "bubble",
-                "at": 0.8,
-                "actor": "you",
-                "glyph": "leaf",
-                "style": "thought",
-                "until": 2.5
               }
-            ]
+            ],
+            "caption": "You took the small thing, fast"
           },
           {
-            "at": 2.8,
-            "caption": "Think about what is changing for you",
+            "at": 3,
             "events": [
               {
-                "type": "pose",
-                "at": 2.82,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "pose",
-                "at": 2.95,
-                "actor": "you",
-                "pose": "think"
-              },
-              {
-                "type": "bubble",
                 "at": 3.2,
-                "actor": "you",
-                "glyph": "droplets",
-                "style": "thought",
-                "until": 5.2
+                "to": 165,
+                "dur": 1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 4.6,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 4.8,
+                "type": "pulse",
+                "actor": "paper",
+                "until": 6.4
               }
-            ]
+            ],
+            "caption": "Draw the lake around it"
           },
           {
-            "at": 5.5,
-            "caption": "Water a plant",
+            "at": 6.8,
             "events": [
               {
-                "type": "pose",
-                "at": 5.52,
-                "actor": "you",
-                "pose": "stand"
+                "x": 240,
+                "y": 60,
+                "at": 7,
+                "dur": 0.9,
+                "type": "slide",
+                "actor": "drop"
               },
               {
-                "type": "show",
-                "at": 5.65,
-                "actor": "a"
+                "at": 8.2,
+                "type": "pulse",
+                "actor": "drop",
+                "until": 9.4
               },
               {
-                "type": "pose",
-                "at": 5.65,
-                "actor": "you",
-                "pose": "carry"
-              },
-              {
-                "type": "holding",
-                "at": 5.7,
-                "actor": "you",
-                "glyph": "droplets",
-                "until": 6.6
-              },
-              {
-                "type": "move",
-                "at": 5.8,
-                "actor": "you",
-                "to": 195,
-                "dur": 0.8,
-                "gait": "walk"
-              },
-              {
-                "type": "give",
-                "at": 6.7,
-                "from": "you",
-                "to": "a",
-                "glyph": "droplets",
-                "dur": 0.6
-              },
-              {
+                "at": 9,
                 "type": "check",
-                "at": 7.5,
-                "actor": "a"
+                "actor": "paper"
               }
-            ]
+            ],
+            "caption": "What would have let you wait?"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "drop": {
+            "x": 290,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "droplets"
+          },
+          "paper": {
+            "x": 210,
+            "y": 96,
+            "kind": "item",
+            "size": "l",
+            "glyph": "note"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Sit beside an ice cube until it melts",
-          "Think about what is changing for you",
-          "Water a plant"
+          "You took the small thing, fast",
+          "Draw the lake around it",
+          "What would have let you wait?"
         ],
         "captions": [
-          "Duduk di samping es batu sampai mencair",
-          "Pikirkan apa yang sedang berubah bagi Anda",
-          "Siram satu tanaman"
+          "Kamu menyambar yang kecil, cepat-cepat",
+          "Gambar danau di sekelilingnya",
+          "Apa yang akan membuatmu bisa menunggu?"
         ]
       }
     },
@@ -217276,139 +216987,114 @@
     {
       "slug": "winter-white-dwarf-hamster",
       "species": "Winter White Dwarf Hamster",
-      "title": "Lighten the Heavy Week Now",
-      "objective": "A winter white dwarf hamster does not wait for the snow. As soon as the days get shorter, its coat begins to turn white and its body gets smaller and lighter, so that it needs less food. When the cold arrives, the hamster is ready for it. Its principle is Snow-Season Moult. The metaphor? Put something down before your arms hurt.",
-      "instructions": "Look at the next four weeks, slowly, day by day. Which week is going to be the hardest? Take one thing out of it today, while you still feel fine. Cancel it or move it to a better week, and tell everyone who needs to know.",
-      "animalRule": "One thing really goes. Doing it faster or smaller does not count.",
-      "userBenefit": "When you are worn out, letting go feels like failing. Early on it is just good planning, and you have more strength for what stays.",
-      "principleName": "Snow-Season Moult",
-      "mechanismConnection": "Phodopus sungorus reacts to shorter days, not to cold: it grows a white winter coat, loses weight and stops breeding before the hard months begin.",
+      "title": "Ask What Their Normal Was",
+      "objective": "Before a hamster pup is born, its mother's nights already set how it will read a day. Its principle is Same Day, Two Seasons. The metaphor? A quarrel about today is often made of two yesterdays that nobody has mentioned.",
+      "instructions": "Think of one small thing that you and somebody at home see differently, such as what is loud, late or tidy. Ask what their normal was at your age. Listen to the whole story, then tell yours.",
+      "animalRule": "Only one topic, and no verdict about who is right.",
+      "userBenefit": "You learn where somebody's idea of normal comes from, and where yours does.",
+      "principleName": "Same Day, Two Seasons",
+      "mechanismConnection": "The mother's nights reach the hamster pup before the birth, and months later it still reads the light by them, so the same day can mean spring or fall.",
       "frequency": "LOW",
-      "difficulty": 1,
-      "estimatedMinutes": 15,
+      "difficulty": 2,
+      "estimatedMinutes": 20,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.6,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "calendar",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "mail",
-            "x": 285,
-            "y": 96,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 11,
         "beats": [
           {
             "at": 0,
-            "caption": "Look at your next four weeks",
             "events": [
               {
-                "type": "look",
                 "at": 0.4,
-                "actor": "you",
-                "target": "a",
-                "until": 2.3
-              },
-              {
-                "type": "bubble",
-                "at": 0.6,
-                "actor": "you",
-                "glyph": "eye",
-                "style": "thought",
-                "until": 2.2
-              },
-              {
                 "type": "pulse",
-                "at": 0.7,
-                "actor": "a",
-                "until": 2.3
+                "actor": "clock",
+                "until": 2
+              },
+              {
+                "at": 0.8,
+                "type": "look",
+                "actor": "you",
+                "until": 2.4,
+                "target": "clock"
+              },
+              {
+                "at": 1,
+                "type": "look",
+                "actor": "other",
+                "until": 2.6,
+                "target": "clock"
               }
-            ]
+            ],
+            "caption": "Late for one, early for the other"
           },
           {
-            "at": 2.7,
-            "caption": "Take one thing away",
+            "at": 3.2,
             "events": [
               {
-                "type": "pose",
-                "at": 3,
+                "at": 3.4,
+                "type": "bubble",
                 "actor": "you",
-                "pose": "point"
+                "glyph": "question",
+                "style": "speech",
+                "until": 5.2
               },
               {
-                "type": "cross",
-                "at": 3.8,
-                "actor": "a"
+                "at": 5.6,
+                "type": "bubble",
+                "actor": "other",
+                "glyph": "home",
+                "style": "speech",
+                "until": 7.8
               }
-            ]
+            ],
+            "caption": "What was normal at your age?"
           },
           {
-            "at": 5.2,
-            "caption": "Let the others know",
+            "at": 8,
             "events": [
               {
-                "type": "pose",
-                "at": 5.22,
+                "at": 8.2,
+                "type": "bubble",
                 "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "hide",
-                "at": 5.25,
-                "actor": "a"
-              },
-              {
-                "type": "show",
-                "at": 5.35,
-                "actor": "b"
-              },
-              {
-                "type": "pose",
-                "at": 5.35,
-                "actor": "you",
-                "pose": "use_phone"
-              },
-              {
-                "type": "give",
-                "at": 5.9,
-                "from": "you",
-                "to": "b",
-                "glyph": "message",
-                "dur": 0.8
-              },
-              {
-                "type": "check",
-                "at": 7,
-                "actor": "b"
+                "glyph": "home",
+                "style": "speech",
+                "until": 10.2
               }
-            ]
+            ],
+            "caption": "Then tell them yours"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "clock": {
+            "x": 180,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "clock"
+          },
+          "other": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Look at your next four weeks",
-          "Take one thing away",
-          "Let the others know"
+          "Late for one, early for the other",
+          "What was normal at your age?",
+          "Then tell them yours"
         ],
         "captions": [
-          "Lihat empat minggu ke depan",
-          "Singkirkan satu hal",
-          "Beri tahu yang lain"
+          "Larut bagi satu, awal bagi lain",
+          "Apa yang normal saat seusiamu?",
+          "Lalu ceritakan milikmu"
         ]
       }
     },
@@ -249545,130 +249231,131 @@
     {
       "slug": "european-stick-insect",
       "species": "European Stick Insect",
-      "title": "One Breath After Every Sentence",
-      "objective": "A European stick insect has no wings to fly away with. When something touches it, it goes stiff like a twig, and for a moment there is nothing to see. A pause is its best hiding place. Its principle is Branch Stillness. The metaphor? The quiet is part of the sentence.",
-      "instructions": "Read a page out loud, to yourself or to someone else. After every sentence, stop and take one slow breath before you go on. It will feel much too long. It is not. Read like this to the bottom of the page, and notice how the last words before a pause get bigger.",
-      "animalRule": "A whole breath each time, in and out, even when you want to rush on.",
-      "userBenefit": "A pause feels like an hour to you and like a second to the others. If you have practiced it, you have one ready when a hard question comes.",
-      "principleName": "Branch Stillness",
-      "mechanismConnection": "Bacillus rossius is a wingless, twig-shaped insect that feeds mostly at night and freezes when it is touched.",
+      "title": "Read Your Old Page Like a Stranger",
+      "objective": "Without a father, a European stick insect's egg copies the one half it has, so both halves have the same gaps. Its principle is The Same Half Twice. The metaphor? Time turns you into somebody else, and somebody else can see the gap.",
+      "instructions": "Find a page you wrote at least a week ago. Read it aloud, slowly, as if a stranger had sent it. Mark each place where a stranger would have to ask something, and mend one.",
+      "animalRule": "Only an old page counts. No explaining to yourself what you had meant.",
+      "userBenefit": "You see your own work with eyes that are not yours any more.",
+      "principleName": "The Same Half Twice",
+      "mechanismConnection": "The egg of the stick insect copies one half of the plan, so the daughter's two halves are alike, and only a male brings a different half.",
       "frequency": "LOW",
-      "difficulty": 2,
-      "estimatedMinutes": 10,
+      "difficulty": 1,
+      "estimatedMinutes": 20,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.05,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "book",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 11,
         "beats": [
           {
             "at": 0,
-            "caption": "Read it out loud",
             "events": [
               {
-                "type": "pose",
-                "at": 0.2,
-                "actor": "you",
-                "pose": "carry"
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "drawer",
+                "until": 1.8
               },
               {
-                "type": "holding",
-                "at": 0.25,
-                "actor": "you",
-                "glyph": "book",
-                "until": 2.5
-              },
-              {
-                "type": "bubble",
-                "at": 0.8,
-                "actor": "you",
-                "glyph": "book",
-                "style": "thought",
-                "until": 2.4
+                "at": 1,
+                "type": "pulse",
+                "actor": "cal",
+                "until": 2.8
               }
-            ]
+            ],
+            "caption": "It has been lying there a while"
           },
           {
-            "at": 2.7,
-            "caption": "Take a slow breath",
+            "at": 3.2,
             "events": [
               {
-                "type": "pose",
-                "at": 2.72,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "bubble",
-                "at": 3,
-                "actor": "you",
-                "glyph": "wind",
-                "style": "thought",
-                "until": 5.2
-              },
-              {
-                "type": "tally",
-                "at": 3.1,
-                "n": 1,
-                "until": 5.3
-              }
-            ]
-          },
-          {
-            "at": 5.5,
-            "caption": "Read one page",
-            "events": [
-              {
+                "at": 3.3,
+                "to": 145,
+                "dur": 1,
+                "gait": "walk",
                 "type": "move",
-                "at": 5.6,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
+                "actor": "you"
               },
               {
-                "type": "show",
-                "at": 5.65,
-                "actor": "a"
-              },
-              {
+                "at": 4.9,
+                "pose": "reach",
                 "type": "pose",
-                "at": 6.45,
-                "actor": "you",
-                "pose": "reach"
+                "actor": "you"
               },
               {
-                "type": "check",
-                "at": 7.35,
-                "actor": "a"
+                "x": 200,
+                "y": 50,
+                "at": 5.2,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "page"
+              },
+              {
+                "at": 5.9,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 7.6
               }
-            ]
+            ],
+            "caption": "Read it as if a stranger wrote it"
+          },
+          {
+            "at": 8,
+            "events": [
+              {
+                "at": 8.2,
+                "type": "pulse",
+                "actor": "page",
+                "until": 9.4
+              },
+              {
+                "at": 9.5,
+                "type": "check",
+                "actor": "page"
+              }
+            ],
+            "caption": "There is the gap. Mend it."
           }
-        ]
+        ],
+        "actors": {
+          "cal": {
+            "x": 300,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "hourglass"
+          },
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "page": {
+            "x": 190,
+            "y": 70,
+            "kind": "item",
+            "size": "m",
+            "glyph": "page"
+          },
+          "drawer": {
+            "x": 190,
+            "y": 104,
+            "kind": "item",
+            "size": "l",
+            "glyph": "box"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Read it out loud",
-          "Take a slow breath",
-          "Read one page"
+          "It has been lying there a while",
+          "Read it as if a stranger wrote it",
+          "There is the gap. Mend it."
         ],
         "captions": [
-          "Baca dengan lantang",
-          "Tarik napas perlahan",
-          "Baca satu halaman"
+          "Sudah lama ia tergeletak",
+          "Baca seakan ditulis orang asing",
+          "Itu celahnya. Perbaiki."
         ]
       }
     },
@@ -286389,172 +286076,130 @@
     {
       "slug": "multicolored-asian-lady-beetle",
       "species": "Multicolored Asian Lady Beetle",
-      "title": "Pay One Drop for Your Limit",
-      "objective": "When something grabs this lady beetle, it lets a drop of its own blood run out of its knees. The drop is yellow and tastes terrible. That costs the beetle a little, but whoever has tasted it once will remember the spots. Its principle is Polka-Dot Defense. The metaphor? A small price makes the limit real.",
-      "instructions": "Which limit of yours do you bend again and again? No messages at dinner, no homework on Sunday? Keep it today, although it costs you something, like the end of the film or somebody's sigh. Then say the price out loud: \"It cost me ten funny minutes. I kept it.\"",
-      "animalRule": "Take a limit you already have. Today is not for new ones.",
-      "userBenefit": "Other people believe in a limit when they see that you keep it. So do you.",
-      "principleName": "Polka-Dot Defense",
-      "mechanismConnection": "Harmonia axyridis can release yellow, bitter blood from its leg joints when it is disturbed, and birds learn to leave it alone.",
+      "title": "Ask About One Joke You Repeat",
+      "objective": "The Asian lady beetle stays well with a germ that kills other ladybirds. Its principle is Still Carrying It. The metaphor? What no longer hurts you can still hurt the next person, and only they can tell you.",
+      "instructions": "Pick one joke, nickname or tone you often use with somebody close to you. Ask them once, \"Is that all right for you?\" Listen, say thank you and write down what you will keep or drop.",
+      "animalRule": "Only one question, and no explaining how you meant it. No joke about the answer.",
+      "userBenefit": "You know whether your joke is fun for two.",
+      "principleName": "Still Carrying It",
+      "mechanismConnection": "The beetle shows no sign of the germ it carries, because its body holds the germ down. So only the other one can show whether it does harm.",
       "frequency": "MID",
       "difficulty": 2,
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.15,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "shield",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "coin",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left",
-            "hidden": true
-          }
-        },
+        "loop": 10.5,
         "beats": [
           {
             "at": 0,
-            "caption": "Say where your limit is",
             "events": [
               {
-                "type": "pose",
-                "at": 0.3,
-                "actor": "you",
-                "pose": "think"
+                "at": 0.1,
+                "type": "hide",
+                "actor": "card"
               },
               {
-                "type": "bubble",
                 "at": 0.5,
-                "actor": "you",
-                "glyph": "question",
-                "style": "thought",
-                "until": 2.2
-              },
-              {
-                "type": "pulse",
-                "at": 0.7,
-                "actor": "a",
-                "until": 2.3
-              }
-            ]
-          },
-          {
-            "at": 2.7,
-            "caption": "Keep your promise",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.72,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "hide",
-                "at": 2.75,
-                "actor": "a"
-              },
-              {
-                "type": "move",
-                "at": 2.8,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
-              },
-              {
-                "type": "show",
-                "at": 2.85,
-                "actor": "b"
-              },
-              {
-                "type": "pose",
-                "at": 3.65,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 4.55,
-                "actor": "b"
-              }
-            ]
-          },
-          {
-            "at": 5.55,
-            "caption": "Say out loud what it cost you",
-            "events": [
-              {
-                "type": "pose",
-                "at": 5.57,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "hide",
-                "at": 5.6,
-                "actor": "b"
-              },
-              {
-                "type": "show",
-                "at": 5.65,
-                "actor": "them"
-              },
-              {
-                "type": "pose",
-                "at": 5.85,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
                 "type": "bubble",
-                "at": 5.95,
                 "actor": "you",
-                "glyph": "coin",
-                "style": "speech",
-                "until": 7.45
-              },
-              {
-                "type": "bubble",
-                "at": 7.15,
-                "actor": "them",
                 "glyph": "smile",
                 "style": "speech",
-                "until": 8.25
+                "until": 2.4
+              },
+              {
+                "at": 1.6,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "cloud",
+                "style": "thought",
+                "until": 3.2
               }
-            ]
+            ],
+            "caption": "For you it is only a joke"
+          },
+          {
+            "at": 3.6,
+            "events": [
+              {
+                "at": 3.8,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 5.4
+              },
+              {
+                "at": 5.5,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "heart",
+                "style": "speech",
+                "until": 7.2
+              },
+              {
+                "at": 5.8,
+                "type": "look",
+                "actor": "you",
+                "until": 7,
+                "target": "friend"
+              }
+            ],
+            "caption": "Is that all right for you?"
+          },
+          {
+            "at": 7.4,
+            "events": [
+              {
+                "at": 7.6,
+                "type": "show",
+                "actor": "card"
+              },
+              {
+                "at": 8,
+                "type": "pulse",
+                "actor": "card",
+                "until": 9
+              },
+              {
+                "at": 9.2,
+                "type": "check",
+                "actor": "card"
+              }
+            ],
+            "caption": "Keep it or drop it"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "card": {
+            "x": 180,
+            "y": 56,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          },
+          "friend": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Say where your limit is",
-          "Keep your promise",
-          "Say out loud what it cost you"
+          "For you it is only a joke",
+          "Is that all right for you?",
+          "Keep it or drop it"
         ],
         "captions": [
-          "Katakan di mana batas Anda",
-          "Tepati janji Anda",
-          "Ucapkan lantang apa harganya bagi Anda"
+          "Bagimu itu cuma lelucon",
+          "Itu tidak apa-apa bagimu?",
+          "Simpan atau tinggalkan"
         ]
       }
     },
@@ -340412,201 +340057,136 @@
     {
       "slug": "giant-african-millipede",
       "species": "Giant African Millipede",
-      "title": "Send Borrowed Things Home",
-      "objective": "A giant African millipede has a great many legs and is never in a hurry. It wanders over the forest floor and eats dead leaves. What comes out at the other end feeds the soil, and the trees get it all back. Its principle is Decomposition. The metaphor? One thing a day, and everything gets home.",
-      "instructions": "Walk slowly through your rooms and look for things that live somewhere else, like a library book or a neighbor's bowl. Put them in a row by the door. The first one goes home today. Tomorrow the next one goes, and so on, until the row is gone.",
-      "animalRule": "One at a time. The row by the door only gets shorter, never longer.",
-      "userBenefit": "Borrowed things look at you every time you walk past. Each one that goes home makes your room and your head a little lighter.",
-      "principleName": "Decomposition",
-      "mechanismConnection": "Archispirostreptus gigas feeds on rotting leaves and wood, and its droppings help turn them into fresh soil.",
+      "title": "Finish the Smallest Thing You Began",
+      "objective": "Millipedes that pulled little sleds kept more legs on the ground in each wave. Its principle is Feet on the Ground. The metaphor? A lifted foot pushes nothing, so put one down before you lift the next.",
+      "instructions": "Lay out the things you have begun, or write each one on a slip of paper. Choose the smallest. Finish it now, and touch nothing else until it is done.",
+      "animalRule": "Only one thing until it is done. No second slip in between, unless somebody needs help.",
+      "userBenefit": "One thing less is in the air, and you can feel the ground again.",
+      "principleName": "Feet on the Ground",
+      "mechanismConnection": "A millipede moves in a slow wave in which most legs stand and push, and under a load it keeps more legs on the ground instead of lifting more.",
       "frequency": "LOW",
       "difficulty": 1,
-      "estimatedMinutes": 20,
+      "estimatedMinutes": 25,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.2,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "book",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "bowl",
-            "x": 235,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "c": {
-            "kind": "item",
-            "glyph": "key",
-            "x": 305,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Find things that live somewhere else",
             "events": [
               {
-                "type": "look",
-                "at": 0.4,
-                "actor": "you",
-                "target": "a",
-                "until": 2.3
-              },
-              {
-                "type": "bubble",
-                "at": 0.6,
-                "actor": "you",
-                "glyph": "eye",
-                "style": "thought",
-                "until": 2.2
-              },
-              {
+                "at": 0.3,
                 "type": "pulse",
+                "actor": "a",
+                "until": 2.4
+              },
+              {
+                "at": 0.5,
+                "type": "pulse",
+                "actor": "b",
+                "until": 2.4
+              },
+              {
                 "at": 0.7,
-                "actor": "a",
-                "until": 2.3
-              }
-            ]
-          },
-          {
-            "at": 2.7,
-            "caption": "Put it by the door",
-            "events": [
-              {
-                "type": "slide",
-                "at": 2.8,
-                "actor": "a",
-                "x": 165,
-                "y": 100,
-                "dur": 0.5
-              },
-              {
-                "type": "pose",
-                "at": 2.9,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
-                "type": "show",
-                "at": 3.25,
-                "actor": "b"
-              },
-              {
-                "type": "show",
-                "at": 3.7,
-                "actor": "c"
-              },
-              {
                 "type": "pulse",
-                "at": 4.1,
                 "actor": "c",
-                "until": 5.1
+                "until": 2.4
               }
-            ]
+            ],
+            "caption": "Everything is in the air"
           },
           {
-            "at": 5.5,
-            "caption": "Bring it back",
+            "at": 3,
             "events": [
               {
-                "type": "pose",
-                "at": 5.52,
-                "actor": "you",
-                "pose": "stand"
+                "at": 3.2,
+                "to": 130,
+                "dur": 1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               },
               {
-                "type": "hide",
-                "at": 5.55,
+                "at": 4.6,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "x": 170,
+                "y": 120,
+                "at": 5,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "a"
+              }
+            ],
+            "caption": "Choose the smallest"
+          },
+          {
+            "at": 6.2,
+            "events": [
+              {
+                "at": 6.4,
+                "type": "check",
                 "actor": "a"
               },
               {
-                "type": "hide",
-                "at": 5.55,
-                "actor": "b"
-              },
-              {
-                "type": "hide",
-                "at": 5.55,
-                "actor": "c"
-              },
-              {
-                "type": "show",
-                "at": 5.6,
-                "actor": "them"
-              },
-              {
+                "at": 7.2,
+                "pose": "stand",
                 "type": "pose",
-                "at": 5.65,
+                "actor": "you"
+              },
+              {
+                "at": 7.8,
+                "type": "look",
                 "actor": "you",
-                "pose": "carry"
-              },
-              {
-                "type": "holding",
-                "at": 5.7,
-                "actor": "you",
-                "glyph": "book",
-                "until": 6.5
-              },
-              {
-                "type": "move",
-                "at": 5.8,
-                "actor": "you",
-                "to": 200,
-                "dur": 0.8,
-                "gait": "walk"
-              },
-              {
-                "type": "give",
-                "at": 6.8,
-                "from": "you",
-                "to": "them",
-                "glyph": "book",
-                "dur": 0.6
-              },
-              {
-                "type": "bubble",
-                "at": 7.5,
-                "actor": "them",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 8.3
+                "until": 9.6,
+                "target": "b"
               }
-            ]
+            ],
+            "caption": "Done. Now lift the next."
           }
-        ]
+        ],
+        "actors": {
+          "a": {
+            "x": 170,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          },
+          "b": {
+            "x": 230,
+            "y": 55,
+            "kind": "item",
+            "size": "m",
+            "glyph": "book"
+          },
+          "c": {
+            "x": 295,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "shirt"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find things that live somewhere else",
-          "Put it by the door",
-          "Bring it back"
+          "Everything is in the air",
+          "Choose the smallest",
+          "Done. Now lift the next."
         ],
         "captions": [
-          "Cari barang pinjaman yang perlu dikembalikan",
-          "Taruh di dekat pintu",
-          "Kembalikan"
+          "Semuanya menggantung",
+          "Pilih yang terkecil",
+          "Selesai. Sekarang angkat yang berikutnya."
         ]
       }
     },
@@ -348216,170 +347796,126 @@
     {
       "slug": "monarch-butterfly",
       "species": "Monarch Butterfly",
-      "title": "Show Whose Trick It Is",
-      "objective": "The monarch butterflies that reach the north in early summer are not the ones that left in the fall. They are their children and grandchildren. Nobody showed them the way. They got it from the ones before them, together with their wings. Its principle is Inherited Migration. The metaphor? Someone gave it to you. Now it flies on.",
-      "instructions": "In the next ten minutes, do one small thing the way somebody once showed you, like tying a bow or peeling an orange in one strip. Show it to someone, right there or on video, and say whose trick it is: \"This is how my grandfather does it.\" Then let them try.",
-      "animalRule": "Say who showed you. \"My old neighbor\" is enough, you do not need a name.",
-      "userBenefit": "Everybody who taught you something is still there in your hands. It feels good to say that out loud.",
-      "principleName": "Inherited Migration",
-      "mechanismConnection": "In Danaus plexippus, the autumn generation lives for about eight months, flies the whole way south and starts back in spring. Its children and grandchildren finish the way north.",
+      "title": "Point the Way After One Pause",
+      "objective": "A monarch steers by the sun on its quick days of flight, but the direction itself was turned while it hung still. Its principle is The Turning Winter. The metaphor? While you are going, the old way feels right, so ask in the pause.",
+      "instructions": "In the next thirty minutes, stop one thing halfway and stand still for a full minute. Then point: the same way, or another? Go on the way your finger points.",
+      "animalRule": "Only one pause, and only with something harmless like drawing or tidying. No phone in that minute.",
+      "userBenefit": "You go on because you want to, and not only because you were going.",
+      "principleName": "The Turning Winter",
+      "mechanismConnection": "On flight days a monarch steers by the sun and keeps its direction. In the still, cold time the direction turned, and not on the way.",
       "frequency": "HIGH",
-      "difficulty": 3,
+      "difficulty": 1,
       "estimatedMinutes": 5,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.35,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "ribbon",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Do a trick somebody once showed you",
             "events": [
               {
-                "type": "move",
                 "at": 0.1,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
-              },
-              {
-                "type": "pose",
-                "at": 0.95,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 1.85,
-                "actor": "a"
-              }
-            ]
-          },
-          {
-            "at": 2.85,
-            "caption": "Show it to one person",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.87,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
                 "type": "hide",
-                "at": 2.9,
-                "actor": "a"
+                "actor": "clock"
               },
               {
-                "type": "show",
-                "at": 2.95,
-                "actor": "them"
-              },
-              {
-                "type": "pose",
-                "at": 3.05,
-                "actor": "you",
-                "pose": "arms_up"
-              },
-              {
-                "type": "holding",
-                "at": 3.1,
-                "actor": "you",
-                "glyph": "ribbon",
-                "until": 5.35
-              },
-              {
-                "type": "bubble",
-                "at": 3.85,
-                "actor": "them",
-                "glyph": "eye",
-                "style": "speech",
-                "until": 5.15
+                "at": 0.3,
+                "to": 160,
+                "dur": 2,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Going, going, going"
           },
           {
-            "at": 5.65,
-            "caption": "Then let them try",
+            "at": 2.8,
             "events": [
               {
+                "at": 3,
+                "type": "show",
+                "actor": "clock"
+              },
+              {
+                "at": 3.2,
+                "pose": "think",
                 "type": "pose",
-                "at": 5.67,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "you"
               },
               {
-                "type": "pose",
-                "at": 5.8,
-                "actor": "you",
-                "pose": "carry"
-              },
-              {
-                "type": "holding",
-                "at": 5.85,
-                "actor": "you",
-                "glyph": "ribbon",
-                "until": 6.65
-              },
-              {
-                "type": "move",
-                "at": 5.95,
-                "actor": "you",
-                "to": 200,
-                "dur": 0.8,
-                "gait": "walk"
-              },
-              {
-                "type": "give",
-                "at": 6.95,
-                "from": "you",
-                "to": "them",
-                "glyph": "ribbon",
-                "dur": 0.6
-              },
-              {
-                "type": "bubble",
-                "at": 7.65,
-                "actor": "them",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 8.45
+                "at": 3.4,
+                "type": "pulse",
+                "actor": "clock",
+                "until": 5.6
               }
-            ]
+            ],
+            "caption": "Stand still for one minute"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.2,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 6.8,
+                "type": "pulse",
+                "actor": "flag",
+                "until": 7.8
+              },
+              {
+                "at": 7.4,
+                "to": 270,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 9.1,
+                "type": "check",
+                "actor": "flag"
+              }
+            ],
+            "caption": "Which way now?"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 60,
+            "kind": "figure"
+          },
+          "flag": {
+            "x": 310,
+            "y": 96,
+            "kind": "item",
+            "size": "m",
+            "glyph": "flag"
+          },
+          "clock": {
+            "x": 170,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "timer"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Do a trick somebody once showed you",
-          "Show it to one person",
-          "Then let them try"
+          "Going, going, going",
+          "Stand still for one minute",
+          "Which way now?"
         ],
         "captions": [
-          "Lakukan trik yang pernah ditunjukkan orang",
-          "Tunjukkan kepada satu orang",
-          "Lalu biarkan mereka mencoba"
+          "Jalan, jalan, dan jalan",
+          "Diam selama satu menit",
+          "Sekarang ke arah mana?"
         ]
       }
     },
@@ -393381,6 +392917,131 @@
       }
     },
     {
+      "slug": "stone-centipede",
+      "species": "Stone Centipede",
+      "title": "Tell One Plan Without a Trumpet",
+      "objective": "A stone centipede rolls her egg in earth until it looks like a crumb, and then she leaves it. Its principle is A Coat of Earth. The metaphor? A young plan is safest while it sounds like an ordinary afternoon.",
+      "instructions": "In the next thirty minutes, tell somebody you know about a small plan of yours. Leave out the words new, great and idea. Say what it is like, and name the one thing that is different.",
+      "animalRule": "Only one plan. No big words, and nothing hidden that costs the other person something.",
+      "userBenefit": "You find out how a plan sounds when nobody has to be for or against it.",
+      "principleName": "A Coat of Earth",
+      "mechanismConnection": "The stone centipede hurries away and rolls her sticky egg in earth, until the coat cannot be told from the soil.",
+      "frequency": "HIGH",
+      "difficulty": 2,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "plan",
+                "until": 1.8
+              },
+              {
+                "at": 0.8,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "bulb",
+                "style": "thought",
+                "until": 2.6
+              }
+            ],
+            "caption": "You have a small plan"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "to": 200,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "x": 240,
+                "y": 100,
+                "at": 3.2,
+                "dur": 1.4,
+                "type": "slide",
+                "actor": "plan"
+              },
+              {
+                "at": 4.9,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "leaf",
+                "style": "speech",
+                "until": 6.4
+              }
+            ],
+            "caption": "Say it plainly"
+          },
+          {
+            "at": 6.6,
+            "events": [
+              {
+                "at": 6.8,
+                "type": "transform",
+                "actor": "plan",
+                "glyph": "sprout"
+              },
+              {
+                "at": 7.4,
+                "pose": "think",
+                "type": "pose",
+                "actor": "friend"
+              },
+              {
+                "at": 8.2,
+                "type": "check",
+                "actor": "plan"
+              }
+            ],
+            "caption": "Nobody bites. It may grow."
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "plan": {
+            "x": 120,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "seed"
+          },
+          "friend": {
+            "x": 280,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "You have a small plan",
+          "Say it plainly",
+          "Nobody bites. It may grow."
+        ],
+        "captions": [
+          "Kamu punya rencana kecil",
+          "Katakan dengan sederhana",
+          "Tak ada yang menggigit. Ia bisa tumbuh."
+        ]
+      }
+    },
+    {
       "slug": "domestic-sheep",
       "species": "Domestic Sheep",
       "title": "Break One \"They All\" Sentence",
@@ -419011,178 +418672,140 @@
     {
       "slug": "red-necked-wallaby",
       "species": "Red-necked Wallaby",
-      "title": "Three Envelopes",
-      "objective": "A red-necked wallaby can have three young ones at three stages. One already hops along beside her. One is drinking milk in the pouch. And one is so tiny that it waits inside her and only starts to grow when there is room. Its principle is Pouch Reserve. The metaphor? One hops, one drinks, one waits.",
-      "instructions": "Fold three small envelopes from paper. Put something nice into each, like a joke or a tea bag. Write \"Today\" on the first, \"Tomorrow\" on the second and \"When nothing goes to plan\" on the third. Open the first one now. The others have to wait.",
-      "animalRule": "The third one stays closed until a day really goes wrong.",
-      "userBenefit": "Good things disappear fast when you use them all at once. This way one is left for the day that needs it most.",
-      "principleName": "Pouch Reserve",
-      "mechanismConnection": "A female Notamacropus rufogriseus can have a young one beside her, one in the pouch and a tiny embryo that pauses its growth until there is room.",
+      "title": "Write With One Hand Behind You",
+      "objective": "Red-necked wallabies generally pick with one hand and use the other for heavier work such as holding up a branch. Its principle is The Hand That Holds. The metaphor? The hand that seems to rest is keeping the paper still.",
+      "instructions": "Write three lines with your other hand behind your back. Then write them again and let it help. Give the second sheet to somebody who keeps things steady for you, and add what they hold.",
+      "animalRule": "Only one hand may touch the first sheet. No thank-you without naming the thing that is held.",
+      "userBenefit": "You find a helper you had overlooked, first on your own arm and then beside you.",
+      "principleName": "The Hand That Holds",
+      "mechanismConnection": "A red-necked wallaby sits up so that both arms are free, picks with the left hand and does heavier work such as holding up a branch with the right.",
       "frequency": "MID",
-      "difficulty": 3,
+      "difficulty": 1,
       "estimatedMinutes": 12,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.9,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "page",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "mail",
-            "x": 235,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "c": {
-            "kind": "item",
-            "glyph": "mail",
-            "x": 305,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10.5,
         "beats": [
           {
             "at": 0,
-            "caption": "Fold three small envelopes",
             "events": [
               {
-                "type": "pose",
                 "at": 0.3,
-                "actor": "you",
-                "pose": "point"
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
               },
               {
-                "type": "transform",
-                "at": 1,
-                "actor": "a",
-                "glyph": "mail"
+                "x": 195,
+                "y": 96,
+                "at": 0.6,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "page"
               },
               {
-                "type": "pulse",
-                "at": 1.4,
-                "actor": "a",
-                "until": 2.4
+                "x": 170,
+                "y": 96,
+                "at": 1.8,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "page"
               }
-            ]
+            ],
+            "caption": "One hand, and the paper slides"
           },
           {
-            "at": 2.7,
-            "caption": "Put something nice into each one",
+            "at": 3.4,
             "events": [
               {
-                "type": "pose",
-                "at": 2.72,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "slide",
-                "at": 2.8,
-                "actor": "a",
-                "x": 165,
-                "y": 100,
-                "dur": 0.5
-              },
-              {
-                "type": "pose",
-                "at": 2.9,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
-                "type": "show",
-                "at": 3.25,
-                "actor": "b"
-              },
-              {
-                "type": "show",
-                "at": 3.7,
-                "actor": "c"
-              },
-              {
+                "at": 3.6,
                 "type": "pulse",
-                "at": 4.1,
-                "actor": "c",
-                "until": 5.1
-              }
-            ]
-          },
-          {
-            "at": 5.5,
-            "caption": "Open one now, the others have to wait",
-            "events": [
-              {
-                "type": "pose",
-                "at": 5.52,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "page",
+                "until": 5
               },
               {
-                "type": "hide",
-                "at": 5.55,
-                "actor": "b"
-              },
-              {
-                "type": "hide",
-                "at": 5.55,
-                "actor": "c"
-              },
-              {
-                "type": "slide",
-                "at": 5.65,
-                "actor": "a",
                 "x": 190,
-                "y": 104,
-                "dur": 0.5
+                "y": 62,
+                "at": 3.8,
+                "dur": 0.9,
+                "type": "slide",
+                "actor": "pen"
               },
               {
-                "type": "pose",
-                "at": 5.9,
-                "actor": "you",
-                "pose": "reach"
-              },
+                "at": 5.2,
+                "type": "check",
+                "actor": "page"
+              }
+            ],
+            "caption": "Let the other hand hold it"
+          },
+          {
+            "at": 6.4,
+            "events": [
               {
-                "type": "transform",
                 "at": 6.6,
-                "actor": "a",
-                "glyph": "gift"
+                "pose": "carry",
+                "type": "pose",
+                "actor": "you"
               },
               {
+                "at": 7.1,
+                "to": 235,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 8.7,
                 "type": "bubble",
-                "at": 7,
-                "actor": "you",
+                "actor": "other",
                 "glyph": "smile",
                 "style": "speech",
-                "until": 8
+                "until": 10.2
               }
-            ]
+            ],
+            "caption": "Who holds things still for you?"
           }
-        ]
+        ],
+        "actors": {
+          "pen": {
+            "x": 175,
+            "y": 58,
+            "kind": "item",
+            "size": "s",
+            "glyph": "pencil"
+          },
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "page": {
+            "x": 175,
+            "y": 96,
+            "kind": "item",
+            "size": "l",
+            "glyph": "page"
+          },
+          "other": {
+            "x": 300,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Fold three small envelopes",
-          "Put something nice into each one",
-          "Open one now, the others have to wait"
+          "One hand, and the paper slides",
+          "Let the other hand hold it",
+          "Who holds things still for you?"
         ],
         "captions": [
-          "Lipat tiga amplop kecil",
-          "Masukkan sesuatu yang menyenangkan di tiap satu",
-          "Buka satu sekarang, sisanya harus menunggu"
+          "Satu tangan, kertas bergeser",
+          "Biar tangan lain memegangnya",
+          "Siapa yang memegang untukmu?"
         ]
       }
     },
@@ -425032,146 +424655,133 @@
     {
       "slug": "polyphemus-moth",
       "species": "Polyphemus Moth",
-      "title": "Three Short, Three Long, Three Short",
-      "objective": "At rest, a polyphemus moth looks like a brown leaf. When something comes too close, its wings snap open and two big eyes stare out. It is only one signal, but nobody can misunderstand it. Its principle is Eyespot Warning. The metaphor? One clear signal says it all.",
-      "instructions": "Learn a signal that the whole world understands: three short, three long, three short. SOS. Blink it on a wall with a flashlight. Then hum it or whistle it. Go on calmly for ten minutes, until you can do it in the dark, without counting.",
-      "animalRule": "Practice it indoors, where nobody can take it for real. Outside, it is only for real danger.",
-      "userBenefit": "You will probably never need it. But in a bad moment you do not want to search for words, and these nine signs work without any.",
-      "principleName": "Eyespot Warning",
-      "mechanismConnection": "Antheraea polyphemus hides two large eyespots on its hindwings and shows them suddenly when it is disturbed, which can startle birds.",
+      "title": "Write Down What the Big Day Hid",
+      "objective": "In a dish, a substance from the polyphemus moth's feelers broke down half of the scent in about 15 thousandths of a second. Its principle is The One Right After. The metaphor? Put the big thing in a safe place, and the small ones behind it can be seen.",
+      "instructions": "Think of one big day in the last few months. Write it in one line and turn the paper over. On the back, list three small things that happened right behind that day.",
+      "animalRule": "Only things from the week after the big day. No second big thing on the back.",
+      "userBenefit": "You get back three things that a great day had covered.",
+      "principleName": "The One Right After",
+      "mechanismConnection": "In the moth's feeler hair each whiff of scent is silenced, so the hair is quiet for the next whiff. On paper you do the same with a big day.",
       "frequency": "LOW",
       "difficulty": 2,
-      "estimatedMinutes": 10,
+      "estimatedMinutes": 15,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.1,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "torch",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "torch",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10.5,
         "beats": [
           {
             "at": 0,
-            "caption": "Learn SOS as three short, long and short",
             "events": [
               {
-                "type": "move",
                 "at": 0.1,
-                "actor": "you",
-                "to": 140,
-                "dur": 0.5,
-                "gait": "walk"
-              },
-              {
-                "type": "holding",
-                "at": 0.8,
-                "actor": "you",
-                "glyph": "pencil",
-                "until": 2.3
-              },
-              {
-                "type": "pose",
-                "at": 0.85,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 2,
-                "actor": "a"
-              }
-            ]
-          },
-          {
-            "at": 2.8,
-            "caption": "Practice slowly first",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.82,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
                 "type": "hide",
-                "at": 2.85,
-                "actor": "a"
+                "actor": "small"
               },
               {
-                "type": "bubble",
-                "at": 3.1,
-                "actor": "you",
-                "glyph": "music",
-                "style": "speech",
-                "until": 5.3
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "star",
+                "until": 2.4
               },
               {
-                "type": "pose",
-                "at": 3.2,
+                "at": 0.6,
+                "type": "look",
                 "actor": "you",
-                "pose": "arms_up"
+                "until": 2.6,
+                "target": "star"
               }
-            ]
+            ],
+            "caption": "One big day fills your head"
           },
           {
-            "at": 5.5,
-            "caption": "Do it for ten minutes",
+            "at": 3.2,
             "events": [
               {
+                "at": 3.4,
+                "pose": "reach",
                 "type": "pose",
-                "at": 5.52,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "you"
               },
               {
-                "type": "pose",
-                "at": 5.6,
-                "actor": "you",
-                "pose": "reach"
+                "x": 190,
+                "y": 40,
+                "at": 4.2,
+                "dur": 1,
+                "type": "slide",
+                "actor": "star"
               },
               {
-                "type": "show",
-                "at": 5.65,
-                "actor": "b"
-              },
-              {
-                "type": "timer",
-                "at": 6,
-                "seconds": 600,
-                "until": 8.2
+                "at": 5.4,
+                "type": "transform",
+                "actor": "star",
+                "glyph": "note"
               }
-            ]
+            ],
+            "caption": "Put it safely away"
+          },
+          {
+            "at": 6.4,
+            "events": [
+              {
+                "at": 6.6,
+                "type": "show",
+                "actor": "small"
+              },
+              {
+                "at": 7,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7.4,
+                "to": 240,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 9.1,
+                "type": "check",
+                "actor": "small"
+              }
+            ],
+            "caption": "What was right behind it?"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "star": {
+            "x": 190,
+            "y": 70,
+            "kind": "item",
+            "size": "l",
+            "glyph": "trophy"
+          },
+          "small": {
+            "x": 290,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "message"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Learn SOS as three short, long and short",
-          "Practice slowly first",
-          "Do it for ten minutes"
+          "One big day fills your head",
+          "Put it safely away",
+          "What was right behind it?"
         ],
         "captions": [
-          "Pelajari SOS: tiga pendek, panjang, pendek",
-          "Berlatih pelan-pelan dulu",
-          "Lakukan selama sepuluh menit"
+          "Satu hari besar penuhi kepalamu",
+          "Simpan dengan aman",
+          "Apa yang ada di belakangnya?"
         ]
       }
     },
@@ -426158,164 +425768,117 @@
     {
       "slug": "barn-swallow",
       "species": "Barn Swallow",
-      "title": "Three Songs Without a Stop",
-      "objective": "A barn swallow eats in the air. It does not land for every fly. It turns, snaps, turns again and snaps the next one, and it even drinks while it skims over a pond. Its principle is Continuity. The metaphor? Stay in the air until the music ends.",
-      "instructions": "Choose a job with many small parts, like folding laundry or sorting photos. Put on three songs you like. Until the last one ends, your hands never stop. If one piece is difficult, leave it and take the next. When the music stops, you stop.",
-      "animalRule": "Slow is fine. Standing still is not.",
-      "userBenefit": "Stopping and starting again is often harder than the work itself. Once you are moving, even a dull job gets lighter.",
-      "principleName": "Continuity",
-      "mechanismConnection": "Hirundo rustica catches flying insects on the wing, steering with its long wings and forked tail, and it drinks by skimming the water in flight.",
+      "title": "Ask How a Faraway Morning Sounded",
+      "objective": "European barn swallows grow their long tail feathers in Africa, where nobody at home sees it happen. Its principle is Ask About the Winter. The metaphor? Whoever comes back brings a half you never saw, and one small question lets it in.",
+      "instructions": "Choose somebody you know who has been away: on a trip, in a hospital, at camp. Ask what a morning there sounded like. Write down one thing you could never have guessed.",
+      "animalRule": "Only one small question. No second one unless they go on by themselves, and a \"no\" counts.",
+      "userBenefit": "You get to know a piece of somebody that nobody had asked about.",
+      "principleName": "Ask About the Winter",
+      "mechanismConnection": "The swallow spends the other half of its year in a winter home and brings back a tail that grew there, and people only saw the bird under the roof.",
       "frequency": "MID",
-      "difficulty": 2,
-      "estimatedMinutes": 12,
+      "difficulty": 1,
+      "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.75,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "shirt",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "music",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          },
-          "c": {
-            "kind": "item",
-            "glyph": "music",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Pick one small job",
             "events": [
               {
-                "type": "pose",
                 "at": 0.3,
-                "actor": "you",
-                "pose": "think"
-              },
-              {
-                "type": "bubble",
-                "at": 0.5,
-                "actor": "you",
-                "glyph": "question",
-                "style": "thought",
-                "until": 2.2
-              },
-              {
                 "type": "pulse",
-                "at": 0.7,
-                "actor": "a",
-                "until": 2.3
-              }
-            ]
-          },
-          {
-            "at": 2.7,
-            "caption": "Keep your hands busy for three songs",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.72,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "bag",
+                "until": 1.8
               },
               {
-                "type": "hide",
-                "at": 2.75,
-                "actor": "a"
-              },
-              {
+                "at": 0.6,
+                "to": 170,
+                "dur": 1.4,
+                "gait": "walk",
                 "type": "move",
-                "at": 2.8,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
-              },
-              {
-                "type": "show",
-                "at": 2.85,
-                "actor": "b"
-              },
-              {
-                "type": "pose",
-                "at": 3.65,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 4.55,
-                "actor": "b"
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Somebody has come back"
           },
           {
-            "at": 5.55,
-            "caption": "Then stop, even if there is more",
+            "at": 3,
             "events": [
               {
-                "type": "pose",
-                "at": 5.57,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "hide",
-                "at": 5.6,
-                "actor": "b"
-              },
-              {
-                "type": "show",
-                "at": 5.7,
-                "actor": "c"
-              },
-              {
+                "at": 3.2,
                 "type": "bubble",
-                "at": 5.95,
                 "actor": "you",
-                "glyph": "hand",
+                "glyph": "ear",
                 "style": "speech",
-                "until": 7.65
+                "until": 5
               },
               {
-                "type": "cross",
-                "at": 6.55,
-                "actor": "c"
+                "at": 5.2,
+                "pose": "think",
+                "type": "pose",
+                "actor": "friend"
               }
-            ]
+            ],
+            "caption": "Ask one small thing"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.2,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "sun",
+                "style": "speech",
+                "until": 8.6
+              },
+              {
+                "at": 6.6,
+                "pose": "sit",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 8.8,
+                "type": "check",
+                "actor": "bag"
+              }
+            ],
+            "caption": "There is the other half"
           }
-        ]
+        ],
+        "actors": {
+          "bag": {
+            "x": 255,
+            "y": 118,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bag"
+          },
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 290,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one small job",
-          "Keep your hands busy for three songs",
-          "Then stop, even if there is more"
+          "Somebody has come back",
+          "Ask one small thing",
+          "There is the other half"
         ],
         "captions": [
-          "Pilih satu tugas kecil",
-          "Buat tangan sibuk selama tiga lagu",
-          "Lalu berhenti, meski masih ada lagi"
+          "Ada yang baru pulang",
+          "Tanyakan satu hal kecil",
+          "Itu dia separuh yang lain"
         ]
       }
     },
@@ -431253,135 +430816,125 @@
     {
       "slug": "european-crane-fly",
       "species": "European Crane Fly",
-      "title": "Today Ends in Fifteen Minutes",
-      "objective": "A grown European crane fly is not much good at anything else. It flies badly, bumps into lamps and hardly eats. But in its few days it finds a partner and lays its eggs in the grass. The one important thing gets done. Its principle is Brief Burst. The metaphor? You may be clumsy with everything else today.",
-      "instructions": "In the next five minutes, pretend that today ends in a quarter of an hour. One thing still fits in: a hug, a question, the first page, a call to your father. Which one? Go and do it. The cups, the crumbs and the messages belong to tomorrow.",
-      "animalRule": "Only one thing fits. If you have named two, choose again.",
-      "userBenefit": "On a busy day we do ten small things and go to bed unhappy. Do one that matters, and the day was long enough.",
-      "principleName": "Brief Burst",
-      "mechanismConnection": "Females of Tipula paludosa come out of the soil already full of eggs, mate soon afterward and lay them in the grass nearby.",
+      "title": "Hand Over One Finished Thing",
+      "objective": "A female crane fly full of ripe eggs can hardly fly, so she lays most of them in her first night close by. Its principle is What's Done Can Go. The metaphor? What is done is not over until somebody else has it.",
+      "instructions": "In the next thirty minutes, find one thing that is finished but still with you: a borrowed book, an answer, a drawing. Hand it over to its person now, or send it. Then notice what you feel like doing next.",
+      "animalRule": "Only finished things count. No second look for something to improve.",
+      "userBenefit": "Something you carried around is gone, and you feel it at once.",
+      "principleName": "What's Done Can Go",
+      "mechanismConnection": "The crane fly comes out with ripe eggs and hardly flies before laying, so she lays about three quarters of them close by before daylight.",
       "frequency": "HIGH",
-      "difficulty": 3,
-      "estimatedMinutes": 10,
+      "difficulty": 1,
+      "estimatedMinutes": 15,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 8.95,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "heart",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "You have too much to do",
             "events": [
               {
-                "type": "pose",
-                "at": 0.15,
+                "at": 0.3,
+                "type": "look",
                 "actor": "you",
-                "pose": "think"
+                "until": 2.2,
+                "target": "book"
               },
               {
-                "type": "bubble",
-                "at": 0.4,
-                "actor": "you",
-                "glyph": "hourglass",
-                "style": "thought",
-                "until": 2.4
-              }
-            ]
-          },
-          {
-            "at": 2.7,
-            "caption": "Choose the one that matters most",
-            "events": [
-              {
-                "type": "pose",
-                "at": 2.72,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "show",
-                "at": 2.85,
-                "actor": "a"
-              },
-              {
-                "type": "pose",
-                "at": 3,
-                "actor": "you",
-                "pose": "think"
-              },
-              {
-                "type": "bubble",
-                "at": 3.2,
-                "actor": "you",
-                "glyph": "question",
-                "style": "thought",
-                "until": 4.9
-              },
-              {
+                "at": 0.6,
                 "type": "pulse",
-                "at": 3.4,
-                "actor": "a",
-                "until": 5
+                "actor": "book",
+                "until": 2.2
               }
-            ]
+            ],
+            "caption": "Finished, but still with you"
           },
           {
-            "at": 5.4,
-            "caption": "Do it right away",
+            "at": 2.8,
             "events": [
               {
-                "type": "pose",
-                "at": 5.42,
-                "actor": "you",
-                "pose": "stand"
+                "at": 3,
+                "type": "hide",
+                "actor": "book"
               },
               {
+                "at": 3,
+                "type": "holding",
+                "actor": "you",
+                "glyph": "book",
+                "until": 5.6
+              },
+              {
+                "at": 3.4,
+                "to": 235,
+                "dur": 2,
+                "gait": "walk",
                 "type": "move",
-                "at": 5.5,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
+                "actor": "you"
               },
               {
-                "type": "pose",
-                "at": 6.35,
-                "actor": "you",
-                "pose": "reach"
-              },
-              {
-                "type": "check",
-                "at": 7.25,
-                "actor": "a"
+                "at": 5.6,
+                "to": "other",
+                "dur": 0.7,
+                "from": "you",
+                "type": "give",
+                "glyph": "book"
               }
-            ]
+            ],
+            "caption": "Take it to its person now"
+          },
+          {
+            "at": 6.8,
+            "events": [
+              {
+                "at": 7,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7.2,
+                "type": "bubble",
+                "actor": "other",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 9.2
+              }
+            ],
+            "caption": "Hands free for the next thing"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "book": {
+            "x": 150,
+            "y": 98,
+            "kind": "item",
+            "size": "m",
+            "glyph": "book"
+          },
+          "other": {
+            "x": 290,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "You have too much to do",
-          "Choose the one that matters most",
-          "Do it right away"
+          "Finished, but still with you",
+          "Take it to its person now",
+          "Hands free for the next thing"
         ],
         "captions": [
-          "Terlalu banyak yang harus Anda kerjakan",
-          "Pilih yang paling penting",
-          "Langsung lakukan"
+          "Selesai, tapi masih padamu",
+          "Antar ke orangnya sekarang",
+          "Tangan bebas untuk yang baru"
         ]
       }
     },
@@ -432608,127 +432161,130 @@
     {
       "slug": "winter-white-dwarf-hamster",
       "species": "Winter White Dwarf Hamster",
-      "title": "Trade Away One Chore Early",
-      "objective": "The fur of a winter white dwarf hamster begins to change while the ground is still brown. Growing a new coat takes weeks. If the hamster waited for the first snow, it would be standing there in the wrong clothes. Its principle is Snow-Season Moult. The metaphor? Ask for help while it is still easy to ask.",
-      "instructions": "Which of your next days will be too full? Offer someone at home, in class or at work a trade: \"Can you do the dishes on Thursday? I will do them for you all weekend.\" Pick one small job, agree on the days, and shake hands on it.",
-      "animalRule": "Ask before the full day comes, and say clearly what you give back.",
-      "userBenefit": "People like to help when they know how long it takes and what they get for it. And you go into the full day with one job less.",
-      "principleName": "Snow-Season Moult",
-      "mechanismConnection": "The change of coat in Phodopus sungorus takes several weeks and is set off by shorter days, so it begins long before the snow.",
+      "title": "Dip Two Hands Into One Bowl",
+      "objective": "Hamster pups in the same fourteen hours of light grow up or hold back, depending on the days their mothers knew. Its principle is Same Day, Two Seasons. The metaphor? Each hand measures the new water with the water it has just left.",
+      "instructions": "Fill three bowls with cool water, pleasantly warm water and a mix of both. Keep one hand in the cool bowl and one in the warm bowl for a minute. Then dip both into the mix and compare.",
+      "animalRule": "Only water that feels pleasant counts, never hot or icy. No second minute is needed.",
+      "userBenefit": "You feel in your own hands how two honest answers can differ.",
+      "principleName": "Same Day, Two Seasons",
+      "mechanismConnection": "A hamster pup reads a day of fourteen hours by the days its mother knew before the birth, so one day of light means spring to one and fall to another.",
       "frequency": "MID",
-      "difficulty": 2,
-      "estimatedMinutes": 5,
+      "difficulty": 1,
+      "estimatedMinutes": 10,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.1,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Think of a hard day that is coming",
             "events": [
               {
-                "type": "pose",
-                "at": 0.15,
-                "actor": "you",
-                "pose": "think"
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "cool",
+                "until": 1.8
               },
               {
-                "type": "bubble",
-                "at": 0.4,
+                "at": 1.6,
+                "type": "pulse",
+                "actor": "warm",
+                "until": 2.8
+              },
+              {
+                "at": 0.5,
+                "type": "look",
                 "actor": "you",
-                "glyph": "calendar",
-                "style": "thought",
-                "until": 2.4
+                "until": 2.6,
+                "target": "cool"
               }
-            ]
+            ],
+            "caption": "One hand cool, one hand warm"
           },
           {
-            "at": 2.7,
-            "caption": "Swap jobs with somebody",
+            "at": 3.2,
             "events": [
               {
+                "at": 3.3,
+                "to": 195,
+                "dur": 1.5,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 5.3,
+                "pose": "reach",
                 "type": "pose",
-                "at": 2.72,
-                "actor": "you",
-                "pose": "stand"
+                "actor": "you"
               },
               {
-                "type": "show",
-                "at": 2.8,
-                "actor": "them"
-              },
+                "at": 5.7,
+                "type": "pulse",
+                "actor": "mix",
+                "until": 6.6
+              }
+            ],
+            "caption": "Now both into the same bowl"
+          },
+          {
+            "at": 6.8,
+            "events": [
               {
+                "at": 7,
                 "type": "bubble",
-                "at": 3,
                 "actor": "you",
                 "glyph": "question",
-                "style": "speech",
-                "until": 4.2
+                "style": "thought",
+                "until": 9.2
               },
               {
-                "type": "bubble",
-                "at": 4.1,
-                "actor": "them",
-                "glyph": "handshake",
-                "style": "speech",
-                "until": 5.4
+                "at": 7.4,
+                "type": "check",
+                "actor": "mix"
               }
-            ]
-          },
-          {
-            "at": 5.6,
-            "caption": "Agree on a time for it",
-            "events": [
-              {
-                "type": "holding",
-                "at": 5.7,
-                "actor": "you",
-                "glyph": "calendar",
-                "until": 8.3
-              },
-              {
-                "type": "give",
-                "at": 6.3,
-                "from": "you",
-                "to": "them",
-                "glyph": "calendar",
-                "dur": 0.8
-              },
-              {
-                "type": "holding",
-                "at": 7.2,
-                "actor": "them",
-                "glyph": "calendar",
-                "until": 8.3
-              }
-            ]
+            ],
+            "caption": "Two hands, two answers"
           }
-        ]
+        ],
+        "actors": {
+          "mix": {
+            "x": 240,
+            "y": 98,
+            "kind": "item",
+            "size": "l",
+            "glyph": "bowl"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "cool": {
+            "x": 170,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "snow"
+          },
+          "warm": {
+            "x": 310,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "sun"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Think of a hard day that is coming",
-          "Swap jobs with somebody",
-          "Agree on a time for it"
+          "One hand cool, one hand warm",
+          "Now both into the same bowl",
+          "Two hands, two answers"
         ],
         "captions": [
-          "Pikirkan hari berat yang akan datang",
-          "Bertukar tugas dengan seseorang",
-          "Sepakati waktunya"
+          "Satu tangan sejuk, satu hangat",
+          "Kini keduanya ke mangkuk sama",
+          "Dua tangan, dua jawaban"
         ]
       }
     },

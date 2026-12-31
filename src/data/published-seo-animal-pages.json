@@ -32597,7 +32597,7 @@
       "normalizedIdentityKey": "common_flesh_fly",
       "heroTitle": "Common Flesh Fly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-11T03:11:36.391357+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/common-flesh-fly",
         "alt": "Common Flesh Fly AnimalDex species guide",
@@ -32617,11 +32617,11 @@
         "scientificName": "Sarcophaga carnaria",
         "category": "Insect",
         "identification": [
-          "gray striped thorax",
-          "checker-patterned abdomen",
-          "rapid flight",
-          "live-born larvae that live in earthworms",
-          "short-window resource use"
+          "Grey thorax with dark stripes",
+          "Abdomen with a chequered pattern",
+          "Reddish eyes",
+          "Live-born larvae instead of eggs",
+          "Larvae that are thought to live on earthworms"
         ],
         "habitat": "Native range keys: europe, north_africa_middle_east, central_asia. Open habitats, gardens, farms, urban edges, woodland edges, and places where decaying organic matter or carrion is available.",
         "nativeRange": "Native range keys: europe, north_africa_middle_east, central_asia. Open habitats, gardens, farms, urban edges, woodland edges, and places where decaying organic matter or carrion is available.",
@@ -32630,16 +32630,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "gray striped thorax",
-          "checker-patterned abdomen",
-          "rapid flight",
-          "live-born larvae that live in earthworms",
-          "short-window resource use"
+          "Grey thorax with dark stripes",
+          "Abdomen with a chequered pattern",
+          "Reddish eyes",
+          "Live-born larvae instead of eggs",
+          "Larvae that are thought to live on earthworms"
         ],
         "whyInteresting": [
-          "Flesh flies are strongly associated with carrion, dung, wounds, or decaying organic matter depending on species and context.",
-          "Many flesh flies deposit larvae rather than simple eggs, giving the young a faster start on temporary food sources.",
-          "Despite its name, this species seldom breeds in meat; its larvae mostly feed on earthworms."
+          "Adults come to carrion and dung, yet the young of this group have never been reliably found on carrion outdoors.",
+          "The eggs hatch inside the mother, so she sets down live larvae that can crawl at once.",
+          "Sarcophaga is Greek for flesh-eater and carnaria comes from the Latin word for flesh, although the larvae are thought to live on earthworms."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -32662,12 +32662,12 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Adults feed on liquids such as nectar, sap, and fluids from decaying matter; larvae mostly feed on earthworms and seldom on carrion.",
+          "dietSummary": "Adults drink liquids such as nectar, sap and fluids from decaying matter. The larvae are generally thought to live on earthworms and have not been reliably found on carrion.",
           "predatorsSummary": "Predators include birds, spiders, predatory insects, frogs, lizards, and other small insect-eaters.",
           "sleepPattern": "Diurnal; most active in daylight and warmer conditions.",
           "lifespanEstimate": "Usually short-lived as adults, often measured in weeks depending on conditions.",
-          "femaleOffspringNotes": "Females give birth to live larvae, which seek out earthworms in the soil and feed inside them.",
-          "sexDifferenceNotes": "Males and females are similar at a glance, though close inspection of body shape and terminal structures can separate them."
+          "femaleOffspringNotes": "The female keeps her eggs inside her until they hatch and sets down live larvae, which are thought to live on earthworms. Where exactly she sets them down has hardly been watched.",
+          "sexDifferenceNotes": "Males and females look alike to the naked eye. Even experts need a strong lens, and females of this group are hard to tell from those of very similar species."
         }
       }
     },
@@ -50731,7 +50731,7 @@
       "normalizedIdentityKey": "european_crane_fly",
       "heroTitle": "European Crane Fly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-07T10:43:14.816465+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/european-crane-fly",
         "alt": "European Crane Fly AnimalDex species guide",
@@ -50772,7 +50772,8 @@
         ],
         "whyInteresting": [
           "In Britain and Ireland it is one of the insects most often called daddy-long-legs, a name also given to harvestmen and cellar spiders.",
-          "It was accidentally introduced to North America and has become a pest of turf and pasture in the Pacific Northwest and parts of Canada.",
+          "The female's wings are shorter than her body, so she flies weakly, above all while she is full of eggs.",
+          "It was accidentally introduced to North America and has become a pest of turf and pasture in the Pacific Northwest, parts of Canada and New York State.",
           "The tough skin of the larva gives it the name leatherjacket.",
           "Despite widespread myths, crane flies cannot bite or sting people."
         ],
@@ -50801,7 +50802,7 @@
           "predatorsSummary": "Starlings, rooks, crows and gulls dig leatherjackets out of turf, and many birds, spiders and bats catch the adults. An adult that is grabbed often escapes by shedding a leg.",
           "sleepPattern": "Adults are active by day and at night, resting in grass and on walls when not flying. Leatherjackets stay in the soil and feed mostly at night.",
           "lifespanEstimate": "The life cycle takes about a year, almost all of it as a larva. Adults usually live from a few days to about two weeks.",
-          "femaleOffspringNotes": "Females mate soon after emerging and lay a few hundred eggs in the soil, often close to where they emerged. Eggs hatch in about two weeks, and the larvae feed until the following summer before pupating.",
+          "femaleOffspringNotes": "Females mate soon after emerging and lay 200 to 300 eggs in the soil, about three quarters of them in the first night and close to where they emerged. Eggs hatch in about two weeks, and the larvae feed until the following summer before pupating.",
           "sexDifferenceNotes": "The female's abdomen ends in a pointed egg-laying tip, while the male's is blunt and club-shaped. Females are also heavier, their abdomens swollen with eggs."
         }
       }
@@ -52364,7 +52365,7 @@
       "normalizedIdentityKey": "bacillus_rossius",
       "heroTitle": "European Stick Insect — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-28T00:32:16.01723+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/european-stick-insect",
         "alt": "European Stick Insect AnimalDex species guide",
@@ -52402,10 +52403,10 @@
           "Eggs resembling small plant seeds scattered on the ground"
         ],
         "whyInteresting": [
-          "Often reproduces parthenogenetically, with females producing viable eggs without mating, so entire local populations may consist only of females.",
-          "Newly hatched nymphs already show twig-like shapes and behavior, climbing immediately onto low vegetation to begin feeding on young leaves.",
-          "When gently blown by wind or disturbed, individuals may sway rhythmically, enhancing their resemblance to a twig moving in a breeze.",
-          "Eggs are remarkably tough and can withstand winter cold and dryness, remaining dormant in soil or leaf litter until suitable spring conditions trigger hatching."
+          "It often has young without mating, so whole local populations may consist only of females.",
+          "Newly hatched nymphs already look like twigs and climb onto low plants to feed on young leaves.",
+          "When wind or a touch moves it, it may sway like a twig in a breeze.",
+          "The eggs look like small seeds. They can hatch after about two months or lie through the winter, depending on warmth and season."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -52432,8 +52433,8 @@
           "predatorsSummary": "Taken by insectivorous birds, small mammals, reptiles, and predatory arthropods. Avoids detection through twig mimicry, freezing when touched and sometimes dropping to the ground to remain motionless among leaf litter.",
           "sleepPattern": "Largely nocturnal, spending daylight hours motionless along twigs or stems, aligned with the branch axis, becoming more active and feeding after dusk and during the night.",
           "lifespanEstimate": "Typically one year from egg to adult in the wild, with adults living several months; in captivity, adults may survive a little longer under stable, warm conditions.",
-          "femaleOffspringNotes": "Females lay small, seed-like eggs singly or scattered on the ground beneath host plants, often without mating. Eggs overwinter and hatch in spring, with nymphs resembling miniature adults and feeding independently from emergence.",
-          "sexDifferenceNotes": "Females are noticeably larger and more robust, often 8–10 cm, while males, where present, are slimmer and shorter with longer antennae; in many populations only females occur, reproducing without males."
+          "femaleOffspringNotes": "Females drop small, seed-like eggs one by one to the ground, often without mating. Some eggs hatch after about two months, others lie through the winter and hatch in spring. The nymphs look like small adults and feed on their own from the start.",
+          "sexDifferenceNotes": "Females are larger and more robust, about 6.5 to 10 cm; males, where present, are slimmer and shorter. In many populations only females occur and reproduce without males."
         }
       }
     },
@@ -89026,7 +89027,7 @@
       "normalizedIdentityKey": "multicolored_asian_lady_beetle",
       "heroTitle": "Multicolored Asian Lady Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T22:10:44.129646+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/multicolored-asian-lady-beetle",
         "alt": "Multicolored Asian Lady Beetle AnimalDex species guide",
@@ -89042,7 +89043,7 @@
         "Multicolored Asian Lady Beetle identification"
       ],
       "analysis": {
-        "summary": "The Multicolored Asian lady beetle teaches Polka-Dot Defense through color, warning, and chemical backup. Its red, orange, yellow, and spotted forms make it easy to notice, while its foul yellow defensive fluid makes predators remember that this tiny beetle is not an easy snack. Its lesson is that being visible works best when the signal has real protection behind it.",
+        "summary": "A ladybird from Asia that comes in many coats, from orange with no spots to black with red patches. It was brought to other countries to eat aphids and spread around the world. In its eggs it carries a germ that hardly troubles it, but that harmed other ladybirds in laboratory tests.",
         "scientificName": "Harmonia axyridis",
         "category": "Insect",
         "identification": [
@@ -89066,10 +89067,10 @@
           "Spiny black larva with orange patches along the sides"
         ],
         "whyInteresting": [
-          "Released in North America and Europe to control aphids, it has since spread across much of the world as an invasive species.",
+          "Brought to North America and Europe to control aphids, it has since spread across much of the world as an invasive species, and several native ladybirds have declined.",
           "In autumn adults gather in large numbers on pale, sunlit walls, then overwinter in cracks, roof spaces and houses.",
-          "Beetles crushed with harvested grapes can taint wine with a bitter, peanut-like flavour from their defensive chemicals.",
-          "Adults can live for a year or more, surviving the winter in a dormant state before breeding in spring."
+          "It can give a sharp little bite, and some people get a runny nose, a rash or asthma from it, most of all where many spend the winter indoors.",
+          "Beetles crushed with harvested grapes can spoil the taste of the wine with substances from their blood."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -94780,7 +94781,7 @@
       "normalizedIdentityKey": "owlet_moth",
       "heroTitle": "Owlet Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-04T20:13:39.342905+00:00",
-      "updatedAt": "2026-12-22T18:13:41.694+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/owlet-moth",
         "alt": "Owlet Moth AnimalDex species guide",
@@ -94796,7 +94797,7 @@
         "Owlet Moth identification"
       ],
       "analysis": {
-        "summary": "Owlet moth carries Night Pattern through camouflage, plant-feeding caterpillars, and nocturnal flight, using darkness as both cover and working space.",
+        "summary": "A very large family of night-flying moths with muted, patterned wings. A tiny ear on each side of the body hears hunting bats: a faint call makes the moth turn away, a loud one makes it loop and dive.",
         "scientificName": "Noctuidae",
         "category": "Insect",
         "identification": [
@@ -94819,9 +94820,10 @@
         ],
         "whyInteresting": [
           "Owlet moths are one of the largest moth families.",
-          "Many species have caterpillars that feed on leaves, stems, or roots.",
-          "Adults often visit flowers at night for nectar.",
-          "Their wing patterns help them rest unnoticed by day."
+          "Each ear works with only one or two hearing cells and is tuned to the calls of bats.",
+          "Mites that live in the ears of some of them nearly always use only one ear.",
+          "Adults of many species visit flowers at night for nectar.",
+          "The caterpillars called cutworms and armyworms belong to this family."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -97449,7 +97451,7 @@
       "normalizedIdentityKey": "peacock_butterfly",
       "heroTitle": "Peacock Butterfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/peacock-butterfly",
         "alt": "Peacock Butterfly AnimalDex species guide",
@@ -97465,7 +97467,7 @@
         "Peacock Butterfly identification"
       ],
       "analysis": {
-        "summary": "Peacock Butterflies combine dark folded camouflage with bright eyespot display. Their wings can disappear against bark or flare into a warning illusion when birds come too close.",
+        "summary": "A brick-red butterfly with a large false eye on each wing and an underside like dead bark. The eyes make most small birds back off. In the dark hiding places of winter, where nobody can see them, the hiss of its wings makes mice more likely to run.",
         "scientificName": "Aglais io",
         "category": "Insect",
         "identification": [
@@ -97514,7 +97516,7 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Adults sip nectar from flowers such as buddleia, thistles, knapweeds, hemp-agrimony and dandelions, and in autumn take juice from rotting fruit. Caterpillars eat the leaves of common nettle.",
-          "predatorsSummary": "Birds such as tits and small mammals such as mice attack adults, including hibernating ones, while parasitic wasps and flies attack the caterpillars. A disturbed adult flicks its wings open and rubs them together to make a hissing sound.",
+          "predatorsSummary": "Birds such as tits attack adults in the light, and mice attack them in their winter hiding places, above all in the first weeks. Parasitic wasps and flies attack the caterpillars. The false eyes put off small birds, and the hiss makes mice more likely to run, though it does not always save the butterfly.",
           "sleepPattern": "Flies on sunny days and roosts at night with wings closed among vegetation. Adults hibernate from autumn to the first warm days of spring in hollow trees, sheds, outbuildings and houses.",
           "lifespanEstimate": "Adults that emerge in late summer can live about ten to eleven months, most of it in hibernation. Development from egg to adult takes roughly two to three months.",
           "femaleOffspringNotes": "Females lay batches of up to a few hundred green eggs under young nettle leaves in spring. The caterpillars live together in a silk web, splitting up as they grow, and pupate after about a month.",
@@ -106769,7 +106771,7 @@
       "normalizedIdentityKey": "red_necked_wallaby",
       "heroTitle": "Red-necked Wallaby — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-26T14:32:19.755243+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/red-necked-wallaby",
         "alt": "Red-necked Wallaby AnimalDex species guide",
@@ -106807,8 +106809,9 @@
           "Grizzled grey body fur"
         ],
         "whyInteresting": [
+          "It tends to use the left hand for fine work and the right for work that takes strength; most kangaroos that were watched used the left for nearly everything.",
           "Mainland females can breed at any time of year, whereas Tasmanian females give birth mostly in late summer.",
-          "Animals released in New Zealand in the 1870s founded a wild population in South Canterbury, and escapes from collections have produced small, scattered populations in Britain.",
+          "Animals released in New Zealand in the 1870s founded a wild population in South Canterbury, and about a thousand descendants of escaped animals live on the Isle of Man.",
           "Adults are usually solitary but may gather loosely where grazing is good.",
           "Males spar by standing upright and grappling, pushing and kicking at each other."
         ],
@@ -106836,7 +106839,7 @@
           "dietSummary": "Grazes grasses and herbs, and browses on leaves of shrubs. It feeds in open pasture and clearings, usually close to cover.",
           "predatorsSummary": "Dingoes and feral dogs take adults, while foxes and wedge-tailed eagles mainly take joeys and young animals. Tasmania has no dingoes, and there dogs, eagles and road traffic are the main threats. When alarmed it thumps the ground with its hind feet and bounds into cover.",
           "sleepPattern": "Mostly active at dusk, night and early morning, though often out in the late afternoon. It rests by day in dense scrub or forest cover.",
-          "lifespanEstimate": "Around 9 years in the wild; captive animals may reach about 15.",
+          "lifespanEstimate": "Sources differ widely: some name up to about 9 years in the wild, others 15 or more. In zoos some reach about 15, but half do not get much older than 5.",
           "femaleOffspringNotes": "After a pregnancy of about 30 days a single joey is born and spends roughly nine months in the pouch, then suckles at foot for several more months. Development of a second embryo can pause until the pouch is free.",
           "sexDifferenceNotes": "Males are noticeably larger than females and more muscular in the forearms and chest."
         }
@@ -124363,7 +124366,7 @@
       "normalizedIdentityKey": "stone_centipede",
       "heroTitle": "Stone Centipede — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-22T20:35:00.791152+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/stone-centipede",
         "alt": "Stone Centipede AnimalDex species guide",
@@ -124379,7 +124382,7 @@
         "Stone Centipede identification"
       ],
       "analysis": {
-        "summary": "A flat, reddish-brown centipede with long antennae and fifteen pairs of legs, found under stones, logs and bark across Europe. A night hunter, it seizes small invertebrates with a pair of venomous claws behind its head. When grabbed, it can drop one of its hind legs, which keeps twitching to distract the attacker while the centipede escapes.",
+        "summary": "A flat, chestnut-brown centipede with long antennae and up to fifteen pairs of legs, found under stones, logs and bark across Europe. A night hunter, it seizes small invertebrates with a pair of venomous claws behind its head. The female rolls each egg in soil until it looks like a crumb of earth, and then leaves it.",
         "scientificName": "Lithobius forficatus",
         "category": "Invertebrate",
         "identification": [
@@ -124403,11 +124406,11 @@
           "Fast, darting run that stops dead in the light"
         ],
         "whyInteresting": [
-          "A shed hind leg keeps twitching for a while, drawing the attacker's attention away from the escaping centipede.",
-          "Lost legs are regrown over later moults, though the replacements are often a little smaller than the originals.",
-          "Its eyes are small clusters of simple lenses rather than the compound eyes of insects, so it finds its way mainly by touch with the antennae.",
-          "Young centipedes hatch with fewer legs than adults and add pairs as they moult, a pattern called anamorphosis.",
-          "It is one of the commonest centipedes of European gardens, often found by anyone who moves a paving slab."
+          "The female coats every single egg in soil and then leaves it. In 1889 a zoologist saw males eat eggs that had no coat yet.",
+          "When threatened it swings up its last legs and lets out sticky threads, which can hold an attacker fast.",
+          "It can lose a leg at a breaking point near the body, but this happens seldom. New legs grow over several moults and are often smaller.",
+          "It hunts by touch. When a zoologist painted over the eyes of such centipedes, they still found their food.",
+          "Young centipedes hatch with fewer legs than adults and add pairs as they moult."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -124431,7 +124434,7 @@
         "fieldGuideVersion": "fill_20261209",
         "fieldGuide": {
           "dietSummary": "A predator of small soil animals, including springtails, mites, small flies and their larvae, spiders, woodlice, small beetles and earthworm-like worms. It hunts at night by touch, tracking prey with its long antennae and killing it with venom from its front claws.",
-          "predatorsSummary": "Birds such as blackbirds and thrushes, shrews, hedgehogs, toads, large ground beetles and spiders eat it. Besides dropping a leg, it runs fast for cover and can rear up and nip with its claws. Its venom is too weak to harm a person beyond a mild pinch.",
+          "predatorsSummary": "Birds such as blackbirds and thrushes, shrews, hedgehogs, toads, large ground beetles and spiders eat it. It runs fast for cover, throws sticky threads from its hind legs and can nip with its venom claws. To most people that is a brief pinch, but some are allergic to centipede venom, so it should not be handled.",
           "sleepPattern": "Nocturnal. By day it rests motionless in a damp crevice under cover, and it comes out after dark to hunt. In cold weather it shelters deeper in soil or under logs and becomes sluggish, and it is most active from spring to autumn.",
           "lifespanEstimate": "Several years. Captive centipedes have been reported to live about five or six years, and wild adults probably live a few years, though few accurate wild records exist.",
           "femaleOffspringNotes": "The female lays her eggs one at a time, each rolled in a small ball of soil and left without further care. Hatchlings have only about seven pairs of legs and gain more at each moult, reaching fifteen pairs as adults after several moults over a year or more.",
@@ -128416,7 +128419,7 @@
       "normalizedIdentityKey": "tilapia",
       "heroTitle": "Nile Tilapia — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-05T08:57:35.858225+00:00",
-      "updatedAt": "2026-10-24T04:46:11.724+00:00",
+      "updatedAt": "2026-12-31",
       "featuredImage": {
         "src": "/api/species-images/tilapia",
         "alt": "Nile Tilapia AnimalDex species guide",
@@ -128456,10 +128459,10 @@
           "Breeding males flush reddish on throat and fins"
         ],
         "whyInteresting": [
-          "Females carry the fertilised eggs and newly hatched fry in their mouths, and the young dart back inside when danger threatens.",
-          "Breeding males dig saucer-shaped nests in soft bottom mud and gather on shared display grounds to court passing females.",
-          "Strong stomach acid lets it digest blue-green algae, so filtered phytoplankton can form much of the diet in rich lakes.",
-          "It is farmed in well over 100 countries and has become invasive in many tropical and subtropical waters outside Africa."
+          "Females carry the fertilised eggs and newly hatched fry in their mouths, and the young swim back inside when danger threatens.",
+          "In one study of eight lakes and reservoirs, females bred for the first time at 5.6 to 10 months; the larger the water, the older and larger they were.",
+          "In tanks with little oxygen they stayed smaller, but began to breed at the same age as the others.",
+          "It is the most widely farmed tilapia. Where it is released outside its home it competes with native fish."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -128485,8 +128488,8 @@
           "dietSummary": "Grazes phytoplankton, algal films and detritus, trapping fine particles in mucus on the gill rakers and throat. Young fish take more zooplankton and small invertebrates, and adults also eat soft water plants and insect larvae.",
           "predatorsSummary": "Nile perch, tigerfish, catfish, crocodiles, otters and birds such as pied kingfishers, cormorants and fish eagles all take tilapia. Adults flee into weed beds or deeper water, and nesting males drive intruders away from the nest.",
           "sleepPattern": "Mainly active in daylight, when it feeds and breeds in the shallows. After dark it hangs quietly near the bottom or among submerged vegetation.",
-          "lifespanEstimate": "Up to about 9 years in the wild, though most fish in heavily fished waters die much younger; farmed fish are usually harvested within a year.",
-          "femaleOffspringNotes": "A female lays from a few hundred to about 2,000 eggs per spawning, depending on her size, and broods them for roughly one to two weeks while eating little. Fish can mature within a few months, and spawning repeats every few weeks in warm water.",
+          "lifespanEstimate": "Can live for more than ten years, though most fish in heavily fished waters die much younger; farmed fish are usually harvested within a year.",
+          "femaleOffspringNotes": "A female of 100 grams lays about 100 eggs at a time, one of up to a kilogram 1,000 to 1,500. She broods them in her mouth for one to two weeks and eats little or nothing meanwhile. In warm water she can spawn again and again.",
           "sexDifferenceNotes": "Males grow larger and faster than females. Close up, males show two openings behind the belly and females three, a difference fish farmers use to sort them by hand."
         }
       }
@@ -137874,7 +137877,7 @@
         "Winter White Dwarf Hamster identification"
       ],
       "analysis": {
-        "summary": "Winter White Dwarf Hamster teaches Seasonal Change. Where most animals endure winter, this one rewrites itself for it, moulting to white as the daylight shortens.",
+        "summary": "A small hamster of the Siberian and Kazakh steppe that changes its grey-brown fur for a whitish winter coat. The length of the day gives the order, and pups are born with a message about the light their mother has known.",
         "scientificName": "Phodopus sungorus",
         "category": "Mammal",
         "identification": [
@@ -137896,9 +137899,10 @@
           "Compact rounded body under 10 cm long"
         ],
         "whyInteresting": [
-          "The winter moult is triggered by shortening daylight, not by cold.",
-          "In captivity the change often does not happen, because indoor lighting never gives the signal.",
-          "They can enter short bouts of torpor to save energy in hard conditions.",
+          "Shortening daylight sets off the winter moult; outdoors in the cold the coat turns white earlier and more completely.",
+          "Under indoor lighting the change is often weak or does not happen, and some animals do not respond to short days at all.",
+          "In the short days of winter many go into torpor for some hours a day.",
+          "Hamsters kept in short days for a long time turn brown again by themselves.",
           "They come from the steppe of south-western Siberia and eastern Kazakhstan, where winters are severe."
         ],
         "respectfulSpotting": [
@@ -137925,7 +137929,7 @@
           "dietSummary": "Seeds, shoots and insects, gathered and cached in burrows.",
           "predatorsSummary": "Owls, foxes, weasels and snakes. The pale winter coat, a burrow and strictly low-light activity are the defences of a small animal on open ground.",
           "sleepPattern": "They are most active at dawn and dusk and through the night, staying underground while raptors hunt.",
-          "lifespanEstimate": "They live only a few years. Their coat can turn white in winter, so they may see that change just a few times.",
+          "lifespanEstimate": "Usually one to three years in captivity; wild animals probably live less long, so many may see only one winter.",
           "femaleOffspringNotes": "Females raise small litters in a burrow chamber and can breed again quickly.",
           "sexDifferenceNotes": "Males and females are closely similar in size and coat; both moult on the same daylight cue."
         }

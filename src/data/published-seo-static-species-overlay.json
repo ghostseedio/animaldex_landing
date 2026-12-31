@@ -2362,28 +2362,29 @@
         "dominance": 22,
         "intelligence": 38
       },
-      "spotlight": "Barn Swallow teaches Continuity through a bird that feeds while staying in motion. Forked tail, pointed wings, open-air turns, mud nests, and insect-catching flight show how work becomes easier when the streak stays alive.",
-      "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Open fields, farms, wetlands, barns, bridges, and village edges fit Barn Swallows because they need both flying insects and nesting surfaces. The habitat lets motion and home stay connected.",
+      "spotlight": "A small, steel-blue bird with a rust-red throat and a deeply forked tail that nests almost only on things people have built. European birds winter south of the Sahara and grow their wing and tail feathers there, so the tail admired in spring was made in Africa.",
+      "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Open farmland, meadows, wetlands and village edges, with barns, bridges or eaves for the nest, mud to build with and plenty of flying insects. In winter often over open country, sleeping in reedbeds.",
       "signatureTraits": [
-        "Aerial Feeding: the swallow catches insects while flying instead of stopping to search.",
-        "Forked-Tail Control: tail shape helps fine steering during fast turns.",
-        "Mud-Nest Return: repeated building and migration tie motion back to a chosen place."
+        "Deeply forked tail with long outer streamers, longer in males",
+        "Steel-blue back, pale underside, rust-red throat and forehead",
+        "Open cup of mud pellets and grass on a beam or ledge"
       ],
       "interestingFacts": [
-        "Barn Swallows catch flying insects on the wing.",
-        "They build cup-shaped mud nests on cliffs, barns, bridges, and buildings.",
-        "They migrate long distances between breeding and wintering areas."
+        "It catches nearly all its food in the air and even drinks in flight, but between flights it often rests on wires.",
+        "A nest takes over a thousand trips with mud and grass. Many pairs mend an old one instead.",
+        "Well over 99 per cent of nests are on something people have built.",
+        "Around 1980 some birds began to breed in Argentina, in what had been their winter home, and their calendar turned round by about six months."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Flies, mosquitoes, beetles, moths, and other airborne insects support Continuity because the swallow’s food is gathered mid-flight. The diet rewards staying in the air and adjusting constantly.",
-        "predatorsSummary": "Hawks, falcons, owls, snakes, cats, raccoons, and nest parasites threaten swallows or nests. Fast flight, colony awareness, and nesting near structures help reduce risk.",
-        "sleepPattern": "Barn Swallows are diurnal, feeding when insects fly and light supports agile movement. Their day is a chain of small flights that turn constant motion into survival.",
-        "lifespanEstimate": "Barn Swallows often live several years if they survive migration and predation. The lesson deepens because continuity is not one flight; it is returning, rebuilding, and migrating again.",
-        "femaleOffspringNotes": "Females lay eggs in mud nests, and both parents feed the young with captured insects. Reproduction supports the lesson because constant flight becomes direct provision for the nest.",
-        "sexDifferenceNotes": "Males often have longer outer tail streamers than females in many populations. The difference connects movement to display: even courtship is shaped by flight quality."
+        "dietSummary": "Flying insects such as flies, beetles, moths, grasshoppers and dragonflies, nearly all caught in the air.",
+        "predatorsSummary": "Hawks and falcons hunt the adults. Owls, snakes, cats, raccoons, rats and larger birds take eggs and chicks. The birds call an alarm when an enemy comes near, and nests under roofs are hard to reach.",
+        "sleepPattern": "Active by day, when insects fly. Between flights it perches on wires to rest, preen and sing. Before leaving and in the winter home, many sleep together in reedbeds.",
+        "lifespanEstimate": "British birds that reach breeding age typically live for about two years. The oldest with a ring reached eleven.",
+        "femaleOffspringNotes": "Usually four or five eggs in a mud nest. Both parents bring insects, and the young keep to the wires near the nest after they have flown.",
+        "sexDifferenceNotes": "The sexes look alike, but males usually have longer tail streamers and stronger colours."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "barramundi": {
       "animalDexNumber": 219,
@@ -3742,29 +3743,31 @@
         "dominance": 48,
         "intelligence": 39
       },
-      "spotlight": "Black Swan teaches Composure through dark elegance moving across water without hurry. Its black plumage, red bill, long neck, gliding surface, and strong hidden strokes show that calm presence can still be unmistakable.",
-      "typicalHabitat": "Native range keys: australia_oceania. Lakes, wetlands, rivers, estuaries, lagoons, and park waters fit Black Swans because they need open water for feeding, movement, pair display, and safety.",
+      "spotlight": "A large black swan from Australia with a red bill and the longest neck of all swans for its size. Its flight feathers are white and stay hidden under the folded wings, so the second colour shows only when the wings open.",
+      "typicalHabitat": "Native range keys: australia_oceania. Large, fairly shallow lakes, wetlands, estuaries and lagoons, fresh, brackish or salty, with water plants to eat and at least 40 metres of open water for taking off. Also on park lakes.",
       "signatureTraits": [
-        "Dark plumage and a red bill create an unmistakable visual presence on open water.",
-        "Strong legs paddle below a calm surface, making glide look effortless.",
-        "Pair bonds and territorial behavior give elegance a protective edge."
+        "Black body and a red bill with a pale band near the tip",
+        "White flight feathers, hidden while the wings are folded",
+        "Curled feathers on the wings of both sexes, 7 to 22 on each side",
+        "Very long neck that reaches water plants others cannot"
       ],
       "interestingFacts": [
-        "Black Swans are native to Australia and are now kept or established in other places too.",
-        "Black Swans often form long-term pair bonds, and both parents take turns incubating the eggs.",
-        "Their cygnets are grey and depend closely on parental protection.",
-        "Their white flight feathers are hidden when the wings are folded but show clearly in flight."
+        "Its white flight feathers are hidden when the wings are folded but show clearly in flight.",
+        "Both parents sit on the eggs. In one colony in Vienna the males sat longer than the females, which is very unusual among ducks, geese and swans.",
+        "Pairs lift their necks and call together. Researchers think this is a threat made by two.",
+        "It mostly flies by night, sometimes over long distances to new water.",
+        "It is native to Australia and has been taken to New Zealand, Europe and other places."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Aquatic plants, algae, grasses, and submerged vegetation.",
-        "predatorsSummary": "Foxes, dogs, raptors, large reptiles, and nest predators can threaten eggs, cygnets, or adults. Pair defense and water refuge help protect the calm surface.",
-        "sleepPattern": "Black Swans are mostly diurnal, feeding, preening, calling, and gliding through daylight. Their rhythm shows composure as repeated maintenance of body, bond, and territory.",
+        "dietSummary": "Mostly water plants and algae, reached with the long neck, also grass on land.",
+        "predatorsSummary": "Ravens, water rats, swamp harriers and sea eagles take eggs or cygnets. Parents hiss, beat their wings and attack anyone who comes near the nest, people too, so keep well away.",
+        "sleepPattern": "Active mostly by day, feeding and preening, often into dusk. Longer flights usually happen at night.",
         "lifespanEstimate": "Wild black swans that reach adulthood are thought to live 10 years or more, and captive birds can live for decades.",
-        "femaleOffspringNotes": "Females lay eggs in large mound nests near water, and both parents guard cygnets. Offspring keep composure from becoming passivity because calm adults may become forceful defenders.",
-        "sexDifferenceNotes": "Males and females look similar, though males are usually larger."
+        "femaleOffspringNotes": "A clutch is laid in a large heap of reeds and grass near or in the water, and both parents brood. The grey cygnets can swim and feed themselves soon after hatching and stay under their parents' protection.",
+        "sexDifferenceNotes": "The sexes look alike and both wear curled wing feathers; males are usually larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "black-vulture": {
       "animalDexNumber": 90,
@@ -10145,29 +10148,30 @@
         "dominance": 9,
         "intelligence": 6
       },
-      "spotlight": "Giant African Millipede teaches Decomposition through a slow body returning the forest to itself. Many legs, coiled defense, leaf-litter feeding, and patient digestion show that decay can become renewal through tiny repeated steps.",
-      "typicalHabitat": "Native range keys: sub_saharan_africa. Tropical forest floors, leaf litter, rotting wood, moist soil, and shaded understory fit Giant African Millipedes because their work happens where fallen plant matter gathers.",
+      "spotlight": "The longest millipede alive, dark, round and up to 38.7 centimetres long. It walks in a wave: a few legs swing while the others stand and push. It lives on dead leaves and wood in the lowlands of East Africa.",
+      "typicalHabitat": "Native range keys: sub_saharan_africa. Lowlands of East Africa from Mozambique to Kenya, in forests and other shady, moist places with leaf litter and rotting wood.",
       "signatureTraits": [
-        "Many-legged movement: slow progress happens through repeated tiny steps.",
-        "Coiled defense: the body protects itself by turning inward.",
-        "Leaf-litter diet: decay becomes fuel and forest renewal."
+        "Long, round, dark body, usually 16 to 28 centimetres",
+        "Two pairs of legs on most rings, a few hundred in all",
+        "Walks in a slow wave that runs along the body",
+        "Rolls into a tight coil when disturbed"
       ],
       "interestingFacts": [
-        "Giant African Millipedes are among the largest millipedes in the world.",
-        "They release irritating defensive secretions from glands along the body and curl into a tight coil when threatened.",
-        "They help recycle nutrients by breaking down dead plant material.",
-        "Despite the name millipede, they have only a few hundred legs, with two pairs on most body segments."
+        "It is the longest millipede species. The longest confirmed one measured 38.7 centimetres and had 256 legs.",
+        "When threatened it coils up and lets out a liquid that can stain and burn skin and seriously harm the eyes.",
+        "It breaks down dead leaves and wood, and what it leaves behind becomes soil.",
+        "Newly hatched young have only about three pairs of legs and gain more rings and legs with every moult."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Decaying leaves, rotting wood, soft fruit, and organic debris.",
-        "predatorsSummary": "Birds, mammals, reptiles, ants, mites, and parasitic organisms can threaten millipedes. Coiling and defensive secretions make slow movement safer.",
-        "sleepPattern": "Giant African Millipedes are mostly nocturnal or active in moist conditions, avoiding drying heat. Their rhythm follows humidity and the hidden schedule of decay.",
-        "lifespanEstimate": "Giant African Millipedes can live several years, especially in stable moist conditions. Their lifespan supports a slow service role: night after night of returning fallen matter to soil.",
-        "femaleOffspringNotes": "Females lay eggs in soil or protected organic material, where young hatch into smaller many-legged recyclers. Offspring continue the forest-floor work at a smaller scale.",
+        "predatorsSummary": "Birds, mammals, reptiles, ants and other small hunters can threaten it. It coils up with its hard side out and lets out a foul liquid. The liquid also irritates human skin and is dangerous to the eyes, so do not handle it.",
+        "sleepPattern": "Mostly active at night and in moist weather, hidden under wood or litter when it is dry.",
+        "lifespanEstimate": "About five to seven years in zoos, sometimes longer.",
+        "femaleOffspringNotes": "The female lays hundreds of eggs in a hole in the ground. They hatch after about three months, white and with only about three pairs of legs. The young get no care and gain rings and legs each time they moult.",
         "sexDifferenceNotes": "Males and females look similar, though males have modified legs used in mating."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "giant-anteater": {
       "animalDexNumber": 713,
@@ -17951,30 +17955,30 @@
         "dominance": 8,
         "intelligence": 10
       },
-      "spotlight": "Monarch Butterfly teaches Inherited Migration through orange warning wings, milkweed dependence, and multi-generation travel. Small bodies carry enormous direction because the route is stored across seasons, not one individual alone.",
+      "spotlight": "An orange butterfly with black veins that flies up to 3,000 miles to spend the winter in a cold mountain forest in Mexico. It is the weeks of cold there that turn its inner compass, so that the same butterfly flies north in March.",
       "typicalHabitat": "Native range keys: north_america, south_america. Milkweed patches, meadows, fields, gardens, migration corridors, and overwintering forests.",
       "signatureTraits": [
-        "Long-distance migration completed across generations.",
-        "Bright orange-and-black warning coloration tied to milkweed chemistry.",
-        "Milkweed-dependent caterpillars that make habitat specific.",
-        "Seasonal navigation using environmental cues."
+        "A long journey south and the start of the way back, both flown by the same autumn generation.",
+        "Bright orange-and-black warning colours tied to the poison of milkweed.",
+        "Caterpillars that eat only milkweed.",
+        "A sun compass with clocks in the antennae, turned round by weeks of cold."
       ],
       "interestingFacts": [
-        "Monarch caterpillars feed only on milkweed plants, storing toxic cardenolides that make them distasteful.",
-        "Their orange-and-black pattern warns many predators of chemical defenses.",
-        "Some eastern North American monarchs migrate thousands of miles to overwinter in fir forests of central Mexico.",
-        "The generation that returns north may be several generations removed from the one that left."
+        "Monarch caterpillars feed only on milkweed and store its poison, so many birds leave the adults alone. People and pets should not eat one either.",
+        "In one experiment, autumn monarchs flew north after 24 cold days, while others kept from the cold went on heading south.",
+        "Many monarchs from eastern North America spend the winter in fir forests in the mountains of central Mexico.",
+        "The butterflies that fly south in autumn are the fourth or fifth generation after those that left the year before."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Caterpillars eat milkweed, while adults drink nectar from many flowers.",
-        "predatorsSummary": "Birds, spiders, wasps, weather, pesticides, habitat loss, and climate shifts threaten monarchs. Warning color helps, but migration depends on whole landscapes staying connected.",
+        "predatorsSummary": "Ants, spiders and wasps take eggs and caterpillars. The poison keeps many birds away from the adults, but in the Mexican winter forest orioles and grosbeaks eat many of them. Loss of milkweed and of the cool forests is a danger to the whole journey.",
         "sleepPattern": "Monarchs are diurnal, flying and feeding in daylight while roosting at night.",
         "lifespanEstimate": "Adults of the summer breeding generations usually live about 2 to 6 weeks. The late-summer generation that migrates and overwinters can live for about 6 to 9 months.",
         "femaleOffspringNotes": "Females lay eggs on milkweed, giving caterpillars the only food they need to begin.",
-        "sexDifferenceNotes": "Males and females look similar, though males have scent-scale spots on the hindwings and slightly different vein patterns. Both sexes carry the warning route."
+        "sexDifferenceNotes": "Males and females look similar. Males have a small dark scent spot on each hindwing and thinner black veins."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-31"
     },
     "monkey-tailed-skink": {
       "animalDexNumber": 835,
@@ -21405,8 +21409,8 @@
         "dominance": 7,
         "intelligence": 12
       },
-      "spotlight": "Polyphemus Moth teaches Eyespot Warning through one bold signal that interrupts danger. Its giant tan wings, hidden hindwing eyespots, short adult life, and sudden reveal show that a single strong image can buy the second needed to live.",
-      "typicalHabitat": "Native range keys: north_america. Deciduous woods, orchards, parks, and leafy neighborhoods fit Polyphemus Moths because caterpillars need host trees and adults need places where camouflage can work. The habitat lets the eyespot warning stay hidden until it matters.",
+      "spotlight": "A large tan silk moth of North America. The male finds a female by scent, sometimes from up to a mile away, and his broad feelers silence each whiff almost at once, so that they are free for the next. The big eyespots on the hindwings stay covered until the moth is disturbed.",
+      "typicalHabitat": "Native range keys: north_america. Deciduous woods, orchards, wetlands, parks and leafy neighbourhoods. The caterpillars need trees such as oak, birch, maple and willow, and most cocoons drop to the ground with the leaves in autumn.",
       "signatureTraits": [
         "Large tan wings that blend with leaves and bark",
         "Bold hindwing eyespots revealed when disturbed",
@@ -21422,13 +21426,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Caterpillars eat leaves of many trees, while adults do not feed.",
-        "predatorsSummary": "Birds, bats, spiders, wasps, and parasitoids threaten moths across life stages. The eyespots matter because the adult cannot fight for long; it needs a visual interruption strong enough to create escape time.",
+        "predatorsSummary": "Yellowjackets and ants attack the caterpillars, parasitic wasps and flies lay their eggs on them, and squirrels and raccoons eat caterpillars and pupae. Adults may startle an attacker with the eyespots on their hindwings, but we found no test of this in the species.",
         "sleepPattern": "Adults are nocturnal, flying by night after a long larval build-up.",
-        "lifespanEstimate": "Adult Polyphemus Moths usually live only about a week or two, but the full life cycle includes egg, caterpillar, cocoon, and adult stages. Eyespot Warning feels urgent because the final stage is brief and must be used well.",
+        "lifespanEstimate": "Adults live only a few days, at most a few weeks, because they cannot eat. From egg to adult takes about three months, longer if the pupa waits for the winter to pass.",
         "femaleOffspringNotes": "Females release pheromones to attract males, then lay eggs on host plants where caterpillars can feed.",
         "sexDifferenceNotes": "Males usually have larger, featherier antennae for detecting female pheromones."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-31"
     },
     "pool-frog": {
       "animalDexNumber": 603,

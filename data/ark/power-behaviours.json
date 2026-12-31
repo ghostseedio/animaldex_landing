@@ -3,11 +3,11 @@
  "version": "power-behaviours-1",
  "counts": {
   "kinds": 2487,
-  "matched": 572,
-  "recipe": 459,
+  "matched": 570,
+  "recipe": 458,
   "hunt": 82,
   "defence": 13,
-  "escape": 30,
+  "escape": 29,
   "court": 11
  },
  "species": [
@@ -1672,12 +1672,10 @@
   {
    "slug": "barn-swallow",
    "name": "Barn Swallow",
-   "power": "Continuity",
-   "on": [
-    "recipe:aerial_hawk"
-   ],
-   "how": "catches flying insects in mid-air without ever landing",
-   "source": "Power “Continuity” (“Fork-Tailed Aerial Feeding”) ↔ recipe aerial_hawk, from its text: “Aerial Feeding: the swallow catches insects while flying instead of stopping to search”. \"When motion stays unbroken, work becomes flight\" is feeding without landing"
+   "power": "Ask About the Winter",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "barnacle-goose",
@@ -2427,10 +2425,10 @@
   {
    "slug": "black-swan",
    "name": "Black Swan",
-   "power": "Composure",
+   "power": "White When It Opens",
    "on": [],
    "how": null,
-   "source": "none: \"A calm surface can carry an unmistakable presence\" is composure; dabbling and preening do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "black-tailed-jackrabbit",
@@ -4782,10 +4780,10 @@
   {
    "slug": "common-flesh-fly",
    "name": "Common Flesh Fly",
-   "power": "Opportunity Recycling",
+   "power": "Until It Can Walk",
    "on": [],
    "how": null,
-   "source": "none: \"Notice them quickly, arrive prepared\" (carrion-window opportunism) is not shown by grooming or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "common-frog",
@@ -7168,10 +7166,10 @@
   {
    "slug": "european-crane-fly",
    "name": "European Crane Fly",
-   "power": "Brief Burst",
+   "power": "What's Done Can Go",
    "on": [],
    "how": null,
-   "source": "none: \"Maximize the impact of short-lived opportunities\" is a brief adult life; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "european-eel",
@@ -7350,10 +7348,10 @@
   {
    "slug": "european-stick-insect",
    "name": "European Stick Insect",
-   "power": "Branch Stillness",
+   "power": "The Same Half Twice",
    "on": [],
    "how": null,
-   "source": "none: \"go still and let the moment pass you by\" is twig stillness; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "european-stonechat",
@@ -8177,10 +8175,10 @@
   {
    "slug": "giant-african-millipede",
    "name": "Giant African Millipede",
-   "power": "Decomposition",
+   "power": "Feet on the Ground",
    "on": [],
    "how": null,
-   "source": "none: \"Leaf-Litter Recycling\" is decomposition; its coil is a defence, not recycling"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "giant-anteater",
@@ -12843,10 +12841,10 @@
   {
    "slug": "monarch-butterfly",
    "name": "Monarch Butterfly",
-   "power": "Inherited Migration",
+   "power": "The Turning Winter",
    "on": [],
    "how": null,
-   "source": "none: “Multi-Generation Navigation”: grooming and escape do not show migration"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "mongolian-gerbil",
@@ -13109,10 +13107,10 @@
   {
    "slug": "multicolored-asian-lady-beetle",
    "name": "Multicolored Asian Lady Beetle",
-   "power": "Polka-Dot Defense",
+   "power": "Still Carrying It",
    "on": [],
    "how": null,
-   "source": "none: “Use your unique traits to protect and thrive.” is not what the offered behaviours (swarm) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "musk-ox",
@@ -14067,12 +14065,10 @@
   {
    "slug": "owlet-moth",
    "name": "Owlet Moth",
-   "power": "Bat-Alert Eardrums",
-   "on": [
-    "escape"
-   ],
-   "how": "gets away from a hunter that went for it",
-   "source": "Power “Bat-Alert Eardrums” (“Bat-Hearing Escape”) ↔ an escape (any prey the Ark's hunters chase). “Bat-Hearing Escape”: it hears the bat coming and gets away"
+   "power": "One Whole Ear",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "paca",
@@ -14433,10 +14429,10 @@
   {
    "slug": "peacock-butterfly",
    "name": "Peacock Butterfly",
-   "power": "Eyespot Startle",
+   "power": "Sound for the Dark",
    "on": [],
    "how": null,
-   "source": "none: “Open the hidden eyes when danger comes too close.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "peacock-fly",
@@ -14921,10 +14917,10 @@
   {
    "slug": "polyphemus-moth",
    "name": "Polyphemus Moth",
-   "power": "Eyespot Warning",
+   "power": "The One Right After",
    "on": [],
    "how": null,
-   "source": "none: “Giant Wing-Eye Startle”: only grooming and escape, no eyespot display"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "pomeranian",
@@ -15800,10 +15796,10 @@
   {
    "slug": "red-necked-wallaby",
    "name": "Red-necked Wallaby",
-   "power": "Pouch Reserve",
+   "power": "The Hand That Holds",
    "on": [],
    "how": null,
-   "source": "none: \"Keep a small reserve\" (the pouch) is not shown by boxing, thumping, grooming or yawning"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "red-palm-weevil",
@@ -20637,10 +20633,10 @@
   {
    "slug": "winter-white-dwarf-hamster",
    "name": "Winter White Dwarf Hamster",
-   "power": "Snow-Season Moult",
+   "power": "Same Day, Two Seasons",
    "on": [],
    "how": null,
-   "source": "none: \"Embrace change to blend seamlessly\" (the white moult) is not shown by caching, grooming or yawning"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "wire-tailed-manakin",
