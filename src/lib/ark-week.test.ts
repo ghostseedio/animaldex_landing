@@ -210,3 +210,42 @@ test("the old list of endangered kinds shows real counts, and each new page has 
     }
     assert.match(page("ark/endangered/ark-nobody-view.tsx"), /noindex: true/);
 });
+
+// Real data ---------------------------------------------------------------------------------------------------------------------------------
+
+test("the server's answer for visitors: only kinds and numbers are taken over, and the dots land on the island", async () => {
+    const {arkWeekOf, arkResultsOf} = await import("@/lib/ark-week/answer");
+    const fox = {kind: "Red Fox", slug: "red-fox", username: "somebody", capture_id: "x"};
+    // Two animals: the middle of the island, and a little east of it (a byte times 4 m, less 510 m).
+    const at = Buffer.from([128, 128, 140, 128]).toString("base64");
+    const week = arkWeekOf({
+        now: "2027-01-05T12:00:00+00:00", state: "running", season: 7, starts_at: "2027-01-04T12:00:00+00:00", final_at: "2027-01-10T12:00:00+00:00",
+        ends_at: "2027-01-10T15:00:00+00:00", next_at: null, entered: 3000, left: 2, kinds: 500, dry: 0.2, from: -510, step: 4, at,
+        moments: [{at: "2027-01-05T11:00:00+00:00", what: "away", a: fox, b: fox, title: null}, {what: "something new", a: fox}],
+        titles: [{title: "cat", left: 3, holder: null}], ten: [], winner: null, hall: []
+    });
+    assert.ok(week);
+    assert.doesNotMatch(JSON.stringify(week), /somebody|capture_id|username/);
+    assert.equal(week.moments.length, 1);
+    assert.equal(week.nextAt, week.startsAt + 7 * 86_400_000);
+    const dots = readDots(week.dots);
+    assert.equal(dots.length, 4);
+    for (let i = 0; i < 4; i += 2) assert.ok(dots[i] > 496 && dots[i] < 1645 && dots[i + 1] > 937 && dots[i + 1] < 1770, `on the wild island: ${dots[i]}, ${dots[i + 1]}`);
+    assert.equal(arkWeekOf(null), null);
+    assert.equal(arkWeekOf({state: "running"}), null);
+
+    const results = arkResultsOf({weeks: 1, ends_at: "2027-01-10T15:00:00+00:00", entered: 3000, hearts: {caught: 10, fight: 4}, kinds: [{...fox, group: "mammal", animals: 6, days: 3.5, ten: 1, crowns: 0}]});
+    assert.ok(results);
+    assert.equal(results.hearts.clash, 4);
+    assert.equal(results.kinds[0].group, "mammal");
+    assert.equal(arkResultsOf({weeks: 0}), null);
+});
+
+test("the switch: the week shows only with one_ark_everybody and the season on; hearts and prizes are named only once they are everybody's", async () => {
+    const {arkWeekSwitchesOf} = await import("@/lib/ark-week/on");
+    const all = {season: true, one_ark_everybody: true, one_ark_hearts: true, one_ark_prizes: true};
+    assert.deepEqual(arkWeekSwitchesOf(all), {week: true, sale: true, prizes: true});
+    assert.deepEqual(arkWeekSwitchesOf({...all, one_ark_hearts_testers_only: true, one_ark_prizes_testers_only: true}), {week: true, sale: false, prizes: false});
+    assert.deepEqual(arkWeekSwitchesOf({...all, one_ark_everybody: false}), {week: false, sale: false, prizes: false});
+    assert.deepEqual(arkWeekSwitchesOf(null), {week: false, sale: false, prizes: false});
+});

@@ -95,7 +95,7 @@ export const ARK_WEEK_WORDS_EN = {
     ruleHow: "The animal's kind, its level, its hearts, what its person tells it, and luck decide. Our computer plays the season live: nobody knows the winner before the end.",
     ruleTell: "Each person can give one instruction a day. The animal may refuse. A refusal doesn't count.",
     rulePrizes: "Every animal gets XP for each day it lasts, the first three more, and the last one the crown. Where this is allowed, the three best people also get 30, 20 and 10 Credits; only each person's best animal counts. Credits have no money value and can't be paid out.",
-    ruleSale: "From the age of 18, people can add hearts in the app for Credits: up to five a week for one animal. They count for that week only. An animal with an added heart plays for the crown and XP, not for Credits.",
+    ruleSale: "From the age of 18, people can add hearts in the app for Credits: up to five a week for one animal. They count for that week only. Whoever adds a heart plays that week for the crown and XP, not for Credits.",
     ruleHearts: "Every animal starts with one heart, and its first young bring it one more.",
     ruleFree: "Taking part is free. Stars don't count."
 };

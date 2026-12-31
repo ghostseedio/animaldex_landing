@@ -9054,6 +9054,7 @@
     "homeIntro": "Setiap Senin, setiap hewan yang difoto orang mulai di pulau. Airnya surut sepanjang minggu. Hari Minggu, tinggal satu.",
     "example": "Contoh satu minggu",
     "appTitle": "Foto hewan pertamamu",
+    "yours": "Hewanmu minggu ini",
     "day1": "Semua mulai dengan satu hati.",
     "day2": "Mereka mencari makan, bersembunyi, dan berteman.",
     "day3": "Kamu bisa memberi tahu hewanmu satu hal sehari.",
@@ -9126,11 +9127,10 @@
     "pointArk": "Di Ark: beri tahu hewanmu satu hal sehari, dan lihat berapa lama ia bertahan.",
     "ruleHow": "Jenis hewan, levelnya, hatinya, apa yang dikatakan pemiliknya, dan keberuntungan yang menentukan. Komputer kami memainkan musim secara langsung: tidak ada yang tahu pemenangnya sebelum akhir.",
     "ruleTell": "Setiap orang boleh memberi satu perintah sehari. Hewan itu boleh menolak. Penolakan tidak dihitung.",
-    "ruleFree": "Ikut serta gratis. Bintang tidak dihitung.",
-    "ruleHearts": "Setiap hewan mulai dengan satu hati, dan anak pertamanya memberinya satu lagi.",
-    "ruleSale": "Mulai usia 18 tahun, orang bisa menambah hati di aplikasi dengan Credits: paling banyak lima per minggu untuk satu hewan. Hati itu berlaku untuk minggu itu saja. Hewan dengan hati tambahan bermain untuk mahkota dan XP, bukan untuk Credits.",
     "rulePrizes": "Setiap hewan mendapat XP untuk tiap hari ia bertahan, tiga teratas mendapat lebih, dan yang terakhir mendapat mahkota. Di tempat yang mengizinkannya, tiga orang terbaik juga mendapat 30, 20, dan 10 Credits; hanya hewan terbaik tiap orang yang dihitung. Credits tidak bernilai uang dan tidak bisa dicairkan.",
-    "yours": "Hewanmu minggu ini"
+    "ruleSale": "Mulai usia 18 tahun, orang bisa menambah hati di aplikasi dengan Credits: paling banyak lima per minggu untuk satu hewan. Hati itu berlaku untuk minggu itu saja. Siapa pun yang menambah hati, minggu itu bermain untuk mahkota dan XP, bukan untuk Credits.",
+    "ruleHearts": "Setiap hewan mulai dengan satu hati, dan anak pertamanya memberinya satu lagi.",
+    "ruleFree": "Ikut serta gratis. Bintang tidak dihitung."
   },
   "arkPages": {
     "how": {
@@ -9176,7 +9176,7 @@
           "title": "Mulai dengan satu hati",
           "p1": "Setiap hewan mulai dengan satu hati dan paling banyak bisa punya lima. Satu hati hilang saat ia tertangkap, saat perebutan pangkat, makanan, atau air berakhir buruk baginya, saat ia terlalu lama tidak menemukan makanan atau minuman, atau karena kecelakaan atau penyakit.",
           "p2": "Kalau masih punya hati, ia beristirahat dan kembali setelah dua hari pulau di tempat lain, kenyang dan tidak haus. Tanpa hati tersisa, ia keluar untuk minggu ini.",
-          "sale": "Mulai usia 18 tahun, orang bisa menambah hati di aplikasi dengan Credits: paling banyak lima per minggu untuk satu hewan, sampai sepuluh terakhir berdiri. Hati itu berlaku untuk minggu itu saja. Hewan dengan hati tambahan bermain untuk mahkota dan XP, bukan untuk Credits."
+          "sale": "Mulai usia 18 tahun, orang bisa menambah hati di aplikasi dengan Credits: paling banyak lima per minggu untuk satu hewan, sampai sepuluh terakhir berdiri. Hati itu berlaku untuk minggu itu saja. Siapa pun yang menambah hati, minggu itu bermain untuk mahkota dan XP, bukan untuk Credits."
         },
         "food": {
           "title": "Makanan: siapa memangsa siapa",

@@ -53,7 +53,7 @@ export const ARK_PAGE_WORDS_EN = {
                 title: "One heart to begin with",
                 p1: "Every animal starts with one heart and can hold five at most. A heart goes when it is caught, when a clash over rank, food or water ends badly for it, when it finds nothing to eat or drink for too long, or through an accident or an illness.",
                 p2: "With a heart to spare it rests, and comes back after two island days somewhere else, fed and not thirsty. With no heart left it is out for this week.",
-                sale: "From the age of 18, people can add hearts in the app for Credits: up to five a week for one animal, until the last ten stand. They count for that week only. An animal with an added heart plays for the crown and XP, not for Credits."
+                sale: "From the age of 18, people can add hearts in the app for Credits: up to five a week for one animal, until the last ten stand. They count for that week only. Whoever adds a heart plays that week for the crown and XP, not for Credits."
             },
             food: {
                 title: "Food: who eats whom",

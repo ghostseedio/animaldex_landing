@@ -27,7 +27,8 @@ export function arkWeekOf(value: unknown): ArkWeek | null {
     const winner = kind(raw.winner), won = record(raw.winner);
     return {
         now: time(raw.now), state, season: raw.season, startsAt: time(raw.starts_at), finalAt: time(raw.final_at), endsAt: time(raw.ends_at),
-        nextAt: time(raw.next_at), entered: count(raw.entered), left: count(raw.left ?? raw.entered), kinds: count(raw.kinds), dry: Math.min(Math.max(count(raw.dry), 0), 1),
+        // (None planned yet: the next one is a week after this one began.)
+        nextAt: time(raw.next_at) || time(raw.starts_at) + 7 * 86_400_000, entered: count(raw.entered), left: count(raw.left ?? raw.entered), kinds: count(raw.kinds), dry: Math.min(Math.max(count(raw.dry), 0), 1),
         dots: typeof raw.at === "string" && raw.at ? dotsOf(raw.at, count(raw.from), count(raw.step)) : null,
         moments: list(raw.moments).flatMap((item) => {
             const what = MOMENTS.find((one) => one === item.what), a = kind(item.a);

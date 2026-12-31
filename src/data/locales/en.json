@@ -9052,6 +9052,7 @@
     "homeIntro": "Every Monday, every animal people photographed starts on the island. The water falls all week. On Sunday, one is left.",
     "example": "An example week",
     "appTitle": "Photograph your first animal",
+    "yours": "Your animals in the week",
     "day1": "Everyone starts with one heart.",
     "day2": "They look for food, hide and make friends.",
     "day3": "You can tell yours one thing a day.",
@@ -9124,11 +9125,10 @@
     "pointArk": "On the Ark: tell your animal one thing a day, and watch how long it lasts.",
     "ruleHow": "The animal's kind, its level, its hearts, what its person tells it, and luck decide. Our computer plays the season live: nobody knows the winner before the end.",
     "ruleTell": "Each person can give one instruction a day. The animal may refuse. A refusal doesn't count.",
-    "ruleFree": "Taking part is free. Stars don't count.",
-    "ruleHearts": "Every animal starts with one heart, and its first young bring it one more.",
-    "ruleSale": "From the age of 18, people can add hearts in the app for Credits: up to five a week for one animal. They count for that week only. An animal with an added heart plays for the crown and XP, not for Credits.",
     "rulePrizes": "Every animal gets XP for each day it lasts, the first three more, and the last one the crown. Where this is allowed, the three best people also get 30, 20 and 10 Credits; only each person's best animal counts. Credits have no money value and can't be paid out.",
-    "yours": "Your animals in the week"
+    "ruleSale": "From the age of 18, people can add hearts in the app for Credits: up to five a week for one animal. They count for that week only. Whoever adds a heart plays that week for the crown and XP, not for Credits.",
+    "ruleHearts": "Every animal starts with one heart, and its first young bring it one more.",
+    "ruleFree": "Taking part is free. Stars don't count."
   },
   "arkPages": {
     "how": {
@@ -9174,7 +9174,7 @@
           "title": "One heart to begin with",
           "p1": "Every animal starts with one heart and can hold five at most. A heart goes when it is caught, when a clash over rank, food or water ends badly for it, when it finds nothing to eat or drink for too long, or through an accident or an illness.",
           "p2": "With a heart to spare it rests, and comes back after two island days somewhere else, fed and not thirsty. With no heart left it is out for this week.",
-          "sale": "From the age of 18, people can add hearts in the app for Credits: up to five a week for one animal, until the last ten stand. They count for that week only. An animal with an added heart plays for the crown and XP, not for Credits."
+          "sale": "From the age of 18, people can add hearts in the app for Credits: up to five a week for one animal, until the last ten stand. They count for that week only. Whoever adds a heart plays that week for the crown and XP, not for Credits."
         },
         "food": {
           "title": "Food: who eats whom",
