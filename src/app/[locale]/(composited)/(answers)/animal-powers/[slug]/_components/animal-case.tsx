@@ -1,6 +1,6 @@
 import type {ReactNode} from "react";
 import {SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
-import {caseClue, caseLabel, caseSourceLinks, caseTally, type AnimalCase, type CaseBlock, type CaseCoincidence} from "@/lib/animal-cases";
+import {caseClue, caseLabel, caseSourceLinks, caseTally, type AnimalCase, type CaseBlock, type CaseCoincidence, type CasePicture} from "@/lib/animal-cases";
 
 // An animal's full case on its lesson page: the answer first, then the clues with their sources, the ideas we tested against
 // them, and what does not fit. Every word is in the page; of a long list the first two stand open and the rest is folded.
@@ -21,10 +21,36 @@ const CLUES = [
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const inWords = (count: number) => NUMBERS[count] ?? String(count);
 
+/** The picture stands between a clue's name and its text, whole and uncropped, with what it proves and who made it. */
+function Picture({picture}: {picture: CasePicture}) {
+    return (
+        <figure className="my-3 max-w-[36rem] [grid-area:picture] md:my-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} loading="lazy" decoding="async" className="h-auto w-full rounded-lg bg-white/[0.04]" />
+            <figcaption className="mt-2 text-sm leading-6 text-ink-200">
+                {picture.caption}
+                <span className="block text-xs leading-5 text-ink-400">
+                    <a href={picture.page} target="_blank" rel="noopener nofollow" className="underline underline-offset-2">{picture.credit}</a>
+                </span>
+            </figcaption>
+        </figure>
+    );
+}
+
 function Clues({data, blocks}: {data: AnimalCase; blocks: CaseBlock[]}) {
     return (
         <ul className={CLUES}>
-            {blocks.map((block) => (
+            {blocks.map((block) => block.picture ? (
+                // On a computer the picture has the left half of the row and its clue the right one; on a phone it stands between name and text.
+                <li key={block.id} id={`clue-${block.id}`} className="grid grid-cols-1 [grid-template-areas:'name'_'picture'_'text'] md:col-span-2 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-16 md:[grid-template-areas:'picture_name'_'picture_text']">
+                    <div className="[grid-area:name]"><h4>{block.clue}</h4><p className="what">{caseLabel(block)}</p></div>
+                    <Picture picture={block.picture} />
+                    <div className="[grid-area:text]">
+                        <p className="say">{block.text}</p>
+                        {block.sources.length > 0 ? <SourceLinks sources={caseSourceLinks(data, block.sources)} /> : null}
+                    </div>
+                </li>
+            ) : (
                 <li key={block.id} id={`clue-${block.id}`}>
                     <h4>{block.clue}</h4>
                     <p className="what">{caseLabel(block)}</p>

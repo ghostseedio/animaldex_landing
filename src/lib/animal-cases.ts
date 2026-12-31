@@ -15,7 +15,10 @@ export type CaseBlock = {
     people?: string;
     place?: string;
     period?: string;
+    picture?: CasePicture;
 };
+/** A picture beside the clue it shows: free to use, with its maker, license and page. The files lie in `public/img/stories`. */
+export type CasePicture = {src: string; width: number; height: number; alt: string; caption: string; credit: string; page: string};
 export type CasePart = {key: string; title: string; more: string; blocks: CaseBlock[]; tellsUs: string | null};
 export type CaseCoincidence = {clue: string; rating: "Strong" | "Fun" | "Reach"; text: string; sources: string[]};
 export type CaseIdea = {
@@ -94,6 +97,15 @@ function decodeSources(value: unknown): Record<string, CaseSource> {
     return sources;
 }
 
+/** Only our own files, and never a picture without its maker and license. */
+function decodePicture(value: unknown): CasePicture | undefined {
+    const raw = bag(value);
+    const [src, alt, caption, credit, page] = [words(raw.src), words(raw.alt), words(raw.caption), words(raw.credit), words(raw.page)];
+    const [width, height] = [Number(raw.width), Number(raw.height)];
+    if (!src || !/^\/img\/stories\/[a-z0-9-]+\.webp$/.test(src) || !alt || !caption || !credit || !page || !/^https:\/\//.test(page) || !(width > 0) || !(height > 0)) return undefined;
+    return {src, alt, caption, credit, page, width, height};
+}
+
 /** A row as the page draws it, or nothing: a case with a hole in it stays off the page, and the page stands without it. */
 export function decodeAnimalCase(row: unknown): AnimalCase | null {
     const raw = bag(row);
@@ -117,7 +129,8 @@ export function decodeAnimalCase(row: unknown): AnimalCase | null {
                 certainty: oneOf(block.certainty, ["settled", "disputed", "one study"] as const),
                 people: words(block.people) ?? teller(words(block.tradition)),
                 place: words(block.place) ?? undefined,
-                period: words(block.period) ?? undefined
+                period: words(block.period) ?? undefined,
+                picture: decodePicture(block.picture)
             }];
         });
         return {key, title, more, blocks, tellsUs: words(section.tells_us)};
