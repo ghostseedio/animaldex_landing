@@ -39,10 +39,10 @@ const kinds = (cards: {kind: string}[]) => cards.map((card) => card.kind);
 test("the first answer offers the best-fitting area, a coincidence and the Trial", () => {
     const {buttons, more} = nextSteps(deck, []);
     assert.deepEqual(kinds(buttons), ["area", "coincidence", "trial"]);
-    assert.equal(buttons[0].label, "In sport");
+    assert.equal(buttons[0].label, "The lesson in sport");
     const left = more.flatMap(([, cards]) => cards);
     assert.equal(left.length, deck.cards.length - 3);
-    assert.ok(deck.cards.every((card) => card.label.length <= LABEL_MAX && card.label.split(" ").length <= 4), "short labels");
+    assert.ok(deck.cards.every((card) => card.label.length <= LABEL_MAX && card.label.split(" ").length <= 5), "short labels");
 });
 
 test("later only unseen ones of different kinds, and by the third card one is the Trial", () => {
@@ -56,8 +56,8 @@ test("later only unseen ones of different kinds, and by the third card one is th
 });
 
 test("a topic they named comes first", () => {
-    assert.equal(nextSteps(deck, [], "how do I save money?").buttons[0].label, "In money");
-    assert.equal(nextSteps(deck, ["coincidence:0", "found"], "I love music").buttons[0].label, "In music");
+    assert.equal(nextSteps(deck, [], "how do I save money?").buttons[0].label, "The lesson in money");
+    assert.equal(nextSteps(deck, ["coincidence:0", "found"], "I love music").buttons[0].label, "The lesson in music");
 });
 
 test("More lists the areas of life in one order, the best known first", () => {
@@ -94,8 +94,8 @@ test("a later question tells the model which cards they opened", () => {
 });
 
 test("the summary ends with a question that leads to the first button", () => {
-    const lines = pageSummaryLines("In money").join("\n");
-    assert.match(lines, /tap the button "In money"/);
+    const lines = pageSummaryLines("The lesson in money").join("\n");
+    assert.match(lines, /tap the button "The lesson in money"/);
     assert.doesNotMatch(lines, /no question at the end/);
     assert.equal(pageSummaryLines(null), PAGE_SUMMARY_LINES);
 });

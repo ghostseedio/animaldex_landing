@@ -9,14 +9,16 @@ import type {SourceLink} from "@/lib/sourced-content";
 export type CardKind = "area" | "coincidence" | "trial" | "doubt" | "found" | "life" | "names" | "guide" | "stats" | "subtitle" | "quiz" | "section";
 export type CardGroup = "areas" | "found" | "animal" | "try";
 
-export const CARD_GROUPS: readonly [CardGroup, string][] = [["areas", "In other areas of life"], ["found", "How we found it"], ["animal", "The animal"], ["try", "Try it"]];
+export const CARD_GROUPS: readonly [CardGroup, string][] = [["areas", "In other areas of life"], ["found", "How we found the lesson"], ["animal", "The animal"], ["try", "Try it"]];
 
 export type ChatCard = {
     id: string;
     kind: CardKind;
     group: CardGroup;
-    /** The button: 1 to 3 words, at most 24 characters. */
+    /** The button: a few words, at most 24 characters, that say by themselves what one gets (the owner, 2026-12-31). */
     label: string;
+    /** Its name in the list of all topics, where the heading over it says the rest. */
+    short?: string;
     /** The small line over the title: what kind of thing this is. */
     eyebrow: string;
     title: string;
@@ -65,26 +67,29 @@ export function fitWords(paragraphs: readonly (string | null | undefined)[], mos
     return out;
 }
 
-/** An area of life by its domain's title: its button, and the words of a person that ask for it. */
-const AREAS: Record<string, [label: string, topic: RegExp | null]> = {
-    "Money & Finance": ["In money", /\b(money|pay|paid|save|saving|salary|debt|rent|invest\w*|budget|price|bank)\b/i],
-    "Business": ["At work", /\b(work|job|boss|office|career|colleague|team meeting|business|client|company)\b/i],
-    "Human behaviour": ["With people", /\b(love|friend\w*|family|partner|relationship|dating|mum|mom|dad|school|class|study\w*|exam|sleep\w*)\b/i],
-    "Sport & Athletics": ["In sport", /\b(sport\w*|training|match|game|gym|run\w*|football|swim\w*)\b/i],
-    "Music": ["In music", /\b(music|song|sing\w*|band|guitar|piano)\b/i],
-    "Art": ["In art", /\b(art|paint\w*|draw\w*|design)\b/i],
-    "Technology": ["In tech", /\b(tech\w*|phone|computer|app|code|coding|internet)\b/i],
-    "Food & Nutrition": ["In food", /\b(food|eat\w*|cook\w*|meal|diet)\b/i],
-    "Entertainment": ["On screen", /\b(film|movie|show|series|video)\b/i],
-    "Transport": ["On the road", /\b(car|drive|driving|travel\w*|train|flight)\b/i],
-    "Architecture": ["In buildings", /\b(house|home|build\w*|room)\b/i],
-    "Strategy": ["In strategy", /\b(plan\w*|strategy|decid\w*|decision)\b/i],
-    "People, History & Power": ["In history", /\b(history|power|leader\w*|politic\w*|war)\b/i],
-    "Natural forces": ["In nature", null],
-    "Plant Kingdom": ["In plants", /\b(plant\w*|garden\w*)\b/i],
-    "Place & Geography": ["In places", /\b(city|country|place|map)\b/i],
-    "Stars": ["In the stars", /\b(star\w*|space|sky)\b/i],
-    "Engineering": ["In engineering", /\b(engineer\w*|machine\w*)\b/i]
+/**
+ * An area of life by its domain's title: where the lesson is seen ("Lesson in business": a button says by itself where it leads,
+ * the owner, 2026-12-31), its name in the list of "More", and the words of a person that ask for it.
+ */
+const AREAS: Record<string, [where: string, name: string, topic: RegExp | null]> = {
+    "Money & Finance": ["in money", "Money", /\b(money|pay|paid|save|saving|salary|debt|rent|invest\w*|budget|price|bank)\b/i],
+    "Business": ["in business", "Business", /\b(work|job|boss|office|career|colleague|team meeting|business|client|company)\b/i],
+    "Human behaviour": ["with people", "People", /\b(love|friend\w*|family|partner|relationship|dating|mum|mom|dad|school|class|study\w*|exam|sleep\w*)\b/i],
+    "Sport & Athletics": ["in sport", "Sport", /\b(sport\w*|training|match|game|gym|run\w*|football|swim\w*)\b/i],
+    "Music": ["in music", "Music", /\b(music|song|sing\w*|band|guitar|piano)\b/i],
+    "Art": ["in art", "Art", /\b(art|paint\w*|draw\w*|design)\b/i],
+    "Technology": ["in tech", "Tech", /\b(tech\w*|phone|computer|app|code|coding|internet)\b/i],
+    "Food & Nutrition": ["in food", "Food", /\b(food|eat\w*|cook\w*|meal|diet)\b/i],
+    "Entertainment": ["in films", "Films", /\b(film|movie|show|series|video)\b/i],
+    "Transport": ["on the road", "On the road", /\b(car|drive|driving|travel\w*|train|flight)\b/i],
+    "Architecture": ["in buildings", "Buildings", /\b(house|home|build\w*|room)\b/i],
+    "Strategy": ["in strategy", "Strategy", /\b(plan\w*|strategy|decid\w*|decision)\b/i],
+    "People, History & Power": ["in history", "History", /\b(history|power|leader\w*|politic\w*|war)\b/i],
+    "Natural forces": ["in nature", "Nature", null],
+    "Plant Kingdom": ["in plants", "Plants", /\b(plant\w*|garden\w*)\b/i],
+    "Place & Geography": ["in places", "Places", /\b(city|country|place|map)\b/i],
+    "Stars": ["in the stars", "Stars", /\b(star\w*|space|sky)\b/i],
+    "Engineering": ["in engineering", "Engineering", /\b(engineer\w*|machine\w*)\b/i]
 };
 const AREA_ORDER = Object.keys(AREAS);
 
@@ -123,8 +128,9 @@ function areaCards(facts: CardFacts): ChatCard[] {
             id: `area:${area.domain.toLowerCase().replace(/[^a-z]+/g, "-")}`,
             kind: "area" as const,
             group: "areas" as const,
-            label: AREAS[area.domain][0],
-            eyebrow: area.domain,
+            label: `The lesson ${AREAS[area.domain][0]}`,
+            short: AREAS[area.domain][1],
+            eyebrow: `The lesson ${AREAS[area.domain][0]}`,
             title: area.entries[0].equivalent,
             text: fitWords([area.entries[0].reasoning, ...area.entries.slice(1, 3).map((entry) => `${entry.equivalent}: ${entry.reasoning}`)]),
             sources: [],
@@ -141,7 +147,7 @@ function caseCards(data: AnimalCase, pageHref: string | null): {cards: ChatCard[
     const part = (key: string) => data.parts.find((one) => one.key === key);
 
     data.coincidences.entries.forEach((one, index) => cards.push({
-        id: `coincidence:${index}`, kind: "coincidence", group: "found", label: "Wait, really?",
+        id: `coincidence:${index}`, kind: "coincidence", group: "found", label: one.clue.length <= LABEL_MAX ? one.clue : "A strange coincidence", short: one.clue,
         eyebrow: `Coincidence · ${one.rating === "Reach" ? "a reach" : one.rating.toLowerCase()}`,
         title: one.clue, text: fitWords([one.text]), sources: links(one.sources),
         ...(one.picture ? {picture: one.picture} : {}), ...page("case-coincidences")
@@ -150,7 +156,7 @@ function caseCards(data: AnimalCase, pageHref: string | null): {cards: ChatCard[
     const won = data.ideas.entries.find((idea) => idea.verdict === "won");
     const clues = data.strongestClues.slice(0, 3).map((clue) => clue.text);
     if (data.opening && (clues.length > 0 || won)) cards.push({
-        id: "found", kind: "found", group: "found", label: "How we found it", eyebrow: "How we found the lesson",
+        id: "found", kind: "found", group: "found", label: "How we found the lesson", eyebrow: "How we found the lesson",
         title: won ? `${won.name} won` : data.word,
         // The question, the clues and the end each keep their place: none is crowded out by a long one before it.
         text: [...fitWords([data.opening], 30), ...fitWords(clues, 48), ...fitWords([won?.outcome ?? data.ideas.howItChanged], 24)],
@@ -158,18 +164,18 @@ function caseCards(data: AnimalCase, pageHref: string | null): {cards: ChatCard[
     });
 
     if (data.doesNotFit.length > 0) cards.push({
-        id: "doubt", kind: "doubt", group: "found", label: "What doesn't fit", eyebrow: "What does not fit",
+        id: "doubt", kind: "doubt", group: "found", label: "What speaks against it", eyebrow: "What does not fit",
         title: "Where the lesson stops", text: fitWords(data.doesNotFit), sources: [], ...page("case-does-not-fit")
     });
     else if (story("against")) cards.push({
-        id: "doubt", kind: "doubt", group: "found", label: "What doesn't fit", eyebrow: "What does not fit",
+        id: "doubt", kind: "doubt", group: "found", label: "What speaks against it", eyebrow: "What does not fit",
         title: story("against")!.title, text: fitWords(story("against")!.paragraphs), sources: links(story("against")!.sources), ...page("case")
     });
 
     const life = story("life");
     const behavior = part("behavior");
     if (life) cards.push({
-        id: "life", kind: "life", group: "animal", label: "Birth to death", eyebrow: "From birth to death",
+        id: "life", kind: "life", group: "animal", label: "From birth to death", eyebrow: "From birth to death",
         title: life.title, text: fitWords(life.paragraphs), sources: links(life.sources), ...page("case")
     });
     else if (behavior) cards.push({
@@ -180,7 +186,7 @@ function caseCards(data: AnimalCase, pageHref: string | null): {cards: ChatCard[
 
     const names = part("names");
     if (names) cards.push({
-        id: "names", kind: "names", group: "animal", label: "Its names", eyebrow: "Its names",
+        id: "names", kind: "names", group: "animal", label: "What its name means", eyebrow: "Its names",
         title: names.blocks[0].clue, text: fitWords(names.blocks.map((block) => block.text)),
         sources: links(names.blocks.flatMap((block) => block.sources)), ...page("case-names")
     });
@@ -199,26 +205,26 @@ export function buildCardDeck(facts: CardFacts): CardDeck {
     const fromCase = facts.case ? caseCards(facts.case, facts.pageHref) : {cards: [], sections: {}};
     const cards: ChatCard[] = [...areaCards(facts), ...fromCase.cards];
     if (facts.trial) cards.push({
-        id: "trial", kind: "trial", group: "try", label: "Its Trial",
+        id: "trial", kind: "trial", group: "try", label: "Want to try it yourself?", short: "Its Trial",
         eyebrow: facts.trial.minutes > 0 ? `Its Trial · ${facts.trial.minutes} min` : "Its Trial",
         title: facts.trial.title, text: fitWords(facts.trial.text), sources: [], app: true
     });
     if (facts.quiz.length > 0) cards.push({
-        id: "quiz", kind: "quiz", group: "try", label: "Quiz me", eyebrow: "Quiz",
+        id: "quiz", kind: "quiz", group: "try", label: "Quiz me on this", short: "Quiz", eyebrow: "Quiz",
         title: `${facts.quiz.length} ${facts.quiz.length === 1 ? "question" : "questions"} on its lesson`, text: [], sources: [], quiz: facts.quiz
     });
     if (facts.subtitle?.story) cards.push({
-        id: "subtitle", kind: "subtitle", group: "animal", label: "Who is it?", eyebrow: "Who is it?",
+        id: "subtitle", kind: "subtitle", group: "animal", label: "Its nickname", eyebrow: "Its nickname",
         title: facts.subtitle.title ?? facts.name, text: fitWords([facts.subtitle.story]), sources: []
     });
     const guide = facts.guide.filter(([, text]) => text?.trim());
     if (guide.length > 0) cards.push({
-        id: "guide", kind: "guide", group: "animal", label: "Field guide", eyebrow: "Field guide", title: facts.name,
+        id: "guide", kind: "guide", group: "animal", label: "Field guide facts", eyebrow: "Field guide", title: facts.name,
         text: guide.map(([label, text]) => `${label}: ${fitWords([text], Math.floor(CARD_WORDS / guide.length)).join(" ")}`), sources: []
     });
     // (Its game numbers, and never tied to the lesson.)
     if (facts.stats.length > 0) cards.push({
-        id: "stats", kind: "stats", group: "animal", label: "Its stats", eyebrow: "Stats · 0 to 100", title: facts.name,
+        id: "stats", kind: "stats", group: "animal", label: "Its strength and speed", short: "Its stats", eyebrow: "Stats · 0 to 100", title: facts.name,
         text: facts.stats.map(([label, value]) => `${label}: ${value}`), sources: []
     });
     return {cards, sections: fromCase.sections};
@@ -226,7 +232,7 @@ export function buildCardDeck(facts: CardFacts): CardDeck {
 
 /** The area a person's last words name, if the animal has it. */
 export function topicArea(cards: readonly ChatCard[], words: string): ChatCard | null {
-    return cards.find((card) => card.area && AREAS[card.area]?.[1]?.test(words)) ?? null;
+    return cards.find((card) => card.area && AREAS[card.area]?.[2]?.test(words)) ?? null;
 }
 
 /** The order of kinds after the first answer. */

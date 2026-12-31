@@ -53,7 +53,7 @@ export function pageSummaryLines(button: string | null): readonly string[] {
         .replace(", and no question at the end.", "."))
         .concat([
             `- After the motto, one last short line: a question that makes them want to tap the button "${button}" under your reply,`,
-            "  in your own voice, short and in this pattern: \"Want to see this at work?\", \"Want to see this in money?\". Never",
-            "  \"how this works at work\". Only that one question, and promise nothing the button's name does not say."
+            "  in your own voice, short and in this pattern: \"Want to see this lesson in business?\", \"Want to see it in money?\".",
+            "  Only that one question, and promise nothing the button's name does not say."
         ]);
 }

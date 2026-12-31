@@ -34,7 +34,7 @@ const BUTTON = "rounded-lg border px-3 py-2 text-left text-[13px] font-semibold 
 const PLAIN = `${BUTTON} border-white/12 bg-white/[0.06] text-ink-100 hover:border-primary-300/40 hover:text-white`;
 const FILLED = `${BUTTON} border-primary-400 bg-primary-400 text-canvas-950 hover:bg-primary-300`;
 
-/** Three next steps and "More". The first is the recommended one; a signed-in chat's own offer takes that place (`offer`). */
+/** Three next steps and the way to all others ("See all topics"). The first is the recommended one; a signed-in chat's own offer takes that place (`offer`). */
 export function CardSteps({steps, offer, disabled, onPick}: {
     steps: NextSteps;
     offer?: {label: string; onTap: () => void} | null;
@@ -64,7 +64,7 @@ export function CardSteps({steps, offer, disabled, onPick}: {
                     <button type="button" aria-expanded={open} onClick={() => {
                         if (!open) trackEvent("chat_card_tapped", {kind: "more", surface: "web"});
                         setOpen(!open);
-                    }} className={PLAIN} data-card="more">More</button>
+                    }} className={PLAIN} data-card="more">See all topics</button>
                 ) : null}
             </div>
             {open ? (
@@ -75,7 +75,7 @@ export function CardSteps({steps, offer, disabled, onPick}: {
                             <div className="flex flex-wrap gap-1.5">
                                 {cards.map((card) => (
                                     <button key={card.id} type="button" disabled={disabled} onClick={() => pick(card)} className={PLAIN}>
-                                        {card.kind === "coincidence" ? card.title : card.label}
+                                        {card.short ?? card.label}
                                     </button>
                                 ))}
                             </div>
