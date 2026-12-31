@@ -484,10 +484,10 @@
       "motto": "Slip through rust shadow."
     },
     "bearded-dragon": {
-      "name": "Calibration",
-      "expression": "Sun-Basking Control",
-      "lesson": "Adjust yourself to the conditions before you spend your strength.",
-      "motto": "Adjust before acting."
+      "name": "Who Pushed the Door",
+      "expression": "A result shows that it can be done. Only the work shows how.",
+      "lesson": "Don't stop at the finished thing. Ask to see the hand at work.",
+      "motto": "Finished things hide the hand that made them."
     },
     "bearded-reedling": {
       "name": "Reed Balance",
@@ -2332,10 +2332,10 @@
       "motto": "Grip the canopy."
     },
     "harvestman": {
-      "name": "Delicacy",
-      "expression": "Long-Legged Night Wandering",
-      "lesson": "You do not need mass to move carefully through a vast world.",
-      "motto": "Walk lightly."
+      "name": "Two Legs Free",
+      "expression": "Keep a part of you without weight, because only that part can feel.",
+      "lesson": "Leave part of yourself unloaded, above all when there is too much to carry.",
+      "motto": "What carries everything feels nothing."
     },
     "hawksbill-sea-turtle": {
       "name": "Reef Access",
