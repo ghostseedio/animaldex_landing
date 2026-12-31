@@ -219412,6 +219412,149 @@
       }
     },
     {
+      "slug": "maine-coon-cat",
+      "species": "Maine Coon Cat",
+      "title": "Load One Short and One Tall Strip",
+      "objective": "A young Maine Coon can weigh 7.5 kilograms while growth layers in its bones are still open. Its principle is Big Before Strong. The metaphor? Taller is not stronger yet, even when it is made of the same stuff.",
+      "instructions": "Cut a short and a tall strip from one sheet, both equally wide. Fold each once lengthwise and stand them up. Put coins on top, one by one, and see which strip gives way first.",
+      "animalRule": "Only one fold for each strip. No tape.",
+      "userBenefit": "You see with your own eyes why tall and ready are two different things.",
+      "principleName": "Big Before Strong",
+      "mechanismConnection": "In this breed weight and length arrive early and the growing layers in the bones close late. The tall strip has the same paper as the short one and less hold, so the load finds the soft place.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "look",
+                "actor": "you",
+                "until": 2.2,
+                "target": "tall"
+              },
+              {
+                "at": 0.6,
+                "type": "pulse",
+                "actor": "short",
+                "until": 2
+              },
+              {
+                "at": 0.9,
+                "type": "pulse",
+                "actor": "tall",
+                "until": 2.2
+              }
+            ],
+            "caption": "One short, one tall, same paper"
+          },
+          {
+            "at": 2.6,
+            "events": [
+              {
+                "at": 2.8,
+                "to": 205,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 4.5,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "x": 270,
+                "y": 62,
+                "at": 4.9,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "coin"
+              }
+            ],
+            "caption": "Coin by coin on top"
+          },
+          {
+            "at": 5.8,
+            "events": [
+              {
+                "x": 300,
+                "y": 118,
+                "at": 5.9,
+                "dur": 0.7,
+                "type": "slide",
+                "actor": "coin"
+              },
+              {
+                "at": 6,
+                "type": "cross",
+                "actor": "tall"
+              },
+              {
+                "at": 6.6,
+                "type": "check",
+                "actor": "short"
+              },
+              {
+                "at": 6.9,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "The tall one gives way first"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "coin": {
+            "x": 270,
+            "y": 45,
+            "kind": "item",
+            "size": "m",
+            "glyph": "coin"
+          },
+          "tall": {
+            "x": 270,
+            "y": 95,
+            "kind": "item",
+            "size": "l",
+            "glyph": "page"
+          },
+          "short": {
+            "x": 190,
+            "y": 112,
+            "kind": "item",
+            "size": "s",
+            "glyph": "page"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "One short, one tall, same paper",
+          "Coin by coin on top",
+          "The tall one gives way first"
+        ],
+        "captions": [
+          "Pendek, tinggi, kertas sama",
+          "Koin demi koin di atasnya",
+          "Yang tinggi ambruk duluan"
+        ]
+      }
+    },
+    {
       "slug": "egyptian-plover",
       "species": "Egyptian Plover",
       "title": "Log Out All the Way",
@@ -319067,6 +319210,138 @@
           "Pilih benda yang lebih repot daripada seru",
           "Berikan kepada orang lain",
           "Nikmati tempat kosong itu sebentar"
+        ]
+      }
+    },
+    {
+      "slug": "hooded-crow",
+      "species": "Hooded Crow",
+      "title": "Rewrite One Problem Without Any Names",
+      "objective": "Two hooded crows mostly matched two equal squares with two equal circles, although nobody had trained them for that step. Its principle is An Old Answer Fits. The metaphor? Take off its clothes, and the new problem may turn out to be an old friend.",
+      "instructions": "Write down one small problem. Below it, write it again with only somebody, something and somewhere instead of names. Then add an old problem that fits the same sentence, and circle one difference.",
+      "animalRule": "Only one old problem, and no names in the second version.",
+      "userBenefit": "You may find that you have already solved something like it once.",
+      "principleName": "An Old Answer Fits",
+      "mechanismConnection": "The crows matched one pair with another by the relation and left the shapes aside. You do the same when somebody and something take the place of the names, and the circle marks where the likeness ends.",
+      "frequency": "MID",
+      "difficulty": 2,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "look",
+                "actor": "you",
+                "until": 2.2,
+                "target": "new"
+              },
+              {
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 2.4
+              }
+            ],
+            "caption": "A brand new problem?"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.5,
+                "type": "transform",
+                "actor": "new",
+                "glyph": "stone"
+              }
+            ],
+            "caption": "Write it without the names"
+          },
+          {
+            "at": 5.2,
+            "events": [
+              {
+                "at": 5.4,
+                "type": "transform",
+                "actor": "old",
+                "glyph": "stone"
+              },
+              {
+                "x": 225,
+                "y": 70,
+                "at": 5.9,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "old"
+              }
+            ],
+            "caption": "An old one fits the same words"
+          },
+          {
+            "at": 7.4,
+            "events": [
+              {
+                "at": 7.6,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 8,
+                "type": "pulse",
+                "actor": "old",
+                "until": 9.2
+              }
+            ],
+            "caption": "Now find one difference"
+          }
+        ],
+        "actors": {
+          "new": {
+            "x": 165,
+            "y": 70,
+            "kind": "item",
+            "size": "m",
+            "glyph": "puzzle"
+          },
+          "old": {
+            "x": 285,
+            "y": 70,
+            "kind": "item",
+            "size": "m",
+            "glyph": "book"
+          },
+          "you": {
+            "x": 60,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "A brand new problem?",
+          "Write it without the names",
+          "An old one fits the same words",
+          "Now find one difference"
+        ],
+        "captions": [
+          "Masalah yang benar-benar baru?",
+          "Tulis tanpa nama-namanya",
+          "Yang lama pas dengan kata yang sama",
+          "Kini cari satu perbedaan"
         ]
       }
     },

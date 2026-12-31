@@ -5943,6 +5943,11 @@
    "name": "Mexican Honeypot Ant",
    "principle": "Living Pantry"
   },
+  "hooded-crow": {
+   "id": "6b7371e3-b641-4193-b32a-25446e9ce47e",
+   "name": "Hooded Crow",
+   "principle": "An Old Answer Fits"
+  },
   "hooded-seal": {
    "id": "4b95819c-315c-4c6c-bf57-cdc54dcd22ae",
    "name": "Hooded Seal",
@@ -7092,6 +7097,11 @@
    "id": "5c4cc124-9f71-4441-b4cb-d74e262290d5",
    "name": "Mahi-mahi",
    "principle": "Neon Pursuit"
+  },
+  "maine-coon-cat": {
+   "id": "cff09d4a-749b-4e0a-86c3-8efd676ff980",
+   "name": "Maine Coon Cat",
+   "principle": "Big Before Strong"
   },
   "mainland-serow": {
    "id": "cf444ab6-a7bb-4c16-9713-f203196a21c6",

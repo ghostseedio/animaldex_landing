@@ -16382,6 +16382,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "hooded-crow",
+      "displayName": "Hooded Crow",
+      "normalizedIdentityKey": "hocr",
+      "principleName": "An Old Answer Fits",
+      "principleExpression": "Strip a problem of its names, and an old answer may fit.",
+      "coreLesson": "Stuck? Tell the problem without its names, then ask where you met it before.",
+      "biologicalBasis": "In one study, two hooded crows had only learned to find the card that looked like the sample. When nothing looked like it any more, they mostly chose the pair with the same relation, two alike for two alike, without being trained for it.",
+      "shortMotto": "New puzzle, old pattern.",
+      "bestUseCases": [
+        "Pattern Recognition",
+        "Problem Solving",
+        "Memory"
+      ],
+      "applicationExample": "In a hospital laundry, sheets pile up at one table. Mateus says it without the sheets: everything comes at once, and there is one door. A stadium has solved that.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2026-12-31"
+    },
+    {
       "slug": "hooded-seal",
       "displayName": "Hooded Seal",
       "normalizedIdentityKey": "hooded_seal",
