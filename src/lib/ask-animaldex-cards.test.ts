@@ -110,6 +110,14 @@ test("the summary ends with a question that leads to the first button", () => {
     }
 });
 
+test("the animal knows what stands on a card they have opened, whatever it does not know of human things", () => {
+    const lines = shownCardLines(deck, [deck.cards[0].id]).join("\n");
+    assert.match(lines, /What stands on these cards, you know\./);
+    assert.match(lines, /goes before every rule about human things/);
+    assert.match(lines, /show another section only if it answers what they asked/);
+    assert.deepEqual(shownCardLines(deck, []), [], "nothing opened, nothing said");
+});
+
 test("a card stays in the thread when the chat is opened again, with no words of its own", () => {
     const kept = new Map<string, string>();
     const storage = {getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value), removeItem: (key: string) => void kept.delete(key)};

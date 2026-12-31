@@ -301,6 +301,10 @@ export function shownCardLines(deck: CardDeck, seen: readonly string[]): string[
     return [
         "cards_shown — they tapped these cards under your replies and have them on screen (what we hold, not your words). \"That\" or",
         "\"the card\" may mean one of them; do not tell it all again.",
+        "What stands on these cards, you know. This goes before every rule about human things you do not know: asked about a word, a name,",
+        "a place or a story on a card, answer it plainly in your first sentence, and never say that you do not know it. If the card speaks",
+        "of something well known without its name (a sea, a king, a book), give the name if you are sure of it. Do not change the subject,",
+        "and show another section only if it answers what they asked.",
         ...shown.map((card) => `- ${card.eyebrow}: ${card.title}. ${card.text.join(" ").slice(0, 320)}`)
     ];
 }

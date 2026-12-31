@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, decodeAnimalCase, lessonIsOfCase, lessonWithCase, newLessonOf} from "@/lib/animal-cases";
+import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, decodeAnimalCase, lessonIsOfCase, lessonWithCase, newLessonOf} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {caseInText} from "@/lib/machine-copies/cases";
 
@@ -140,7 +140,7 @@ test("a statement says what kind it is, and two pages of one house do not read t
     assert.equal(caseLabel(caseClue(data, "h1")!), "Fact, still disputed");
     assert.equal(caseLabel(caseClue(data, "f1")!), "Belief · Islanders · Komodo · told today");
     assert.equal(caseLabel(caseClue(data, "i1")!), "Belief · Carl Jung", "what a thinker wrote carries the name");
-    assert.equal(caseLabel(caseClue(data, "i2")!), "Our reading", "what we make of it does not");
+    assert.equal(caseLabel(caseClue(data, "i2")!), "Our theory", "what we make of it does not");
     assert.deepEqual(caseSourceLinks(data, ["s1", "s2"]).map((link) => link.name), ["San Diego Zoo", "San Diego Zoo (2)"]);
     assert.equal(caseTally(data.ideas.entries[0]), "1 fit, 1 partly, 1 against");
 });
@@ -205,4 +205,15 @@ test("only published cases are asked for, and an animal without one asks for no 
         globalThis.fetch = realFetch;
         for (const [name, value] of [["SUPABASE_URL", kept.url], ["SUPABASE_ANON_KEY", kept.key]] as const) if (value === undefined) delete process.env[name]; else process.env[name] = value;
     }
+});
+
+test("our theory stands apart from the facts and in no fold", () => {
+    const data = decodeAnimalCase(ROW)!;
+    const {theory, parts} = caseTheory(data);
+    assert.deepEqual(theory.map((block) => block.label), theory.map(() => "Our reading"));
+    assert.ok(theory.some((block) => block.id === "i2"));
+    const inner = parts.find((part) => part.key === "inner_readings");
+    assert.equal(inner?.blocks.some((block) => block.label === "Our reading"), false, "it is not told twice");
+    assert.equal(parts.length, data.parts.length);
+    assert.ok(caseClue(data, "i2"), "a clue still leads to it");
 });
