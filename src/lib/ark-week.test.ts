@@ -249,3 +249,9 @@ test("the switch: the week shows only with one_ark_everybody and the season on; 
     assert.deepEqual(arkWeekSwitchesOf({...all, one_ark_everybody: false}), {week: false, sale: false, prizes: false});
     assert.deepEqual(arkWeekSwitchesOf(null), {week: false, sale: false, prizes: false});
 });
+
+test("nothing throws the kept pages away: an animal's own page (dynamicParams = false) could not come back and would answer 404", () => {
+    for (const file of ["src/app/api/ark/week-switch/route.ts", "src/lib/ark-week/on.ts"]) {
+        assert.ok(!/revalidate(Tag|Path)\(|tags:/.test(readFileSync(path.join(process.cwd(), file), "utf8")), file);
+    }
+});

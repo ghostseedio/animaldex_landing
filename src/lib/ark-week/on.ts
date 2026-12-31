@@ -3,14 +3,14 @@
  * Ark are the pages of before, word for word. On: everybody sees the week.
  *
  * Whoever renders something asks `loadArkWeek()` once; what it heard stands here for the helpers below it that cannot wait (`arkWeekIsOn`).
- * The read carries a tag, so that the kept pages (ISR) that asked are made again as soon as `/api/ark/week-switch` is called, and the week's own
- * pages within an hour without that. A development server started with `ARK_WEEK_SAMPLE=1` shows a made-up week instead.
+ * The kept pages (ISR) that asked are made again within the hour. The read carries no tag on purpose: a page with `dynamicParams = false` (every
+ * animal's own page) that is thrown out by its tag answers 404 from then on (31 December 2026, eight minutes without any animal page).
+ * A development server started with `ARK_WEEK_SAMPLE=1` shows a made-up week instead.
  */
 
 import {createClient} from "@supabase/supabase-js";
 import {getSupabaseAuthKey, getSupabaseUrl} from "@/lib/supabase-http";
 
-export const ARK_WEEK_TAG = "ark-week-switch";
 /** When the words of the Ark's pages of the week were written, for search engines. */
 export const ARK_WEEK_WRITTEN = "2026-12-31";
 
@@ -42,7 +42,7 @@ export async function loadArkWeek(keep: number | false = 3600): Promise<boolean>
     try {
         const kept = createClient(url, key, {
             auth: {persistSession: false, autoRefreshToken: false, detectSessionInUrl: false},
-            global: {fetch: (input, init) => fetch(input, {...init, next: {revalidate: keep, tags: [ARK_WEEK_TAG]}, signal: AbortSignal.timeout(1500)} as RequestInit)}
+            global: {fetch: (input, init) => fetch(input, {...init, next: {revalidate: keep}, signal: AbortSignal.timeout(1500)} as RequestInit)}
         });
         const {data, error} = await kept.rpc("app_feature_flags_v1");
         if (!error) held.adexArkWeek = arkWeekSwitchesOf(data);
