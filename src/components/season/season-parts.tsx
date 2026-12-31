@@ -86,12 +86,13 @@ export function Bands({children, inner = ""}: {children: ReactNode; inner?: stri
 
 export const BandHeader = ({children}: {children: ReactNode}) => <h2 className={`px-4 pb-2 pt-[18px] xl:px-6 ${TYPE.callout} ${SECOND} xl:font-display xl:text-[22px] xl:font-bold xl:leading-7 xl:text-white`}>{children}</h2>;
 
-export function SeasonHearts({hearts, size = 15, words, isQuiet = false}: {hearts: number; size?: number; words: SeasonWords; isQuiet?: boolean}) {
+export function SeasonHearts({hearts, size = 15, words, isQuiet = false, places}: {hearts: number; size?: number; words: SeasonWords; isQuiet?: boolean; /** Where one buys: so many places, the empty ones pale. */ places?: number}) {
     // (Only the hearts it has, five at most; with none left one empty one. More than three stand a little smaller, so that five fit.)
-    const has = Math.min(Math.max(hearts, 0), 5), each = has > 3 ? size * 0.8 : size;
+    const has = Math.min(Math.max(hearts, 0), 5), drawn = Math.min(Math.max(places ?? has, has, 1), 5), each = drawn > 3 ? size * 0.8 : size;
+    const told = places ? words.countOf.replace("{n}", String(has)).replace("{total}", String(places)) : String(has);
     return (
-        <span className="flex items-center" style={{gap: each * 0.22}} {...(isQuiet ? {"aria-hidden": true} : {role: "img", "aria-label": `${words.hearts}: ${has}`})}>
-            {Array.from({length: Math.max(has, 1)}, (_, index) => <SeasonSign key={index} name="heart" size={each} className={index < has ? HEART : "text-white/[0.12]"} />)}
+        <span className="flex items-center" style={{gap: each * 0.22}} {...(isQuiet ? {"aria-hidden": true} : {role: "img", "aria-label": `${words.hearts}: ${told}`})}>
+            {Array.from({length: drawn}, (_, index) => <SeasonSign key={index} name="heart" size={each} className={index < has ? HEART : "text-white/[0.12]"} />)}
         </span>
     );
 }

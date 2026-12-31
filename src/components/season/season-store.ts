@@ -10,8 +10,8 @@ import {useEffect, useState} from "react";
 import {changeSeason, seasonKnown, useSeason, type SeasonKnown} from "@/components/season/season-known";
 import {loadAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {
-    followedHall, readSeason, readSeasonCard, readSeasonChoice, readSeasonHall, readSeasonStory, readSeasonWords, renewedHall, seasonStands,
-    type Season, type SeasonChoice, type SeasonNext, type SeasonStory
+    followedHall, readSeason, readSeasonHeart, readSeasonCard, readSeasonChoice, readSeasonHall, readSeasonStory, readSeasonWords, renewedHall, seasonStands,
+    type Season, type SeasonHeartAnswer, type SeasonChoice, type SeasonNext, type SeasonStory
 } from "@/lib/season";
 import type {SeasonWords} from "@/lib/season-words";
 
@@ -210,6 +210,61 @@ export async function seasonSetQuiet(quiet: boolean): Promise<void> {
     const before = seasonKnown().quiet;
     changeSeason({quiet});
     if ((await ask("/api/season/quiet", {quiet}))?.ok !== true) changeSeason({quiet: before});
+}
+
+// A heart -------------------------------------------------------------------------------------------------------------------------
+
+const HEART_KEY = "animaldex.season.heart.";
+const heartKeys = new Map<string, string>();
+const buying = new Set<string>();
+
+/** The key of a purchase nobody has answered yet: the next press sends the same one, also after a reload, so nobody pays twice. */
+function heartKey(which: string): string {
+    let key = heartKeys.get(which) ?? null;
+    try {
+        key ??= window.sessionStorage.getItem(HEART_KEY + which);
+    } catch {
+        // (Kept in the page alone then.)
+    }
+    key ??= window.crypto.randomUUID();
+    heartKeys.set(which, key);
+    try {
+        window.sessionStorage.setItem(HEART_KEY + which, key);
+    } catch {
+        // (As above.)
+    }
+    return key;
+}
+
+function answered(which: string): void {
+    heartKeys.delete(which);
+    try {
+        window.sessionStorage.removeItem(HEART_KEY + which);
+    } catch {
+        // (Nothing was kept.)
+    }
+}
+
+/** Buys one heart. Null: no definite answer came (or this one is already on its way), and nothing is known. */
+export async function seasonBuyHeart(season: number, n: number, price: number): Promise<SeasonHeartAnswer | null> {
+    const which = `${person ?? ""}/${season}/${n}`;
+    if (buying.has(which)) return null;
+    buying.add(which);
+    try {
+        const body = await ask("/api/season/heart", {season, n, key: heartKey(which), price});
+        const answer = readSeasonHeart(body?.answer);
+        if (!answer) return null;
+        answered(which);
+        // ("Credits" leads to the store and "moment" says try again: neither changes what the page shows.)
+        if (answer.reason !== "credits" && answer.reason !== "moment") {
+            cardsAskedAt.clear();
+            glancedAt = null;
+            await seasonLoad();
+        }
+        return answer;
+    } finally {
+        buying.delete(which);
+    }
 }
 
 // What they have seen ----------------------------------------------------------------------------------------------------------------

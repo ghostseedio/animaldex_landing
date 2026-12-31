@@ -12,7 +12,8 @@ import type {SeasonWords} from "@/lib/season-words";
 const STATES = ["before", "starting", "running", "final", "over"] as const;
 const TITLES = ["cat", "bird", "water", "kind"] as const;
 const WHATS = ["lost", "heart", "out", "away", "upset", "saved", "friends", "young", "title"] as const;
-const WHYS = ["caught", "fight", "hunger", "thirst", "accident"] as const;
+/** (The last two only of a heart: its first young brought one, or its person added one. Others never hear of the second.) */
+const WHYS = ["caught", "fight", "hunger", "thirst", "accident", "birth", "bought"] as const;
 const STEPS = ["away", "out", "two", "crown"] as const;
 const CHOICES = ["share", "take"] as const;
 const STANDINGS = ["in", "out", "crown"] as const;
@@ -51,6 +52,9 @@ export type SeasonAnimal = {
     level: number | null;
     /** Only in a story, and never on their own. */
     who: SeasonPerson | null;
+    /** What its week has given it so far (XP as soon as it is out), and of the first three the Credits. */
+    xp?: number;
+    credits?: number;
 };
 
 /** Something that happened to one animal, or between two. */
@@ -115,6 +119,10 @@ export type Season = {
     hall: SeasonCrown[];
     final: SeasonFinal | null;
     winner: SeasonWinner | null;
+    /** This week's prizes, or before one begins the next one's. (`prizes` above are the crowns with titles.) */
+    gives?: SeasonGives;
+    got?: SeasonGot;
+    sale?: SeasonSale;
 };
 
 export type SeasonHurt = {at: number; why: SeasonWhy | null; by: SeasonAnimal | null};
@@ -133,6 +141,9 @@ export type SeasonStory = {
     tale: SeasonEvent[];
     away: number;
     friends: number;
+    /** Only on their own. */
+    heart?: SeasonOffer;
+    got?: SeasonGot;
 };
 
 /** The one row on a card. `crowns`: the seasons it won. */
@@ -147,6 +158,17 @@ export type SeasonCard = {
     place: number | null;
     next: {season: number; startsAt: number; level: number; lesson: number} | null;
 };
+
+/** What a week gives: Credits for the three best people (empty where this reader can't win any), XP for the first three animals on top of `day` for each day. */
+export type SeasonGives = {credits: number[]; xp: number[]; day: number};
+/** What the reader's own animals were given. */
+export type SeasonGot = {credits: number; xp: number};
+/** Hearts are sold to the reader's group. `crownOnly`: whoever buys one plays for the crown and XP that week, not for Credits. */
+export type SeasonSale = {price: number; most: number; crownOnly: boolean};
+/** On the page of one's own animal, for an adult, while hearts can be bought. `reason`: why a sentence stands instead of the button. */
+export type SeasonOffer = {price: number; most: number; reason: "full" | "enough" | "final" | null};
+/** The answer to a purchase (`season_heart_v1`). A no never costs anything. */
+export type SeasonHeartAnswer = {ok: boolean; reason: string | null; price: number | null; credits: number | null};
 
 /** Whose it is. Only in the hall and in an animal's story, and only somebody the server knows to be 18 or over: everybody else's animal stands alone. */
 export type SeasonPerson = {id: string; username: string; picture: string | null};
@@ -220,8 +242,33 @@ function readAnimal(raw: unknown): SeasonAnimal | null {
     return {
         n, kind, species, slug: text(raw.slug), photo: readPhoto(raw), kg: amount(raw.kg) ?? 1, mine: raw.mine === true, captureId: uuid(raw.capture_id), name: text(raw.name),
         hearts: whole(raw.hearts), place: whole(raw.place), backAt: readSeasonTime(raw.back_at), titles: known(raw.titles, readTitle), level: whole(raw.level),
-        who: readPerson(raw.who)
+        who: readPerson(raw.who), ...given(raw)
     };
+}
+
+/** Only what is there: a week without prizes leaves an animal as it was. */
+function given(raw: Raw): {xp?: number; credits?: number} {
+    const xp = whole(raw.xp), credits = whole(raw.credits);
+    return {...(xp ? {xp} : {}), ...(credits ? {credits} : {})};
+}
+
+const wholes = (value: unknown): number[] => (Array.isArray(value) ? value.filter((one): one is number => whole(one) !== null) : []);
+const readGives = (raw: unknown): SeasonGives | null => (isRecord(raw) ? {credits: wholes(raw.credits), xp: wholes(raw.xp), day: whole(raw.day) ?? 0} : null);
+const readGot = (raw: unknown): SeasonGot | null => {
+    const got = isRecord(raw) ? {credits: whole(raw.credits) ?? 0, xp: whole(raw.xp) ?? 0} : null;
+    return got && (got.credits > 0 || got.xp > 0) ? got : null;
+};
+function readSale(raw: unknown): SeasonSale | null {
+    const price = isRecord(raw) ? whole(raw.price) : null, most = isRecord(raw) ? whole(raw.most) : null;
+    return isRecord(raw) && price !== null && most !== null ? {price, most, crownOnly: raw.crown_only === true} : null;
+}
+function readOffer(raw: unknown): SeasonOffer | null {
+    const price = isRecord(raw) ? whole(raw.price) : null, most = isRecord(raw) ? whole(raw.most) : null;
+    return isRecord(raw) && price !== null && most !== null ? {price, most, reason: (["full", "enough", "final"] as const).find((one) => one === raw.reason) ?? null} : null;
+}
+
+export function readSeasonHeart(raw: unknown): SeasonHeartAnswer | null {
+    return isRecord(raw) && typeof raw.ok === "boolean" ? {ok: raw.ok, reason: text(raw.reason), price: whole(raw.price), credits: whole(raw.credits)} : null;
 }
 
 function readEvent(raw: unknown): SeasonEvent | null {
@@ -277,6 +324,10 @@ function readWinner(raw: unknown): SeasonWinner | null {
     return animal && isRecord(raw) ? {animal, away: whole(raw.away) ?? 0, friends: whole(raw.friends) ?? 0} : null;
 }
 
+/** What the server left out is left out here too. */
+const optional = <Parts extends Record<string, unknown>>(parts: Parts) =>
+    Object.fromEntries(Object.entries(parts).filter(([, value]) => value !== null)) as {[Key in keyof Parts]?: NonNullable<Parts[Key]>};
+
 /**
  * How long an answer stands, in milliseconds. While the week runs, theirs may lose or win a heart at any minute; before and after it hardly
  * anything moves, and where there is nothing for them that seldom changes. The same as in the apps.
@@ -299,7 +350,7 @@ export function readSeason(raw: unknown): Season | null {
         mineIn: whole(raw.mine_in) ?? 0, mineAll: whole(raw.mine_all) ?? 0, mine: known(raw.mine, readAnimal), choice: readAsks(raw.choice),
         tale: known(raw.tale, readEvent), moments: known(raw.moments, readEvent), prizes: known(raw.titles, readPrize), hall: known(raw.hall, readCrown),
         final: isRecord(raw.final) ? {ten: known(raw.final.ten, readAnimal), steps: known(raw.final.steps, readStep), friends: raw.final.friends === true} : null,
-        winner: readWinner(raw.winner)
+        winner: readWinner(raw.winner), ...optional({gives: readGives(raw.prizes), got: readGot(raw.got), sale: readSale(raw.sale)})
     };
 }
 
@@ -314,7 +365,7 @@ export function readSeasonStory(raw: unknown): SeasonStory | null {
     };
     return {
         animal, season, entered, startsAt, nextAt: readSeasonTime(raw.next_at), left: whole(raw.left), hurts: known(raw.hurts, hurt),
-        fed: known(raw.fed, readAnimal), tale: known(raw.tale, readEvent), away: whole(raw.away) ?? 0, friends: whole(raw.friends) ?? 0
+        fed: known(raw.fed, readAnimal), tale: known(raw.tale, readEvent), away: whole(raw.away) ?? 0, friends: whole(raw.friends) ?? 0, ...optional({heart: readOffer(raw.heart), got: readGot(raw.got)})
     };
 }
 
@@ -378,8 +429,33 @@ export const otherIn = (event: SeasonEvent, n: number): SeasonAnimal | null => (
 /** The words that came with an answer; the server has filled in what a language lacks. */
 export const readSeasonWords = (raw: unknown): SeasonWords | null => (raw && typeof raw === "object" && typeof (raw as Partial<SeasonWords>).title === "string" ? raw as SeasonWords : null);
 
-/** The sentences of the official rules, in their order. */
-export const SEASON_RULES: ReadonlyArray<keyof SeasonWords> = ["ruleWeekly", "ruleWho", "ruleFree", "ruleHow", "ruleFriends", "rulePrize", "ruleHall"];
+/**
+ * The official rules as the apps say them for a week that is played live: who, what decides, the hearts, one instruction a day, what there is to
+ * win. Hearts for Credits are named only where they are sold to this reader, Credits to win only where this reader can win them.
+ */
+export function seasonRules(words: SeasonWords, {gives, sale}: Pick<Season, "gives" | "sale">, locale: string): string[] {
+    const filled = (sentence: string, numbers: number[]) => numbers.reduce((told, number, i) => told.replace(`{${i + 1}}`, seasonNumber(number, locale)), sentence);
+    return [
+        words.ruleWeekly, words.ruleWho, words.ruleFree, words.ruleHow, words.ruleHearts,
+        ...(sale ? [words.ruleSale, ...(sale.crownOnly ? [words.crownOnly] : [])] : []),
+        words.ruleTell,
+        gives && gives.credits.length >= 3 ? filled(words.rulePrizeCredits, gives.credits.slice(0, 3)) : words.rulePrize,
+        ...(gives && gives.day > 0 && gives.xp.length >= 3 ? [filled(words.ruleXp, [gives.day, ...gives.xp.slice(0, 3)])] : []),
+        words.ruleHall
+    ];
+}
+
+/** "30 Credits · +135 XP". */
+export const seasonGotLine = (words: SeasonWords, got: {credits?: number; xp?: number}, locale: string): string =>
+    [got.credits ? withNumber(words.creditsCount, got.credits, locale) : "", got.xp ? withNumber(words.xpGain, got.xp, locale) : ""].filter(Boolean).join(" · ");
+
+/** The animals of the winner's page: in the order of their place, down to the last one with Credits, three at least. None in a week that gave nothing. */
+export function seasonRewarded(ten: SeasonAnimal[]): SeasonAnimal[] {
+    if (!ten.some((animal) => animal.credits || animal.xp)) return [];
+    const order = ten.filter((animal) => animal.place !== null).sort((a, b) => (a.place ?? 0) - (b.place ?? 0));
+    const last = order.reduce((found, animal, i) => (animal.credits ? i : found), 0);
+    return order.slice(0, Math.max(last + 1, 3));
+}
 
 const TITLE_WORDS: Record<SeasonTitle, keyof SeasonWords> = {cat: "lastCat", bird: "lastBird", water: "lastSwimmer", kind: "lastOfItsKind"};
 export const titleWord = (title: SeasonTitle | null): keyof SeasonWords => TITLE_WORDS[title ?? "kind"];
@@ -388,7 +464,7 @@ export const titleWord = (title: SeasonTitle | null): keyof SeasonWords => TITLE
 export function eventWord(event: SeasonEvent, n: number | null): keyof SeasonWords {
     switch (event.what) {
         case "lost": return "lostHeart";
-        case "heart": return "gotHeart";
+        case "heart": return event.why === "bought" && event.a.mine ? "heartFromYou" : "gotHeart";
         case "out": return "out";
         case "away": return "gotAway";
         case "upset": return "whatAWin";
@@ -403,7 +479,7 @@ export type SeasonSignName =
     | "crown" | "medal" | "friends" | "away" | "water" | "heart" | "broken" | "back" | "hunt" | "shield" | "mate" | "hunger" | "accident" | "hide" | "town" | "lesson" | "catch" | "credits" | "star";
 
 const EVENT_SIGNS: Record<SeasonWhat, SeasonSignName> = {
-    lost: "broken", out: "broken", heart: "back", away: "away", upset: "hunt", saved: "shield", friends: "friends", young: "mate", title: "medal"
+    lost: "broken", out: "broken", heart: "heart", away: "away", upset: "hunt", saved: "shield", friends: "friends", young: "mate", title: "medal"
 };
 export const eventSign = (event: SeasonEvent): SeasonSignName => EVENT_SIGNS[event.what];
 

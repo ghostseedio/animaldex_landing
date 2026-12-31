@@ -19,11 +19,17 @@
  ],
  "away": 21,
  "friends": 2,
+ "xp": 135,
+ "credits": 30,
  "season": 3,
- "entered": 4000,
+ "entered": 3871,
  "level": 7,
  "starts_at": "2026-12-21T12:00:00+00:00",
  "next_at": "2026-12-28T12:00:00+00:00",
+ "got": {
+  "credits": 30,
+  "xp": 135
+ },
  "left": 1,
  "hurts": [
   {

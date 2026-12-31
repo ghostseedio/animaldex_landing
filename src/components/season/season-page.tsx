@@ -3,14 +3,14 @@
 /**
  * "Last one standing": the week on one page. The circle closes, one number says how many are left, and theirs stand in it with their
  * hearts. Before the start it is about getting them ready; in the last hours it is the pool (season-final.tsx); at the end it is the
- * crown. Nobody gives orders here and nothing is sold here. One column on a phone, two beside the side menu on a wide screen.
+ * crown. Nobody gives orders here; a heart is added only on an animal's own page. One column on a phone, two beside the side menu on a wide screen.
  */
 
 import {useRouter} from "next/navigation";
 import {useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {
-    SeasonCountsBand, SeasonHallRow, SeasonHoldersBand, SeasonMineStrip, SeasonMomentsBand, SeasonNextRow, SeasonOnlyOne, SeasonPrizesBand, SeasonReadyButton,
+    SeasonCountsBand, SeasonGivesRow, SeasonHallRow, SeasonHoldersBand, SeasonMineStrip, SeasonMomentsBand, SeasonNextRow, SeasonOnlyOne, SeasonPrizesBand, SeasonReadyButton,
     SeasonReadyStrip, SeasonTaleStrip
 } from "@/components/season/season-bands";
 import SeasonCircle from "@/components/season/season-circle";
@@ -27,7 +27,7 @@ import {seasonLoad, seasonSeed, seasonTell, useSeasonNow} from "@/components/sea
 import SeasonStory from "@/components/season/season-story";
 import {useAppAddress, useSeasonTalk} from "@/components/season/use-season-talk";
 import {trackEvent} from "@/lib/analytics";
-import {furthestOut, hasNobody, isLast, onTheCircle, readSeason, seasonStands, seasonTime, seasonWeekday, toTeach, type Season} from "@/lib/season";
+import {furthestOut, hasNobody, isLast, onTheCircle, readSeason, seasonGotLine, seasonStands, seasonTime, seasonWeekday, toTeach, type Season} from "@/lib/season";
 import type {SeasonWords} from "@/lib/season-words";
 
 type Sheet = {what: "help" | "next" | "replay" | "hall"} | {what: "story"; season: number; n: number};
@@ -204,13 +204,16 @@ export default function SeasonPage({raw, words, language}: {raw: unknown; words:
     const [first, ...others] = theirs;
     const holders = season?.prizes.some((prize) => prize.holder) ? <SeasonHoldersBand key="holders" prizes={season.prizes} say={say} onOpen={open} /> : null;
     const hall = season?.hall ?? [];
+    const got = season?.got ? <p className="px-4 pb-1 text-[16px] font-semibold tabular-nums text-white xl:px-6" data-testid="season-got">{seasonGotLine(words, season.got, say.locale)}</p> : null;
     const bands = season ? [
+        !isNamed && got ? <div key="got" className="py-3">{got}</div> : null,
         isOver && !isWide ? holders : null,
-        isNamed ? <section key="mine"><BandHeader>{words.yourAnimals}</BandHeader>{first}</section> : isBefore ? first : null,
+        isNamed ? <section key="mine"><BandHeader>{words.yourAnimals}</BandHeader>{got}{first}</section> : isBefore ? first : null,
         ...others,
         isOver && isWide ? holders : null,
         !isBefore && !isOver && season.moments.length > 0 ? <SeasonMomentsBand key="today" moments={season.moments} say={say} onOpen={open} /> : null,
         !isBefore && !isOver && season.prizes.length > 0 ? <SeasonPrizesBand key="prizes" prizes={season.prizes} say={say} onOpen={open} isWide={isWide} /> : null,
+        !isOver && season.gives?.credits.length ? <SeasonGivesRow key="gives" gives={season.gives} say={say} /> : null,
         isOver ? null : <SeasonCountsBand key="counts" own={own} say={say} />,
         season.state !== "before" && season.next ? <SeasonNextRow key="next" next={season.next} say={say} onOpen={() => setSheet({what: "next"})} /> : null,
         hall.length > 0 ? <SeasonHallRow key="hall" hall={hall} say={say} onOpen={() => setSheet({what: "hall"})} /> : null

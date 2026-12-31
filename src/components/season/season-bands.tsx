@@ -11,7 +11,7 @@ import {
 import SeasonSign, {HEART, GOLD, LESSON, SeasonCrown} from "@/components/season/season-signs";
 import {
     called, eventSign, eventWord, isOut, nobodyDidIt, otherIn, seasonDate, seasonPlace, seasonShortWeekday, seasonWeekday, titleWord,
-    withNumber, type SeasonAnimal, type SeasonCrown as Crown, type SeasonEvent, type SeasonNext, type SeasonPrize, type SeasonReady
+    seasonNumber, withNumber, type SeasonAnimal, type SeasonGives, type SeasonCrown as Crown, type SeasonEvent, type SeasonNext, type SeasonPrize, type SeasonReady
 } from "@/lib/season";
 
 type Open = (n: number) => void;
@@ -27,6 +27,7 @@ export function SeasonMineStrip({animals, say, onOpen, className = "py-4"}: Band
                 <SeasonOpener key={animal.n} animal={animal} onOpen={onOpen} name={called(animal)} className={CELL}>
                     <SeasonArt animal={animal} size={68} grey={isOut(animal)} />
                     <SeasonFate animal={animal} say={say} />
+                    {animal.xp ? <span className={`tabular-nums ${TYPE.label} ${SECOND}`}>{withNumber(say.words.xpGain, animal.xp, say.locale)}</span> : null}
                     <SeasonBackAt animal={animal} say={say} />
                 </SeasonOpener>
             ))}
@@ -42,6 +43,7 @@ export function SeasonOnlyOne({animal, say, onOpen}: Band & {animal: SeasonAnima
             <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
                 <span className={`max-w-full break-words line-clamp-2 ${TYPE.large}`}>{called(animal)}</span>
                 <SeasonFate animal={animal} size={24} say={say} className={TYPE.title} />
+                {animal.xp ? <span className={`tabular-nums ${TYPE.label} ${SECOND}`}>{withNumber(say.words.xpGain, animal.xp, say.locale)}</span> : null}
                 <SeasonBackAt animal={animal} say={say} />
             </span>
         </SeasonOpener>
@@ -193,6 +195,18 @@ export function SeasonHoldersBand({prizes, say, onOpen}: Band & {prizes: SeasonP
                 </SeasonOpener>
             ))}
         </SeasonStrip>
+    );
+}
+
+/** "The last three · 30 · 20 · 10 Credits", where there are Credits to win. */
+export function SeasonGivesRow({gives, say: {words, locale}}: {gives: SeasonGives; say: SeasonSay}) {
+    const list = gives.credits.map((count) => seasonNumber(count, locale)).join(" · ");
+    return (
+        <div className="flex min-h-[52px] items-center gap-3 px-4 py-3 xl:px-6" data-testid="season-gives">
+            <SeasonSign name="credits" size={24} className={GOLD} />
+            <span className={`min-w-0 flex-1 text-white ${TYPE.row}`}>{words.lastThree}</span>
+            <span className={`tabular-nums text-white ${TYPE.headline}`}>{words.creditsCount.replace("{n}", list)}</span>
+        </div>
     );
 }
 

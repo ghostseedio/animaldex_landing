@@ -56,7 +56,8 @@ export const SEASON_WORDS_EN = {
 
     // What happened, in three words at most.
     lostHeart: "Lost a heart",
-    gotHeart: "Got a heart back",
+    gotHeart: "Got a heart",
+    heartFromYou: "A heart from you",
     out: "Out",
     gotAway: "Got away",
     whatAWin: "What a win",
@@ -89,10 +90,30 @@ export const SEASON_WORDS_EN = {
     ruleWeekly: "AnimalDex runs one season a week.",
     ruleWho: "Everyone from 13 up is in, with every animal caught before the start.",
     ruleFree: "Taking part is free. Stars don't count.",
-    ruleHow: "The animal's kind, its level and luck decide. Our computer plays the season at the start and shows it hour by hour.",
-    ruleFriends: "If the last two are friends, their people choose how it ends.",
+    ruleHow: "The animal's kind, its level, its hearts, what its person tells it, and luck decide. Our computer plays the season live: nobody knows the winner before the end.",
+    ruleHearts: "Every animal starts with one heart, and its first young bring it one more.",
+    ruleSale: "From the age of 18, people can add hearts for Credits: up to five a week for one animal. They count for that week only.",
+    ruleTell: "Each person can give one instruction a day. The animal may refuse. A refusal doesn't count.",
     rulePrize: "The prize is a crown in the app. It has no money value.",
-    ruleHall: "The winner stands in the Hall of Fame. Its person is named there only from the age of 18."
+    rulePrizeCredits: "The last three win {1}, {2} and {3} Credits. Only each person's best animal counts. Credits have no money value and can't be paid out.",
+    ruleXp: "Every animal gets {1} XP for each day it lasts. The first three get {2}, {3} and {4} XP on top.",
+    ruleHall: "The winner stands in the Hall of Fame. Its person is named there only from the age of 18.",
+
+    // Hearts to buy, and what there is to win.
+    getHeart: "Get a heart",
+    heartWeek: "For this week only. Its first young bring one too.",
+    crownOnly: "With a bought heart you play for the crown and XP this week, not for Credits.",
+    notNow: "Not right now. Try again in a few minutes.",
+    heartsFull: "All hearts full",
+    heartsEnough: "No more hearts this week",
+    heartsFinal: "In the final, hearts no longer help",
+    moreCredits: "You need more Credits for this.",
+    getCredits: "Get Credits",
+    lastThree: "The last three",
+    everyoneElse: "Everyone else: +{n} XP a day",
+    prizesLine: "The last three win Credits. Every day brings XP.",
+    creditsCount: "{n} Credits",
+    xpGain: "+{n} XP"
 };
 
 export type SeasonWords = typeof SEASON_WORDS_EN;

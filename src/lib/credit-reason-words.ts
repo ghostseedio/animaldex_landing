@@ -69,7 +69,8 @@ export const CREDIT_REASON_WORDS_EN = {
     refund: "Refund",
     adjustment: "Adjustment",
     used: "Credits used",
-    added: "Credits added"
+    added: "Credits added",
+    lastStanding: "Last one standing"
 };
 
 export type CreditReasonWords = typeof CREDIT_REASON_WORDS_EN;

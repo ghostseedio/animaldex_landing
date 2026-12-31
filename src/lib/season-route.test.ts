@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {askSeason, seasonCardGet, seasonChoosePost, seasonGet, seasonHallGet, seasonPhotoFile, seasonQuietPost, seasonStoryGet, type SeasonDeps} from "./season-route";
+import {askSeason, seasonCardGet, seasonChoosePost, seasonGet, seasonHallGet, seasonHeartPost, seasonPhotoFile, seasonQuietPost, seasonStoryGet, type SeasonDeps} from "./season-route";
 import {SEASON_WORDS_EN} from "./season-words";
 
 /** `/api/season/*`: null for everybody who may not see it, nothing asked while the switch is off, and no change made for another site. */
@@ -124,4 +124,15 @@ test("the switch for its notifications", async () => {
     assert.deepEqual(await seasonQuietPost(post({quiet: false}), deps({data: false}).all), {status: 200, body: {ok: true, quiet: false}});
     assert.deepEqual(asked, [{name: "season_quiet_v1", args: {p_quiet: true}}]);
     await quietly(async () => assert.equal((await seasonQuietPost(post({quiet: true}), deps(new Error("offline")).all)).status, 502));
+});
+
+test("a heart: the reader's own session, a whole request, and a key that is kept until there is a definite answer", async () => {
+    const key = "0f0f0f0f-0000-4000-8000-000000000001", whole = {season: 4, n: 7, key, price: 5};
+    const {all} = deps({data: {ok: true, price: 5, credits: 12}});
+    assert.equal((await seasonHeartPost(post(whole, "cross-site"), all)).status, 403);
+    assert.equal((await seasonHeartPost(post(whole), {...all, signedIn: false})).status, 401);
+    for (const body of [null, {}, {...whole, key: "x"}, {...whole, n: "7"}, {...whole, price: undefined}]) assert.equal((await seasonHeartPost(post(body), all)).status, 400);
+    assert.deepEqual(await seasonHeartPost(post(whole), all), {status: 200, body: {ok: true, answer: {ok: true, price: 5, credits: 12}}});
+    assert.deepEqual(await seasonHeartPost(post(whole), deps({error: {code: "PGRST202"}}).all), {status: 200, body: {ok: true, answer: {ok: false, reason: "off"}}});
+    await quietly(async () => assert.equal((await seasonHeartPost(post(whole), deps({error: {code: "57014"}}).all)).status, 502));
 });

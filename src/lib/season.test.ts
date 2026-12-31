@@ -5,7 +5,7 @@ import test from "node:test";
 import {SEASON_WORDS_EN, seasonWordsOf} from "./season-words";
 import {
     around, called, eventSign, eventWord, FINAL_ROOM, finalSpot, finalStand, followedHall, furthestOut, hasNobody, isLast, isOut, isSeasonShowing, nobodyDidIt, onTheCircle, otherIn, readSeason, readSeasonCard,
-    readSeasonHall, readSeasonStory, readSeasonTime, readSeasonWords, renewedHall, SEASON_RULES, seasonCardRow, seasonCircle, seasonDate, seasonLocale, seasonPlace, seasonShortWeekday, seasonStands, seasonTime, seasonWeek, seasonWeekday, toTeach,
+    readSeasonHall, readSeasonStory, readSeasonTime, readSeasonWords, renewedHall, seasonCardRow, readSeasonHeart, seasonGotLine, seasonRewarded, seasonRules, seasonCircle, seasonDate, seasonLocale, seasonPlace, seasonShortWeekday, seasonStands, seasonTime, seasonWeek, seasonWeekday, toTeach,
     type SeasonAnimal, type SeasonEvent, type SeasonFinal, type SeasonReady, type SeasonStep
 } from "./season";
 
@@ -208,7 +208,7 @@ test("saved is told from either side, and every event has words and a sign", () 
     assert.equal(otherIn(saved, 1), fox);
     assert.equal(otherIn(saved, 2), owl);
     const said = (["lost", "heart", "out", "away", "upset", "friends", "young"] as const).map((what) => [WORDS[eventWord(event(what), null)], eventSign(event(what))]);
-    assert.deepEqual(said, [["Lost a heart", "broken"], ["Got a heart back", "back"], ["Out", "broken"], ["Got away", "away"], ["What a win", "hunt"], ["New friends", "friends"], ["Had young", "mate"]]);
+    assert.deepEqual(said, [["Lost a heart", "broken"], ["Got a heart", "heart"], ["Out", "broken"], ["Got away", "away"], ["What a win", "hunt"], ["New friends", "friends"], ["Had young", "mate"]]);
     assert.deepEqual((["cat", "bird", "water", "kind"] as const).map((title) => WORDS[eventWord(event("title", title), null)]), ["Last cat", "Last bird", "Last swimmer", "Last of its kind"]);
 });
 
@@ -382,11 +382,16 @@ test("the older winners stay until somebody new stands in front of them", () => 
     assert.deepEqual(renewedHall(null, hall(0, 2)), hall(0, 2));
 });
 
-test("a language's missing words are the English ones, and the rules are seven sentences", () => {
+test("a language's missing words are the English ones, and the rules name hearts for Credits and prizes only where the server does", () => {
     assert.equal(seasonWordsOf({title: "Hewan terakhir", left: "  "}).title, "Hewan terakhir");
     assert.equal(seasonWordsOf({title: "Hewan terakhir", left: "  "}).left, WORDS.left);
     assert.deepEqual(seasonWordsOf(null), WORDS);
-    assert.equal(SEASON_RULES.length, 7);
+    const plain = seasonRules(WORDS, {}, "en");
+    assert.equal(plain.length, 8);
+    assert.doesNotMatch(plain.join(" "), /Credits|\{/);
+    const all = seasonRules(WORDS, {gives: {credits: [30, 20, 10], xp: [100, 75, 50], day: 5}, sale: {price: 5, most: 5, crownOnly: true}}, "en").join(" ");
+    for (const said of [/From the age of 18/, /not for Credits/, /30, 20 and 10 Credits/, /100, 75 and 50 XP/]) assert.match(all, said);
+    assert.doesNotMatch(all, /\{/);
     assert.equal(readSeasonWords(seasonWordsOf(null))?.title, WORDS.title);
     assert.equal(readSeasonWords(undefined), null);
 });
@@ -396,4 +401,23 @@ test("nothing that runs in the browser carries the words: they come with an answ
     for (const file of [...readdirSync(folder).map((name) => path.join(folder, name)), path.join(__dirname, "season.ts")]) {
         for (const [line] of readFileSync(file, "utf8").matchAll(/^import .*season-words";$/gm)) assert.match(line, /^import type /, file);
     }
+});
+
+// Hearts and prizes -------------------------------------------------------------------------------------------------------------------
+
+test("the offer of a heart and the prizes are read only as the server says them", () => {
+    const story = readSeasonStory({...read("story-in"), heart: {price: 5, most: 5, left: 4}, got: {xp: 15}});
+    assert.deepEqual(story?.heart, {price: 5, most: 5, reason: null});
+    assert.deepEqual(story?.got, {credits: 0, xp: 15});
+    assert.equal(readSeasonStory({...read("story-in"), heart: undefined})?.heart, undefined, "no offer: nothing is said about buying");
+    assert.equal(readSeasonStory({...read("story-in"), heart: {price: 5, most: 5, reason: "final"}})?.heart?.reason, "final");
+    assert.deepEqual(readSeasonHeart({ok: false, reason: "credits", price: 5, credits: 2}), {ok: false, reason: "credits", price: 5, credits: 2});
+    assert.equal(readSeasonHeart(null), null);
+    const season = readSeason({...read("running"), prizes: {credits: [30, 20, 10], xp: [100, 75, 50], day: 5}, sale: {price: 5, most: 5, crown_only: true}});
+    assert.deepEqual(season?.gives?.credits, [30, 20, 10]);
+    assert.equal(season?.sale?.crownOnly, true);
+    assert.equal(seasonGotLine(WORDS, {credits: 30, xp: 135}, "en"), "30 Credits · +135 XP");
+    const ten = [4, 1, 3, 2, 5].map((place) => animal(place, {place, xp: 10, ...(place <= 3 ? {credits: 40 - place * 10} : {})}));
+    assert.deepEqual(seasonRewarded(ten).map((one) => one.place), [1, 2, 3]);
+    assert.deepEqual(seasonRewarded([animal(1, {place: 1})]), [], "a week that gave nothing");
 });

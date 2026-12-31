@@ -51,7 +51,7 @@
   ]
  },
  "state": "starting",
- "entered": 4000,
+ "entered": 3871,
  "hall": [
   {
    "season": 2,
@@ -79,5 +79,22 @@
     "place": 1
    }
   }
- ]
+ ],
+ "prizes": {
+  "credits": [
+   30,
+   20,
+   10
+  ],
+  "xp": [
+   100,
+   75,
+   50
+  ],
+  "day": 5
+ },
+ "sale": {
+  "price": 5,
+  "most": 5
+ }
 }

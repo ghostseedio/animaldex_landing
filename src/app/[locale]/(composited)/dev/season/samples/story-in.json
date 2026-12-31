@@ -14,10 +14,15 @@
  },
  "hearts": 2,
  "season": 3,
- "entered": 4000,
+ "entered": 3871,
  "level": 7,
  "starts_at": "2026-12-21T12:00:00+00:00",
  "next_at": "2026-12-28T12:00:00+00:00",
+ "heart": {
+  "price": 5,
+  "most": 5,
+  "left": 4
+ },
  "left": 1086,
  "hurts": [
   {

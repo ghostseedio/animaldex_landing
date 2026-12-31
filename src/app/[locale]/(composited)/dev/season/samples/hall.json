@@ -2,8 +2,10 @@
  "winners": [
   {
    "season": 7,
+   "starts_at": "2027-01-18T12:00:00+00:00",
+   "won_at": "2027-01-24T15:00:00+00:00",
    "ends_at": "2027-01-24T18:00:00+00:00",
-   "entered": 4000,
+   "entered": 3871,
    "animal": {
     "n": 734,
     "kind": "African Lion",
@@ -19,8 +21,10 @@
   },
   {
    "season": 6,
+   "starts_at": "2027-01-11T12:00:00+00:00",
+   "won_at": "2027-01-17T15:00:00+00:00",
    "ends_at": "2027-01-17T18:00:00+00:00",
-   "entered": 3788,
+   "entered": 3659,
    "animal": {
     "n": 2636,
     "kind": "Snowy Owl",
@@ -32,8 +36,10 @@
   },
   {
    "season": 5,
+   "starts_at": "2027-01-04T12:00:00+00:00",
+   "won_at": "2027-01-10T15:00:00+00:00",
    "ends_at": "2027-01-10T18:00:00+00:00",
-   "entered": 3576,
+   "entered": 3447,
    "animal": {
     "n": 417,
     "kind": "Domestic Cat",
@@ -56,8 +62,10 @@
   },
   {
    "season": 4,
+   "starts_at": "2026-12-28T12:00:00+00:00",
+   "won_at": "2027-01-03T15:00:00+00:00",
    "ends_at": "2027-01-03T18:00:00+00:00",
-   "entered": 3364,
+   "entered": 3235,
    "animal": {
     "n": 2002,
     "kind": "American Alligator",
@@ -73,8 +81,10 @@
   },
   {
    "season": 3,
+   "starts_at": "2026-12-21T12:00:00+00:00",
+   "won_at": "2026-12-27T15:00:00+00:00",
    "ends_at": "2026-12-27T18:00:00+00:00",
-   "entered": 3152,
+   "entered": 3023,
    "animal": {
     "n": 3270,
     "kind": "Garden Snail",
@@ -85,8 +95,10 @@
   },
   {
    "season": 2,
+   "starts_at": "2026-12-14T12:00:00+00:00",
+   "won_at": "2026-12-20T15:00:00+00:00",
    "ends_at": "2026-12-20T18:00:00+00:00",
-   "entered": 2940,
+   "entered": 2811,
    "animal": {
     "n": 1685,
     "kind": "Burmese Python",
@@ -102,8 +114,10 @@
   },
   {
    "season": 1,
+   "starts_at": "2026-12-07T12:00:00+00:00",
+   "won_at": "2026-12-13T15:00:00+00:00",
    "ends_at": "2026-12-13T18:00:00+00:00",
-   "entered": 2728,
+   "entered": 2599,
    "animal": {
     "n": 1051,
     "kind": "Great Blue Heron",

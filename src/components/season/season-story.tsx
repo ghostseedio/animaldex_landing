@@ -2,7 +2,8 @@
 
 /**
  * One animal's own story. Still in: its hearts and what it lived through. Out: how far it came, who took its hearts, and how far the ones
- * it fed have got since, so that it goes on being worth watching. Never a price, never "bring it back".
+ * it fed have got since, so that it goes on being worth watching. Its person can add a heart here while it is in, where the server offers one (the
+ * only place where one is bought). Once it is out: never a price, never "bring it back".
  */
 
 import {useCallback, useEffect, useRef, useState} from "react";
@@ -18,8 +19,9 @@ import SeasonPersonLink from "@/components/season/season-person";
 import SeasonShareButton, {storyResult} from "@/components/season/season-share";
 import SeasonSheet from "@/components/season/season-sheet";
 import SeasonSign, {GOLD, HEART} from "@/components/season/season-signs";
+import SeasonHeartSale from "@/components/season/season-heart";
 import {seasonStory} from "@/components/season/season-store";
-import {called, isLast, isOut, nobodyDidIt, seasonHandle, seasonPlace, seasonShortWeekday, seasonStands, titleWord, withNumber, type SeasonStory as Story} from "@/lib/season";
+import {called, isLast, isOut, nobodyDidIt, seasonGotLine, seasonHandle, seasonPlace, seasonShortWeekday, seasonStands, titleWord, withNumber, type SeasonStory as Story} from "@/lib/season";
 
 type Open = (n: number) => void;
 
@@ -30,8 +32,9 @@ function PlaceNumber({place, say}: {place: number; say: SeasonSay}) {
     return <span ref={box} className={`-my-[0.02em] block max-w-full whitespace-nowrap text-[length:calc(84px*var(--fit,1))] ${TYPE.display}`}>{text}</span>;
 }
 
-function Top({story: {animal, entered}, say}: {story: Story; say: SeasonSay}) {
+function Top({story: {animal, entered, season, heart, got}, say, onBought}: {story: Story; say: SeasonSay; onBought: () => Promise<void>}) {
     const {words, locale} = say;
+    const offer = animal.mine && !isOut(animal) ? heart : undefined;
     return (
         <div className="flex flex-col items-center gap-3 px-4 pb-6 pt-2 text-center">
             <SeasonArt animal={animal} size={150} frame="free" crown={isLast(animal) ? 44 : 0} />
@@ -41,12 +44,14 @@ function Top({story: {animal, entered}, say}: {story: Story; say: SeasonSay}) {
                 <h2 className="flex max-w-full flex-col items-center gap-1">
                     <PlaceNumber place={animal.place} say={say} />
                     <span className={`${TYPE.title} ${SECOND}`}>{withNumber(words.of, entered, locale)}</span>
+                    {animal.mine && got ? <span className={`tabular-nums text-white ${TYPE.headline}`} data-testid="season-story-got">{seasonGotLine(words, got, locale)}</span> : null}
                 </h2>
             ) : (
                 <>
                     <h2 className={`max-w-full break-words ${TYPE.large}`}>{called(animal)}</h2>
-                    <SeasonHearts hearts={animal.hearts ?? 0} size={30} words={words} />
+                    <SeasonHearts hearts={animal.hearts ?? 0} size={30} words={words} places={offer?.most} />
                     <SeasonBackAt animal={animal} say={say} />
+                    {offer ? <SeasonHeartSale key={`${season}/${animal.n}`} offer={offer} season={season} n={animal.n} say={say} onBought={onBought} /> : null}
                 </>
             )}
             {animal.place !== null ? <p className={`max-w-full break-words ${TYPE.callout} ${SECOND}`}>{called(animal)}</p> : null}
@@ -156,7 +161,7 @@ export default function SeasonStory({season, n, say, watchesOn, onClose}: {
             {story && animal ? (
                 <Bands>
                     <div>
-                        <Top story={story} say={say} />
+                        <Top story={story} say={say} onBought={load} />
                         {story.hurts.length > 0 ? <Hurts story={story} say={say} onOpen={setOther} /> : null}
                     </div>
                     {story.fed.length > 0 ? <Fed story={story} say={say} onOpen={setOther} /> : null}

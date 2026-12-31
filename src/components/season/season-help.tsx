@@ -8,9 +8,9 @@ import {SeasonCountsBand} from "@/components/season/season-bands";
 import {useSeason} from "@/components/season/season-known";
 import {Bands, SeasonHearts, SeasonRow, TYPE, type SeasonSay} from "@/components/season/season-parts";
 import SeasonSheet from "@/components/season/season-sheet";
-import SeasonSign, {LESSON, SeasonCrown} from "@/components/season/season-signs";
+import SeasonSign, {GOLD, LESSON, SeasonCrown} from "@/components/season/season-signs";
 import {seasonSetQuiet} from "@/components/season/season-store";
-import {SEASON_RULES, type SeasonAnimal} from "@/lib/season";
+import {seasonRules, type SeasonAnimal} from "@/lib/season";
 
 const Page = () => (
     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -26,13 +26,14 @@ const InShort = ({picture, children}: {picture: ReactNode; children: string}) =>
 );
 
 /** Who runs it, who is in, what it costs, what decides, how it can end, what there is to win. */
-const Rules = ({words}: {words: SeasonSay["words"]}) => (
-    <Bands>{SEASON_RULES.map((rule) => <p key={rule} className="px-4 py-4 text-[16px] font-medium leading-[23px] text-white sm:px-6">{words[rule]}</p>)}</Bands>
-);
+function Rules({say: {words, locale}}: {say: SeasonSay}) {
+    const {page} = useSeason();
+    return <Bands>{seasonRules(words, page ?? {}, locale).map((rule) => <p key={rule} className="px-4 py-4 text-[16px] font-medium leading-[23px] text-white sm:px-6">{rule}</p>)}</Bands>;
+}
 
 export default function SeasonHelp({own, say, onClose}: {own: Pick<SeasonAnimal, "slug"> | null; say: SeasonSay; onClose: () => void}) {
     const {words} = say;
-    const {quiet} = useSeason();
+    const {quiet, page} = useSeason();
     const [showsRules, setShowsRules] = useState(false);
     return (
         <SeasonSheet
@@ -44,13 +45,14 @@ export default function SeasonHelp({own, say, onClose}: {own: Pick<SeasonAnimal,
             isTall={false}
             testId="season-help"
         >
-            {showsRules ? <Rules words={words} /> : (
+            {showsRules ? <Rules say={say} /> : (
                 <Bands>
                     <ul className="pb-4 pt-2">
                         <InShort picture={<SeasonSign name="catch" size={36} />}>{words.everyAnimal}</InShort>
                         <InShort picture={<SeasonHearts hearts={1} size={18} words={words} isQuiet />}>{words.threeHearts}</InShort>
                         <InShort picture={<SeasonSign name="lesson" size={34} className={LESSON} />}>{words.lessonHelps}</InShort>
                         <InShort picture={<SeasonCrown size={36} />}>{words.oneIsLeft}</InShort>
+                        {page?.gives?.credits.length ? <InShort picture={<SeasonSign name="credits" size={34} className={GOLD} />}>{words.prizesLine}</InShort> : null}
                     </ul>
                     <SeasonCountsBand own={own} say={say} />
                     <label className="flex min-h-[52px] cursor-pointer items-center gap-3 px-4 py-2 sm:px-6">

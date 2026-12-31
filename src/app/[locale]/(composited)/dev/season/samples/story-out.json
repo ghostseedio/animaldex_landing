@@ -18,10 +18,15 @@
  "titles": [
   "cat"
  ],
+ "xp": 20,
  "season": 3,
  "entered": 3871,
  "starts_at": "2026-12-21T12:00:00+00:00",
  "next_at": "2026-12-28T12:00:00+00:00",
+ "got": {
+  "credits": 0,
+  "xp": 20
+ },
  "left": 1086,
  "hurts": [
   {

@@ -12,8 +12,7 @@ import {seasonChoose, useSeasonNow} from "@/components/season/season-store";
 import {useSeasonTalk} from "@/components/season/use-season-talk";
 import {
     called, FINAL_ROOM, finalSpot, finalStand, seasonNumber, seasonPlace, seasonTime, withNumber, type Season, type SeasonAnimal, type SeasonAsks, type SeasonChoice,
-    type SeasonFinal, type SeasonStand, type SeasonStep
-} from "@/lib/season";
+    type SeasonFinal, type SeasonStand, type SeasonStep, seasonRewarded} from "@/lib/season";
 
 type Open = (n: number) => void;
 
@@ -251,6 +250,29 @@ export function SeasonChoiceHead({final, asks, say: {words, locale}}: {final: Se
 
 const Bubble = () => <svg viewBox="0 0 20 20" width={18} height={18} fill="currentColor" className="shrink-0" aria-hidden="true"><path d="M10 2.5c-4.7 0-8.5 3-8.5 6.8 0 2.2 1.3 4.2 3.3 5.4-.1 1-.6 2-1.3 2.7-.2.2 0 .6.3.6 1.7-.1 3.2-.8 4.3-1.9.6.1 1.2.1 1.9.1 4.7 0 8.5-3.1 8.5-6.9S14.7 2.5 10 2.5Z" /></svg>;
 
+/** What the week gave: the animals in the order of their place, down to the last one with Credits, three at least. */
+function SeasonRewards({season, say: {words, locale}, onOpen}: {season: Season; say: SeasonSay; onOpen: Open}) {
+    const shown = seasonRewarded(season.final?.ten ?? []);
+    if (!shown.length) return null;
+    return (
+        <div className="flex flex-col gap-3" data-testid="season-rewards">
+            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-4">
+                {shown.map((animal) => (
+                    <li key={animal.n}>
+                        <SeasonOpener animal={animal} onOpen={onOpen} name={animal.kind} className="flex flex-col items-center gap-1">
+                            <SeasonArt animal={animal} size={60} />
+                            <span className={`tabular-nums text-white ${TYPE.headline}`}>{seasonPlace(animal.place ?? 1, locale)}</span>
+                            {animal.credits ? <span className={`tabular-nums text-white ${TYPE.label}`}>{withNumber(words.creditsCount, animal.credits, locale)}</span> : null}
+                            {animal.xp ? <span className={`tabular-nums ${TYPE.label} ${SECOND}`}>{withNumber(words.xpGain, animal.xp, locale)}</span> : null}
+                        </SeasonOpener>
+                    </li>
+                ))}
+            </ul>
+            {season.gives?.day ? <p className={`${TYPE.label} ${SECOND}`}>{withNumber(words.everyoneElse, season.gives.day, locale)}</p> : null}
+        </div>
+    );
+}
+
 export function SeasonCrownHead({season, winner: {animal, away, friends}, say, onOpen, onReplay}: {
     season: Season;
     winner: NonNullable<Season["winner"]>;
@@ -274,6 +296,7 @@ export function SeasonCrownHead({season, winner: {animal, away, friends}, say, o
                 <h2 className={`[text-wrap:balance] ${TYPE.display} text-[clamp(34px,11.5vw,44px)]`}>{words.title}</h2>
                 <p className={`${TYPE.headline} ${SECOND}`}>{animal.mine ? called(animal) : `${animal.kind} · ${withNumber(words.entry, animal.n, locale)}`}</p>
             </div>
+            <SeasonRewards season={season} say={say} onOpen={onOpen} />
             {/* (Nothing is said about what it never did.) */}
             <dl className="flex w-full gap-4">
                 {away > 0 ? fact(words.gotAway, number(away)) : null}

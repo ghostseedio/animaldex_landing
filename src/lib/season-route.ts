@@ -121,3 +121,18 @@ export async function seasonQuietPost(request: Request, deps: SeasonDeps): Promi
     if (heard.failed) return {status: 502, body: {ok: false}};
     return {status: 200, body: typeof heard.value === "boolean" ? {ok: true, quiet: heard.value} : {ok: false}};
 }
+
+/**
+ * {season, n, key, price}: one heart for one of theirs (`season_heart_v1`), under their own session. The server decides everything, also who may;
+ * the same key sent twice is the same purchase. 502: no definite answer, so the browser keeps the key and sends it again.
+ */
+export async function seasonHeartPost(request: Request, deps: SeasonDeps): Promise<SeasonReply> {
+    const carried = await posted(request, deps);
+    if (isReply(carried)) return carried;
+    const {season, n, key, price} = carried.given as {season?: unknown; n?: unknown; key?: unknown; price?: unknown};
+    if (!Number.isInteger(season) || !Number.isInteger(n) || !Number.isInteger(price) || typeof key !== "string" || !UUID.test(key)) return {status: 400, body: {ok: false}};
+    const heard = await askSeason(deps, "season_heart_v1", {p_season: season, p_n: n, p_key: key, p_price: price});
+    if (heard.failed) return {status: 502, body: {ok: false}};
+    // (No such function, the switch off, or nobody signed in: nothing was bought.)
+    return {status: 200, body: {ok: true, answer: heard.value ?? {ok: false, reason: "off"}}};
+}

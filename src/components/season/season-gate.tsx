@@ -6,7 +6,9 @@
  */
 
 import dynamic from "next/dynamic";
+import {usePathname} from "next/navigation";
 import type {ReactNode} from "react";
+import {SeasonCrown} from "@/components/season/season-signs";
 import {useSeason} from "@/components/season/season-known";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 
@@ -26,8 +28,19 @@ export type SeasonPlaceProps =
     | {at: "discover"}
     | {at: "menu" | "profile"; row: (menu: SeasonMenuRow) => ReactNode};
 
+/** The way there before anybody has opened it: its name alone. (All else of its words comes with the server's answer.) */
+const DOOR: Record<string, string> = {en: "Last one standing", id: "Hewan terakhir"};
+
 export default function SeasonPlace(place: SeasonPlaceProps) {
     const {glance} = useSeason();
+    // With the weekly Ark for everybody the menu has its way in where the Ark stood, also before there is an answer: opening it is what puts it
+    // on the web for that person.
+    const forAll = useAppFeatureFlag("one_ark_everybody", false, place.at === "menu" && !glance);
+    const pathname = usePathname() ?? "/";
+    if (!glance && place.at === "menu" && forAll) {
+        const language = /^\/id(\/|$)/.test(pathname) ? "id" : "en";
+        return <>{place.row({href: "/app/season?from=menu", title: DOOR[language], left: null, crown: (size) => <SeasonCrown size={size} />})}</>;
+    }
     if (!glance) return null;
     return place.at === "discover" ? <Discover /> : <Places {...place} />;
 }
