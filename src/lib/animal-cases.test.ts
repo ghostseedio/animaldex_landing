@@ -145,6 +145,14 @@ test("a statement says what kind it is, and two pages of one house do not read t
     assert.equal(caseTally(data.ideas.entries[0]), "1 fit, 1 partly, 1 against");
 });
 
+test("an old reading says who speaks, whatever the tradition is called", () => {
+    const told = (tradition: string) => {
+        const inner_readings = {blocks: [{id: "i1", clue: "A clue", label: "Belief", tradition, text: "A text.", sources: []}]};
+        return caseLabel(caseClue(decodeAnimalCase({...ROW, sections: {...ROW.sections, inner_readings}})!, "i1")!);
+    };
+    assert.deepEqual(["Jung", "Hebrew Bible and Ibn Ezra", "other"].map(told), ["Belief · Carl Jung", "Belief · Hebrew Bible and Ibn Ezra", "Belief"]);
+});
+
 test("the text copy tells the same case with its sources", () => {
     const text = caseInText(decodeAnimalCase(ROW)!).filter(Boolean).join("\n\n");
     for (const line of ["## The case of the test lizard", "**What we concluded:** It grows into waiting.", "[San Diego Zoo](https://example.org/a), [San Diego Zoo (2)](https://example.org/b)", "## What does not fit", "Belief · Islanders · Komodo · told today"]) assert.ok(text.includes(line), line);

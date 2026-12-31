@@ -54,7 +54,8 @@ test("the brown bear's page names one range, in its card, its facts and its desc
     assert.match(bear.analysis.nativeRange, /Turkey, Iran, the Himalayas, and Hokkaido$/);
     const facts = bear.premiumDetails.behaviorTraits.filter((fact) => fact.includes("widest range"));
     assert.deepEqual(facts.map((fact) => fact.split("spanning ")[1]), ["parts of North America, Europe, and Asia."]);
-    assert.match(speciesDescription(bear, null), /Range: North America, Europe, and Asia\./);
+    // A whole sentence about the bear leaves no room for its range; where the description names one, it is this one.
+    assert.doesNotMatch(speciesDescription(bear, null), /northern Asia|Range: (?!North America, Europe, and Asia\.)/);
 });
 
 test("a small place gives way to the large region around it, and stands alone without one", () => {

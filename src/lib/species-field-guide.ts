@@ -135,7 +135,7 @@ export function speciesHasSubstantiveFieldGuide(entry: SpeciesFieldGuideKnowledg
         ...(entry.interestingFacts ?? [])
     ].filter((item) => substantiveText(item, 24));
 
-    const hasOverview = substantiveText(entry.summary, 72);
+    const hasOverview = substantiveText(entry.summary, 48);
     // Where nobody has written the habitat (or the range) yet, one line stands for both: it has to say more than "Europe".
     const hasHabitat = substantiveText(entry.habitat, entry.habitat.trim() === entry.nativeRange.trim() ? 24 : 12);
     const hasRange = substantiveText(entry.nativeRange, 4);
