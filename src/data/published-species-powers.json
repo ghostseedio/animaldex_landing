@@ -268,10 +268,10 @@
       "motto": "Whoever takes should help count."
     },
     "archerfish": {
-      "name": "Projection",
-      "expression": "Water-Jet Insect Shot",
-      "lesson": "Smart aim can extend your reach beyond your body.",
-      "motto": "Shoot past reach."
+      "name": "Beside or Opposite",
+      "expression": "Where you watch from can shape what you learn: the moves or the point.",
+      "lesson": "Want the moves? Sit beside them. Want the point? Sit opposite.",
+      "motto": "Beside for the how, opposite for the why."
     },
     "arctic-tern": {
       "name": "Great Passage",
@@ -370,10 +370,10 @@
       "motto": "Grow the strange tusk."
     },
     "bactrian-camel": {
-      "name": "Reserve March",
-      "expression": "Build reserves before the road becomes empty.",
-      "lesson": "Before you run yourself empty, know where and when you will fill up again.",
-      "motto": "Carry the reserve."
+      "name": "Who Gets the Song?",
+      "expression": "Comfort the one outside, then ask what is behind the other one's no.",
+      "lesson": "Comfort whoever was turned away, then go to the one who refused.",
+      "motto": "The calf cries. The song is for the mother."
     },
     "bairds-tapir": {
       "name": "Dual Passage",
@@ -2518,10 +2518,10 @@
       "motto": "A new feather needs the old one's place."
     },
     "indian-rhinoceros": {
-      "name": "Living Monolith",
-      "expression": "Move with enough weight that distraction has to step aside.",
-      "lesson": "You do not need speed when your direction is impossible to ignore.",
-      "motto": "Be the weight."
+      "name": "Heap in the Light",
+      "expression": "Leftovers need one fixed spot, and light on it.",
+      "lesson": "Keep your leftovers in one spot, and choose a spot with light.",
+      "motto": "Same heap every time, out in the light."
     },
     "indian-rock-python": {
       "name": "Constriction Power",
@@ -3202,10 +3202,10 @@
       "motto": "Matter at pin size."
     },
     "moorish-idol": {
-      "name": "Reef Icon",
-      "expression": "Banner-Fin Grace",
-      "lesson": "Presence can become unmistakable when form and movement carry the same signature.",
-      "motto": "Carry the banner."
+      "name": "Both on the Table",
+      "expression": "What stands out is often shared. Lay two things together to see what differs.",
+      "lesson": "Mixing two things up? Put them side by side and skip the showy part.",
+      "motto": "The showy part is the part they share."
     },
     "moose": {
       "name": "Heavy Passage",
@@ -4690,10 +4690,10 @@
       "motto": "Land the leap."
     },
     "squirrel-monkey": {
-      "name": "Canopy Chatter",
-      "expression": "Troop-Based Tree Movement",
-      "lesson": "Small bodies become bright with force when the group stays in motion together.",
-      "motto": "Chatter through leaves."
+      "name": "What Never Arrives",
+      "expression": "Look for the missing signal before you ask for more effort.",
+      "lesson": "Check what reaches somebody, and only then tell them to practice more.",
+      "motto": "You can't practice what never arrives."
     },
     "squirrelfish": {
       "name": "Night Vision",
@@ -5278,10 +5278,10 @@
       "motto": "Be vast, feed gently."
     },
     "wheel-bug": {
-      "name": "Piercing",
-      "expression": "Assassin-Beak Ambush",
-      "lesson": "Unusual tools become power when they reach exactly where they must.",
-      "motto": "Pierce the moment."
+      "name": "The Wheel Comes Last",
+      "expression": "Begin with what does the work; the sign is allowed to come last.",
+      "lesson": "Start with the work. The sign that you belong can come later.",
+      "motto": "It hunted long before it had the wheel."
     },
     "whirligig-beetle": {
       "name": "Swap the Seats",

@@ -1140,20 +1140,20 @@
     {
       "slug": "american-giant-millipede",
       "name": "American Giant Millipede",
-      "archetype": "Bleeding Quinones on Contact",
+      "archetype": "A Shelter Eaten From Inside",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Coiling tightly when disturbed • Releasing benzoquinones from pores along each body segment • Staining and repelling whatever is handling it, and remaining coiled until the threat leaves",
+          "label": "Closed • Slowly eaten • Open",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 Q 18 28 36 29 L 40 25 L 48 38 L 58 39 L 66 38 L 72 29 Q 86 28 100 29",
+        "pathD": "M 0 41 L 26 41 Q 40 40 52 36 Q 64 32 76 36 Q 84 40 92 41 L 100 41",
         "viewBox": "0 0 100 50",
-        "description": "A slow line interrupted by a discharge and then a long flat raised stretch, because the animal coils and stays coiled."
+        "description": "A long, low line with one gentle rise, for the slow weeks in the ball and the quiet moment when the young one bites its way out."
       },
-      "closingLine": "Since the cycle runs across years, it operates as a low-frequency system."
+      "closingLine": "Because this happens once at the start of a life and takes many weeks, it is a single low-frequency system."
     },
     {
       "slug": "american-kestrel",
@@ -1564,20 +1564,20 @@
     {
       "slug": "annam-pond-turtle",
       "name": "Annam Pond Turtle",
-      "archetype": "Surviving Only in Captivity",
+      "archetype": "Two Lines Crossing in One Animal",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "A wild population reduced to almost nothing by collection for trade • Managed breeding groups held in Vietnam and abroad carrying nearly the whole gene pool • Offspring produced under management rather than in the marshes the species came from",
+          "label": "Kept together • Rarely • Mixed young",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 25 L 10 27 L 20 30 L 30 33 L 40 35 L 50 37 L 58 36 L 66 36 L 76 35 L 86 35 L 94 35 L 100 35",
+        "pathD": "M 0 40 L 34 40 Q 46 39 54 34 Q 62 31 70 36 Q 78 40 86 40 L 100 40",
         "viewBox": "0 0 100 50",
-        "description": "A long decline levelling into a flat low line, because the wild collapse ended in a small managed population held steady."
+        "description": "A nearly flat low line with one soft rise, because a cross appears only now and then, when two kinds are kept together."
       },
-      "closingLine": "Because the timescale is generational, it operates as a low-frequency system."
+      "closingLine": "Because this needs a rare meeting and a whole generation, it is a single low-frequency system."
     },
     {
       "slug": "ant-mimicking-spider",
@@ -1720,20 +1720,20 @@
     {
       "slug": "archerfish",
       "name": "Archerfish",
-      "archetype": "Jet Gathered Into One Blob",
+      "archetype": "One Shot, No Correction",
       "frequency": "HIGH",
       "modes": [
         {
-          "label": "Aiming • Firing • Intercepting",
+          "label": "Aiming • Shooting • Darting",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 36 L 10 34 L 14 7 L 18 32 L 22 12 L 28 35 L 38 34 L 42 6 L 46 31 L 50 11 L 56 35 L 66 34 L 70 8 L 74 32 L 78 13 L 86 35 L 96 34 L 100 36",
+        "pathD": "M 0 40 L 6 40 L 9 8 L 12 40 L 20 40 L 23 10 L 26 40 L 36 40 L 39 7 L 42 40 L 52 40 L 55 9 L 58 40 L 68 40 L 71 8 L 74 40 L 84 40 L 87 10 L 90 40 L 100 40",
         "viewBox": "0 0 100 50",
-        "description": "Watchful stretches broken by paired spikes of shot and interception."
+        "description": "Dense, sharp spikes: a short aim, one fast shot, a dart to the landing spot, and then the next one."
       },
-      "closingLine": "Fast, committed, repeated attempts make this a single high-frequency system."
+      "closingLine": "Because aim, shot and dart are over in a moment and leave no time for correction, it is a single high-frequency system."
     },
     {
       "slug": "arctic-char",
@@ -2058,24 +2058,24 @@
     {
       "slug": "asian-honey-bee",
       "name": "Asian Honey Bee",
-      "archetype": "Killing a Hornet With Heat",
+      "archetype": "Daily Work, Sudden Ball",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Foraging • Nest-tending • Daytime",
+          "label": "Gathering • Nursing • Guarding",
           "frequency": "MID"
         },
         {
-          "label": "Detecting a scouting hornet at the nest entrance • Engulfing it in a ball of hundreds of workers • Vibrating flight muscles until the centre reaches a temperature the hornet cannot survive and the bees can",
+          "label": "Alarm • Tight ball • Great heat",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 L 8 22.8 L 16 30 L 27 24 L 30 6.2 L 34 31 L 43 22.3 L 52 30 L 69 24 L 73 10.4 L 77 31 L 86 24 L 100 29",
+        "pathD": "M 0 27 Q 6 20 12 27 T 24 27 T 36 27 T 48 27 L 52 7 L 55 38 L 59 8 L 63 27 Q 69 20 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "An even foraging rhythm broken by rare sharp peaks when workers ball a hornet."
+        "description": "An even daily rhythm of gathering and nursing, cut by two tall, short spikes when a hornet gets in."
       },
-      "closingLine": "Set against the colony's steady daily round of foraging and nest work, this brief all-out response makes it a bimodal system, mid and high."
+      "closingLine": "Because steady daily work is broken by rare, sudden and costly bursts, this is a bimodal system."
     },
     {
       "slug": "asian-hornet",
@@ -2570,20 +2570,20 @@
     {
       "slug": "australasian-swamphen",
       "name": "Australasian Swamphen",
-      "archetype": "Eating With a Foot",
+      "archetype": "A Shield Set by the Group",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Pulling up a reed stem or a rhizome • Holding it in one foot raised to the bill • Stripping and chewing the soft base and discarding the rest",
+          "label": "Shown • Read • Adjusted",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 7 25 L 14 31 L 21 24 L 28 30 L 35 25 L 42 31 L 49 24 L 56 30 L 63 25 L 70 31 L 77 24 L 84 30 L 91 25 L 100 30",
+        "pathD": "M 0 28 Q 7 19 14 28 T 28 28 T 42 28 T 56 28 T 70 28 T 84 28 T 100 28",
         "viewBox": "0 0 100 50",
-        "description": "A steady deliberate rhythm of moderate excursions, because each item is handled individually and takes comparable effort."
+        "description": "An even wave at middle height, because the shield is shown, read and answered again and again through an ordinary day."
       },
-      "closingLine": "Since items are processed continuously, it operates as a mid-frequency system."
+      "closingLine": "Because this exchange runs steadily through ordinary daily meetings, it is a single mid-frequency system."
     },
     {
       "slug": "australian-box-jellyfish",
@@ -2690,24 +2690,24 @@
     {
       "slug": "australian-pelican",
       "name": "Australian Pelican",
-      "archetype": "Breeding When the Desert Fills",
+      "archetype": "Rare Floods, Ordinary Seasons",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Living for years on coastal and inland waters between the great floods • Detecting and travelling hundreds of kilometres inland when monsoon rain fills Lake Eyre • Breeding in enormous colonies on the temporary lake and leaving as it dries",
+          "label": "Rare flood • Huge colony • Gone again",
           "frequency": "LOW"
         },
         {
-          "label": "Fishing • Herding • In groups",
+          "label": "By the sea • Small groups • Season after season",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 41 L 16 39.4 L 22 24.5 L 30 31 L 38 23.2 L 46 31 L 54 25.3 L 60 40 L 80 40.6 L 86 26.9 L 93 30 L 100 41",
+        "pathD": "M 0 32 Q 4 24 8 32 T 16 32 T 24 32 T 32 32 T 40 32 L 46 32 L 51 6 L 56 32 Q 60 24 64 32 T 72 32 T 80 32 T 88 32 T 100 32",
         "viewBox": "0 0 100 50",
-        "description": "A long, low line for the years between floods, crossed by an even mid-height rhythm of group fishing."
+        "description": "An even, gentle wave of ordinary seasons with one tall, lonely peak for a rare flood."
       },
-      "closingLine": "Because its mass breeding waits years for a rare flood while it fishes in groups day after day, it operates as a bimodal system, low and mid."
+      "closingLine": "Because a rare, slow event is laid over repeated nesting by the sea and daily fishing, this is a bimodal system."
     },
     {
       "slug": "australian-pineapplefish",
@@ -2820,20 +2820,20 @@
     {
       "slug": "bactrian-camel",
       "name": "Bactrian Camel",
-      "archetype": "Cells Built to Survive Drinking",
+      "archetype": "A Song That Follows the Mother",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Losing a quarter of body water without failing • Drinking a hundred litres or more in a few minutes • Having oval red cells with membranes that stretch rather than burst as the blood dilutes",
+          "label": "Hours long • One sound • Following her",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 28 Q 14 29 28 31 Q 40 33 50 35 L 54 26 L 58 28 Q 72 30 86 32 L 92 33 L 96 25 L 100 27",
+        "pathD": "M 0 40 Q 20 40 35 39 Q 52 31 69 39 Q 84 40 100 40",
         "viewBox": "0 0 100 50",
-        "description": "A long slow decline repeatedly reset by abrupt recoveries, because water is lost gradually and replaced all at once."
+        "description": "A low, nearly flat line with one gentle rise, because acceptance comes late in a long and quiet evening."
       },
-      "closingLine": "Since the cycle runs over days, it operates as a low-frequency system."
+      "closingLine": "Because the change builds up over hours and happens only once in a long while, it is a single low-frequency system."
     },
     {
       "slug": "bairds-tapir",
@@ -7474,20 +7474,20 @@
     {
       "slug": "capuchin-monkey",
       "name": "Capuchin Monkey",
-      "archetype": "Learning by Watching Someone Work",
+      "archetype": "Practice Sparked by a Nearby Crack",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Juveniles sitting close to adults cracking nuts and watching the whole sequence repeatedly • Handling the discarded hammers and anvils afterwards without producing a strike • Acquiring a technique over years that no individual works out alone",
+          "label": "Crack nearby • Quick to copy • Soon faded",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 8 25 L 16 31 L 24 24 L 32 30 L 40 25 L 48 31 L 56 24 L 64 30 L 72 26 L 80 31 L 88 25 L 96 30 L 100 28",
+        "pathD": "M 0 27 Q 6 18 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "A busy repeating rhythm of attempts and observation, because learning happens through constant repetition."
+        "description": "An even middle wave: the practice of the young rises with each bout of cracking and sinks again a few minutes after it."
       },
-      "closingLine": "Because learning and use are continuous, it operates as a mid-frequency system."
+      "closingLine": "Because these bouts follow the daily feeding at an even pace, it is a single mid-frequency system."
     },
     {
       "slug": "capuchinbird",
@@ -8110,20 +8110,20 @@
     {
       "slug": "chickweed-geometer-moth",
       "name": "Chickweed Geometer Moth",
-      "archetype": "Antennae Built to Count Molecules",
-      "frequency": "MID",
+      "archetype": "Short Flights in Daylight",
+      "frequency": "HIGH",
       "modes": [
         {
-          "label": "Carrying feathered antennae with an enormous surface area of receptors • Detecting female pheromone at concentrations of a few molecules • Flying upwind along the plume until the source is reached",
-          "frequency": "MID"
+          "label": "Daylight • Low • Short flights",
+          "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 21.9 L 7 31.8 L 14 20.8 L 21 31.4 L 29 20.3 L 36 32.3 L 43 21.7 L 50 31.5 L 57 21.3 L 64 29.8 L 71 20.1 L 79 30.7 L 86 20.7 L 93 29.2 L 100 21.7",
+        "pathD": "M 0 36 L 4 9 L 8 35 L 13 11 L 17 37 L 22 8 L 27 34 L 31 12 L 36 36 L 41 9 L 46 35 L 50 11 L 55 37 L 60 8 L 64 34 L 69 12 L 74 36 L 79 9 L 84 35 L 89 11 L 94 36 L 100 10",
         "viewBox": "0 0 100 50",
-        "description": "An even mid-height zigzag with no tall peaks, because the searching flight is steady."
+        "description": "Dense, quick spikes: many short flights close to the ground on a warm day."
       },
-      "closingLine": "Since the flight is steady, continuous adjustment with no bursts in it, it operates as a mid-frequency system."
+      "closingLine": "Because what can be seen of its day is a row of short, quick flights close to the ground, it is a single high-frequency system."
     },
     {
       "slug": "chihuahuan-raven",
@@ -8530,20 +8530,20 @@
     {
       "slug": "cichlid",
       "name": "Cichlid",
-      "archetype": "A Second Set Inside",
+      "archetype": "One Step Up or Down",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Oral jaws at the front used only for catching and holding • A second set of jaws in the throat, formed from modified gill arches, used for processing • Each set free to specialise because neither has to do the other's job",
+          "label": "See the number • Read the colour • Go one step",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 28 L 8 24 L 16 30 L 24 23 L 32 29 L 40 25 L 48 30 L 56 23 L 64 29 L 72 25 L 80 30 L 88 24 L 96 29 L 100 27",
+        "pathD": "M 0 27 Q 6 18 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "A busy varied rhythm without a single dominant pattern, because the family does many different things at once."
+        "description": "An even middle wave, one small step up and one small step down, try after try."
       },
-      "closingLine": "Because feeding is continuous, it operates as a mid-frequency system."
+      "closingLine": "Because the fish makes one small, steady choice after the other at an everyday pace, it is a single mid-frequency system."
     },
     {
       "slug": "cinereous-vulture",
@@ -8998,20 +8998,20 @@
     {
       "slug": "collared-peccary",
       "name": "Collared Peccary",
-      "archetype": "A Herd With One Smell",
+      "archetype": "One Herd, Coming and Going",
       "frequency": "MID",
       "modes": [
         {
-          "label": "A gland on the lower back releasing a strong musky secretion • Animals rubbing head and flank against each other's glands repeatedly through the day • The whole herd converging on one blended odour that marks membership",
+          "label": "One herd • In ones and twos • Returning",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 27 L 10 30 L 18 26 L 26 31 L 34 27 L 42 30 L 50 26 L 58 31 L 66 27 L 74 30 L 82 26 L 90 30 L 100 28",
+        "pathD": "M 0 28 Q 7 20 14 28 T 29 28 T 43 28 T 57 28 T 71 28 T 86 28 T 100 28",
         "viewBox": "0 0 100 50",
-        "description": "A continuous even rhythm, because the rubbing and reinforcement happens throughout every day without episodes."
+        "description": "An even wave at middle height, for members of one herd that leave and return again and again."
       },
-      "closingLine": "Because the reinforcement is continuous, it operates as a mid-frequency system."
+      "closingLine": "Because members keep leaving and returning at an everyday pace while the tie between them stays, it is a single mid-frequency system."
     },
     {
       "slug": "collared-pratincole",
@@ -10030,6 +10030,24 @@
         "description": "An even wave at middle height, because a fish in a shoal goes on choosing its company and its place as it swims."
       },
       "closingLine": "Because the choice of company and place goes on steadily while the fish swims, it is a single mid-frequency system."
+    },
+    {
+      "slug": "common-moorhen",
+      "name": "Common Moorhen",
+      "archetype": "Help Fed by Spare Food",
+      "frequency": "MID",
+      "modes": [
+        {
+          "label": "Fed • In good shape • Helping",
+          "frequency": "MID"
+        }
+      ],
+      "waveform": {
+        "pathD": "M 0 30 Q 5 22 10 30 T 20 29 T 30 29 T 40 28 T 50 27 T 60 27 T 70 26 T 80 26 T 90 25 T 100 25",
+        "viewBox": "0 0 100 50",
+        "description": "An even, everyday rhythm of feeding trips that rises slowly as the young bird has more to spare."
+      },
+      "closingLine": "Because these feeding trips run steadily through the day and rise and fall with the food at hand, it is a single mid-frequency system."
     },
     {
       "slug": "common-murre",
@@ -11706,24 +11724,24 @@
     {
       "slug": "cunner",
       "name": "Cunner",
-      "archetype": "A Fish Dormant in Winter",
+      "archetype": "Busy Summer, Motionless Winter",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Foraging over rocky reef and wrecks through the warm months • Picking mussels, barnacles and crustaceans from hard surfaces • Defending small areas and cleaning other fish",
+          "label": "Warm water • Picking food • Every day",
           "frequency": "MID"
         },
         {
-          "label": "Wedging into a rock crevice as water temperature falls • Ceasing to feed for months • Dropping heart rate and metabolism far enough to survive on almost nothing",
+          "label": "Cold water • No food • Lying still",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 28 L 8 24 L 16 29 L 24 25 L 32 28 L 38 41 L 50 42 L 62 41 L 68 28 L 76 24 L 84 29 L 92 25 L 96 40 L 100 41",
+        "pathD": "M 0 27 Q 6 20 12 27 T 25 27 T 38 27 T 50 27 Q 56 36 64 40 L 82 40 Q 90 38 100 40",
         "viewBox": "0 0 100 50",
-        "description": "Ordinary activity alternating with a long flat depressed stretch, because the animal genuinely alternates between two physiological states."
+        "description": "An even middle wave for the busy summer that runs out into a nearly flat low line for the motionless winter."
       },
-      "closingLine": "The other half runs on a second physiology, that of torpor, and together they make a bimodal system."
+      "closingLine": "Because an everyday summer pace alternates with months of stillness, this is a bimodal system."
     },
     {
       "slug": "curl-crested-aracari",
@@ -13810,20 +13828,20 @@
     {
       "slug": "edible-nest-swiftlet",
       "name": "Edible-nest Swiftlet",
-      "archetype": "A Nest Made of Saliva",
+      "archetype": "Turns in a Shared Cave",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Producing thick salivary secretion from enlarged glands during the breeding season • Drawing it out in strands against a vertical cave wall • Letting it harden into a shelf of cemented saliva with nothing else in it",
+          "label": "Shared bunker • Repeated rounds • One extra",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 6 26 L 12 31 L 18 25 L 25 30 L 31 26 L 37 31 L 43 25 L 50 30 L 56 26 L 62 31 L 69 25 L 75 30 L 81 26 L 87 31 L 94 25 L 100 29",
+        "pathD": "M 0 30 Q 8 20 16 30 T 32 30 T 48 30 T 64 30 T 80 30 Q 88 16 100 30",
         "viewBox": "0 0 100 50",
-        "description": "A steady repeated rhythm of similar small efforts, because the nest is built from many identical strands over weeks."
+        "description": "Even waves of nesting at middle height, the last one a little higher, for the round that starts when the neighbour rests."
       },
-      "closingLine": "Since building continues over weeks, it operates as a mid-frequency system."
+      "closingLine": "Because the rounds follow one another steadily in the same bunker, it is a single mid-frequency system."
     },
     {
       "slug": "egyptian-cobra",
@@ -15290,20 +15308,20 @@
     {
       "slug": "european-sturgeon",
       "name": "European Sturgeon",
-      "archetype": "Everything Left in One Catchment",
+      "archetype": "A Slow Fish and a Fast Demand",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "A species that once spawned in rivers from the Baltic to the Black Sea • A single naturally reproducing population remaining in the Gironde and Garonne • Every reintroduction elsewhere drawn from stock originating in that one catchment",
+          "label": "Slow • Late to spawn • Hard to replace",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 21 L 10 24 L 20 27 L 30 30 L 40 33 L 50 35 L 60 36 L 70 36 L 80 35 L 90 35 L 100 35",
+        "pathD": "M 0 39 L 40 39 Q 54 38 62 33 Q 69 31 76 35 Q 84 39 92 39 L 100 39",
         "viewBox": "0 0 100 50",
-        "description": "A long steady decline flattening at the bottom, because a continental collapse ended in one surviving remnant."
+        "description": "A long, low line with one small rise, because years pass before a sturgeon goes up the river once to spawn."
       },
-      "closingLine": "Because the timescale runs across decades, it operates as a low-frequency system."
+      "closingLine": "Because one round of this life takes more than a decade, it is a single low-frequency system."
     },
     {
       "slug": "european-wildcat",
@@ -22194,20 +22212,20 @@
     {
       "slug": "indian-rhinoceros",
       "name": "Indian Rhinoceros",
-      "archetype": "Fighting With Teeth, Not Horn",
+      "archetype": "Seeds on a Dung Heap",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Carrying enlarged lower incisors that grow into tusks • Slashing with them in serious fights between males • Using the horn for digging and display rather than for combat",
+          "label": "Same heap • Seeds in dung • Needs light",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 Q 16 28 32 29 L 38 22 L 44 19 L 50 25 L 56 29 Q 72 28 88 29 L 100 28",
+        "pathD": "M 0 40 Q 20 40 35 39 Q 52 31 69 39 Q 84 40 100 40",
         "viewBox": "0 0 100 50",
-        "description": "A long slow line with one broad deep excursion, because a heavy solitary animal's year contains few events but they are serious."
+        "description": "A low, nearly flat line with one gentle rise, because a heap grows slowly and a seedling more slowly still."
       },
-      "closingLine": "Since the cycle runs across years, it operates as a low-frequency system."
+      "closingLine": "Because this takes months and years, it is a single low-frequency system."
     },
     {
       "slug": "indian-rock-python",
@@ -22856,20 +22874,20 @@
     {
       "slug": "javan-surili",
       "name": "Javan Surili",
-      "archetype": "Branch-Linked Canopy Traveller",
+      "archetype": "Smaller Groups, Equal Young",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Rhythmic • Linked • Arboreal",
+          "label": "Fewer heads • Same share • Every height",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 Q 5 20 10 30 T 20 30 Q 25 20 30 30 T 40 30 Q 45 20 50 30 T 60 30 Q 65 20 70 30 T 80 30 Q 85 20 90 30 T 100 30",
+        "pathD": "M 0 27 Q 6 20 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "Even, repeating mid-height arcs showing regular bouts of canopy movement linked by short pauses, reflecting a continuous but not explosive travel rhythm."
+        "description": "An even wave at middle height, because the number of young for each mother hardly changes from the coast to the mountain."
       },
-      "closingLine": "Because its whole system is built around ongoing, connected canopy travel rather than long stillness or sudden explosive bursts, its operating rhythm is a single, coordinated mid-frequency mode."
+      "closingLine": "Because the share of young for each mother stays even while the group size changes, it is a single mid-frequency system."
     },
     {
       "slug": "javanese-grasshopper",
@@ -27208,20 +27226,20 @@
     {
       "slug": "moorish-idol",
       "name": "Moorish Idol",
-      "archetype": "Flat Body, Tubular Snout",
+      "archetype": "Shared Streamer, Own Tail",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Sliding • Reaching • Picking",
+          "label": "Gliding • Picking • Showing",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 28 L 4 24 L 8 29 L 12 24 L 16 29 L 20 24 L 24 29 L 28 24 L 32 29 L 36 24 L 40 29 L 44 24 L 48 29 L 52 24 L 56 29 L 60 24 L 64 29 L 68 24 L 72 29 L 76 24 L 80 29 L 84 24 L 88 29 L 92 24 L 100 28",
+        "pathD": "M 0 26 Q 6 18 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "Fine, near-continuous picking with almost no rest."
+        "description": "An even wave at middle height: glide, turn, pick at a crack, glide on, all through the day."
       },
-      "closingLine": "That makes it a mid-frequency system: constant low-yield grazing through an unusually narrow feeding apparatus."
+      "closingLine": "Because gliding, picking and showing go on at the same even pace all day, it is a single mid-frequency system."
     },
     {
       "slug": "moose",
@@ -27570,20 +27588,20 @@
     {
       "slug": "mud-dauber",
       "name": "Mud Dauber",
-      "archetype": "Building and Stocking a Cell",
-      "frequency": "MID",
+      "archetype": "Dated Mud in Layers",
+      "frequency": "LOW",
       "modes": [
         {
-          "label": "Collecting mud in pellets and shaping it into tubular cells on a sheltered surface • Hunting spiders, paralysing them with a sting that preserves rather than kills • Packing several into each cell with one egg and sealing it before starting the next",
-          "frequency": "MID"
+          "label": "Mud with charcoal • Dry walls • Slow layers",
+          "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 22.6 L 7 31.6 L 14 21 L 21 30.6 L 29 19.4 L 36 29.8 L 43 22.3 L 50 30.9 L 57 20.1 L 64 32.1 L 71 20.8 L 79 32.3 L 86 20.7 L 93 29.4 L 100 19.3",
+        "pathD": "M 0 38 L 30 38 Q 50 30 70 38 L 100 38",
         "viewBox": "0 0 100 50",
-        "description": "A regular alternation between building and provisioning trips, because the two activities cycle continuously."
+        "description": "A nearly flat line with one low rise: a nest is built, and then nothing happens to it for a very long time."
       },
-      "closingLine": "Because the female repeats the same round of mud, spiders, egg and seal, cell after cell, it operates as a mid-frequency system."
+      "closingLine": "Because the building takes hours and the record then lasts for thousands of years almost unchanged, it is a single low-frequency system."
     },
     {
       "slug": "mudpuppy",
@@ -28534,20 +28552,20 @@
     {
       "slug": "northern-pig-tailed-macaque",
       "name": "Northern Pig-tailed Macaque",
-      "archetype": "Grooming-Credit Network",
+      "archetype": "Many Short Seed Trips",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Grooming • Ranked • Coordinated",
+          "label": "Full cheeks • Short trips • Large sum",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 32 Q 7 24 14 32 T 28 32 T 42 32 T 56 32 T 70 32 T 84 32 T 98 32 L 100 31",
+        "pathD": "M 0 28 Q 5 21 10 28 T 20 28 T 30 28 T 40 28 T 50 28 T 60 28 T 70 28 T 80 28 T 90 28 L 100 27",
         "viewBox": "0 0 100 50",
-        "description": "A steady social rhythm repeated through every day of the group's life."
+        "description": "An even row of equal waves at middle height, one short trip after another, all day long."
       },
-      "closingLine": "That makes the macaque a mid-frequency system: rhythmic, repeated and coordination-led."
+      "closingLine": "Because many equal, short trips follow one another day after day, it is a single mid-frequency system."
     },
     {
       "slug": "northern-pike",
@@ -28592,24 +28610,20 @@
     {
       "slug": "northern-snakehead",
       "name": "Northern Snakehead",
-      "archetype": "A Fish That Leaves Water",
-      "frequency": "LOW",
+      "archetype": "Steady Trips to the Surface",
+      "frequency": "MID",
       "modes": [
         {
-          "label": "Lying still in weed • Breathing air • Surviving out of water",
-          "frequency": "LOW"
-        },
-        {
-          "label": "Lunging • Seizing • From weed",
-          "frequency": "HIGH"
+          "label": "Rising for air • Staying in water • Rarely leaving",
+          "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 41 L 15 39.8 L 22 41 L 24 6.2 L 28 38 L 38 40.3 L 58 40.7 L 68 41 L 70 8.9 L 74 38 L 100 41",
+        "pathD": "M 0 26 Q 6 18 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "A low flat line of lying still among weeds, broken by sharp peaks when it lunges."
+        "description": "An even wave at middle height: the fish rises for air and sinks again, over and over, and stays in the same water."
       },
-      "closingLine": "Because it lies still among weeds for long spells and then lunges at passing prey, it operates as a bimodal system, low and high."
+      "closingLine": "Because breathing, staying and spreading all run at the same even pace, it is a single mid-frequency system."
     },
     {
       "slug": "northern-stargazer",
@@ -30274,20 +30288,20 @@
     {
       "slug": "pantry-moth",
       "name": "Pantry Moth",
-      "archetype": "Larvae That Chew the Packet",
+      "archetype": "Who Is in Reach of a Bite",
       "frequency": "HIGH",
       "modes": [
         {
-          "label": "Hatching from eggs laid on or near stored food • Boring through plastic film, paper and thin card to reach it or to leave • Webbing the food together with silk as they feed",
+          "label": "Crowded food • Sudden bite • Short reach",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 3 18 L 6 31 L 9 19 L 13 30 L 16 18 L 19 31 L 23 19 L 26 30 L 30 18 L 33 31 L 37 19 L 41 30 L 44 18 L 48 31 L 52 19 L 55 30 L 59 18 L 63 31 L 67 19 L 70 30 L 74 18 L 78 31 L 83 19 L 88 30 L 94 18 L 100 29",
+        "pathD": "M 0 36 L 4 9 L 8 35 L 13 11 L 17 37 L 22 8 L 27 34 L 31 12 L 36 36 L 41 9 L 46 35 L 50 11 L 55 37 L 60 8 L 64 34 L 69 12 L 74 36 L 79 9 L 84 35 L 89 11 L 94 36 L 100 10",
         "viewBox": "0 0 100 50",
-        "description": "A rapid even rhythm sustained throughout, because generations follow one another continuously in a heated building."
+        "description": "Dense, quick spikes: many short meetings in crowded food, any of which can end in a bite."
       },
-      "closingLine": "Since generations turn over in weeks, it operates as a high-frequency system."
+      "closingLine": "Because everything hangs on quick, short meetings in crowded food, it is a single high-frequency system."
     },
     {
       "slug": "paper-nautilus",
@@ -31832,20 +31846,20 @@
     {
       "slug": "potato-leafhopper",
       "name": "Potato Leafhopper",
-      "archetype": "Saliva That Blocks the Plumbing",
+      "archetype": "A Small Wound Stops the Sugar",
       "frequency": "HIGH",
       "modes": [
         {
-          "label": "Probing leaf veins with piercing mouthparts • Injecting saliva that plugs the phloem • Feeding while the leaf beyond the puncture starves",
+          "label": "Short probes • Torn cells • Blocked flow",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 31 L 3 27 L 6 31 L 9 26 L 12 31 L 16 27 L 19 31 L 22 26 L 26 31 L 29 27 L 32 31 L 36 26 L 39 31 L 43 27 L 46 31 L 50 26 L 54 31 L 57 27 L 61 31 L 65 26 L 68 31 L 72 27 L 76 31 L 80 26 L 84 31 L 88 27 L 92 31 L 96 26 L 100 30",
+        "pathD": "M 0 36 L 4 9 L 8 35 L 13 11 L 17 37 L 22 8 L 27 34 L 31 12 L 36 36 L 41 9 L 46 35 L 50 11 L 55 37 L 60 8 L 64 34 L 69 12 L 74 36 L 79 9 L 84 35 L 89 11 L 94 36 L 100 10",
         "viewBox": "0 0 100 50",
-        "description": "A very rapid shallow repetition across the whole span, because feeding probes are continuous and individually tiny."
+        "description": "Dense, quick spikes: many short probes, each of them over in a moment."
       },
-      "closingLine": "Since probes recur constantly, it operates as a high-frequency system."
+      "closingLine": "Because the insect works in many short, quick probes, it is a single high-frequency system."
     },
     {
       "slug": "potter-wasp",
@@ -32650,20 +32664,20 @@
     {
       "slug": "ray",
       "name": "Ray",
-      "archetype": "Breathing From Above While Buried",
+      "archetype": "Own Breath Learned and Cancelled",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Lying flat under sand with only the eyes and two openings on the upper surface exposed • Drawing clean water in through those spiracles behind the eyes rather than through the mouth below • Passing it over the gills and out beneath, so respiration continues without disturbing the sand or the disguise",
+          "label": "Resting • Slow breath • Own pattern removed",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 14 29 L 26 30 L 38 29 L 48 30 L 58 29 L 70 30 L 80 29 L 90 30 L 100 29",
+        "pathD": "M 0 38 L 30 38 Q 50 30 70 38 L 100 38",
         "viewBox": "0 0 100 50",
-        "description": "An extremely flat and even line, because a buried ray does almost nothing at all for long periods."
+        "description": "A nearly flat low line with one gentle rise, like a resting fish whose own slow rhythm has been taken out of the picture."
       },
-      "closingLine": "Because a buried ray is nearly motionless, it operates as a low-frequency system."
+      "closingLine": "Because this cancelling follows the slow breath of an animal that lies still for long periods, it is a single low-frequency system."
     },
     {
       "slug": "razorbill",
@@ -34530,20 +34544,20 @@
     {
       "slug": "roadside-hawk",
       "name": "Roadside Hawk",
-      "archetype": "Hunting the Line Between Habitats",
+      "archetype": "Perch First, Then the Upheaval",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Perching on exposed posts, wires and low branches along the boundary of forest and open ground • Watching the cleared side while remaining in cover on the wooded side • Dropping short distances onto lizards, large insects and small vertebrates crossing that boundary",
+          "label": "Waiting • Watching • Turning up",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 L 8 24 L 14 30 L 22 23 L 30 29 L 38 25 L 46 30 L 54 23 L 62 29 L 70 25 L 78 30 L 86 24 L 94 29 L 100 27",
+        "pathD": "M 0 31 Q 6 24 12 31 T 24 31 T 36 31 Q 42 20 48 31 T 60 31 T 72 31 Q 78 20 84 31 L 100 30",
         "viewBox": "0 0 100 50",
-        "description": "A steady repeating rhythm of perch, watch and short drop, sustained through the day."
+        "description": "A steady rhythm of short hunts from the perch, a little higher at the moments when something has stirred the ground."
       },
-      "closingLine": "Because hunting is continuous, it operates as a mid-frequency system."
+      "closingLine": "Because watching from the perch goes on through every ordinary day and the special days come on top, it is a single mid-frequency system."
     },
     {
       "slug": "roan-antelope",
@@ -35530,20 +35544,24 @@
     {
       "slug": "sanderling",
       "name": "Sanderling",
-      "archetype": "Legs Timed to the Backwash",
-      "frequency": "HIGH",
+      "archetype": "Quick Meals, Late Bill",
+      "frequency": "LOW",
       "modes": [
         {
-          "label": "Running • Probing • Retreating",
+          "label": "Seasonal • Carried over • Late",
+          "frequency": "LOW"
+        },
+        {
+          "label": "Fast • Short • Repeated",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 37.7 L 6 9.7 L 11 35.9 L 17 8.5 L 22 34.2 L 28 7.6 L 33 37.4 L 39 8.9 L 44 35 L 50 10.3 L 56 35.8 L 61 10.5 L 67 35.7 L 72 7.2 L 78 34.1 L 83 7.5 L 89 36.7 L 94 9.7 L 100 37.6",
+        "pathD": "M 0 40 L 20 40 L 42 39 L 46 39 L 50 8 L 54 39 L 58 39 L 80 40 L 100 40",
         "viewBox": "0 0 100 50",
-        "description": "Sharp, closely spaced peaks, one for each dash down the wet sand and back."
+        "description": "A flat, low line for the slow year of journeys, with one tall, narrow spike for the quick dash behind a wave."
       },
-      "closingLine": "That makes it a high-frequency system: rapid, costly dashes along the wave edge, each one after food that is within reach for only a moment."
+      "closingLine": "Because rapid feeding dashes are set into a slow yearly journey whose costs appear at later stops, this is a bimodal system."
     },
     {
       "slug": "sandhill-crane",
@@ -39020,20 +39038,20 @@
     {
       "slug": "squirrel-monkey",
       "name": "Squirrel Monkey",
-      "archetype": "A Large Troop Kept Together by Sound",
+      "archetype": "One Missing Signal Arrives",
       "frequency": "HIGH",
       "modes": [
         {
-          "label": "Troop • Vocal • Restless",
+          "label": "Quick • Colour signal • On arrival",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 8 13 L 16 28 L 24 12 L 32 28 L 40 14 L 48 27 L 56 12 L 64 28 L 72 13 L 80 27 L 88 12 L 96 28 L 100 22",
+        "pathD": "M 0 34 L 4 10 L 8 34 L 13 12 L 17 35 L 22 9 L 26 34 L 31 13 L 35 35 L 40 10 L 44 34 L 49 12 L 53 35 L 58 9 L 62 34 L 67 13 L 71 35 L 76 10 L 80 34 L 85 12 L 89 35 L 94 9 L 100 34",
         "viewBox": "0 0 100 50",
-        "description": "Dense continuous activity with no quiet interval."
+        "description": "Dense, quick spikes, because eye and ear of this monkey take in one short signal after another all day."
       },
-      "closingLine": "That makes it a high-frequency system: fast, noisy and continuously coordinated."
+      "closingLine": "Because everything hangs on quick, short signals of the eye that are there or not there, it is a single high-frequency system."
     },
     {
       "slug": "squirrelfish",
@@ -40990,24 +41008,24 @@
     {
       "slug": "tiger-barb",
       "name": "Tiger Barb",
-      "archetype": "Aggression Diluted by Numbers",
+      "archetype": "Nipping Close Together",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Shoaling • Foraging • Always moving",
+          "label": "Shoaling • Feeding in company • Staying near",
           "frequency": "MID"
         },
         {
-          "label": "Chasing • Nipping • Sorting rank",
+          "label": "Darting • Nipping • Over at once",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 L 8 23.2 L 16 30 L 27 24 L 30 7.2 L 34 31 L 43 23.7 L 52 30 L 69 24 L 73 9.8 L 77 31 L 86 24.3 L 100 29",
+        "pathD": "M 0 28 Q 6 22 12 28 T 24 28 L 27 7 L 30 28 Q 36 22 42 28 T 54 28 L 57 7 L 60 28 Q 66 22 72 28 T 84 28 L 87 7 L 90 28 Q 95 23 100 28",
         "viewBox": "0 0 100 50",
-        "description": "An even mid-height shoaling rhythm, cut by sharp repeated peaks of chasing."
+        "description": "An even middle wave for the daily life in company, broken by short sharp peaks for the quick nips."
       },
-      "closingLine": "Since the shoal swims and feeds steadily all day, with quick chases breaking out inside it, it operates as a bimodal system, mid and high."
+      "closingLine": "Because a steady life in company is broken again and again by very short clashes, this is a bimodal system."
     },
     {
       "slug": "tiger-moth",
@@ -41258,20 +41276,20 @@
     {
       "slug": "toque-macaque",
       "name": "Toque Macaque",
-      "archetype": "A Population Followed for Generations",
-      "frequency": "MID",
+      "archetype": "Weaning in Two Steps",
+      "frequency": "LOW",
       "modes": [
         {
-          "label": "Foraging • Grooming • Troop-living",
-          "frequency": "MID"
+          "label": "First no • Milk goes on • Then the end",
+          "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 20.7 L 7 29.9 L 14 20.4 L 21 30 L 29 22.6 L 36 30.3 L 43 22.1 L 50 30.1 L 57 21.9 L 64 30.1 L 71 22.1 L 79 30.1 L 86 20.2 L 93 32.1 L 100 22.2",
+        "pathD": "M 0 38 Q 12 38 22 34 Q 32 30 44 34 Q 60 38 78 38 L 100 39",
         "viewBox": "0 0 100 50",
-        "description": "An even mid-height rhythm of travelling, foraging and grooming as a troop."
+        "description": "A nearly flat line with one gentle rise, because the change from milk to solid food takes many months."
       },
-      "closingLine": "The monkeys themselves live by a steady daily round of travelling, foraging and grooming as a troop, so this is a mid-frequency system."
+      "closingLine": "Because this change is spread over many months and happens once for each young one, it is a single low-frequency system."
     },
     {
       "slug": "trap-jaw-ant",
@@ -41540,20 +41558,20 @@
     {
       "slug": "true-oyster",
       "name": "True Oyster",
-      "archetype": "Cementing Onto Their Own Dead",
-      "frequency": "LOW",
+      "archetype": "A Door That Moves With the Tide",
+      "frequency": "MID",
       "modes": [
         {
-          "label": "Drifting as larvae until they detect chemical cues from existing oyster shell • Cementing the left valve permanently to it • Growing into a three-dimensional structure built from generations of shells",
-          "frequency": "LOW"
+          "label": "Open • Shut • With the tide",
+          "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 40.8 L 10 40.7 L 20 39.8 L 30 40.4 L 40 39.4 L 50 41.2 L 60 40.6 L 70 40.4 L 80 40.2 L 90 38.9 L 100 39.2",
+        "pathD": "M 0 27 Q 6 19 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "A low, almost flat line with slight rises when the shell opens to filter."
+        "description": "An even wave at middle height, because the shells open and close in a steady round with the water."
       },
-      "closingLine": "Since an adult never moves and only has to open its shell to filter food, at very little cost, it operates as a low-frequency system."
+      "closingLine": "Because the shells open and close in a regular round at an everyday pace, it is a single mid-frequency system."
     },
     {
       "slug": "trumpeter-hornbill",
@@ -41612,20 +41630,20 @@
     {
       "slug": "tufted-capuchin",
       "name": "Tufted Capuchin",
-      "archetype": "Strong Hands Opening Hidden Food",
+      "archetype": "Reading the Giving Hand",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Extracting • Manipulating • Social",
+          "label": "Watch • Compare • Stay or go",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 42 L 8 26 L 18 20 L 28 22 L 38 26 L 48 30 L 58 26 L 68 22 L 78 24 L 88 34 L 100 42",
+        "pathD": "M 0 27 Q 6 19 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "Steady group foraging from dawn to late afternoon, then settling to roost."
+        "description": "An even wave at middle height, because the monkey checks hands and food all day long at the same steady pace."
       },
-      "closingLine": "Its steady daylong group foraging makes it a SINGLE MID system."
+      "closingLine": "Because the monkey weighs hands and food one after another at the steady pace of an ordinary day, it is a single mid-frequency system."
     },
     {
       "slug": "tufted-deer",
@@ -43428,20 +43446,20 @@
     {
       "slug": "wheel-bug",
       "name": "Wheel Bug",
-      "archetype": "External Digestion Through a Beak",
+      "archetype": "Long Hunting, Late Crest",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Slow • Deliberate • Dissolving",
+          "label": "Slow growth • Same beak • Crest at the end",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 42 L 18 41 L 34 43 L 50 40 L 66 42 L 82 41 L 96 43 L 100 42",
+        "pathD": "M 0 38 L 20 37 L 40 37 L 58 36 Q 72 30 84 34 T 100 37",
         "viewBox": "0 0 100 50",
-        "description": "A very slow low line with minimal variation."
+        "description": "A long, nearly flat line with one gentle rise near the end, when the last skin splits."
       },
-      "closingLine": "That makes it a low-frequency system: slow, patient and chemical rather than mechanical."
+      "closingLine": "Because one long, slow season of growth ends in a single late change, it is a single low-frequency system."
     },
     {
       "slug": "whinchat",
@@ -45124,20 +45142,20 @@
     {
       "slug": "zebra-danio",
       "name": "Zebra Danio",
-      "archetype": "Cardiac Muscle That Regenerates",
-      "frequency": "MID",
+      "archetype": "Close They Clash, Apart They Help",
+      "frequency": "LOW",
       "modes": [
         {
-          "label": "Shoaling • Restless • Day-active",
-          "frequency": "MID"
+          "label": "Slow sorting • No touching • Help from afar",
+          "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 22.6 L 7 31.6 L 14 21 L 21 30.6 L 29 19.4 L 36 29.8 L 43 22.3 L 50 30.9 L 57 20.1 L 64 32.1 L 71 20.8 L 79 32.3 L 86 20.7 L 93 29.4 L 100 19.3",
+        "pathD": "M 0 40 Q 20 40 35 39 Q 52 31 69 39 Q 84 40 100 40",
         "viewBox": "0 0 100 50",
-        "description": "An even mid-height rhythm of swimming and feeding in a shoal all day."
+        "description": "A low, nearly flat line with one gentle rise, because the cells of the stripes sort themselves slowly, over days and weeks."
       },
-      "closingLine": "Heart repair is a laboratory finding; the living fish spends the day swimming and feeding in a shoal almost without pause, so it operates as a mid-frequency system."
+      "closingLine": "Because this sorting takes days and weeks and never quite ends, it is a single low-frequency system."
     },
     {
       "slug": "zebra-dove",

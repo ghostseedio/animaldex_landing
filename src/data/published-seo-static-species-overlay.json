@@ -1450,7 +1450,7 @@
         "dominance": 24,
         "intelligence": 36
       },
-      "spotlight": "Archerfish teaches Projection through a fish whose aim extends beyond its body. Water jets, refraction correction, surface watching, and insect shots make intelligence reach into the air.",
+      "spotlight": "A silvery fish with dark blotches along its back that hangs just below the surface and knocks insects off leaves with a jet of water. In one laboratory study archerfish learned to hit moving targets just by watching a practised group member.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia, australia_oceania, indian_ocean, coral_triangle, southeast_asia_coastal, australia_coastal. Mangroves, estuaries, brackish creeks, slow rivers, and overhanging vegetation.",
       "signatureTraits": [
         "Precise water jets used to knock prey from overhanging plants",
@@ -1459,21 +1459,22 @@
         "Quick strike after prey falls to the surface"
       ],
       "interestingFacts": [
-        "Archerfish can shoot jets of water at insects above the surface.",
-        "They must account for the way light bends between air and water.",
-        "They live in brackish and freshwater habitats in parts of Asia and Australia.",
-        "Their accuracy can improve with experience, and young fish learn partly by watching skilled shooters."
+        "It lays its tongue against a groove in the roof of its mouth and shoots water out of the tube.",
+        "The back of the jet is faster than the front, so the water arrives as one big drop.",
+        "In one study archerfish hit moving targets after only watching a practised fish. A later test, on choosing targets, found no evidence that they learn from each other.",
+        "The well-known test with pictures of human faces was done with a relative, the seven-spot archerfish.",
+        "Near the Andaman Islands small crabs were found in more stomachs than insects, and the largest fish ate hardly any insects."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Insects, spiders, small crustaceans, and tiny aquatic prey.",
-        "predatorsSummary": "Large fish, birds, snakes, humans, and habitat loss threaten archerfish. Surface hunting gives opportunity but also exposure, so accuracy must be fast.",
-        "sleepPattern": "Archerfish are diurnal, often watching the surface and overhanging branches by day. Their rhythm is hold position, calculate angle, shoot, and seize.",
-        "lifespanEstimate": "Archerfish can live for several years.",
-        "femaleOffspringNotes": "Females release eggs in water during spawning, and young must survive as tiny surface-oriented fish before mastering the famous shot.",
+        "dietSummary": "Small crabs and other crustaceans, insects, and in larger fish also other fish. Insects matter most while it is small.",
+        "predatorsSummary": "We found no study of what hunts it. People catch it for aquariums, and it loses its hunting ground where mangroves are cut down.",
+        "sleepPattern": "Archerfish hunt by sight in daylight, watching the surface and the branches above it. How they rest at night is little studied.",
+        "lifespanEstimate": "Not known. Off Malaysia most of the fish that were checked were less than a year old, and the rest between one and two.",
+        "femaleOffspringNotes": "Nobody seems to have described how it spawns in the wild or where the eggs lie.",
         "sexDifferenceNotes": "The sexes look alike; males and females cannot be separated by colour, shape or size in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "arctic-tern": {
       "animalDexNumber": 577,
@@ -2016,7 +2017,7 @@
         "dominance": 70,
         "intelligence": 52
       },
-      "spotlight": "A camel with two humps that store fat and tough feet. It can walk steadily for long periods in dry country.",
+      "spotlight": "A tame camel of Central Asia with two humps that store fat. It has carried people and goods for many centuries. In Mongolia herders sing to a mother who will not accept her calf.",
       "typicalHabitat": "Native range keys: central_asia, east_asia, domestic_global. Cold deserts, dry steppes, rocky basins, and arid travel corridors of Central Asia.",
       "signatureTraits": [
         "Two fat-storing humps",
@@ -2036,11 +2037,11 @@
         "dietSummary": "Herbivorous, feeding on dry grasses, shrubs, thorny plants, and sparse desert vegetation.",
         "predatorsSummary": "Young may be threatened by wolves or large predators; adults rely on size, herd awareness, and human protection in domestic settings.",
         "sleepPattern": "Diurnal to flexible, resting and feeding according to heat, travel, and herd rhythm.",
-        "lifespanEstimate": "Can live for several decades under managed or favorable wild conditions.",
-        "femaleOffspringNotes": "Females give birth to a single calf after long gestation and nurse it for many months.",
+        "lifespanEstimate": "Up to about 35 years is on record for tame camels.",
+        "femaleOffspringNotes": "A female gives birth to one calf, rarely two, after 360 to 440 days. It weighs about 37 kilograms, walks within a day, drinks milk for one to two years and stays near its mother for three to five.",
         "sexDifferenceNotes": "Males are typically larger and may show stronger breeding-season behavior."
       },
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-01"
     },
     "bairds-tapir": {
       "animalDexNumber": 838,
@@ -14175,7 +14176,7 @@
         "dominance": 94,
         "intelligence": 47
       },
-      "spotlight": "Indian rhinos have thick skin in folds like armour and a huge body. They spend much time grazing and can be fierce.",
+      "spotlight": "A huge, mostly solitary grazer with one horn and heavy folds of skin. It can kill a person and must only be watched from a vehicle with a guide. Its dung heaps carry seeds into the open grassland.",
       "typicalHabitat": "Native range keys: south_asia. Tall grasslands, riverine forests, floodplains, and wetlands in South Asia.",
       "signatureTraits": [
         "Single thick horn on the end of the snout",
@@ -14192,13 +14193,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Mostly grazes on grasses while also eating leaves, fruit, and aquatic plants.",
-        "predatorsSummary": "Adults have few natural predators, while calves may be threatened by tigers in some landscapes.",
+        "predatorsSummary": "Adults have few natural predators. Tigers take some calves, and people have killed rhinos for their horns.",
         "sleepPattern": "Active across day and night with resting periods, often using wallows to cool and protect skin.",
-        "lifespanEstimate": "Can live several decades in the wild under good protection.",
-        "femaleOffspringNotes": "Females give birth to a single calf after a long gestation and protect it closely.",
+        "lifespanEstimate": "About 40 years is thought to be the limit in the wild.",
+        "femaleOffspringNotes": "A female carries a single calf for about sixteen months, nurses it for 12 to 18 months and keeps it near her for years. Mothers with young calves cause most of the deadly attacks on people.",
         "sexDifferenceNotes": "Males are generally larger and more territorial than females."
       },
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-01"
     },
     "indian-rock-python": {
       "animalDexNumber": 541,
@@ -18118,30 +18119,30 @@
         "dominance": 16,
         "intelligence": 21
       },
-      "spotlight": "Moorish Idol teaches Reef Icon through a fish whose banner-like shape stays recognizable in coral complexity. Bold stripes, trailing dorsal filament, and graceful reef turns make presence a moving signature.",
+      "spotlight": "A flat, disc-shaped reef fish in black, white and yellow with a long white streamer on its back. Bannerfishes look much the same, but the Moorish idol has a black tail with a thin white edge and a longer snout with an orange-yellow saddle.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania, north_pacific, south_pacific, indian_ocean, coral_triangle, red_sea. Coral reefs, lagoons, rocky reefs, and clear tropical reef slopes.",
       "signatureTraits": [
-        "Long trailing dorsal filament that gives the body a banner-like profile.",
-        "Bold black, white, and yellow striping visible in reef complexity.",
-        "Graceful turning movement through coral and rocky structures.",
-        "Narrow reef-foraging body that picks across surfaces and growth."
+        "Long white streamer on the back fin, shared with the bannerfishes",
+        "Black tail with a thin white edge",
+        "Long, narrow snout with an orange-yellow saddle",
+        "Two small bumps of bone above the eyes in grown fish"
       ],
       "interestingFacts": [
-        "Moorish Idols are visually iconic reef fish because of their shape and stripes.",
-        "Their long dorsal filament gives them a banner-like look.",
-        "They are often confused with similarly patterned butterflyfish, but their body form is distinctive.",
-        "They forage across reef surfaces for sponges, algae, and small invertebrate growth."
+        "It is the only living species of its family.",
+        "Bannerfishes are so like it that one of them is called the false Moorish idol.",
+        "The young drift in the open sea and are about 7.5 centimetres long when they turn into reef fish.",
+        "It rarely survives in aquariums, so it is a fish to admire on the reef, from a distance."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Sponges, algae, tunicates, small invertebrates, and reef growth.",
-        "predatorsSummary": "Large reef fish, eels, sharks, and habitat loss threaten Moorish Idols. Speed and reef structure provide escape, showing that graceful identity needs a place to move through.",
+        "dietSummary": "Small animals that grow as crusts on rock and coral. Researchers regularly found sponges in its gut.",
+        "predatorsSummary": "Off Palau grey reef sharks follow the crowds that swim out to spawn and eat many of them. People catch it for aquariums, where it rarely survives.",
         "sleepPattern": "Moorish Idols are diurnal, foraging by day and sheltering in reef structure.",
         "lifespanEstimate": "Lifespan is not known for wild Moorish idols, and the species rarely survives long in aquaria, so captive records give no useful figure.",
         "femaleOffspringNotes": "Spawning takes place in open water above the reef, and the fertilised eggs float away on the current with no parental care. The larvae spend a long time drifting and reportedly settle onto reefs at a comparatively large size.",
         "sexDifferenceNotes": "Males and females look very similar. Both have bold stripes and a long, banner-like fin on the back."
       },
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-01"
     },
     "moose": {
       "animalDexNumber": 254,
@@ -26598,7 +26599,7 @@
         "intelligence": 62
       },
       "spotlight": "Few South American monkeys travel in such numbers. Troops of several dozen of these small, slender animals, each weighing under about a kilogram, move together through the lower and middle layers of the forest, keeping in touch among dense leaves with a constant stream of chirps, peeps and twitters while they flush insects into the open.",
-      "typicalHabitat": "Native range keys: south_america. Tropical forests, river edges, secondary growth, and canopy routes fit Squirrel Monkeys because group travel needs branches and food patches.",
+      "typicalHabitat": "Native range keys: south_america. Forests of the Guianas and of Brazil north of the Amazon, including forest edges, river edges and forest that is growing back. It uses mostly the lower and middle levels and comes down to the ground for insects.",
       "signatureTraits": [
         "A white mask around the eyes contrasts with a black muzzle.",
         "Forearms, hands and feet are yellow to orange.",
@@ -26617,11 +26618,11 @@
         "dietSummary": "Fruit, insects, nectar, flowers, and small animals.",
         "predatorsSummary": "Eagles, hawks, snakes, cats, and humans threaten them. Many eyes, alarm calls, and fast canopy movement help protect the group.",
         "sleepPattern": "Squirrel Monkeys are diurnal, traveling and feeding through daylight.",
-        "lifespanEstimate": "Thought to be around 15 years in the wild. In captivity squirrel monkeys commonly reach 20, and a few have passed 25.",
+        "lifespanEstimate": "In human care squirrel monkeys can reach about 30 years. Sources disagree about the wild, and reliable figures are missing.",
         "femaleOffspringNotes": "Births within a troop are bunched into a few weeks of the year, about five months after mating; females carry single infants through the troop. For the first weeks the infant rides on its mother's back, and other females sometimes carry it. Males give no care.",
-        "sexDifferenceNotes": "Males and females may differ in size, ornament, or breeding role depending on the species, but the field-guide lesson is carried by the shared survival design rather than a generic male-versus-female contrast."
+        "sexDifferenceNotes": "Males are a little heavier than females, about 740 g against 635 g on average, and put on up to 222 g more before the mating season. All males are red-green colour-blind, while some females see red and green."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "squirrelfish": {
       "animalDexNumber": 162,
@@ -29960,29 +29961,30 @@
         "dominance": 14,
         "intelligence": 7
       },
-      "spotlight": "Wheel Bug teaches Piercing through a strange tool built for one exact purpose. The cog-like crest, assassin beak, spiny legs, slow stalk, and enzyme injection show power that reaches precisely where it must.",
+      "spotlight": "A large assassin bug of North America with half a cogwheel standing on its back. Only adults have the wheel, and what it is for is not known. It hunts other insects with a short, stout beak. Never touch it: its bite is very painful.",
       "typicalHabitat": "Native range keys: north_america. Woodland edges, gardens, shrubs, fields, orchards, and areas near outdoor lights fit Wheel Bugs because prey insects gather on plants and lit edges.",
       "signatureTraits": [
-        "Cog-like crest: the raised wheel shape makes the body instantly recognizable.",
-        "Piercing beak: prey is stabbed and liquefied rather than chewed.",
-        "Slow stalk: patience matters more than chase speed."
+        "Half a cogwheel with eight to twelve teeth on the back, in adults only",
+        "Short, stout, curved beak folded under a narrow head",
+        "Young with a bright red abdomen and no wheel",
+        "Slow walk, noisy and clumsy flight"
       ],
       "interestingFacts": [
-        "Wheel Bugs are assassin bugs, true bugs with piercing beaks, not beetles.",
-        "Their bite can be painful to humans, so they should be left alone.",
-        "They are useful garden predators because they eat many plant-feeding insects.",
-        "Wheel Bugs are among the largest assassin bugs in North America, with adults reaching roughly three to four centimetres long."
+        "What the wheel is for is not known; the sources we read give no tested answer.",
+        "Its bite has been described as worse than the sting of a bee or wasp. Numbness can last for days. Anyone with trouble breathing, a swollen face or a wound that gets worse needs a doctor at once.",
+        "It is not a kissing bug. Kissing bugs belong to the same family, but they drink blood, their bite can set off a dangerous allergy, and some carry the germ of Chagas disease. In doubt, ask a doctor.",
+        "It eats caterpillars and stink bugs, and also honey bees and ladybirds."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Caterpillars, beetles, flies, aphids, bees and other insects. It seizes prey with its forelegs, stabs it with a sharp beak, injects saliva that paralyses and liquefies the tissues, then sucks out the contents.",
-        "predatorsSummary": "Birds, spiders, mantises, rodents, and larger predatory insects can threaten Wheel Bugs. Armor, camouflage, a painful bite, and deliberate movement help protect them.",
+        "predatorsSummary": "Tiny wasps grow up in its eggs, and wheel bugs in cages have eaten each other. When disturbed, it gives off a pungent scent and can bite painfully. Whether the crest protects it has not been shown.",
         "sleepPattern": "Wheel Bugs are mostly diurnal in warm seasons, slowly patrolling vegetation and striking when prey comes within range. Their rhythm favors patience over chase.",
-        "lifespanEstimate": "Wheel Bugs usually live through one warm-season generation, with eggs carrying the next cycle forward. The short adult window makes each slow patrol and precise strike count.",
-        "femaleOffspringNotes": "Females lay clusters of barrel-shaped eggs, often on twigs or surfaces where young can hatch near prey-rich plants. The next generation begins as tiny predators already built for piercing work.",
+        "lifespanEstimate": "One generation a year: the eggs pass the winter, the young hatch in spring and take about three months to grow up. Adults are seen from summer to late autumn.",
+        "femaleOffspringNotes": "In autumn the female glues 42 to 182 brown, bottle-shaped eggs into a six-sided block on a twig, trunk or wall. The young hatch in spring, red and without a wheel, and hunt small insects such as aphids first.",
         "sexDifferenceNotes": "Females are often larger-bodied because of egg production, while males may be slimmer."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "whirligig-beetle": {
       "animalDexNumber": 58,
