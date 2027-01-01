@@ -143,10 +143,25 @@
    "name": "African Sharptooth Catfish",
    "principle": "Air-Gulp Crossing"
   },
+  "african-skimmer": {
+   "id": "bd2c1dae-b41c-4b35-8d7c-e949ffff0f4a",
+   "name": "African Skimmer",
+   "principle": "One Bill, Two Lengths"
+  },
   "african-wild-dog": {
    "id": "d13c28bb-924e-48ae-ac29-8dc5e6034628",
    "name": "African Wild Dog",
    "principle": "Pack Relentlessness"
+  },
+  "africanized-honey-bee": {
+   "id": "c2166875-4c0e-412f-9edf-208a51f022cf",
+   "name": "Africanized Honey Bee",
+   "principle": "Minus the Sting"
+  },
+  "agelenopsis-aperta": {
+   "id": "1c21eb3e-d081-4a5f-aef8-ae2963d6c833",
+   "name": "grass funnel-web spider",
+   "principle": "Before It's a Tie"
   },
   "agile-wallaby": {
    "id": "42ca6108-de08-4ae6-9d1e-c2b63c326d3c",
@@ -157,6 +172,11 @@
    "id": "6c02a26d-c0f7-42f4-8fd0-58033f0a59c8",
    "name": "Agrarian Sac Spider",
    "principle": "Oil the Chain"
+  },
+  "agraulis-vanillae": {
+   "id": "e4b638da-c223-4ed0-ba20-658d84491452",
+   "name": "Gulf Fritillary",
+   "principle": "In Ones and Twos"
   },
   "aldabra-giant-tortoise": {
    "id": "cecb51a5-ebb6-4aed-8d58-ac889516810c",
@@ -297,6 +317,11 @@
    "id": "0737cb75-f5a6-49ae-a437-991641926030",
    "name": "American Crow",
    "principle": "Already a Little Loose"
+  },
+  "american-dagger-moth": {
+   "id": "16f01668-e92f-422f-830b-f532ed550eb0",
+   "name": "American Dagger Moth",
+   "principle": "Whose Hand Is Nearest?"
   },
   "american-dipper": {
    "id": "7d96006a-4601-46ee-8ada-d317c3fcb518",
@@ -918,6 +943,11 @@
    "name": "Banded Palm Civet",
    "principle": "Striped Nightwork"
   },
+  "banggai-cardinalfish": {
+   "id": "13fdadfd-34ab-476f-9acd-8814e3e516ab",
+   "name": "Banggai Cardinalfish",
+   "principle": "Where They Slip In"
+  },
   "bank-swallow": {
    "id": "faf6acad-2897-475d-b155-9fc923b9f22c",
    "name": "Bank Swallow",
@@ -1277,6 +1307,11 @@
    "id": "9e91f426-a179-41dc-86b0-ce161d876475",
    "name": "Black-headed Ibis",
    "principle": "Some for Their Fields"
+  },
+  "black-headed-jumping-spider": {
+   "id": "654ff90f-69ee-4755-8bc1-81e2b534111b",
+   "name": "Black-headed Jumping Spider",
+   "principle": "With the Lights Off"
   },
   "black-horse-fly": {
    "id": "78b1988d-8e53-4ffa-bebe-97a0f560cd53",
@@ -1811,7 +1846,7 @@
   "bradysia-impatiens": {
    "id": "cb57d35b-7b51-4732-b597-6c935d9c68fb",
    "name": "Dark-winged Fungus Gnat",
-   "principle": "Short-lived Impact"
+   "principle": "One Kind an Hour"
   },
   "brahminy-kite": {
    "id": "6b6eaf35-6c6d-4297-a2d4-5aef0213d91d",
@@ -3573,6 +3608,11 @@
    "name": "Degu",
    "principle": "Behind the Digger"
   },
+  "deilephila-elpenor": {
+   "id": "f13bc4f9-96fb-4865-978e-1149bdb17e0b",
+   "name": "Elephant Hawk-moth",
+   "principle": "Longer, Not Harder"
+  },
   "delicate-skink": {
    "id": "3d3f0494-9a6c-4d28-bffe-91749195303f",
    "name": "Delicate Skink",
@@ -4173,6 +4213,11 @@
    "name": "Epaulette Shark",
    "principle": "On the Meter"
   },
+  "equus-africanus-somaliensis": {
+   "id": "1361cd32-3de1-4063-ac31-d6618eb9478e",
+   "name": "Somali Wild Ass",
+   "principle": "Who Isn't Here"
+  },
   "espanola-lava-lizard": {
    "id": "dcf41ab6-628b-4043-9a54-66e265b96d9a",
    "name": "Española Lava Lizard",
@@ -4703,6 +4748,11 @@
    "name": "Flying Gurnard",
    "principle": "Winged Startle"
   },
+  "forest-semilooper-moth": {
+   "id": "ebfb6e37-4c21-42c2-8690-aaa00adec2cf",
+   "name": "Forest Semilooper Moth",
+   "principle": "What Moved Instead"
+  },
   "forest-wagtail": {
    "id": "addeacb4-0799-4cf6-a579-83e1de68947c",
    "name": "Forest Wagtail",
@@ -5013,6 +5063,11 @@
    "name": "Giant Hatchetfish",
    "principle": "Mirror Escape"
   },
+  "giant-honey-bee": {
+   "id": "bc504fff-8875-43d8-ac40-90407219562a",
+   "name": "Giant Honey Bee",
+   "principle": "Not for the Wax"
+  },
   "giant-house-spider": {
    "id": "bbe4385b-89aa-4a5e-954f-a3332b28239b",
    "name": "Giant House Spider",
@@ -5087,6 +5142,11 @@
    "id": "fe1a0205-52d5-4768-b45f-2da081ed0eed",
    "name": "Giant Scoliid Wasp",
    "principle": "Strategic Parasitism"
+  },
+  "giant-silkworm-moth": {
+   "id": "406d3db5-1f4a-44c1-b345-9a3d621b5a0e",
+   "name": "Giant Silkworm Moth",
+   "principle": "Hardly Felt It"
   },
   "giant-squid": {
    "id": "ae63a9c7-8554-4da1-bca0-9f9340a80a17",
@@ -6043,6 +6103,11 @@
    "name": "Hermit Crab",
    "principle": "Somebody Made Room"
   },
+  "heterometrus-javanensis": {
+   "id": "5da70d54-4fd9-4d61-bad9-e4e359e75e6e",
+   "name": "Javanese Forest Scorpion",
+   "principle": "From the Far End"
+  },
   "hickory-tussock-moth": {
    "id": "0e3094e0-d94c-4758-856b-90a80c4c27cd",
    "name": "Hickory Tussock Moth",
@@ -6248,6 +6313,11 @@
    "name": "House Sparrow",
    "principle": "Leave Some Crumbs"
   },
+  "house-spider": {
+   "id": "b08453f4-1b7b-422b-948e-b685dd585956",
+   "name": "Red House Spider",
+   "principle": "Past the Web"
+  },
   "house-wren": {
    "id": "8ebf65aa-5eff-494c-a5d4-24fa8e4e60eb",
    "name": "House Wren",
@@ -6327,6 +6397,11 @@
    "id": "df4a7b03-65a4-4061-9a2b-cd987ff05c86",
    "name": "Ibisbill",
    "principle": "River Precision"
+  },
+  "ictidomys-tridecemlineatus": {
+   "id": "c19e9526-5585-4820-8af5-85b66e3f8767",
+   "name": "Thirteen-lined ground squirrel",
+   "principle": "Turned to Both"
   },
   "ili-pika": {
    "id": "43071965-3e66-4d08-854a-af7181a76d5c",
@@ -6858,10 +6933,25 @@
    "name": "Largetooth Sawfish",
    "principle": "High-Water Days"
   },
+  "larus-occidentalis": {
+   "id": "76bee940-e62f-4688-b07d-f5cec6688be6",
+   "name": "Western Gull",
+   "principle": "Who's It For?"
+  },
+  "lasiodora-parahybana": {
+   "id": "1b9ea57c-15f1-462f-ae51-f09f4293210c",
+   "name": "Brazilian Salmon Pink Birdeater",
+   "principle": "One Way It Could"
+  },
   "lasioglossum-albescens": {
    "id": "7ab3480a-dcfb-4378-8f55-835c332528fb",
    "name": "Lasioglossum albescens",
    "principle": "Shared Burrow"
+  },
+  "laughing-gull": {
+   "id": "a5559fb9-7a7d-49f2-9657-1251b76980ef",
+   "name": "Laughing Gull",
+   "principle": "Clumsy and Still Yours"
   },
   "laughing-kookaburra": {
    "id": "30cac9d2-521a-4570-8644-f0d74c2b71d9",
@@ -7673,6 +7763,11 @@
    "name": "Mexican Paper Wasp",
    "principle": "Wait Somewhere Cooler"
   },
+  "micropterus-salmoides": {
+   "id": "bb56b17f-c514-4271-972e-210f0979bf3b",
+   "name": "Largemouth Bass",
+   "principle": "Only What They Offered"
+  },
   "middle-east-blind-mole-rat": {
    "id": "eb72c01b-3573-4e99-9408-78d9e029ab7e",
    "name": "Middle East Blind Mole-rat",
@@ -7943,6 +8038,11 @@
    "name": "Mute Swan",
    "principle": "Read the Wings"
   },
+  "myrmecia-pilosula": {
+   "id": "ce6d61d8-f5e7-4411-a179-626951ba56d5",
+   "name": "Jack Jumper Ant",
+   "principle": "Cold for the First"
+  },
   "nacunda-nighthawk": {
    "id": "eac6f24d-d6ee-44e2-ae4d-e7a14e1ddc8d",
    "name": "Nacunda Nighthawk",
@@ -8067,6 +8167,11 @@
    "id": "552fe522-889f-43d6-a131-023fff7d0659",
    "name": "North American Beaver",
    "principle": "The First Stick"
+  },
+  "north-american-porcupine": {
+   "id": "620d06eb-03db-4755-9fae-5ac4550dee88",
+   "name": "North American Porcupine",
+   "principle": "Your Own Bad Day"
   },
   "north-american-raccoon": {
    "id": "e498205a-9ccf-4c96-a2eb-adeebf10b59b",
@@ -8688,6 +8793,11 @@
    "name": "Parma Wallaby",
    "principle": "Gentle Distance"
   },
+  "paroaria-coronata": {
+   "id": "7436a7d2-8cd9-4ac6-b0b2-48e0d95dc053",
+   "name": "Red-crested Cardinal",
+   "principle": "Neither One's Kitchen"
+  },
   "patagonian-blenny": {
    "id": "42ced3d3-0aaa-4294-8fd5-0fc8f47474e0",
    "name": "Patagonian Blenny",
@@ -8852,6 +8962,11 @@
    "id": "8c023b05-3caf-4c5c-89ff-9879e21eb4e5",
    "name": "Giant Malaysian Leaf Insect",
    "principle": "Living Leaf"
+  },
+  "phyllomedusa-sauvagii": {
+   "id": "12e13bbd-76de-46f0-b512-c73b7b8be9e4",
+   "name": "Waxy Monkey Leaf Frog",
+   "principle": "One Turned Link"
   },
   "picasso-bug": {
    "id": "8592107e-8a1e-4e99-bb1c-9081ae20b813",
@@ -9063,6 +9178,11 @@
    "name": "Polyphemus Moth",
    "principle": "The One Right After"
   },
+  "pomoxis-nigromaculatus": {
+   "id": "07c4f902-f39c-4dc5-8791-2968ece53b3e",
+   "name": "Black Crappie",
+   "principle": "Bad Years Agree"
+  },
   "pompeii-worm": {
    "id": "cc69b227-85ff-450c-92fa-5f8832d50867",
    "name": "Pompeii Worm",
@@ -9207,6 +9327,11 @@
    "id": "c772c57d-8ba4-4105-a9a0-3ddcf87eeb07",
    "name": "Purple Gallinule",
    "principle": "Floating Balance"
+  },
+  "purple-sandpiper": {
+   "id": "736d8c6e-573d-4bea-b651-dbdaa3ce4fe1",
+   "name": "Purple Sandpiper",
+   "principle": "Where They Can See"
   },
   "pygmy-hippopotamus": {
    "id": "e97d4aad-be90-4d0f-a2b9-a3efa3fa4f8d",
@@ -9492,6 +9617,11 @@
    "id": "ccec0258-fdde-4ace-b35f-1a8fe1916617",
    "name": "Red Fox",
    "principle": "The Guard Who Stays"
+  },
+  "red-handed-tamarin": {
+   "id": "6286d517-01fb-45b6-8022-82f24cef63f4",
+   "name": "Red-handed Tamarin",
+   "principle": "No, in Their Words"
   },
   "red-handfish": {
    "id": "446de779-cf34-4334-b25d-abcc9d6404bb",
@@ -10258,6 +10388,16 @@
    "name": "Scarlet Tiger Moth",
    "principle": "How Few Were They?"
   },
+  "sceloporus-undulatus": {
+   "id": "c3b65915-8749-4407-8de7-f94a3346b6a9",
+   "name": "Eastern Fence Lizard",
+   "principle": "In After You"
+  },
+  "schistocerca-americana": {
+   "id": "b42d0160-e651-482c-9609-b9a6652a838e",
+   "name": "American Bird Grasshopper",
+   "principle": "Who Moved the Dish?"
+  },
   "scimitar-horned-oryx": {
    "id": "0291b4fd-f662-4a40-a90c-be6ead0b919c",
    "name": "Scimitar-horned Oryx",
@@ -10362,6 +10502,11 @@
    "id": "905a436d-c0de-4718-94db-84a1aef85005",
    "name": "Yellow-shelled Semi-slug",
    "principle": "Half of What"
+  },
+  "semotilus-corporalis": {
+   "id": "4ae9cea9-d63b-41a4-841b-7b9a2e18fbce",
+   "name": "Fallfish",
+   "principle": "Later in the Season"
   },
   "senegal-bichir": {
    "id": "95b5fad0-aa56-4a6d-89e3-21a9a70347fd",
@@ -11372,6 +11517,11 @@
    "id": "05655a91-2b64-457f-adb6-c3a171cede6f",
    "name": "Sunda Pangolin",
    "principle": "Ball With a Handle"
+  },
+  "sunda-porcupine": {
+   "id": "091705de-c587-4294-aa6d-ef12016de983",
+   "name": "Sunda Porcupine",
+   "principle": "From the Back Seat"
   },
   "sunda-scops-owl": {
    "id": "142b8df8-a567-49b6-9609-2f071074b00c",
@@ -12408,6 +12558,11 @@
    "name": "White-headed Fruit Dove",
    "principle": "One Island"
   },
+  "white-headed-lapwing": {
+   "id": "54dc5dd0-6bf6-4907-95b6-cf6ed4b1c601",
+   "name": "White-headed Lapwing",
+   "principle": "Good for Both"
+  },
   "white-headed-vulture": {
    "id": "dbd6ac71-d816-4d71-96a4-d4b052948930",
    "name": "White-headed Vulture",
@@ -12482,6 +12637,11 @@
    "id": "32f42c8e-4c18-4923-8bfc-8c6314f255ba",
    "name": "White-throated Needletail",
    "principle": "Needleline"
+  },
+  "white-trevally": {
+   "id": "1fe60085-c920-491a-80e8-b93de92dcc1e",
+   "name": "White Trevally",
+   "principle": "Show the Good Part"
   },
   "white-underwing-moth": {
    "id": "113a5d54-7565-4885-8a9e-c2caa0c71b10",
