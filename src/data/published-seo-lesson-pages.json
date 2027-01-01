@@ -216,20 +216,20 @@
       "slug": "african-pygmy-hedgehog",
       "displayName": "African Pygmy Hedgehog",
       "normalizedIdentityKey": "african_pygmy_hedgehog",
-      "principleName": "Spined Night Foraging",
-      "principleExpression": "Use careful searching while carrying a clear defensive boundary.",
-      "coreLesson": "Have one simple way to close up all at once when it gets too much.",
-      "biologicalBasis": "African Pygmy Hedgehogs are small nocturnal insectivores with protective spines, strong smell-based foraging, and a defensive habit of curling into a prickly ball when threatened.",
-      "shortMotto": "Forage behind spines.",
+      "principleName": "Points Come Later",
+      "principleExpression": "A hard thing gets through easier soft side first, with its point soon after.",
+      "coreLesson": "Say the hard thing soon, but let its softest side arrive first.",
+      "biologicalBasis": "African pygmy hedgehogs are born with their spines already there, covered by skin. Within a few hours the cover dries up and the spines come through. In the European hedgehog the first spines are sharp from the start.",
+      "shortMotto": "Arrive soft. The point can follow.",
       "bestUseCases": [
-        "Boundaries",
-        "Curiosity",
-        "Self-Defense"
+        "Right Timing",
+        "Gentleness",
+        "Clear Communication"
       ],
-      "applicationExample": "After a hard day, a bus driver puts his phone in a drawer, and all the noise stops at once.",
+      "applicationExample": "\"This cake is a brick\" was on the tip of Leon's tongue. He says: \"You baked for me. It got a bit hard, shall we dip it?\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "african-pygmy-kingfisher",
@@ -2249,20 +2249,20 @@
       "slug": "bala-shark",
       "displayName": "Bala Shark",
       "normalizedIdentityKey": "balantiocheilos_melanopterus",
-      "principleName": "Group Harmony",
-      "principleExpression": "Abundance where you see it says nothing about abundance where it lives.",
-      "coreLesson": "Something can be everywhere and still be running out. Ask where it comes from.",
-      "biologicalBasis": "Bala Sharks are known for their schooling behavior, which provides safety in numbers and enhances their ability to find food and avoid predators.",
-      "shortMotto": "Check the source.",
+      "principleName": "Open the Word",
+      "principleExpression": "Everybody is fine? Go through the names before you believe it.",
+      "coreLesson": "Everybody is fine? Go through the names before you believe it.",
+      "biologicalBasis": "The name bala shark covered two kinds of fish until 2007. One is farmed in large numbers and common in shops. The other lived in the Chao Phraya in Thailand, was listed as critically endangered in 2011, and may be extinct.",
+      "shortMotto": "The word stays full when one has gone.",
       "bestUseCases": [
-        "Community",
+        "Discernment",
         "Belonging",
-        "Safety in Numbers"
+        "Caution"
       ],
-      "applicationExample": "A woman looks up where her favorite fish comes from, learns it is nearly gone, and picks another kind.",
+      "applicationExample": "Ruben says everybody liked the new song. Then he goes along the rows in his head. At old Mr. Oduya he stops. He had not sung a note.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "bald-faced-hornet",
@@ -2724,20 +2724,20 @@
       "slug": "barred-eagle-owl",
       "displayName": "Barred Eagle-Owl",
       "normalizedIdentityKey": "barred_eagle_owl",
-      "principleName": "Dark-Perch Listening",
-      "principleExpression": "Watch from cover until the hidden movement reveals itself.",
-      "coreLesson": "Sit a little higher and listen for a while before you swoop into a problem.",
-      "biologicalBasis": "Barred Eagle-Owls are forest owls that perch, listen, and hunt from wooded cover, often active at night.",
-      "shortMotto": "Watch the canopy.",
+      "principleName": "Ears for Show",
+      "principleExpression": "Looking like a listener is not listening; what comes back shows the difference.",
+      "coreLesson": "Show you listened with something only a real listener could say.",
+      "biologicalBasis": "The barred eagle-owl has very long feather tufts that slant sideways and look like ears. They have nothing to do with hearing. Its real ears are openings hidden under the feathers of its face.",
+      "shortMotto": "The ears you see aren't the ears that hear.",
       "bestUseCases": [
         "Deep Listening",
-        "Patient Progress",
-        "Perspective"
+        "Trust",
+        "Blending In"
       ],
-      "applicationExample": "A problem needs patience, so you rise above it before acting.",
+      "applicationExample": "\"Mm-hm,\" says Bo behind the newspaper. \"And then a cow drove the bus,\" says his wife. \"Mm-hm,\" says Bo.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "basenji",
@@ -3617,20 +3617,20 @@
       "slug": "blacktip-reef-shark",
       "displayName": "Blacktip Reef Shark",
       "normalizedIdentityKey": "carcharhinus_melanopterus",
-      "principleName": "Reef Precision",
-      "principleExpression": "Move cleanly through openings without disturbing the whole reef.",
-      "coreLesson": "Search one small square completely before you race through the whole house.",
-      "biologicalBasis": "Blacktip Reef Sharks are agile reef predators that patrol shallow coral habitats and react quickly to movement.",
-      "shortMotto": "Cut through water.",
+      "principleName": "The Hook They Learned",
+      "principleExpression": "Whoever is no longer caught may have learned the hook: make telling cheaper.",
+      "coreLesson": "Silence after a scolding may mean hiding. Make telling cost less.",
+      "biologicalBasis": "Off Moorea, researchers caught and freed blacktip reef sharks. The more experience a shark had, the less often it was caught, although divers had seen it in the same water just before.",
+      "shortMotto": "Not caught is not the same as stopped.",
       "bestUseCases": [
-        "Precision",
-        "Agility",
-        "Speed"
+        "Learning",
+        "Caution",
+        "Memory"
       ],
-      "applicationExample": "Her keys are gone, so a woman empties one drawer fully instead of peeking into ten.",
+      "applicationExample": "Since the big telling-off, the lab has reported no spills. Then the new cleaner finds a drawer full of wet cloths.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "blakistons-fish-owl",
@@ -6562,20 +6562,20 @@
       "slug": "chital",
       "displayName": "Chital",
       "normalizedIdentityKey": "axis_axis",
-      "principleName": "Herd Alertness",
-      "principleExpression": "Let many ears protect the moving body.",
-      "coreLesson": "One of you smells smoke and the other sees it. Talk early, and you both know more.",
-      "biologicalBasis": "Chital are spotted deer that rely on herd vigilance, speed, and alert communication to avoid predators.",
-      "shortMotto": "Alert together.",
+      "principleName": "The Arrow Back",
+      "principleExpression": "Look at who starts. Your own warmth can't tell you what comes back.",
+      "coreLesson": "Look at who starts. Your own warmth can't tell you what comes back.",
+      "biologicalBasis": "In one Indian forest chital began and ended most meetings with a troop of langur monkeys. They got dropped leaves and warnings. What the monkeys got in return was probably slight.",
+      "shortMotto": "A friendship has two halves, and you can only feel one.",
       "bestUseCases": [
-        "Safety in Numbers",
-        "Alertness",
-        "Mutual Benefit"
+        "Reading the Room",
+        "Seizing Opportunity",
+        "Perspective"
       ],
-      "applicationExample": "Your group is anxious, so you share warnings early instead of staying silent.",
+      "applicationExample": "Kavya scrolls up and sees that every chat with Joana begins with her. She asks. Joana had thought Kavya knew how glad she always is.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "chocolate-chip-sea-star",
@@ -7474,20 +7474,20 @@
       "slug": "common-earthworm",
       "displayName": "Common Earthworm",
       "normalizedIdentityKey": "common_earthworm",
-      "principleName": "Transformation",
-      "principleExpression": "Growth often starts underground.",
-      "coreLesson": "Growth often starts underground.",
-      "biologicalBasis": "Worms break down dead material and create fertile soil for new growth.",
-      "shortMotto": "Transform the foundation.",
+      "principleName": "Covered, Not Gone",
+      "principleExpression": "What seems forgotten may only be covered, so begin again and see.",
+      "coreLesson": "Don't call it forgotten. Begin again, and see how much comes back.",
+      "biologicalBasis": "Earthworms swallow soil and leave it on the surface in small heaps. The heaps spread and cover whatever lies there. Chalk that Darwin strewed on a meadow was seven inches down after 29 years, still in a line.",
+      "shortMotto": "Covered isn't gone.",
       "bestUseCases": [
-        "Transformation",
-        "Contribution",
-        "Humility"
+        "Memory",
+        "Renewal",
+        "Patient Progress"
       ],
-      "applicationExample": "You feel stuck underground, so you treat the hidden work as growth.",
+      "applicationExample": "At a wedding the band plays a dance Mrs. Haddad last danced at sixteen. \"I've lost it,\" she says. Her feet are already doing it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "common-eastern-firefly",
@@ -9583,20 +9583,20 @@
       "slug": "damselfly",
       "displayName": "Damselfly",
       "normalizedIdentityKey": "damselfly",
-      "principleName": "Hover Still",
-      "principleExpression": "Hold position with light adjustments instead of forcing movement.",
-      "coreLesson": "Stay balanced by making small corrections before pressure becomes chaos.",
-      "biologicalBasis": "Damselflies perch lightly near water and use precise flight control to hover, dart, and return to safe vegetation.",
-      "shortMotto": "Balance through tiny corrections",
+      "principleName": "What the Hurry Skipped",
+      "principleExpression": "Rushed and finished on time? Go back for what the hurry left out.",
+      "coreLesson": "Rushed and finished on time? Go back for what the hurry left out.",
+      "biologicalBasis": "Damselfly larvae live in water. In one study, larvae that were told by lamps that it was late in the season caught up before they climbed out. Afterward they had smaller reserves. In another study, time pressure weakened part of their defense against germs.",
+      "shortMotto": "On time is not the same as done.",
       "bestUseCases": [
-        "Balance",
-        "Self-Regulation",
-        "Gentleness"
+        "Renewal",
+        "Right Timing",
+        "Recovery"
       ],
-      "applicationExample": "A waiter shifts one glass on the tray every few steps, and nothing spills all evening.",
+      "applicationExample": "The puppet was ready for the play. In the evening Jovan looks at it once more. One arm hangs on by a strip of tape. He sews it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "danube-river-snail",
@@ -10780,39 +10780,39 @@
       "slug": "eastern-boxelder-bug",
       "displayName": "Eastern Boxelder Bug",
       "normalizedIdentityKey": "eastern_boxelder_bug",
-      "principleName": "Seasonal Gathering",
-      "principleExpression": "Find warmth by gathering when the season shifts.",
-      "coreLesson": "When the evenings get cold, move closer together. Everyone brings a little warmth.",
-      "biologicalBasis": "Eastern Boxelder Bugs often gather in large numbers on warm surfaces and overwinter around sheltered human structures.",
-      "shortMotto": "Gather for warmth.",
+      "principleName": "Bother or Harm",
+      "principleExpression": "Find out what it breaks before you spend an evening fighting it.",
+      "coreLesson": "Find out what it breaks before you spend an evening fighting it.",
+      "biologicalBasis": "In fall boxelder bugs gather on sunny walls, sometimes by the thousand, and slip into cracks for winter. They do no damage to buildings, clothing or food. Dead insects in walls feed carpet beetles, which also eat wool.",
+      "shortMotto": "Many is not the same as dangerous.",
       "bestUseCases": [
-        "Knowing the Season",
-        "Community",
-        "Safety in Numbers"
+        "Composure",
+        "Safe Shelter",
+        "Knowing the Season"
       ],
-      "applicationExample": "In November, three neighbors start eating soup together every Sunday, each bringing one thing for the pot.",
+      "applicationExample": "Two hours of argument about shoes in the hall. Then Mirela asks what the shoes break. Nothing. And the window that won't shut? The rain comes in there.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "eastern-chipmunk",
       "displayName": "Eastern Chipmunk",
       "normalizedIdentityKey": "eastern_chipmunk",
-      "principleName": "Reserves",
-      "principleExpression": "Build buffers before winter comes.",
-      "coreLesson": "Put help on the shelf for the days when you have no strength of your own.",
-      "biologicalBasis": "Chipmunks store food and prepare for future scarcity.",
-      "shortMotto": "Prepare for winter.",
+      "principleName": "The Clean Doorway",
+      "principleExpression": "Begin where the other person comes in, not where you began digging.",
+      "coreLesson": "Begin where the other person comes in, not where you began digging.",
+      "biologicalBasis": "An eastern chipmunk's entrance is a clean hole about two inches wide with no heap of dirt beside it, though up to thirty feet of tunnel can lie behind it. Sources disagree about how the dirt disappears.",
+      "shortMotto": "How you dug it isn't how they come in.",
       "bestUseCases": [
-        "Saving for Later",
-        "Preparation",
-        "Energy Management"
+        "Clear Communication",
+        "Perspective",
+        "Craftsmanship"
       ],
-      "applicationExample": "On Sunday a father freezes three dinners for the evenings when he will be too tired to cook.",
+      "applicationExample": "Nora's first letter about the bike cellar begins with a leak in March. Nobody replies. The second begins: \"Please move your bikes by Friday.\" The cellar is empty on Friday.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "eastern-collared-lizard",
@@ -12034,20 +12034,20 @@
       "slug": "european-rhinoceros-beetle",
       "displayName": "European Rhinoceros Beetle",
       "normalizedIdentityKey": "european_rhinoceros_beetle",
-      "principleName": "Resilient Strength",
-      "principleExpression": "Grow strong for years in rotting wood before the horn appears.",
-      "coreLesson": "Strength that shows in a moment is built over years of slow, unseen work.",
-      "biologicalBasis": "European Rhinoceros Beetles spend three or four years as grubs digesting rotting wood with help from gut microbes; the short-lived adult males use their horn to lever rivals aside.",
-      "shortMotto": "Strength in Resilience.",
+      "principleName": "Nobody's Racing You",
+      "principleExpression": "Slow work grows best where nobody else is running for the same thing.",
+      "coreLesson": "Keep one project where nobody is racing you, and give it years.",
+      "biologicalBasis": "The grub of the European rhinoceros beetle eats rotting wood, sawdust and woody compost. It needs about three years, up to five in compost. The grown beetle flies for a few days to weeks and probably eats little or nothing.",
+      "shortMotto": "Where nobody races, slow can finish.",
       "bestUseCases": [
-        "Strength",
-        "Resilience",
-        "Preparation"
+        "Patient Progress",
+        "Finding Hidden Value",
+        "Pacing"
       ],
-      "applicationExample": "The smallest kid on the team trains all winter and out-lifts players twice her size.",
+      "applicationExample": "Everyone builds the fast drone for the fair in May. Oskar mends an old loom, and it takes two winters. The loom is still running.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "european-serin",
@@ -13098,20 +13098,20 @@
       "slug": "fox-squirrel",
       "displayName": "Fox Squirrel",
       "normalizedIdentityKey": "fox_squirrel",
-      "principleName": "Resourceful Gathering",
-      "principleExpression": "Collect and store resources for future needs.",
-      "coreLesson": "Use first what spoils first, and tuck the rest away in more than one safe place.",
-      "biologicalBasis": "Fox squirrels are known for their behavior of caching nuts and seeds in various locations to ensure they have food available during scarce periods.",
-      "shortMotto": "Plan for tomorrow.",
+      "principleName": "Where You Push Off",
+      "principleExpression": "Worried about the gap? Look first at what you're pushing off from.",
+      "coreLesson": "Worried about the gap? Look first at what you're pushing off from.",
+      "biologicalBasis": "Wild fox squirrels in California jumped from test rods that bent differently. In the team's model, a steady takeoff counted about six times more for them than the length of the jump, and none of them fell.",
+      "shortMotto": "The softer the branch, the sooner they jump.",
       "bestUseCases": [
-        "Saving for Later",
-        "Discernment",
-        "Planning"
+        "Decisiveness",
+        "Calculated Risk",
+        "Agility"
       ],
-      "applicationExample": "Home from the market, a young cook fries the fish tonight, freezes the bread and puts the rice on the shelf.",
+      "applicationExample": "Zdenka is afraid of singing at the festival. Her uncle asks which song she could sing half asleep. She takes that one, and her knees are steady.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "foxface-rabbitfish",
@@ -14371,20 +14371,20 @@
       "slug": "golden-hamster",
       "displayName": "Golden Hamster",
       "normalizedIdentityKey": "golden_hamster",
-      "principleName": "Cheek-Pouch Reserve",
-      "principleExpression": "Carry abundance quietly before anyone sees the need.",
-      "coreLesson": "Keep a quiet little store that nobody needs to know about, and surprises stay small.",
-      "biologicalBasis": "Golden Hamsters are burrowing rodents with expandable cheek pouches used to carry food to underground stores.",
-      "shortMotto": "Pocket the plenty.",
+      "principleName": "A Gap Between",
+      "principleExpression": "Give two important messages a gap, or the second covers the first.",
+      "coreLesson": "Give two important messages a gap, or the second covers the first.",
+      "biologicalBasis": "In one laboratory, male golden hamsters sniffed two overlapping scent marks and later knew only the upper one again. When the marks lay side by side without touching, neither was favored, even if one was fresher.",
+      "shortMotto": "The top one hides the one below.",
       "bestUseCases": [
-        "Saving for Later",
-        "Discretion",
-        "Preparation"
+        "Clear Communication",
+        "Boundaries",
+        "Discernment"
       ],
-      "applicationExample": "You keep a private buffer so one surprise bill does not become a crisis.",
+      "applicationExample": "The coach tells Femi that his passes kept the team alive, and then closes her mouth. The missed penalty waits until Tuesday. Femi still remembers the praise.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "golden-jewel-beetle",
@@ -15207,20 +15207,20 @@
       "slug": "green-june-beetle",
       "displayName": "Green June Beetle",
       "normalizedIdentityKey": "green_june_beetle",
-      "principleName": "Soil Aeration",
-      "principleExpression": "Cultivate your environment by enriching the foundations.",
-      "coreLesson": "Loosen the ground first, and whatever you plant later grows more easily.",
-      "biologicalBasis": "Green June Beetle larvae burrow through the soil, naturally aerating it and promoting plant health by improving soil structure.",
-      "shortMotto": "Enrich from the ground up.",
+      "principleName": "A Borrowed Beginning",
+      "principleExpression": "Starting and going on are two jobs, and a beginning can be borrowed.",
+      "coreLesson": "Stuck at the start? Borrow a beginning, then do the rest yourself.",
+      "biologicalBasis": "Green June beetles have blunt mouthparts and trouble with the skin of a grape. In a small old cage test they refused ripe, unbruised figs and fed at once when the skin was gone. Grapes opened by Japanese beetles draw them.",
+      "shortMotto": "Bad at opening isn't bad at going on.",
       "bestUseCases": [
-        "Contribution",
-        "Preparation",
-        "Transformation"
+        "Seizing Opportunity",
+        "Resourcefulness",
+        "Humility"
       ],
-      "applicationExample": "A teacher spends the first month on basic reading skills, and every later subject gets easier.",
+      "applicationExample": "Tomás can't begin his birthday speech. A neighbor says: \"Start with his boots.\" An hour later the page is full, and only four words are the neighbor's.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "green-lynx-spider",
@@ -15549,20 +15549,20 @@
       "slug": "groundhog",
       "displayName": "Groundhog",
       "normalizedIdentityKey": "hibernating_groundhog",
-      "principleName": "Winter Budget",
-      "principleExpression": "Lower the demand before winter spends you empty.",
-      "coreLesson": "Close the door properly on what you have stopped doing, and you will sleep better.",
-      "biologicalBasis": "Groundhogs hibernate through winter by lowering metabolism, body temperature, and activity after building fat reserves in warmer months.",
-      "shortMotto": "Budget the winter.",
+      "principleName": "Just a Visit",
+      "principleExpression": "Drop in once without a favor to ask. Ask on another day.",
+      "coreLesson": "Drop in once without a favor to ask. Ask on another day.",
+      "biologicalBasis": "In a Pennsylvania study, male groundhogs came up in February, went to the burrows of two or three females and often stayed the night. It seems no mating followed. They slept again for about a month and mated in March.",
+      "shortMotto": "Keep the question out of the hello.",
       "bestUseCases": [
-        "Energy Management",
-        "Saving for Later",
-        "Planning"
+        "Social Bonds",
+        "Right Timing",
+        "Gentleness"
       ],
-      "applicationExample": "A man finally cancels the gym he has not visited since spring, and the bad feeling goes with the bill.",
+      "applicationExample": "Mr. Okafor rings upstairs to return a lost sock and chats for three minutes. In May he asks for help with his tomatoes. She already has her shoes on.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "grovesnail",
@@ -17164,20 +17164,20 @@
       "slug": "japanese-beetle",
       "displayName": "Japanese Beetle",
       "normalizedIdentityKey": "japanese_beetle",
-      "principleName": "First-hole Repair",
-      "principleExpression": "Repair the first visible break before it starts attracting more.",
-      "coreLesson": "Fix the first broken thing early, because one mess invites the next.",
-      "biologicalBasis": "Japanese beetles skeletonise leaves, and the scent of damaged foliage plus female pheromone draws more beetles to the same plant until it is stripped.",
-      "shortMotto": "Damage invites more damage.",
+      "principleName": "Show the Good Ones",
+      "principleExpression": "Counting wrongdoers can call more, so say what's wrong and show who does right.",
+      "coreLesson": "Don't advertise the crowd that does wrong. Point to those who do right.",
+      "biologicalBasis": "Leaves on which Japanese beetles had fed overnight drew more beetles than whole leaves. Fresh bites and cuts did not. Scented traps hung beside plants can bring in more beetles than they hold.",
+      "shortMotto": "Say how many, and more may come.",
       "bestUseCases": [
-        "Healthy Routine",
-        "Early Warning",
-        "Pattern Recognition"
+        "Reading the Room",
+        "Clear Communication",
+        "Discernment"
       ],
-      "applicationExample": "She fixes the first broken tile in the shared kitchen before people stop bothering to clean.",
+      "applicationExample": "\"Nobody hangs up towels!\" says the note, and more land on the floor. Aino writes: \"Lane four hung up every towel.\" On Friday most hooks are taken.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "japanese-bush-warbler",
@@ -25790,20 +25790,20 @@
       "slug": "roe-deer",
       "displayName": "Roe Deer",
       "normalizedIdentityKey": "roe_deer",
-      "principleName": "Forest Sprint",
-      "principleExpression": "Use your environment to navigate challenges swiftly.",
-      "coreLesson": "Say yes while you feel strong, and set the start for when the time is right.",
-      "biologicalBasis": "Roe deer are adept at zigzagging through trees, using their small size and speed to evade predators in their woodland habitats.",
-      "shortMotto": "Navigate with speed.",
+      "principleName": "Small but Real",
+      "principleExpression": "Short of time, keep the hard part and cut the minutes.",
+      "coreLesson": "Short of time, keep the hard part and cut the minutes.",
+      "biologicalBasis": "A roe deer mates in summer, and for about four months its egg grows only very slowly. The cells still double, about every 21 days instead of every three to five. In the new year it speeds up.",
+      "shortMotto": "Make it shorter. Don't make it easier.",
       "bestUseCases": [
-        "Agility",
-        "Speed",
-        "Sense of Direction"
+        "Pacing",
+        "Right Timing",
+        "Commitment"
       ],
-      "applicationExample": "On a bright August day, a woman signs up for the choir that starts in gray January.",
+      "applicationExample": "In exam month Hanneke plays only the four worst bars on her cello, five minutes, properly. In June she still has them.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "roloway-monkey",
@@ -27253,20 +27253,20 @@
       "slug": "siamese-algae-eater",
       "displayName": "Siamese Algae Eater",
       "normalizedIdentityKey": "siamese_algae_eater",
-      "principleName": "Persistent Cleaning",
-      "principleExpression": "Embrace consistent effort to maintain a balanced environment.",
-      "coreLesson": "The dull job everyone avoids stays small if you do a little every day.",
-      "biologicalBasis": "This fish uses its specialized mouth to continuously scrape algae off surfaces, playing a crucial role in controlling algae growth in aquatic environments.",
-      "shortMotto": "Clean with Consistency.",
+      "principleName": "Leave Tomorrow Open",
+      "principleExpression": "Say what somebody does, not what they are, and tomorrow stays open.",
+      "coreLesson": "Say what somebody does, not what they are, and tomorrow stays open.",
+      "biologicalBasis": "This river fish grazes the living film on stones and wood. Algae are only one part of it. Two keepers saw that their grown fish still ate algae but seemed to prefer flakes. Several look-alike fish are sold under the same name.",
+      "shortMotto": "A name says always. A verb says today.",
       "bestUseCases": [
-        "Discipline",
-        "Healthy Routine",
-        "Contribution"
+        "Versatility",
+        "Self-Knowledge",
+        "Long-Term Endurance"
       ],
-      "applicationExample": "A roommate wipes the kitchen for five minutes every night, so it never needs a full-day scrub.",
+      "applicationExample": "Imke's bread comes out like a brick. \"So much for the baker,\" she says. Her grandfather counts: eleven good loaves this winter, and this one. On Sunday she tries again.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "siberian-husky",
@@ -31604,20 +31604,20 @@
       "slug": "water-buffalo",
       "displayName": "Water Buffalo",
       "normalizedIdentityKey": "bubalus_bubalis",
-      "principleName": "Resilience",
-      "principleExpression": "Absorb pressure and keep moving.",
-      "coreLesson": "In deep mud you do not need speed, only the next heavy step.",
-      "biologicalBasis": "Buffalo endure harsh environments, protect herds, and move through resistance.",
-      "shortMotto": "Move through pressure.",
+      "principleName": "Who Wants the Flies?",
+      "principleExpression": "Ask who would be glad of what bothers you, then hand it over.",
+      "coreLesson": "Ask who would be glad of what bothers you, then hand it over.",
+      "biologicalBasis": "In a Turkish river delta marsh frogs were seen sitting on resting water buffaloes in the fall and eating insects from their coats. Mostly there were two to five on one animal, once 27.",
+      "shortMotto": "My flies are your supper.",
       "bestUseCases": [
-        "Resilience",
-        "Toughness",
-        "Recovery"
+        "Mutual Benefit",
+        "Quiet Confidence",
+        "Resourcefulness"
       ],
-      "applicationExample": "A rough week gets handled one chore at a time without giving up.",
+      "applicationExample": "Mr. Haddad curses the leaves in his yard. The woman from the hedgehog station needs leaves. They find out by the garbage cans.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "water-chevrotain",
@@ -32060,20 +32060,20 @@
       "slug": "white-grub",
       "displayName": "White Grub",
       "normalizedIdentityKey": "white_grub",
-      "principleName": "Hidden Growth",
-      "principleExpression": "Build strength underground before you surface.",
-      "coreLesson": "You are allowed to get good in secret before you show anyone.",
-      "biologicalBasis": "White grubs (Scarabaeidae larvae) feed on roots and organic matter in soil for months before emerging as adult scarab beetles.",
-      "shortMotto": "Grow where unseen.",
+      "principleName": "Who Made the Holes",
+      "principleExpression": "Fault and mending each leave damage: keep two bills, know which holes are yours.",
+      "coreLesson": "Some of the damage comes from the mending. Ask which part was yours.",
+      "biologicalBasis": "White grubs eat grass roots. A healthy lawn can often bear five to the square foot, or more, and stay green. But about five are enough to bring skunks and raccoons, which can tear the turf up in one night.",
+      "shortMotto": "Ask who made the holes.",
       "bestUseCases": [
-        "Preparation",
-        "Patient Progress",
-        "Deep Work"
+        "Discernment",
+        "Perspective",
+        "Caution"
       ],
-      "applicationExample": "A singer practices alone for a year before she posts a single video.",
+      "applicationExample": "A button hung by a thread. Pavel pulled with pliers. Now there is a tear. \"Cheap shirt,\" he says, and then he looks at the pliers.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "white-headed-fruit-dove",
@@ -33143,20 +33143,20 @@
       "slug": "zebra-dove",
       "displayName": "Zebra Dove",
       "normalizedIdentityKey": "zebra_dove",
-      "principleName": "Quiet Presence",
-      "principleExpression": "Embrace subtlety and let your gentle presence shine.",
-      "coreLesson": "You can make people feel cared for without them ever knowing it was you.",
-      "biologicalBasis": "Zebra Doves use their striped plumage as camouflage and their gentle calls to communicate without drawing attention, allowing them to live harmoniously near human habitats.",
-      "shortMotto": "Thrive in subtlety.",
+      "principleName": "Beginning, Middle, End",
+      "principleExpression": "Judge one part at a time; a sweet start answers for nothing else.",
+      "coreLesson": "Judge one part at a time; a sweet start answers for nothing else.",
+      "biologicalBasis": "The zebra dove sings short, soft coos in a row. At contests in Thailand each bird is heard for one minute by two judges at different times. They judge the coo as a beginning, a middle and an end.",
+      "shortMotto": "A sweet beginning sings over the middle.",
       "bestUseCases": [
-        "Quiet Confidence",
-        "Gentleness",
-        "Humility"
+        "Deep Listening",
+        "Confident Display",
+        "Adaptability"
       ],
-      "applicationExample": "On icy mornings an early riser salts the shared steps, and nobody in the building knows who it is.",
+      "applicationExample": "The cake has a sugar dragon, and three children shout \"Winner!\" Alma covers the dragon with her hand. \"Now only the inside.\" It is dry as sand.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "zebra-moray-eel",

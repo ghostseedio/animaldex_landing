@@ -9604,14 +9604,14 @@
       ],
       "fieldGuideVersion": "indexed_authoring_cleanup_v1_20260709",
       "fieldGuide": {
-        "dietSummary": "Larvae often eat snails, worms, or soft-bodied prey, while adults may eat little, nectar, or pollen depending on species. The diet shows that the glow is only one stage of the life.",
-        "predatorsSummary": "Spiders, birds, frogs, bats, and light pollution threaten them. Darkness itself is part of their protection and communication.",
+        "dietSummary": "The young hunt snails, worms and other soft-bodied animals. Many adults eat nothing at all; others take nectar or pollen, and females of some Photuris kinds eat other fireflies.",
+        "predatorsSummary": "Spiders, birds, frogs and bats catch some of them, though many taste bad. Street lamps, lost wetlands, insecticides and crowds of visitors harm them as well.",
         "sleepPattern": "Adults are seen most at dusk and at night, when their flashes show up.",
-        "lifespanEstimate": "Many adult fireflies live only weeks, while larvae may live much longer.",
+        "lifespanEstimate": "One to two years as a larva in many kinds, then only a few weeks as a flying adult.",
         "femaleOffspringNotes": "Females lay eggs in moist soil or vegetation, and larvae develop hidden before glowing adults appear.",
-        "sexDifferenceNotes": "Males often fly and flash; females may flash from vegetation or remain wingless in some species. Sex difference shapes the signal system."
+        "sexDifferenceNotes": "In many flashing kinds the males fly and flash while the females answer from the ground or a plant, often with a dimmer light. In some kinds the females have no wings."
       },
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-01"
     },
     "fisher": {
       "animalDexNumber": 288,
@@ -10752,7 +10752,7 @@
         "dominance": 65,
         "intelligence": 42
       },
-      "spotlight": "Giraffe teaches High Reach through perspective made physical. Long neck, high browsing, wide scanning, long legs, and calm savanna movement open food and sightlines hidden to shorter animals. Its lesson is that a different height can reveal a different opportunity.",
+      "spotlight": "The tallest land animal carries one of the oddest nerves alive. It leads from the brain to the throat, but on the left it runs down the whole neck, turns around the great artery at the heart and climbs up again, a detour of about 4.5 metres. In fish the same nerve runs straight.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Savanna woodland, acacia scrub, open bush, and grassy tree edges.",
       "signatureTraits": [
         "Coat of brown patches divided by pale lines, patterned differently by population",
@@ -10762,21 +10762,21 @@
       ],
       "interestingFacts": [
         "Its neck holds seven vertebrae, the same number as most mammals, each up to about 25 cm long.",
-        "A dark tongue up to about 45 cm long and tough lips let it strip leaves from thorny acacia branches.",
-        "Its blood pressure is roughly twice that of a human, enough to push blood up the long neck to the brain.",
-        "To drink, it must splay its front legs wide or bend them before lowering its head to the water.",
+        "A dark tongue up to about 45 to 50 cm long and tough lips let it strip leaves from thorny acacia branches.",
+        "An 11-kilogram heart pushes blood about two metres up to the brain, and a net of fine vessels takes up the rush when the head goes down.",
+        "In three zoos researchers recorded giraffes humming softly at night; what it means is unknown.",
         "Genetic studies suggest there may be four giraffe species rather than one, though many authorities still recognise a single species."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Acacia leaves, shoots, flowers, pods, and other high browse.",
-        "predatorsSummary": "Lions threaten calves and sometimes adults; hyenas and leopards may threaten young. Height helps watch danger before it arrives.",
-        "sleepPattern": "Giraffes feed and ruminate through day and night with short sleep.",
-        "lifespanEstimate": "They can live around 20 to 25 years or more, making perspective a long advantage.",
-        "femaleOffspringNotes": "Females give birth standing to a single calf that must stand quickly.",
+        "predatorsSummary": "Lions hunt calves and sometimes adults; hyenas and leopards may take young. Adults defend themselves with their front hooves, and a kick can kill.",
+        "sleepPattern": "Giraffes feed and ruminate through day and night. In one study three wild ones took the pose for deep sleep only about twice a night, for under nine minutes altogether.",
+        "lifespanEstimate": "Accounts differ: 10 to 15 years in the wild in one, more than 30 in another; 20 to 27 in zoos.",
+        "femaleOffspringNotes": "Females give birth standing after about 15 months, so the calf drops around two metres. It is on its feet within about a quarter of an hour, hides for its first week and later joins a crèche with other calves.",
         "sexDifferenceNotes": "Males are larger with heavier ossicones and use necking fights; females are smaller and central to calf care."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "giraffe-weevil": {
       "animalDexNumber": 669,
@@ -21585,7 +21585,7 @@
         "dominance": 28,
         "intelligence": 52
       },
-      "spotlight": "Prairie Dog teaches Town Vigilance through a burrow colony where every warning has somewhere to travel. Tunnels, lookout posts, social grooming, alarm calls, and coteries turn grassland into communication infrastructure.",
+      "spotlight": "A barking ground squirrel of the North American plains that lives in crowded towns made up of many small families. Daughters mostly stay beside mother and siblings, and in two kinds of prairie dog young females were far more likely to leave once these relatives were gone. Best watched from the path: they bite, and their fleas can carry plague.",
       "typicalHabitat": "Native range keys: north_america. Shortgrass prairie, open plains, dry grasslands, and burrow-friendly soil.",
       "signatureTraits": [
         "Tan to buff coat with a short, black-tipped tail",
@@ -21602,13 +21602,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Grasses, forbs, seeds, roots, and occasional insects.",
-        "predatorsSummary": "Hawks, eagles, coyotes, foxes, badgers, bobcats, snakes, and black-footed ferrets pressure Prairie Dogs. Alarm calls keep the town alive.",
+        "predatorsSummary": "Hawks, eagles, coyotes, foxes, badgers, bobcats, snakes and black-footed ferrets hunt it. Alarm calls send the neighbours to their burrows.",
         "sleepPattern": "Diurnal, feeding and socializing by day while retreating underground at night or danger.",
         "lifespanEstimate": "In the wild females may live up to about 8 years, while males seldom pass 5; captive animals can live longer.",
         "femaleOffspringNotes": "Females breed once a year in late winter or early spring. After about 5 weeks' gestation, a litter of usually 3 or 4 blind, hairless pups is born in an underground nest chamber; the pups first come above ground at about 6 weeks old.",
         "sexDifferenceNotes": "Males are slightly larger and heavier than females, but the sexes share the same colour and pattern and are hard to tell apart in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "praying-mantis": {
       "animalDexNumber": 2036,
@@ -23191,8 +23191,8 @@
         "dominance": 58,
         "intelligence": 42
       },
-      "spotlight": "Reindeer teaches Road Fit through a northern deer whose body matches the long cold route. Broad hooves, insulating coat, migration, and snow foraging make endurance possible because the road and body fit.",
-      "typicalHabitat": "Native range keys: north_america, europe, central_asia, east_asia, arctic_antarctic. Tundra, boreal forest, snowfields, open lichen grounds, and migration corridors.",
+      "spotlight": "Reindeer live around the top of the world, where the sun stays away for weeks in winter. The mirror behind the retina is golden in summer and deep blue in the dark months. The blue eye takes in far more light and probably sees less sharply. No other mammal is known to do this.",
+      "typicalHabitat": "Native range keys: north_america, europe, central_asia, arctic_antarctic. Tundra, boreal forest, snowfields, open lichen grounds, and migration corridors.",
       "signatureTraits": [
         "Broad hooves that spread weight and dig through snow",
         "Dense insulating fur suited to Arctic cold",
@@ -23200,21 +23200,22 @@
         "Both sexes commonly grow antlers, unusual among deer"
       ],
       "interestingFacts": [
-        "Reindeer are also called caribou in North America.",
-        "Their hooves change seasonally and help with snow, tundra, and swimming.",
-        "Some North American caribou herds migrate over a thousand kilometres a year, among the longest land migrations known.",
-        "Both males and females often grow antlers, and females usually keep theirs through winter after males have shed."
+        "Reindeer are also called caribou in North America, from a Mi'kmaq word for the one that shovels snow.",
+        "Their feet click as they walk, from tendons slipping over a bone; what the click is good for is unknown.",
+        "Some North American caribou herds make the longest round trips known for any land animal.",
+        "Both males and females often grow antlers, and females can keep theirs until spring, after the big males have shed.",
+        "Four reindeer with sensors on their heads showed sleep-like brain waves while they chewed the cud."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Lichens, grasses, sedges, leaves, fungi, and shrubs.",
-        "predatorsSummary": "Wolves, bears, lynx, eagles for calves, humans, insects, and climate change threaten reindeer. Herd movement and migration spread risk but also require open routes.",
+        "predatorsSummary": "Wolves, bears and lynx hunt them, and eagles take calves. The first week of life is the most dangerous. Living in herds gives more eyes, and long migrations need open routes.",
         "sleepPattern": "Reindeer are active across day and night depending on season, insects, migration, and feeding.",
-        "lifespanEstimate": "Wild females commonly live up to about 15 years, males usually fewer; a few individuals reach about 20.",
-        "femaleOffspringNotes": "Females give birth to calves that must stand and follow quickly during northern seasons.",
-        "sexDifferenceNotes": "Both sexes often grow antlers, though timing and size differ. This unusual shared trait strengthens the idea that the whole species is built for northern demands."
+        "lifespanEstimate": "Some wild females live past 15 years; bulls usually reach fewer than 10.",
+        "femaleOffspringNotes": "A single calf is born in May or June. It drinks within minutes, follows its mother after an hour and can outrun a person at one day old.",
+        "sexDifferenceNotes": "Both sexes often grow antlers, the only deer in which females do. Bulls are larger, with bigger antlers, and usually drop them soon after the autumn rut; females can keep theirs until spring."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "remora": {
       "animalDexNumber": 80,
@@ -26678,30 +26679,30 @@
         "dominance": 20,
         "intelligence": 8
       },
-      "spotlight": "The Stag Beetle is ritual combat made biological. Its antler-like jaws and wrestling turns ordinary survival into a clear AnimalDex lesson: the body succeeds because its shape, rhythm, and setting all support the same strategy.",
-      "typicalHabitat": "Native range keys: south_asia, southeast_asia. This stag beetle lives in moist forests from northern India to southern China and Vietnam, around sap-bearing trees and decaying timber. This habitat fits Ritual Combat because the animal's lesson only makes sense in the place that shaped its movement, defenses, and daily choices.",
+      "spotlight": "A large stag beetle of South and Southeast Asian forests, known for the golden orange edge of its wing cases. Its males come in three forms: two with long jaws of different build and one with small jaws. How they use the jaws has not yet been described in print.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia. This stag beetle lives in moist forests from northern India to southern China and Vietnam, where old trees are left to die and rot.",
       "signatureTraits": [
-        "Antler-like jaws and wrestling",
-        "Adapted to humid broadleaved forests",
-        "Behavior shaped by its niche",
-        "A body plan that makes the principle visible"
+        "Dark body with a broad golden orange edge on the wing cases",
+        "Males with long, curved jaws or, in the small form, short ones",
+        "Females with short jaws",
+        "Clubbed, elbowed antennae"
       ],
       "interestingFacts": [
-        "This stag beetle is closely tied to moist Asian forests with sap-bearing trees and plenty of decaying timber.",
-        "The larvae eat rotting wood, while adults take tree sap and juices.",
-        "Major pressures include birds, mammals, reptiles, and habitat loss.",
-        "The principle of Ritual Combat comes from real survival work, not just appearance."
+        "Males come in three forms, which scientists call Alpha, Beta and Gamma.",
+        "Below a certain body size males mostly get small jaws; above it, the two long-jawed forms come in the same sizes.",
+        "Three forms look like two size borders, but a team that measured 164 males found only one.",
+        "The second half of the scientific name, cuvera, is a name of the Hindu god of wealth."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Larvae eat rotting wood; adults take tree sap and juices. The diet fits the principle because food is not just fuel here; it is the problem the animal's body has learned to solve efficiently.",
-        "predatorsSummary": "Predators and threats include birds, mammals, reptiles, and habitat loss. Those pressures make the principle meaningful because survival depends on using the animal's specific design before danger gets too close.",
-        "sleepPattern": "Adults are mostly active from dusk into the night, visiting sap flows and flying to lights. By day they hide under bark, in leaf litter or among foliage.",
-        "lifespanEstimate": "The larval stage in rotting wood lasts about a year or more, while adults generally live only a few months.",
-        "femaleOffspringNotes": "Females lay eggs in or beside decaying logs and stumps. The white, C-shaped larvae feed on rotting wood, then pupate in a chamber in the wood or soil. There is no parental care.",
-        "sexDifferenceNotes": "Males have huge mandibles; females have smaller jaws."
+        "dietSummary": "The grubs are thought to eat rotting wood, as in other stag beetles. The European stag beetle takes tree sap as an adult; for this species we found no study.",
+        "predatorsSummary": "Not studied in this species. Its European cousin is caught by birds, bats and other mammals. The loss of forest with dead wood and collecting for sale are dangers that people bring.",
+        "sleepPattern": "Probably most active from dusk into the night, as many stag beetles are. For this species we found no study.",
+        "lifespanEstimate": "Not measured in any study we found. The European stag beetle spends three to seven years as a grub and lives for one summer as a beetle.",
+        "femaleOffspringNotes": "Little is written about this species. In its European cousin the female digs down beside dead wood and lays up to 21 eggs, and no parent stays. The grubs are thought to grow in rotting wood.",
+        "sexDifferenceNotes": "Many males have very long jaws, but some have small ones. The jaws of females are short."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     "steenbok": {
       "animalDexNumber": 278,

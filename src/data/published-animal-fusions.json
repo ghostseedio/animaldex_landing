@@ -131,7 +131,7 @@
   "african-pygmy-hedgehog": {
    "id": "88596d0f-3609-4ed7-a737-a0aaedbd7ac6",
    "name": "African Pygmy Hedgehog",
-   "principle": "Spined Night Foraging"
+   "principle": "Points Come Later"
   },
   "african-pygmy-kingfisher": {
    "id": "f8271467-ab68-4bfe-88bd-3af46909fa0e",
@@ -811,7 +811,7 @@
   "bala-shark": {
    "id": "eb4dd2a5-3ff3-4131-acd3-23bc83684a18",
    "name": "Bala Shark",
-   "principle": "Group Harmony"
+   "principle": "Open the Word"
   },
   "bald-eagle": {
    "id": "03506ff1-c27b-4981-bedd-4dcb7a52b55d",
@@ -981,7 +981,7 @@
   "barred-eagle-owl": {
    "id": "a9e8d108-906b-4ab4-830b-15e0769b0480",
    "name": "Barred Eagle-Owl",
-   "principle": "Dark-Perch Listening"
+   "principle": "Ears for Show"
   },
   "barreleye": {
    "id": "6d4c2b31-82c2-4716-a24a-f1889e9ca674",
@@ -1381,7 +1381,7 @@
   "blacktip-reef-shark": {
    "id": "d77cbc9f-410f-46d4-bf84-fdb33351b9df",
    "name": "Blacktip Reef Shark",
-   "principle": "Reef Precision"
+   "principle": "The Hook They Learned"
   },
   "blakistons-fish-owl": {
    "id": "49241b26-054f-4d70-a641-6c363b374f64",
@@ -2391,7 +2391,7 @@
   "chital": {
    "id": "213602bf-a066-4eeb-a93c-587ca661135c",
    "name": "Chital",
-   "principle": "Herd Alertness"
+   "principle": "The Arrow Back"
   },
   "chocolate-chip-sea-star": {
    "id": "a4256071-ece7-4d54-a8ff-d4dfe1e2e1fc",
@@ -2671,7 +2671,7 @@
   "common-earthworm": {
    "id": "77984c0b-9318-474f-a4a0-c20966c96a6b",
    "name": "Common Earthworm",
-   "principle": "Transformation"
+   "principle": "Covered, Not Gone"
   },
   "common-eastern-firefly": {
    "id": "5f66ce2b-840c-4f56-8502-4338d5dfa8bd",
@@ -3361,7 +3361,7 @@
   "damselfly": {
    "id": "4808a408-20c2-4740-84f5-4c31e79969d9",
    "name": "Damselfly",
-   "principle": "Hover Still"
+   "principle": "What the Hurry Skipped"
   },
   "danube-river-snail": {
    "id": "d7e32876-c900-4914-b21c-22e4d1f0d68d",
@@ -3771,12 +3771,12 @@
   "eastern-boxelder-bug": {
    "id": "d27e2303-2d5b-41fe-bfa8-455452212384",
    "name": "Eastern Boxelder Bug",
-   "principle": "Seasonal Gathering"
+   "principle": "Bother or Harm"
   },
   "eastern-chipmunk": {
    "id": "0452aadd-5014-4b30-a41d-55773b6613cd",
    "name": "Eastern Chipmunk",
-   "principle": "Reserves"
+   "principle": "The Clean Doorway"
   },
   "eastern-collared-lizard": {
    "id": "39c00338-17dd-4863-b244-bbedae70e198",
@@ -4231,7 +4231,7 @@
   "european-rhinoceros-beetle": {
    "id": "f88f794e-833b-4661-aa34-0aae61762aab",
    "name": "European Rhinoceros Beetle",
-   "principle": "Resilient Strength"
+   "principle": "Nobody's Racing You"
   },
   "european-robin": {
    "id": "f31c79b2-a355-482c-bd93-039ce352d597",
@@ -4426,7 +4426,7 @@
   "firefly": {
    "id": "6e2d2914-a609-49f0-96f5-d3dee50e83f8",
    "name": "Firefly",
-   "principle": "Timed Glow"
+   "principle": "Leave Some Dark"
   },
   "firefly-squid": {
    "id": "86663f73-8a27-4960-b87d-72245c219af2",
@@ -4576,7 +4576,7 @@
   "fox-squirrel": {
    "id": "6b12f3b6-dd18-424b-81fc-bac890bfa9fe",
    "name": "Fox Squirrel",
-   "principle": "Resourceful Gathering"
+   "principle": "Where You Push Off"
   },
   "foxface-rabbitfish": {
    "id": "72672491-530e-4fe7-90c9-b49687e8a6c6",
@@ -4996,7 +4996,7 @@
   "giraffe": {
    "id": "bb3a085f-cd13-4073-9ceb-55e9df0428d7",
    "name": "Giraffe",
-   "principle": "High Reach"
+   "principle": "What It Went Around"
   },
   "giraffe-necked-weevil": {
    "id": "8eb3f4ef-2621-4f5a-8ab5-ecb60724313b",
@@ -5076,7 +5076,7 @@
   "golden-hamster": {
    "id": "d99ca491-2d54-45a8-81f8-0dd9bdf85fb4",
    "name": "Golden Hamster",
-   "principle": "Cheek-Pouch Reserve"
+   "principle": "A Gap Between"
   },
   "golden-headed-lion-tamarin": {
    "id": "4142c1a7-afc6-4332-9fb7-9ab1798909f6",
@@ -5531,7 +5531,7 @@
   "green-june-beetle": {
    "id": "4fd665bd-670b-44c2-9ef2-7984f3ac407b",
    "name": "Green June Beetle",
-   "principle": "Soil Aeration"
+   "principle": "A Borrowed Beginning"
   },
   "green-lacewing": {
    "id": "db15172c-b854-4464-a4c2-bbbe2b0fb9fc",
@@ -5651,7 +5651,7 @@
   "groundhog": {
    "id": "8eb33a11-4588-462c-82ee-af3cd214741c",
    "name": "Groundhog",
-   "principle": "Winter Budget"
+   "principle": "Just a Visit"
   },
   "grovesnail": {
    "id": "fc7ea048-2197-4946-865d-0a2b96c395d2",
@@ -6281,7 +6281,7 @@
   "japanese-beetle": {
    "id": "6141dc2d-a1c7-455c-a269-13e4e3c706ea",
    "name": "Japanese Beetle",
-   "principle": "First-hole Repair"
+   "principle": "Show the Good Ones"
   },
   "japanese-bush-warbler": {
    "id": "dee84c7e-0035-46ad-a7ea-766c11e9c060",
@@ -8901,7 +8901,7 @@
   "prairie-dog": {
    "id": "edf50852-5858-4be3-afa3-d0ab0fa62296",
    "name": "Prairie Dog",
-   "principle": "Town Vigilance"
+   "principle": "Somebody to Stay For"
   },
   "prairie-vole": {
    "id": "0f607982-ca7d-412d-b2a8-9e786d2e1aa2",
@@ -9491,7 +9491,7 @@
   "reindeer": {
    "id": "3e2f4d77-f261-473d-9bcf-139083b20c5d",
    "name": "Reindeer",
-   "principle": "Road Fit"
+   "principle": "Rough but True"
   },
   "remora": {
    "id": "08eb6ca9-f304-4f88-93f7-eec838cee4f3",
@@ -9641,7 +9641,7 @@
   "roe-deer": {
    "id": "3ee80e06-ce44-4f0f-ba8e-d88526d622a9",
    "name": "Roe Deer",
-   "principle": "Forest Sprint"
+   "principle": "Small but Real"
   },
   "roloway-monkey": {
    "id": "3a578d5e-158e-4183-9300-f8f0519a4d3e",
@@ -10191,7 +10191,7 @@
   "siamese-algae-eater": {
    "id": "2dcb32fd-f38b-4e34-8f3d-b3256c8a334c",
    "name": "Siamese Algae Eater",
-   "principle": "Persistent Cleaning"
+   "principle": "Leave Tomorrow Open"
   },
   "siamese-crocodile": {
    "id": "78a04935-7ccf-4910-9819-3e1fbbe367c3",
@@ -10871,7 +10871,7 @@
   "stag-beetle": {
    "id": "1f687aaa-5547-4ec1-ad27-ddcf3565ac4c",
    "name": "Stag Beetle",
-   "principle": "Ritual Combat"
+   "principle": "How Close Was It?"
   },
   "staghorn-coral": {
    "id": "03bccf24-2c8a-4a2a-b7c1-a70da27f1b91",
@@ -11896,7 +11896,7 @@
   "water-buffalo": {
    "id": "df8f2925-5b3d-4635-80eb-0b34f2e3a444",
    "name": "Water Buffalo",
-   "principle": "Resilience"
+   "principle": "Who Wants the Flies?"
   },
   "water-chevrotain": {
    "id": "90854606-fa99-445b-8c6e-e15a9ba161ad",
@@ -12091,7 +12091,7 @@
   "white-grub": {
    "id": "94bdaaa2-b9a7-47d9-bb2b-ff957581389e",
    "name": "White Grub",
-   "principle": "Hidden Growth"
+   "principle": "Who Made the Holes"
   },
   "white-headed-fruit-dove": {
    "id": "eba85d08-fb7e-4cdb-99b1-87cca9a3e9ff",
@@ -12496,7 +12496,7 @@
   "zebra-dove": {
    "id": "f5eb937d-5250-4dee-a621-97e5719b4ec2",
    "name": "Zebra Dove",
-   "principle": "Quiet Presence"
+   "principle": "Beginning, Middle, End"
   },
   "zebra-duiker": {
    "id": "e81a83de-0896-48ba-beec-4b329e0ca16d",
@@ -12625,7 +12625,7 @@
    "receiverSlug": "betta",
    "donorSlug": "bala-shark",
    "receiverPrinciple": "Up for Air",
-   "donorPrinciple": "Group Harmony",
+   "donorPrinciple": "Open the Word",
    "name": "Community Defense",
    "expression": "Betta learns to display territoriality not just for self but also to protect the group, enhancing community strength.",
    "scenarioTags": [

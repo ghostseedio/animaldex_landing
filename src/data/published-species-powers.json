@@ -1714,10 +1714,10 @@
       "motto": "Wear the flame."
     },
     "firefly": {
-      "name": "Timed Glow",
-      "expression": "Send light when the signal can be seen.",
-      "lesson": "Show your small light when it is dark enough for people to see it.",
-      "motto": "Glow on time."
+      "name": "Leave Some Dark",
+      "expression": "Small answers can be seen when all the bright ones go dark together.",
+      "lesson": "After a question, stay quiet together until the faintest answer can show.",
+      "motto": "Small lights need a shared dark."
     },
     "fisher": {
       "name": "Forest Versatility",
@@ -1930,10 +1930,10 @@
       "motto": "Move slow, bite deep."
     },
     "giraffe": {
-      "name": "High Reach",
-      "expression": "Use your height to see and feed where others cannot.",
-      "lesson": "Reach high, but think about the way back down before you go up.",
-      "motto": "Reach higher."
+      "name": "What It Went Around",
+      "expression": "Find out what the long way goes around, then try the short one once.",
+      "lesson": "Find out what the long way goes around, then try the short one once.",
+      "motto": "Every detour once went around something."
     },
     "giraffe-weevil": {
       "name": "Strange Tool",
@@ -3808,10 +3808,10 @@
       "motto": "Move slow on purpose."
     },
     "prairie-dog": {
-      "name": "Town Vigilance",
-      "expression": "Burrow-Colony Alarm Calls",
-      "lesson": "A neighborhood becomes strong when every warning has a place to travel.",
-      "motto": "Whistle the town."
+      "name": "Somebody to Stay For",
+      "expression": "Look after the one whose last friend here has just left.",
+      "lesson": "Look after the one whose last friend here has just left.",
+      "motto": "A full town can be empty for one."
     },
     "praying-mantis": {
       "name": "The Moment It Turned",
@@ -4096,10 +4096,10 @@
       "motto": "Build the stage."
     },
     "reindeer": {
-      "name": "Road Fit",
-      "expression": "Snow-Hoof Migration",
-      "lesson": "Endurance grows when the body fits the road ahead.",
-      "motto": "Fit the road."
+      "name": "Rough but True",
+      "expression": "Ask a rougher question in the dark, and take the rough answer.",
+      "lesson": "Ask a rougher question in the dark, and take the rough answer.",
+      "motto": "Better a true blur than a sharp guess."
     },
     "remora": {
       "name": "Attachment",
@@ -4708,10 +4708,10 @@
       "motto": "Wear the bark."
     },
     "stag-beetle": {
-      "name": "Ritual Combat",
-      "expression": "Antler-Jaw Wrestling",
-      "lesson": "Even small armor can turn conflict into ceremony.",
-      "motto": "Lift the rival."
+      "name": "How Close Was It?",
+      "expression": "A line pushes neighbors apart, so ask for the distance as well.",
+      "lesson": "Ask how close it was before you ask which side of the line.",
+      "motto": "A line makes strangers out of neighbors."
     },
     "steenbok": {
       "name": "Vanish",

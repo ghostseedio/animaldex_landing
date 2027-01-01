@@ -821,7 +821,7 @@
       "normalizedIdentityKey": "african_pygmy_hedgehog",
       "heroTitle": "African Pygmy Hedgehog — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T08:20:39.636945+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/african-pygmy-hedgehog",
         "alt": "African Pygmy Hedgehog AnimalDex species guide",
@@ -837,14 +837,14 @@
         "African Pygmy Hedgehog identification"
       ],
       "analysis": {
-        "summary": "African Pygmy Hedgehog teaches Spined Night Foraging through a small nocturnal body built for cautious exploration. Spines, sniffing, insect hunting, curled defense, and night movement show how curiosity can keep working when protection is always close.",
+        "summary": "A small hedgehog of dry grassland and scrub in Africa south of the Sahara. Its young are born with their spines already there under the skin, and the spines come through within hours.",
         "scientificName": "Atelerix albiventris",
         "category": "Mammal",
         "identification": [
-          "Brown and white banded spines above, with a pale face and belly",
-          "Keratin spines turn a small body into a clear boundary",
-          "Nocturnal caution lets smell and hearing guide movement",
-          "Curling behavior protects the softest parts first"
+          "Brown and cream banded spines above, with a soft, pale face and belly",
+          "Spines made of keratin, like hair",
+          "Spines covered by skin at birth",
+          "Draws itself into a ball when it is frightened"
         ],
         "habitat": "Native range keys: sub_saharan_africa. Dry savanna, grassland and open scrub across a broad belt of Africa south of the Sahara, from the west of the continent east to Sudan and south into East Africa. It avoids dense forest and wet ground, and also lives on farmland and in gardens. By day it shelters under rocks and in holes, termite mounds and leaf litter.",
         "nativeRange": "Native range keys: sub_saharan_africa. Dry savanna, grassland and open scrub across a broad belt of Africa south of the Sahara, from the west of the continent east to Sudan and south into East Africa. It avoids dense forest and wet ground, and also lives on farmland and in gardens. By day it shelters under rocks and in holes, termite mounds and leaf litter.",
@@ -853,16 +853,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Brown and white banded spines above, with a pale face and belly",
-          "Keratin spines turn a small body into a clear boundary",
-          "Nocturnal caution lets smell and hearing guide movement",
-          "Curling behavior protects the softest parts first"
+          "Brown and cream banded spines above, with a soft, pale face and belly",
+          "Spines made of keratin, like hair",
+          "Spines covered by skin at birth",
+          "Draws itself into a ball when it is frightened"
         ],
         "whyInteresting": [
-          "African pygmy hedgehogs rely more on smell than sight, which fits their night-foraging life",
-          "The albino form is a color variant, not a separate wild species",
-          "Their spines are modified hairs made of keratin",
-          "Pet hedgehogs still carry survival habits from dry African grassland ancestors"
+          "The skin over a newborn's spines dries up within a few hours.",
+          "It spreads foam over its spines after chewing something with a strange smell, and nobody knows for sure why.",
+          "Pet hedgehogs can carry salmonella without looking ill, and in some places keeping one is against the law.",
+          "Males keep about 60 feet apart from each other."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -888,8 +888,8 @@
           "dietSummary": "Insects, worms, small invertebrates, and occasional soft foods.",
           "predatorsSummary": "Owls, snakes, meat-eating mammals and rough handling are threats. A hedgehog curls into a ball of spines to protect its soft belly.",
           "sleepPattern": "Hedgehogs are mainly nocturnal.",
-          "lifespanEstimate": "They often live about 3 to 5 years in the wild and longer in good care.",
-          "femaleOffspringNotes": "Females give birth to small litters of hoglets that are born helpless with soft spines that harden after birth.",
+          "lifespanEstimate": "About two to three years in the wild by one account; eight to ten are possible in human care.",
+          "femaleOffspringNotes": "After about 35 days the female gives birth to a litter of helpless young. Their spines are already there but covered by skin, which dries up within hours. They leave her at about four to six weeks.",
           "sexDifferenceNotes": "Males and females look broadly similar. The difference is in the body parts on the underside, not in colour or ornament."
         }
       }
@@ -9598,7 +9598,7 @@
       "normalizedIdentityKey": "balantiocheilos_melanopterus",
       "heroTitle": "Bala Shark — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-25T01:46:54.995824+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/bala-shark",
         "alt": "Bala Shark AnimalDex species guide",
@@ -9614,7 +9614,7 @@
         "Bala Shark identification"
       ],
       "analysis": {
-        "summary": "Despite the name, this is a carp-family fish, not a shark: a silvery, torpedo-shaped minnow whose tall dorsal fin gives a shark-like profile. It lives in schools that swim fast in open water, and wild populations have declined steeply over recent decades.",
+        "summary": "Despite the name, this is a carp-family fish, not a shark: a silvery, torpedo-shaped minnow whose tall dorsal fin gives a shark-like profile. It swims in company in open water, and wild populations have dwindled or vanished in several of its rivers.",
         "scientificName": "Balantiocheilos melanopterus",
         "category": "Fish",
         "identification": [
@@ -9623,8 +9623,8 @@
           "Yellowish band inside the black fin margins",
           "Deeply forked tail"
         ],
-        "habitat": "Native range keys: southeast_asia, sumatra, borneo. Mid-water of medium and large rivers and some lakes in lowland Southeast Asia, including the Malay Peninsula, Sumatra and Borneo, usually in clear to slightly turbid water over sand or gravel.",
-        "nativeRange": "Native range keys: southeast_asia, sumatra, borneo. Mid-water of medium and large rivers and some lakes in lowland Southeast Asia, including the Malay Peninsula, Sumatra and Borneo, usually in clear to slightly turbid water over sand or gravel.",
+        "habitat": "Native range keys: southeast_asia, sumatra, borneo. Mid-water of medium and large rivers and some lakes on Borneo, Sumatra and possibly the Malay Peninsula. Older records from the Mekong and the Chao Phraya belong to a second species.",
+        "nativeRange": "Native range keys: southeast_asia, sumatra, borneo. Mid-water of medium and large rivers and some lakes on Borneo, Sumatra and possibly the Malay Peninsula. Older records from the Mekong and the Chao Phraya belong to a second species.",
         "rarityScore": 16,
         "rarityReason": "AnimalDex canonical rarity score: 16/100, maintained by the live indexed species profile."
       },
@@ -9636,10 +9636,10 @@
           "Deeply forked tail"
         ],
         "whyInteresting": [
-          "Adults reach about 30 to 35 centimetres, far larger than the small juveniles sold for home aquaria.",
+          "Adults reach about 30 to 35 centimetres, far larger than the small juveniles sold for home aquaria, and a group needs a tank more than two metres long.",
           "It is a strong jumper and readily leaps out of open tanks when startled.",
           "The species name melanopterus means black-finned, after the dark fin edges.",
-          "Like other carp-family fish it has no teeth in its jaws, and grinds food with bony teeth in the throat."
+          "Until 2007 a second species, the burnt-tailed barb, went by the same scientific name; it is critically endangered and may be extinct."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -9663,7 +9663,7 @@
         "fieldGuideVersion": "v1_pending",
         "fieldGuide": {
           "dietSummary": "Omnivorous. It picks small crustaceans, insect larvae, fallen insects and zooplankton from the water column, and also takes algae and plant material.",
-          "predatorsSummary": "Larger predatory fish and fish-eating birds take young and adults. Schooling and rapid bursts of speed are its main defences. Dams, pollution, habitat loss and past collection of wild fish for the aquarium trade are the serious threats.",
+          "predatorsSummary": "Larger predatory fish and fish-eating birds probably take young and adults. Wild populations have dwindled in several rivers; pollution after forest fires has been suggested, and the exact cause is not known. Fish on sale are almost certainly all farmed.",
           "sleepPattern": "Active by day, swimming in schools. How it rests at night in the wild has not been documented; captive fish are reported to slow down and hold position low in the water after dark.",
           "lifespanEstimate": "Wild lifespan has not been documented. Aquarium fish commonly live about 8 to 10 years.",
           "femaleOffspringNotes": "Breeding in the wild is poorly documented; spawning is thought to follow rising rivers early in the rainy season. Fish farms breed it with hormone injections, and neither parent is known to guard eggs or young.",
@@ -11538,7 +11538,7 @@
       "normalizedIdentityKey": "barred_eagle_owl",
       "heroTitle": "Barred Eagle-Owl — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-30T11:53:28.858229+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/barred-eagle-owl",
         "alt": "Barred Eagle-Owl AnimalDex species guide",
@@ -11554,7 +11554,7 @@
         "Barred Eagle-Owl identification"
       ],
       "analysis": {
-        "summary": "Sitting still on a perch inside the forest, it hunts in the dark until a sound or movement below gives prey away. At 40 to 48 centimetres it is a large owl, found from southern Myanmar and Thailand through the Malay Peninsula to Sumatra, Borneo, Java and Bali.",
+        "summary": "A large forest owl of 40 to 46 centimetres with very long tufts that slant sideways. They look like ears but are only feathers; it hears through openings hidden in its face. It lives from southern Myanmar and Thailand to Sumatra, Borneo, Java and Bali.",
         "scientificName": "Ketupa sumatrana",
         "category": "Bird",
         "identification": [
@@ -11606,11 +11606,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Small mammals, birds, reptiles, and large insects.",
-          "predatorsSummary": "Larger raptors, snakes at nests, humans, and habitat loss threaten them. Cover and night reduce exposure.",
+          "predatorsSummary": "Not well studied. The loss of tall old trees is a threat, and the species is listed as near threatened.",
           "sleepPattern": "Hunts at night and roosts by day.",
-          "lifespanEstimate": "Large owls can live many years, making watchfulness a long territorial skill.",
-          "femaleOffspringNotes": "Females lay a small clutch in a sheltered nest site. The young stay hidden up high before they can hunt.",
-          "sexDifferenceNotes": "Females are often larger in owls; both sexes share barred camouflage and listening power."
+          "lifespanEstimate": "Not known in the wild.",
+          "femaleOffspringNotes": "The female lays a single white egg in a large tree hole or on top of a big bird's-nest fern. The young bird is almost white, with short tufts.",
+          "sexDifferenceNotes": "Females are slightly larger and heavier than males. Both look much alike."
         }
       }
     },
@@ -15357,7 +15357,7 @@
       "normalizedIdentityKey": "carcharhinus_melanopterus",
       "heroTitle": "Blacktip Reef Shark — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-28T08:44:48.301406+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/blacktip-reef-shark",
         "alt": "Blacktip Reef Shark AnimalDex species guide",
@@ -15373,14 +15373,14 @@
         "Blacktip Reef Shark identification"
       ],
       "analysis": {
-        "summary": "Blacktip Reef Shark turns Reef Precision into clean movement, patrolling shallow coral structure with speed that respects openings, channels, prey paths, and tide.",
+        "summary": "A slim shark of shallow reefs in the Indian and Pacific Oceans, known by the black tips on its fins. It is mostly shy, stays in a small area and learns quickly from what happens to it there. It has bitten people wading, so keep your distance.",
         "scientificName": "Carcharhinus melanopterus",
         "category": "Fish",
         "identification": [
-          "Black-tipped fins make the reef hunter easy to recognize",
-          "Agile turns help it patrol shallow coral channels and flats",
-          "Live birth places small sharks in safer nursery areas",
-          "Reef structure shapes both hunting routes and protection"
+          "Black tips on all fins, with a pale band below the tip on the back",
+          "Slim, light brown body, mostly under 160 centimetres",
+          "Each shark can be told by the edge and patch of its back fin",
+          "Gives birth to live young"
         ],
         "habitat": "Native range keys: coral_triangle, indian_ocean, south_pacific. Shallow coral reefs, lagoons, reef flats, and channels.",
         "nativeRange": "Native range keys: coral_triangle, indian_ocean, south_pacific. Shallow coral reefs, lagoons, reef flats, and channels.",
@@ -15389,15 +15389,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Black-tipped fins make the reef hunter easy to recognize",
-          "Agile turns help it patrol shallow coral channels and flats",
-          "Live birth places small sharks in safer nursery areas",
-          "Reef structure shapes both hunting routes and protection"
+          "Black tips on all fins, with a pale band below the tip on the back",
+          "Slim, light brown body, mostly under 160 centimetres",
+          "Each shark can be told by the edge and patch of its back fin",
+          "Gives birth to live young"
         ],
         "whyInteresting": [
-          "They often patrol shallow reef flats and lagoons",
-          "Their black fin tips are especially visible in clear water",
-          "Young sharks may use shallow nursery areas before wider reef movement"
+          "Researchers told 105 sharks apart by photographs of their back fins.",
+          "Certain sharks were seen together again and again, following or swimming side by side.",
+          "The world list of shark bites counts at least 11 unprovoked bites by this species since 1959.",
+          "It often swims so shallow that its back fin stands out of the water."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -15421,11 +15422,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Small reef fish, mullet, crustaceans, and cephalopods.",
-          "predatorsSummary": "Larger sharks, humans, and reef damage threaten them. Precision fails if the reef structure is broken.",
-          "sleepPattern": "They are active day and night depending on prey and tide, often patrolling routes.",
-          "lifespanEstimate": "They may live around a decade or more, making precision a practiced reef relationship rather than a single burst of speed.",
-          "femaleOffspringNotes": "Females give birth to live pups in shallow nursery areas.",
-          "sexDifferenceNotes": "Females are often larger and males have claspers, but both share black-tipped movement shaped by reef patrol and current."
+          "predatorsSummary": "People are the greatest danger: it is caught in many coastal fisheries, and reefs are being damaged.",
+          "sleepPattern": "Active by day and by night, often moving in and out with the tide.",
+          "lifespanEstimate": "Not known for certain in the wild. It grows slowly, about six centimetres a year in one study.",
+          "femaleOffspringNotes": "After 8 to 16 months, depending on the region, a female gives birth to two to four live young of 33 to 59 centimetres. Some females travel to another place to give birth.",
+          "sexDifferenceNotes": "Females grow larger than males. Males have claspers on the underside."
         }
       }
     },
@@ -28140,7 +28141,7 @@
       "normalizedIdentityKey": "axis_axis",
       "heroTitle": "Chital — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T07:50:03.034304+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/chital",
         "alt": "Chital AnimalDex species guide",
@@ -28156,7 +28157,7 @@
         "Chital identification"
       ],
       "analysis": {
-        "summary": "The first deer to sense a predator stamps a forefoot and gives a shrill bark, and the whole herd stops feeding and stares towards the danger. Across the Indian subcontinent, herds range from a few animals to more than a hundred.",
+        "summary": "Under trees full of langur monkeys, chital eat the leaves and fruit that fall and look up when a monkey gives the alarm. In one count the deer began most of these meetings. Across the Indian subcontinent, herds range from a few animals to more than a hundred.",
         "scientificName": "Axis axis",
         "category": "Mammal",
         "identification": [
@@ -28180,8 +28181,8 @@
           "Tail raised to show white when fleeing"
         ],
         "whyInteresting": [
-          "Chital gather beneath trees where grey langurs are feeding to eat the fruit and leaves the monkeys drop, and each species reacts to the other's alarm calls.",
-          "Stags shed and regrow their antlers every year but not in step with one another, so some stags in hard antler can be seen in any month.",
+          "Chital gather beneath trees where grey langurs are feeding and eat what falls; each species reacts to the other's alarm calls, the deer more often than the monkeys.",
+          "Stags shed and regrow their antlers every year, but not all in step: in one Indian reserve nearly all were in hard antler in July and more than half in velvet from December to April.",
           "Stags often rear up on their hind legs to pull down foliage that is out of reach from the ground.",
           "Animals taken abroad for parks and hunting have founded wild herds in Texas, Hawaii and northern Queensland.",
           "The name chital comes from a Hindi word meaning spotted, and the species is also called the axis deer."
@@ -28211,7 +28212,7 @@
           "predatorsSummary": "Tigers, leopards, dholes, crocodiles, and humans threaten it.",
           "sleepPattern": "Most grazing is done in the early morning and late afternoon, with some feeding after dark. The herd lies up in shade through the midday heat and rests again for part of the night.",
           "lifespanEstimate": "Wild animals are thought to live roughly 5 to 10 years, few reaching their teens. Captive chital have lived more than 20 years.",
-          "femaleOffspringNotes": "Usually a single fawn, rarely twins, born after a gestation of about seven and a half months. The fawn lies hidden in cover for its first days while the mother feeds nearby, then follows the herd, and is weaned at roughly four to six months.",
+          "femaleOffspringNotes": "One fawn or two, born after about seven and a half months; accounts differ on which is more common. The fawn lies hidden in cover at first, then mothers with small fawns gather in herds of their own. A fawn lying alone is not abandoned, so leave it where it is.",
           "sexDifferenceNotes": "Males carry antlers while females do not."
         }
       }
@@ -31790,7 +31791,7 @@
       "normalizedIdentityKey": "common_earthworm",
       "heroTitle": "Common Earthworm — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/common-earthworm",
         "alt": "Common Earthworm AnimalDex species guide",
@@ -31806,13 +31807,14 @@
         "Common Earthworm identification"
       ],
       "analysis": {
-        "summary": "Earthworms eat dead plant material and help turn it into rich soil where new plants can grow.",
+        "summary": "Earthworms eat dead leaves and soil and leave fine earth on the surface in small heaps. Over the years these heaps cover stones, chalk and even old floors.",
         "scientificName": "Lumbricus terrestris",
         "category": "Invertebrate",
         "identification": [
           "A long body made of many rings, with no eyes and no legs",
-          "Feeding strategy that shows the animal solving its world",
-          "Defense, timing, and reproduction matched to real pressure"
+          "Tiny bristles that grip the walls of the burrow",
+          "A muscular gizzard that grinds soil and leaves",
+          "It cannot hear, but it feels the ground shake"
         ],
         "habitat": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Moist soil, lawns, gardens, fields, leaf litter and burrows.",
         "nativeRange": "Native range keys: north_america, south_america, europe, sub_saharan_africa, south_asia, southeast_asia, east_asia, australia_oceania. Moist soil, lawns, gardens, fields, leaf litter and burrows.",
@@ -31822,14 +31824,15 @@
       "premiumDetails": {
         "behaviorTraits": [
           "A long body made of many rings, with no eyes and no legs",
-          "Feeding strategy that shows the animal solving its world",
-          "Defense, timing, and reproduction matched to real pressure"
+          "Tiny bristles that grip the walls of the burrow",
+          "A muscular gizzard that grinds soil and leaves",
+          "It cannot hear, but it feels the ground shake"
         ],
         "whyInteresting": [
-          "Members of Lumbricina swallow soil and leaf litter, mixing organic matter through burrow walls as they feed.",
-          "A night crawler may open permanent vertical burrows that stay moist enough for year-round soil work.",
-          "Castings left at the surface enrich garden beds with finely processed mineral and plant residue.",
-          "Hermaphrodite adults exchange sperm, then each may later seal fertilised eggs inside a tough soil cocoon."
+          "Darwin found chalk he had strewn on a meadow 29 years earlier as a white line seven inches down.",
+          "In one study most burrows stayed in use for all seven years and hardly moved.",
+          "Darwin's worms ignored a bassoon, but fled when their pots stood on a piano and a note was struck.",
+          "An earthworm cut in two does not become two worms."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -31855,7 +31858,7 @@
           "dietSummary": "Dead leaves, other plant and animal remains, microbes and bits of soil.",
           "predatorsSummary": "Birds, moles, beetles, frogs, and dry weather threaten them. Burrowing and moisture protect the hidden worker.",
           "sleepPattern": "Most active at night and when the ground is moist. They retreat deeper when it gets dry.",
-          "lifespanEstimate": "They may live several years in good soil, making transformation slow and continuous.",
+          "lifespanEstimate": "Not known for certain in the wild.",
           "femaleOffspringNotes": "After mating, earthworms make cocoons. The young hatch out into the soil.",
           "sexDifferenceNotes": "Earthworms are hermaphrodites, so each one is both male and female. When two worms mate, they swap sperm."
         }
@@ -41447,7 +41450,7 @@
       "normalizedIdentityKey": "damselfly",
       "heroTitle": "Damselfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-06T15:22:17.819882+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/damselfly",
         "alt": "Damselfly AnimalDex species guide",
@@ -41463,7 +41466,7 @@
         "Damselfly identification"
       ],
       "analysis": {
-        "summary": "Damselfly teaches Hover Still through real anatomy, habitat, food, pressure, and timing. Stay balanced by making small corrections before pressure becomes chaos.",
+        "summary": "A damselfly spends most of its life under water and only its last weeks in the air. It never grows once it has wings, so whatever its larva skipped in a hurry goes with it.",
         "scientificName": "Ischnura elegans",
         "category": "Insect",
         "identification": [
@@ -41516,8 +41519,8 @@
           "dietSummary": "Adults catch small flying insects such as midges, mosquitoes and aphids, often plucking them from leaves in flight. The aquatic larvae ambush water fleas, insect larvae and sometimes tiny tadpoles or fish with a hinged, extendable lower lip.",
           "predatorsSummary": "Birds, spiders, frogs and dragonflies eat damselflies. Fish eat the young in the water.",
           "sleepPattern": "Active by day in warm sunshine. At night and in cool or wet weather adults rest perched on stems and grass, wings folded along the body, often a little way from open water.",
-          "lifespanEstimate": "A young damselfly grows in the water, often for most of a year. The winged adult lives only a few weeks.",
-          "femaleOffspringNotes": "Females produce offspring in ways tied to habitat safety, so the next generation begins inside the same pressures that shaped the adult strategy.",
+          "lifespanEstimate": "The young usually grow in the water for one or two years, in emerald damselflies only two to three months. Winged adults mostly live a week or two, sometimes six to eight weeks.",
+          "femaleOffspringNotes": "Females cut small slits into plants and push their eggs inside. The willow emerald damselfly uses the bark of branches over the water, and its eggs hatch in the following spring. There is no care of the young.",
           "sexDifferenceNotes": "In many species males are more brightly coloured than females. The male also has claspers at his tail tip for holding a female."
         }
       }
@@ -46167,7 +46170,7 @@
       "normalizedIdentityKey": "eastern_boxelder_bug",
       "heroTitle": "Eastern Boxelder Bug — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-13T20:12:27.814414+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/eastern-boxelder-bug",
         "alt": "Eastern Boxelder Bug AnimalDex species guide",
@@ -46193,8 +46196,8 @@
           "Nymphs are bright red and wingless, darkening as wing pads grow",
           "Red abdomen shows when the wings open in flight"
         ],
-        "habitat": "Native range keys: north_america. Boxelder/maple trees, warm walls, siding, and sheltered winter cracks.",
-        "nativeRange": "Native range keys: north_america. Boxelder/maple trees, warm walls, siding, and sheltered winter cracks.",
+        "habitat": "Native range keys: north_america. Boxelder and other maple trees, and in autumn warm walls, rocks and trunks with dry cracks. In houses it does no damage; closing gaps around windows and vents in summer keeps it out.",
+        "nativeRange": "Native range keys: north_america. Boxelder and other maple trees, and in autumn warm walls, rocks and trunks with dry cracks. In houses it does no damage; closing gaps around windows and vents in summer keeps it out.",
         "rarityScore": 7,
         "rarityReason": "AnimalDex canonical rarity score: 7/100, maintained by the live indexed species profile."
       },
@@ -46235,10 +46238,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Boxelder and maple seeds, leaves, and plant fluids.",
-          "predatorsSummary": "Birds, spiders, predatory insects, and humans threaten it.",
+          "predatorsSummary": "Birds, spiders, praying mantises, rodents and some insects eat it, and a fungal disease kills many in wet years. Its sharp-smelling oils put off some hunters: in one test green anoles left it alone.",
           "sleepPattern": "Feeds and basks in sunshine through the day. At night and in cool or wet weather it stays tucked into bark crevices, leaf litter or gaps in buildings.",
           "lifespanEstimate": "About one year from egg to death for adults of the late-summer generation, which breed the following spring and then die.",
-          "femaleOffspringNotes": "Females lay small clusters of rust-red eggs in bark crevices and on leaves of host trees in spring. Eggs hatch in about 10 to 14 days, and the nymphs pass through five moults before becoming winged adults in summer. There is no parental care.",
+          "femaleOffspringNotes": "Females lay small clusters of red-brown eggs in bark crevices and on leaves in spring. Eggs hatch in about 11 to 19 days, and the nymphs pass through five moults before becoming winged adults. There is no parental care.",
           "sexDifferenceNotes": "Sexes are similar, with size and abdomen differences subtle."
         }
       }
@@ -46333,7 +46336,7 @@
       "normalizedIdentityKey": "eastern_chipmunk",
       "heroTitle": "Eastern Chipmunk — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/eastern-chipmunk",
         "alt": "Eastern Chipmunk AnimalDex species guide",
@@ -46371,7 +46374,7 @@
           "Tail held straight up when running"
         ],
         "whyInteresting": [
-          "Burrow entrances have no spoil heap, because soil is carried away and scattered before the hole is opened.",
+          "There is no heap of earth at the burrow entrance. Some sources say the soil is carried off in the cheeks, others that the digging hole is plugged and a tidy one opened.",
           "It gives a rapid chipping call and a lower 'chuck', which appear to be used for different kinds of danger.",
           "In many areas there are two breeding seasons, one in early spring and a second in summer.",
           "It seldom climbs high, but will go up oaks and other trees to gather nuts."
@@ -46398,9 +46401,9 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Nuts, seeds, berries, fungi, insects, and grains.",
-          "predatorsSummary": "Hawks, owls, foxes, snakes, cats, and weasels threaten them. Burrows and fast retreat protect the savings plan.",
+          "predatorsSummary": "Hawks, owls, foxes, snakes, cats and weasels hunt it. It stays near cover and bolts for its small, hidden entrance.",
           "sleepPattern": "They are diurnal and become less visible in cold months while using stored food.",
-          "lifespanEstimate": "They often live a few years in the wild, longer if they avoid predators.",
+          "lifespanEstimate": "Most live less than two years in the wild; a few have reached eight.",
           "femaleOffspringNotes": "Females bear litters in burrows, and young emerge after hidden development.",
           "sexDifferenceNotes": "The sexes look alike and cannot be told apart in the field; females are reported to average slightly larger."
         }
@@ -52036,7 +52039,7 @@
       "normalizedIdentityKey": "european_rhinoceros_beetle",
       "heroTitle": "European Rhinoceros Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-24T13:12:39.627194+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/european-rhinoceros-beetle",
         "alt": "European Rhinoceros Beetle AnimalDex species guide",
@@ -52077,9 +52080,10 @@
         ],
         "whyInteresting": [
           "The name nasicornis means nose-horned, the same meaning as the Greek word rhinoceros.",
-          "Grubs digest rotting wood with the help of microbes housed in an enlarged chamber of the hindgut.",
+          "The grub can only use wood that is fermenting or threaded with fungus; the fungus is an important source of protein.",
+          "It used to live in the warm heaps of oak bark at tanneries and is found today at sawmills and in compost.",
           "It does not occur in Britain or Ireland, although it lives just across the Channel and the North Sea.",
-          "In Germany it is a specially protected species, and collecting the beetles or their grubs is against the law."
+          "In Germany and Switzerland it is protected, and collecting the beetles or their grubs is against the law."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -52105,7 +52109,7 @@
           "dietSummary": "Grubs eat decaying wood and other rotting plant matter, chewing through the material they live in. Adults are reported to feed little or not at all, living on reserves laid down as larvae.",
           "predatorsSummary": "The mammoth wasp, a large scoliid, stings the grubs and lays an egg on each, and its larva eats the grub alive. Grubs are also dug out by birds and mammals. Adults depend on thick armour and on staying hidden in daylight.",
           "sleepPattern": "Adults fly from dusk into the night and often come to lights, then bury themselves again before morning. Grubs stay below the surface and are inactive in the cold of winter.",
-          "lifespanEstimate": "The larval stage lasts about 2 to 4 years, longer in cooler climates. Adults live only a few weeks to a few months in summer.",
+          "lifespanEstimate": "The larval stage usually lasts about 3 years, in compost up to 5. Adults live for a short time in summer; sources give anything from a few days to a few months.",
           "femaleOffspringNotes": "Eggs are laid singly in the breeding material and given no further care. The grub grows to several centimetres long, then pupates in an egg-shaped cell built from soil and wood fragments.",
           "sexDifferenceNotes": "Males carry a long, backward-curving horn on the head and a raised ridge with three bumps on the plate behind it. Females have only a small point in place of the horn and a smoother plate."
         }
@@ -56747,7 +56751,7 @@
       "normalizedIdentityKey": "fox_squirrel",
       "heroTitle": "Fox Squirrel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-01T12:40:30.62597+00:00",
-      "updatedAt": "2026-09-28T23:47:28.940651+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/fox-squirrel",
         "alt": "Fox Squirrel AnimalDex species guide",
@@ -56785,7 +56789,7 @@
           "Some southern animals black, often with white nose and ears"
         ],
         "whyInteresting": [
-          "Its bones and teeth are tinged pink by porphyrin pigments and glow red under ultraviolet light.",
+          "Its bones and teeth are tinged pink by porphyrin pigments and glow pink under ultraviolet light.",
           "The Delmarva fox squirrel, a subspecies of the Chesapeake Bay region, was removed from the US endangered species list in 2015.",
           "It has been introduced to parts of the western United States, where it is now common in some towns.",
           "Strong jaws let it gnaw into thick-shelled black walnuts and hickory nuts."
@@ -56815,7 +56819,7 @@
           "predatorsSummary": "Red-tailed hawks, great horned owls, bobcats, foxes, coyotes and dogs take fox squirrels, snakes raid nests, and people hunt them. A threatened squirrel slips round to the far side of a trunk or climbs high, chattering and flicking its tail.",
           "sleepPattern": "Active by day, tending to start later in the morning than many squirrels. Nights, storms and hard cold are spent in a leafy drey high in a tree fork or in a tree cavity.",
           "lifespanEstimate": "Most wild fox squirrels live fewer than about 5 years, and many die in their first year; exceptionally, wild animals have passed 10.",
-          "femaleOffspringNotes": "Mating chases happen in midwinter and early summer. After about 45 days' gestation the female bears usually two to four young in a drey or cavity and raises them alone; their eyes open at about five weeks and they are weaned at roughly three months.",
+          "femaleOffspringNotes": "Mating chases happen in midwinter and early summer. After about 45 days the female bears usually two or three young in a leaf nest or tree hollow and raises them alone. Their eyes open in the fifth week, they are weaned at about eight weeks and independent at about three months.",
           "sexDifferenceNotes": "The sexes look alike in colour, pattern and size and are hard to tell apart at a distance; nursing females show visible teats on the belly."
         }
       }
@@ -61993,7 +61997,7 @@
       "normalizedIdentityKey": "golden_hamster",
       "heroTitle": "Golden Hamster — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:27:31.813288+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/golden-hamster",
         "alt": "Golden Hamster AnimalDex species guide",
@@ -62035,7 +62039,7 @@
         "whyInteresting": [
           "Almost all pet golden hamsters are thought to descend from a few animals dug from a single burrow near Aleppo in 1930. In the wild the species is rare, and the IUCN lists it as Endangered.",
           "Pregnancy lasts only about 16 days, one of the shortest known for any placental mammal.",
-          "A field study in Syria found wild hamsters active mainly around dawn and dusk, unlike the largely nocturnal habits of captive animals.",
+          "In the wild, females studied in the field were busy almost only by day, although captive animals are active at night. Nobody is sure why.",
           "Adults live alone and are fiercely intolerant of one another, each keeping its own burrow well apart from its neighbours."
         ],
         "respectfulSpotting": [
@@ -62061,7 +62065,7 @@
         "fieldGuide": {
           "dietSummary": "Golden Hamster feeds on seeds, grains, roots, greens, fruit, and occasional insects.",
           "predatorsSummary": "Owls are known to take it, and foxes, snakes and polecats are its likely enemies at the burrow. Trapping and poisoning by farmers, who treat it as a crop pest, is considered the main threat. It keeps foraging trips short and bolts down a steep entrance shaft when alarmed.",
-          "sleepPattern": "Golden Hamster rests in deep burrows with food chambers, sleeping rooms, and escape tunnels.",
+          "sleepPattern": "It lives alone in a simple burrow, a steep shaft down to a nest chamber and at least one food chamber. Captive animals sleep by day and should never be woken; wild females were busy almost only by day.",
           "lifespanEstimate": "About 2 to 3 years in captivity. Wild hamsters probably live less, perhaps under 2 years, but few have been followed.",
           "femaleOffspringNotes": "Gestation lasts about 16 days, among the shortest of any placental mammal. Litters usually number 6 to 12 blind, hairless pups, raised by the mother alone in a nest chamber and weaned at about three weeks.",
           "sexDifferenceNotes": "Females are slightly larger than males and usually dominant over them. Males have a longer, more tapered rear end with prominent testes, and larger scent glands on the flanks."
@@ -65891,7 +65895,7 @@
       "normalizedIdentityKey": "green_june_beetle",
       "heroTitle": "Green June Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-17T23:42:33.61611+00:00",
-      "updatedAt": "2026-09-28T22:23:21.946025+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/green-june-beetle",
         "alt": "Green June Beetle AnimalDex species guide",
@@ -65907,7 +65911,7 @@
         "Green June Beetle identification"
       ],
       "analysis": {
-        "summary": "White grubs of this heavy green scarab live in the soil of the eastern United States. Each digs a vertical burrow, commonly 15 to 30 cm deep. In ground where grubs are numerous the tunnelling loosens and turns over the upper soil.",
+        "summary": "A heavy, velvety green scarab of the eastern United States with blunt mouthparts. Firm fruit skins are a hurdle for it, so it gathers on figs, peaches and grapes that are soft, split or bitten by others. Its white grubs live in the soil.",
         "scientificName": "Cotinis nitida",
         "category": "Insect",
         "identification": [
@@ -65930,10 +65934,10 @@
         ],
         "whyInteresting": [
           "Like other flower chafers it flies with the wing covers closed, pushing the hind wings out through a notch at each side.",
-          "Full-grown grubs reach about 5 cm in length, more than twice as long as the adult beetle.",
-          "Despite its size the adult neither bites nor stings and is harmless to handle.",
+          "Full-grown grubs reach about 5 cm in length, about twice as long as the adult beetle.",
+          "Its mouthparts are blunt, and a study on grapes found that it can make little use of berries with whole skins.",
           "Egg-laying females are drawn to ground treated with manure or compost, so heavily fertilised turf tends to hold more grubs.",
-          "The grub is thick and cream-coloured with a brown head, and its swollen hind end looks dark where soil in the gut shows through the skin."
+          "A grub on the move crawls on its back, with its legs in the air."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -65956,7 +65960,7 @@
         "seoIndexable": true,
         "fieldGuideVersion": "v1_pending",
         "fieldGuide": {
-          "dietSummary": "Adults eat ripe and rotting fruit such as figs, peaches, grapes and blackberries, and drink sap from wounded trees. Grubs eat decaying plant matter in the soil and thatch, along with some roots.",
+          "dietSummary": "Adults eat soft, ripe and rotting fruit such as figs, peaches, grapes and blackberries, above all where the skin is already broken, and drink sap from trees. Grubs eat decaying plant matter in the soil and thatch, along with some roots.",
           "predatorsSummary": "Crows, grackles, skunks, raccoons, moles and armadillos dig out the grubs. The wasp Scolia dubia stings grubs in their burrows and lays an egg on each. Grubs retreat down their tunnels when disturbed; adults take flight.",
           "sleepPattern": "Adults fly in sunshine and are reported to pass the night in vegetation or thatch. Grubs do the reverse, staying down their burrows by day and coming to the surface after dark.",
           "lifespanEstimate": "The whole life cycle takes one year. Roughly ten months of that are spent as a grub; adult beetles live for only a few weeks in summer.",
@@ -67595,7 +67599,7 @@
       "normalizedIdentityKey": "hibernating_groundhog",
       "heroTitle": "Groundhog — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:59:08.25476+00:00",
-      "updatedAt": "2026-09-28T23:39:37.886614+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/groundhog",
         "alt": "Groundhog AnimalDex species guide",
@@ -67665,7 +67669,7 @@
           "dietSummary": "Grasses, clover, dandelion, alfalfa and other green plants, with garden vegetables, fruit and bark when available and occasionally insects or snails. It feeds close to the burrow and eats heavily in late summer to lay down fat.",
           "predatorsSummary": "Coyotes, foxes, bobcats, dogs and large hawks take groundhogs, and many die on roads. It sits upright to watch, gives a shrill whistle when alarmed and bolts for a burrow with several entrances; cornered animals fight with their incisors.",
           "sleepPattern": "Active by day, feeding mainly in early morning and late afternoon in summer. Nights are spent in the burrow, and from about October to February or March, depending on latitude, it hibernates underground.",
-          "lifespanEstimate": "Usually 3 to 6 years in the wild; captive animals have lived 10 years or more.",
+          "lifespanEstimate": "Many do not live past 3 years in the wild, some reach 6; captive animals have lived 10 years or more.",
           "femaleOffspringNotes": "Mating follows emergence in early spring. After a gestation of about 32 days the female bears one litter of usually 3 to 5 blind, naked young, which are weaned at around six weeks and leave to dig their own burrows by midsummer.",
           "sexDifferenceNotes": "Males and females look alike; the sexes cannot be told apart in the field, although males average slightly heavier."
         }
@@ -74172,7 +74176,7 @@
       "normalizedIdentityKey": "japanese_beetle",
       "heroTitle": "Japanese Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-29T21:41:34.085397+00:00",
-      "updatedAt": "2026-09-28T22:23:50.250224+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/japanese-beetle",
         "alt": "Japanese Beetle AnimalDex species guide",
@@ -74238,11 +74242,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Adults eat leaves, flowers, and fruit from many plants; larvae feed on grass roots, making Garden a two-stage pressure on cultivated spaces.",
-          "predatorsSummary": "Birds, parasitic wasps, tachinid flies, mammals, and human control threaten Japanese Beetles; mass feeding helps Garden momentum.",
-          "sleepPattern": "Diurnal; adults feed and mate in warm daylight, clustering on sunlit leaves where Garden damage spreads quickly.",
-          "lifespanEstimate": "Adults live several weeks, while the underground grub stage carries the species through much of the year.",
-          "femaleOffspringNotes": "Females lay eggs in soil, where grubs feed on roots before pupating and emerging as shiny adults.",
+          "dietSummary": "Adults eat leaves, flowers and fruit of more than 300 kinds of plants, often in groups. The grubs in the soil feed on fine roots, mostly of grass.",
+          "predatorsSummary": "Birds, moles, skunks and other mammals eat the beetles or their grubs. Some wasps and flies lay their eggs on them, and diseases of the grubs reduce their numbers.",
+          "sleepPattern": "Active by day. Adults feed and mate in warm sunshine and are less active on cool mornings.",
+          "lifespanEstimate": "About one year in all. The grown beetle usually lives 30 to 45 days; in captivity some reached more than 100.",
+          "femaleOffspringNotes": "The female digs into damp soil more than a dozen times in her life and lays one to three eggs each time, about 40 to 60 in all. They hatch after about two weeks, and the grubs feed on roots until the next spring.",
           "sexDifferenceNotes": "Males and females look similar, though males often have different leg structures and are active in mate searching."
         }
       }
@@ -110018,7 +110022,7 @@
       "normalizedIdentityKey": "roe_deer",
       "heroTitle": "Roe Deer — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-11T14:12:31.990943+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/roe-deer",
         "alt": "Roe Deer AnimalDex species guide",
@@ -110034,7 +110038,7 @@
         "Roe Deer identification"
       ],
       "analysis": {
-        "summary": "Small and slender, the roe deer stands about 65 to 75 centimetres at the shoulder and weighs 15 to 30 kilograms. It lives across most of Europe. It and the Siberian roe are the only deer known in which the fertilised egg pauses for months before developing: does mate in midsummer, but the embryo does not implant until about January.",
+        "summary": "Small and slender, the roe deer stands about 65 to 75 centimetres at the shoulder and weighs 15 to 30 kilograms. It lives across most of Europe. It and the Siberian roe are the only deer known in which the fertilised egg slows down for months: does mate in midsummer, and the egg goes on dividing very slowly until around the new year.",
         "scientificName": "Capreolus capreolus",
         "category": "Mammal",
         "identification": [
@@ -110089,7 +110093,7 @@
           "predatorsSummary": "Wolves and lynx take adults, while foxes, wild boar and dogs kill fawns. Road traffic and hunting account for many deaths. Roe deer rely on keen hearing and smell to detect danger early, and seldom feed far from thick cover.",
           "sleepPattern": "Active in bouts throughout the day and night, with peaks at dawn and dusk. Between feeds it lies up in dense cover or long grass to ruminate. Heavily disturbed populations become more nocturnal.",
           "lifespanEstimate": "Usually 7 to 10 years in the wild, with a few reaching about 15. Many fawns die in their first year.",
-          "femaleOffspringNotes": "Mating takes place in July and August, and one to three spotted fawns, most often twins, are born the following May or June. They lie hidden alone for the first weeks while the doe returns to suckle them.",
+          "femaleOffspringNotes": "Mating takes place in July and August, and one to three spotted fawns, most often twins, are born the following May or June. They lie hidden alone for the first weeks while the doe returns to suckle them. A fawn lying alone is not abandoned: leave it where it is and do not touch it.",
           "sexDifferenceNotes": "Bucks carry short antlers, usually with three points each, which are shed in late autumn and regrown in velvet over winter. Does have no antlers and in winter show a tuft of hair below the rump patch. Bucks are slightly heavier."
         }
       }
@@ -115771,7 +115775,7 @@
       "normalizedIdentityKey": "siamese_algae_eater",
       "heroTitle": "Siamese Algae Eater — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-13T14:13:02.249667+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/siamese-algae-eater",
         "alt": "Siamese Algae Eater AnimalDex species guide",
@@ -115810,9 +115814,9 @@
         ],
         "whyInteresting": [
           "Its swim bladder is reported to be poorly developed, so it sinks when it stops swimming and rests propped on its fins.",
-          "Several similar striped fish are sold under the same common name, and the scientific name given to the aquarium fish has changed more than once.",
-          "It is one of the fish most widely sold to keep algae down in planted aquaria.",
-          "The dark stripe is reported to fade when the fish is stressed or at rest."
+          "Several similar striped fish are sold under the same common name, and the scientific name long used in the trade, Crossocheilus siamensis, is no longer valid.",
+          "It is sold small, but reaches about 15 centimetres, and a group of adults needs a tank about a metre and a half long. Aquarium fish must never be released into rivers or ponds.",
+          "The dark stripe is reported to fade when the fish is stressed or fighting."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -133945,7 +133949,7 @@
       "normalizedIdentityKey": "bubalus_bubalis",
       "heroTitle": "Water Buffalo — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-24T11:56:24.426782+00:00",
-      "updatedAt": "2026-09-28T22:21:53.809255+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/water-buffalo",
         "alt": "Water Buffalo AnimalDex species guide",
@@ -134010,11 +134014,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Grasses, aquatic plants, crop residues, and fodder.",
-          "predatorsSummary": "Tigers, crocodiles for young, disease, heat, and human misuse threaten buffalo. Herding and water access protect resilience from becoming exhaustion.",
+          "predatorsSummary": "Tigers are the main hunters of wild ones and mostly try for calves or single animals; crocodiles take young. A herd often faces a tiger side by side. Heat and disease trouble domestic buffalo when they have no water or shade.",
           "sleepPattern": "They are mostly active by day but rest and wallow during heat.",
-          "lifespanEstimate": "Water buffalo can live around 20 to 25 years, making resilience a long cycle of work, rest, and recovery.",
+          "lifespanEstimate": "Up to about 25 years, a few years more in human care.",
           "femaleOffspringNotes": "A cow usually bears a single calf after a gestation of roughly 300 to 340 days; twins are rare. Calves suckle for six months or more, and heifers usually calve for the first time at about three years old.",
-          "sexDifferenceNotes": "Males are generally larger with heavier horns; females carry the herd’s reproductive continuity."
+          "sexDifferenceNotes": "Males are generally larger with heavier horns. Females stay together with their young under an old cow; males leave at about three years."
         }
       }
     },
@@ -135741,7 +135745,7 @@
       "normalizedIdentityKey": "white_grub",
       "heroTitle": "White Grub — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-08T02:01:23.067978+00:00",
-      "updatedAt": "2026-11-16T04:15:14.879+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/white-grub",
         "alt": "White Grub AnimalDex species guide",
@@ -135782,9 +135786,9 @@
         ],
         "whyInteresting": [
           "Specialists tell grub species apart by the arrangement of spines on the underside of the last body segment, a feature called the raster.",
-          "Larvae of some flower chafers, including the green June beetle, crawl on their backs with their legs in the air.",
-          "A bacterium that causes milky disease has been applied to lawns since the 1940s to control Japanese beetle grubs.",
-          "Larvae of the largest scarabs, such as Goliath and Hercules beetles, can weigh about 100 grams."
+          "Larvae of the green June beetle crawl on their backs.",
+          "A single skunk may dig a hundred small holes in one night while looking for grubs.",
+          "Cockchafer grubs make sounds under the ground, and more of them when many are together."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -140611,7 +140615,7 @@
       "normalizedIdentityKey": "zebra_dove",
       "heroTitle": "Zebra Dove — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T04:38:48.937364+00:00",
-      "updatedAt": "2026-09-28T22:22:53.956072+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/zebra-dove",
         "alt": "Zebra Dove AnimalDex species guide",
@@ -140627,7 +140631,7 @@
         "Zebra Dove identification"
       ],
       "analysis": {
-        "summary": "The Zebra Dove teaches Quiet Presence through striped camouflage and soft daily song. It lives close to gardens, paths, and human places without needing to dominate them, using gentle calls and modest coloring to belong without forcing attention. Its lesson is that calm consistency can make a presence feel safe.",
+        "summary": "A small striped dove of open ground, parks and gardens, known for its run of short, soft coos. People love that voice so much that in Indonesia the bird is getting scarce through trapping for cages and song contests.",
         "scientificName": "Geopelia striata",
         "category": "Bird",
         "identification": [
@@ -140651,8 +140655,8 @@
           "Small and slender, about 20 to 23 centimetres long"
         ],
         "whyInteresting": [
-          "In Thailand, Malaysia and Indonesia it is kept for cooing contests, and birds with prized voices change hands for high prices.",
-          "Birds released in Hawaii in the 1920s founded a population that is now among the commonest birds in the islands.",
+          "In Thailand, Malaysia, Singapore and Indonesia it is kept for cooing contests. Many contest birds are bred, but trapping has made wild ones scarce in Indonesia.",
+          "Birds brought to Hawaii in 1922 founded a population that was common on nearly all the large islands by the 1930s.",
           "It was once treated as a single species with the peaceful dove of Australia and the barred dove of eastern Indonesia.",
           "Like other pigeons it drinks by sucking water up with the bill held down, without tipping the head back."
         ],
@@ -140681,7 +140685,7 @@
           "predatorsSummary": "Trapping for the cage-bird trade removes large numbers. Natural predators include hawks, cats and snakes, with crows and rats robbing nests. A disturbed bird bursts up from the ground and flies fast and straight to the nearest tree.",
           "sleepPattern": "Diurnal, feeding mostly in the early morning and late afternoon and resting in shade in the heat of the day. At night it roosts in dense foliage of trees and shrubs. It is resident, with no seasonal dormancy.",
           "lifespanEstimate": "Poorly documented in the wild. Captive birds often reach 10 years or more.",
-          "femaleOffspringNotes": "The nest is a thin platform of twigs and grass in a bush or tree. Two white eggs are usual, incubated by both parents for about two weeks. The chicks are fed at first on crop milk and leave the nest at around two weeks.",
+          "femaleOffspringNotes": "The nest is a flat platform of thin twigs in a bush, tree or palm. One or two white eggs are incubated by both parents for 13 to 18 days. The young leave the nest after two to three weeks.",
           "sexDifferenceNotes": "The sexes look alike and cannot be reliably told apart in the field. In display it is the male that bows, raises the tail and coos."
         }
       }

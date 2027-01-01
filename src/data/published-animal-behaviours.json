@@ -444,20 +444,20 @@
     {
       "slug": "african-pygmy-hedgehog",
       "name": "African Pygmy Hedgehog",
-      "archetype": "Purse-Muscle Spine Rolling",
+      "archetype": "Spines Under a Cover at Birth",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Nosing the litter • Rolling when touched • Anointing what is new",
+          "label": "Covered • Some hours • Then out",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 38 L 7 35 L 13 39 L 20 36 L 26 39 L 31 44 L 37 44 L 43 38 L 50 35 L 56 39 L 63 36 L 69 39 L 75 44 L 81 44 L 87 38 L 94 36 L 100 38",
+        "pathD": "M 0 42 L 34 42 Q 42 41 48 36 Q 54 32 61 35 Q 67 40 76 42 L 100 42",
         "viewBox": "0 0 100 50",
-        "description": "A low pottering rhythm interrupted twice by short flat troughs, because the animal's response to danger is to stop entirely rather than to accelerate."
+        "description": "A long, low line with one soft rise, for the few quiet hours in which the cover dries and the spines come through."
       },
-      "closingLine": "Because everything runs slowly and cheaply through the night, it operates as a low-frequency system."
+      "closingLine": "Because the cover goes slowly and only once in a life, over some quiet hours, it is a single low-frequency system."
     },
     {
       "slug": "african-pygmy-kingfisher",
@@ -2858,6 +2858,24 @@
       "closingLine": "Since browsing and moving run as a steady nightly cycle, it is a mid-frequency system."
     },
     {
+      "slug": "bala-shark",
+      "name": "Bala Shark",
+      "archetype": "One Name Over Two Fish",
+      "frequency": "MID",
+      "modes": [
+        {
+          "label": "Farmed in numbers • Rare in rivers • One shared name",
+          "frequency": "MID"
+        }
+      ],
+      "waveform": {
+        "pathD": "M 0 26 Q 6 18 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
+        "viewBox": "0 0 100 50",
+        "description": "An even wave at middle height, because the farmed fish arrive in the shops at a steady pace, whatever happens in the rivers."
+      },
+      "closingLine": "Because the farmed supply runs on evenly through all of this, it is a single mid-frequency system."
+    },
+    {
       "slug": "bald-eagle",
       "name": "Bald Eagle",
       "archetype": "Two Foveae in Each Eye",
@@ -3432,24 +3450,24 @@
     {
       "slug": "barred-eagle-owl",
       "name": "Barred Eagle-Owl",
-      "archetype": "Silent-Approach Perch Drop",
+      "archetype": "Show Tufts and Hidden Ears",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Still in the mid-storey • Ear tufts level • Listening down",
+          "label": "Still • Tufts up • Hidden by day",
           "frequency": "LOW"
         },
         {
-          "label": "Dropping • Taking • Carrying it up",
+          "label": "A sound • Face turned • At once",
           "frequency": "HIGH"
         }
       ],
       "waveform": {
-        "pathD": "M 0 15 L 26 16 L 29 43 L 33 15 L 58 16 L 61 44 L 65 15 L 88 16 L 91 42 L 95 15 L 100 16",
+        "pathD": "M 0 40 L 34 40 L 60 40 L 66 38 L 70 8 L 74 38 L 80 40 L 100 40",
         "viewBox": "0 0 100 50",
-        "description": "A high quiet line with three narrow downward strikes, each returning immediately to the same level."
+        "description": "A long, flat line for the day of rest behind leaves, and one tall, narrow spike when a sound reaches the hidden ears at night."
       },
-      "closingLine": "Because hours of near-costless listening fund a movement lasting a second, this is a bimodal system."
+      "closingLine": "Because long hours of stillness stand beside sudden answers to a sound, this is a bimodal system."
     },
     {
       "slug": "barreleye",
@@ -4862,20 +4880,20 @@
     {
       "slug": "blacktip-reef-shark",
       "name": "Blacktip Reef Shark",
-      "archetype": "Ampullae-Guided Reef Search",
+      "archetype": "Learning From Bad Bites",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Never stopping • Reading electrical fields • Working a small known patch",
+          "label": "Same reef • Same signs • Wiser each time",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 28 Q 8 22 16 28 Q 22 33 28 27 Q 36 21 44 28 Q 50 33 56 27 Q 64 22 72 28 Q 78 33 84 27 Q 92 22 100 28",
+        "pathD": "M 0 27 Q 6 21 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "A continuous unbroken swell that never touches a baseline, because this animal has no resting state to return to."
+        "description": "An even wave at middle height, because the shark swims its rounds steadily and meets the same places and signs again."
       },
-      "closingLine": "Because the swimming and the sensing run continuously, it operates as a mid-frequency system."
+      "closingLine": "Because it swims steady rounds and learns a little at each meeting, it is a single mid-frequency system."
     },
     {
       "slug": "blakistons-fish-owl",
@@ -8354,20 +8372,20 @@
     {
       "slug": "chital",
       "name": "Chital",
-      "archetype": "Langur-Shared Alarm Network",
+      "archetype": "One-Way Visits Under the Trees",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Grazing under the troop • Taking what is dropped • Barking what it smells",
+          "label": "Visiting • Listening • Mostly one way",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 8 27 L 15 31 L 22 27 L 29 30 L 34 20 L 39 30 L 47 27 L 54 31 L 61 27 L 68 30 L 74 19 L 79 30 L 87 27 L 94 31 L 100 29",
+        "pathD": "M 0 26 Q 5 17 10 26 T 20 26 T 30 26 T 40 26 T 50 26 T 60 26 T 70 26 T 80 26 T 90 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "A steady grazing rhythm with two brief sharp lifts, because the alarm is an interruption rather than a state."
+        "description": "An even wave of medium height, because the deer come and go at an everyday pace, again and again through the dry months."
       },
-      "closingLine": "Because the grazing and the listening run together through the day, it operates as a mid-frequency system."
+      "closingLine": "Because this coming, feeding, listening and leaving runs at a steady everyday pace, it is a single mid-frequency system."
     },
     {
       "slug": "chocolate-chip-sea-star",
@@ -9352,20 +9370,20 @@
     {
       "slug": "common-earthworm",
       "name": "Common Earthworm",
-      "archetype": "The Soil Throughput Engine",
+      "archetype": "New Soil Laid Over Old Things",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Continuous • Processing • Burrowing",
+          "label": "Small loads • Every damp night • Layer on layer",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 Q 8 24 16 30 T 32 30 T 48 30 T 64 30 T 80 30 T 96 30 L 100 29",
+        "pathD": "M 0 27 Q 6 21 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "A steady mid-frequency rhythm: the same modest amount of work repeated without pause."
+        "description": "An even wave at middle height, because small heaps of earth are laid down night after night at much the same pace."
       },
-      "closingLine": "That makes the earthworm a mid-frequency system: rhythmic, continuous and defined by steady throughput rather than any decisive event."
+      "closingLine": "Because the small loads come at a steady pace whenever the ground is damp and mild, it is a single mid-frequency system."
     },
     {
       "slug": "common-eastern-firefly",
@@ -11794,20 +11812,20 @@
     {
       "slug": "damselfly",
       "name": "Damselfly",
-      "archetype": "Slow-Flutter Perch Gleaning",
+      "archetype": "Catching Up Under Water",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Fluttering between stems • Hanging in the air • Picking prey off a leaf",
+          "label": "Day length • Faster growth • Hidden gap",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 Q 5 24 10 29 Q 15 33 20 28 Q 26 23 32 29 Q 37 33 42 28 Q 48 24 54 29 Q 59 33 64 28 Q 70 23 76 29 Q 81 33 86 28 Q 92 24 100 29",
+        "pathD": "M 0 26 Q 6 18 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "A light continuous hovering wave with no sharp attack in it, because the flight is a hold rather than a chase."
+        "description": "An even wave at middle height, because growth goes on skin by skin at a steady pace that the season can only push a little."
       },
-      "closingLine": "Because the flying and gleaning run continuously through warm daylight, it operates as a mid-frequency system."
+      "closingLine": "Because the growth runs on in regular steps and the season only shifts its pace, it is a single mid-frequency system."
     },
     {
       "slug": "danube-river-snail",
@@ -13274,46 +13292,46 @@
     {
       "slug": "eastern-boxelder-bug",
       "name": "Eastern Boxelder Bug",
-      "archetype": "Aggregated Overwinter Diapause",
+      "archetype": "Sunny Crowd, Winter in a Crack",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Feeding on seed • Scattered across the tree • Breeding through summer",
+          "label": "Seeds • Sunny walls • Loose crowd",
           "frequency": "MID"
         },
         {
-          "label": "Packed into a wall cavity • Reproduction shut down • Months without feeding",
+          "label": "Dry crack • Hardly stirs • Until spring",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 9 27 L 17 31 L 26 27 L 34 30 L 42 28 L 49 31 L 56 42 L 66 44 L 76 43 L 86 44 L 93 36 L 100 30",
+        "pathD": "M 0 24 Q 5 17 10 24 T 20 24 T 30 24 T 40 24 T 50 25 L 58 38 L 70 39 Q 82 36 94 39 L 100 39",
         "viewBox": "0 0 100 50",
-        "description": "A busy feeding rhythm falling away to a long flat shelf, because the winter state has no activity in it at all."
+        "description": "An even middle wave for the warm months of feeding and gathering, then a low, nearly flat line with one gentle rise for the winter in the crack."
       },
-      "closingLine": "Because a dispersed feeding season and a hormonally distinct aggregated winter are both necessary and neither is a version of the other, this is a bimodal system."
+      "closingLine": "Because a steady season of feeding and gathering alternates with a long, almost motionless winter, this is a bimodal system."
     },
     {
       "slug": "eastern-chipmunk",
       "name": "Eastern Chipmunk",
-      "archetype": "Larder-Banked Winter Torpor",
+      "archetype": "One Clean Entrance to a Long Burrow",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Filling pouches • Carrying • Stacking one chamber",
+          "label": "Dig • Clear • One door",
           "frequency": "MID"
         },
         {
-          "label": "Torpid • Cooled to the burrow • Waking to eat",
+          "label": "Old tunnels • Plugged • Slow",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 27 L 8 24 L 16 28 L 24 25 L 32 28 L 40 26 L 46 44 L 50 33 L 54 45 L 58 32 L 62 45 L 66 33 L 70 45 L 74 32 L 78 45 L 86 44 L 94 45 L 100 44",
+        "pathD": "M 0 34 Q 8 30 15 34 T 30 34 T 45 34 Q 55 20 65 20 T 80 34 Q 88 30 94 34 T 100 34",
         "viewBox": "0 0 100 50",
-        "description": "A working rhythm that falls to a deep floor and then ticks upward at intervals, because the animal keeps waking inside its own dormancy."
+        "description": "Small even waves for the daily clearing lie on one slow swell for the rebuilding that goes on over the years."
       },
-      "closingLine": "Because a season of accumulation and a season of metered drawdown are each indispensable to the other, this is a bimodal system."
+      "closingLine": "Because the daily clearing at the door runs at a steady pace while the rebuilding of the burrow goes on over months and years, this is a bimodal system."
     },
     {
       "slug": "eastern-collared-lizard",
@@ -14980,20 +14998,20 @@
     {
       "slug": "european-rhinoceros-beetle",
       "name": "European Rhinoceros Beetle",
-      "archetype": "Rotten-Wood Larval Decomposition",
+      "archetype": "Years of Growth on Rotting Wood",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Curled in decaying heartwood • Fermenting what it chews • Years before it surfaces",
+          "label": "Slow • In one heap • Unhurried",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 42 Q 24 41 48 42 Q 66 43 84 42 Q 94 41 100 42",
+        "pathD": "M 0 39 L 60 39 Q 80 28 92 37 L 100 39",
         "viewBox": "0 0 100 50",
-        "description": "A near-flat line across the whole span, because a life measured in years of chewing has nothing in it that registers as an event."
+        "description": "A long, nearly flat line for the years in the heap, with one small rise at the end for the short summer of the grown beetle."
       },
-      "closingLine": "Since the years that matter run at the pace of microbial digestion, it operates as a low-frequency system."
+      "closingLine": "Because growth is spread over years and the flying season is brief, it is a single low-frequency system."
     },
     {
       "slug": "european-robin",
@@ -15636,20 +15654,20 @@
     {
       "slug": "firefly",
       "name": "Firefly",
-      "archetype": "A Code Written in Flashes",
+      "archetype": "Shared Flashes, Shared Dark",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Males flying and emitting flashes of a species-specific duration, interval and pattern • Females answering from the vegetation after a precise delay unique to their species • The exchange continuing only while both sides keep the timing, so the code itself is the species barrier",
+          "label": "In step • Then dark • Then again",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 6 20 L 10 30 L 20 30 L 26 21 L 30 30 L 40 30 L 46 20 L 50 30 L 60 30 L 66 21 L 70 30 L 80 30 L 86 20 L 90 30 L 100 30",
+        "pathD": "M 0 27 Q 6 19 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "A precisely regular series of identical pulses, because the whole signal is carried in exact timing."
+        "description": "An even wave at middle height: a burst of light, a shared pause, a burst again, at the same pace all evening."
       },
-      "closingLine": "Because the exchange repeats through the evening, it operates as a mid-frequency system."
+      "closingLine": "Because burst and pause follow each other at a steady, everyday pace all evening, it is a single mid-frequency system."
     },
     {
       "slug": "firefly-squid",
@@ -16210,20 +16228,20 @@
     {
       "slug": "fox-squirrel",
       "name": "Fox Squirrel",
-      "archetype": "Caching by Sprouting Speed",
+      "archetype": "Firm Wood Against a Short Gap",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Handling each acorn and assessing it • Eating the ones that germinate quickly and will be worthless by winter • Burying the ones whose dormancy lets them keep",
+          "label": "Test the wood • Leave early • Mend",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 5 25 L 9 31 L 14 24 L 18 30 L 23 25 L 27 31 L 32 24 L 36 30 L 41 25 L 45 31 L 50 24 L 54 30 L 59 25 L 63 31 L 68 24 L 72 30 L 77 25 L 81 31 L 87 24 L 93 30 L 100 27",
+        "pathD": "M 0 27 Q 6 20 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "A rapid repeated rhythm of similar actions, because each nut is handled individually at a constant pace."
+        "description": "An even wave at middle height, one arc after another, like leap following leap through the trees."
       },
-      "closingLine": "Since nuts are handled continuously, it operates as a mid-frequency system."
+      "closingLine": "Because the same weighing and correcting runs at a steady pace from branch to branch, it is a single mid-frequency system."
     },
     {
       "slug": "foxface-rabbitfish",
@@ -17794,20 +17812,20 @@
     {
       "slug": "giraffe",
       "name": "Giraffe",
-      "archetype": "Pressure-Supported High Browse",
+      "archetype": "A Nerve Drawn Out by the Neck",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Browsing above the line • Threading thorns • Lowering the head carefully",
+          "label": "Looped • Drawn out • Still working",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 20 L 12 19 L 20 21 L 26 42 L 31 20 L 44 19 L 54 21 L 60 43 L 65 20 L 78 19 L 86 21 L 92 41 L 97 20 L 100 20",
+        "pathD": "M 0 25 Q 6 34 12 25 T 25 25 T 38 25 T 50 25 T 62 25 T 75 25 T 88 25 T 100 25",
         "viewBox": "0 0 100 50",
-        "description": "A steady elevated line cut by three sharp full-depth drops, because the only violent thing this animal does is lower its head."
+        "description": "An even wave of middle height, because the messages run down and up the long loop all the time at an everyday pace."
       },
-      "closingLine": "Because the feeding is unhurried, steady and spread across day and night, it operates as a mid-frequency system."
+      "closingLine": "Because orders travel along this loop at a steady everyday pace all life long, it is a single mid-frequency system."
     },
     {
       "slug": "giraffe-weevil",
@@ -18066,24 +18084,24 @@
     {
       "slug": "golden-hamster",
       "name": "Golden Hamster",
-      "archetype": "Pouches Emptied Underground",
+      "archetype": "The Upper Mark Hides the Lower",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Gathering • Pouching • Brief",
+          "label": "Mark • Sniff • Top one stays",
           "frequency": "MID"
         },
         {
-          "label": "Hoarding • Solitary • Burrowed",
+          "label": "One burrow • One hamster • Distance",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 40 L 14 40 L 20 24 L 26 38 L 44 41 L 60 40 L 70 26 L 76 38 L 90 41 L 100 40",
+        "pathD": "M 0 34 Q 8 30 15 34 T 30 34 T 45 34 Q 55 20 65 20 T 80 34 Q 88 30 94 34 T 100 34",
         "viewBox": "0 0 100 50",
-        "description": "Long flat rest underground broken by two short collecting runs above ground."
+        "description": "Small even waves for the daily marking lie on one slow swell for the burrow that is held alone for a long time."
       },
-      "closingLine": "That makes it a bimodal system: brief collecting runs above ground and a long, sheltered life below it."
+      "closingLine": "Because marking and sniffing go on every day while the burrow and its distance are kept over a long time, this is a bimodal system."
     },
     {
       "slug": "golden-jackal",
@@ -19688,20 +19706,20 @@
     {
       "slug": "green-june-beetle",
       "name": "Green June Beetle",
-      "archetype": "Soil-Turning, Back-Crawling Grub",
+      "archetype": "Feeding Through Ready-Made Openings",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Living as a grub in decaying soil organic matter • Crawling on its back • Emerging briefly as an adult",
+          "label": "Slow • Smell-led • Second to the fruit",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 Q 18 28 36 28 Q 52 28 66 27 Q 72 16 78 27 Q 88 28 100 28",
+        "pathD": "M 0 38 L 30 38 Q 50 30 70 38 L 100 38",
         "viewBox": "0 0 100 50",
-        "description": "A very long even stretch ending in a single brief peak, because years of buried feeding precede a short adult period."
+        "description": "A nearly flat line with one gentle rise, because long spells pass before an opened fruit turns up and is fed on."
       },
-      "closingLine": "Since a generation takes a whole year, it operates as a low-frequency system."
+      "closingLine": "Because feeding waits for an opening that others make now and then, it is a single low-frequency system."
     },
     {
       "slug": "green-lacewing",
@@ -20156,24 +20174,24 @@
     {
       "slug": "groundhog",
       "name": "Groundhog",
-      "archetype": "A Solitary Winter Alone",
+      "archetype": "A Short Visit Inside a Long Sleep",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Feeding morning and late afternoon through summer • Converting grass and crops into fat • Digging and maintaining a burrow system alone",
+          "label": "Get up • Call • Go home",
           "frequency": "MID"
         },
         {
-          "label": "Sealed in a winter chamber below the frost line • Body temperature falling to a few degrees above freezing • Heart rate dropping to a handful of beats a minute",
+          "label": "Deep sleep • Long gap • Little fuel",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 L 7 24 L 14 30 L 21 23 L 28 29 L 35 24 L 42 30 L 46 41 L 58 42 L 70 41 L 82 42 L 88 40 L 93 29 L 100 24",
+        "pathD": "M 0 36 Q 10 34 20 36 T 40 36 Q 46 22 52 22 T 62 36 T 80 36 Q 90 34 100 36",
         "viewBox": "0 0 100 50",
-        "description": "Active variation giving way to a long flat depressed line, because the animal genuinely alternates between two physiological states."
+        "description": "A long low line for the winter sleep with one gentle rise in the middle, the visit that comes and goes."
       },
-      "closingLine": "The summer grazer and the winter hibernator run on two different physiologies, which makes this a bimodal system."
+      "closingLine": "Because a short round of visits lies inside a long, slow sleep, this is a bimodal system."
     },
     {
       "slug": "grovesnail",
@@ -22470,20 +22488,20 @@
     {
       "slug": "japanese-beetle",
       "name": "Japanese Beetle",
-      "archetype": "Feeding Beetles Call in More",
+      "archetype": "Damage That Calls the Next Guest",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Grubs feeding on grass roots for most of a year • Adults emerging and skeletonising leaves • Damaged foliage and feeding beetles drawing in still more",
+          "label": "Slow build-up • Scent-led • Crowded",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 29 Q 18 29 36 28 L 42 26 L 48 19 L 54 18 L 60 23 L 66 28 Q 82 29 100 29",
+        "pathD": "M 0 39 L 26 39 Q 52 29 78 38 L 100 38",
         "viewBox": "0 0 100 50",
-        "description": "A long quiet line rising into one accelerating hump and falling away, because damage builds on itself within a single short adult season."
+        "description": "A low line with one long, gentle rise, because the calling smell needs a night of feeding to build up."
       },
-      "closingLine": "Since a generation takes a year, it operates as a low-frequency system."
+      "closingLine": "Because the call needs a night of feeding to build up, it is a single low-frequency system."
     },
     {
       "slug": "japanese-bush-warbler",
@@ -31724,20 +31742,20 @@
     {
       "slug": "prairie-dog",
       "name": "Prairie Dog",
-      "archetype": "An Alarm Call That Describes the Predator",
+      "archetype": "Held by a Few Close Relatives",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Grazing • Calling • Described",
+          "label": "Help • Quarrel • Stay or go",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 34 L 10 22 L 20 34 L 30 21 L 40 34 L 50 22 L 60 34 L 70 21 L 80 34 L 90 22 L 100 33",
+        "pathD": "M 0 26 Q 6 19 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "A steady colonial rhythm with continuous calling."
+        "description": "An even everyday rhythm of help and quarrels that goes on as long as close relatives are there."
       },
-      "closingLine": "That makes it a mid-frequency system: continuous grazing under continuous, informative vocal coverage."
+      "closingLine": "Because this help and rivalry run through every ordinary day, it is a single mid-frequency system."
     },
     {
       "slug": "prairie-vole",
@@ -33904,20 +33922,20 @@
     {
       "slug": "reindeer",
       "name": "Reindeer",
-      "archetype": "Seasonal Hooves and UV Sight",
+      "archetype": "Sharpness Traded for Light",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Travelling • Reconfiguring • Digging",
+          "label": "Turning blue • More light • Less detail",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 10 25 L 20 30 L 30 25 L 40 30 L 50 25 L 60 30 L 70 25 L 80 30 L 90 25 L 100 29",
+        "pathD": "M 0 30 Q 7 14 14 30 T 28 30 T 42 30 T 56 30 T 70 30 T 84 30 T 98 30 L 100 30",
         "viewBox": "0 0 100 50",
-        "description": "A long unvarying travelling rhythm held across whole seasons."
+        "description": "A broad, even wave at middle height, because the eye goes over from gold to blue and back again in step with the year."
       },
-      "closingLine": "Sustained long-distance movement makes this a mid-frequency system."
+      "closingLine": "Because this change swings evenly back and forth with the seasons, it is a single mid-frequency system."
     },
     {
       "slug": "remora",
@@ -34426,20 +34444,20 @@
     {
       "slug": "roe-deer",
       "name": "Roe Deer",
-      "archetype": "Delayed Implantation Timing",
+      "archetype": "The Egg That Slows but Never Stops",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Paused • Timed • Annual",
+          "label": "Slowed • Still working • Up to speed again",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 34 L 10 30 L 18 35 L 26 31 L 34 40 L 44 42 L 54 41 L 62 38 L 70 30 L 78 24 L 86 28 L 94 33 L 100 32",
+        "pathD": "M 0 28 Q 6 21 12 28 T 24 28 T 36 28 T 48 28 T 60 28 T 72 28 T 84 28 T 96 28 L 100 28",
         "viewBox": "0 0 100 50",
-        "description": "A steady year with a long flattened section in the middle — the months when development is paused rather than absent."
+        "description": "A gentle, even wave that never goes flat, because the cells of the egg keep dividing through all the slow months."
       },
-      "closingLine": "Because the annual cycle runs steadily, it is a mid-frequency system."
+      "closingLine": "Because the work goes on at a low but steady rate and is never switched off, it is a single mid-frequency system."
     },
     {
       "slug": "roloway-monkey",
@@ -36310,20 +36328,20 @@
     {
       "slug": "siamese-algae-eater",
       "name": "Siamese Algae Eater",
-      "archetype": "Lip-Scraped Biofilm Grazing",
+      "archetype": "Browsing the Living Film",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Working the surface • Rasping the film • Moving to the next stone",
+          "label": "Film on stones • Mixed food • Short rests",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 6 27 L 12 31 L 19 27 L 25 30 L 32 28 L 38 31 L 45 27 L 52 30 L 58 28 L 65 31 L 72 27 L 78 30 L 85 28 L 92 31 L 100 29",
+        "pathD": "M 0 26 Q 6 18 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "A close repetitive rasp of near-identical strokes, because the work is thousands of small identical passes."
+        "description": "An even wave at middle height, because the fish browses, sinks to rest on its fins and browses on at a steady everyday pace."
       },
-      "closingLine": "Because that rasping is repetitive, unhurried and effectively constant, it operates as a mid-frequency system."
+      "closingLine": "Because browsing and resting follow each other evenly through the day, it is a single mid-frequency system."
     },
     {
       "slug": "siamese-crocodile",
@@ -38876,20 +38894,20 @@
     {
       "slug": "stag-beetle",
       "name": "Stag Beetle",
-      "archetype": "Lever-Jaw Grapple Lift",
+      "archetype": "One Size Border, Three Forms",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Contesting • Levering • Repeated",
+          "label": "Steady growth • One border • Fixed form",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 38 L 9 37 L 14 22 L 18 26 L 22 20 L 27 37 L 38 37 L 43 21 L 47 27 L 51 19 L 56 37 L 67 37 L 72 23 L 76 28 L 80 21 L 85 37 L 100 38",
+        "pathD": "M 0 27 Q 6 19 12 27 T 25 27 T 38 27 T 50 27 T 62 27 T 75 27 T 88 27 T 100 27",
         "viewBox": "0 0 100 50",
-        "description": "Repeated bouts of the same shape — grapple, heave, break off — separated by ordinary evenings at the sap run."
+        "description": "An even wave at middle height, for steady growth in which each male arrives on one side or the other of the same border."
       },
-      "closingLine": "Because the system runs on repeated moderate contests at a steady tempo rather than on reserves or explosive strikes, it is a mid-frequency system."
+      "closingLine": "Because every male passes the same border in the ordinary course of growing up, it is a single mid-frequency system."
     },
     {
       "slug": "stalk-eyed-fly",
@@ -42650,20 +42668,20 @@
     {
       "slug": "water-buffalo",
       "name": "Water Buffalo",
-      "archetype": "Wallow-Cooled Fibre Engine",
+      "archetype": "Flies as Food for Frogs",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Grazing coarse stems • Working • Lying in water",
+          "label": "Resting • Itching • Shared with guests",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 30 L 12 28 L 22 31 L 32 29 L 40 41 L 52 43 L 62 41 L 70 29 L 80 31 L 90 28 L 100 30",
+        "pathD": "M 0 24 Q 5 31 10 24 T 20 24 T 30 24 T 40 24 T 50 24 T 60 24 T 70 24 T 80 24 T 90 24 T 100 24",
         "viewBox": "0 0 100 50",
-        "description": "A steady working rhythm with one deep flat trough dropped into the middle of it, because the day is built around the hours spent submerged."
+        "description": "A calm, regular wave at middle height, because the buffalo rests for a long time while small guests come, eat and leave."
       },
-      "closingLine": "Because the system is a steady unbroken conversion with a cooling duty built into its daily cycle, it operates as a mid-frequency system."
+      "closingLine": "Because the resting, gathering and eating goes on at a calm, even pace, it is a single mid-frequency system."
     },
     {
       "slug": "water-chevrotain",
@@ -43212,20 +43230,20 @@
     {
       "slug": "white-grub",
       "name": "White Grub",
-      "archetype": "Hindgut-Fermented Root Feeding",
+      "archetype": "Slow Eating Under the Turf",
       "frequency": "LOW",
       "modes": [
         {
-          "label": "Curled underground • Rasping roots • Fermenting it slowly",
+          "label": "Hidden • Slow bites • Roots grow back",
           "frequency": "LOW"
         }
       ],
       "waveform": {
-        "pathD": "M 0 42 Q 20 41 40 42 Q 60 43 80 42 Q 90 41 100 42",
+        "pathD": "M 0 42 L 30 42 Q 38 41 45 36 Q 51 33 58 36 Q 65 41 74 42 L 100 42",
         "viewBox": "0 0 100 50",
-        "description": "An almost unvarying low line with the faintest swell in it, because growth at this rate has no events."
+        "description": "A long, low line for slow eating in the soil, with one soft rise in the warm months when the grubs are biggest."
       },
-      "closingLine": "Because everything runs at the pace of microbial digestion in the dark, it operates as a low-frequency system."
+      "closingLine": "Because the grub's own part is slow, hidden and spread over months, it is a single low-frequency system."
     },
     {
       "slug": "white-peacock-butterfly",
@@ -44832,20 +44850,20 @@
     {
       "slug": "zebra-dove",
       "name": "Zebra Dove",
-      "archetype": "Barred Ground-Level Crypsis",
+      "archetype": "Short Coos in a Row",
       "frequency": "MID",
       "modes": [
         {
-          "label": "Walking on open ground • Barring breaking the outline • Calling from cover",
+          "label": "Short coo • Clear pieces • Repeated",
           "frequency": "MID"
         }
       ],
       "waveform": {
-        "pathD": "M 0 32 L 9 29 L 17 33 L 26 29 L 34 32 L 43 30 L 51 33 L 60 29 L 68 32 L 77 30 L 85 33 L 94 29 L 100 31",
+        "pathD": "M 0 26 Q 6 18 12 26 T 25 26 T 38 26 T 50 26 T 62 26 T 75 26 T 88 26 T 100 26",
         "viewBox": "0 0 100 50",
-        "description": "A quiet even walking rhythm with very small variation, because nothing this bird does is abrupt enough to draw attention."
+        "description": "An even wave at middle height, because one soft coo follows the next at a steady pace, with walks for food in between."
       },
-      "closingLine": "Because that routine is continuous through the day, it operates as a mid-frequency system."
+      "closingLine": "Because one coo follows the next at an even, everyday pace, it is a single mid-frequency system."
     },
     {
       "slug": "zebra-duiker",

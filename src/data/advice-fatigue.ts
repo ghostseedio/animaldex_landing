@@ -226,7 +226,7 @@ const en: AdviceFatigueContent = {
                 {kind: "p", text: "A language model writes new words every time, so no two replies are the same. What should stay the same is the side. In AnimalDex's own tests, on one dilemma (a designer offered a management role), we put the same question to the same animals again and again:"},
                 {kind: "ul", items: [
                     "A **European Hedgehog**, whose lesson, Prickled Courage, is about going out defended, said take it 10 times out of 10.",
-                    "A **Groundhog**, whose lesson, Winter Budget, is about saving energy before a hard season, said stay 9 times out of 10.",
+                    "A **Groundhog**, whose lesson at the time, Winter Budget, was about saving energy before a hard season, said stay 9 times out of 10.",
                     "Animals whose lessons argue for staying declined in every full reply."
                 ]},
                 {kind: "p", text: "Across five animals and four problems, replies that hedged (\"you don't have to decide yet\") fell from 9 of 20 to 1. When we put one of those problems to general-purpose assistants, they gave the cautious middle answer."},
@@ -326,7 +326,7 @@ const en: AdviceFatigueContent = {
             {
                 slug: "groundhog",
                 name: "Groundhog",
-                power: "Its lesson · Winter Budget",
+                power: "Its lesson then · Winter Budget",
                 bubbles: [
                     "Stay where you are. I spend the whole summer storing fat, because winter takes everything you go into it with, and I never go into one empty.",
                     "Leading a team spends exactly what you're short of: patience for conflict, nerve for the room. Grow your stores as a designer first, and meet the next offer full. The cost of my way: the next offer may be a while coming."
@@ -455,7 +455,7 @@ const id: AdviceFatigueContent = {
                 {kind: "p", text: "Model bahasa menulis kata-kata baru setiap kali, jadi tidak ada dua jawaban yang persis sama. Yang seharusnya tetap sama adalah sisinya. Dalam pengujian AnimalDex sendiri, pada satu dilema (seorang desainer yang ditawari posisi manajer), kami mengajukan pertanyaan yang sama kepada hewan yang sama berulang kali:"},
                 {kind: "ul", items: [
                     "Seekor **Landak Eropa**, yang pelajarannya, Prickled Courage, adalah tentang keluar dengan perlindungan, berkata terima 10 dari 10 kali.",
-                    "Seekor **Groundhog**, yang pelajarannya, Winter Budget, adalah tentang menghemat energi sebelum musim yang berat, berkata bertahan 9 dari 10 kali.",
+                    "Seekor **Groundhog**, yang pelajarannya saat itu, Winter Budget, adalah tentang menghemat energi sebelum musim yang berat, berkata bertahan 9 dari 10 kali.",
                     "Hewan yang pelajarannya berargumen untuk bertahan menolak di setiap jawaban lengkap."
                 ]},
                 {kind: "p", text: "Di lima hewan dan empat masalah, jawaban yang mengambang (\"kamu tidak harus memutuskan sekarang\") turun dari 9 dari 20 menjadi 1. Saat kami mengajukan salah satu masalah itu ke asisten serba guna, mereka memberi jawaban jalan tengah yang hati-hati."},
@@ -555,7 +555,7 @@ const id: AdviceFatigueContent = {
             {
                 slug: "groundhog",
                 name: "Groundhog",
-                power: "Pelajarannya · Winter Budget",
+                power: "Pelajarannya saat itu · Winter Budget",
                 bubbles: [
                     "Tetaplah di tempatmu. Aku menghabiskan sepanjang musim panas menimbun lemak, karena musim dingin menghabiskan semua yang kamu bawa ke dalamnya, dan aku tidak pernah memasukinya dalam keadaan kosong.",
                     "Memimpin tim menghabiskan persis apa yang sedang kamu kurang: kesabaran untuk konflik, keberanian di depan ruangan. Tambah dulu cadanganmu sebagai desainer, dan sambut tawaran berikutnya dalam keadaan penuh. Harga dari caraku: tawaran berikutnya mungkin baru datang lama lagi."

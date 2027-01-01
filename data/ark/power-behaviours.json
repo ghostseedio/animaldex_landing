@@ -3,11 +3,11 @@
  "version": "power-behaviours-1",
  "counts": {
   "kinds": 2487,
-  "matched": 567,
-  "recipe": 457,
+  "matched": 559,
+  "recipe": 451,
   "hunt": 80,
-  "defence": 13,
-  "escape": 29,
+  "defence": 12,
+  "escape": 28,
   "court": 11
  },
  "species": [
@@ -224,12 +224,10 @@
   {
    "slug": "african-pygmy-hedgehog",
    "name": "African Pygmy Hedgehog",
-   "power": "Spined Night Foraging",
-   "on": [
-    "defence:curl"
-   ],
-   "how": "curls into a spiny ball when a predator is near",
-   "source": "Power “Spined Night Foraging” ↔ defence move curl, its text: “Curling behavior protects the softest parts first”. \"Small bodies can stay safe when curiosity is wrapped in protection\": spines wrapped around the soft parts"
+   "power": "Points Come Later",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "african-pygmy-kingfisher",
@@ -1425,10 +1423,10 @@
   {
    "slug": "bala-shark",
    "name": "Bala Shark",
-   "power": "Group Harmony",
+   "power": "Open the Word",
    "on": [],
    "how": null,
-   "source": "none: \"Abundance where you see it says nothing about abundance where it lives\" has no matching act; only escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "bald-eagle",
@@ -1706,10 +1704,10 @@
   {
    "slug": "barred-eagle-owl",
    "name": "Barred Eagle-Owl",
-   "power": "Dark-Perch Listening",
+   "power": "Ears for Show",
    "on": [],
    "how": null,
-   "source": "none: \"Watch from cover until the hidden movement reveals itself\" is not shown by a hoot, preening or bathing"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "barreleye",
@@ -2469,10 +2467,10 @@
   {
    "slug": "blacktip-reef-shark",
    "name": "Blacktip Reef Shark",
-   "power": "Reef Precision",
+   "power": "The Hook They Learned",
    "on": [],
    "how": null,
-   "source": "none: \"Move cleanly through openings without disturbing the whole reef\" is not shown by burying in sand or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "blakistons-fish-owl",
@@ -4244,12 +4242,10 @@
   {
    "slug": "chital",
    "name": "Chital",
-   "power": "Herd Alertness",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "gives alarm calls that the herd, and other species, react to",
-   "source": "Power “Herd Alertness” (“Let many ears protect the moving body.”) ↔ recipe call_bout, from its text: “and each species reacts to the other's alarm calls”. \"Let many ears protect the moving body\": herd members react to each other's alarm calls"
+   "power": "The Arrow Back",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "chocolate-chip-sea-star",
@@ -4704,10 +4700,10 @@
   {
    "slug": "common-earthworm",
    "name": "Common Earthworm",
-   "power": "Transformation",
+   "power": "Covered, Not Gone",
    "on": [],
    "how": null,
-   "source": "none: \"Growth often starts underground\" has no matching act; only escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "common-eastern-firefly",
@@ -5806,10 +5802,10 @@
   {
    "slug": "damselfly",
    "name": "Damselfly",
-   "power": "Hover Still",
+   "power": "What the Hurry Skipped",
    "on": [],
    "how": null,
-   "source": "none: \"Hold position with light adjustments\" is hovering; sallying from a perch to snap insects is not that"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "danube-river-snail",
@@ -6513,22 +6509,18 @@
   {
    "slug": "eastern-boxelder-bug",
    "name": "Eastern Boxelder Bug",
-   "power": "Seasonal Gathering",
-   "on": [
-    "recipe:cluster"
-   ],
-   "how": "bugs gather in a crawling cluster on a warm surface",
-   "source": "Power “Seasonal Gathering” (“Find warmth by gathering when the season shifts.”) ↔ recipe cluster, from its text: “and it gathers into dense aggregations on warm south-facing walls before pushing into cavities and window frames”. \"Find warmth by gathering when the season shifts\" is the dense cluster on a warm wall"
+   "power": "Bother or Harm",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "eastern-chipmunk",
    "name": "Eastern Chipmunk",
-   "power": "Reserves",
-   "on": [
-    "recipe:cache_food"
-   ],
-   "how": "buries food to come back to",
-   "source": "Power “Reserves” (“Build buffers before winter comes.”) ↔ recipe cache_food, from its text: “They are diurnal and become less visible in cold months while using stored food”. \"Build buffers before winter comes\" is storing food against the cold months"
+   "power": "The Clean Doorway",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "eastern-collared-lizard",
@@ -7306,10 +7298,10 @@
   {
    "slug": "european-rhinoceros-beetle",
    "name": "European Rhinoceros Beetle",
-   "power": "Resilient Strength",
+   "power": "Nobody's Racing You",
    "on": [],
    "how": null,
-   "source": "none: \"Grow strong for years in rotting wood before the horn appears\" is slow development; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "european-robin",
@@ -7595,12 +7587,10 @@
   {
    "slug": "firefly",
    "name": "Firefly",
-   "power": "Timed Glow",
-   "on": [
-    "recipe:court_display"
-   ],
-   "how": "a male sends his courtship signal to a female",
-   "source": "Power “Timed Glow” (“Send light when the signal can be seen.”) ↔ recipe court_display, from its text: “It shows us that a courtship signal can be turned into a trap by a predator that copies it”. \"Send light when the signal can be seen\" is its courtship signal"
+   "power": "Leave Some Dark",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "firefly-squid",
@@ -7845,12 +7835,10 @@
   {
    "slug": "fox-squirrel",
    "name": "Fox Squirrel",
-   "power": "Resourceful Gathering",
-   "on": [
-    "recipe:cache_food"
-   ],
-   "how": "buries nuts one at a time in scattered spots",
-   "source": "Power “Resourceful Gathering” (“Collect and store resources for future needs.”) ↔ recipe cache_food, from its text: “Through autumn it buries nuts one at a time in scattered spots, then finds many of them again in winter by memory and smell”. \"Collect and store resources for future needs\" is burying nuts for winter"
+   "power": "Where You Push Off",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "foxface-rabbitfish",
@@ -8517,10 +8505,10 @@
   {
    "slug": "giraffe",
    "name": "Giraffe",
-   "power": "High Reach",
+   "power": "What It Went Around",
    "on": [],
    "how": null,
-   "source": "none: \"Use your height to see and feed where others cannot\" is high browsing; necking fights and courtship do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "giraffe-necked-weevil",
@@ -8653,12 +8641,10 @@
   {
    "slug": "golden-hamster",
    "name": "Golden Hamster",
-   "power": "Cheek-Pouch Reserve",
-   "on": [
-    "recipe:cache_food"
-   ],
-   "how": "buries food to come back to",
-   "source": "Power “Cheek-Pouch Reserve” (“Carry abundance quietly before anyone sees the need.”) ↔ recipe cache_food, from its text: “Each adult lives and hoards alone, and burrows are defended against other hamsters”. \"Carry abundance quietly\": \"Saving becomes strength\" is hoarding food"
+   "power": "A Gap Between",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "golden-headed-lion-tamarin",
@@ -9384,10 +9370,10 @@
   {
    "slug": "green-june-beetle",
    "name": "Green June Beetle",
-   "power": "Soil Aeration",
+   "power": "A Borrowed Beginning",
    "on": [],
    "how": null,
-   "source": "none: \"Cultivate your environment by enriching the foundations\" is soil work; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "green-lynx-spider",
@@ -9557,10 +9543,10 @@
   {
    "slug": "groundhog",
    "name": "Groundhog",
-   "power": "Winter Budget",
+   "power": "Just a Visit",
    "on": [],
    "how": null,
-   "source": "none: \"Conservation is an active strategy\" is hibernation; grooming, stretching and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "grovesnail",
@@ -10658,10 +10644,10 @@
   {
    "slug": "japanese-beetle",
    "name": "Japanese Beetle",
-   "power": "Garden",
+   "power": "Show the Good Ones",
    "on": [],
    "how": null,
-   "source": "none: “Repair the first visible break before it starts attracting more.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "japanese-bush-warbler",
@@ -16066,10 +16052,10 @@
   {
    "slug": "reindeer",
    "name": "Reindeer",
-   "power": "Road Fit",
+   "power": "Rough but True",
    "on": [],
    "how": null,
-   "source": "none: “Snow-Hoof Migration”: calling, antler clashes and courtship do not show enduring the road"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "resplendent-quetzal",
@@ -16298,12 +16284,10 @@
   {
    "slug": "roe-deer",
    "name": "Roe Deer",
-   "power": "Forest Sprint",
-   "on": [
-    "escape"
-   ],
-   "how": "runs from a hunter that went for it and gets away",
-   "source": "Power “Forest Sprint” (“Use your environment to navigate challenges swiftly.”) ↔ an escape (any prey the Ark's hunters chase). \"speed and agility to weave through dense forests\" is its escape"
+   "power": "Small but Real",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "roloway-monkey",
@@ -17240,10 +17224,10 @@
   {
    "slug": "siamese-algae-eater",
    "name": "Siamese Algae Eater",
-   "power": "Persistent Cleaning",
+   "power": "Leave Tomorrow Open",
    "on": [],
    "how": null,
-   "source": "none: \"steady, persistent work\" cleaning has no matching Ark behaviour"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "siamese-crocodile",
@@ -20044,10 +20028,10 @@
   {
    "slug": "water-buffalo",
    "name": "Water Buffalo",
-   "power": "Resilience",
+   "power": "Who Wants the Flies?",
    "on": [],
    "how": null,
-   "source": "none: \"Absorb pressure and keep moving\" is not shown by wallowing, clashing, grooming, yawning or courting"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "water-chevrotain",
@@ -20386,10 +20370,10 @@
   {
    "slug": "white-grub",
    "name": "White Grub",
-   "power": "Hidden Growth",
+   "power": "Who Made the Holes",
    "on": [],
    "how": null,
-   "source": "none: \"Build strength underground before you surface\" is not shown by grooming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "white-headed-fruit-dove",
@@ -21046,10 +21030,10 @@
   {
    "slug": "zebra-dove",
    "name": "Zebra Dove",
-   "power": "Quiet Presence",
+   "power": "Beginning, Middle, End",
    "on": [],
    "how": null,
-   "source": "none: \"Embrace subtlety\" is not honestly shown by a generic call, preening, bathing or courting"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "zebra-duiker",
