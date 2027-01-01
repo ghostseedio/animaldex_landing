@@ -32,8 +32,9 @@ test("the hub lists every quality some lesson names, the largest first, and an a
     assert.ok(hub.length > 50);
     assert.deepEqual(hub.map((quality) => quality.speciesCount), hub.map((quality) => quality.speciesCount).sort((left, right) => right - left));
     assert.ok(!hub.some((quality) => quality.principleSlug === "armored-direction"));
-    const neighbours = getQualityPageNeighbours("teamwork", "gray-wolf");
     const teamwork = getLocalPrincipleHubBySlug("teamwork")!.speciesSlugs;
+    const animal = [...teamwork].sort()[Math.floor(teamwork.length / 2)]; // any animal from the middle of the list: lessons are rewritten, so no name is fixed here
+    const neighbours = getQualityPageNeighbours("teamwork", animal);
     assert.equal(neighbours.length, teamwork.length - 1);
-    assert.ok(neighbours[0] > "gray-wolf" && !neighbours.includes("gray-wolf") && neighbours.every((slug) => teamwork.includes(slug)));
+    assert.ok(neighbours[0] > animal && !neighbours.includes(animal) && neighbours.every((slug) => teamwork.includes(slug)));
 });
