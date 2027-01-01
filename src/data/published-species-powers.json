@@ -46,10 +46,10 @@
       "motto": "Wait for rain."
     },
     "african-bush-elephant": {
-      "name": "Memory Path",
-      "expression": "Carry experience like a map, not a weight.",
-      "lesson": "The strongest route is often the one memory has tested before.",
-      "motto": "Remember the route."
+      "name": "Which Kind of Bad",
+      "expression": "Find the exact word for a bad feeling; each kind needs its own answer.",
+      "lesson": "Feeling bad? Find the exact word: hurt, tired, ashamed, worried or something else.",
+      "motto": "One alarm for everything tells you very little."
     },
     "african-civet": {
       "name": "Scented Adaptation",
@@ -58,10 +58,10 @@
       "motto": "Keep the stripe."
     },
     "african-clawed-frog": {
-      "name": "Tactile Hunting",
-      "expression": "Clawed Underwater Sensing",
-      "lesson": "Before you fight something new, put your hands in and feel how it moves.",
-      "motto": "Feel the water."
+      "name": "Not Yet a Yes",
+      "expression": "Hear how fast a yes comes, and take a slow one as a question.",
+      "lesson": "Listen to how fast a yes comes. A slow one is still a question.",
+      "motto": "The word says yes. Listen to the beat."
     },
     "african-fish-eagle": {
       "name": "Lake Dominion",
@@ -106,10 +106,10 @@
       "motto": "Run as one mind."
     },
     "agile-wallaby": {
-      "name": "Springing",
-      "expression": "Tropical Hopping Endurance",
-      "lesson": "Steady bounce can carry a body farther than strain.",
-      "motto": "Keep the bounce."
+      "name": "Through the Sand",
+      "expression": "When you need it but it bites, let it pass through somebody else first.",
+      "lesson": "You need it, but it bites? Let it reach you through somebody else.",
+      "motto": "Same water, no teeth."
     },
     "agouti": {
       "name": "Seed Stewardship",
@@ -184,10 +184,10 @@
       "motto": "Push through snow."
     },
     "american-bullfrog": {
-      "name": "Amplification",
-      "expression": "Territorial Boom Call",
-      "lesson": "A small body can command space when its signal carries far enough.",
-      "motto": "Let it carry."
+      "name": "The Loud Ear",
+      "expression": "What you prick up your ears at can tell others what counts for you.",
+      "lesson": "Find out what you always prick up your ears at. Others may see it.",
+      "motto": "Your ears are louder than you think."
     },
     "american-dipper": {
       "name": "Unexpected Depth",
@@ -262,10 +262,10 @@
       "motto": "Hide under sand."
     },
     "arapaima": {
-      "name": "Air Access",
-      "expression": "Surface-Gulp Breathing",
-      "lesson": "A new way to breathe can change the limits of the world around you.",
-      "motto": "Find new air."
+      "name": "Who Takes, Counts",
+      "expression": "Let the people who use up a shared thing count it themselves.",
+      "lesson": "Let the people who use up a shared thing count it themselves.",
+      "motto": "Whoever takes should help count."
     },
     "archerfish": {
       "name": "Projection",
@@ -304,10 +304,10 @@
       "motto": "Look at your own feet before you pull harder."
     },
     "assassin-bug": {
-      "name": "Sticky Patience",
-      "expression": "Long-Leg Stem Ambush",
-      "lesson": "Preparation holds the moment before the strike ever begins.",
-      "motto": "Hold the stem."
+      "name": "Hurt or Hold",
+      "expression": "What hurts and what holds are two different things. Choose before you let go.",
+      "lesson": "Decide whether your words should hurt or change something, before you let them out.",
+      "motto": "Two jars, one mouth. Know which you want to open."
     },
     "atlantic-puffin": {
       "name": "Three-World Fit",
@@ -382,10 +382,10 @@
       "motto": "Browse both worlds."
     },
     "bald-eagle": {
-      "name": "High Vision",
-      "expression": "Water-Edge Scanning",
-      "lesson": "The next move simplifies when the whole water is seen from above.",
-      "motto": "Scan the water."
+      "name": "Mind the Ground",
+      "expression": "In a quarrel, somebody has to look at what both are losing.",
+      "lesson": "In a quarrel, look at what you are both about to lose.",
+      "motto": "While you watch each other, the ground comes closer."
     },
     "bald-uakari": {
       "name": "Unforgettable Signal",
@@ -562,10 +562,10 @@
       "motto": "Come when the others have stopped coming."
     },
     "black-and-white-ruffed-lemur": {
-      "name": "Loud Kinship",
-      "expression": "Ruffed Canopy Alarm Calls",
-      "lesson": "Family bonds grow stronger when the forest can hear them clearly.",
-      "motto": "Shout through the canopy."
+      "name": "Your Turn to Go",
+      "expression": "Use the favor somebody owes you, so the swap keeps going.",
+      "lesson": "Use the favor somebody owes you, so the swap keeps going.",
+      "motto": "A swap needs somebody who goes."
     },
     "black-breasted-leaf-turtle": {
       "name": "Leaf-Litter Belonging",
@@ -736,10 +736,10 @@
       "motto": "Carry the night spots."
     },
     "blue-tongued-skink": {
-      "name": "Bluff",
-      "expression": "Blue-Tongue Threat Display",
-      "lesson": "A sudden signal can end a fight before it begins.",
-      "motto": "Flash the tongue."
+      "name": "Under Another Name",
+      "expression": "Strength for a new trouble may carry the name of an old one.",
+      "lesson": "Feel like a beginner? Ask what you've long done under another name.",
+      "motto": "You've never met it. You may have met its cousin."
     },
     "blue-tree-monitor": {
       "name": "Sapphire Stealth",
@@ -856,10 +856,10 @@
       "motto": "What a rule spares, you may get more of."
     },
     "brown-pelican": {
-      "name": "Plunge",
-      "expression": "Pouch-Bill Sky Drop",
-      "lesson": "Seeing clearly is only complete when the body commits to the fall.",
-      "motto": "Fold and fall."
+      "name": "The Thinner Shell",
+      "expression": "Usual load, sudden crack? Look for what has made it thin.",
+      "lesson": "Usual load, sudden crack? Look for what has made it thin.",
+      "motto": "Same weight, thinner shell."
     },
     "brush-tailed-bettong": {
       "name": "Busy Shelter",
@@ -1216,10 +1216,10 @@
       "motto": "Be the branch."
     },
     "common-raven": {
-      "name": "Foresight",
-      "expression": "Hidden Food Memory",
-      "lesson": "Store value before hunger teaches you its price.",
-      "motto": "Store for winter."
+      "name": "Is Anyone Looking?",
+      "expression": "Look whether anybody is really watching before you hide or hurry.",
+      "lesson": "Look whether anybody is really watching before you hide or hurry.",
+      "motto": "An open peephole is not an eye."
     },
     "common-snapping-turtle": {
       "name": "Snap Timing",
@@ -1276,10 +1276,10 @@
       "motto": "Leap from silence."
     },
     "coyote": {
-      "name": "Elasticity",
-      "expression": "Edge-Land Omnivory",
-      "lesson": "Survival bends without breaking when it can feed in many worlds.",
-      "motto": "Bend through the edges."
+      "name": "Same House, Other Year",
+      "expression": "Let a brother or sister tell you which parents they had.",
+      "lesson": "Let a brother or sister tell you which parents they had.",
+      "motto": "Same house, same parents, another year."
     },
     "crab-eating-fox": {
       "name": "Generalism",
@@ -1618,10 +1618,10 @@
       "motto": "Become the reed."
     },
     "eurasian-eagle-owl": {
-      "name": "Sovereignty",
-      "expression": "Cliffside Night Predation",
-      "lesson": "Some power is felt before it ever has to move.",
-      "motto": "Rule quietly."
+      "name": "Let the Neighbors Listen",
+      "expression": "A story may stay truer where somebody who was there can hear it.",
+      "lesson": "Tell your story as if somebody who was there sat beside you.",
+      "motto": "Would the neighbors nod?"
     },
     "eurasian-jay": {
       "name": "Memory",
@@ -1708,10 +1708,10 @@
       "motto": "Flash the fire."
     },
     "fire-salamander": {
-      "name": "Warning Beauty",
-      "expression": "Fire-Marked Rain Walking",
-      "lesson": "Being visible can protect you when the signal is honest.",
-      "motto": "Wear the flame."
+      "name": "Nobody Is Fireproof",
+      "expression": "Help just as much the second time: surviving once is no proof of armor.",
+      "lesson": "Having survived once is no proof of armor. Bring water the second time too.",
+      "motto": "Out of the fire is not fireproof."
     },
     "firefly": {
       "name": "Leave Some Dark",
@@ -1996,10 +1996,10 @@
       "motto": "Glow before danger."
     },
     "golden-pheasant": {
-      "name": "Radiance",
-      "expression": "Plumage Courtship Display",
-      "lesson": "Your colors show all the time, so make the moments you truly display count.",
-      "motto": "Show when it matters."
+      "name": "Without the Gold",
+      "expression": "Let it be golden first, then make the plain version on purpose.",
+      "lesson": "Write it once with all the gold, then say it again without.",
+      "motto": "Gold comes by itself. Plain takes work."
     },
     "golden-poison-frog": {
       "name": "Golden Warning",
@@ -2008,10 +2008,10 @@
       "motto": "Wear lethal gold."
     },
     "golden-silk-orb-weaver": {
-      "name": "Architecture",
-      "expression": "Golden Orb Web",
-      "lesson": "Patience can stretch fragile thread into a world that holds.",
-      "motto": "Spin the gold."
+      "name": "Leave the Scaffold Up",
+      "expression": "Look what would sag before you take a help away from something finished.",
+      "lesson": "Look what would sag before you take a help away from something finished.",
+      "motto": "Some scaffolding is part of the house."
     },
     "golden-snub-nosed-monkey": {
       "name": "Cold Togetherness",
@@ -2092,10 +2092,10 @@
       "motto": "Get wet with them. Keep the middle dry."
     },
     "great-curassow": {
-      "name": "Stature",
-      "expression": "Crested Forest Foraging",
-      "lesson": "Style becomes grounded when it walks steadily through real terrain.",
-      "motto": "Walk with the crest."
+      "name": "How Long to Refill",
+      "expression": "Take a slow thing slowly, even when there seems to be plenty of it.",
+      "lesson": "Take a slow thing slowly, even when there seems to be plenty of it.",
+      "motto": "Ask how fast it comes back, not how much there is."
     },
     "great-egret": {
       "name": "Empty Hands",
@@ -2116,16 +2116,16 @@
       "motto": "Hear through snow."
     },
     "great-hornbill": {
-      "name": "Casque Fidelity",
-      "expression": "Sealed-Nest Provisioning",
-      "lesson": "Trust grows when you keep coming back with something small.",
-      "motto": "Feed through the wall."
+      "name": "The Quiet You Make",
+      "expression": "The bigger you are in a room, the later you should speak.",
+      "lesson": "Big in the room? Some of its quiet is yours, so speak last.",
+      "motto": "Some of the quiet is you."
     },
     "great-horned-owl": {
-      "name": "Dominion",
-      "expression": "Horned Night Perch",
-      "lesson": "A crown is strongest when it can wait in the dark without fear.",
-      "motto": "Perch like a crown."
+      "name": "Nowhere to Call From",
+      "expression": "First comes a place, then a voice. So give the place, then ask.",
+      "lesson": "Somebody new is silent? Give them a place first, then ask.",
+      "motto": "Those with no place may make no noise."
     },
     "great-kiskadee": {
       "name": "Boldness",
@@ -2242,10 +2242,10 @@
       "motto": "Keep the colors together."
     },
     "green-lacewing": {
-      "name": "Guardianship",
-      "expression": "Aphid-Hunting Larvae",
-      "lesson": "Protection can arrive in a delicate form with hidden hunger.",
-      "motto": "Guard softly."
+      "name": "Who Is Still There",
+      "expression": "Coming is mostly the wind's doing. Staying has to do with the place.",
+      "lesson": "Don't count who came. Ask who is still here, and what keeps them.",
+      "motto": "Who comes is the wind. Who stays is you."
     },
     "green-mamba": {
       "name": "Green Velocity",
@@ -2314,10 +2314,10 @@
       "motto": "Read without noise."
     },
     "harbor-seal": {
-      "name": "Tide Rhythm",
-      "expression": "Haul-Out Resting",
-      "lesson": "Rest becomes wisdom when it follows the tide instead of fighting it.",
-      "motto": "Rest with the tide."
+      "name": "He Was Listening",
+      "expression": "Speak beside a quiet one as if every word might come back one day.",
+      "lesson": "Talk near the quiet one as if every word might come back.",
+      "motto": "What goes in quietly may come out loud."
     },
     "harlequin-duck": {
       "name": "Rapid Mastery",
@@ -2350,10 +2350,10 @@
       "motto": "Hold under stone."
     },
     "helmeted-guineafowl": {
-      "name": "Ground Flock",
-      "expression": "Noisy Running Safety",
-      "lesson": "A hard place grows safer when many feet and voices move together.",
-      "motto": "Run noisy."
+      "name": "Fewer of Which?",
+      "expression": "Hear that there are fewer? Ask which ones went and which are left.",
+      "lesson": "Hear \"there are fewer now\"? Ask which ones are gone, and which are left.",
+      "motto": "Fewer of what? Ask about the small ones."
     },
     "helmeted-hornbill": {
       "name": "Solid Identity",
@@ -2422,10 +2422,10 @@
       "motto": "Swing and sing."
     },
     "hoopoe": {
-      "name": "Probing",
-      "expression": "Crowned Ground Searching",
-      "lesson": "Forgotten ground gives treasure to the bill that keeps asking.",
-      "motto": "Probe the forgotten."
+      "name": "Leave the Stain",
+      "expression": "Care that leaves a trace can be seen and answered.",
+      "lesson": "Leave a trace of your work where those close to you can see it.",
+      "motto": "Nobody can thank you for what you wiped away."
     },
     "horned-grebe": {
       "name": "Diving Fit",
@@ -2476,10 +2476,10 @@
       "motto": "Bite the reef into sand."
     },
     "hyacinth-macaw": {
-      "name": "Blue Devotion",
-      "expression": "Palm-Nut Pair Bonding",
-      "lesson": "A brilliant life is strongest when loyalty and strength share the same branch.",
-      "motto": "Crack the palm together."
+      "name": "Egg and Tree",
+      "expression": "Keep two lists about somebody, and let neither cross out the other.",
+      "lesson": "Keep two lists about somebody, and don't let one cross out the other.",
+      "motto": "The tree doesn't pay for the egg."
     },
     "iberian-lynx": {
       "name": "Specialist Focus",
@@ -2560,16 +2560,16 @@
       "motto": "Step, then spear."
     },
     "jackdaw": {
-      "name": "Adaptation",
-      "expression": "Cavity-Nesting Flexibility",
-      "lesson": "New doors open for the one willing to make a home where others see only gaps.",
-      "motto": "Use the opening."
+      "name": "An Hour Apart",
+      "expression": "Sit apart from your closest friend for an hour, and let the others in.",
+      "lesson": "Sit apart from your closest friend for an hour, and let the others in.",
+      "motto": "Two by two, the news may get stuck."
     },
     "jaguar": {
-      "name": "Stealth",
-      "expression": "Approach unseen, then act with explosive precision when the moment opens.",
-      "lesson": "Move quietly until the moment is right.",
-      "motto": "Move unseen."
+      "name": "One Floor Up",
+      "expression": "Look for another level before you choose between leaving and putting up with it.",
+      "lesson": "Between leaving and putting up with it, look for another floor.",
+      "motto": "Not gone. Not under. One floor up."
     },
     "jaguarundi": {
       "name": "Streamlining",
@@ -2644,10 +2644,10 @@
       "motto": "Test everything."
     },
     "keel-billed-toucan": {
-      "name": "Color Utility",
-      "expression": "Rainbow-Bill Fruit Reach",
-      "lesson": "A bright gift is strongest when it also does real work.",
-      "motto": "Use the rainbow."
+      "name": "Fold the Bill",
+      "expression": "Your best thing takes the most room, so fold it where it is tight.",
+      "lesson": "Where it's tight, fold away first the thing you do best.",
+      "motto": "Fold the big thing, and everybody fits."
     },
     "kiang": {
       "name": "Open Freedom",
@@ -2758,10 +2758,10 @@
       "motto": "Open the carcass."
     },
     "largetooth-sawfish": {
-      "name": "Heavy Saw",
-      "expression": "Large-Tooth Rostrum Strike",
-      "lesson": "One sharp question in front does more than a long speech behind it.",
-      "motto": "Swing the big saw."
+      "name": "High-Water Days",
+      "expression": "Get ready in the dry weeks, and make room when things start to flow.",
+      "lesson": "Get ready in the dry weeks, and make room when things start to flow.",
+      "motto": "You can't order the flood. You can be ready for it."
     },
     "laughing-kookaburra": {
       "name": "Enough Comes First",
@@ -2794,10 +2794,10 @@
       "motto": "Dive in leather."
     },
     "leopard": {
-      "name": "Tree Cache",
-      "expression": "Store your gains where others can't reach them.",
-      "lesson": "When something good comes in, put part of it out of easy reach right away.",
-      "motto": "Secure Your Gains."
+      "name": "Send the Map",
+      "expression": "Whoever is moved needs the knowledge of the place sent along.",
+      "lesson": "Somebody has to move? Tell the new place about them, and them about it.",
+      "motto": "Whoever is moved arrives without the map."
     },
     "leopard-gecko": {
       "name": "That's the Empty Talking",
@@ -3052,10 +3052,10 @@
       "motto": "Let presence travel."
     },
     "marabou-stork": {
-      "name": "Acceptance",
-      "expression": "Carrion-Cleanup Scavenging",
-      "lesson": "Some necessary work begins where beauty refuses to look.",
-      "motto": "Take the ugly work."
+      "name": "Away Is Somewhere",
+      "expression": "Whatever we let go of lands with somebody. Ask where before you let go.",
+      "lesson": "Ask where it goes before you throw it out or hand it over.",
+      "motto": "There is no away. There is only somewhere else."
     },
     "marbled-godwit": {
       "name": "Deep Probing",
@@ -3094,10 +3094,10 @@
       "motto": "Climb with the spiral."
     },
     "marsh-frog": {
-      "name": "Volume",
-      "expression": "Reed-Bed Croaking",
-      "lesson": "Energy becomes power when it has a place to sound.",
-      "motto": "Croak through reeds."
+      "name": "Different Mistakes",
+      "expression": "Pair up with somebody who gets different things wrong than you.",
+      "lesson": "Pair up with somebody who gets different things wrong than you.",
+      "motto": "Two cracked copies can make one whole."
     },
     "marsh-mongoose": {
       "name": "Niche",
@@ -3136,10 +3136,10 @@
       "motto": "Take the body upward."
     },
     "mayfly": {
-      "name": "Ephemerality",
-      "expression": "One-Night River Emergence",
-      "lesson": "A brief life can still spend itself completely in the dance it was made for.",
-      "motto": "Dance while risen."
+      "name": "The Worst Week",
+      "expression": "The lowest week can decide, and the average never mentions it.",
+      "lesson": "Ask how the worst week was, not how it usually goes.",
+      "motto": "Nobody breathes on average."
     },
     "meerkat": {
       "name": "The Honest Squeak",
@@ -3214,10 +3214,10 @@
       "motto": "Step through the swamp."
     },
     "moray-eel": {
-      "name": "Lair Strategy",
-      "expression": "Reef-Crevice Ambush",
-      "lesson": "Not every victory begins in motion; some begin in the right hiding place.",
-      "motto": "Own the crevice."
+      "name": "Where It Flees To",
+      "expression": "What slips away from you goes where you can't follow, so ask who can.",
+      "lesson": "Does it always slip away from you? Ask someone it doesn't run from.",
+      "motto": "It hides where you can't go. Ask who can."
     },
     "mossy-frog": {
       "name": "Place-Mimicry",
@@ -3544,10 +3544,10 @@
       "motto": "Let prey come close."
     },
     "osprey": {
-      "name": "Fish-Talon Specialism",
-      "expression": "Reversible-Talon Fish Strike",
-      "lesson": "The hard move becomes natural when the body is shaped exactly for it.",
-      "motto": "Grip the fish."
+      "name": "One or a Shoal",
+      "expression": "A win tells you far more if there are others where it came from.",
+      "lesson": "Somebody made a catch? Ask if there are more where it came from.",
+      "motto": "Look at the fish, not at the cheering."
     },
     "ostrich": {
       "name": "Who Put This Here",
@@ -3640,10 +3640,10 @@
       "motto": "Dig with a warning."
     },
     "patagonian-mara": {
-      "name": "Pair Fidelity",
-      "expression": "Pair-Bonded Plain Running",
-      "lesson": "Keep pace with what you have chosen.",
-      "motto": "Run as two."
+      "name": "One Den, Many Doors",
+      "expression": "Share one thing on clear terms, and leave each other the rest.",
+      "lesson": "Agree on the one thing you share, and leave each other the rest.",
+      "motto": "One den for all, a door for each."
     },
     "patas-monkey": {
       "name": "Ground Speed",
@@ -3658,10 +3658,10 @@
       "motto": "Dance the color."
     },
     "peregrine-falcon": {
-      "name": "Altitude",
-      "expression": "High-Speed Hunting Stoops",
-      "lesson": "If something has to fall, you decide what it is and when.",
-      "motto": "Fall like an arrow."
+      "name": "Fast Enough to Turn",
+      "expression": "Learn it slowly. Once your hands know it, do it briskly.",
+      "lesson": "Learn it slowly. Once your hands know it, do it briskly.",
+      "motto": "Some things only steer at speed."
     },
     "perentie": {
       "name": "Desert Tracking",
@@ -3718,10 +3718,10 @@
       "motto": "Stack the season."
     },
     "pileated-woodpecker": {
-      "name": "Excavation",
-      "expression": "Chisel-Bill Wood Opening",
-      "lesson": "Some doors only open for the one willing to carve deep enough.",
-      "motto": "Open the hidden chamber."
+      "name": "No Cushion in Front",
+      "expression": "An excuse in front softens the fall and takes its share of the try.",
+      "lesson": "Leave out the excuse you packed for the fall. Give it your whole try.",
+      "motto": "Every cushion takes its share of the blow."
     },
     "pine-marten": {
       "name": "Forest Flow",
@@ -3988,10 +3988,10 @@
       "motto": "Catch the trick, not the yawn."
     },
     "red-fox": {
-      "name": "Cunning",
-      "expression": "Edge-Habitat Hunting",
-      "lesson": "The clever path is often found at the border between worlds.",
-      "motto": "Work the edges."
+      "name": "The Guard Who Stays",
+      "expression": "Change what they pass on, instead of driving them out.",
+      "lesson": "Change what they pass on, instead of driving them out.",
+      "motto": "An empty den doesn't stay empty."
     },
     "red-hartebeest": {
       "name": "Distance Durability",
@@ -4126,10 +4126,10 @@
       "motto": "Whoever can shut the door can also open it."
     },
     "rhinoceros-iguana": {
-      "name": "Rugged Assertion",
-      "expression": "Horned Rock Territory",
-      "lesson": "A boundary holds when it is short, calm, and said the same way twice.",
-      "motto": "Own the rock."
+      "name": "One Cup Kept Back",
+      "expression": "Poured together can't be undone, so set a little of each aside first.",
+      "lesson": "Set a little of each one aside before you pour them all together.",
+      "motto": "You can always stir later. You can't unstir."
     },
     "rhinoceros-rat-snake": {
       "name": "Branch Odd Fit",
@@ -4246,10 +4246,10 @@
       "motto": "Fit the dart."
     },
     "russian-tortoise": {
-      "name": "Moving Shelter",
-      "expression": "Carry your boundary into every open place.",
-      "lesson": "A slow pace is not weakness when the shield never leaves.",
-      "motto": "Bring your shelter."
+      "name": "What It Really Takes",
+      "expression": "Ask what a job needs before you ask how much time there is.",
+      "lesson": "Short of time? First ask how much the thing really needs.",
+      "motto": "The clock doesn't know how big the job is."
     },
     "rusty-spotted-cat": {
       "name": "Rusty Tiny Ferocity",
@@ -4264,10 +4264,10 @@
       "motto": "Sweep the horns back."
     },
     "sacred-ibis": {
-      "name": "Inquiry",
-      "expression": "Curved-Bill Mud Probing",
-      "lesson": "Hidden value answers the one patient enough to search beneath the surface.",
-      "motto": "Probe deeper."
+      "name": "Nothing Asked It To",
+      "expression": "A test where nothing around it moved does not show that nothing can change.",
+      "lesson": "Always the same? Ask if it was ever tried anywhere else.",
+      "motto": "Same pond, same bird. Ask about the pond."
     },
     "sacred-kingfisher": {
       "name": "Branch Lookout",
@@ -4390,10 +4390,10 @@
       "motto": "Read the dark."
     },
     "serval": {
-      "name": "Grass Listening",
-      "expression": "Ear-Guided Pounce",
-      "lesson": "Hear clearly before you leap.",
-      "motto": "Hear, then leap."
+      "name": "When the Wind Drops",
+      "expression": "Take what matters out of the noise before you say it or answer it.",
+      "lesson": "Carry what matters out of the noise, then say it or answer it.",
+      "motto": "In the wind, big ears don't help."
     },
     "shingleback-skink": {
       "name": "Gentle Armor",
@@ -4462,10 +4462,10 @@
       "motto": "Sip softly."
     },
     "silver-arowana": {
-      "name": "Rising Strike",
-      "expression": "Surface-Leap Predation",
-      "lesson": "Readiness means knowing when the water is no longer your ceiling.",
-      "motto": "Rise from water."
+      "name": "Head Out First",
+      "expression": "Be clear of the last thing before you open up for the next.",
+      "lesson": "Leave the last thing behind you, then open your mouth for the next.",
+      "motto": "Head out of the water first. Then open up."
     },
     "silvery-lutung": {
       "name": "Dietary Fit",
@@ -4612,10 +4612,10 @@
       "motto": "Raise the ribs."
     },
     "spectacled-owl": {
-      "name": "Masked Watch",
-      "expression": "Spectacled Night Hunting",
-      "lesson": "See calmly where the dark is moving.",
-      "motto": "Watch the dark."
+      "name": "Still in Fluff",
+      "expression": "A sign that says new can help others treat you right for a while.",
+      "lesson": "Let it show that you're new, and take the sign off in time.",
+      "motto": "New is nothing to hide."
     },
     "spectral-tarsier": {
       "name": "Night Focus",
@@ -4990,16 +4990,16 @@
       "motto": "Breathe through the folds."
     },
     "toco-toucan": {
-      "name": "Bill Reach",
-      "expression": "Giant-Bill Fruit Handling",
-      "lesson": "An unusual gift becomes useful when it extends what the body can touch.",
-      "motto": "Reach with color."
+      "name": "Both Reasons Stay",
+      "expression": "Two good reasons don't make each other weaker.",
+      "lesson": "Have two good reasons? Say both. The second one is no excuse.",
+      "motto": "One good reason doesn't send the others home."
     },
     "tokay-gecko": {
-      "name": "Grip Voice",
-      "expression": "Wall-Clinging Night Call",
-      "lesson": "Hold your place so clearly that the night hears you.",
-      "motto": "Grip and call."
+      "name": "Would You Again?",
+      "expression": "Holding on proves nothing, so ask now and then whether you would begin again.",
+      "lesson": "Still holding on? Ask whether you would take hold again today.",
+      "motto": "Holding happens by itself. Letting go needs you."
     },
     "tomato-frog": {
       "name": "Visibility",
@@ -5074,10 +5074,10 @@
       "motto": "Dive the cliff."
     },
     "turkey-vulture": {
-      "name": "Efficiency",
-      "expression": "Scent-Guided Soaring",
-      "lesson": "Use existing currents before creating effort.",
-      "motto": "Let the current lift you."
+      "name": "The Useful Wobble",
+      "expression": "The unsteady spot can be the one close to something new.",
+      "lesson": "Where a voice wobbles, wait a moment. Something new may be close.",
+      "motto": "A wobble can mean something new is near."
     },
     "turquoise-browed-motmot": {
       "name": "Racket-Tail Poise",
@@ -5146,10 +5146,10 @@
       "motto": "Weave the thorn."
     },
     "victoria-crowned-pigeon": {
-      "name": "Gentle Regality",
-      "expression": "Lace-Crest Forest Walking",
-      "lesson": "Grandeur becomes complete when it can move softly.",
-      "motto": "Walk with lace."
+      "name": "More Than We",
+      "expression": "The crown goes to whoever was expected, until that one names the other.",
+      "lesson": "Would you get the praise anyway? Then name what the other one did.",
+      "motto": "Say \"we\" first. Then say who."
     },
     "vicuna": {
       "name": "Altitude Gentle Endurance",
@@ -5182,10 +5182,10 @@
       "motto": "Trust the cliff edge."
     },
     "walking-leaf": {
-      "name": "Leaf Mimicry",
-      "expression": "Living-Leaf Disguise",
-      "lesson": "The safest form may be the one the world mistakes for scenery.",
-      "motto": "Become the leaf."
+      "name": "Count the Feet",
+      "expression": "A first name explains away what doesn't fit it. So count what doesn't fit.",
+      "lesson": "Count what doesn't fit the name. Too many feet, and the name is wrong.",
+      "motto": "If your leaf has feet, it isn't a leaf."
     },
     "wallaces-flying-frog": {
       "name": "Parachute",
@@ -5254,10 +5254,10 @@
       "motto": "Cruise the deep."
     },
     "western-crowned-pigeon": {
-      "name": "Quiet Regality",
-      "expression": "Slow Large-Seed Floor Foraging",
-      "lesson": "Grandeur does not need to hurry to be recognized.",
-      "motto": "Walk with the crown."
+      "name": "Safe From What?",
+      "expression": "Every safe place is safe from something, so name what it leaves out.",
+      "lesson": "Name what your safe place keeps out, then look for what it lets in.",
+      "motto": "Safe is only half a sentence."
     },
     "western-hognose-snake": {
       "name": "Death-Feigning Theater",
@@ -5284,10 +5284,10 @@
       "motto": "Pierce the moment."
     },
     "whirligig-beetle": {
-      "name": "Dual Sight",
-      "expression": "Split-Eye Surface Scouting",
-      "lesson": "Move wisely by seeing above and below at the same time.",
-      "motto": "See both worlds."
+      "name": "Swap the Seats",
+      "expression": "The edge should be a turn, and somebody has to begin the swap.",
+      "lesson": "Let the one at the edge come in, and take a turn out there.",
+      "motto": "The rim is a turn, not a trait."
     },
     "white-backed-vulture": {
       "name": "Scavenger Convergence",
@@ -5296,10 +5296,10 @@
       "motto": "Circle the sign."
     },
     "white-bellied-sea-eagle": {
-      "name": "Coastal Vantage",
-      "expression": "Sea-Eagle Water Patrol",
-      "lesson": "A wide view turns scattered movement into one clear next move.",
-      "motto": "Patrol from above."
+      "name": "Not From Above",
+      "expression": "Height speaks before you do, so come down first, whatever you bring.",
+      "lesson": "Come down to somebody's height before your first word, whatever you bring.",
+      "motto": "Where you stand speaks before you do."
     },
     "white-faced-capuchin": {
       "name": "Manipulation",
@@ -5326,16 +5326,16 @@
       "motto": "Do the necessary work."
     },
     "white-nosed-coati": {
-      "name": "Troop Curiosity",
-      "expression": "Snout-First Group Foraging",
-      "lesson": "Curiosity travels farther when many noses search the path together.",
-      "motto": "Search as a troop."
+      "name": "Within Soup Distance",
+      "expression": "Need room? Take it, and say that you are staying near.",
+      "lesson": "Need room? Take it, and say that you are staying near.",
+      "motto": "Leave the crowd, not the neighborhood."
     },
     "white-stork": {
-      "name": "Return",
-      "expression": "Rooftop Nest Migration",
-      "lesson": "Home and distance can belong to the same wing.",
-      "motto": "Return to the roof."
+      "name": "Wander First",
+      "expression": "Wander the first few times. The short way grows out of that.",
+      "lesson": "Wander the first few times. The short way grows out of that.",
+      "motto": "Shortcuts are made of detours."
     },
     "white-tailed-tropicbird": {
       "name": "Streamer Grace",
@@ -5500,10 +5500,10 @@
       "motto": "Drift longer."
     },
     "zebra-shark": {
-      "name": "Cruising",
-      "expression": "Seafloor Suction Feeding",
-      "lesson": "Gentle movement can still find what is hidden under the reef.",
-      "motto": "Cruise the reef."
+      "name": "Bring Something Back",
+      "expression": "Stop the harm first. Then carry something back for what it took.",
+      "lesson": "Stop the harm first. Then carry something back for what it took.",
+      "motto": "A safe reef can still be an empty one."
     },
     "zebra-swallowtail": {
       "name": "Lightness",

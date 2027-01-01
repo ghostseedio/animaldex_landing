@@ -66,7 +66,7 @@
   "african-bush-elephant": {
    "id": "9923af79-7ca3-411d-b232-5668b7c3c5ba",
    "name": "African Bush Elephant",
-   "principle": "Memory Path"
+   "principle": "Which Kind of Bad"
   },
   "african-civet": {
    "id": "7a5f5e34-78c4-48f9-9de6-526f3fe3d74e",
@@ -76,7 +76,7 @@
   "african-clawed-frog": {
    "id": "221476ab-f99f-433b-98f0-806952ae871c",
    "name": "African Clawed Frog",
-   "principle": "Tactile Hunting"
+   "principle": "Not Yet a Yes"
   },
   "african-fish-eagle": {
    "id": "e261d062-bb60-4500-9bfc-64a51916e512",
@@ -156,7 +156,7 @@
   "agile-wallaby": {
    "id": "42ca6108-de08-4ae6-9d1e-c2b63c326d3c",
    "name": "Agile Wallaby",
-   "principle": "Springing"
+   "principle": "Through the Sand"
   },
   "agrarian-sac-spider": {
    "id": "6c02a26d-c0f7-42f4-8fd0-58033f0a59c8",
@@ -201,7 +201,7 @@
   "alpine-marmot": {
    "id": "b9ac96c4-711f-46b8-9d8f-701c34e4d486",
    "name": "Alpine Marmot",
-   "principle": "Burrow Calendar"
+   "principle": "How Many Wake"
   },
   "alpine-musk-deer": {
    "id": "9d2bfb0b-848d-4700-9c5c-4011c103555e",
@@ -291,7 +291,7 @@
   "american-bullfrog": {
    "id": "398571ec-d21e-4319-a187-e4235111026c",
    "name": "American Bullfrog",
-   "principle": "Amplification"
+   "principle": "The Loud Ear"
   },
   "american-crocodile": {
    "id": "f82c1223-5d1b-4376-8242-653e942ddbb8",
@@ -351,7 +351,7 @@
   "american-red-squirrel": {
    "id": "3e37d9f8-f6ac-4ff8-9426-6ade490ce363",
    "name": "American Red Squirrel",
-   "principle": "Guarded Midden"
+   "principle": "The Stocked Place"
   },
   "american-robin": {
    "id": "ac4ed238-7a6c-48a9-ab7d-e4d38198ecbd",
@@ -436,7 +436,7 @@
   "ankole-watusi-cattle": {
    "id": "7e20a444-bdad-4bcb-ae39-c258acabda70",
    "name": "Ankole-Watusi Cattle",
-   "principle": "Horned Heat Presence"
+   "principle": "The Second Herd"
   },
   "annam-pond-turtle": {
    "id": "3dd71ace-d2df-4e9d-b2f9-030d64520299",
@@ -486,7 +486,7 @@
   "arapaima": {
    "id": "76ddb4b4-2908-4737-9d7e-d3fd30864637",
    "name": "Arapaima",
-   "principle": "Air Access"
+   "principle": "Who Takes, Counts"
   },
   "archerfish": {
    "id": "180adbb0-b186-4cbd-aa32-e637fd78ceef",
@@ -561,7 +561,7 @@
   "asian-common-toad": {
    "id": "5a0f488e-cecd-4f61-b8bc-2dae55ffc308",
    "name": "Asian Common Toad",
-   "principle": "Streetlamp Larder"
+   "principle": "What Comes to Light"
   },
   "asian-elephant": {
    "id": "191f2749-42e2-4209-a400-3bc9d2b49b00",
@@ -581,7 +581,7 @@
   "asian-glossy-starling": {
    "id": "ea2e2edd-799e-4895-b4ec-96378c0fb732",
    "name": "Asian Glossy Starling",
-   "principle": "Social Bonding Strategy"
+   "principle": "Who Set the Table?"
   },
   "asian-honey-bee": {
    "id": "80f682e3-ea80-44f2-ad46-c0e1f7b9a070",
@@ -606,7 +606,7 @@
   "asian-small-clawed-otter": {
    "id": "317fc199-6229-42b8-b3bd-4e563b68da6a",
    "name": "Asian Small-clawed Otter",
-   "principle": "Playful Dexterity"
+   "principle": "Good at Juggling"
   },
   "asian-swamp-eel": {
    "id": "3a0789c0-aa83-418c-a651-885044594648",
@@ -746,7 +746,7 @@
   "australian-magpie": {
    "id": "88e12d5c-7b36-4a12-b706-12a5b611e77d",
    "name": "Australian Magpie",
-   "principle": "Warbling Territory"
+   "principle": "Label at the Back"
   },
   "australian-pelican": {
    "id": "ea6027d0-0ac9-4415-b6bf-01884a4933b3",
@@ -816,12 +816,12 @@
   "bald-eagle": {
    "id": "03506ff1-c27b-4981-bedd-4dcb7a52b55d",
    "name": "Bald Eagle",
-   "principle": "High Vision"
+   "principle": "Mind the Ground"
   },
   "bald-faced-hornet": {
    "id": "171ed404-63a4-4456-8a81-ccf28a8011de",
    "name": "Bald-faced Hornet",
-   "principle": "Defensive Architecture"
+   "principle": "The Inner Wall"
   },
   "bald-uakari": {
    "id": "d8e3ce70-f3c5-4841-b6a4-5d651d4e98ee",
@@ -916,7 +916,7 @@
   "bar-headed-goose": {
    "id": "8e8a2a72-9eae-48e8-a13b-4ffca9d081b5",
    "name": "Bar-headed Goose",
-   "principle": "High-altitude Endurance"
+   "principle": "Give Back the Height"
   },
   "bar-tailed-godwit": {
    "id": "bb156035-5353-40ee-876c-9ef22d78fac5",
@@ -1136,7 +1136,7 @@
   "black-and-white-ruffed-lemur": {
    "id": "6a1d1bad-3eb9-4149-9ca6-fa07c3f9de1e",
    "name": "Black-and-white Ruffed Lemur",
-   "principle": "Loud Kinship"
+   "principle": "Your Turn to Go"
   },
   "black-and-yellow-garden-spider": {
    "id": "7944dae5-f764-42dd-b327-cf6bb834dd8e",
@@ -1221,7 +1221,7 @@
   "black-giant-squirrel": {
    "id": "e65fa1b4-7d6d-4591-b3c6-060b65b30cca",
    "name": "Black Giant Squirrel",
-   "principle": "Canopy Strategy"
+   "principle": "The Other Side First"
   },
   "black-ground-beetle": {
    "id": "ad99c0ef-d1a3-4d58-96af-531dc94fbd65",
@@ -1296,7 +1296,7 @@
   "black-rat": {
    "id": "1baee030-1dd8-4620-86c8-2b90cc10b904",
    "name": "Black Rat",
-   "principle": "Vertical Agility"
+   "principle": "The Empty Rows"
   },
   "black-rhinoceros": {
    "id": "69e565f6-ae64-4d71-9d8d-65bcd41b624e",
@@ -1501,7 +1501,7 @@
   "blue-mud-dauber": {
    "id": "85458db2-9ea6-4dbd-8050-8c9adeaa0779",
    "name": "Blue Mud Dauber",
-   "principle": "Solitary Provision"
+   "principle": "What It's Mixed With"
   },
   "blue-naped-parrot": {
    "id": "ecda2ad5-5fb2-4df9-be2c-eeeea59ff568",
@@ -1546,7 +1546,7 @@
   "blue-tongued-skink": {
    "id": "9c66e88f-ccf8-4926-a3dd-59e74a98aea5",
    "name": "Blue-tongued Skink",
-   "principle": "Bluff"
+   "principle": "Under Another Name"
   },
   "blue-tree-monitor": {
    "id": "27b4207b-81f3-4c0b-8b60-1d9adf08fd10",
@@ -1596,7 +1596,7 @@
   "blunt-tailed-snake-millipede": {
    "id": "cfeac11f-080c-4e63-93a6-5a472850fbac",
    "name": "Blunt-tailed Snake Millipede",
-   "principle": "Coiled Defense"
+   "principle": "Last Piece First"
   },
   "boa-constrictor": {
    "id": "a3dd5533-899f-4563-95c5-a4fe25728be7",
@@ -1751,7 +1751,7 @@
   "brazilian-lava-lizard": {
    "id": "3e9be24b-36c6-45aa-aaa1-3f82a1af3557",
    "name": "Brazilian Lava Lizard",
-   "principle": "Sun-Rock Speckle"
+   "principle": "What They Stand On"
   },
   "brazilian-treehopper": {
    "id": "bb4e13eb-bd90-4e74-a5c2-97ead434284f",
@@ -1761,7 +1761,7 @@
   "brazilian-wandering-spider": {
    "id": "fd4fbc85-a448-4e06-8bed-860c91fbcf61",
    "name": "Brazilian Wandering Spider",
-   "principle": "Ground Search"
+   "principle": "Somebody Else's Night"
   },
   "brill": {
    "id": "69cd7e21-ff89-464d-bb84-c6d2e4046bdb",
@@ -1776,7 +1776,7 @@
   "brimstone-butterfly": {
    "id": "19101fde-fae0-4d25-923c-f88357278de6",
    "name": "Brimstone Butterfly",
-   "principle": "Seasonal Adaptability"
+   "principle": "The Painted Spot"
   },
   "bristle-tail-filefish": {
    "id": "1bf0a597-7831-423c-82c7-14854f9c3367",
@@ -1836,7 +1836,7 @@
   "brown-pelican": {
    "id": "1a167ad8-c13d-4f3d-b4ca-4e41fac90732",
    "name": "Brown Pelican",
-   "principle": "Plunge"
+   "principle": "The Thinner Shell"
   },
   "brown-plume": {
    "id": "de42d060-a123-473d-964f-9803bdfad219",
@@ -1926,7 +1926,7 @@
   "buffy-fish-owl": {
    "id": "fcfda570-6a9c-4203-b782-b6aa2b0ff480",
    "name": "Buffy Fish Owl",
-   "principle": "Waterside Watch"
+   "principle": "Who Would Hear It?"
   },
   "bull-shark": {
    "id": "9fbfb9ff-2eb2-43d1-af5e-bd61356876b7",
@@ -2076,7 +2076,7 @@
   "california-sea-lion": {
    "id": "e34b2631-4c63-40b4-894a-8b925b0def8c",
    "name": "California Sea Lion",
-   "principle": "Fluidity"
+   "principle": "Who Got a Turn"
   },
   "california-spiny-lobster": {
    "id": "38975101-fa9c-4f64-8333-8e29f8f131e0",
@@ -2283,6 +2283,11 @@
    "name": "Chain Pickerel",
    "principle": "Ambush Strategy"
   },
+  "chalk-browed-mockingbird": {
+   "id": "b7fa0e4f-f25b-4267-882e-f7f2ffbee00b",
+   "name": "Chalk-browed Mockingbird",
+   "principle": "The Next Peck"
+  },
   "chambered-nautilus": {
    "id": "8067878f-d448-452b-9161-86631e451619",
    "name": "Chambered Nautilus",
@@ -2317,6 +2322,11 @@
    "id": "d78ff3db-e27d-4dd0-a6f7-aa55857f71d8",
    "name": "Chihuahuan Raven",
    "principle": "Desert Raven Experiment"
+  },
+  "chilean-recluse-spider": {
+   "id": "f2e258a9-a849-471c-abc9-3a54d53ba0a3",
+   "name": "Chilean Recluse Spider",
+   "principle": "Shake It Out First"
   },
   "chilean-swallow": {
    "id": "18d419cc-031f-47f5-b63c-5a59af6c66cf",
@@ -2676,7 +2686,7 @@
   "common-eastern-firefly": {
    "id": "5f66ce2b-840c-4f56-8502-4338d5dfa8bd",
    "name": "Common Eastern Firefly",
-   "principle": "Timed Flash"
+   "principle": "Learn the Recipe"
   },
   "common-eland": {
    "id": "21d19b94-2955-4eb0-ab61-fe20eaa0a67e",
@@ -2691,7 +2701,7 @@
   "common-european-toad": {
    "id": "298d81b3-1a0e-48a4-b55d-6df6f465983d",
    "name": "Common Toad",
-   "principle": "Threat-Matched Stance"
+   "principle": "The Second Crossing"
   },
   "common-evening-brown": {
    "id": "ec0d534a-d1a5-41f1-90b4-a84df6da0490",
@@ -2731,7 +2741,7 @@
   "common-fruit-piercing-moth": {
    "id": "6f0bdb45-e08c-4066-ae66-f48cc075b615",
    "name": "Common Fruit-piercing Moth",
-   "principle": "Fruit-piercing Timing"
+   "principle": "Trouble Keeps Hours"
   },
   "common-genet": {
    "id": "99f35cb8-d205-4bd3-a13f-b914ea3b2fda",
@@ -2776,7 +2786,7 @@
   "common-hill-myna": {
    "id": "0d02b756-859e-4fa3-91d9-029133786f25",
    "name": "Common Hill Myna",
-   "principle": "Borrowed Voices"
+   "principle": "A Word of Theirs"
   },
   "common-hippopotamus": {
    "id": "42982c1c-912b-4112-8f86-ece278dceeeb",
@@ -2886,7 +2896,7 @@
   "common-pheasant": {
    "id": "4aac5c1e-be69-4c81-812a-04ac8b717d90",
    "name": "Common Pheasant",
-   "principle": "Stubble-Brown Crouch"
+   "principle": "The Second Bad Day"
   },
   "common-pill-woodlouse": {
    "id": "89950403-4a81-4fcc-8aa9-d2e57d906519",
@@ -2916,7 +2926,7 @@
   "common-quail": {
    "id": "9e1688fc-d760-48ec-8d4c-8cad03de89ab",
    "name": "Common Quail",
-   "principle": "Low Covey"
+   "principle": "Who's Still Calling"
   },
   "common-rat-snake": {
    "id": "4744b352-ad54-4101-97ce-f3b64566d17b",
@@ -2926,7 +2936,7 @@
   "common-raven": {
    "id": "776b6b89-462a-4c3f-ada0-1c3d86d03e3d",
    "name": "Common Raven",
-   "principle": "Foresight"
+   "principle": "Is Anyone Looking?"
   },
   "common-roach": {
    "id": "b7a3de15-0361-4c8b-9d81-4f9e285595f6",
@@ -3026,7 +3036,7 @@
   "common-wall-lizard": {
    "id": "18aa9351-6f2d-452f-acda-926e83465984",
    "name": "Common Wall Lizard",
-   "principle": "Adaptive Climbing"
+   "principle": "While You're Still Warm"
   },
   "common-wanderer": {
    "id": "b32580bd-cbf0-428d-b42c-f3a9963e017e",
@@ -3131,7 +3141,7 @@
   "coyote": {
    "id": "8a8299d5-971b-4f1a-bf8d-4e3d1ecfb7d8",
    "name": "Coyote",
-   "principle": "Elasticity"
+   "principle": "Same House, Other Year"
   },
   "coypu": {
    "id": "0b84428a-4cce-44c8-af78-b44be673a7d8",
@@ -3201,7 +3211,7 @@
   "crested-gecko": {
    "id": "0e3f2070-4f65-4d14-ac89-ee44494fdaf3",
    "name": "Crested Gecko",
-   "principle": "Toe-Pad Pause"
+   "principle": "Not Like the Picture"
   },
   "crested-oropendola": {
    "id": "5eec22c0-ec8a-4fb4-ae6e-10085e984e90",
@@ -3631,7 +3641,7 @@
   "donkey": {
    "id": "d2b90d9b-c987-4c70-9506-7275c09e8ef5",
    "name": "Domestic Donkey",
-   "principle": "Steady Burden"
+   "principle": "Fear Standing Still"
   },
   "double-crested-cormorant": {
    "id": "c544e15d-27cb-49ab-af3b-a449c7cab24e",
@@ -3741,7 +3751,7 @@
   "eared-dove": {
    "id": "060bfa61-7ecd-42f6-917c-36265b53a195",
    "name": "Eared Dove",
-   "principle": "Vast-Flock Roost"
+   "principle": "Bring the Thorns"
   },
   "earless-monitor-lizard": {
    "id": "59a1749b-2397-4210-a8f0-0bb081a65e74",
@@ -3797,6 +3807,11 @@
    "id": "3fcfaf5e-0914-49cc-af32-96d8824d9cd8",
    "name": "Eastern Glass Lizard",
    "principle": "Category Escape"
+  },
+  "eastern-gray-kangaroo": {
+   "id": "21efdeaa-41b3-4d5d-aba7-5d0859fd9423",
+   "name": "Eastern Gray Kangaroo",
+   "principle": "Box, Then Face"
   },
   "eastern-gray-squirrel": {
    "id": "3642e8a7-fb6b-4f37-abfe-c157b389e9b6",
@@ -4066,7 +4081,7 @@
   "eurasian-eagle-owl": {
    "id": "922c27e8-94a2-41c2-81b0-95571a14adaf",
    "name": "Eurasian Eagle-Owl",
-   "principle": "Sovereignty"
+   "principle": "Let the Neighbors Listen"
   },
   "eurasian-harvest-mouse": {
    "id": "9838bbdb-8b82-4c85-a9c2-358745a57880",
@@ -4411,7 +4426,7 @@
   "fire-salamander": {
    "id": "b72142d5-6b20-445f-a431-4ec752390957",
    "name": "Fire Salamander",
-   "principle": "Warning Beauty"
+   "principle": "Nobody Is Fireproof"
   },
   "fire-tufted-barbet": {
    "id": "aa1ce37a-04f9-426c-b78e-c6cf75779c95",
@@ -4801,7 +4816,7 @@
   "giant-burrowing-mayfly": {
    "id": "90f14d65-4f5c-4625-a6f0-5516ae48cb04",
    "name": "Giant Burrowing Mayfly",
-   "principle": "Ephemerality"
+   "principle": "The Worst Week"
   },
   "giant-chameleon": {
    "id": "b0ce3ab2-4890-4871-8ad7-9d118d00f7c1",
@@ -5091,7 +5106,7 @@
   "golden-jewel-beetle": {
    "id": "e7706aeb-10d1-4d1b-aaaf-a964f815cca2",
    "name": "Japanese Jewel Beetle",
-   "principle": "Metallic Warning"
+   "principle": "No Green Layer"
   },
   "golden-lancehead": {
    "id": "8b33961e-5812-4a9c-a5ad-d776a9cbcec0",
@@ -5111,7 +5126,7 @@
   "golden-pheasant": {
    "id": "d4ec6b36-804e-4be6-871f-d75d53ec3e7a",
    "name": "Golden Pheasant",
-   "principle": "Radiance"
+   "principle": "Without the Gold"
   },
   "golden-poison-frog": {
    "id": "09b5b592-d6fa-48f2-a088-54fa816e9f29",
@@ -5121,7 +5136,7 @@
   "golden-silk-orb-weaver": {
    "id": "2bc1771f-5aaa-4920-b8af-95061ca07be2",
    "name": "Golden Silk Orb-weaver",
-   "principle": "Architecture"
+   "principle": "Leave the Scaffold Up"
   },
   "golden-snub-nosed-monkey": {
    "id": "3df0fcb1-c470-4d90-9caa-fd6156b85ea1",
@@ -5261,7 +5276,7 @@
   "great-crested-grebe": {
    "id": "b4ff3d58-08ba-440d-8852-4096529fabb4",
    "name": "Great Crested Grebe",
-   "principle": "Grace Display"
+   "principle": "Useless on Purpose"
   },
   "great-crow": {
    "id": "2f9e713e-057f-456a-bb70-7b21b122f19f",
@@ -5271,7 +5286,7 @@
   "great-curassow": {
    "id": "ee3fdd41-0a4a-41ac-8fc1-4623afb9ee26",
    "name": "Great Curassow",
-   "principle": "Stature"
+   "principle": "How Long to Refill"
   },
   "great-eggfly": {
    "id": "a3b95902-f97a-46c6-996c-91789d90490a",
@@ -5301,12 +5316,12 @@
   "great-hornbill": {
    "id": "e2b7c4d1-c70a-4a5d-93f1-44a86a631310",
    "name": "Great Hornbill",
-   "principle": "Casque Fidelity"
+   "principle": "The Quiet You Make"
   },
   "great-horned-owl": {
    "id": "c77e38a2-54f7-4577-8ec7-d7f6e7847e71",
    "name": "Great Horned Owl",
-   "principle": "Dominion"
+   "principle": "Nowhere to Call From"
   },
   "great-kiskadee": {
    "id": "49e1286c-544f-4616-a35c-67a6c5ad4c92",
@@ -5351,7 +5366,7 @@
   "great-tit": {
    "id": "c5e315a4-fd50-4469-8245-0cd6434b6f67",
    "name": "Great Tit",
-   "principle": "Milk-Top Learning"
+   "principle": "Looks Like Home"
   },
   "great-white-pelican": {
    "id": "d1ab85a5-0086-4df8-ac4b-1986a8ecefda",
@@ -5456,7 +5471,7 @@
   "greater-rhea": {
    "id": "ba6458da-45a0-4c4f-81d8-d78d8e67837e",
    "name": "Greater Rhea",
-   "principle": "Stewardship"
+   "principle": "The Day It Warmed"
   },
   "greater-roadrunner": {
    "id": "43372e3d-4907-4789-8cd2-eb20ea3ac8bd",
@@ -5536,7 +5551,7 @@
   "green-lacewing": {
    "id": "db15172c-b854-4464-a4c2-bbbe2b0fb9fc",
    "name": "Green Lacewing",
-   "principle": "Guardianship"
+   "principle": "Who Is Still There"
   },
   "green-lynx-spider": {
    "id": "68b03958-c52b-41f8-9453-dcb2c09c7921",
@@ -5556,7 +5571,7 @@
   "green-moray": {
    "id": "65695986-e9fc-476b-b5b9-d583cd10afc3",
    "name": "Green Moray",
-   "principle": "Reef-Crack Strike"
+   "principle": "Knot for a Wall"
   },
   "green-peach-aphid": {
    "id": "e1cce964-e4d5-497d-a891-ee8364c37618",
@@ -5731,7 +5746,7 @@
   "harbor-seal": {
    "id": "739c19a0-5085-4945-af28-3542e74fb3ba",
    "name": "Harbor Seal",
-   "principle": "Tide Rhythm"
+   "principle": "He Was Listening"
   },
   "hard-lipped-barb": {
    "id": "6a63e760-a9a2-4c92-8f07-c9633873830e",
@@ -5776,7 +5791,7 @@
   "harriss-hawk": {
    "id": "0950c7a3-6d87-4479-8fa5-a3c52fe7b870",
    "name": "Harris's Hawk",
-   "principle": "Collaborative Hunting"
+   "principle": "Already Coming"
   },
   "hartebeest": {
    "id": "5290b0f8-615a-4274-afc8-38015d3c6768",
@@ -5831,7 +5846,7 @@
   "helmeted-guineafowl": {
    "id": "fd4dd10a-e6c5-4bd1-ae65-52b0c37d82e7",
    "name": "Helmeted Guineafowl",
-   "principle": "Ground Flock"
+   "principle": "Fewer of Which?"
   },
   "helmeted-hornbill": {
    "id": "c13ecb0e-5e65-4b29-90e6-3cae849a6c22",
@@ -5971,7 +5986,7 @@
   "hoopoe": {
    "id": "4cdb268a-561f-47b9-a641-bff1076bfb77",
    "name": "Hoopoe",
-   "principle": "Probing"
+   "principle": "Leave the Stain"
   },
   "horned-grebe": {
    "id": "fad9b6a4-9615-4fa0-abbb-b8bb6dd4867e",
@@ -6081,7 +6096,7 @@
   "hummingbird-clearwing": {
    "id": "24e813b1-7817-42f4-82ce-8e7bf34b757c",
    "name": "Hummingbird Clearwing",
-   "principle": "Daylight Proboscis Hover"
+   "principle": "Neither of Those"
   },
   "hummingbird-hawk-moth": {
    "id": "c98f9bf0-7dcc-4621-b347-cca11649a8c1",
@@ -6121,7 +6136,7 @@
   "hyacinth-macaw": {
    "id": "7a405044-ada9-458f-8ff3-c23eea5d1673",
    "name": "Hyacinth Macaw",
-   "principle": "Blue Devotion"
+   "principle": "Egg and Tree"
   },
   "iberian-lynx": {
    "id": "e39e8681-b14e-4f14-b2a6-fd86c5d2cad7",
@@ -6171,7 +6186,7 @@
   "indian-pied-myna": {
    "id": "69f97454-6fe6-402f-b410-30a35154f6b7",
    "name": "Indian Pied Myna",
-   "principle": "Shared Dusk Roost"
+   "principle": "Everybody's and Yours"
   },
   "indian-rhinoceros": {
    "id": "573f312b-952f-49d4-a8f7-31cbf06bc1dd",
@@ -6231,7 +6246,7 @@
   "iridescent-shark": {
    "id": "7e2b6cdc-6357-4526-81a2-ede0459030bb",
    "name": "Iridescent Shark",
-   "principle": "Schooling Momentum"
+   "principle": "Measure the Leak"
   },
   "iris-lorikeet": {
    "id": "fa4b39b6-1f4c-4cbc-8c12-8289dae13d8d",
@@ -6256,7 +6271,7 @@
   "jackdaw": {
    "id": "dffe27ce-ff64-4a50-a723-08309586fb56",
    "name": "Jackdaw",
-   "principle": "Adaptation"
+   "principle": "An Hour Apart"
   },
   "jacksons-chameleon": {
    "id": "2095334d-c479-46a6-bd7f-e12a6d861b33",
@@ -6266,7 +6281,7 @@
   "jaguar": {
    "id": "a636182e-6fd8-4750-a88e-c8180cebeb22",
    "name": "Jaguar",
-   "principle": "Stealth"
+   "principle": "One Floor Up"
   },
   "jaguarundi": {
    "id": "ad2af404-ec6b-465f-8482-23458f7c1686",
@@ -6301,7 +6316,7 @@
   "japanese-quail": {
    "id": "2ea68ac2-065c-4870-ae14-7eddb0258688",
    "name": "Japanese Quail",
-   "principle": "Grounded Resilience"
+   "principle": "Where Spots Belong"
   },
   "japanese-rice-fish": {
    "id": "855282e6-1efc-469f-8714-9e518c8aed6a",
@@ -6341,12 +6356,12 @@
   "javan-myna": {
    "id": "e022e97e-f9de-48d6-9b33-58a649723f91",
    "name": "Javan Myna",
-   "principle": "Urban Cleverness"
+   "principle": "From This Window"
   },
   "javan-pond-heron": {
    "id": "5d63a0ec-d850-4058-aada-d09430710fe7",
    "name": "Javan Pond Heron",
-   "principle": "Wetland Timing"
+   "principle": "When It Sits Still"
   },
   "javan-rhinoceros": {
    "id": "96380cf9-646a-4f91-92e1-bfb93e923338",
@@ -6441,7 +6456,7 @@
   "keel-billed-toucan": {
    "id": "990d2d22-d288-444b-adb8-7bdc9664cec7",
    "name": "Keel-billed Toucan",
-   "principle": "Color Utility"
+   "principle": "Fold the Bill"
   },
   "kemps-ridley-sea-turtle": {
    "id": "483fd65d-aaf9-457d-9739-60dd15c5ea80",
@@ -6651,7 +6666,7 @@
   "largetooth-sawfish": {
    "id": "94e1e2a2-b276-4beb-8e9b-99b179093a82",
    "name": "Largetooth Sawfish",
-   "principle": "Heavy Saw"
+   "principle": "High-Water Days"
   },
   "lasioglossum-albescens": {
    "id": "7ab3480a-dcfb-4378-8f55-835c332528fb",
@@ -6713,6 +6728,11 @@
    "name": "Leatherback Sea Turtle",
    "principle": "Soft Might"
   },
+  "leopard": {
+   "id": "08b92e04-816d-4417-82ac-b205fe2903f0",
+   "name": "Leopard",
+   "principle": "Send the Map"
+  },
   "leopard-cat": {
    "id": "f3976df7-d03b-413a-ad4b-010ed84142c9",
    "name": "Leopard Cat",
@@ -6756,7 +6776,7 @@
   "leopoldi-stingray": {
    "id": "aa4ffe76-54c5-44a7-96c6-55399535e6c8",
    "name": "Leopoldi Stingray",
-   "principle": "Hidden Glide"
+   "principle": "No Longer the Smallest"
   },
   "lesser-adjutant-stork": {
    "id": "0b878008-0ba9-4b3a-ae59-57381154e1d0",
@@ -6871,7 +6891,7 @@
   "little-owl": {
    "id": "2bc59dfd-dcf3-4b37-b22b-f3b840b6cf98",
    "name": "Little Owl",
-   "principle": "Night Focus Strategy"
+   "principle": "Short Grass"
   },
   "little-wood-satyr": {
    "id": "9b5683a0-056c-4a53-931e-9406679fdd2b",
@@ -6941,7 +6961,7 @@
   "long-spined-sea-urchin": {
    "id": "9dd21940-f458-48f7-a138-0a74cb898120",
    "name": "Long-spined Sea Urchin",
-   "principle": "Spine Radius"
+   "principle": "Where It Isn't"
   },
   "long-tailed-chinchilla": {
    "id": "2d75db54-f14d-484f-b86e-5211390ea4cb",
@@ -7036,7 +7056,7 @@
   "lycaenid-butterfly": {
    "id": "22894902-d419-46f5-9bc0-822bac123690",
    "name": "Lycaenid Butterfly",
-   "principle": "Subtlety"
+   "principle": "What the Fence Stops"
   },
   "macaroni-penguin": {
    "id": "33b655c5-6ae8-452d-9551-798dc337a3f5",
@@ -7256,7 +7276,7 @@
   "marabou-stork": {
    "id": "399a7192-9ee2-496c-b26c-1ee73acefd30",
    "name": "Marabou Stork",
-   "principle": "Acceptance"
+   "principle": "Away Is Somewhere"
   },
   "marbled-cat": {
    "id": "bebb3f2e-32bb-4bee-ae66-bfcb71a86c41",
@@ -7326,7 +7346,7 @@
   "marsh-frog": {
    "id": "97108390-ef0f-44d7-a16a-0ddb6f6f76da",
    "name": "Marsh Frog",
-   "principle": "Volume"
+   "principle": "Different Mistakes"
   },
   "marsh-mongoose": {
    "id": "56a82acc-88d1-439b-adf8-d7773751c68a",
@@ -7476,7 +7496,7 @@
   "milk-snake": {
    "id": "015be230-2acc-45d0-8018-d4013a7057e2",
    "name": "Milk Snake",
-   "principle": "False Warning"
+   "principle": "Who Knows This Sign?"
   },
   "millipede": {
    "id": "fb0ab993-5017-4448-ad23-0687a060439e",
@@ -7601,7 +7621,7 @@
   "moray-eel": {
    "id": "b58836cc-2e81-4bd8-9def-9a54b0f252ff",
    "name": "Moray Eel",
-   "principle": "Lair Strategy"
+   "principle": "Where It Flees To"
   },
   "mosquito": {
    "id": "4c32ff29-d553-4485-9dd1-c151e150e97a",
@@ -7771,7 +7791,7 @@
   "neon-tetra": {
    "id": "0bfd0e8d-5b0a-467f-a050-f86b6524f74e",
    "name": "Neon Tetra",
-   "principle": "Flash Schooling"
+   "principle": "Leave the Gap"
   },
   "neotropic-cormorant": {
    "id": "677ed09d-bc0c-4d05-b869-ee168f6ec6ed",
@@ -7891,7 +7911,7 @@
   "northern-flicker": {
    "id": "a7910db8-f8be-4e2e-a3a0-29aac7b760cf",
    "name": "Northern Flicker",
-   "principle": "Ground Foraging"
+   "principle": "The Summer It Grew"
   },
   "northern-fulmar": {
    "id": "5971167b-6ee0-4f0c-9adb-09e31d2b2c53",
@@ -8071,7 +8091,7 @@
   "olive-baboon": {
    "id": "9daf47de-6da1-4868-aff7-76ef311e54a0",
    "name": "Olive Baboon",
-   "principle": "Experimentation"
+   "principle": "The First Weeks"
   },
   "olive-backed-sunbird": {
    "id": "7d290cdd-ec8d-42de-a55a-9dc71521fc10",
@@ -8186,7 +8206,7 @@
   "oriental-garden-lizard": {
    "id": "5210be41-ce32-4528-a064-cfda090d3d32",
    "name": "Oriental Garden Lizard",
-   "principle": "Signal Shift"
+   "principle": "The Longer Road"
   },
   "oriental-honey-buzzard": {
    "id": "eb1ea238-e349-4793-842a-bf60a7477d20",
@@ -8211,12 +8231,12 @@
   "oriental-pied-hornbill": {
    "id": "8555ce27-80dc-49c1-ad18-b02d5568a589",
    "name": "Oriental Pied Hornbill",
-   "principle": "Sealing"
+   "principle": "Still Under the Cup"
   },
   "oriental-white-eye": {
    "id": "d75c35e7-7935-488b-b9e5-18e3d36b98d6",
    "name": "Oriental White-eye",
-   "principle": "Leaf-Gleaning Party"
+   "principle": "Which One, Exactly?"
   },
   "orinoco-mata-mata-turtle": {
    "id": "e4966a14-4273-4e3d-ae84-bd903e5093d4",
@@ -8256,7 +8276,7 @@
   "osprey": {
    "id": "360d1b44-2874-4312-aa80-c4f99d5e1156",
    "name": "Osprey",
-   "principle": "Fish-Talon Specialism"
+   "principle": "One or a Shoal"
   },
   "ostrich": {
    "id": "77e28d3c-678d-473e-989b-d6e09d02b94e",
@@ -8476,7 +8496,7 @@
   "patagonian-mara": {
    "id": "5a80b59c-103b-41fa-a11a-541c5741d737",
    "name": "Patagonian Mara",
-   "principle": "Pair Fidelity"
+   "principle": "One Den, Many Doors"
   },
   "patas-monkey": {
    "id": "d81ce1df-7935-48d6-9b26-5ac4b703c96e",
@@ -8561,7 +8581,7 @@
   "peregrine-falcon": {
    "id": "d1ee13c5-c5a4-462c-8535-0a97831517aa",
    "name": "Peregrine Falcon",
-   "principle": "Altitude"
+   "principle": "Fast Enough to Turn"
   },
   "perentie": {
    "id": "faeae090-40fd-45ea-904b-5b8ff52c9699",
@@ -8681,7 +8701,7 @@
   "pileated-woodpecker": {
    "id": "56aee282-0caf-4b59-96ea-63edbe59e64f",
    "name": "Pileated Woodpecker",
-   "principle": "Excavation"
+   "principle": "No Cushion in Front"
   },
   "pill-millipede": {
    "id": "747a91e4-7a5c-48f8-a4e0-ae6be1126dcc",
@@ -8916,7 +8936,7 @@
   "prevosts-squirrel": {
    "id": "5e1c4971-3c50-48c7-85d1-5aa5731fd23f",
    "name": "Prevost's Squirrel",
-   "principle": "River-Split Colour Races"
+   "principle": "Over the River"
   },
   "privet-hawk-moth": {
    "id": "8150f96a-b76f-43dc-91a9-d95dfcbe9d02",
@@ -9121,7 +9141,7 @@
   "red-assassin-bug": {
    "id": "d65333b8-6e4e-42a0-b207-f6aef424b98a",
    "name": "Red Assassin Bug",
-   "principle": "Sticky Patience"
+   "principle": "Hurt or Hold"
   },
   "red-backed-fairywren": {
    "id": "598a9ef7-cc00-4416-8fc2-fae2e3633f33",
@@ -9141,7 +9161,7 @@
   "red-bellied-pacu": {
    "id": "95c7b452-c945-4f61-b99e-2c4d887f1309",
    "name": "Red-bellied Pacu",
-   "principle": "Flood-forest Windfall"
+   "principle": "No Box That Strong"
   },
   "red-bellied-piranha": {
    "id": "2c519194-962c-40f5-8b33-64e2198c816f",
@@ -9156,7 +9176,7 @@
   "red-bellied-woodpecker": {
    "id": "014795bb-031f-48ea-afb2-c5c7ad380446",
    "name": "Red-bellied Woodpecker",
-   "principle": "Tree Drum Signal"
+   "principle": "Red for Two"
   },
   "red-billed-oxpecker": {
    "id": "845c0632-dd7f-4173-8ba4-ca31cb2f60ec",
@@ -9246,7 +9266,7 @@
   "red-fox": {
    "id": "ccec0258-fdde-4ace-b35f-1a8fe1916617",
    "name": "Red Fox",
-   "principle": "Cunning"
+   "principle": "The Guard Who Stays"
   },
   "red-handfish": {
    "id": "446de779-cf34-4334-b25d-abcc9d6404bb",
@@ -9441,7 +9461,7 @@
   "red-winged-blackbird": {
    "id": "24ceeba6-ee56-4014-a809-aa18360a6d37",
    "name": "Red-winged Blackbird",
-   "principle": "Red-Shoulder Warning"
+   "principle": "Cover the Red"
   },
   "red-wolf": {
    "id": "7093e03a-669f-452b-a61a-021d619db4d4",
@@ -9531,7 +9551,7 @@
   "rhinoceros-iguana": {
    "id": "02e97d4c-f1ba-4afe-a7ba-a047cfe68e0a",
    "name": "Rhinoceros Iguana",
-   "principle": "Rugged Assertion"
+   "principle": "One Cup Kept Back"
   },
   "rhinoceros-rat-snake": {
    "id": "040309da-41aa-4738-b7d3-571e78f6fedb",
@@ -9566,12 +9586,12 @@
   "ring-billed-gull": {
    "id": "dedd1cd7-1d4a-4308-8bc2-d85bb70f0f2b",
    "name": "Ring-billed Gull",
-   "principle": "Opportunistic Foraging"
+   "principle": "After the Comeback"
   },
   "ring-tailed-coati": {
    "id": "b89af5e8-9a36-4d23-9a13-590e9f064eb1",
    "name": "South American Coati",
-   "principle": "Exploration"
+   "principle": "One Grape in Peace"
   },
   "ring-tailed-lemur": {
    "id": "872bf2ba-8b58-4fed-b8e9-0ee32cb406ad",
@@ -9661,7 +9681,7 @@
   "rose-ringed-parakeet": {
    "id": "5c9fd2c4-40b0-4f4a-b40b-3413a3b1d17b",
    "name": "Rose-ringed Parakeet",
-   "principle": "Social Bonding"
+   "principle": "Many Small Doors"
   },
   "roseate-spoonbill": {
    "id": "7ca66e9b-6280-46f6-9686-7dbc9739492c",
@@ -9786,7 +9806,7 @@
   "russian-tortoise": {
    "id": "7c55f6e4-375a-4852-b2ca-fbb5ba50ee9c",
    "name": "Russian Tortoise",
-   "principle": "Moving Shelter"
+   "principle": "What It Really Takes"
   },
   "rusty-spotted-cat": {
    "id": "d705f56c-a299-48a2-aa0e-e2b1d5197a55",
@@ -9806,12 +9826,12 @@
   "sac-spider": {
    "id": "e956981d-0bb3-4ffe-bc98-1c7dd1a97c25",
    "name": "Sac Spider",
-   "principle": "Rest Before the Next Move"
+   "principle": "Last Week's Thief"
   },
   "sacred-ibis": {
    "id": "672796aa-7038-4a0d-9c68-1eb53d35f13b",
    "name": "Sacred Ibis",
-   "principle": "Inquiry"
+   "principle": "Nothing Asked It To"
   },
   "sacred-kingfisher": {
    "id": "28568cd9-5808-4ff7-99ec-ad08b5ef517a",
@@ -9951,7 +9971,7 @@
   "savannah-monitor": {
    "id": "decda091-d63b-4af4-be0d-7407bed3115f",
    "name": "Savannah Monitor",
-   "principle": "Burrow Refuge"
+   "principle": "Who Came Before It"
   },
   "scalloped-hammerhead": {
    "id": "6efe574c-77a5-4b9f-9c19-ce25a360d673",
@@ -10001,7 +10021,7 @@
   "scimitar-horned-oryx": {
    "id": "0291b4fd-f662-4a40-a90c-be6ead0b919c",
    "name": "Scimitar-horned Oryx",
-   "principle": "Oryx Return"
+   "principle": "The Far Copy"
   },
   "scorpionfly": {
    "id": "db46d14f-d3af-45ca-a96f-380e0bf4cfec",
@@ -10121,7 +10141,7 @@
   "serval": {
    "id": "656dc11e-271e-41d9-ac6a-ae6fbfa69fe2",
    "name": "Serval",
-   "principle": "Grass Listening"
+   "principle": "When the Wind Drops"
   },
   "seven-spotted-ladybird": {
    "id": "dd666463-181b-4a94-8590-a9f7e542006b",
@@ -10251,7 +10271,7 @@
   "silver-arowana": {
    "id": "9c65cf08-99b5-49e9-84ee-998fe9375829",
    "name": "Silver Arowana",
-   "principle": "Rising Strike"
+   "principle": "Head Out First"
   },
   "silver-dollar-fish": {
    "id": "a47fab7f-04db-47e4-9518-98363cbd1bb7",
@@ -10266,7 +10286,7 @@
   "silver-pheasant": {
    "id": "6b16cc1c-94af-4ca5-b0ac-73c38fdb8c10",
    "name": "Silver Pheasant",
-   "principle": "Confident Display"
+   "principle": "White From There"
   },
   "silverfish": {
    "id": "d2aa6811-96b3-4fba-968f-de9956b51215",
@@ -10466,7 +10486,7 @@
   "song-sparrow": {
    "id": "c4f343ba-f174-4f86-b2c1-f4b9ed9f0b91",
    "name": "Song Sparrow",
-   "principle": "Small Song"
+   "principle": "The Third Answer"
   },
   "sooty-headed-bulbul": {
    "id": "ac648872-d342-4fec-9c37-3fe6cf9288ef",
@@ -10621,7 +10641,7 @@
   "spectacled-owl": {
    "id": "5a6c5e57-9e96-484a-9a52-f44ad30dfccc",
    "name": "Spectacled Owl",
-   "principle": "Masked Watch"
+   "principle": "Still in Fluff"
   },
   "spectral-tarsier": {
    "id": "7fb7d387-60de-40a6-a583-f6deef46ecc5",
@@ -10726,7 +10746,7 @@
   "spotted-dove": {
    "id": "155a02f3-b759-41e8-a58e-57d2d8eb4c74",
    "name": "Spotted Dove",
-   "principle": "Calm Coexistence"
+   "principle": "Last Year's Nest"
   },
   "spotted-eagle-ray": {
    "id": "51a3f617-deed-44a9-8db4-46e81432571e",
@@ -10756,7 +10776,7 @@
   "spotted-jellyfish": {
    "id": "6147570e-16e4-4ebf-86a8-26cf350c8b27",
    "name": "Spotted Jellyfish",
-   "principle": "Drifting Filter"
+   "principle": "What You Reach For"
   },
   "spotted-lady-beetle": {
    "id": "5db67f3b-f963-4068-ace3-3555449e944d",
@@ -10821,7 +10841,7 @@
   "spotted-wood-owl": {
    "id": "dd8ec645-5a9a-4550-9298-7bf6adbdc047",
    "name": "Spotted Wood Owl",
-   "principle": "Discernment"
+   "principle": "One Skill Down"
   },
   "springbok": {
    "id": "97ea24d6-124b-4ea9-9b4a-61420bb0afd4",
@@ -11021,7 +11041,7 @@
   "sugar-glider": {
    "id": "0272f88c-d14c-45ec-8351-2c60ba4dedeb",
    "name": "Sugar Glider",
-   "principle": "Bonded Glide"
+   "principle": "Warming the Warm One"
   },
   "sulcata-tortoise": {
    "id": "5a6ad5db-3c4c-4b70-873d-bbbc33bee27f",
@@ -11101,7 +11121,7 @@
   "sundas-pit-viper": {
    "id": "84156be2-86f9-46e1-8c39-88bc03a4dec1",
    "name": "Sundas Pit Viper",
-   "principle": "Patient Precision"
+   "principle": "New Coat, Same Bite"
   },
   "suni": {
    "id": "d6897e23-648e-4ef1-b952-5f40b1366337",
@@ -11421,12 +11441,12 @@
   "toco-toucan": {
    "id": "feed9cc8-e852-4655-8c74-6611e5c341a1",
    "name": "Toco Toucan",
-   "principle": "Bill Reach"
+   "principle": "Both Reasons Stay"
   },
   "tokay-gecko": {
    "id": "ef800cf1-1d07-4d79-8f52-94eedfede477",
    "name": "Tokay Gecko",
-   "principle": "Grip Voice"
+   "principle": "Would You Again?"
   },
   "tomato-frog": {
    "id": "706e3a77-b767-4249-b9c8-55267d4198e7",
@@ -11551,7 +11571,7 @@
   "tufted-gray-langur": {
    "id": "8a8dbf29-91bf-471e-9147-c9883b114ef6",
    "name": "Tufted Gray Langur",
-   "principle": "Shared Watch"
+   "principle": "Whose Evening"
   },
   "tufted-puffin": {
    "id": "c2c1e2d6-2005-4e90-bbe0-d787ecc0f239",
@@ -11581,7 +11601,7 @@
   "turkey-vulture": {
    "id": "d6a681ca-5928-4ac3-8ccc-3d7ac1584b23",
    "name": "Turkey Vulture",
-   "principle": "Efficiency"
+   "principle": "The Useful Wobble"
   },
   "turquoise-browed-motmot": {
    "id": "1d66fe44-7cfa-458e-a451-0e1c9e4a836c",
@@ -11663,6 +11683,11 @@
    "name": "Vampire Squid",
    "principle": "Low-Energy Mystery"
   },
+  "vapourer-moth": {
+   "id": "2cc6dfe5-5f8f-49ff-b42e-a07b3f9b3329",
+   "name": "Vapourer Moth",
+   "principle": "One More Round"
+  },
   "vaquita": {
    "id": "62091192-88f4-4bee-aa99-576c43d8a292",
    "name": "Vaquita",
@@ -11681,7 +11706,7 @@
   "varied-carpet-beetle": {
    "id": "7932a45b-38e1-4ef0-a400-cf769d98022c",
    "name": "Varied Carpet Beetle",
-   "principle": "Hidden Larder"
+   "principle": "When It Opens Next"
   },
   "variegated-lizardfish": {
    "id": "c3ec0ef8-fc3e-41a3-90c1-1bea2796717f",
@@ -11746,7 +11771,7 @@
   "victoria-crowned-pigeon": {
    "id": "d73d574d-7f30-4491-a2a5-05b2b30395b9",
    "name": "Victoria Crowned Pigeon",
-   "principle": "Gentle Regality"
+   "principle": "More Than We"
   },
   "victorias-riflebird": {
    "id": "0a0d9476-4e3f-49af-b172-bec688f47e02",
@@ -11761,7 +11786,7 @@
   "vine-weevil": {
    "id": "f6b9f397-6b3a-4452-918a-a61531a42f0e",
    "name": "Vine Weevil",
-   "principle": "Leaf Edge Feeding"
+   "principle": "Look at the Roots"
   },
   "vinegaroon": {
    "id": "b71ba753-abf6-4708-803a-7006d1caa511",
@@ -11826,7 +11851,7 @@
   "walking-leaf": {
    "id": "1ffee780-fae5-4c09-a0f3-eb1a0d7fe804",
    "name": "Walking Leaf",
-   "principle": "Leaf Mimicry"
+   "principle": "Count the Feet"
   },
   "wall-spider": {
    "id": "8c145bb9-3452-4104-94e6-6a2619767312",
@@ -11981,7 +12006,7 @@
   "western-crowned-pigeon": {
    "id": "75f71d55-d49a-4470-aaeb-a6fc6860726d",
    "name": "Western Crowned Pigeon",
-   "principle": "Quiet Regality"
+   "principle": "Safe From What?"
   },
   "western-diamondback-rattlesnake": {
    "id": "84ee6598-181c-4bb4-84b2-cdf1c87e69a8",
@@ -12041,7 +12066,7 @@
   "whirligig-beetle": {
    "id": "95116ee6-d90b-43d3-a00f-1642d985efcc",
    "name": "Whirligig Beetle",
-   "principle": "Dual Sight"
+   "principle": "Swap the Seats"
   },
   "white-backed-planthopper": {
    "id": "7d63b13d-d274-4a5d-983c-1d5aa9647583",
@@ -12061,7 +12086,7 @@
   "white-bellied-sea-eagle": {
    "id": "4a556da7-aec5-4d39-b5e7-fc73780c3efd",
    "name": "White-bellied Sea Eagle",
-   "principle": "Coastal Vantage"
+   "principle": "Not From Above"
   },
   "white-browed-fantail": {
    "id": "74b279a8-eddb-4e7f-baa6-69783b9e808c",
@@ -12106,7 +12131,7 @@
   "white-nosed-coati": {
    "id": "1aa1a67f-07b9-4193-9a43-183c0b7c7f3a",
    "name": "White-nosed Coati",
-   "principle": "Troop Curiosity"
+   "principle": "Within Soup Distance"
   },
   "white-peacock-butterfly": {
    "id": "55484627-4973-4156-80af-dcede6eab200",
@@ -12116,7 +12141,7 @@
   "white-rumped-shama": {
    "id": "63edc0e9-74fa-4baf-b8e1-a426a249de0f",
    "name": "White-rumped Shama",
-   "principle": "Fluted Territory Song"
+   "principle": "The Small Thing First"
   },
   "white-rumped-vulture": {
    "id": "c02fd754-53c8-4f50-b9fd-d7b9371c9f55",
@@ -12136,7 +12161,7 @@
   "white-stork": {
    "id": "7b96c59b-a3df-4b31-a705-553240db6ea1",
    "name": "White Stork",
-   "principle": "Return"
+   "principle": "Wander First"
   },
   "white-striped-longhorn-beetle": {
    "id": "23110afb-2f81-4603-9949-e51f6c227d63",
@@ -12296,7 +12321,7 @@
   "woodlouse-hunter": {
    "id": "a6d7c046-4b6d-4caf-a599-1c698fd79161",
    "name": "Woodlouse Hunter Spider",
-   "principle": "Plate-Piercing Fangs"
+   "principle": "Only Good At It"
   },
   "woodpecker-finch": {
    "id": "a2392cd3-5dd0-4510-987f-dd0aef09c52d",
@@ -12316,7 +12341,7 @@
   "wreathed-hornbill": {
    "id": "d050d36e-7ec2-4393-a41b-118a3d90096e",
    "name": "Wreathed Hornbill",
-   "principle": "Fruiting-Tree Circuit"
+   "principle": "Nobody Holds It"
   },
   "wrybill": {
    "id": "b7765f6a-40a0-455b-9167-e1306405c270",
@@ -12436,7 +12461,7 @@
   "yellow-seahorse": {
    "id": "71d081a2-916b-4f68-9a80-cc68206ea631",
    "name": "Common Seahorse",
-   "principle": "Tail-Curl Mooring"
+   "principle": "Bend and Back"
   },
   "yellow-spotted-river-turtle": {
    "id": "c9e70d79-8886-4889-aa9a-e57aa05d2f33",
@@ -12526,7 +12551,7 @@
   "zebra-shark": {
    "id": "d472b20c-e88d-4da7-96df-cb0ba4b67139",
    "name": "Zebra Shark",
-   "principle": "Cruising"
+   "principle": "Bring Something Back"
   },
   "zebra-swallowtail": {
    "id": "1828f482-88f3-464d-8e9e-a70a2009388e",

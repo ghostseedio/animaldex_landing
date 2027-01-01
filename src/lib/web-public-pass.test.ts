@@ -17,13 +17,13 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const readRepo = (...parts: string[]) => readFileSync(join(repoRoot, ...parts), "utf8");
 
 test("a species page shows the Power Talk and the chat answer from, not its browse cluster (WEB-7)", () => {
-    // The Talk catalog (species_catalog_v1.principle_name) calls these Cunning,
-    // Spring-Loaded Spine and Memory Path; the local clusters were
-    // Adaptability and Precision.
-    assert.equal(getCatalogSpeciesPower("red-fox")?.name, "Cunning");
-    assert.equal(resolveSpeciesBehaviorProfileForPage("red-fox")?.principle, "Cunning");
+    // The Talk catalog (species_catalog_v1.principle_name) calls these The Guard Who Stays,
+    // Spring-Loaded Spine and Which Kind of Bad (Cunning and Memory Path until the new lessons
+    // of 1 January 2027); the local clusters were Adaptability and Precision.
+    assert.equal(getCatalogSpeciesPower("red-fox")?.name, "The Guard Who Stays");
+    assert.equal(resolveSpeciesBehaviorProfileForPage("red-fox")?.principle, "The Guard Who Stays");
     assert.equal(resolveSpeciesBehaviorProfileForPage("cheetah")?.principle, "Spring-Loaded Spine");
-    assert.equal(resolveSpeciesBehaviorProfileForPage("african-bush-elephant")?.principle, "Memory Path");
+    assert.equal(resolveSpeciesBehaviorProfileForPage("african-bush-elephant")?.principle, "Which Kind of Bad");
     // The cluster stays for grouping only.
     assert.ok(resolveSpeciesBehaviorProfileForPage("red-fox")?.browseCluster);
     // The Lion page stands for the catalog's African Lion: Keep No List on the page and in the chat.
