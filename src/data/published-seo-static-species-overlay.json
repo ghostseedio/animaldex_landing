@@ -1877,7 +1877,7 @@
         "dominance": 28,
         "intelligence": 32
       },
-      "spotlight": "A tree frog that is good at sensing moisture. It waits very still, calls at night and can climb off suddenly.",
+      "spotlight": "A large, plump tree frog of northern and eastern Australia, up to 11 centimetres long, with big discs on its fingers and toes. In the dry season several may share one hollow tree by day.",
       "typicalHabitat": "Native range keys: australia_oceania. Woodlands, wetlands, gardens, buildings, and humid refuges across northern and eastern Australia.",
       "signatureTraits": [
         "Sticky toe pads for climbing",
@@ -1887,20 +1887,21 @@
         "Large eyes with horizontal pupils"
       ],
       "interestingFacts": [
-        "It often shelters in cool damp places during dry heat.",
-        "Its toe pads help it climb smooth surfaces.",
-        "It is one of Australia's most recognizable frogs."
+        "In one study, cool frogs that moved into a warm, damp hollow gained up to 0.93 per cent of their weight in water from the air.",
+        "Its scientific name, caerulea, means blue. Most experts think that the first specimens lost their yellow in alcohol on the way to England.",
+        "It often comes to lit windows at night to catch insects.",
+        "Thousands of frogs were found dead across Australia in 2021 and 2022. This kind was reported most often, probably because it lives near houses. Many had a skin fungus."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Feeds on insects, spiders, and other small invertebrates caught by sudden strikes.",
         "predatorsSummary": "Threats include snakes, birds, larger frogs, mammals, dehydration, and habitat loss.",
-        "sleepPattern": "Mostly nocturnal, resting by day and becoming active at night or after rain.",
-        "lifespanEstimate": "Can live many years, with long lives especially recorded in protected conditions.",
-        "femaleOffspringNotes": "Females lay eggs in water after rain, and tadpoles develop in ponds or temporary pools.",
+        "sleepPattern": "Mostly active at night. In the dry season it spends hot days in damp hollows, sometimes with others, and may sit outside on cool nights.",
+        "lifespanEstimate": "In human care one count gives about 16 years, another 8.5, with one record of 21. For the wild we found no number.",
+        "femaleOffspringNotes": "In the rainy summer a female lays about 150 to 300 eggs in ditches and pools. They hatch within a few days, and the tadpoles need some weeks to become frogs, longer where it is cold.",
         "sexDifferenceNotes": "Females are often larger, while males call to attract mates."
       },
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-01"
     },
     "axolotl": {
       "animalDexNumber": 928,
@@ -8108,28 +8109,30 @@
         "dominance": 12,
         "intelligence": 14
       },
-      "spotlight": "Dung Beetle teaches Renewal by turning waste into movement, food, soil, and future. Rolling, burying, tunneling, and brooding around dung show that value is not always found in clean places; sometimes it is made by returning what others abandon.",
+      "spotlight": "Dung beetles live on what large animals leave behind. Some roll a ball of it away, some dig it in under the pat, and some simply live in it. The rollers often climb on the ball first, turn around and take their direction from the sky.",
       "typicalHabitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Grasslands, savannas, pastures and forests with large animals that leave dung.",
       "signatureTraits": [
-        "Dung rolling: waste becomes a movable resource.",
-        "Burial work: nutrients are returned into soil instead of staying exposed.",
-        "Brood provisioning: dung can feed and protect the next generation."
+        "Rollers shape a ball and push it away backwards",
+        "Often a turn on top of the ball before leaving",
+        "Tunnellers dig the dung in under the pat",
+        "Young grow up inside a ball or a buried store of dung"
       ],
       "interestingFacts": [
-        "Dung beetles recycle nutrients and improve soil health.",
-        "Some species navigate using celestial cues, including the Milky Way.",
-        "They can reduce parasites and flies by removing dung quickly."
+        "In a filmed test 19 of 31 beetles danced on the ball before they rolled away.",
+        "A night-active kind in South Africa can hold its line by the Milky Way.",
+        "One kind of roller raises a single young at a time, and the mother stays with it underground.",
+        "In parts of Texas dung beetles bury about 80 per cent of cattle dung."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Dung is the center of the diet and reproduction strategy.",
         "predatorsSummary": "Birds, mammals, reptiles, ants, mites, and parasitic flies can threaten dung beetles or their brood. Burial and speed reduce the time spent exposed.",
         "sleepPattern": "Many dung beetles are active at night or during cooler parts of the day, depending on species and climate. Their schedule follows dung freshness, heat, and competition.",
-        "lifespanEstimate": "Many adults live weeks to months, though timing varies by species. The short life still leaves a large ecological effect through repeated burial work.",
-        "femaleOffspringNotes": "Females lay eggs in dung balls or buried dung masses so larvae hatch into food. Reproduction is literally built from transformed waste.",
+        "lifespanEstimate": "From a few weeks or months up to about three years, depending on the kind.",
+        "femaleOffspringNotes": "Females lay their eggs in dung balls or buried stores, so the young hatch beside their food. In one South African roller the mother raises a single young at a time and stays with it underground.",
         "sexDifferenceNotes": "Males in some species have horns or fight over dung and mates, while females focus heavily on brood provisioning. Sex differences often reflect competition and nest work."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "dusky-dolphin": {
       "animalDexNumber": 311,

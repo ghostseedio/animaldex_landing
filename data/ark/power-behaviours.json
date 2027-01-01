@@ -3,11 +3,11 @@
  "version": "power-behaviours-1",
  "counts": {
   "kinds": 2487,
-  "matched": 435,
-  "recipe": 365,
-  "hunt": 49,
-  "defence": 8,
-  "escape": 26,
+  "matched": 395,
+  "recipe": 336,
+  "hunt": 46,
+  "defence": 6,
+  "escape": 20,
   "court": 10
  },
  "species": [
@@ -212,12 +212,10 @@
   {
    "slug": "african-penguin",
    "name": "African Penguin",
-   "power": "Coastal Pairing",
-   "on": [
-    "recipe:court_display"
-   ],
-   "how": "a male displays to a female",
-   "source": "Power “Coastal Pairing” (“Survive the rough shore by returning to the bond.”) ↔ recipe court_display, from its text: “African Penguins breed in colonies along southern African coasts, form pair bonds, and forage at sea while facing heat, predators, and food pressure”. \"Survive the rough shore by returning to the bond\": the pair-bonding display of a breeding colony"
+   "power": "Leave the Dots In",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "african-pygmy-hedgehog",
@@ -272,10 +270,10 @@
   {
    "slug": "agrarian-sac-spider",
    "name": "Agrarian Sac Spider",
-   "power": "Strategic Retreat Strategy",
+   "power": "Oil the Chain",
    "on": [],
    "how": null,
-   "source": "none: \"Strategic Retreat\" to a silk sac by day is not the same as fleeing a hunter"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "aldabra-giant-tortoise",
@@ -396,10 +394,10 @@
   {
    "slug": "amano-shrimp",
    "name": "Amano Shrimp",
-   "power": "Resourceful Tools Strategy",
+   "power": "Leave a Trickle",
    "on": [],
    "how": null,
-   "source": "none: \"a stage your setup cannot support\" (larvae needing brackish water) has no matching act"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "amazon-milk-frog",
@@ -444,10 +442,10 @@
   {
    "slug": "amber-snail",
    "name": "Amber Snail",
-   "power": "Damp Persistence",
+   "power": "Surely Somebody Checked",
    "on": [],
    "how": null,
-   "source": "none: \"Carry your own conditions\" has no matching act; only escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "amboina-sailfin-lizard",
@@ -520,10 +518,10 @@
   {
    "slug": "american-crow",
    "name": "American Crow",
-   "power": "Face Memory",
+   "power": "Already a Little Loose",
    "on": [],
    "how": null,
-   "source": "none: \"Remember the pattern before you react\" (face memory) is not shown by stick tools or calls"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "american-dipper",
@@ -562,12 +560,10 @@
   {
    "slug": "american-kestrel",
    "name": "American Kestrel",
-   "power": "Precision Hunting",
-   "on": [
-    "recipe:hover_drop"
-   ],
-   "how": "hovers into the wind, then drops onto prey in the grass",
-   "source": "Power “Precision Hunting” (“Hover over the grass until the vole is right below, then drop.”) ↔ recipe hover_drop, from its text: “Hovers into the wind or bobs its tail while perched on wires”. \"Hover over the grass until the vole is right below, then drop\": the hover-and-drop hunt"
+   "power": "Hang the Box",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "american-landrace-pig",
@@ -580,10 +576,10 @@
   {
    "slug": "american-lobster",
    "name": "American Lobster",
-   "power": "Cold Claw Power",
+   "power": "Something to Grasp",
    "on": [],
    "how": null,
-   "source": "none: \"Grow slowly, armor up\" has no matching act; only escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "american-marten",
@@ -823,10 +819,10 @@
   {
    "slug": "apostlebird",
    "name": "Apostlebird",
-   "power": "Belonging",
+   "power": "Hands for Good Days",
    "on": [],
    "how": null,
-   "source": "none: \"the group moves, watches, and works as one body\" is not shown by contact calls, nest-building or preening"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "apple-snail",
@@ -949,10 +945,10 @@
   {
    "slug": "artichoke-plume-moth",
    "name": "Artichoke Plume Moth",
-   "power": "Withered-Stalk Rest",
+   "power": "Both Can Stay",
    "on": [],
    "how": null,
-   "source": "none: \"Present no outline\" (plumed wings rolled at rest) is not shown by grooming or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "asian-box-turtle",
@@ -989,10 +985,10 @@
   {
    "slug": "asian-forest-tortoise",
    "name": "Asian Forest Tortoise",
-   "power": "Steady Progress Pattern",
+   "power": "While It Smells New",
    "on": [],
    "how": null,
-   "source": "none: \"Move forward with patience and persistence\" is not shown by digging, basking, display or withdrawing into the shell"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "asian-glossy-starling",
@@ -1045,18 +1041,18 @@
   {
    "slug": "asian-swamp-eel",
    "name": "Asian Swamp Eel",
-   "power": "Adaptive Movement",
+   "power": "Left, or Dug In?",
    "on": [],
    "how": null,
-   "source": "none: \"Embrace fluidity to navigate changing environments\" is not shown by bubble-nest building or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "asian-tramp-snail",
    "name": "Asian Tramp Snail",
-   "power": "Slow Progress Strategy",
+   "power": "Nobody Planned It",
    "on": [],
    "how": null,
-   "source": "none: \"Embrace steady, incremental steps\" is not shown by pulling back into the shell or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "asian-vine-snake",
@@ -1265,10 +1261,10 @@
   {
    "slug": "australian-green-tree-frog",
    "name": "Australian Green Tree Frog",
-   "power": "Rain Timing",
+   "power": "Come In Cold",
    "on": [],
    "how": null,
-   "source": "none: \"Wait for the conditions that make action natural\" is rain timing; a mating call does not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "australian-magpie",
@@ -1515,12 +1511,10 @@
   {
    "slug": "banded-mongoose",
    "name": "Banded Mongoose",
-   "power": "Teamwatch",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "gives a sharp alarm call that sends the pack running for cover",
-   "source": "Power “Teamwatch” (“Use many alert bodies to keep trouble from spreading.”) ↔ recipe call_bout, from its text: “a sharp alarm call sends the pack running for cover”. \"Use many alert bodies to keep trouble from spreading... small signals move through the group early\": the pack's alarm call"
+   "power": "The Names Come Off",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "banded-palm-civet",
@@ -1652,12 +1646,10 @@
   {
    "slug": "barnacle-goose",
    "name": "Barnacle Goose",
-   "power": "Migratory Fidelity",
-   "on": [
-    "recipe:v_formation"
-   ],
-   "how": "flies in a V or a line behind its leader",
-   "source": "Power “Migratory Fidelity” (“Return to the bond that knows the route.”) ↔ recipe v_formation, from its data. \"Return to the bond that knows the route... shared direction\": the flock follows its leader"
+   "power": "One Trip Along",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "barnevelder-chicken",
@@ -1808,12 +1800,10 @@
   {
    "slug": "baya-weaver",
    "name": "Baya Weaver",
-   "power": "Careful Craft",
-   "on": [
-    "recipe:nest_build"
-   ],
-   "how": "carries material to its nest, which grows over the days",
-   "source": "Power “Careful Craft” (“Build with patience, detail, and a clear purpose.”) ↔ recipe nest_build, from its text: “Males may go on to build further nests for other females”. \"Build with patience, detail, and a clear purpose\": the weaver's nest-building"
+   "power": "The Branch First",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "beagle",
@@ -1983,12 +1973,10 @@
   {
    "slug": "bighorn-sheep",
    "name": "Bighorn Sheep",
-   "power": "Horned Contest",
-   "on": [
-    "recipe:horn_clash"
-   ],
-   "how": "rears and runs head-on at a rival, crashing horns together",
-   "source": "Power “Horned Contest” (“Meet pressure head-on without losing your footing.”) ↔ recipe horn_clash, from its text: “In the autumn rut, rams rear and run at each other to collide horn to horn, and bouts can go on for hours”. \"Meet pressure head-on\": rams charge and collide horn to horn"
+   "power": "What It Earns Here",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "binturong",
@@ -2179,10 +2167,10 @@
   {
    "slug": "black-ground-beetle",
    "name": "Black Ground Beetle",
-   "power": "Grounded Patience",
+   "power": "Ask at the Door",
    "on": [],
    "how": null,
-   "source": "none: \"Low, Fast Ground Hunting\" has no hunting act here; only grooming and escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "black-headed-gull",
@@ -2419,10 +2407,10 @@
   {
    "slug": "black-winged-stilt",
    "name": "Black-winged Stilt",
-   "power": "Precision Foraging",
+   "power": "Where Was It Dry?",
    "on": [],
    "how": null,
-   "source": "none: \"Focus on the task at hand and execute with precision\" is not specifically shown by a bill sweep through the shallows"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "blackbuck",
@@ -2503,10 +2491,10 @@
   {
    "slug": "blossom-headed-parakeet",
    "name": "Blossom-headed Parakeet",
-   "power": "Social Learning",
+   "power": "No Line, Still Two",
    "on": [],
    "how": null,
-   "source": "none: \"Engage with your community to learn and grow\" (social learning) is not shown by flock calls, nesting or preening"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "blow-fly",
@@ -2545,12 +2533,10 @@
   {
    "slug": "blue-crane",
    "name": "Blue Crane",
-   "power": "Graceful Movement",
-   "on": [
-    "recipe:court_dance"
-   ],
-   "how": "dances in pairs, bowing, leaping with half-open wings and tossing grass",
-   "source": "Power “Graceful Movement” (“Move with elegance and purpose in your actions.”) ↔ recipe court_dance, from its text: “Pairs and flocks dance by bowing, leaping into the air with wings half open, running in circles and tossing grass or sticks”. \"Move with elegance and purpose\": the Blue Crane's elegant dance"
+   "power": "Where Were They Looking?",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "blue-crowned-hanging-parrot",
@@ -2613,10 +2599,10 @@
   {
    "slug": "blue-headed-macaw",
    "name": "Blue-headed Macaw",
-   "power": "Social Intelligence",
+   "power": "Another Way to Give",
    "on": [],
    "how": null,
-   "source": "none: \"Foster connections and learn from your community\" is not specifically shown by calling back and forth, preening or display"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "blue-linckia-sea-star",
@@ -2703,10 +2689,10 @@
   {
    "slug": "blue-tit",
    "name": "Blue Tit",
-   "power": "Branchwork",
+   "power": "The Full-House Test",
    "on": [],
    "how": null,
-   "source": "none: \"Use tiny openings and repeated visits to build trust in a place\" is not shown by joining mixed flocks, preening or bathing"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "blue-tree-monitor",
@@ -3141,12 +3127,10 @@
   {
    "slug": "broad-bodied-chaser",
    "name": "Broad-bodied Chaser",
-   "power": "Fast Focus",
-   "on": [
-    "recipe:hawk_insects"
-   ],
-   "how": "sallies from a perch to snap insects in the air",
-   "source": "Power “Fast Focus” (“Stay light, aim clearly, and change direction fast.”) ↔ recipe hawk_insects, from its data. \"Stay light, aim clearly, and change direction fast\": its aerial insect-hawking sorties"
+   "power": "Say Two Good Things",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "brolga",
@@ -3169,10 +3153,10 @@
   {
    "slug": "bronze-ground-beetle",
    "name": "Bronze Ground Beetle",
-   "power": "Quiet Strategy",
+   "power": "Still Here, But How?",
    "on": [],
    "how": null,
-   "source": "none: \"Break it down where it lies instead of carrying it home\" (external digestion) has no matching act"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "bronze-winged-jacana",
@@ -3233,12 +3217,10 @@
   {
    "slug": "brown-recluse",
    "name": "Brown Recluse",
-   "power": "Quiet Withdrawal",
-   "on": [
-    "escape"
-   ],
-   "how": "gets away from a hunter that went for it",
-   "source": "Power “Quiet Withdrawal” (“Step back before contact becomes costly.”) ↔ an escape (any prey the Ark's hunters chase). \"Step back before contact becomes costly\": avoidance by withdrawing from the threat"
+   "power": "One a Week",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "brown-roofed-turtle",
@@ -3696,10 +3678,10 @@
   {
    "slug": "cape-buffalo",
    "name": "Cape Buffalo",
-   "power": "Herdline",
+   "power": "While They're Still Sitting",
    "on": [],
    "how": null,
-   "source": "none: \"Stay with the herd, but never look easy to move\" is not shown by wallowing, oxpecker alarms, clashing or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "cape-dwarf-chameleon",
@@ -3728,10 +3710,10 @@
   {
    "slug": "cape-teal",
    "name": "Cape Teal",
-   "power": "Adaptive Strategy",
+   "power": "With Whom First",
    "on": [],
    "how": null,
-   "source": "none: \"Build the organ that makes bad water drinkable\" (salt glands) is not shown by dabbling, preening, display or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "capuchin-monkey",
@@ -3778,10 +3760,10 @@
   {
    "slug": "caribbean-spiny-lobster",
    "name": "Caribbean Spiny Lobster",
-   "power": "Spiny Procession",
+   "power": "From Where You Stand",
    "on": [],
    "how": null,
-   "source": "none: \"Move together when armor alone is not enough\" (a lobster procession) needs a group act; only a single escape is offered"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "carmine-bee-eater",
@@ -4118,10 +4100,10 @@
   {
    "slug": "chinese-hwamei",
    "name": "Chinese Hwamei",
-   "power": "Borrowed Song",
+   "power": "Before the Encore",
    "on": [],
    "how": null,
-   "source": "none: \"Borrowed Song\" (mimicry; a distinctive trait that is not visible) is not shown by plain dawn singing"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "chinese-mantis",
@@ -4194,10 +4176,10 @@
   {
    "slug": "chocolate-chip-sea-star",
    "name": "Chocolate Chip Sea Star",
-   "power": "Regenerative Grip",
+   "power": "Who Chose This Way",
    "on": [],
    "how": null,
-   "source": "none: \"Hold to the surface while time rebuilds what was lost\" (regeneration) has no matching act; only escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "christmas-island-red-crab",
@@ -4320,10 +4302,10 @@
   {
    "slug": "clown-knifefish",
    "name": "Clown Knifefish",
-   "power": "Backward Grace",
+   "power": "The Water They Share",
    "on": [],
    "how": null,
-   "source": "none: \"flowing fin motion... backward and forward control\" has no matching act; only escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "clown-loach",
@@ -4582,10 +4564,10 @@
   {
    "slug": "common-carpet-moth",
    "name": "Common Carpet Moth",
-   "power": "Adaptive Camouflage Pattern",
+   "power": "What It Meant Then",
    "on": [],
    "how": null,
-   "source": "none: \"Banded-Wing Outline Break\" (camouflage) is not shown by grooming or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "common-chiffchaff",
@@ -4656,10 +4638,10 @@
   {
    "slug": "common-eland",
    "name": "Common Eland",
-   "power": "Gentle Giant Pace",
+   "power": "Where It's Worn",
    "on": [],
    "how": null,
-   "source": "none: \"Let size move calmly instead of urgently\" is not shown by grooming, yawning, display or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "common-european-harvestman",
@@ -4724,12 +4706,10 @@
   {
    "slug": "common-frog",
    "name": "Common Frog",
-   "power": "Leap Courage",
-   "on": [
-    "escape"
-   ],
-   "how": "gets away from a hunter that went for it",
-   "source": "Power “Leap Courage” (“Push off hard when the ground allows, and go still underwater when it does not.”) ↔ an escape (any prey the Ark's hunters chase). \"Push off hard when the ground allows\": its powerful hind legs carry it clear of danger"
+   "power": "What Fell Out",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "common-fruit-piercing-moth",
@@ -4758,18 +4738,18 @@
   {
    "slug": "common-grass-blue",
    "name": "Common Grass Blue",
-   "power": "Waste-Ground Broods",
+   "power": "Its Other Face",
    "on": [],
    "how": null,
-   "source": "none: \"Breed on whatever ground is already disturbed\" is not shown by basking, grooming or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "common-green-darner",
    "name": "Common Green Darner",
-   "power": "Migrating Precision",
+   "power": "Colder Than Last Night",
    "on": [],
    "how": null,
-   "source": "none: \"Travel far without losing the line of flight\" (migration) is not shown by hawking, grooming or escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "common-green-forest-lizard",
@@ -4784,12 +4764,10 @@
   {
    "slug": "common-green-magpie",
    "name": "Common Green Magpie",
-   "power": "Vocal Adaptability Strategy",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls and mimics the calls of other birds",
-   "source": "Power “Vocal Adaptability Strategy” (“Use your voice to adapt to different environments.”) ↔ recipe call_bout, from its text: “It has been reported to mimic the calls of other birds”. \"Use your voice to adapt to different environments\": it mimics other birds' calls"
+   "power": "The Long Way In",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "common-gundi",
@@ -5259,12 +5237,10 @@
   {
    "slug": "cone-headed-grasshopper",
    "name": "Cone-headed Grasshopper",
-   "power": "Grass Blade Leap",
-   "on": [
-    "escape"
-   ],
-   "how": "gets away from a hunter that went for it, surviving the chase",
-   "source": "Power “Grass Blade Leap” (“Leap decisively when opportunity arises.”) ↔ an escape (any prey the Ark's hunters chase). \"sudden, long jumps, allowing it to escape predators\" is a leap-and-flee"
+   "power": "Take One Away",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "convict-tang",
@@ -5459,10 +5435,10 @@
   {
    "slug": "crested-caracara",
    "name": "Crested Caracara",
-   "power": "Grounded Opportunist",
+   "power": "A Branch Meanwhile",
    "on": [],
    "how": null,
-   "source": "none: \"willing to scavenge, hunt, and investigate\" is opportunism; calling, nest-building and preening do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "crested-coua",
@@ -5637,10 +5613,10 @@
   {
    "slug": "cuckoo-wasp",
    "name": "Cuckoo Wasp",
-   "power": "Borrowed Nest Strategy",
+   "power": "A Word Apart",
    "on": [],
    "how": null,
-   "source": "none: \"Succeed by using systems others already built\" is nest parasitism; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "cuckoo-wrasse",
@@ -5735,10 +5711,10 @@
   {
    "slug": "danube-river-snail",
    "name": "Danube River Snail",
-   "power": "Steady Progress",
+   "power": "Name the Lake",
    "on": [],
    "how": null,
-   "source": "none: \"Move slowly but consistently towards your goals\" is slow progress; pulling into the shell is defence, not progress"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "dark-eyed-junco",
@@ -5751,10 +5727,10 @@
   {
    "slug": "dark-fishing-spider",
    "name": "Dark Fishing Spider",
-   "power": "Surface-tension Hunt",
+   "power": "What the Scale Missed",
    "on": [],
    "how": null,
-   "source": "none: \"Trusting the smallest support that will hold\" is walking on the water surface; only fleeing is offered"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "dark-sword-grass",
@@ -5861,12 +5837,10 @@
   {
    "slug": "desert-cottontail",
    "name": "Desert Cottontail",
-   "power": "Adaptive Movement Strategy",
-   "on": [
-    "escape"
-   ],
-   "how": "gets away from a hunter that went for it, surviving the chase",
-   "source": "Power “Adaptive Movement Strategy” (“Move swiftly and unpredictably to navigate challenges.”) ↔ an escape (any prey the Ark's hunters chase). \"erratic and agile movements to escape predators\" is the flight from a hunter"
+   "power": "How Long by Itself",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "desert-dormouse",
@@ -5915,12 +5889,10 @@
   {
    "slug": "desert-locust",
    "name": "Desert Locust",
-   "power": "Changed By Company",
-   "on": [
-    "recipe:swarm"
-   ],
-   "how": "a swarm gathers round it by day",
-   "source": "Power “Changed By Company” (“Crowding can remake what you are, not merely what you do.”) ↔ recipe swarm, from its text: “Swarms fly by day”. \"Crowding can remake what you are\" is the locusts massing into a swarm"
+   "power": "Move the Bowl",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "desert-pocket-mouse",
@@ -6167,10 +6139,10 @@
   {
    "slug": "domestic-turkey",
    "name": "Domestic Turkey",
-   "power": "Guarded Foraging",
+   "power": "Hear Them First",
    "on": [],
    "how": null,
-   "source": "none: \"Keep watch for the group while you feed yourself\" is guarded foraging; strutting, calling and bathing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "dorper-sheep",
@@ -6199,12 +6171,10 @@
   {
    "slug": "downy-woodpecker",
    "name": "Downy Woodpecker",
-   "power": "Precision Drumming",
-   "on": [
-    "recipe:drum_bark"
-   ],
-   "how": "drums and chisels on bark",
-   "source": "Power “Precision Drumming” (“Territorial Drumming Signal”) ↔ recipe drum_bark, from its text: “Each one sleeps alone in a tree cavity, and in autumn it chisels out fresh holes to use as winter roosts”. \"Territorial Drumming Signal\" is the drumming on a surface that carries"
+   "power": "If Nobody Were There",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "dragon-moray",
@@ -6281,10 +6251,10 @@
   {
    "slug": "dung-beetle",
    "name": "Dung Beetle",
-   "power": "Renewal",
+   "power": "The First Picture",
    "on": [],
    "how": null,
-   "source": "none: \"Waste Burial\" is rolling and burying dung; only grooming and escape are available"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "duroc-pig",
@@ -6422,12 +6392,10 @@
   {
    "slug": "eastern-box-turtle",
    "name": "Eastern Box Turtle",
-   "power": "Hinged Shelter",
-   "on": [
-    "defence:shell"
-   ],
-   "how": "closes up fully inside its hinged shell",
-   "source": "Power “Hinged Shelter” ↔ defence move shell, its text: “A closed-up adult resists most attacks”. \"Hinged Shelter\": protection built into the shell it closes"
+   "power": "Another Seed",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "eastern-boxelder-bug",
@@ -6504,10 +6472,10 @@
   {
    "slug": "eastern-lubber-grasshopper",
    "name": "Eastern Lubber Grasshopper",
-   "power": "Warned Off",
+   "power": "Hang It Up First",
    "on": [],
    "how": null,
-   "source": "none: \"Say clearly what you are\" is warning colour; basking and grooming do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "eastern-newt",
@@ -6520,12 +6488,10 @@
   {
    "slug": "eastern-phoebe",
    "name": "Eastern Phoebe",
-   "power": "Bridge",
-   "on": [
-    "recipe:hawk_insects"
-   ],
-   "how": "darts out after an insect and returns to the same perch",
-   "source": "Power “Bridge” (“Wait at a fixed post, make one short trip per task, then return to it.”) ↔ recipe hawk_insects, from its text: “A small grey-brown flycatcher of eastern North America that needs a sheltered ledge with a roof over it to breed”. \"Wait at a fixed post, make one short trip per task, then return to it\" is the perch sally"
+   "power": "The Dull Detail",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "eastern-quoll",
@@ -6540,10 +6506,10 @@
   {
    "slug": "eastern-rat-snake",
    "name": "Eastern Rat Snake",
-   "power": "Silent Ascent Strategy",
+   "power": "A Yes in Pieces",
    "on": [],
    "how": null,
-   "source": "none: \"Embrace quiet persistence to reach new heights\" is silent climbing; fleeing does not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "eastern-red-backed-salamander",
@@ -6650,12 +6616,10 @@
   {
    "slug": "egyptian-grasshopper",
    "name": "Egyptian Grasshopper",
-   "power": "Hind-Leg Catapult",
-   "on": [
-    "escape"
-   ],
-   "how": "gets away from a hunter that went for it, surviving the chase",
-   "source": "Power “Hind-Leg Catapult” (“Leap forward with purpose when opportunity arises.”) ↔ an escape (any prey the Ark's hunters chase). \"quickly escape threats\" with a powerful jump is a flee from a hunter"
+   "power": "Waiting for Go",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "egyptian-mongoose",
@@ -6768,10 +6732,10 @@
   {
    "slug": "emerald-moth",
    "name": "Emerald Moth",
-   "power": "Camouflage Mastery",
+   "power": "One for the Drawer",
    "on": [],
    "how": null,
-   "source": "none: \"Pigment-Green Rest Among Leaves\" is camouflage; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "emerald-toucanet",
@@ -7002,10 +6966,10 @@
   {
    "slug": "eurasian-sparrowhawk",
    "name": "Eurasian Sparrowhawk",
-   "power": "Stealth Hunting",
+   "power": "Who Was Here Before?",
    "on": [],
    "how": null,
-   "source": "none: \"quiet precision and focus\" in a stealth hunt; no hunt act is offered, only preening, bathing and fleeing"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "eurasian-spoonbill",
@@ -7064,10 +7028,10 @@
   {
    "slug": "european-chub",
    "name": "European Chub",
-   "power": "River Opportunism",
+   "power": "Who Swallowed It?",
    "on": [],
    "how": null,
-   "source": "none: \"stay ready for what drifts by\" is opportunism; fleeing does not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "european-crane-fly",
@@ -7114,10 +7078,10 @@
   {
    "slug": "european-greenfinch",
    "name": "European Greenfinch",
-   "power": "Seedhold",
+   "power": "What Else Goes Round",
    "on": [],
    "how": null,
-   "source": "none: \"Keep enough strength in the bill to open ordinary abundance\" is seed-husking; singing, displaying and preening do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "european-hedgehog",
@@ -7258,12 +7222,10 @@
   {
    "slug": "european-stonechat",
    "name": "European Stonechat",
-   "power": "Perchwatch",
-   "on": [
-    "recipe:hawk_insects"
-   ],
-   "how": "sallies from a perch to snap insects in the air",
-   "source": "Power “Perchwatch” (“Use small high points to read open ground clearly.”) ↔ recipe hawk_insects, from its data. \"Use small high points to read open ground\" is hunting from a perch"
+   "power": "Loud for Somebody",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "european-storm-petrel",
@@ -7292,10 +7254,10 @@
   {
    "slug": "evergreen-bagworm-moth",
    "name": "Evergreen Bagworm Moth",
-   "power": "Case-worn Patience",
+   "power": "The Tie You Leave",
    "on": [],
    "how": null,
-   "source": "none: \"protection and camouflage are the same structure\" is the bag case; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "eyelash-viper",
@@ -7557,12 +7519,10 @@
   {
    "slug": "flamed-tigersnail",
    "name": "Flamed Tigersnail",
-   "power": "Spiral",
-   "on": [
-    "defence:shell"
-   ],
-   "how": "withdraws into its shell and shelters in damp leaf litter by day",
-   "source": "Power “Spiral” (“Work hard in good conditions; close the door and conserve when they fail.”) ↔ defence move shell, its text: “It withdraws into its shell and shelters in damp leaf litter, logs and crevices by day.”. \"close the door and conserve when they fail\" is the shell withdrawal"
+   "power": "Without the Color",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "flamingo-tongue-snail",
@@ -7599,10 +7559,10 @@
   {
    "slug": "flat-nosed-pit-viper",
    "name": "Flat-nosed Pit Viper",
-   "power": "Patient Ambush",
+   "power": "Same Trouble, Elsewhere",
    "on": [],
    "how": null,
-   "source": "none: \"Choose one perch with care, then hold it until prey arrives\" is an ambush hunt, but no hunt act is offered, only fleeing"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "flat-porcelain-crab",
@@ -7769,10 +7729,10 @@
   {
    "slug": "french-angelfish",
    "name": "French Angelfish",
-   "power": "Reef Pair Patrol",
+   "power": "Mark What Isn't",
    "on": [],
    "how": null,
-   "source": "none: \"Move as two through the same bright territory\" is pair patrol; fleeing does not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "french-bulldog",
@@ -7809,12 +7769,10 @@
   {
    "slug": "freshwater-crayfish",
    "name": "Freshwater Crayfish",
-   "power": "Backward Escape",
-   "on": [
-    "escape"
-   ],
-   "how": "gets away from a hunter that went for it, surviving the chase",
-   "source": "Power “Backward Escape” ↔ an escape (any prey the Ark's hunters chase). \"Backward Escape\": \"A quick, decisive retreat\" is the flight from a hunter"
+   "power": "Two White Stones",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "freshwater-eel",
@@ -8165,10 +8123,10 @@
   {
    "slug": "giant-freshwater-prawn",
    "name": "Giant Freshwater Prawn",
-   "power": "Adaptive Versatility",
+   "power": "Not Blue Yet",
    "on": [],
    "how": null,
-   "source": "none: \"Use your strengths to thrive in diverse environments\" is versatility; fleeing does not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "giant-freshwater-stingray",
@@ -8183,12 +8141,10 @@
   {
    "slug": "giant-golden-orb-weaver",
    "name": "Giant Golden Orb-weaver",
-   "power": "Web Crafting",
-   "on": [
-    "hunt"
-   ],
-   "how": "traps flying insects in its web",
-   "source": "Power “Web Crafting” (“Weave your environment to suit your needs.”) ↔ hunt act web, its text: “Flying insects caught in the web, including moths, beetles, flies, cicadas and grasshoppers.”. \"Web Crafting: Weave your environment\" is its large orb web catching prey"
+   "power": "The Dark in Between",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "giant-gourami",
@@ -8439,10 +8395,10 @@
   {
    "slug": "glass-catfish",
    "name": "Glass Catfish",
-   "power": "Transparent Trust",
+   "power": "Rainbow Without a Window",
    "on": [],
    "how": null,
-   "source": "none: \"Shows a nearly transparent body while relying on schooling\" is transparency; fleeing does not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "glass-octopus",
@@ -8629,10 +8585,10 @@
   {
    "slug": "golden-tortoise-beetle",
    "name": "Golden Tortoise Beetle",
-   "power": "Shimmering",
+   "power": "Who Saw It Shine?",
    "on": [],
    "how": null,
-   "source": "none: \"Change only how something is presented\" is shimmering colour; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "goldfish",
@@ -8925,10 +8881,10 @@
   {
    "slug": "great-plains-toad",
    "name": "Great Plains Toad",
-   "power": "Adaptive Burrowing",
+   "power": "Sang Before You",
    "on": [],
    "how": null,
-   "source": "none: \"retreating underground during harsh conditions\" is burrowing; no burrowing is offered, only calling, a lunge hunt, puffing and fleeing"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "great-potoo",
@@ -9204,10 +9160,10 @@
   {
    "slug": "green-basilisk",
    "name": "Green Basilisk",
-   "power": "Waterline Sprint",
+   "power": "Who Told You That?",
    "on": [],
    "how": null,
-   "source": "none: left out on review: a loose match (escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "green-blotched-moth",
@@ -9220,10 +9176,10 @@
   {
    "slug": "green-chafer-beetle",
    "name": "Green Chafer Beetle",
-   "power": "Many-Leaf Menu",
+   "power": "The Second Lens",
    "on": [],
    "how": null,
-   "source": "none: \"Utilize available resources\" is a varied diet; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "green-cheeked-conure",
@@ -9376,12 +9332,10 @@
   {
    "slug": "grey-crowned-babbler",
    "name": "Grey-crowned Babbler",
-   "power": "Cooperative Nesting",
-   "on": [
-    "recipe:nest_build"
-   ],
-   "how": "carries material to its nest; the nest grows over the days",
-   "source": "Power “Cooperative Nesting” (“Build and maintain strong community ties through shared projects.”) ↔ recipe nest_build, from its text: “At night the group roosts together inside one of its domed stick nests, often a separate roosting nest rather than the one holding eggs”. \"Cooperative Nesting\": the group's shared domed stick nests"
+   "power": "Where the Help Went",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "grey-crowned-crane",
@@ -9494,10 +9448,10 @@
   {
    "slug": "hackberry-emperor",
    "name": "Hackberry Emperor",
-   "power": "Leaf Camouflage",
+   "power": "Only Asking Who",
    "on": [],
    "how": null,
-   "source": "none: \"Blend into your environment to move unnoticed\" is camouflage; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "hairy-frogfish",
@@ -9520,10 +9474,10 @@
   {
    "slug": "hamadryas-baboon",
    "name": "Hamadryas Baboon",
-   "power": "Cliff-troop Discipline",
+   "power": "Two True Answers",
    "on": [],
    "how": null,
-   "source": "none: \"Make social pressure readable\" is rank signalling; grooming, calling and yawning do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "hamiltons-frog",
@@ -9610,10 +9564,10 @@
   {
    "slug": "harlequin-rabbit",
    "name": "Harlequin Rabbit",
-   "power": "Split Pattern",
+   "power": "Let It Repeat",
    "on": [],
    "how": null,
-   "source": "none: \"Let contrast become part of your balance\" is its coat; none of these options shows it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "harlequin-tuskfish",
@@ -9792,10 +9746,10 @@
   {
    "slug": "hermit-crab",
    "name": "Hermit Crab",
-   "power": "Borrowed Shell",
+   "power": "Somebody Made Room",
    "on": [],
    "how": null,
-   "source": "none: \"Know when what protected you no longer fits\" is changing shells; calling and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "hieroglyphic-cicada",
@@ -10062,10 +10016,10 @@
   {
    "slug": "hottentot-teal",
    "name": "Hottentot Teal",
-   "power": "Ebbing-Marsh Dabbler",
+   "power": "Nobody Goes There",
    "on": [],
    "how": null,
-   "source": "none: \"Embrace change and adjust your approach fluidly\" is adapting to water levels; dabbling and courting do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "house-centipede",
@@ -10096,10 +10050,10 @@
   {
    "slug": "house-finch",
    "name": "House Finch",
-   "power": "Urban Adaptability",
+   "power": "The First Cold Winter",
    "on": [],
    "how": null,
-   "source": "none: left out on review: a loose match (recipe:nest_build)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "house-fly",
@@ -10112,10 +10066,10 @@
   {
    "slug": "house-mouse",
    "name": "House Mouse",
-   "power": "Wall-edge Caution",
+   "power": "With the Door Open",
    "on": [],
    "how": null,
-   "source": "none: “Survive by reading the edges before crossing the open.” is not what the offered behaviours (call_bout, scent_mark, court_display) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "house-sparrow",
@@ -10128,10 +10082,10 @@
   {
    "slug": "house-wren",
    "name": "House Wren",
-   "power": "Tiny",
+   "power": "The Day Nothing Broke",
    "on": [],
    "how": null,
-   "source": "none: “Have several options ready before you ask anyone to decide.” is not what the offered behaviours (call_bout) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "household-casebearer-moth",
@@ -10510,10 +10464,10 @@
   {
    "slug": "jambu-fruit-dove",
    "name": "Jambu Fruit Dove",
-   "power": "Canopy-Green Stillness",
+   "power": "The Nights It Landed",
    "on": [],
    "how": null,
-   "source": "none: “Embrace quiet confidence in your pursuits.” is not what the offered behaviours (court) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "japanese-beetle",
@@ -10584,10 +10538,10 @@
   {
    "slug": "japanese-spider-crab",
    "name": "Japanese Spider Crab",
-   "power": "Long-reach Patience",
+   "power": "The Farthest Reach",
    "on": [],
    "how": null,
-   "source": "none: “Use reach without rushing the sea floor.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "java-mouse-deer",
@@ -10668,10 +10622,10 @@
   {
    "slug": "javanese-grasshopper",
    "name": "Javanese Grasshopper",
-   "power": "Shrub-Stem Blotching",
+   "power": "Begin, Then Wait",
    "on": [],
    "how": null,
-   "source": "none: “Blend into your surroundings when needed.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "jersey-cattle",
@@ -10734,10 +10688,10 @@
   {
    "slug": "june-beetle",
    "name": "June Beetle",
-   "power": "Night Emergence",
+   "power": "How They Show It",
    "on": [],
    "how": null,
-   "source": "none: “Rise when the hidden season calls you out” is not shown by a daytime swarm round it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "kagu",
@@ -10834,10 +10788,10 @@
   {
    "slug": "killdeer",
    "name": "Killdeer",
-   "power": "Broken-wing Bluff",
+   "power": "Cow or Fox?",
    "on": [],
    "how": null,
-   "source": "none: “Draw danger away from what cannot run yet.” is not what the offered behaviours (call_bout) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "king-bird-of-paradise",
@@ -11016,12 +10970,10 @@
   {
    "slug": "kuhls-pipistrelle-bat",
    "name": "Kuhl's Pipistrelle Bat",
-   "power": "Echolocation Mastery",
-   "on": [
-    "recipe:bat_hawk"
-   ],
-   "how": "hunts insects on the wing at night, its calls speeding into a buzz",
-   "source": "Power “Echolocation Mastery” (“Use precise signals to navigate complex environments.”) ↔ recipe bat_hawk, from its data. “Use precise signals to navigate”: its calls speed into a buzz as it closes on a moth"
+   "power": "Loops First",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "kunekune-pig",
@@ -11150,10 +11102,10 @@
   {
    "slug": "large-flying-fox",
    "name": "Large Flying Fox",
-   "power": "Strategic Foraging",
+   "power": "The Loosest Place",
    "on": [],
    "how": null,
-   "source": "none: “Travels at night between feeding trees” is not shown by the dusk roost emergence alone"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "largehead-hairtail",
@@ -11558,10 +11510,10 @@
   {
    "slug": "little-wood-satyr",
    "name": "Little Wood-Satyr",
-   "power": "Gentle Exploration Strategy",
+   "power": "Not an Echo",
    "on": [],
    "how": null,
-   "source": "none: “Move through life with a gentle curiosity.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "llama",
@@ -12223,12 +12175,10 @@
   {
    "slug": "marbled-orbweaver",
    "name": "Marbled Orbweaver",
-   "power": "Patterned Patience",
-   "on": [
-    "hunt"
-   ],
-   "how": "catches flying insects in its vertical orb web",
-   "source": "Power “Patterned Patience” (“Builds an orb web and relies on placement, patience, and sensitivity to vibration.”) ↔ hunt act web, its text: “Flying insects such as flies, moths, midges and small beetles caught in a vertical orb web.”. “relies on placement, patience, and sensitivity to vibration”: it hunts from an orb web"
+   "power": "Line Up Another Way",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "marbled-salamander",
@@ -12429,10 +12379,10 @@
   {
    "slug": "medicinal-leech",
    "name": "Medicinal Leech",
-   "power": "Attached Patience",
+   "power": "Here, by Friday",
    "on": [],
    "how": null,
-   "source": "none: “Attachment becomes strategy when timing and release are both understood.” is not what the offered behaviours (bury_sand) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "mediterranean-feather-star",
@@ -12521,12 +12471,10 @@
   {
    "slug": "mexican-paper-wasp",
    "name": "Mexican Paper Wasp",
-   "power": "Colony Teamwork",
-   "on": [
-    "recipe:nest_build"
-   ],
-   "how": "carries material to its nest and the nest grows over the days",
-   "source": "Power “Colony Teamwork” (“Collaborate efficiently to achieve common goals.”) ↔ recipe nest_build, from its text: “Like other Polistes, it makes nest paper from fibres scraped off weathered wood and plant stems and mixed with saliva”. “work together to build nests”: it builds the paper nest"
+   "power": "Wait Somewhere Cooler",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "middle-east-blind-mole-rat",
@@ -12541,12 +12489,10 @@
   {
    "slug": "migratory-locust",
    "name": "Migratory Locust",
-   "power": "Swarm-Phase Shift",
-   "on": [
-    "recipe:swarm"
-   ],
-   "how": "a swarm gathers round it by day",
-   "source": "Power “Swarm-Phase Shift” (“Embrace change and move with purpose when conditions shift.”) ↔ recipe swarm, from its text: “At night it roosts on grass stems and shrubs; solitary adults often migrate after dark, whereas swarms fly by day”. “Swarm-Phase Shift”: locusts swarm by day"
+   "power": "Stay, Just Not That",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "military-macaw",
@@ -12661,10 +12607,10 @@
   {
    "slug": "mojave-desert-tortoise",
    "name": "Mojave Desert Tortoise",
-   "power": "Burrowed Economy",
+   "power": "One False One",
    "on": [],
    "how": null,
-   "source": "none: “Efficiency can be a survival virtue when resources are scarce.” is not what the offered behaviours (court) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "mole-viper",
@@ -12879,10 +12825,10 @@
   {
    "slug": "mourning-cloak",
    "name": "Mourning Cloak",
-   "power": "Seasonal Adaptability Strategy",
+   "power": "Whose High Season?",
    "on": [],
    "how": null,
-   "source": "none: “Embrace change by preparing for each season's demands.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "mourning-dove",
@@ -13325,10 +13271,10 @@
   {
    "slug": "northern-pike",
    "name": "Northern Pike",
-   "power": "Ambush Line",
+   "power": "It Stays on You",
    "on": [],
    "how": null,
-   "source": "none: “Hold still until the right opening moves within reach.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "northern-shoveler",
@@ -13921,10 +13867,10 @@
   {
    "slug": "pacific-black-duck",
    "name": "Pacific Black Duck",
-   "power": "Adaptive Foraging",
+   "power": "Looking Isn't Leaving",
    "on": [],
    "how": null,
-   "source": "none: “Adapt your approach to find resources in diverse environments.” is not what the offered behaviours (dabble, call_bout, court) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "pacific-herring",
@@ -14027,10 +13973,10 @@
   {
    "slug": "pale-beauty-moth",
    "name": "Pale Beauty Moth",
-   "power": "Lichen-Bark Ghost",
+   "power": "Where They Meet",
    "on": [],
    "how": null,
-   "source": "none: “Flat Pale Wings on Lichen Bark” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "pale-billed-flowerpecker",
@@ -14459,10 +14405,10 @@
   {
    "slug": "pied-crow",
    "name": "Pied Crow",
-   "power": "Clever Contrast",
+   "power": "Count the Quiet Nests",
    "on": [],
    "how": null,
-   "source": "none: “Stand out by mixing bold signals with smart timing.” is not what the offered behaviours (call_bout, nest_build) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "pied-cuckoo",
@@ -14475,10 +14421,10 @@
   {
    "slug": "pied-fantail",
    "name": "Pied Fantail",
-   "power": "Adaptive Flow Pattern",
+   "power": "What You Stir Up",
    "on": [],
    "how": null,
-   "source": "none: “Adapt your approach to fit changing environments.” is not what the offered behaviours (hawk_insects, call_bout, hunt) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "pied-kingfisher",
@@ -14599,10 +14545,10 @@
   {
    "slug": "pink-spotted-hawkmoth",
    "name": "Pink-spotted Hawkmoth",
-   "power": "Starlit Crossing",
+   "power": "Who Can Reach?",
    "on": [],
    "how": null,
-   "source": "none: “Embrace the night to find your path with clarity.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "pinyon-jay",
@@ -14753,12 +14699,10 @@
   {
    "slug": "pond-slider",
    "name": "Pond Slider",
-   "power": "Basking Reset",
-   "on": [
-    "recipe:bask_sun"
-   ],
-   "how": "basks broadside to the sun",
-   "source": "Power “Basking Reset” ↔ recipe bask_sun, from its text: “Diurnal basking is common; they rest underwater or in sheltered places when temperature and light make activity inefficient”. “knowing when recovery is part of movement”: basking is its recovery"
+   "power": "Same One, Later",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "poodle",
@@ -14845,10 +14789,10 @@
   {
    "slug": "potter-wasp",
    "name": "Potter Wasp",
-   "power": "Clay Chamber Care",
+   "power": "The Question Next Door",
    "on": [],
    "how": null,
-   "source": "none: “Build the small room before life depends on it.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "potto",
@@ -15117,12 +15061,10 @@
   {
    "slug": "raggiana-bird-of-paradise",
    "name": "Raggiana Bird-of-paradise",
-   "power": "Red-plume Ceremony",
-   "on": [
-    "recipe:court_display"
-   ],
-   "how": "a male shows off his plumes to a female",
-   "source": "Power “Red-plume Ceremony” (“Let brightness become ritual, not noise.”) ↔ recipe court_display, from its text: “Their survival story is tied to fruit-rich New Guinea forests and courtship discipline”. “Let brightness become ritual, not noise”: the courtship display"
+   "power": "Never Just One",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "rail-babbler",
@@ -15151,12 +15093,10 @@
   {
    "slug": "rainbow-lorikeet",
    "name": "Rainbow Lorikeet",
-   "power": "Vibrant Communication",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls out loudly, as a noisy flock does",
-   "source": "Power “Vibrant Communication” (“Express yourself boldly and clearly to connect with others.”) ↔ recipe call_bout, from its text: “Noisy flocks track flowering trees across forest edges, plantations and gardens, screeching in flight and packing into communal roosts at dusk”. “Express yourself boldly and clearly to connect with others”: noisy flock calls"
+   "power": "Help Before Why",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "rainbow-runner",
@@ -15189,10 +15129,10 @@
   {
    "slug": "rainbow-trout",
    "name": "Rainbow Trout",
-   "power": "Current Reading",
+   "power": "Trouble With a Beat",
    "on": [],
    "how": null,
-   "source": "none: “Face the flow and choose the clean line through it.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "rainbowfish",
@@ -15245,10 +15185,10 @@
   {
    "slug": "red-admiral",
    "name": "Red Admiral",
-   "power": "Nettle Tent",
+   "power": "Read Afterwards",
    "on": [],
    "how": null,
-   "source": "none: “Fold the thing that feeds the work into a roof and eat from inside it.” is not what the offered behaviours (wrestle) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "red-ant",
@@ -15347,10 +15287,10 @@
   {
    "slug": "red-breasted-goose",
    "name": "Red-breasted Goose",
-   "power": "Pairwatch",
+   "power": "Made to Measure What?",
    "on": [],
    "how": null,
-   "source": "none: “Keep the bond alert while the flock keeps moving.” is not what the offered behaviours (dabble, call_bout, court_display, v_formation) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "red-breasted-nuthatch",
@@ -15621,12 +15561,10 @@
   {
    "slug": "red-paper-wasp",
    "name": "Red Paper Wasp",
-   "power": "Paper Architecture",
-   "on": [
-    "recipe:nest_build"
-   ],
-   "how": "carries material to its nest, which grows over the days",
-   "source": "Power “Paper Architecture” (“Build lightly, defend clearly, and let structure hold the colony together.”) ↔ recipe nest_build, from its text: “Diurnal; workers forage, build, cool, and defend the nest by day, becoming quieter when darkness lowers activity”. \"Build lightly... let structure hold the colony together\" is its nest building"
+   "power": "Who Can't Wait?",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "red-river-hog",
@@ -15695,10 +15633,10 @@
   {
    "slug": "red-spotted-purple",
    "name": "Red-spotted Purple",
-   "power": "Adaptive Mimicry Strategy",
+   "power": "Tied at the Stem",
    "on": [],
    "how": null,
-   "source": "none: mimicking the Pipevine Swallowtail is not shown by grooming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "red-squirrel",
@@ -15711,10 +15649,10 @@
   {
    "slug": "red-swamp-crayfish",
    "name": "Red Swamp Crayfish",
-   "power": "Resourceful Tools Pattern",
+   "power": "The Light Did Nothing",
    "on": [],
    "how": null,
-   "source": "none: \"Utilize available tools\" has no matching Ark behaviour"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "red-tailed-black-shark",
@@ -15759,12 +15697,10 @@
   {
    "slug": "red-veined-darter",
    "name": "Red-veined Darter",
-   "power": "Agile Flight",
-   "on": [
-    "recipe:hawk_insects"
-   ],
-   "how": "sallies from a perch, twisting in mid-air to snap an insect",
-   "source": "Power “Agile Flight” (“Adapt quickly to changing circumstances.”) ↔ recipe hawk_insects, from its data. \"swiftly change direction mid-flight\" is its mid-air twist to snatch a midge"
+   "power": "What It Was For",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "red-vented-bulbul",
@@ -15801,10 +15737,10 @@
   {
    "slug": "redclaw-crayfish",
    "name": "Redclaw Crayfish",
-   "power": "Aquatic Engineering",
+   "power": "Strong Side, Soft Spot",
    "on": [],
    "how": null,
-   "source": "none: \"Adapt your environment\" is not shown by the claws-raised defence"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "redwing",
@@ -15893,10 +15829,10 @@
   {
    "slug": "rex-rabbit",
    "name": "Rex Rabbit",
-   "power": "Plush Definition",
+   "power": "The Same Coat",
    "on": [],
    "how": null,
-   "source": "none: \"Let touch become the signature\" is not shown by digging, nesting, grooming or yawning"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "rhinoceros",
@@ -15967,10 +15903,10 @@
   {
    "slug": "rice-grasshopper",
    "name": "Rice Grasshopper",
-   "power": "Flooded-Stem Swim",
+   "power": "The Bite Before",
    "on": [],
    "how": null,
-   "source": "none: \"Flooded-Stem Swim\" is not shown by grooming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "rifleman",
@@ -16551,12 +16487,10 @@
   {
    "slug": "sandhill-crane",
    "name": "Sandhill Crane",
-   "power": "Crane Passage",
-   "on": [
-    "recipe:v_formation"
-   ],
-   "how": "flies in a V or a line behind its leader",
-   "source": "Power “Crane Passage” (“Cross distance with a voice the flock can follow.”) ↔ recipe v_formation, from its text: “Their rolling, far-carrying calls keep flocks aligned in V-formations and help family groups stay together across distance and patchy stopover sites”. \"Cross distance with a voice the flock can follow\" is its V-formation flight"
+   "power": "It's Only Mud",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "saola",
@@ -16655,10 +16589,10 @@
   {
    "slug": "scarlet-cleaner-shrimp",
    "name": "Scarlet Cleaner Shrimp",
-   "power": "Red-Stripe Service",
+   "power": "What I Came For",
    "on": [],
    "how": null,
-   "source": "none: \"Signal clearly before you reach into danger\" (cleaning service) is not shown by plain grooming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "scarlet-ibis",
@@ -17331,10 +17265,10 @@
   {
    "slug": "smooth-ground-beetle",
    "name": "Smooth Ground Beetle",
-   "power": "Unlit Patrol",
+   "power": "Two Timetables",
    "on": [],
    "how": null,
-   "source": "none: \"Move with purpose and precision, avoiding attention\" is not shown by grooming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "smooth-newt",
@@ -17519,10 +17453,10 @@
   {
    "slug": "southeastern-five-lined-skink",
    "name": "Southeastern Five-lined Skink",
-   "power": "Tail Regeneration",
+   "power": "The Brightest Word",
    "on": [],
    "how": null,
-   "source": "none: \"regenerate its tail\" is not shown by basking"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "southern-african-porcupine",
@@ -17695,10 +17629,10 @@
   {
    "slug": "southern-toad",
    "name": "Southern Toad",
-   "power": "Still Warning",
+   "power": "An Older No",
    "on": [],
    "how": null,
-   "source": "none: \"speak up before trouble grows\" is not shown by its breeding call or its puff-up defence"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "spanish-dancer",
@@ -17819,10 +17753,10 @@
   {
    "slug": "spiny-leaf-insect",
    "name": "Spiny Leaf Insect",
-   "power": "Leaf-Shape Patience",
+   "power": "Up the Tree Already",
    "on": [],
    "how": null,
-   "source": "none: \"Let the body become the branch\" is not shown by grooming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "spiny-softshell-turtle",
@@ -17837,10 +17771,10 @@
   {
    "slug": "spinybacked-orbweaver",
    "name": "Spinybacked Orbweaver",
-   "power": "Spined Web Signature",
+   "power": "Nothing to Catch",
    "on": [],
    "how": null,
-   "source": "none: \"structure carries identity\" is not shown by its web hunt"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "splendid-fairywren",
@@ -17881,10 +17815,10 @@
   {
    "slug": "spotted-barb",
    "name": "Spotted Barb",
-   "power": "Riffle And Backwater",
+   "power": "Save the Proof First",
    "on": [],
    "how": null,
-   "source": "none: \"Embrace change and adjust your course\" has no matching Ark behaviour"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "spotted-cuscus",
@@ -17977,12 +17911,10 @@
   {
    "slug": "spotted-nutcracker",
    "name": "Spotted Nutcracker",
-   "power": "Mountain Seed Memory",
-   "on": [
-    "recipe:cache_food"
-   ],
-   "how": "buries food to come back to",
-   "source": "Power “Mountain Seed Memory” ↔ recipe cache_food, from its text: “Breeding starts very early, often in March while snow lies, fuelled by stored seeds”. \"Mountain Seed Memory\" is its storing of seeds to return to"
+   "power": "Called It Luck",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "spotted-pig",
@@ -18247,12 +18179,10 @@
   {
    "slug": "straw-headed-bulbul",
    "name": "Straw-headed Bulbul",
-   "power": "Vocal Clarity",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls or sings",
-   "source": "Power “Vocal Clarity” (“Communicate clearly and confidently in your interactions.”) ↔ recipe call_bout, from its text: “Diurnal, singing most strongly in the early morning”. \"powerful and melodious song\" is its call bout"
+   "power": "What Stays Out",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "strawberry-hermit-crab",
@@ -18297,10 +18227,10 @@
   {
    "slug": "striped-blister-beetle",
    "name": "Striped Blister Beetle",
-   "power": "Defensive Chemistry",
+   "power": "What the Wait Did",
    "on": [],
    "how": null,
-   "source": "none: \"chemical defenses\" are not shown by grooming"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "striped-hyena",
@@ -18646,10 +18576,10 @@
   {
    "slug": "tadpole-shrimp",
    "name": "Tadpole Shrimp",
-   "power": "Rainstart",
+   "power": "For the Next Rain",
    "on": [],
    "how": null,
-   "source": "none: \"Wake the old design when brief water opens\" has no matching Ark behaviour"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "tailless-whip-scorpion",
@@ -18840,10 +18770,10 @@
   {
    "slug": "texas-tortoise",
    "name": "Texas Tortoise",
-   "power": "Steady Progress Strategy",
+   "power": "A Hair Each",
    "on": [],
    "how": null,
-   "source": "none: \"Embrace slow and steady actions\" is not shown by basking, wrestling or courting"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "texas-unicorn-mantis",
@@ -19092,10 +19022,10 @@
   {
    "slug": "trashline-orb-weaver",
    "name": "Trashline Orb-weaver",
-   "power": "Debris-Column Seat",
+   "power": "Five More Like It",
    "on": [],
    "how": null,
-   "source": "none: \"debris and silk to create a camouflaged web\" is not shown by its web hunt or its web-shake defence"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "tree-frog",
@@ -19701,12 +19631,10 @@
   {
    "slug": "walnut-orb-weaver",
    "name": "Walnut Orb-weaver",
-   "power": "Flattened Under Bark",
-   "on": [
-    "hunt"
-   ],
-   "how": "waits hidden on the bark and feels a signal thread from its web for a catch",
-   "source": "Power “Flattened Under Bark” (“Blend into your surroundings to gain an advantage.”) ↔ hunt act web, its text: “A signal thread runs from the hub of its web to its hiding place, and vibrations along that line tell it when an insect has been caught.”. \"hide from predators and ambush prey\" is its bark retreat and signal-thread web"
+   "power": "Where You Come Out",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "walrus",
@@ -19745,12 +19673,10 @@
   {
    "slug": "wandering-whistling-duck",
    "name": "Wandering Whistling Duck",
-   "power": "Whistled Waterflock",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls or sings",
-   "source": "Power “Whistled Waterflock” (“Keep the group together with soft sound and shared movement.”) ↔ recipe call_bout, from its text: “Shrill multi-note whistle, especially in flight”. \"Keep the group together with soft sound\" is its whistle call"
+   "power": "Stir It Up Together",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "warty-frogfish",
@@ -19771,10 +19697,10 @@
   {
    "slug": "wasp-spider",
    "name": "Wasp Spider",
-   "power": "Strategic Bluffing",
+   "power": "The Second Door",
    "on": [],
    "how": null,
-   "source": "none: \"Borrowed warning colours\" bluff is not shown by its web hunt"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "water-bear",
@@ -19991,12 +19917,10 @@
   {
    "slug": "western-meadowlark",
    "name": "Western Meadowlark",
-   "power": "Open-Field Song",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls or sings",
-   "source": "Power “Open-Field Song” (“Claim the open space with a clear voice.”) ↔ recipe call_bout, from its text: “Active by day, singing most in the first hours after dawn”. \"Claim the open space with a clear voice\" is its song"
+   "power": "The Little Words",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "western-yellow-wagtail",
@@ -20217,10 +20141,10 @@
   {
    "slug": "white-throated-dipper",
    "name": "White-throated Dipper",
-   "power": "River-floor Courage",
+   "power": "A Shorter Stretch",
    "on": [],
    "how": null,
-   "source": "none: \"Adaptation becomes confidence when movement fits resistance\" (river-floor walking) is not shown by oiling feathers, calling or bathing"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "white-throated-kingfisher",
@@ -20281,12 +20205,10 @@
   {
    "slug": "wild-boar",
    "name": "Wild Boar",
-   "power": "Rooting Resolve",
-   "on": [
-    "recipe:root_dig"
-   ],
-   "how": "digs and roots for food, turning the ground over",
-   "source": "Power “Rooting Resolve” (“Turn the soil until hidden food appears.”) ↔ recipe root_dig, from its text: “A large wild pig built for digging”. \"Turn the soil until hidden food appears\" is its rooting"
+   "power": "The Log Outside",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "wild-turkey",
@@ -20605,12 +20527,10 @@
   {
    "slug": "yellow-crowned-amazon-parrot",
    "name": "Yellow-crowned Amazon Parrot",
-   "power": "Vocal Expression",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls or sings",
-   "source": "Power “Vocal Expression” (“Communicate clearly and creatively to strengthen bonds.”) ↔ recipe call_bout, from its text: “Loud, rolling calls let pairs of this stocky Amazon parrot, roughly 35 centimetres long, keep in touch within the flock”. \"Communicate clearly... to strengthen bonds\" is its calls that keep pairs in touch"
+   "power": "Not the Hole's Fault",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "yellow-crowned-night-heron",
