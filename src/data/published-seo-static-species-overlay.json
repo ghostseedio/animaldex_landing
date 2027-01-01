@@ -475,30 +475,30 @@
         "dominance": 28,
         "intelligence": 37
       },
-      "spotlight": "African Jacana teaches Light Footing through toes that spread pressure across floating leaves. Its long toes, lily-pad walking, wetland balance, and reversed parenting pattern show that impossible crossings become possible when weight is carried carefully.",
+      "spotlight": "A chestnut-brown water bird with a pale blue forehead and extremely long toes, which spread its weight over floating leaves. The male alone sits on the eggs, on a small raft of plants that he has to keep from sinking.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Lily pads, marshes, wetlands, floodplains, and shallow vegetated water.",
       "signatureTraits": [
-        "Extremely long toes that spread weight over floating plants",
-        "Light stepping across lily pads and wet vegetation",
-        "Wetland life built around unstable surfaces",
-        "Male-heavy parental care after females lay clutches"
+        "Extremely long toes and claws that spread its weight over floating plants.",
+        "Pale blue bill and forehead shield, chestnut body, white throat.",
+        "Females are clearly larger than males.",
+        "Chicks with feet almost as long as those of the adults."
       ],
       "interestingFacts": [
-        "African Jacanas are sometimes called lily-trotters because they appear to walk on floating leaves.",
-        "Females are larger than males and may mate with several males.",
-        "Males commonly incubate eggs and care for chicks.",
-        "The chicks can hide under a parent’s wings while only their long legs show."
+        "Jacanas are also called lily-trotters, because they walk on floating leaves.",
+        "One female may mate with several males, and each male brings up his own brood.",
+        "By day the male leaves the nest about 35 times for short trips.",
+        "When danger comes, the male can tuck the chicks under his wings and walk off with them."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Insects, snails, seeds, aquatic invertebrates, and plant material.",
-        "predatorsSummary": "Fish eagles, snakes, monitor lizards, crocodiles, and mammals threaten eggs or chicks. These pressures make careful footing protective: the same floating maze that feeds the jacana also helps it keep danger at a distance.",
-        "sleepPattern": "African Jacanas are diurnal, walking and feeding on floating vegetation in daylight. Their rhythm is constant pressure management: step gently, read the leaf, move before it sinks.",
-        "lifespanEstimate": "African Jacanas can live for several years.",
-        "femaleOffspringNotes": "Females lay eggs, but males usually incubate and care for the chicks.",
-        "sexDifferenceNotes": "Females are larger and more competitive, while males are smaller and do much of the parental care."
+        "predatorsSummary": "Monitor lizards take many eggs, and people and large wading birds may take some. Rain, wind, cattle and hippos also destroy floating nests.",
+        "sleepPattern": "African Jacanas feed by day on floating plants. At night the male sits on the eggs without a break.",
+        "lifespanEstimate": "How long African Jacanas live in the wild is not well known.",
+        "femaleOffspringNotes": "The female lays four pale brown eggs with black markings. The male alone incubates them for 21 to 26 days and then leads the chicks. In some years most clutches are lost.",
+        "sexDifferenceNotes": "The sexes look alike, but females are much larger, in one swamp by about half. Males sit on the eggs and raise the chicks."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "african-openbill": {
       "animalDexNumber": 307,
@@ -1526,8 +1526,8 @@
         "dominance": 49,
         "intelligence": 42
       },
-      "spotlight": "This heavy, ground-living South American lizard eats almost anything it can find or dig up. In the breeding season it does something very few lizards are known to do: it generates its own heat, holding its body several degrees above the surrounding air through the cool of the night.",
-      "typicalHabitat": "Native range keys: south_america. Forests, savannas, grasslands, edges, burrows, and disturbed habitats fit tegus because flexibility is their advantage.",
+      "spotlight": "This heavy, ground-living South American lizard warms itself in the sun like others. In the breeding season it also makes heat of its own: at night it stayed up to 10 degrees Celsius warmer than its surroundings, even after eight days indoors with no place to bask.",
+      "typicalHabitat": "Native range keys: south_america. Forest, open land and places that people have changed. It digs or uses burrows and spends the cold half of the year in them.",
       "signatureTraits": [
         "Black and white bands and blotches cross the back and tail.",
         "Small, glossy, bead-like scales cover a thick-set body.",
@@ -1536,21 +1536,22 @@
         "Thick, muscular tail is longer than the head and body."
       ],
       "interestingFacts": [
-        "It is among the largest of the tegus: big males can exceed 1.2 metres from snout to tail tip and weigh several kilograms.",
-        "Studies have found that seeds of the fruit it eats can pass through the gut intact, so tegus spread some of the plants they feed on.",
-        "Tegus released from the pet trade have established wild populations in Florida, where they eat the eggs of ground-nesting reptiles and birds.",
+        "Keep away from a wild one: it has strong claws, a powerful tail and a hard bite. One keeper warned that it could crush a finger. Anybody who is bitten washes the wound and sees a doctor or nurse.",
+        "In the breeding season its heart beats more than six times as fast as in the winter rest, by the researchers' estimate.",
+        "Warm grown tegus run from danger; cold ones would rather stay and fight.",
+        "Tegus that escaped or were let go now live wild in Florida, where they are a danger to birds and turtles that nest on the ground. A kept one is never set free; a reptile rescue can help.",
         "Tegu skins have long been traded for leather, and international trade in the species is regulated under CITES."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fruit, eggs, insects, small animals, carrion, and plants.",
         "predatorsSummary": "Raptors, big cats, snakes, dogs, and humans may threaten tegus, especially young. Burrows, size, and strong jaws help defense.",
-        "sleepPattern": "Tegus are diurnal and seasonal, basking when warm and entering dormancy in cooler periods. Their rhythm changes with conditions.",
+        "sleepPattern": "Active by day in the warm months, in its burrow at night. From about April to September it rests in the burrow, hardly moves and does not eat.",
         "lifespanEstimate": "Commonly 15 to 20 years in captivity. How long wild tegus live has not been well documented.",
-        "femaleOffspringNotes": "In spring, females lay eggs in protected nests and may guard them. A clutch usually holds about 20 to 35 eggs, laid in a burrow chamber packed with damp vegetation, and hatches after roughly two months.",
+        "femaleOffspringNotes": "Females gather material for a nest and lay in October or November. The eggs weigh about 40 per cent of what the mother weighs. Females have been seen to grow fiercer beside the nest until the young hatch.",
         "sexDifferenceNotes": "Males grow larger than females and develop broad heads with heavy, swollen jowls. Females stay slimmer in the head and neck."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "argus-monitor": {
       "animalDexNumber": 230,
@@ -1562,7 +1563,7 @@
         "dominance": 58,
         "intelligence": 44
       },
-      "spotlight": "Argus Monitor teaches Scanning Readiness through a lizard ready to stand, scan, dig, swim, and strike. Its tripod posture, restless foraging, claws, tongue-flicking, and water-edge movement show that opportunity favors a body prepared for many doors.",
+      "spotlight": "The argus monitor, or yellow-spotted monitor, is a big, fast lizard of northern Australia that can stand up on its hind legs and tail. Its strangest work is out of sight: the mother digs a spiral burrow two to three metres down, lays her eggs, fills it up and leaves.",
       "typicalHabitat": "Native range keys: australia_oceania. Savannas, floodplains, woodland, river edges, and open ground.",
       "signatureTraits": [
         "Tripod stance used to lift the body and scan surroundings",
@@ -1571,21 +1572,22 @@
         "Comfort across floodplains, open ground, water edges, and burrows"
       ],
       "interestingFacts": [
-        "Argus Monitors can rear up on the hind legs and tail to look around like a living periscope.",
-        "They are active hunters rather than simple sit-and-wait lizards.",
-        "Their broad diet lets them turn many habitats into feeding ground.",
-        "Young monitors are more vulnerable and must use speed, hiding, and climbing before size becomes protection."
+        "Keep well away: it is big and fast, with sharp teeth and claws, and it rears up when it feels threatened. Any bite or deep scratch is washed and shown to a doctor.",
+        "It can stand on its hind legs and lean on its tail, to see over the grass or to look bigger.",
+        "Researchers opened sixteen burrows and found 750 animals of 28 species living in them.",
+        "Cane toads, brought to Australia by people, are poisonous, and many of these lizards die when they eat one.",
+        "Young monitors are more vulnerable and must use speed and hiding before size becomes protection."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Insects, eggs, reptiles, birds, mammals, carrion, and aquatic prey.",
-        "predatorsSummary": "Large snakes, raptors, crocodiles, dingoes, and humans can threaten monitors. These pressures make scanning practical: the same awareness that finds food also spots danger early enough to choose a response.",
-        "sleepPattern": "Argus Monitors are diurnal, basking first and then actively foraging when heat powers movement.",
-        "lifespanEstimate": "Captive animals commonly live 10 to 15 years and some reach about 20. Wild lifespan is not well documented.",
-        "femaleOffspringNotes": "Females dig nest burrows for their eggs, and some in northern Australia have been recorded at depths of about three to four metres. Incubation lasts several months, and the hatchlings dig their own way out and receive no parental care.",
-        "sexDifferenceNotes": "Males are often larger and more powerfully built than females, especially in mature animals. That difference can sharpen contests."
+        "predatorsSummary": "Large pythons take many, even grown ones. In the deserts cats and foxes may eat the young. Poisonous cane toads kill many that try to eat them.",
+        "sleepPattern": "Active by day. In the late dry season it stays in a burrow and comes out with the first big rains.",
+        "lifespanEstimate": "In one floodplain, females rarely lived beyond two years and males beyond four. In human care it lives much longer.",
+        "femaleOffspringNotes": "A clutch has 6 to 14 eggs, laid in the dry season at the bottom of a spiral burrow, 2.3 metres deep on average in one study, which is then filled with soil. After about eight months the young dig almost straight up to the surface. They receive no parental care.",
+        "sexDifferenceNotes": "Males weigh more than three times as much as females and can pass seven kilograms."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "armadillo-girdled-lizard": {
       "animalDexNumber": 657,
@@ -2409,7 +2411,7 @@
         "intelligence": 34
       },
       "spotlight": "A large silver fish of northern Australia and southern Asia, the barramundi grows to well over a metre. It waits beside snags, rock bars and creek mouths, then opens its wide mouth so fast that water and prey are sucked in together. At the surface the strike makes a loud pop that Australian anglers call a boof.",
-      "typicalHabitat": "Native range keys: south_asia, southeast_asia, australia_oceania, indian_ocean, coral_triangle, southeast_asia_coastal, australia_coastal. Estuaries, rivers, mangroves, coastal shallows, and turbid channels fit barramundi because ambush works where water hides movement.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania, indian_ocean, coral_triangle, southeast_asia_coastal, australia_coastal. Estuaries, rivers, mangroves and coastal shallows. Some fish spend years in fresh water, others stay in salty water all their lives.",
       "signatureTraits": [
         "Head profile is concave, dipping above the eyes.",
         "Tail fin is rounded, not forked.",
@@ -2419,21 +2421,22 @@
       ],
       "interestingFacts": [
         "The name is usually said to come from an Aboriginal language of central Queensland and to mean a large-scaled river fish.",
-        "Young fish move upstream at the end of the wet season and may spend several years in fresh water before returning to the coast to breed.",
+        "Some young fish move upstream in the wet season and may spend several years in fresh water before returning to the coast to breed; others never leave salty water.",
+        "In northern Australia, young born in the driest year studied were more than twice as likely to move upriver as those born in the wettest.",
         "Outside Australia it is generally known as Asian sea bass, and it is farmed widely in South-east Asia.",
-        "Spawning is timed to the large tides around the new and full moon.",
-        "Fish stocked in dams and lakes cannot breed there, because the eggs and larvae need salt water."
+        "Fish stocked in dams and lakes cannot breed there, because the eggs and larvae need salt water.",
+        "A bone at its gill cover has spines and a sawed edge, so mind your fingers, even with a dead one."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fish, prawns, crabs and other crustaceans, and smaller aquatic animals. It lies in wait near cover and takes prey in sudden suction strikes, often at dawn, dusk or night near snags and creek mouths.",
-        "predatorsSummary": "Crocodiles, sharks, larger fish, birds, and humans can threaten barramundi. Size, cover, and timing help survival.",
-        "sleepPattern": "Barramundi often feed in low light, tidal change, or active prey windows. Their rhythm waits for the clean opening.",
+        "predatorsSummary": "Crocodiles, sharks, larger fish, pelicans, file snakes and humans take barramundi; larger barramundi also eat small ones.",
+        "sleepPattern": "Barramundi often feed in low light or when the tide turns, and lie near sunken wood or rocks in between. How they sleep is not well known.",
         "lifespanEstimate": "Up to about 20 years in the wild, judging by growth rings in the ear bones; most fish caught are much younger.",
         "femaleOffspringNotes": "Most fish first breed as males, because many barramundi change sex from male to female as they grow. Spawning takes place in estuaries early in the wet season, and a large female can release millions of eggs. The larvae are carried by the tide into mangroves and coastal swamps.",
         "sexDifferenceNotes": "No outward feature separates the sexes; the largest fish are females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "barreleye": {
       "animalDexNumber": 947,
@@ -3576,8 +3579,8 @@
         "dominance": 31,
         "intelligence": 43
       },
-      "spotlight": "Its legs are among the longest of any bird in proportion to its body, and it wades on them with slow, deliberate steps. Unlike most waders, it feeds mainly by sight rather than touch, picking small animals from the water surface or just below it with a thin, needle-straight bill.",
-      "typicalHabitat": "Native range keys: north_america, south_america. Shallow wetlands, salt ponds, mudflats, marshes, lagoons, and flooded fields fit stilts because long legs extend access.",
+      "spotlight": "For its size it has longer legs than any other bird except the flamingos, and it wades on them with slow, careful steps. It feeds mainly by sight, picking small animals from the water or the mud with a thin, straight bill.",
+      "typicalHabitat": "Native range keys: north_america, south_america. Shallow wetlands, salt ponds, mudflats, marshes, lagoons and flooded fields with open, bare ground.",
       "signatureTraits": [
         "Black above and white below, divided sharply along the neck.",
         "Small white spot above each eye.",
@@ -3586,22 +3589,22 @@
         "Pointed wings are black on both surfaces."
       ],
       "interestingFacts": [
-        "On hot days parents soak their belly feathers and carry the water back to the nest to cool the eggs.",
-        "Northern breeders migrate south for the winter, while many birds in the tropics and along warm coasts stay all year.",
-        "Some authorities treat it as a subspecies of the black-winged stilt of the Old World rather than as a species of its own.",
+        "On hot days parents wet their belly feathers and carry water to the eggs, sometimes more than a hundred times a day.",
+        "When an enemy comes near, a group may hop, jump and flop around it, which zoo people call the popcorn display.",
         "It often nests in loose colonies alongside American avocets.",
-        "Pairs have been seen adding material to a nest as water rises, lifting the eggs clear of a flood."
+        "It nests at former salt ponds in south San Francisco Bay, though in smaller numbers than twenty years ago.",
+        "In the 1980s selenium in drain water harmed many eggs and chicks at Kesterson in California."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Aquatic insects, crustaceans, worms, small fish, and larvae.",
         "predatorsSummary": "Foxes, gulls, coyotes, raccoons, raptors, and nest predators threaten colonies. Alarm calls and group defense protect exposed nests.",
-        "sleepPattern": "Black-necked Stilts are diurnal, feeding when shallow water is readable. Their rhythm is long steps and careful reach.",
-        "lifespanEstimate": "Ringed wild birds have been recorded living beyond 10 years, though most probably live considerably less.",
+        "sleepPattern": "Black-necked Stilts are most active at dawn and dusk, but they have been seen feeding at all hours of the day and night.",
+        "lifespanEstimate": "A zoo gives about 20 years. How old most wild birds get is not well known.",
         "femaleOffspringNotes": "Clutches are usually four eggs, laid in a shallow scrape and incubated for about 25 days; ground-nesting females and males both protect precocial chicks. The young leave the nest within hours of hatching and can fly at four to five weeks.",
         "sexDifferenceNotes": "Males have a glossy black back, sometimes with a greenish sheen; the female's back is tinged brown. Otherwise the sexes share the same pattern and size."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "black-necked-swan": {
       "animalDexNumber": 369,
@@ -8716,8 +8719,8 @@
         "dominance": 70,
         "intelligence": 44
       },
-      "spotlight": "Elk teaches Valley Voice through a great call that stitches distance into one living field. Its bugle, antlers, herd movement, rut display, and meadow-forest travel show that presence can be heard before it is seen.",
-      "typicalHabitat": "Native range keys: north_america, east_asia. Forests, meadows, mountains, valleys, and open parklands.",
+      "spotlight": "A very large deer of North America and parts of Asia, also called wapiti. In autumn the bulls' call rises from a deep tone to a high squeal. Cows live in herds and can pass 20 years; the same cows were seen to move less and keep to safer ground near roads as they grew older.",
+      "typicalHabitat": "Native range keys: north_america, central_asia, east_asia. Forests, meadows, mountains, valleys, and open parklands.",
       "signatureTraits": [
         "Powerful bugling calls during the rut",
         "Large antlers used by males in display and contest",
@@ -8725,21 +8728,22 @@
         "Strong grazing body built for seasonal distance"
       ],
       "interestingFacts": [
-        "Male elk bugles can carry long distances during the breeding season.",
-        "Antlers are grown and shed each year, making dominance seasonal and costly.",
-        "Elk herds use open meadows for feeding and cover for safety.",
-        "Calves are born spotted, which helps them hide early in life."
+        "A bull's bugle starts deep, rises to a high squeal and ends in grunts.",
+        "Bulls shed their antlers in spring and grow new ones within months, up to about two thirds of an inch a day.",
+        "Cows older than nine or ten years were hardly ever shot by hunters in one Canadian study.",
+        "Calves have spots, weigh about 14 kg and have almost no scent in their first days.",
+        "Elk had a part in 62 per cent of the aggressive encounters recorded in Canada's national parks from 2010 to 2023."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Grasses, sedges, leaves, bark, shrubs, and forbs.",
-        "predatorsSummary": "Wolves, bears, cougars, coyotes, humans, and harsh winters pressure elk, especially calves. Herding, size, antlers, vigilance, and voice make presence a form of defense and coordination.",
-        "sleepPattern": "Elk are most active around dawn and dusk, feeding, moving, and bugling seasonally. Their rhythm lets voice travel through cool open air when the valley is most alive.",
+        "predatorsSummary": "Wolves, bears, cougars, coyotes, humans and harsh winters take elk, calves above all. Herding, size, hooves, watchfulness and keeping to cover help them.",
+        "sleepPattern": "Elk feed mostly in the morning and evening and seek sheltered places in the middle of the day to digest.",
         "lifespanEstimate": "Wild elk usually live 10 to 13 years, and cows outlast bulls; a few cows pass 20, and captive animals have reached about 25.",
-        "femaleOffspringNotes": "Females give birth to calves that hide quietly before joining stronger herd movement.",
+        "femaleOffspringNotes": "A cow bears one spotted calf of about 14 kg, mostly in May or June, after about eight and a half months. It lies hidden for some two to three weeks, then joins the herd, and is weaned at about two months.",
         "sexDifferenceNotes": "Males grow antlers and bugle during the rut, while females carry and raise calves."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "elongated-tortoise": {
       "animalDexNumber": 837,
@@ -10652,8 +10656,8 @@
         "dominance": 34,
         "intelligence": 8
       },
-      "spotlight": "Giant Water Bug teaches Ambush Grip through an underwater hunter whose forelegs are ready before prey arrives. Raptorial arms, air-siphon breathing, still pond cover, and sudden piercing strike turn patience into a grip from below.",
-      "typicalHabitat": "Native range keys: north_america. Ponds, marshes, slow streams, ditches, weedy shallows, and still freshwater fit Giant Water Bugs because ambush grip works best in cover where prey passes close.",
+      "spotlight": "It is one of the largest insects in North America, more than six centimetres long. It hangs head down among water plants and breathes through two short tubes. Its bite is very painful, so it should never be picked up.",
+      "typicalHabitat": "Native range keys: north_america. Ponds, marshes, slow streams, ditches and weedy shallows, where it can hang among plants and where stems stand above the water for its eggs.",
       "signatureTraits": [
         "Powerful raptorial forelegs seize prey in aquatic ambushes.",
         "Piercing-sucking mouthparts inject digestive saliva into captured prey.",
@@ -10661,21 +10665,22 @@
         "Uses air-breathing adaptations while living as an underwater predator."
       ],
       "interestingFacts": [
-        "Giant water bugs are sometimes called toe-biters because of their painful bite.",
-        "Some related water bugs show male egg-carrying behavior, though habits vary by species.",
-        "They can fly between ponds, especially when searching for new water.",
-        "They are important predators in small freshwater ecosystems."
+        "Its bite is very painful, which is why swimmers call it the toe biter. If pain, swelling or numbness does not ease, see a doctor.",
+        "Eggs of a close relative could stay neither under water nor in air until they hatched.",
+        "In its group the father brings water to the eggs, shades them and defends them.",
+        "It flies at night and is drawn to lamps, so people also call it the electric light bug.",
+        "One that lies still may only be playing dead."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Aquatic insects, tadpoles, small fish, frogs, snails, and other pond animals.",
         "predatorsSummary": "Fish, birds, turtles, frogs, larger insects, and drying pools can threaten giant water bugs. Concealment, flight, and a painful defensive bite help survival.",
-        "sleepPattern": "They are often active at night or in low light, waiting in aquatic cover. Their rhythm is stillness first, sudden grip second.",
+        "sleepPattern": "It is active at night and in low light, and flies then from one pond to another. By day it mostly hangs still among water plants.",
         "lifespanEstimate": "Nymphs pass through five moults over roughly one to two summer months, and adults can survive the winter, so an individual commonly lives about a year.",
-        "femaleOffspringNotes": "Females glue a cluster of dozens of eggs to a plant stem or stick just above the waterline. The male is reported to guard the clutch and wet it with water, and nymphs hatch after roughly one to two weeks and drop into the pond.",
+        "femaleOffspringNotes": "Females glue a cluster of eggs to a stem above the waterline; one cluster counted 119. In this group the male guards the eggs and wets them, though we found no description of a male of this very species at work. An egg of a sister species hatched after about twelve days.",
         "sexDifferenceNotes": "Males and females look alike in the field. They are separated by the shape of the plates at the tip of the abdomen."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "giant-waxy-monkey-frog": {
       "animalDexNumber": 659,
@@ -13717,30 +13722,30 @@
         "dominance": 39,
         "intelligence": 39
       },
-      "spotlight": "Horned Puffin teaches Cliff Fellowship through a bright-billed seabird returning from cold dives to crowded rock. Cliff colonies, underwater wing pursuit, horn-like eye ornaments, and fish carried crosswise make hard places lively because every difficult dive ends in return.",
+      "spotlight": "A black and white seabird of the North Pacific with a big yellow and red bill and a small, soft horn of skin above each eye. It hunts fish under water with its wings and hides its one egg in a crack or a burrow.",
       "typicalHabitat": "Native range keys: north_pacific, arctic_ocean. Sea cliffs, rocky islands, talus slopes, and cold northern waters.",
       "signatureTraits": [
-        "Bright breeding bill and horn-like eye ornaments that make colony life visually expressive.",
-        "Wing-powered underwater diving for fish in cold northern seas.",
-        "Cliff and island nesting that turns dangerous rock into a shared home.",
-        "Crosswise fish carrying that links the sea journey back to the chick on the cliff."
+        "Large yellow bill with a red tip in the breeding season, smaller and duller in winter.",
+        "A small, soft, dark horn of skin above each eye, only in the breeding season.",
+        "Black back and white underparts, and white cheeks in summer.",
+        "Carries several fish crosswise in the bill, held by spines on the tongue and palate."
       ],
       "interestingFacts": [
-        "Horned Puffins use their wings underwater almost like small flippers.",
-        "They can carry multiple small fish in the bill at once when feeding chicks.",
-        "They nest on cliffs, rocky islands, and crevices rather than building ordinary open nests.",
-        "Their bright bill is most striking during the breeding season, when colony return matters most."
+        "The horn above the eye is soft skin, and it is gone in winter.",
+        "Young birds spend one to two years at sea before they come to land.",
+        "From 1986 on some bred on Cooper Island in northern Alaska, in boxes and wood left by people.",
+        "One was seen off north-west Greenland in many summers, the first on the Atlantic side."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Small fish such as sand lance, capelin, herring, and other schooling prey.",
+        "dietSummary": "Small fish such as sand lance, capelin and herring, which it also brings to its chick, and for itself squid and other small sea animals.",
         "predatorsSummary": "Eagles, gulls, foxes, rats at colonies, storms, and marine predators can threaten adults, eggs, and chicks.",
         "sleepPattern": "Horned Puffins are active by day around colonies and feeding waters, resting on sea or cliff ledges.",
-        "lifespanEstimate": "Horned Puffins can live for decades if they survive early risks.",
-        "femaleOffspringNotes": "Females lay a single egg in a crevice or burrow-like shelter, and both parents bring fish to the chick.",
-        "sexDifferenceNotes": "Males and females look broadly similar, with males sometimes slightly larger. The shared body plan matters most: both sexes dive, carry fish crosswise in the bill, and nest in the same cliff colony."
+        "lifespanEstimate": "Hardly studied. An estimate says 20 years or more.",
+        "femaleOffspringNotes": "Females lay a single egg in a crevice or burrow. Both parents incubate it for about six weeks and bring fish to the chick, which leaves for the sea after about six more weeks.",
+        "sexDifferenceNotes": "Males and females look alike."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "horned-screamer": {
       "animalDexNumber": 550,
@@ -14138,7 +14143,7 @@
         "dominance": 42,
         "intelligence": 46
       },
-      "spotlight": "Indian Muntjac teaches Forest Alarm through a small deer whose bark turns dense cover into a warning system. Short antlers, tusks in males, solitary movement, and sharp calls make voice protective.",
+      "spotlight": "A small, reddish forest deer of South and Southeast Asia, also called barking deer. Males have short antlers on long bony stems and tusk-like upper canines. Females have six chromosomes and males seven, the fewest known in any mammal.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia. Dense forest, secondary woodland, bamboo, plantations, scrub, and ravines.",
       "signatureTraits": [
         "Loud bark-like alarm calls in dense cover",
@@ -14147,21 +14152,22 @@
         "Solitary or pair-based movement through vegetation"
       ],
       "interestingFacts": [
-        "Indian Muntjacs are often called barking deer because of their alarm call.",
-        "Males can have small antlers and elongated canine teeth.",
-        "Their small size helps them move through dense forest cover.",
-        "The bark can continue repeatedly when danger is suspected."
+        "Females have six chromosomes and males seven, the fewest known in any mammal.",
+        "Reeves's muntjac, a near relative, has 46 chromosomes, with long stretches of genes in the same order.",
+        "The deer of the mainland are often called Muntiacus vaginalis today; how many species there are is still debated.",
+        "Alarmed animals give dull barks, often from a distance after running off; what the bark is for is not settled.",
+        "Males slash with their tusks and can badly hurt a dog or a person who corners them."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Leaves, shoots, fruit, seeds, grasses, bark, and fallen plant material.",
-        "predatorsSummary": "Tigers, leopards, dholes, pythons, crocodiles, raptors for fawns, dogs, and humans threaten them. Barking warns before distance closes, making voice a boundary around a small body.",
-        "sleepPattern": "Indian Muntjacs are often crepuscular or nocturnal, though active by day in safer areas. Their rhythm follows cover, quiet, and the need to raise alarm when the forest changes.",
+        "predatorsSummary": "Tigers, leopards, wild dogs, pythons and crocodiles hunt it, and people do too, in many places against the law. It stays close to cover and runs off when disturbed.",
+        "sleepPattern": "Active by day and by night, often at dawn and dusk, mostly alone and close to cover.",
         "lifespanEstimate": "Captive animals have lived about 17 years. Wild muntjac face heavy predation and are thought seldom to pass 10.",
-        "femaleOffspringNotes": "Females give birth to small fawns that hide in cover while they grow.",
+        "femaleOffspringNotes": "A female has one fawn of little more than half a kilo after about six months, at any time of the year. It leaves its mother at about six months.",
         "sexDifferenceNotes": "Males carry antlers and tusk-like canines, while females usually lack antlers."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "indian-peafowl": {
       "animalDexNumber": 55,
@@ -14778,7 +14784,7 @@
         "intelligence": 18
       },
       "spotlight": "This large orb-weaver of East Asia spins silk with a yellow tint that shows gold in sunlight. The main orb, often a metre or so across, hangs between two looser tangles of barrier threads, one in front and one behind, and its anchor lines can span several metres between trees or wires.",
-      "typicalHabitat": "Native range keys: east_asia, north_america. Forest edges, gardens, power lines, porches, shrubs, and open gaps fit Joro Spiders because large webs need anchor points and insect traffic.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia. Forest edges, gardens, power lines, porches and shrubs, wherever there is room for a large web. Introduced in the south-eastern United States.",
       "signatureTraits": [
         "Female's abdomen is yellow crossed by blue-grey bands.",
         "A red patch marks the underside of the abdomen.",
@@ -14788,20 +14794,21 @@
       ],
       "interestingFacts": [
         "The name comes from jorōgumo, a spider of Japanese folklore said to take the form of a woman.",
-        "It was first recorded in North America in northern Georgia around 2014 and has since spread into neighbouring states.",
-        "In laboratory tests it survived a brief freeze better than the related golden silk spider, which suggests it can live in colder regions.",
-        "Its bite is not considered dangerous to people, and the spider rarely bites even when handled."
+        "It was first noticed in North America in northern Georgia around 2014 and has since spread into neighbouring states.",
+        "After two puffs of air joro spiders sat still for 67 minutes on average; most other kinds tested were moving again within minutes.",
+        "In a test with 23 healthy people without insect or spider allergies its bite hurt very little, and it mostly bit only when held tight. Still, leave it alone, and see a doctor if you feel ill after any bite.",
+        "The \"flying\" is done by tiny young spiders that drift off on a thread. Grown females are too heavy for it."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Flies, moths, beetles, mosquitoes, and other flying insects.",
-        "predatorsSummary": "Birds, wasps, lizards, mantises, and larger spiders can threaten them. Strong silk and retreat behavior help survival.",
-        "sleepPattern": "Joro Spiders repair and use webs through warm active periods, often waiting for vibration. Their rhythm is build, sense, and reset.",
+        "predatorsSummary": "Birds, wasps, lizards, mantises and larger spiders can threaten it. When disturbed it mostly moves away or keeps still.",
+        "sleepPattern": "Its sleep has not been described. The female hangs in the middle of her web for weeks and waits for prey to touch the threads.",
         "lifespanEstimate": "About one year: adults mature in late summer and die with the first hard frosts of late autumn, and the next generation overwinters inside the egg sac.",
         "femaleOffspringNotes": "Of the two sexes, females are much larger and make egg sacs. In autumn the female spins a dense silk sac on bark, a leaf or a wall and lays several hundred eggs in it, then dies within weeks. Spiderlings emerge the following spring, and many drift away on wind-borne strands of silk.",
-        "sexDifferenceNotes": "Females are the large, brightly coloured spiders seen at the centre of webs, with a body about 17 to 25 millimetres long. Males reach only about 7 to 10 millimetres, are plain brown, and wait near the edge of a female's web."
+        "sexDifferenceNotes": "Females are the large, brightly coloured spiders seen at the centre of webs, with a body of up to about 3 centimetres. Males are plain brown, only about a quarter as long, build no web when grown and wait near the edge of a female's web."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "jumping-spider": {
       "animalDexNumber": 1455,
@@ -16710,30 +16717,31 @@
         "dominance": 50,
         "intelligence": 35
       },
-      "spotlight": "Mahi-mahi teaches Neon Pursuit through speed that flashes toward what it wants. Its electric color, fast growth, open-ocean chase, and attraction to floating structure show that power can be joyful when momentum has a target.",
+      "spotlight": "A fast, golden and blue-green fish of warm open seas that grows quickly and lives only a few years. It is often found around driftwood and floating weed, where small fish hide.",
       "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Warm open oceans, floating debris, weed lines, and pelagic current edges.",
       "signatureTraits": [
-        "Bright neon blues, greens, and yellows that shift with life and stress",
-        "Fast pelagic body built for open-ocean pursuit",
-        "Association with floating debris and weed lines where prey gathers",
-        "Rapid growth and energetic hunting in warm water"
+        "Electric blue-green back and golden sides, with a pattern that fades almost at once after death",
+        "Back fin that runs nearly from the head to the tail",
+        "Tall, blunt forehead in grown males, rounder in females",
+        "Deeply forked tail"
       ],
       "interestingFacts": [
         "Mahi-mahi are also known as dolphinfish, though they are fish, not dolphins.",
-        "Their colors can fade quickly after death, making the living fish especially striking.",
-        "They grow fast compared with many large ocean fish.",
-        "Floating objects can create small ocean neighborhoods where mahi-mahi hunt."
+        "They can breed at four to five months old and may grow more than a metre in their first year.",
+        "In the Pacific they are believed to spawn every two to three days through a long season.",
+        "After a short time in thinly oiled water, tagged wild fish showed no sign of spawning for up to 37 days.",
+        "If the fish is not cooled at once after death, histamine can form in the flesh without changing its look or smell; whoever feels ill after eating fish needs a doctor."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small fish, squid, crustaceans, and flying fish.",
-        "predatorsSummary": "Sharks, billfish, tuna, dolphins, and humans can threaten Mahi-mahi. Speed and rapid growth help survival.",
+        "predatorsSummary": "Sharks, billfish, tuna, dolphins and humans take mahi-mahi, and larger ones eat smaller ones. It is caught for food over nearly all its range.",
         "sleepPattern": "By day it hunts by sight near the surface, making repeated short dives. Tagged fish have been recorded staying in the top few metres at night, but whether and how they rest is unknown.",
-        "lifespanEstimate": "Mahi-mahi are relatively short-lived, often only several years, but grow quickly.",
-        "femaleOffspringNotes": "Females release many eggs into open water, where young fish must grow quickly in a risky pelagic world.",
+        "lifespanEstimate": "About two years on average in the wild, and at most about five.",
+        "femaleOffspringNotes": "A female releases 33,000 to 66,000 eggs at a time and is believed to spawn every two to three days through the season, mostly at night. The eggs drift in open water and nobody guards them.",
         "sexDifferenceNotes": "Mature males often develop a taller, blunt forehead, while females are usually more rounded."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "maine-coon-cat": {
       "animalDexNumber": 1008,
@@ -17384,30 +17392,30 @@
         "dominance": 41,
         "intelligence": 44
       },
-      "spotlight": "Marbled Godwit teaches Deep Probing through a shorebird whose long upturned bill reaches beneath surfaces others only touch. Mudflat steps, migration, and hidden invertebrates make reach a discipline rather than a single action.",
-      "typicalHabitat": "Native range keys: north_america, south_america. Mudflats, beaches, estuaries, prairie wetlands, and tidal flats.",
+      "spotlight": "A large, tawny wader of the prairies with a long bill that turns up a little. On the coast it feels for worms, clams and crabs. At inland stops in autumn it can eat mainly the tubers of a pondweed, the winter store of a water plant.",
+      "typicalHabitat": "Native range keys: north_america. Mudflats, beaches, estuaries, prairie wetlands, and tidal flats.",
       "signatureTraits": [
-        "Long slightly upturned bill for probing deep mud and sand.",
-        "Marbled warm-toned body suited to open shore and prairie wetland camouflage.",
-        "Long-distance migration between breeding and coastal feeding grounds.",
-        "Steady shorebird rhythm shaped by tides and hidden prey."
+        "Long bill, slightly upturned, pink at the base and dark at the tip.",
+        "Tawny, marbled body that is hard to see in dry grass.",
+        "Cinnamon-coloured underwings that show in flight.",
+        "Often wades so deep that the head goes under water."
       ],
       "interestingFacts": [
-        "Marbled Godwits breed in prairie wetland regions and winter along coasts.",
-        "Their long bill lets them reach prey hidden beneath mud or sand.",
-        "They are among the larger North American shorebirds.",
-        "Their feeding rhythm often follows exposed flats and tide timing."
+        "At a prairie wetland in autumn, godwits had eaten mainly the tubers of a pondweed.",
+        "Some birds from eastern Canada fly right across the continent to the Gulf of California.",
+        "Four tracked pairs spent the winter some 1,300 kilometres apart, males and females in different places.",
+        "In Alberta, 85 in 100 pairs that both returned nested together again."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Worms, clams, crustaceans, insects, and aquatic invertebrates.",
+        "dietSummary": "Worms, small clams, crabs and other small animals on the coast; grasshoppers and other insects on the prairie; at inland stops in autumn also many tubers of pondweed.",
         "predatorsSummary": "Falcons, gulls, foxes, raccoons, skunks, habitat disturbance, and migration hazards threaten adults, eggs, or chicks.",
-        "sleepPattern": "Marbled Godwits are active by day and according to tides during feeding.",
-        "lifespanEstimate": "Banding records include a wild bird reported at about 29 years old, though most live far less. Typical lifespan has not been measured closely.",
-        "femaleOffspringNotes": "Females lay eggs in ground nests in open prairie habitat, and chicks leave the nest soon after hatching.",
-        "sexDifferenceNotes": "Females often have longer bills than males, which can affect feeding depth and style."
+        "sleepPattern": "Marbled Godwits feed by touch, by day or by night, and rest when the tide covers the mud.",
+        "lifespanEstimate": "In one study about 95 in 100 grown birds lived through a year, and a male could expect some 17 more. The oldest known birds reached 25 to 29 years or more.",
+        "femaleOffspringNotes": "The nest is a hollow on the ground in open prairie near water. There are usually four eggs, which take about three weeks. The chicks soon leave the nest and find their own food, and both parents look after them.",
+        "sexDifferenceNotes": "Females are larger than males. In one small study the two sexes of the same pairs wintered far apart."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "marbled-newt": {
       "animalDexNumber": 344,
@@ -19974,7 +19982,7 @@
         "intelligence": 94
       },
       "spotlight": "The largest of the dolphins has no single way of hunting. In the Antarctic, groups swim side by side to raise a wave that washes seals off ice floes. Off Argentina, orcas surge onto beaches to seize sea lion pups. Norwegian pods herd herring into tight balls and stun them with tail slaps.",
-      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean, southern_ocean, arctic_ocean, arctic_antarctic. Oceans, coastal shelves, polar waters, fjords, and deep channels fit Orcas because different pods learn different hunting traditions.",
+      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean, southern_ocean, arctic_ocean, arctic_antarctic. All oceans, most often cold and coastal waters. Different groups keep to different prey and places.",
       "signatureTraits": [
         "Black back and white belly, with a white oval patch behind each eye.",
         "Grey saddle-shaped patch lies behind the dorsal fin.",
@@ -19982,22 +19990,22 @@
         "Blunt, rounded head without a distinct beak."
       ],
       "interestingFacts": [
-        "Each family group has its own set of calls, a dialect that calves learn from their mother and her relatives.",
+        "In 34 recorded cases wild orcas offered prey or other things to people, and in all but one they waited for the response.",
+        "Each family group has its own set of calls, which calves learn.",
         "In the fish-eating resident populations of the north-east Pacific, both sons and daughters stay with their mother for life.",
-        "Nicks in the dorsal fin and the shape of the saddle patch differ between animals, and researchers use photographs of them to follow individuals for decades.",
-        "In the north-east Pacific, fish-eating and mammal-eating orcas share the same waters but do not interbreed.",
-        "Newborn calves are about 2 to 2.5 metres long, and their pale patches are tinged yellow or orange at first."
+        "In the north-east Pacific, fish-eating and mammal-eating orcas share the same waters; in 2024 researchers proposed to treat them as two species.",
+        "No person is known to have been killed by a wild orca, but kept ones have killed people, and since 2020 some off Spain and Portugal have damaged and even sunk boats."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Fish, seals, rays, whales, squid, or sharks may support Pod Intelligence depending on population because food is captured through learned cooperation.",
+        "dietSummary": "Fish, seals, sea lions, squid, rays, sharks, seabirds and other whales. Most groups specialise: some eat almost only fish, others mainly sea mammals.",
         "predatorsSummary": "Orcas have no natural predators, but calves and adults alike face human pressures such as prey loss, pollution and noise. The pod shields its calves, but not from these.",
-        "sleepPattern": "Orcas rest and travel in coordinated periods, remaining socially connected even while sleeping partially.",
+        "sleepPattern": "Orcas rest in groups, swimming slowly side by side and coming up to breathe together.",
         "lifespanEstimate": "Females live about 50 years on average and can reach 80 or more; males average about 30 and rarely pass 60. These figures come mainly from populations in the north-east Pacific.",
         "femaleOffspringNotes": "After a pregnancy of about 17 months, females give birth to single calves and may live long after reproduction. Calves suckle for a year or more, and a female typically has one every five years or so, stopping at around 40.",
         "sexDifferenceNotes": "Adult males are larger, typically about 6 to 8 metres long against about 5 to 7 for females, and carry a tall, upright dorsal fin up to about 1.8 metres high. A female's fin is roughly half that height and curves backwards."
       },
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2027-01-01"
     },
     "orchid-bee": {
       "animalDexNumber": 227,
@@ -20009,8 +20017,8 @@
         "dominance": 8,
         "intelligence": 18
       },
-      "spotlight": "Orchid Bee teaches Scent Gathering through perfume-collecting flight. Its male fragrance collection and long-tongued nectar feeding show why this animal cannot be reduced to a generic creature: the lesson is built into its body, timing, habitat, and risks.",
-      "typicalHabitat": "Native range keys: north_america, south_america. Tropical forests, orchid-rich habitats, gardens, and humid edges fit orchid bees because fragrance sources are scattered.",
+      "spotlight": "This shining green bee came from Mexico or Central America to Florida by accident and was found there in 2003. The males gather scent for courtship, and they manage it without the orchids that their kind is famous for.",
+      "typicalHabitat": "Native range keys: north_america, south_america. Tropical forests, forest edges, gardens and towns from Mexico to Central America, and since about 2003 also the southern half of Florida, wherever there are flowers, resin and scented plants.",
       "signatureTraits": [
         "Body is glossy metallic green, sometimes tinted bronze or blue.",
         "Body is sparsely haired, so it looks polished.",
@@ -20026,14 +20034,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Nectar fuels adults while males collect scents from orchids, resins, fungi, and plants. The diet and perfume search make attraction active work.",
+        "dietSummary": "Nectar and pollen. The males also gather scents from flowers, leaves and other sources, but these are for courtship and not for eating.",
         "predatorsSummary": "Birds, spiders, lizards, frogs, and predatory insects threaten orchid bees. Speed and constant movement reduce risk.",
         "sleepPattern": "They are diurnal, searching in warm daylight.",
-        "lifespanEstimate": "Adult lifespan in the wild has not been measured well for this species. Adult orchid bees of this genus are thought to live from several weeks to a few months.",
+        "lifespanEstimate": "Adult lifespan in the wild has not been measured for this species, as far as we could find.",
         "femaleOffspringNotes": "In a small sheltered cavity, females build brood cells while males collect scents for display. Each cell is shaped from plant resin, stocked with pollen and nectar, given a single egg and sealed. The larva feeds on the store and pupates inside the cell.",
         "sexDifferenceNotes": "Males have swollen, shiny hind legs and cannot sting. Females have flatter hind legs fringed with hairs for carrying pollen and resin, and they can sting."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "orchid-mantis": {
       "animalDexNumber": 514,
@@ -21591,7 +21599,7 @@
         "intelligence": 1
       },
       "spotlight": "What looks like one jellyfish is a colony. A Portuguese man o' war is a siphonophore, built from many genetically identical units called zooids that all bud from a single fertilised egg. Each kind is shaped for one task, such as catching prey, digesting it or breeding, and none can live apart from the rest.",
-      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Warm open oceans, currents, surface waters, and wind-driven drift zones fit it because the gas float turns wind into movement.",
+      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Surface of warm open seas, where wind and currents carry it. Since 2025 at least four species are told apart; Physalia physalis in the narrow sense was found in the North Atlantic and the south-west Atlantic.",
       "signatureTraits": [
         "Translucent float tinted blue, violet or pink rides above the water.",
         "Crinkled crest runs along the top of the float.",
@@ -21599,22 +21607,22 @@
         "Stranded colonies look like inflated blue bags on the sand."
       ],
       "interestingFacts": [
-        "Floats come in left-handed and right-handed forms that sail at opposite angles to the wind, so one breeze spreads the population in two directions.",
-        "Tentacles commonly hang about 10 metres below the float and have been reported reaching 30 metres.",
-        "The gas inside the float includes carbon monoxide, produced by a gland within the colony.",
-        "Stinging cells keep working after death, so a colony washed up on a beach, or a broken-off tentacle, can still sting.",
-        "The small man-of-war fish, Nomeus gronovii, lives among the tentacles and feeds partly by nibbling them."
+        "Floats come in left-handed and right-handed forms, and the same wind carries them off to different sides.",
+        "In a strong wind the two forms were found to separate by about 40 degrees.",
+        "Tentacles commonly hang about 10 metres below the float and can reach 30 metres.",
+        "It can still sting weeks after it has washed up, and so can a broken-off tentacle. Never touch one; deaths are very rare but have happened.",
+        "Since 2025 researchers tell at least four species apart. Australia's small bluebottle is one of the others."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Mainly small fish and fish larvae, with shrimp and other plankton. Its long stinging tentacles trail below the float, paralysing prey on contact, then contract to haul it up to the feeding polyps that digest it.",
-        "predatorsSummary": "Sea turtles, ocean sunfish, nudibranchs, and some fish can feed on it despite stings. Specialization protects the colony but does not make it invincible.",
-        "sleepPattern": "It drifts continuously with wind and current rather than sleeping like a single animal. Its rhythm is collective function.",
-        "lifespanEstimate": "Not measured directly. Colonies are generally thought to live for about a year or less.",
+        "predatorsSummary": "Some sea turtles, ocean sunfish and sea slugs feed on it despite the stings. Its sting keeps many others away.",
+        "sleepPattern": "No sleep is known. It drifts day and night wherever the wind and the currents take it.",
+        "lifespanEstimate": "Not measured. How long a colony lives at sea is not known.",
         "femaleOffspringNotes": "There is no pregnancy or brood care: reproductive zooids handle colony reproduction rather than a single female body. Clusters of them are thought to break away and release eggs or sperm into the sea, and each fertilised egg buds into a new colony.",
         "sexDifferenceNotes": "Each colony is either male or female, producing only sperm or only eggs. The two look the same, and the sex of a colony cannot be told by eye."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "potto": {
       "animalDexNumber": 463,
@@ -22293,7 +22301,7 @@
         "intelligence": 31
       },
       "spotlight": "A slim, fast-swimming member of the jack family, the rainbow runner patrols warm surface waters in schools. Its colours set it apart from its relatives: a dark blue-green back, a white belly, and along each side two narrow pale blue stripes with a band of olive-yellow between them.",
-      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Warm open oceans, reefs, floating debris, and pelagic zones fit Rainbow Runners because speed and schooling need bluewater space.",
+      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Warm surface waters far from land and over reefs, often for weeks beside the same floating log or raft.",
       "signatureTraits": [
         "Long, spindle-shaped body with a pointed snout.",
         "Two-rayed finlet sits behind both the dorsal and anal fins.",
@@ -22301,21 +22309,21 @@
         "No row of bony scutes along the tail base."
       ],
       "interestingFacts": [
-        "Most fish caught are under a metre long, though lengths of about 1.8 metres have been reported.",
-        "Large numbers are taken as by-catch by tuna purse-seine boats.",
-        "Rainbow runners have been filmed rubbing against the rough skin of sharks, apparently to scrape off parasites.",
-        "Anglers value it as a game fish, usually taken by trolling lures near the surface."
+        "Most fish caught are under a metre long, though lengths of about 1.8 metres have been reported. Eating it has now and then caused ciguatera poisoning; whoever feels ill after eating fish needs a doctor.",
+        "Large numbers are taken as by-catch by tuna purse-seine boats, which set their nets around floating rafts.",
+        "Rainbow runners have been filmed rubbing against the rough skin of sharks and against each other, probably to scrape off parasites.",
+        "In eleven filmed scrapes among rainbow runners the other fish turned aside about seven times in ten; no shark was seen to dodge."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small fish, squid, and crustaceans.",
         "predatorsSummary": "Tuna, billfish, sharks, dolphins, and humans can threaten rainbow runners. Schooling and speed reduce risk.",
-        "sleepPattern": "They are active open-water swimmers, feeding when prey schools are available. Their rhythm is motion, color, and pursuit.",
-        "lifespanEstimate": "Lifespan in the wild is poorly documented, and no reliable age figures have been established for this fast-growing fish.",
+        "sleepPattern": "Tagged fish stayed about 94 days on average at the same floating raft. By day they made short trips of less than two hours and came back; how they rest is not known.",
+        "lifespanEstimate": "Poorly known; the highest age on record is six years.",
         "femaleOffspringNotes": "There is no parental care: spawning releases eggs into open water. Eggs and larvae drift near the surface, and young fish gather under floating weed and debris. The spawning season differs from region to region.",
         "sexDifferenceNotes": "Males and females show no known outward differences in colour or shape and cannot be told apart in the water."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "razorbill": {
       "animalDexNumber": 326,
@@ -23100,8 +23108,8 @@
         "dominance": 20,
         "intelligence": 23
       },
-      "spotlight": "Red-sided Garter Snake teaches Ribbon Motion through striped marsh movement. Its chemical sensing, stripes, and seasonal dens show why this animal cannot be reduced to a generic creature: the lesson is built into its body, timing, habitat, and risks.",
-      "typicalHabitat": "Native range keys: north_america. Wetlands, grasslands, marsh edges, forests, and seasonal dens fit garter snakes because movement links hunting, escape, and gathering.",
+      "spotlight": "Around Narcisse in Manitoba, tens of thousands of red-sided garter snakes spend about eight months in cracks in the limestone. Recorders inside them showed that they do not wait to be warm: they come out with bodies only a few degrees above freezing.",
+      "typicalHabitat": "Native range keys: north_america. Meadows, marshes, woodland and hillsides, mostly near water. In the north they winter in limestone cracks that reach below the frost.",
       "signatureTraits": [
         "Three pale yellow stripes run the length of a dark body.",
         "Red or orange bars mark the sides between the stripes.",
@@ -23109,22 +23117,22 @@
         "Most adults are well under a metre long."
       ],
       "interestingFacts": [
-        "At the Narcisse dens in Manitoba, tens of thousands of snakes winter together in limestone caverns and surface within a few weeks each spring.",
-        "Males leave the den first and wait near the entrance; a female emerging may be wrapped by dozens of suitors in a writhing ball.",
-        "When seized it thrashes, bites and smears a foul-smelling musk from glands at the base of the tail.",
-        "Journeys of more than 10 kilometres between winter dens and summer marshes have been recorded.",
-        "Its range extends into the southern Northwest Territories of Canada, among the most northerly places any North American snake lives."
+        "Its saliva is slightly poisonous. After a long bite, skin has swollen and bruised. Keep your hands off wild snakes, and have any snake bite checked by a doctor.",
+        "At the Narcisse dens in Manitoba, tens of thousands of snakes winter in limestone caverns and come up within a few weeks each spring.",
+        "Their bodies are coldest about a month before they leave the den.",
+        "When seized it thrashes, bites and smears a foul-smelling musk.",
+        "Visitors watch the Narcisse dens from wooden platforms; the dens themselves are closed."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Worms, amphibians, fish, slugs, insects, and small animals.",
         "predatorsSummary": "Hawks, crows, herons, foxes, raccoons, and larger snakes threaten garter snakes. Speed, musk, cover, and group denning help protect them.",
-        "sleepPattern": "They are active in warm periods, often by day, and gather seasonally for hibernation or mating. Their rhythm follows heat and edge movement.",
-        "lifespanEstimate": "Few wild snakes are thought to survive beyond 8 to 10 years. Captive garter snakes have lived somewhat longer.",
+        "sleepPattern": "Active by day in the warm months. In Manitoba they spend about eight months in winter dens below the frost, slowly cooling to about 1 degree Celsius.",
+        "lifespanEstimate": "About two years on average in the wild, where many die in their first year. In human care 6 to 10 years is usual, and one reached 20.",
         "femaleOffspringNotes": "In late summer, females give birth to live young after mating aggregations. Litters vary widely with the mother's size, commonly about 10 to 30, and the newborns, roughly 15 to 20 centimetres long, receive no care.",
         "sexDifferenceNotes": "Females grow longer and much heavier-bodied than males. Males are slimmer, with a proportionally longer tail that is thicker at the base."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "red-squirrel": {
       "animalDexNumber": 246,
@@ -25039,20 +25047,20 @@
       ],
       "interestingFacts": [
         "The name only makes sense beside the very similar long-billed dowitcher, and bill length alone rarely separates the two in the field.",
-        "Voice is the surest way to tell the two dowitchers apart: this one gives a soft, rapid tu-tu-tu, the long-billed a single sharp keek.",
-        "Three subspecies are recognised, breeding in southern Alaska, central Canada and eastern Canada, and they differ slightly in breeding plumage.",
-        "Outside the breeding season it keeps mainly to salt water, wintering on coasts from the southern United States to Brazil and Peru."
+        "Voice is the surest way to tell the two dowitchers apart: this one gives a soft, rapid tu-tu-tu, the long-billed a high, sharp keek.",
+        "Three subspecies are recognised, breeding in Alaska, central Canada and eastern Canada.",
+        "On the coast of New Jersey it comes through in three waves: females first, then males, then the young."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Worms, molluscs, crustaceans, insects and larvae. It feeds in mud and shallow water, probing rapidly up and down with its long bill in a sewing-machine motion, finding buried prey by touch.",
         "predatorsSummary": "Falcons, hawks, gulls, foxes, and disturbance threaten shorebirds. Flocking and migration timing spread risk.",
         "sleepPattern": "They are active with tides by day or night, feeding when mud is exposed. Their rhythm follows water, repetition, and migration.",
-        "lifespanEstimate": "Banded dowitchers over ten years old are on record, and the true maximum may be well above that. An average for wild birds has not been calculated.",
-        "femaleOffspringNotes": "On boggy northern breeding grounds females lay eggs in ground nests and chicks feed themselves soon. The clutch is usually four eggs, incubated by both parents for about three weeks. The female often leaves shortly after hatching, and the male tends the brood.",
+        "lifespanEstimate": "The oldest known wild bird was ringed as a chick and was nearly 14 when it was caught again in Delaware. An average for wild birds has not been found.",
+        "femaleOffspringNotes": "The nest is a shallow dent in moss or grass near northern bogs. There are usually four eggs, and both parents incubate for about three weeks. The chicks find their own food. The female is reported to leave first, while the male stays with the brood.",
         "sexDifferenceNotes": "Plumage is the same in both sexes. Females average slightly larger and longer-billed than males, but the overlap is too great to sex a bird in the field."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "short-eared-owl": {
       "animalDexNumber": 299,
@@ -25303,7 +25311,7 @@
         "intelligence": 44
       },
       "spotlight": "A small to medium deer of East Asian forests whose coat changes with the season: chestnut with rows of white spots in summer, dark grey-brown with the spots faint or gone in winter. It keeps close to thick cover by day and has an unusually wide range of calls, from soft whistles between hinds and young to the rutting stag's rising scream.",
-      "typicalHabitat": "Native range keys: east_asia. Forests, woodland edges, thickets, fields, and parkland fit Sika Deer because cover and grazing sit close together.",
+      "typicalHabitat": "Native range keys: east_asia. Forests with a dense floor of plants, woodland edges, thickets and grassland; introduced herds also live in marshes.",
       "signatureTraits": [
         "White rump patch is edged with black and flares when alarmed.",
         "A pale tuft marks the gland on each lower hind leg.",
@@ -25313,21 +25321,21 @@
       ],
       "interestingFacts": [
         "'Sika' is taken from shika, the Japanese word for deer.",
-        "More than a thousand sika live freely in the park at Nara in Japan, where they were long protected as sacred to the Kasuga shrine.",
-        "Size varies greatly across the range: stags on Hokkaido can weigh more than twice as much as those on Japan's small southern islands.",
-        "In much of Japan numbers have grown rapidly since the late twentieth century, and heavy browsing now damages forest undergrowth and crops.",
+        "Between about 1,050 and 1,400 wild sika live in and around Nara Park in Japan, where they are honoured as messengers of the Kasuga Taisha shrine.",
+        "Shown a cracker and given none, Nara's deer bowed about ten times in 2016 and 2017 and about six times in 2020 and 2021.",
+        "The deer of Nara also bite, kick and butt; 164 injuries were counted in ten months of 2017 and early 2018.",
         "On the Asian mainland wild populations have been greatly reduced, and Japan now holds most of the wild animals."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Grasses, leaves, shoots, bark, herbs, and mast.",
         "predatorsSummary": "Wolves, leopards, dogs, bears, lynx, and humans can threaten sika deer. Alertness, cover, and quick retreat help survival.",
-        "sleepPattern": "Sika Deer are often crepuscular, feeding at dawn, dusk, and quiet periods. Their rhythm follows cover and caution.",
+        "sleepPattern": "Sika Deer are often crepuscular, feeding at dawn, dusk and during the night, and lying up in cover for much of the day.",
         "lifespanEstimate": "Wild animals rarely exceed about 15 years; captive sika have lived to around 25.",
         "femaleOffspringNotes": "Hinds mate in autumn and bear a single spotted fawn in late spring or early summer, after about seven and a half months. At first, fawns hide in cover while mothers return to nurse. Suckling may continue for up to about ten months.",
         "sexDifferenceNotes": "Only stags carry antlers, usually with three or four points a side, cast in spring and regrown by late summer. Stags are larger and grow a shaggy neck mane for the autumn rut. Hinds are smaller and antlerless."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "silky-anteater": {
       "animalDexNumber": 632,
@@ -25864,30 +25872,31 @@
         "dominance": 27,
         "intelligence": 23
       },
-      "spotlight": "Southern Alligator Lizard teaches Flexible Passage through a bendable body that finds routes rigid force cannot enter. Its long body, leaf-litter slipping, defensive bite, and tail release show that survival often belongs to the one willing to bend instead of force a straight path.",
-      "typicalHabitat": "Native range keys: north_america. Leaf litter, logs, chaparral, gardens, woodland edges, and shrubs fit Southern Alligator Lizards because these places reward a body that can bend through narrow, messy routes. The habitat makes Flexible Passage meaningful: the animal succeeds by fitting into the gaps rather than clearing the path.",
+      "spotlight": "The southern alligator lizard is one of the most widespread lizards around Los Angeles, and yet it is seldom noticed: it stays under cover and is active while it is cool. Much of what is known about its mating season came from photos that people took in their own gardens.",
+      "typicalHabitat": "Native range keys: north_america. Grassland, brush and open woodland along the Pacific coast, from southern Washington to Baja California, and also yards and garages. It keeps to cover: leaf litter, logs, shrubs.",
       "signatureTraits": [
-        "Long flexible body built for slipping through cluttered cover",
-        "Strong defensive bite when cornered",
-        "Tail release that turns escape into a second chance",
-        "Patient hunting through leaf litter, logs, and garden edges"
+        "Short legs and a tail that can be twice as long as the body",
+        "Stiff, ridged scales with a soft fold along each side",
+        "Opens its mouth wide and bites hard when cornered",
+        "Drops its tail when seized; a new one costs a lot of energy"
       ],
       "interestingFacts": [
-        "Southern Alligator Lizards are not true alligators; the name comes from their heavy scales and long body shape.",
-        "They can shed part of the tail when grabbed, but the replacement tail is never quite the same as the original.",
-        "They often move with a winding, snake-like rhythm through leaves and shrubs.",
-        "Their bite can be surprisingly firm for a small garden lizard."
+        "It is no relative of the alligator. The name comes from its big, stiff scales, and alligator itself goes back to Spanish el lagarto, the lizard.",
+        "Its bite is painful. Leave it where it is; anybody whose skin is broken washes the wound and, if it is bad, sees a doctor or nurse.",
+        "It can be active with a body temperature of only 11 degrees Celsius.",
+        "It eats black widow spiders, and in a test their venom did not slow it down.",
+        "In spring a male may hold a female's head in his jaws for many hours. To people it looks like a fight."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Insects, spiders, snails, small lizards, and other invertebrates.",
-        "predatorsSummary": "Birds, snakes, cats, raccoons, and larger lizards can threaten them.",
+        "predatorsSummary": "Hawks, shrikes, snakes and domestic cats hunt it.",
         "sleepPattern": "Southern Alligator Lizards are mostly active by day or at cooler edge hours, depending on heat.",
-        "lifespanEstimate": "Southern Alligator Lizards can live for several years.",
-        "femaleOffspringNotes": "Females lay eggs in late spring and early summer, often about a dozen, hidden in loose soil, rotting wood or under cover. That fits Flexible Passage because the next generation begins tucked into the same hidden gaps the adults use, and the young must learn the cover-following routes for themselves.",
+        "lifespanEstimate": "Up to 15 years. It is grown up at about a year and a half.",
+        "femaleOffspringNotes": "Females lay 5 to 20 eggs between May and July in cracks of rock or the holes of rodents; several females may use the same place. The young hatch after about eleven weeks.",
         "sexDifferenceNotes": "Males and females are broadly similar, though males may have slightly wider heads or stronger proportions."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "southern-cassowary": {
       "animalDexNumber": 742,
@@ -29406,7 +29415,7 @@
         "intelligence": 34
       },
       "spotlight": "A long, slim relative of the mackerels and tunas that lives near the surface of warm seas. Unlike many tunas it does not form big schools; it hunts alone or in small loose groups, overtaking prey in short bursts. Its teeth are flat, closely set and razor-edged, so it can cut pieces from animals too large to swallow whole.",
-      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Warm open oceans, reefs edges, drop-offs, and pelagic waters fit Wahoo because speed needs open water.",
+      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Warm open oceans, reef edges and drop-offs, near the surface and often around drifting logs and weed.",
       "signatureTraits": [
         "Wavy cobalt-blue bars cross the silvery flanks.",
         "The snout is long and beak-like, about as long as the rest of the head.",
@@ -29415,11 +29424,12 @@
         "The lateral line dips sharply below the first dorsal fin."
       ],
       "interestingFacts": [
-        "In Hawaii it is called ono, a Hawaiian word meaning good to eat.",
+        "In Hawaii the wahoo is called ono.",
         "Wahoo gather around drifting logs, weed lines and anchored buoys, which shelter the small fish they feed on.",
-        "A large fluke, Hirudinella ventricosa, is found in the stomachs of many wahoo and appears to do them little harm.",
+        "A large fluke, Hirudinella ventricosa, was found in 98 of 100 wahoo stomachs off the Line Islands; whether it harms the fish has not been well measured.",
         "Growth is rapid: fish reach about a metre in length within roughly their first year.",
-        "Genetic studies have found little difference between wahoo from different oceans, which points to a single worldwide population."
+        "Genetic studies have found little difference between wahoo from different oceans.",
+        "If it is not cooled at once after death, histamine can form in the flesh without any change in look or smell; whoever feels ill after eating fish needs a doctor."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
@@ -29430,7 +29440,7 @@
         "femaleOffspringNotes": "Females mature at about a year old and spawn repeatedly through the warm months. There is no nest and no care: spawning releases eggs into open warm water. A large female sheds millions of eggs in a season, in batches, and the larvae drift near the surface.",
         "sexDifferenceNotes": "Males and females look alike. Females grow larger and make up most of the biggest fish caught, but the sexes cannot be told apart without examining the gonads."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "walia-ibex": {
       "animalDexNumber": 965,
@@ -29723,7 +29733,7 @@
         "intelligence": 7
       },
       "spotlight": "Despite its name this is a true bug about two centimetres long, and the tail carries no sting. The tail is a pair of grooved filaments that lock together into a tube. Pushed up through the surface film, it draws air down to a store beneath the wing cases while the insect hangs head-down in the shallows.",
-      "typicalHabitat": "Native range keys: europe. Still ponds, slow streams, aquatic plants, muddy edges, and weedy shallows fit Water Scorpions because ambush needs cover and surface access.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, central_asia. Still ponds, quiet corners of slow streams and weedy shallows, where it can hold on to plants and reach the surface with its breathing tube.",
       "signatureTraits": [
         "Body is flat, oval and mud-brown, like a sunken leaf.",
         "Front legs fold shut like the blade of a penknife.",
@@ -29732,22 +29742,22 @@
         "It crawls slowly over mud and plants and seldom swims."
       ],
       "interestingFacts": [
-        "It feeds through a short, sharp beak, injecting saliva that breaks down the prey's tissues and then sucking out the fluid.",
-        "Three pairs of sense organs on the underside of the abdomen register water pressure, telling the insect how deep it is.",
-        "Adults have full-sized wings, but in most individuals the flight muscles are undeveloped and flight is rarely seen.",
-        "Lifted from the water, it often goes rigid and lies motionless, as if dead, for some minutes.",
-        "The beak can pierce human skin and give a sharp jab if the insect is handled carelessly."
+        "It feeds through a short, sharp beak and sucks its prey dry.",
+        "Three pairs of sense organs on the underside of the abdomen feel differences in water pressure. They tell the insect which end lies lower, and give no answer to how deep it is.",
+        "Its eggs carry five to eight small breathing horns at one end.",
+        "The long tail is a breathing tube and cannot sting.",
+        "The beak can give a nip if the insect is handled carelessly. If a bite swells or gets worse, ask a doctor."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small aquatic insects, tadpoles, larvae and tiny fish. It waits among weed in shallow water, breathing through its tail siphon, seizes passing prey with grasping raptorial forelegs, and sucks out the body fluids through a piercing beak.",
-        "predatorsSummary": "Fish, frogs, birds, and larger aquatic insects threaten water scorpions. Stillness and plant mimicry hide them.",
-        "sleepPattern": "They remain submerged with a breathing tube reaching air, waiting through long periods. Their rhythm is still breathing and sudden grab.",
-        "lifespanEstimate": "Roughly twelve months pass from hatching in late spring to breeding the following spring, with the winter spent as an adult. Some adults are thought to survive a second winter.",
-        "femaleOffspringNotes": "In spring, females insert eggs into aquatic plants. Each egg carries a ring of fine breathing filaments, usually about seven, which are left projecting from the plant tissue. Nymphs hatch after a few weeks and moult five times over about two months before becoming adult.",
+        "predatorsSummary": "We found no study of what eats it. Lying still and looking like a dead leaf probably hides it from many hunters.",
+        "sleepPattern": "How it sleeps is not known, as far as we could find. It spends long stretches motionless in the weed, breathing through its tube.",
+        "lifespanEstimate": "Not measured in the wild, as far as we could find. There is one generation a year, and the adults live through the winter and mate the following spring.",
+        "femaleOffspringNotes": "Females put their eggs into the stems of water plants. Each egg carries five to eight small breathing horns. In one study the nymphs hatched after eight to ten days; another guide says three to four weeks. They moult several times before they are adult.",
         "sexDifferenceNotes": "The sexes look alike in colour and shape. Females average slightly larger than males, but the difference is hard to judge without the two side by side."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "waterbuck": {
       "animalDexNumber": 145,
@@ -30916,8 +30926,8 @@
         "dominance": 72,
         "intelligence": 30
       },
-      "spotlight": "Yellow Anaconda teaches Marsh Coil through a heavy snake whose strength belongs to water’s edge. Camouflage, semi-aquatic movement, thick body, and constricting coils make power effective in the right element.",
-      "typicalHabitat": "Native range keys: south_america. Swamps, marshes, slow rivers, flooded grasslands, and aquatic vegetation fit Yellow Anacondas because weight, ambush, and camouflage work best there.",
+      "spotlight": "The yellow anaconda is a strong, non-venomous snake of South American wetlands, much smaller than its green cousin. Two other small anacondas have names of their own, and researchers disagree whether all three are one species.",
+      "typicalHabitat": "Native range keys: south_america. Swamps, marshes, slow rivers and grassland that floods, in southern Brazil, Bolivia, Paraguay, northern Argentina and Uruguay. In droughts it uses wet holes along river banks.",
       "signatureTraits": [
         "Ground colour is yellow to greenish yellow, marked with black blotches.",
         "Dark stripes on top of the head converge towards the snout.",
@@ -30926,21 +30936,22 @@
         "Adults typically measure about 2.5 to 3.5 metres; large females exceed 4."
       ],
       "interestingFacts": [
+        "It has no venom, but it is very strong. Attacks on people are very rare; it could be dangerous to a small child. Keep well away, and have any bite seen by a doctor.",
         "Another widely used common name for it is the Paraguayan anaconda.",
-        "At mating time several males may coil around a single female in a tangle known as a breeding ball.",
-        "It has long been hunted for its skin, and in Formosa, Argentina, a managed harvest has been run with local hunters.",
+        "One team wrote in 2024 that it and two other small anacondas are one species. Others disagree or ask for more data.",
+        "It has long been hunted for its skin. Since 2002 there have been rules on hunters, season and size in north-eastern Argentina.",
         "The United States listed it as an injurious species in 2012, which banned its import."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Birds, fish, mammals, reptiles, amphibians, and wetland animals.",
-        "predatorsSummary": "Caimans, jaguars, large birds, humans, and other predators can threaten young or adults. Water concealment is protection.",
+        "predatorsSummary": "Foxes, caimans, tegu lizards and larger anacondas take the young. Grown ones have hardly any enemies but people.",
         "sleepPattern": "Often most active at night or cooler periods, resting concealed in water or vegetation.",
-        "lifespanEstimate": "Around 15 to 20 years is usual for well-kept captive snakes. How long wild ones survive is not known.",
+        "lifespanEstimate": "15 to 20 years in the wild by one account, and up to 23 in human care.",
         "femaleOffspringNotes": "Young are born live, not hatched from laid eggs. After a pregnancy of about six months a female bears from a handful to several dozen young, each around 60 cm long and independent from birth.",
         "sexDifferenceNotes": "Females grow longer and far heavier than males. Males have larger spurs beside the vent, used to stimulate the female during courtship."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "yellow-billed-stork": {
       "animalDexNumber": 125,
@@ -31091,30 +31102,29 @@
         "dominance": 47,
         "intelligence": 35
       },
-      "spotlight": "Zander teaches Dim-Light Patience through eyes built for the signal in dark water. Its low-light vision, sudden strikes, long predatory body, and murky-water confidence show that preparation becomes real when the dark finally gives the opening.",
-      "typicalHabitat": "Native range keys: europe, central_asia. Lakes, rivers, reservoirs, turbid water, and deep edges.",
+      "spotlight": "The zander is a long hunter of the perch family, at home in cloudy rivers, green lakes and the brackish bays of the Baltic. Cloudy water hides its larvae from perch, and a model expects far fewer zander where the water is made clear.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, central_asia. Large cloudy rivers, green lakes, reservoirs and brackish coastal bays. It has been released in many waters where it does not belong and can do harm there.",
       "signatureTraits": [
-        "Strong low-light vision suited to dusk, night, and murky water",
-        "Predatory body built for sudden strikes at fish",
-        "Preference for deeper, turbid, or dim habitats",
-        "Patience that turns poor visibility into advantage"
+        "Long, pike-like body with dark bars across the back",
+        "One or two enlarged fangs at the front of each jaw",
+        "Spiny first back fin, separate from the soft second one"
       ],
       "interestingFacts": [
-        "Zander, also called pike-perch, belong to the perch family Percidae and are among its largest members.",
-        "Their eyes are adapted for feeding when visibility is low.",
-        "They often become more active around dusk or in cloudy, turbid water.",
-        "Their fang-like canine teeth help grip slippery fish prey."
+        "Zander, also called pike-perch, belong to the perch family and are among its largest members; they are not a cross with pike.",
+        "In an experiment perch caught fewer zander larvae the cloudier the water was.",
+        "A model of the Baltic coast gives 37 percent more perch and 59 percent less zander if the water becomes as clear as old records show.",
+        "Released in Lake Egirdir in Turkey in 1955, they became a fishery; in 1992 a study found only two of the eleven old fish species left there."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small fish and aquatic prey.",
-        "predatorsSummary": "Larger predatory fish, birds, otters, humans, and cannibalism can threaten zander or young. Depth and dim water become protection, showing that patience is also a hiding strategy.",
+        "predatorsSummary": "Larger fish, otters, birds and humans take zander. Perch eat the larvae, and big zander eat small ones.",
         "sleepPattern": "Zander often feed at dusk, night, or in murky conditions.",
         "lifespanEstimate": "Commonly up to about 10 years; the oldest fish on record were aged at about 17.",
         "femaleOffspringNotes": "Spawning comes in spring as the water warms to roughly 10 to 14 °C. The male clears a shallow nest on gravel, sand or plant roots; a large female lays several hundred thousand sticky eggs there, and he guards and fans them until they hatch within about a week.",
         "sexDifferenceNotes": "Males and females are broadly similar, though reproductive roles differ during spawning."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "zebra-duiker": {
       "animalDexNumber": 864,

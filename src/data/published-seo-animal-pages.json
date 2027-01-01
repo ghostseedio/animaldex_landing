@@ -48572,7 +48572,7 @@
       "normalizedIdentityKey": "emerald_cockroach_wasp",
       "heroTitle": "Emerald Cockroach Wasp — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/emerald-cockroach-wasp",
         "alt": "Emerald Cockroach Wasp AnimalDex species guide",
@@ -48588,7 +48588,7 @@
         "Emerald Cockroach Wasp identification"
       ],
       "analysis": {
-        "summary": "Jewel Wasp teaches Precision Control through a tiny sting that redirects a larger body. Its emerald body, cockroach targeting, exact nerve stings, and host-guiding behavior show that small accuracy can move a force brute strength could never drag.",
+        "summary": "This blue-green wasp with red thighs stings a cockroach twice, the second time into the brain, and then leads it off by a feeler. In one study 17 of 27 cockroaches that defended themselves early were unstung after three minutes.",
         "scientificName": "Ampulex compressa",
         "category": "Insect",
         "identification": [
@@ -48610,10 +48610,11 @@
           "Small body using accuracy instead of force"
         ],
         "whyInteresting": [
-          "The Jewel Wasp is famous for manipulating cockroach behavior with unusually precise stings.",
-          "Its larva develops using the cockroach as living food.",
-          "Adults may feed on nectar even though the young depend on a host.",
-          "The wasp’s beauty contrasts sharply with its highly controlled predatory life cycle."
+          "From its grip to the first sting it takes about half a second.",
+          "In one study 17 of 27 cockroaches that rose on stiff legs early were unstung after three minutes, and 4 of 28 that did not.",
+          "Its grub soaks its food with substances that keep germs away.",
+          "The egg has to sit at a very exact spot on a middle leg, or the grub seldom lives.",
+          "It was named the jewel wasp by the wife of a researcher who took it to Hawaii in 1940."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -48637,9 +48638,9 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Adults take nectar, while larvae feed on provisioned cockroach hosts.",
-          "predatorsSummary": "Birds, spiders, ants, lizards, and parasitoids can threaten Jewel Wasps. These pressures make precision even more powerful because a small insect cannot waste time wrestling the world; it must strike the switch correctly.",
+          "predatorsSummary": "Little is written down about what hunts this wasp. What is well studied is the defence of its own prey: cockroaches kick, bite and stand tall on stiff legs.",
           "sleepPattern": "Jewel Wasps are active in warm daylight or sheltered conditions when hosts can be located.",
-          "lifespanEstimate": "Development from egg to adult takes roughly six weeks inside the cockroach. Adult lifespan in the wild has not been measured; laboratory adults are reported to live from a few weeks to a few months.",
+          "lifespanEstimate": "The egg hatches after about three days, and the grown wasp comes out some weeks later. Females in the laboratory typically lived for several months; nothing is known from the wild.",
           "femaleOffspringNotes": "Females locate cockroaches, sting them, lead them to a burrow, and lay an egg so the larva has food.",
           "sexDifferenceNotes": "Females are noticeably larger than males and carry the sting used on cockroaches. Males are smaller, cannot sting and take no part in hunting hosts."
         }
@@ -60999,7 +61000,7 @@
       "normalizedIdentityKey": "stonefly",
       "heroTitle": "Giant Stonefly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/giant-stonefly",
         "alt": "Giant Stonefly AnimalDex species guide",
@@ -61015,7 +61016,7 @@
         "Giant Stonefly identification"
       ],
       "analysis": {
-        "summary": "Giant Stonefly teaches Current Holding through a nymph that clings where water tries to take everything. Its sturdy body, strong legs, cold-stream life, and long underwater growth show that endurance is often the art of not being swept away.",
+        "summary": "One of the largest stoneflies of North America, also called the salmonfly. Its young breathe water for three to four years. When oxygen gets scarce they rock their bodies and break up the used water around their gills.",
         "scientificName": "Pteronarcys californica",
         "category": "Insect",
         "identification": [
@@ -61037,10 +61038,11 @@
           "Clean-water sensitivity that ties survival to habitat quality"
         ],
         "whyInteresting": [
-          "Stonefly nymphs are often signs of clean, oxygen-rich water.",
-          "The aquatic stage can last much longer than the winged adult stage.",
-          "Nymphs live under rocks where current is strong but shelter exists.",
-          "Adults emerge seasonally, turning long underwater endurance into brief flight."
+          "When oxygen runs short, the young ones sway from side to side. Researchers call it push-ups.",
+          "In flowing water they bore about four degrees Celsius more heat than in standing water.",
+          "The eggs rest for nine to ten months before they hatch.",
+          "Grown ones have a bright orange or red band behind the head.",
+          "They need cold water with much oxygen, so warm, slow rivers are hard on them."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -61065,9 +61067,9 @@
         "fieldGuide": {
           "dietSummary": "Decaying leaves, algae, detritus, and aquatic material.",
           "predatorsSummary": "Fish, birds, frogs, predatory insects, pollution, and stream disturbance threaten stoneflies. Clinging under rocks turns a dangerous current into partial shelter, while clean water becomes as important as armor.",
-          "sleepPattern": "Nymphs live underwater for long periods, while adults emerge seasonally. Their rhythm is long current-holding before brief flight, making patience the larger part of the life story.",
-          "lifespanEstimate": "Nymphs grow in the stream for two to four years, usually about three. The winged adults that emerge in late spring and early summer live only a few weeks.",
-          "femaleOffspringNotes": "Females lay eggs into water so the young begin life in the current almost immediately.",
+          "sleepPattern": "Nothing reliable is known about how the young ones sleep. They live hidden among stones for years, and the winged adults appear in late spring and early summer.",
+          "lifespanEstimate": "Nine to ten months in the egg and three to four years in the river. In a laboratory the winged adults lived about 28 days in cool conditions and 6 days in the warmest.",
+          "femaleOffspringNotes": "Females return to the water to lay, often several times. The eggs rest there for nine to ten months before the young ones hatch.",
           "sexDifferenceNotes": "Adult females are noticeably larger and heavier-bodied than males. Colour and wing venation are alike in both sexes."
         }
       }
@@ -84793,7 +84795,7 @@
       "normalizedIdentityKey": "marsh_deer",
       "heroTitle": "Marsh Deer — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/marsh-deer",
         "alt": "Marsh Deer AnimalDex species guide",
@@ -84809,15 +84811,15 @@
         "Marsh Deer identification"
       ],
       "analysis": {
-        "summary": "Marsh Deer teaches Marsh Passage through a deer shaped for flooded ground. Long legs, splayed hooves, reddish coat, aquatic plants, and wetland travel show that the right body turns waterlogged grass into road.",
+        "summary": "The largest deer of South America lives in marshes and flooded grassland. Long legs and hooves that spread on mud let it stand in wet ground. It keeps to shallow water, and as rivers rise and fall it moves with the shallow band.",
         "scientificName": "Blastocerus dichotomus",
         "category": "Mammal",
         "identification": [
           "Lower legs are black, as if wearing dark stockings.",
           "Large ears are lined with white hair.",
-          "The muzzle is black and pale rings surround the eyes.",
-          "Shoulder height reaches about 1.1 to 1.2 metres.",
-          "The tail is bushy, reddish above and black beneath."
+          "The muzzle has a black band and pale rings surround the eyes.",
+          "Shoulder height reaches about 1 to 1.2 metres.",
+          "The tail is bushy and reddish."
         ],
         "habitat": "Native range keys: south_america. Flooded grasslands, marshes, river plains, wet savannas and tall water plants.",
         "nativeRange": "Native range keys: south_america. Flooded grasslands, marshes, river plains, wet savannas and tall water plants.",
@@ -84828,16 +84830,16 @@
         "behaviorTraits": [
           "Lower legs are black, as if wearing dark stockings.",
           "Large ears are lined with white hair.",
-          "The muzzle is black and pale rings surround the eyes.",
-          "Shoulder height reaches about 1.1 to 1.2 metres.",
-          "The tail is bushy, reddish above and black beneath."
+          "The muzzle has a black band and pale rings surround the eyes.",
+          "Shoulder height reaches about 1 to 1.2 metres.",
+          "The tail is bushy and reddish."
         ],
         "whyInteresting": [
-          "It is the largest deer native to South America, and big stags can weigh well over 100 kg.",
-          "Hydroelectric dams on the Paraná and other rivers have drowned large areas of its marshland, and the species is listed as Vulnerable.",
-          "Marsh deer are usually found alone or in groups of just two or three animals.",
-          "Antler shedding follows no fixed season, and some stags are reported to keep a set for well over a year.",
-          "It favours water less than about 70 cm deep and shifts ground as flood levels rise and fall."
+          "It is the largest deer native to South America and can weigh up to 150 kg.",
+          "After the Porto Primavera dam on the Paraná was filled, estimates fell from 974 deer to 444.",
+          "Of 281 deer seen in one count, about three in four were alone.",
+          "Antler shedding follows no fixed season, and a stag may keep a set for almost two years.",
+          "It favours water less than about 60 to 70 cm deep and shifts ground as floods rise and fall."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -84863,7 +84865,7 @@
           "dietSummary": "Aquatic plants, grasses, reeds, sedges, and wetland herbs.",
           "predatorsSummary": "Jaguars, pumas, crocodilians, anacondas, dogs, and humans threaten Marsh Deer. Water and tall vegetation both shelter and endanger.",
           "sleepPattern": "Mostly crepuscular or diurnal depending on disturbance, feeding in cooler wetland periods.",
-          "lifespanEstimate": "Lifespan is not well documented in the wild or in captivity, and no reliable typical figure has been published for this deer.",
+          "lifespanEstimate": "Lifespan in the wild is not well documented, and we found no reliable typical figure.",
           "femaleOffspringNotes": "A hind gives birth to a single fawn after a pregnancy of about eight to nine months. Births can happen in any month, with local peaks, and the fawn lies hidden in dense marsh vegetation during its first weeks while the mother feeds nearby.",
           "sexDifferenceNotes": "Only stags grow antlers, which are thick and usually fork into four or five points on each side. Stags are also somewhat larger and heavier than hinds."
         }
@@ -92764,7 +92766,7 @@
       "normalizedIdentityKey": "olive_ridley_sea_turtle",
       "heroTitle": "Olive Ridley Sea Turtle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/olive-ridley-sea-turtle",
         "alt": "Olive Ridley Sea Turtle AnimalDex species guide",
@@ -92830,10 +92832,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Jellyfish, crustaceans, mollusks, algae, and small marine animals.",
-          "predatorsSummary": "Sharks, large fish, birds, crabs, dogs, pigs, and humans threaten turtles, eggs, and hatchlings. Mass nesting overwhelms some danger through numbers.",
-          "sleepPattern": "They live mostly at sea and nest in timed waves, often at night. Their rhythm follows tide, moon, season, and collective return.",
-          "lifespanEstimate": "Not known with certainty. Females begin breeding at roughly 13 to 15 years, and lifespan is usually estimated at around 50 years.",
-          "femaleOffspringNotes": "Digging with the hind flippers, females lay many eggs in sand nests, often during mass nestings. A clutch holds about 100 eggs, and a female may nest two or three times in a season. Hatchlings emerge after roughly 45 to 60 days, their sex set by the temperature of the sand.",
+          "predatorsSummary": "Dogs, pigs, raccoons, vultures, crabs and other animals take eggs and hatchlings; sharks and large fish take turtles at sea. People are the greatest danger, above all through fishing nets and hooks. Landing together may help against hungry animals, but it also destroys many nests.",
+          "sleepPattern": "How they sleep at sea is little known. Many have been seen resting at the warm surface by day, and most nesting happens at night.",
+          "lifespanEstimate": "Not measured; estimated at 30 to 50 years. Females begin breeding at about 14.",
+          "femaleOffspringNotes": "Digging with the hind flippers, a female lays about 100 eggs in a hole in the sand, one to three times in a season, alone or in a mass nesting. Hatchlings emerge after roughly 45 to 60 days, their sex set by the temperature of the sand. On crowded beaches few nests hatch.",
           "sexDifferenceNotes": "Adult males have a long, thick tail that reaches well past the rear edge of the shell; the female's tail is short. Males also have a more strongly curved claw on each front flipper, used to hold the female."
         }
       }
@@ -108901,7 +108903,7 @@
       "normalizedIdentityKey": "reeves_muntjac",
       "heroTitle": "Reeves's Muntjac — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:14:58.502435+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/reevess-muntjac",
         "alt": "Reeves's Muntjac AnimalDex species guide",
@@ -108917,7 +108919,7 @@
         "Reeves's Muntjac identification"
       ],
       "analysis": {
-        "summary": "One of the smallest deer, standing about half a metre at the shoulder, Reeves's muntjac is best known for its voice. An alarmed or excited animal gives a single loud, harsh bark and repeats it every few seconds, sometimes for many minutes on end. Both bucks and does bark, and the sound carries far through woodland.",
+        "summary": "One of the smallest deer, standing about half a metre at the shoulder. Alarmed or upset, it gives a loud, harsh bark and may repeat it for many minutes. What the bark is for is not settled. Animals let go in England since 1901 founded a population that, by its genes, goes back to few females.",
         "scientificName": "Muntiacus reevesi",
         "category": "Mammal",
         "identification": [
@@ -108926,8 +108928,8 @@
           "Broad tail raised when fleeing to show a white underside.",
           "Slit-like scent glands sit below each eye."
         ],
-        "habitat": "Native range keys: east_asia. Dense woodland, scrub, thickets, parks, and forest edges fit muntjacs because sound travels where bodies stay hidden.",
-        "nativeRange": "Native range keys: east_asia. Dense woodland, scrub, thickets, parks, and forest edges fit muntjacs because sound travels where bodies stay hidden.",
+        "habitat": "Native range keys: east_asia. Dense woodland, scrub, thickets and forest edges with low cover; in Britain also gardens and parks.",
+        "nativeRange": "Native range keys: east_asia. Dense woodland, scrub, thickets and forest edges with low cover; in Britain also gardens and parks.",
         "rarityScore": 40,
         "rarityReason": "AnimalDex canonical rarity score: 40/100, maintained by the live indexed species profile."
       },
@@ -108939,10 +108941,11 @@
           "Slit-like scent glands sit below each eye."
         ],
         "whyInteresting": [
-          "Native to south-eastern China and Taiwan, it is named after John Reeves, a tea inspector of the East India Company who worked in Canton in the early 1800s.",
-          "Animals that escaped or were released from English parks in the early twentieth century founded a wild population that now covers much of England.",
-          "Bucks fight mainly with their tusks rather than their antlers, and older males often carry torn ears and scars.",
-          "It lives alone, in pairs or as a doe with her fawn, and does not form herds."
+          "Native to south-eastern China and Taiwan, it is named after John Reeves, a tea inspector who worked in China in the early 1800s.",
+          "Animals let go near Woburn Park from 1901 on, and later in other places, founded a wild population that now covers much of England.",
+          "In 176 British muntjacs researchers found only seven mother lines.",
+          "Bucks push with their antlers and slash with their tusks; they can badly injure a dog that chases them.",
+          "Where there are many, they hold back young trees and woodland flowers; releasing one in Britain is against the law."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -108966,7 +108969,7 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Leaves, shoots, fruit, grasses, flowers, and browse.",
-          "predatorsSummary": "Dogs, leopards, foxes, large cats, humans, and pythons can threaten muntjacs. Barking warns before danger gets close.",
+          "predatorsSummary": "In China leopards, tigers, wild dogs and pythons. In Britain foxes may take fawns, and cars and hard winters kill many adults.",
           "sleepPattern": "Muntjacs are often crepuscular or nocturnal, moving in quiet hours.",
           "lifespanEstimate": "Commonly around 10 to 13 years. Exceptional wild animals have been recorded at 16 years for bucks and 19 for does.",
           "femaleOffspringNotes": "With no fixed breeding season, females can breed repeatedly and hide single fawns in cover. Gestation lasts about seven months, and a doe can conceive again within days of giving birth. Fawns are spotted at first and are weaned at around two months.",
@@ -120255,7 +120258,7 @@
       "normalizedIdentityKey": "southern_three_banded_armadillo",
       "heroTitle": "Southern Three-banded Armadillo — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/southern-three-banded-armadillo",
         "alt": "Southern Three-banded Armadillo AnimalDex species guide",
@@ -120293,9 +120296,10 @@
           "Short, stiff tail covered in knobbly armour."
         ],
         "whyInteresting": [
-          "Unlike most armadillos it digs little, often sheltering in burrows abandoned by other animals or under dense vegetation.",
+          "In one study it dug small burrows of its own or slept in nests of straw and under leaves; it was never found in other animals' burrows, as people had long believed.",
+          "On warm days it is out longer, on cold days earlier and for a shorter time.",
           "It is listed as Near Threatened: it is easy to pick up by hand, which makes it simple to hunt, and its dry forest home is being cleared for farming.",
-          "Normally solitary, several animals have been found sharing one shelter in cold weather.",
+          "Normally solitary, several animals have been found together in cold weather.",
           "It breaks into ant and termite nests with its foreclaws and gathers the insects with a long, sticky tongue."
         ],
         "respectfulSpotting": [
@@ -120320,10 +120324,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Ants, termites, beetles, larvae, and small invertebrates.",
-          "predatorsSummary": "Foxes, big cats, dogs, raptors, and humans can threaten armadillos. Rolling into a complete ball protects the soft center.",
-          "sleepPattern": "They are often active at dusk, night, or cooler times. Their rhythm balances foraging with instant retreat into closure.",
-          "lifespanEstimate": "Wild lifespan is not well documented. Zoo animals commonly live 15 to 20 years, and some have lived longer.",
-          "femaleOffspringNotes": "In this armadillo, females usually give birth to one young after gestation. Pregnancy lasts about four months, and the newborn resembles a small adult with a soft shell and can walk and roll up within hours. It is weaned at around ten weeks.",
+          "predatorsSummary": "Big and middle-sized cats hunt it, and so do dogs and people. The closed ball protects it from many teeth, but not from a hand that picks it up.",
+          "sleepPattern": "It is active mostly in the first half of the night, for about five and a half hours on average. On cold days it comes out earlier and goes in sooner. It rests in a small burrow, in a straw nest or under leaves.",
+          "lifespanEstimate": "Not known in the wild. In human care one lived to 36.",
+          "femaleOffspringNotes": "One young is born after about four months, most often from November to January. It is born blind but can soon walk and close its shell, and it no longer depends on its mother after about ten weeks.",
           "sexDifferenceNotes": "Males and females look alike. Apart from examining the underside of an animal in the hand, there is no dependable way to tell them apart."
         }
       }

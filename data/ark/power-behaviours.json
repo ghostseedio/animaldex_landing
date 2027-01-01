@@ -3,11 +3,11 @@
  "version": "power-behaviours-1",
  "counts": {
   "kinds": 2487,
-  "matched": 326,
-  "recipe": 282,
-  "hunt": 35,
+  "matched": 315,
+  "recipe": 273,
+  "hunt": 34,
   "defence": 3,
-  "escape": 18,
+  "escape": 17,
   "court": 10
  },
  "species": [
@@ -180,10 +180,10 @@
   {
    "slug": "african-jacana",
    "name": "African Jacana",
-   "power": "Light Footing",
+   "power": "While You Patch",
    "on": [],
    "how": null,
-   "source": "none: \"Lily-Pad Weight Spreading\" is walking on floating leaves; no behaviour shows it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "african-lion",
@@ -912,20 +912,18 @@
   {
    "slug": "argentine-black-and-white-tegu",
    "name": "Argentine Black and White Tegu",
-   "power": "Robust Adaptation",
-   "on": [
-    "recipe:root_dig"
-   ],
-   "how": "digs up food, eating almost anything it can find",
-   "source": "Power “Robust Adaptation” (“Ground-Dragon Omnivory”) ↔ recipe root_dig, from its text: “This heavy, ground-living South American lizard eats almost anything it can find or dig up”. \"Robust Adaptation\" through \"Ground-Dragon Omnivory\": it digs up whatever food it finds"
+   "power": "Still Warm at Night",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "argus-monitor",
    "name": "Argus Monitor",
-   "power": "Scanning Readiness",
+   "power": "Loose Ground",
    "on": [],
    "how": null,
-   "source": "none: \"Tripod-Scanning Forage\"; nest-burrow digging and basking do not show scanning"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "armadillo-girdled-lizard",
@@ -1655,10 +1653,10 @@
   {
    "slug": "barramundi",
    "name": "Barramundi",
-   "power": "Strike Timing",
+   "power": "The Year They Left",
    "on": [],
    "how": null,
-   "source": "none: \"Estuary Ambush Snap\" is a strike; it has no hunt act, only a call bout and escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "barred-eagle-owl",
@@ -2253,10 +2251,10 @@
   {
    "slug": "black-necked-stilt",
    "name": "Black-necked Stilt",
-   "power": "Extension",
+   "power": "Under the Nice Evening",
    "on": [],
    "how": null,
-   "source": "none: \"Long-Legged Shallow Reach\" is a body trait; its wade hunt does not show extension"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "black-necked-swan",
@@ -6666,12 +6664,10 @@
   {
    "slug": "elk",
    "name": "Elk",
-   "power": "Valley Voice",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls out with its seasonal bugle",
-   "source": "Power “Valley Voice” (“Bugling Herd Presence”) ↔ recipe call_bout, from its text: “Elk are most active around dawn and dusk, feeding, moving, and bugling seasonally”. \"Bugling Herd Presence\": \"A great call can stitch distance into one living field\""
+   "power": "What They Stopped Doing",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "elongated-tortoise",
@@ -6684,10 +6680,10 @@
   {
    "slug": "emerald-cockroach-wasp",
    "name": "Emerald Cockroach Wasp",
-   "power": "Precision Control",
+   "power": "Keep a No Handy",
    "on": [],
    "how": null,
-   "source": "none: \"Cockroach-Guiding Sting\" is a precise sting; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "emerald-moth",
@@ -8251,10 +8247,10 @@
   {
    "slug": "giant-stonefly",
    "name": "Giant Stonefly",
-   "power": "Current Holding",
+   "power": "Only the Nearest Layer",
    "on": [],
    "how": null,
-   "source": "none: \"The right body holds firm where the water tries to take everything\" is rock clinging; grooming and fleeing do not show it"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "giant-trevally",
@@ -8275,12 +8271,10 @@
   {
    "slug": "giant-water-bug",
    "name": "Giant Water Bug",
-   "power": "Ambush Grip",
-   "on": [
-    "hunt"
-   ],
-   "how": "lunges from ambush, seizing prey with its powerful forelegs",
-   "source": "Power “Ambush Grip” (“Underwater Raptorial Strike”) ↔ hunt act lunge, its text: “Powerful raptorial forelegs seize prey in aquatic ambushes.”. \"Ambush Grip\": \"the grip is ready before the prey arrives\" is its underwater ambush strike"
+   "power": "What Came by Itself",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "giant-waxy-monkey-frog",
@@ -9916,10 +9910,10 @@
   {
    "slug": "horned-puffin",
    "name": "Horned Puffin",
-   "power": "Cliff Fellowship",
+   "power": "One Thaw, Two Stories",
    "on": [],
    "how": null,
-   "source": "none: \"Colony-Dive Fish Carrying\" is cliff fellowship; its dives show only solo fishing"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "horned-screamer",
@@ -10198,12 +10192,10 @@
   {
    "slug": "indian-muntjac",
    "name": "Indian Muntjac",
-   "power": "Forest Alarm",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "gives loud bark-like alarm calls in dense cover",
-   "source": "Power “Forest Alarm” (“Barking Cover Signal”) ↔ recipe call_bout, from its text: “Loud bark-like alarm calls in dense cover”. \"Barking Cover Signal\": \"A small voice becomes protection\" is its alarm bark"
+   "power": "Three Big Parcels",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "indian-peafowl",
@@ -10608,10 +10600,10 @@
   {
    "slug": "joro-spider",
    "name": "Joro Spider",
-   "power": "Golden Structure",
+   "power": "How Long It Stayed",
    "on": [],
    "how": null,
-   "source": "none: \"Wind-Catching Orb Web\" is web architecture; only escape is available"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "jumping-spider",
@@ -10930,10 +10922,10 @@
   {
    "slug": "golden-retriever",
    "name": "Golden Retriever",
-   "power": "Loyal Joy",
+   "power": "Nothing to Report",
    "on": [],
    "how": null,
-   "source": "none: “Show up warmly, help gladly, and make trust feel easy.” is not shown by the only options offered (generic grooming, resting or escape)"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "labyrinth-funnel-weaver",
@@ -11825,12 +11817,10 @@
   {
    "slug": "mahi-mahi",
    "name": "Mahi-mahi",
-   "power": "Neon Pursuit",
-   "on": [
-    "recipe:chase_fish"
-   ],
-   "how": "chases fish underwater",
-   "source": "Power “Neon Pursuit” (“Floating-Object Ocean Chase”) ↔ recipe chase_fish, from its text: “Mahi-mahi are fast, brightly colored pelagic fish that often associate with floating objects and pursue prey with speed in warm open waters”. “Floating-Object Ocean Chase”: it flashes toward the thing it wants in a fish chase"
+   "power": "Nothing New Started",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "maine-coon-cat",
@@ -12077,12 +12067,10 @@
   {
    "slug": "marbled-godwit",
    "name": "Marbled Godwit",
-   "power": "Deep Probing",
-   "on": [
-    "recipe:probe_feed"
-   ],
-   "how": "probes deep mud with its long bill",
-   "source": "Power “Deep Probing” (“Long-Bill Shore Searching”) ↔ recipe probe_feed, from its text: “Long slightly upturned bill for probing deep mud and sand”. “Long-Bill Shore Searching”: its steady reach finds what the surface misses"
+   "power": "A Friend's Way Through",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "marbled-locust",
@@ -12169,10 +12157,10 @@
   {
    "slug": "marsh-deer",
    "name": "Marsh Deer",
-   "power": "Marsh Passage",
+   "power": "Follow the Shallows",
    "on": [],
    "how": null,
-   "source": "none: “Long-Leg Floodplain Travel” is not what the offered behaviours (antler_clash, court) show"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "marsh-frog",
@@ -13425,12 +13413,10 @@
   {
    "slug": "olive-ridley-sea-turtle",
    "name": "Olive Ridley Sea Turtle",
-   "power": "Arribada",
-   "on": [
-    "recipe:beach_nest"
-   ],
-   "how": "hauls out at night, digs a pit in the sand and covers it",
-   "source": "Power “Arribada” (“Mass Nesting Return”) ↔ recipe beach_nest, from its text: “Open ocean, coastal waters, sandy nesting beaches, and warm tropical shores fit Olive Ridleys because their life links distance and return”. “Mass Nesting Return”: it comes ashore to nest"
+   "power": "Until Which Hour?",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "olm",
@@ -13525,10 +13511,10 @@
   {
    "slug": "orca",
    "name": "Orca",
-   "power": "Pod Intelligence",
+   "power": "Ask Without Words",
    "on": [],
    "how": null,
-   "source": "none: “Coordinated Ocean Hunting”: a single fish chase does not show the pod hunting as one mind"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "orchid-mantis",
@@ -14657,10 +14643,10 @@
   {
    "slug": "portuguese-man-o-war",
    "name": "Portuguese Man o' War",
-   "power": "Collective Drift",
+   "power": "One Wind, Two Ways",
    "on": [],
    "how": null,
-   "source": "none: “Wind-Sailed Colony Hunting”: only a generic escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "postman-butterfly",
@@ -15005,12 +14991,10 @@
   {
    "slug": "rainbow-runner",
    "name": "Rainbow Runner",
-   "power": "Color Speed",
-   "on": [
-    "recipe:chase_fish"
-   ],
-   "how": "chases fish underwater",
-   "source": "Power “Color Speed” (“Rainbow Open-Ocean Pursuit”) ↔ recipe chase_fish, from its text: “Rainbow Runners are fast pelagic fish with streamlined bodies and vivid stripes, pursuing prey in warm open-ocean waters”. “Rainbow Open-Ocean Pursuit”: joy and speed sharing one bright body in a fast fish chase"
+   "power": "Friends Swerve",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "rainbow-scarab",
@@ -15501,10 +15485,10 @@
   {
    "slug": "red-sided-garter-snake",
    "name": "Red-sided Garter Snake",
-   "power": "Ribbon Motion",
+   "power": "Only the First Step",
    "on": [],
    "how": null,
-   "source": "none: “Striped Marsh Movement”: only a generic escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "red-slender-loris",
@@ -15679,12 +15663,10 @@
   {
    "slug": "reevess-muntjac",
    "name": "Reeves's Muntjac",
-   "power": "Small Alarm",
-   "on": [
-    "recipe:call_bout"
-   ],
-   "how": "calls out",
-   "source": "Power “Small Alarm” (“Barking Deer Warning”) ↔ recipe call_bout, from its text: “The Barking Pocket Deer”. \"Barking Deer Warning\" is its call"
+   "power": "What Nobody Brought",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "regent-bowerbird",
@@ -16780,12 +16762,10 @@
   {
    "slug": "short-billed-dowitcher",
    "name": "Short-billed Dowitcher",
-   "power": "Stitching",
-   "on": [
-    "recipe:probe_feed"
-   ],
-   "how": "probes mud with a rapid up-and-down motion, like a sewing machine",
-   "source": "Power “Stitching” (“Sewing-Motion Mud Probing”) ↔ recipe probe_feed, from its text: “Short-billed Dowitchers feed by probing mud with a rapid up-and-down motion often compared to sewing-machine stitching”. “Sewing-Motion Mud Probing”: small repeated movements that never lose rhythm"
+   "power": "Done, Not Beaten",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "short-eared-owl",
@@ -16908,10 +16888,10 @@
   {
    "slug": "sika-deer",
    "name": "Sika Deer",
-   "power": "Woodland Discretion",
+   "power": "Wave Back",
    "on": [],
    "how": null,
-   "source": "none: “Dappled Edge Concealment”: calling, antler clashes, courtship and escape do not show woodland discretion"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "silkie-chicken",
@@ -17352,10 +17332,10 @@
   {
    "slug": "southern-alligator-lizard",
    "name": "Southern Alligator Lizard",
-   "power": "Flexible Passage",
+   "power": "In Whose Yard?",
    "on": [],
    "how": null,
-   "source": "none: “Sidewinding Garden Slipping”: basking and calling do not show a bendable body finding routes"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "southern-black-widow",
@@ -17502,10 +17482,10 @@
   {
    "slug": "southern-three-banded-armadillo",
    "name": "Southern Three-banded Armadillo",
-   "power": "Closure",
+   "power": "Back, Not Away",
    "on": [],
    "how": null,
-   "source": "none: \"Three-Band Ball Defense\" has no curl option, only digging, grooming and yawning"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "southern-toad",
@@ -19446,12 +19426,10 @@
   {
    "slug": "wahoo",
    "name": "Wahoo",
-   "power": "Velocity",
-   "on": [
-    "escape"
-   ],
-   "how": "gets away from a hunter that went for it",
-   "source": "Power “Velocity” (“Bluewater Slash Pursuit”) ↔ an escape (any prey the Ark's hunters chase). “Bluewater Slash Pursuit”: speed makes the ocean smaller for a body shaped like a blade"
+   "power": "Ugh Is No Test",
+   "on": [],
+   "how": null,
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "walia-ibex",
@@ -19612,10 +19590,10 @@
   {
    "slug": "water-scorpion",
    "name": "Water Scorpion",
-   "power": "Still Trap",
+   "power": "Level Isn't Shallow",
    "on": [],
    "how": null,
-   "source": "none: “Breathing-Tube Ambush”: only grooming and escape"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "water-strider",
@@ -20340,10 +20318,10 @@
   {
    "slug": "yellow-anaconda",
    "name": "Yellow Anaconda",
-   "power": "Marsh Coil",
+   "power": "On One Table",
    "on": [],
    "how": null,
-   "source": "none: “Water-Edge Constriction”: a courtship display and escape do not show constriction"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "yellow-banded-caecilian",
@@ -20540,10 +20518,10 @@
   {
    "slug": "zander",
    "name": "Zander",
-   "power": "Dim-Light Patience",
+   "power": "Say It's Murky",
    "on": [],
    "how": null,
-   "source": "none: “Twilight Ambush Vision”: only a generic escape, no hunt act"
+   "source": "none: its lesson is a new one since 31 December 2026, and nothing the Ark plays has been matched to it yet"
   },
   {
    "slug": "zebra-danio",
