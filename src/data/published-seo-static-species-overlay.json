@@ -18520,28 +18520,29 @@
         "dominance": 20,
         "intelligence": 28
       },
-      "spotlight": "Mudskipper teaches Threshold through a fish that refuses to belong to only one world. Strong pectoral fins, raised eyes, mudflat movement, burrows, and air-breathing adaptations show power appearing at the edge between land and water.",
+      "spotlight": "A goby that spends much of its day out of the water. It props itself along on strong front fins, blinks with its raised eyes, and carries water in its mouth and gill chambers. In the Atlantic mudskipper of West Africa this water works like a tongue when it feeds on land.",
       "typicalHabitat": "Native range keys: sub_saharan_africa, north_africa_middle_east, south_asia, southeast_asia, east_asia, australia_oceania, indian_ocean, red_sea, north_pacific, south_pacific, coral_triangle, southeast_asia_coastal, australia_coastal. Mangroves, tidal mudflats, estuaries, brackish creeks, and exposed wet banks fit Mudskippers because their advantage lives where tides uncover both risk and opportunity.",
       "signatureTraits": [
-        "Raised eyes: vision stays useful while the body rests on mud.",
-        "Pectoral-fin crutching: fins work like limbs across exposed flats.",
-        "Burrow refuge: the edge-dweller keeps a safe hole in unstable ground."
+        "Raised eyes close together on top of the head, which it can pull down to blink",
+        "Strong front fins on which it props itself over the mud",
+        "Gill chambers and a mouth that hold water on land"
       ],
       "interestingFacts": [
-        "Mudskippers are fish that spend significant time out of water.",
-        "They can breathe through skin and moist mouth or gill surfaces when conditions allow.",
-        "Males in some species display with raised fins and jumps."
+        "The Atlantic mudskipper pushes a mouthful of water over its food on land and sucks both back in, like a tongue.",
+        "On an absorbent pad that took the water away, 70 per cent of its bites would not go down.",
+        "Its blink lasts a little more than half a second, about as long as a human one.",
+        "The male Japanese mudskipper carries mouthfuls of air down to the eggs in his burrow."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Small crustaceans, insects, worms, algae, and detritus support Threshold because food is gathered across mud, water, and exposed surfaces.",
-        "predatorsSummary": "Birds, larger fish, crabs, snakes, and mammals threaten Mudskippers. Burrows, quick skips, and tide-aware movement help them survive between worlds.",
-        "sleepPattern": "Mudskippers are active with tidal exposure, feeding and displaying when mudflats are available. Their rhythm follows the threshold itself.",
-        "lifespanEstimate": "Mudskippers often live several years, depending on species and habitat. Survival depends on reading tides, keeping skin moist, and knowing when the mudflat is open or dangerous.",
-        "femaleOffspringNotes": "Females lay eggs in burrows or chambers where oxygen and moisture must be managed carefully. Offspring begin in a place built exactly at the land-water threshold.",
-        "sexDifferenceNotes": "Males may show territorial displays, raised fins, or courtship jumps depending on species, while females choose nesting situations. Sex difference often appears through display and territory more than basic body plan."
+        "dietSummary": "Depends on the kind. The Atlantic mudskipper eats mostly crabs, insects and other small animals on the mud at low tide. Some other mudskippers graze on algae.",
+        "predatorsSummary": "Birds, larger fish, crabs and snakes are likely hunters. Mudskippers flee with quick skips or into their burrows.",
+        "sleepPattern": "Many kinds are active on the mud at low tide and keep to their burrows at high tide. Details differ and are not well documented.",
+        "lifespanEstimate": "Not well known for wild fish. It differs between kinds.",
+        "femaleOffspringNotes": "Mudskippers lay their eggs in burrows in the mud. In the Japanese mudskipper the eggs stick to the walls of a chamber with an air pocket, and the male carries fresh air to it at each low tide.",
+        "sexDifferenceNotes": "In many kinds males raise their fins or jump to impress. Otherwise the sexes look much alike."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "musk-ox": {
       "animalDexNumber": 612,
@@ -21518,28 +21519,30 @@
         "dominance": 46,
         "intelligence": 22
       },
-      "spotlight": "Usually 40 to 50 centimetres long and sometimes over 70, this is among the largest of the porcupinefishes, grey-brown above with small black spots scattered over the body and fins. Its long spines are modified scales that lie flat against the skin while it swims, unlike the shorter, permanently erect spines of the related burrfishes.",
-      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean, mediterranean, red_sea, coral_triangle. Reefs, lagoons, seagrass beds, rocky bottoms, and warm coastal waters fit Porcupinefish because hiding places and predators sit close together.",
+      "spotlight": "Usually about 40 centimetres long and up to 91, this is the largest of the porcupinefishes with long spines, grey-brown above with small black spots on body and fins. Its spines are changed scales that lie flat against the skin while it swims and stand out when it swells with water.",
+      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean, mediterranean, red_sea, coral_triangle. Lagoons, reefs, caves, ledges and wrecks in warm seas, mostly at depths of 3 to 20 metres and down to about 50. Reports from the Mediterranean are doubtful. Young fish drift in the open sea until they are about 20 centimetres long.",
       "signatureTraits": [
-        "Inflation raises the spines into a larger warning shape.",
-        "Strong jaws crush hard reef invertebrates.",
-        "Slow swimming is balanced by costly anti-swallow defense."
+        "Long spines that lie flat until the fish swells with water",
+        "Small black spots on the back and on the fins",
+        "One strong beak plate in each jaw",
+        "Large eyes, and no pelvic fins"
       ],
       "interestingFacts": [
-        "Porcupinefish spines stand out when the body inflates.",
-        "They are related to pufferfish but often have more obvious spines.",
-        "Their defense works by making swallowing painful or awkward."
+        "It can poison people, though not every one holds the poison. In Papua New Guinea two of four adults who ate one died. There is no antidote: whoever has eaten one and feels numb lips needs an ambulance at once.",
+        "In danger it swells to up to three times its size, and the spines stand out as the skin stretches.",
+        "Around Hawaii 41 of 100 food-filled stomachs of middle-sized tiger sharks held porcupinefish.",
+        "Porcupinefish are dried while blown up and sold as souvenirs by the hundreds of thousands. They are best left on the shelf."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Hard-shelled invertebrates, mollusks, crabs, sea urchins, and reef animals.",
-        "predatorsSummary": "Sharks, large fish, dolphins, and humans can threaten porcupinefish. Spines and inflation make swallowing dangerous and awkward.",
-        "sleepPattern": "Porcupinefish are often more active at night or in low-light periods, sheltering when exposed.",
-        "lifespanEstimate": "Porcupinefish can live for many years in reef and coastal habitats. Their strategy is not speed, but repeated survival through making attacks too costly.",
-        "femaleOffspringNotes": "Females release eggs into open water, and larvae drift before settling into reef or coastal life. The spiked adult begins as a tiny drifting stage.",
-        "sexDifferenceNotes": "Males and females are hard to distinguish externally in many settings. The shared spiked expansion is the dominant visible feature."
+        "dietSummary": "Sea urchins, snails, clams, crabs and hermit crabs, cracked with its beak at night.",
+        "predatorsSummary": "Most hunters let go of a swollen porcupinefish. Tiger sharks eat them regularly, and large fishes swallow young ones. A hunter can also choke on one, and then both may die. People catch them for souvenirs and aquariums.",
+        "sleepPattern": "Active by night. It spends the day in holes, caves and under ledges.",
+        "lifespanEstimate": "At least 10 years in captivity; not known for the wild.",
+        "femaleOffspringNotes": "Eggs float in the open water and hatch after about five days into larvae less than 3 millimetres long. At about ten days they turn into tiny spiny fish, which hide in floating seaweed. In a close relative several males were seen following a female to the surface.",
+        "sexDifferenceNotes": "Males and females are hard to tell apart from the outside."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "portuguese-man-o-war": {
       "animalDexNumber": 189,
@@ -21762,29 +21765,30 @@
         "dominance": 24,
         "intelligence": 36
       },
-      "spotlight": "Yellow-green above with round black spots and a white belly, this palm-sized pufferfish lives where rivers meet the sea and tolerates water from nearly fresh to brackish. It has no ribs and no pelvic fins, and an elastic stomach lets the body stretch far beyond its resting size.",
-      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, indian_ocean, north_pacific, coral_triangle, southeast_asia_coastal. Lowland rivers, estuaries, mangroves and brackish coastal waters of South and Southeast Asia fit this pufferfish because these places hold both hiding spaces and predators. The environment makes quick boundary expansion meaningful.",
+      "spotlight": "Yellow-green above with round black spots and a white belly, this small pufferfish lives where rivers meet the sea and is found in fresh and brackish water. It is usually shorter than a hand but can reach about 17 centimetres. Its set of genes is among the smallest known in any animal with a backbone.",
+      "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, indian_ocean, north_pacific, coral_triangle, southeast_asia_coastal. Rivers, flood plains, estuaries, mangroves and brackish coastal waters from Sri Lanka to Indonesia and north to China.",
       "signatureTraits": [
-        "Threat inflation turns the small fish into a wider, harder meal.",
-        "Beak-like teeth handle shelled prey and slow careful feeding.",
-        "Toxins or spines in many pufferfish make swallowing risky."
+        "Green back with round black spots and a white belly",
+        "Four teeth grown into a beak that cracks snails",
+        "Small fins for slow, exact steering, and no pelvic fins",
+        "An elastic stomach that fills with water in danger"
       ],
       "interestingFacts": [
-        "Pufferfish inflate by drawing water or air into the body.",
-        "Many pufferfish relatives contain tetrodotoxin, a powerful nerve toxin that makes them dangerous to eat.",
-        "Their fused teeth form a beak useful for crushing hard prey.",
-        "Scientists sequenced the genome of this species because it is among the smallest known vertebrate genomes."
+        "All 28 fish of this kind tested on the Andaman coast of Thailand were poisonous. Never eat one: there is no antidote, and anybody who has eaten puffer and feels numb lips needs an ambulance at once.",
+        "Its genome is about an eighth as long as ours and holds about as many genes.",
+        "In 2000 a comparison with this fish gave a count of 28,000 to 34,000 human genes, far fewer than most had guessed. Today the count is about 19,900.",
+        "It is often sold small as a freshwater fish, though keepers report that it stays healthier in brackish water."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Snails, small bivalves, shrimps, crabs, worms and insect larvae make up most of the diet, with some plant matter and detritus. It forages slowly over mud, roots and rocks, picking prey from surfaces.",
-        "predatorsSummary": "Larger fish, snakes, birds, and humans can threaten pufferfish. Inflation and toxins change the bargain: the predator must decide whether this meal is worth the cost.",
+        "predatorsSummary": "Little has been written about what hunts this fish. Its poison and its swelling make it a risky meal. People catch it for the aquarium trade.",
         "sleepPattern": "Mostly active by day, cruising slowly near the bottom in search of food. At night it settles among roots, plants or rubble and stays largely still until morning.",
-        "lifespanEstimate": "Many small pufferfish live several years, while larger or captive individuals can live longer. The lesson is defense maintained across repeated risky encounters.",
-        "femaleOffspringNotes": "Females lay their eggs on rocks or the bottom, where the male is reported to guard them, and young begin life tiny and exposed. Reproduction still depends on producing many eggs, because few of the tiny fry survive.",
-        "sexDifferenceNotes": "Males and females are often difficult to separate by color alone, though some species show breeding differences. The main visible lesson is body expansion, not sex display."
+        "lifespanEstimate": "Not known for the wild. Keepers report up to about 15 years in captivity.",
+        "femaleOffspringNotes": "One female can give more than 2,000 eggs, which took about 80 hours to hatch in seawater in a laboratory. Keepers report that the eggs are laid on the bottom and often guarded by the male; no study of this in the wild was found.",
+        "sexDifferenceNotes": "Males and females look alike to us; no reliable outward difference is known."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     "puku": {
       "animalDexNumber": 461,
@@ -23268,28 +23272,29 @@
         "dominance": 28,
         "intelligence": 32
       },
-      "spotlight": "Remora teaches Attachment through a small fish that travels by choosing the right giant. Its suction disc, streamlined body, hitchhiking behavior, and feeding near large hosts show humble power through strategic closeness.",
-      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Warm oceans, reefs, open water, shark routes, ray paths, turtle movement, and large marine animals fit Remoras because their habitat is partly another animal’s journey.",
+      "spotlight": "A slim fish with a sucker on its head, made from a changed back fin. It rides on sharks, rays, turtles, whales and now and then a ship, and it also swims freely. The ancients believed that it could hold a ship still. It usually reaches about 66 centimetres, and at most 110.",
+      "typicalHabitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Warm seas around the world, near the coast, around coral reefs and far out, attached to a host or swimming freely. Hosts and ships sometimes carry it into cooler water.",
       "signatureTraits": [
-        "A modified dorsal fin forms a suction disc on top of the head.",
-        "Attachment reduces travel cost and can create access to food scraps or parasites.",
-        "The remora’s habitat can partly be another animal’s moving body."
+        "An oval sucking plate with 18 to 28 ridges on top of the head",
+        "A long, slim body with a dark stripe along the side",
+        "A lower jaw that juts out beyond the upper one"
       ],
       "interestingFacts": [
-        "Remoras can attach to sharks, rays, turtles, whales, boats, and divers.",
-        "Their suction disc works through ridges that grip when pressed against a surface.",
-        "They can swim freely but often benefit from riding larger animals."
+        "Its scientific name Echeneis comes from Greek words for to hold and ship, and remora is Latin for delay.",
+        "Pliny the Elder told that a fish like this stopped the galley of the emperor Caligula. Plutarch did not believe such tales.",
+        "In a computer model, riding on a shark roughly halved its water resistance.",
+        "It is the remora that is seen most often in warm seas."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Scraps from host feeding, parasites, small fish, plankton, and drifting food.",
-        "predatorsSummary": "Large fish, sharks that reject them, marine predators, and host turbulence can threaten Remoras. Attachment reduces travel cost but requires choosing and holding the right surface.",
-        "sleepPattern": "Remoras are active with their hosts, feeding and moving whenever the larger animal moves. Their rhythm is borrowed from the giant they ride.",
-        "lifespanEstimate": "Remoras can live for several years in warm marine systems. Attachment becomes useful over time because survival depends on choosing hosts, holding well, and releasing when the ride no longer helps.",
-        "femaleOffspringNotes": "Females release eggs into the water, and young begin as free-swimming fish before adopting host-linked habits.",
-        "sexDifferenceNotes": "Males and females are not dramatically different to casual observers. The Attachment principle is shared through the suction disc, host choice, and hitchhiking behavior."
+        "dietSummary": "Scraps from the host's meals, small parasites from its skin, and small fish, crabs, squid and other little animals that it catches itself. Young ones sometimes clean other fishes on a reef.",
+        "predatorsSummary": "Little is known. One university account says that it has no known predators.",
+        "sleepPattern": "Not well documented. We found no study of when it rests.",
+        "lifespanEstimate": "Not known to us from a study.",
+        "femaleOffspringNotes": "The eggs are large and round and drift in the sea in a tough shell. Most are laid in spring and early summer. The young hatch at 5 to 7 millimetres and live freely until they are about 3 centimetres long and their sucker is ready.",
+        "sexDifferenceNotes": "Males and females are hard to tell apart from outside."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "resplendent-quetzal": {
       "animalDexNumber": 820,
@@ -26308,28 +26313,29 @@
         "dominance": 22,
         "intelligence": 42
       },
-      "spotlight": "Splendid Fairywren teaches Spark through a tiny scrub bird that refuses to vanish into the background. The male’s electric blue breeding plumage, cocked tail, and quick movements turn smallness into a visible signal, showing that a bright presence can change the whole field.",
-      "typicalHabitat": "Native range keys: australia_oceania. Dry scrub, mallee, heathland, woodland edges, and low shrubs fit the Splendid Fairywren because cover and visibility must work together. The bird’s color needs a stage, but its small body still needs tangled protection close by.",
+      "spotlight": "A tiny insect eater of Australia's dry scrub. In the breeding season the male is brilliant blue with black bands. He often sings a trill right after the call of a butcherbird, when the females around him are especially alert.",
+      "typicalHabitat": "Native range keys: australia_oceania. Dry scrub, mallee and woodland with dense low shrubs, mostly in the drier south and west of Australia. Groups hold their territory all year.",
       "signatureTraits": [
-        "Tiny body with vivid male blue breeding plumage during breeding condition.",
-        "Cocked-tail hopping makes movement feel alert, expressive, and quick.",
-        "Low scrub life keeps display close to protective cover instead of open exposure."
+        "Breeding male brilliant blue with black bands across breast and nape",
+        "Long tail, mostly held upright",
+        "Lives and feeds in family groups in low, dense shrubs"
       ],
       "interestingFacts": [
-        "Male plumage can become much brighter during the breeding season.",
-        "Fairywrens often live in social groups with busy calling and territorial movement.",
-        "Their small bodies rely on tangled vegetation as much as color."
+        "Males often answer a butcherbird's call with a courting trill.",
+        "The nest is so small that the female's long tail bends while she sits.",
+        "Grown-up young often help to feed the next chicks.",
+        "After breeding, males moult into a mostly brown plumage."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Small insects, spiders, seeds, and other tiny foods.",
-        "predatorsSummary": "Cats, snakes, raptors, butcherbirds, currawongs, and nest predators make visibility risky.",
-        "sleepPattern": "Splendid Fairywrens are active by day, moving, calling, and displaying when light makes color useful.",
-        "lifespanEstimate": "Adult survival is high for so small a bird: colour-banded individuals in long-term Western Australian studies have been recorded living more than 5 years, though many young die before breeding.",
-        "femaleOffspringNotes": "Females build nests hidden in low vegetation and raise small clutches that begin life inside cover. Offspring matter because the bright adult signal still depends on protected beginnings.",
-        "sexDifferenceNotes": "Breeding males can be vivid blue while females are usually browner and more camouflaged."
+        "dietSummary": "Mostly insects, taken on the ground and in low shrubs.",
+        "predatorsSummary": "Hunting birds such as butcherbirds, and cats and foxes. Nests are robbed as well, and many birds are hit by cars.",
+        "sleepPattern": "Active by day.",
+        "lifespanEstimate": "Good for so small a bird: near Perth about 70 in 100 breeding males and 59 in 100 breeding females survived from one year to the next, but only about 31 in 100 young birds.",
+        "femaleOffspringNotes": "The female builds a small domed nest of dry grass and bark with an entrance at the side. She lays two to four eggs, mostly three, and sits for about 15 days. The whole group feeds the chicks, which leave after about 11 days. Keep away from nests.",
+        "sexDifferenceNotes": "The breeding male is blue with black bands. Females are brown above and pale below, with a reddish line from the beak to the eye. Outside the breeding season males look much like females, but keep some blue on wings and tail."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "spoon-billed-sandpiper": {
       "animalDexNumber": 910,
@@ -27528,8 +27534,8 @@
         "dominance": 50,
         "intelligence": 43
       },
-      "spotlight": "Swamp Harrier teaches Low Search through a raptor that sweeps close enough to read the ground. Long wings, low quartering flight, marsh routes, and repeated passes show hidden things found by staying near the surface.",
-      "typicalHabitat": "Native range keys: australia_oceania. Wetlands, reedbeds, swamps, grasslands, farmland, estuaries, and open marsh edges fit Swamp Harriers because their hunting method needs wide low search lanes.",
+      "spotlight": "A large brown harrier with long fingered wings held in a shallow V, a pale rump and an owl-like face. It sails low and slowly over reeds, grass and farmland. Old bones suggest that it settled in New Zealand only after people had arrived and much of the forest had been burned.",
+      "typicalHabitat": "Native range keys: australia_oceania. Wetlands, reedbeds, swamps, grassland, farmland, estuaries and open marsh edges. It is rarer over large forests and in towns.",
       "signatureTraits": [
         "Low quartering flight: repeated passes search reeds and grass.",
         "Long wings: the body is shaped for slow sweeping rather than sudden stoop only.",
@@ -27544,13 +27550,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small birds, eggs, rodents, rabbits, reptiles, frogs, insects, and carrion.",
-        "predatorsSummary": "Larger raptors, foxes, cats, snakes, and humans can threaten harriers, especially ground nests. Low flight helps hunt, but nesting on the ground requires concealment.",
-        "sleepPattern": "Swamp Harriers are diurnal, flying low over wetlands and fields in daylight. Their rhythm is patient sweeping until movement betrays itself.",
-        "lifespanEstimate": "Swamp Harriers can live several years, with success tied to wetland health, prey supply, and safe nesting cover.",
-        "femaleOffspringNotes": "Females lay eggs in nests placed on the ground or low in dense vegetation. Offspring make the low-cover world both hunting ground and nursery.",
-        "sexDifferenceNotes": "Females are generally larger and often darker, while males may be lighter or more agile-looking depending on age and region. Size difference matters in hunting, nesting, and pair roles."
+        "predatorsSummary": "Cats, foxes in Australia, and other ground hunters can threaten eggs and chicks, because the nest stands on the ground. Cars kill many harriers that feed on animals killed on roads. In New Zealand bounties were once paid for dead harriers.",
+        "sleepPattern": "Active by day. Outside the nesting season many harriers gather at a shared roost for the night, in some places several hundred.",
+        "lifespanEstimate": "The oldest bird on record reached 18 years. Most start to breed at about two.",
+        "femaleOffspringNotes": "The female lays two to seven eggs, mostly about four, in a nest on the ground among reeds, grass or crops, and incubates them alone for about 33 days. The male brings the food and passes it to her in the air. The chicks fly at about six and a half weeks.",
+        "sexDifferenceNotes": "Females are clearly heavier, about 850 grams against 650 grams in males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "sword-billed-hummingbird": {
       "animalDexNumber": 623,
@@ -27949,29 +27955,29 @@
         "dominance": 48,
         "intelligence": 39
       },
-      "spotlight": "Tawny Owl teaches Attention through a woodland hunter shaped to hear what the noisy world misses. Its round head, dark eyes, soft feathers, and dusk perch all point toward quiet power that waits until sound reveals the next move.",
-      "typicalHabitat": "Native range keys: europe, north_africa_middle_east. Woodlands, parks, gardens, old trees, hedgerows, and forest edges fit Tawny Owls because layered cover holds hidden prey and safe roosts.",
+      "spotlight": "A stocky, round-headed owl with black eyes that often keeps the same wood for life. It hunts from perches by ear, and the grey pellets under its roost tell much, though not all, of what it eats.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, central_asia. Woodlands, parks, gardens, old trees, hedgerows, and forest edges fit Tawny Owls because layered cover holds hidden prey and safe roosts.",
       "signatureTraits": [
-        "Soft flight feathers reduce sound while moving through trees.",
-        "Large dark eyes and strong hearing support hunting in low light.",
-        "Perch-and-listen hunting turns stillness into information."
+        "Round head without ear tufts and black eyes",
+        "Soft flight feathers that quieten its wings",
+        "Streaked brown, rufous or grey plumage"
       ],
       "interestingFacts": [
-        "The classic hooting call is strongly associated with Tawny Owls in Europe.",
-        "Tawny Owls often nest in tree cavities but also use old buildings, abandoned crow nests, and nest boxes.",
-        "Their hunting can be focused on small mammals but shifts with local prey.",
+        "The famous 'too-whit too-woo' is mostly two owls: the female calls 'too-whit' and the male answers with the long hoot.",
+        "In Finland brown tawny owls have become more common as winters have grown milder.",
+        "Near its young it may strike people in the face. In 1937 the photographer Eric Hosking lost an eye to one.",
         "Pairs are strongly territorial and often keep the same territory for many years, rarely moving far from it."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Mice, voles, small birds, frogs, beetles, and other small animals.",
+        "dietSummary": "Mice, voles, small birds, frogs, beetles and earthworms; in towns more birds.",
         "predatorsSummary": "Larger raptors, foxes, martens, cats, crows, and human disturbance can threaten owls or nests. Concealment, night hunting, and careful nest placement protect the quiet hunter.",
         "sleepPattern": "Tawny Owls are mainly nocturnal and crepuscular, calling and hunting through dusk and night.",
-        "lifespanEstimate": "Typically about 4 to 5 years in the wild; the oldest ringed birds have passed 20.",
-        "femaleOffspringNotes": "Females lay eggs in tree cavities or similar sheltered sites and brood the young while food is delivered. Offspring make listening practical because hidden prey must become steady meals at the nest.",
+        "lifespanEstimate": "About four years once a bird has reached breeding age; one ringed British bird passed 23. Only about three in ten survive their first year.",
+        "femaleOffspringNotes": "The female lays two or three white eggs, usually in a tree hole, and sits for about 30 days while the male brings food. The young leave the nest after about five weeks and are fed for two to three months more.",
         "sexDifferenceNotes": "Females are generally larger than males, a common owl pattern."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "tayra": {
       "animalDexNumber": 203,
@@ -31105,28 +31111,30 @@
         "dominance": 18,
         "intelligence": 42
       },
-      "spotlight": "Zebra Finch teaches Bonding through a small desert bird whose voice keeps closeness alive. Learned song, contact calls, pair connection, flock movement, and seed-searching life show that a tiny signal can hold a group together across dry country.",
-      "typicalHabitat": "Native range keys: australia_oceania. Dry grasslands, scrub, open woodland, waterholes, and aviaries fit Zebra Finches because bonding matters most where resources can be scattered. The habitat makes voice and flock contact practical.",
+      "spotlight": "A small, sociable seed eater of dry grassland. Zebra finches live in flocks near water, call to each other all day and breed soon after rain. Most of what is known about them comes from birds in captivity.",
+      "typicalHabitat": "Native range keys: southeast_asia, australia_oceania. Dry grassland with trees and scrub, mostly within reach of water, across most of Australia and on Timor and the Lesser Sunda Islands. Farm dams and water tanks have let it spread.",
       "signatureTraits": [
-        "Learned Song: males develop song through listening and practice.",
-        "Contact Calling: short calls help flock members and pairs stay connected.",
-        "Dryland Flocking: social life makes scattered food and harsh weather easier to face."
+        "Orange beak, and in males orange cheeks, a striped throat and spotted sides",
+        "Short nasal calls that flock members exchange all day",
+        "Flocks of up to a hundred or more near water"
       ],
       "interestingFacts": [
-        "Zebra Finches are social seed-eating birds from Australia.",
-        "They are important in research on vocal learning.",
-        "They form pair bonds and use calls to maintain contact."
+        "It can breed 70 to 80 days after hatching, faster than most birds.",
+        "Young males learn their song from a grown male.",
+        "In great heat it gives a thin call on the nest. Whether chicks in the egg notice it is disputed.",
+        "Many researchers now count the Australian bird as a species of its own, Taeniopygia castanotis.",
+        "Books said for 35 years that red leg rings bring success. In 730 birds ring colour made no difference to the number of young."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Grass seeds and small seeds.",
-        "predatorsSummary": "Hawks, falcons, snakes, cats, rodents, and nest predators create pressure. Flock awareness, quick flight, and contact calls help small birds avoid becoming isolated targets.",
+        "dietSummary": "Mostly fallen or ripening grass seeds taken on the ground, with insects at times, above all when feeding young.",
+        "predatorsSummary": "Hawks, falcons, snakes, cats, rodents and nest predators. Feeding in flocks and calling to one another helps them to notice danger.",
         "sleepPattern": "Zebra Finches are diurnal, feeding, calling, bathing, and socializing by day.",
-        "lifespanEstimate": "Zebra Finches can live several years, especially in protected care. Their lifespan supports learned bonds because song, pair routines, and flock habits develop through repetition.",
-        "femaleOffspringNotes": "Females lay eggs in nests built by the pair, and both parents help feed the chicks.",
-        "sexDifferenceNotes": "Males have orange cheek patches, chest barring and a learned song; females lack all three and are plainer. The difference links bonding to display, voice, and recognition."
+        "lifespanEstimate": "Not well known for wild birds; many die young. Kept birds can live several years.",
+        "femaleOffspringNotes": "The pair builds a loose dome of grass; the male brings most of the material. Both incubate for about 14 days and both feed the chicks, which hatch naked. Keep away from nests, above all in heat.",
+        "sexDifferenceNotes": "Males have orange cheek patches, chest barring and spotted sides, and they sing. Females lack these and are plainer."
       },
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     "zebra-longwing": {
       "animalDexNumber": 131,

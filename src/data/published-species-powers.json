@@ -3268,10 +3268,10 @@
       "motto": "Keep the water-shape."
     },
     "mudskipper": {
-      "name": "Threshold",
-      "expression": "Mudflat Land-Water Living",
-      "lesson": "Power appears where two worlds meet and neither one owns you completely.",
-      "motto": "Stand between worlds."
+      "name": "A Mouthful From Home",
+      "expression": "Say the new thing in your old words first. Then it goes down.",
+      "lesson": "Say the new thing in your old words first. Then it goes down.",
+      "motto": "Bring a mouthful of home, and the new goes down easier."
     },
     "musk-deer": {
       "name": "Alternate Weaponry",
@@ -3790,10 +3790,10 @@
       "motto": "Ring the pond."
     },
     "porcupinefish": {
-      "name": "Spiked Expansion",
-      "expression": "Inflated Spine Defense",
-      "lesson": "If something matters to you, make your warning so big and sharp that nobody can miss it.",
-      "motto": "Raise the spines."
+      "name": "The Day After Winning",
+      "expression": "A win is only told to the end on the day after.",
+      "lesson": "Follow a win to the next morning, and see how the winner is.",
+      "motto": "Ask how the winner woke up the next morning."
     },
     "portuguese-man-o-war": {
       "name": "Collective Drift",
@@ -3832,10 +3832,10 @@
       "motto": "Run the horizon."
     },
     "pufferfish": {
-      "name": "Inflation",
-      "expression": "Balloon-Body Defense",
-      "lesson": "Expand the boundary until danger cannot swallow you.",
-      "motto": "Become too large."
+      "name": "What Both Kept",
+      "expression": "What two very different versions both kept is likely what holds them up.",
+      "lesson": "Lay two versions that barely look alike side by side; mark what both kept.",
+      "motto": "Put two far apart side by side. What both kept holds."
     },
     "puku": {
       "name": "Wetland Alertness",
@@ -4102,10 +4102,10 @@
       "motto": "Better a true blur than a sharp guess."
     },
     "remora": {
-      "name": "Attachment",
-      "expression": "Suction-Disc Hitchhiking",
-      "lesson": "Smallness travels far when it knows what to attach to.",
-      "motto": "Ride the giant."
+      "name": "What Brought Both",
+      "expression": "Two things that come together may have one and the same source.",
+      "lesson": "Two things in the same place? Ask what brought them both there.",
+      "motto": "What slowed the ship may have held the fish."
     },
     "resplendent-quetzal": {
       "name": "Does It Reach August?",
@@ -4636,10 +4636,10 @@
       "motto": "Sing from the thorns."
     },
     "splendid-fairywren": {
-      "name": "Spark",
-      "expression": "Blue Scrub Display",
-      "lesson": "A small body can change the field when its color refuses to disappear.",
-      "motto": "Flash the blue."
+      "name": "After the Jump",
+      "expression": "After a fright, give one kind word first and ask for nothing yet.",
+      "lesson": "Somebody just got a fright? Give one kind word and ask for nothing yet.",
+      "motto": "After a fright, kindness first. Wishes can wait."
     },
     "spoon-billed-sandpiper": {
       "name": "Spoon Precision",
@@ -4852,10 +4852,10 @@
       "motto": "Carve the air."
     },
     "swamp-harrier": {
-      "name": "Low Search",
-      "expression": "Marsh-Harrier Quartering",
-      "lesson": "The hidden thing is found by the one willing to sweep close to the ground.",
-      "motto": "Sweep low."
+      "name": "Always Has a Birthday",
+      "expression": "Find out how old an \"always\" is before it decides.",
+      "lesson": "\"It's always been like this\"? Find out how old it is, then decide.",
+      "motto": "Even \"always\" has a birthday."
     },
     "sword-billed-hummingbird": {
       "name": "Extreme Fit",
@@ -4924,10 +4924,10 @@
       "motto": "Become broken bark."
     },
     "tawny-owl": {
-      "name": "Attention",
-      "expression": "Woodland Dusk Listening",
-      "lesson": "Quiet power begins by hearing what the noisy world misses.",
-      "motto": "Listen through dusk."
+      "name": "Under the Total",
+      "expression": "Give what can't be added up its own line under the total.",
+      "lesson": "Can't count it? Write it under the total, don't leave it out.",
+      "motto": "Not counted is not the same as nothing."
     },
     "tayra": {
       "name": "Work or Time?",
@@ -5488,10 +5488,10 @@
       "motto": "Hide in stripes."
     },
     "zebra-finch": {
-      "name": "Bonding",
-      "expression": "Learned Contact Song",
-      "lesson": "A small voice can hold a group together across hard weather.",
-      "motto": "Keep the flock close."
+      "name": "Cover the Reason",
+      "expression": "Cover up the lovely reason and ask whether it happened at all.",
+      "lesson": "Lovely reason? Cover it up and ask whether it happened at all.",
+      "motto": "What a lovely reason. But did it happen?"
     },
     "zebra-longwing": {
       "name": "Gentle Endurance",

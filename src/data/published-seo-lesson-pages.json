@@ -140,20 +140,20 @@
       "slug": "african-harrier-hawk",
       "displayName": "African Harrier-Hawk",
       "normalizedIdentityKey": "african_harrier_hawk",
-      "principleName": "Reach Past Sight",
-      "principleExpression": "Reach into what you cannot see, rather than striking harder at what you can.",
-      "coreLesson": "Reaching further into what is hidden often matters more than striking harder at what is exposed.",
-      "biologicalBasis": "The African Harrier-Hawk's intertarsal joint bends backwards and sideways through roughly thirty degrees, letting it fold a leg into a tree hollow or the neck of a weaver nest and feel for nestlings it never sees.",
-      "shortMotto": "Feel for it.",
+      "principleName": "One Likeness So Far",
+      "principleExpression": "Something rare in common is one thing, so look for a second.",
+      "coreLesson": "Something rare in common? Lovely. Ask for a second thing before you say yes.",
+      "biologicalBasis": "The ankle of the African harrier-hawk bends backward as well as forward. So does that of the crane hawk in America. The man who studied both joints called this no strong evidence of kinship. Later their genes showed no close kinship either.",
+      "shortMotto": "One thing in common is one thing.",
       "bestUseCases": [
-        "Finding Hidden Value",
-        "Curiosity",
-        "Problem Solving"
+        "Discernment",
+        "Mastering a Niche",
+        "Curiosity"
       ],
-      "applicationExample": "A mechanic stops hammering the stuck part and feels behind the panel for the hidden clip.",
+      "applicationExample": "A man on the train knows the old school and asks for ticket money. Teodora asks for the caretaker's name. He gets off.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "african-lion",
@@ -669,23 +669,42 @@
       "updatedAt": "2027-01-01"
     },
     {
+      "slug": "american-goldfinch",
+      "displayName": "American Goldfinch",
+      "normalizedIdentityKey": "american_goldfinch",
+      "principleName": "All but One",
+      "principleExpression": "Ask the one it fails what is missing, and bring that instead of more.",
+      "coreLesson": "It works for everyone but one? Ask that one what's missing, and bring that.",
+      "biologicalBasis": "American goldfinches feed their chicks mostly seeds, while most small birds bring insects. Cowbirds sometimes lay an egg in the nest. Studies report that cowbird chicks do not survive there, probably because the seed diet holds too little protein for them.",
+      "shortMotto": "What feeds all the others may not feed this one.",
+      "bestUseCases": [
+        "Nurturing",
+        "Discernment",
+        "Mastering a Niche"
+      ],
+      "applicationExample": "Every newcomer gets a tour, a cake and a round of names. One looks worse after it. Asked, he wants a page with the names and a quiet corner.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "american-green-tree-frog",
       "displayName": "American Green Tree Frog",
       "normalizedIdentityKey": "american_green_tree_frog",
-      "principleName": "Weather Bark",
-      "principleExpression": "Use a short, different call when the weather is about to change.",
-      "coreLesson": "Save a special signal for a real change, instead of using the everyday voice for everything.",
-      "biologicalBasis": "Male green treefrogs give a harsh, bark-like rain call from bushes and buildings, often in daylight, as storms approach. It is separate from the nasal advertisement call they give in breeding choruses at ponds on warm nights. The same frog also shifts between green and brown as its temperature and activity change.",
-      "shortMotto": "Bark before the rain.",
+      "principleName": "Quiet the Next One",
+      "principleExpression": "Don't turn up what counts. Turn down what lies right beside it.",
+      "coreLesson": "Don't turn it up. Turn down whatever sits right beside it.",
+      "biologicalBasis": "In 21 female green tree frogs, filled lungs left the eardrum's answer to a male's two strongest notes as it was and dulled it for the pitches between them. The two frogs most often heard beside this one have a note in that gap.",
+      "shortMotto": "Leave the voice alone. Hush what's right beside it.",
       "bestUseCases": [
-        "Clear Communication",
-        "Sensitivity",
-        "Versatility"
+        "Deep Listening",
+        "Focus",
+        "Discernment"
       ],
-      "applicationExample": "A team lead sends one short note when a deadline moves, instead of another ordinary status update.",
+      "applicationExample": "The radio is too hard to hear. Zehra doesn't make it louder. She closes the kitchen door, behind which the dishwasher is humming. Now Grandpa understands every word.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "american-kestrel",
@@ -724,6 +743,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-30"
+    },
+    {
+      "slug": "american-leopard-frog",
+      "displayName": "Northern Leopard Frog",
+      "normalizedIdentityKey": "american_leopard_frog",
+      "principleName": "Two Tries or Four",
+      "principleExpression": "Ask how many tries it took. A missing help shows up there first.",
+      "coreLesson": "Ask how many tries it took, not only whether it worked.",
+      "biologicalBasis": "A northern leopard frog pulls its eyes deep into its head when it swallows, and they help to push the food along. When researchers switched off the muscles for that, the frogs could still swallow crickets but needed 4.0 swallows on average and not 2.3.",
+      "shortMotto": "It worked. But at which try?",
+      "bestUseCases": [
+        "Sharp Observation",
+        "Finding Hidden Value",
+        "Efficiency"
+      ],
+      "applicationExample": "The bakery van starts every morning. Dilan hangs up a note, and they count the turns of the key: two, three, five. On Saturday it goes to the garage.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "american-lobster",
@@ -1014,20 +1052,20 @@
       "slug": "andean-sparrow",
       "displayName": "Andean Sparrow",
       "normalizedIdentityKey": "andean_sparrow",
-      "principleName": "Territorial Tune",
-      "principleExpression": "Use your unique voice to establish clear boundaries.",
-      "coreLesson": "Say your limits kindly and in the same words each time, until people know the tune.",
-      "biologicalBasis": "The Andean Sparrow sings a unique song to establish and defend its territory from other sparrows.",
-      "shortMotto": "Sing Your Boundaries.",
+      "principleName": "Start Mine, End Ours",
+      "principleExpression": "Keep one part wholly yours, and give one part wholly to the group.",
+      "coreLesson": "Keep one part all your own, and give one part wholly to the others.",
+      "biologicalBasis": "The Andean sparrow sings about two seconds: a whistled theme, then a trill. In one Chilean town the first whistle differed most from bird to bird. In many places neighbors share much the same trill.",
+      "shortMotto": "The start is mine. The ending is ours.",
       "bestUseCases": [
-        "Boundaries",
-        "Speaking Up",
-        "Clear Communication"
+        "Self-Knowledge",
+        "Belonging",
+        "Self-Expression"
       ],
-      "applicationExample": "Work calls again on Sunday, and he gives the same friendly answer as last time: 'I will be back on Monday.'",
+      "applicationExample": "The choir wears black from collar to shoes, all of them alike. The socks are everyone's own business. Kaveh's have lobsters on them.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "anegada-rock-iguana",
@@ -1619,6 +1657,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "asian-painted-frog",
+      "displayName": "Asian Painted Frog",
+      "normalizedIdentityKey": "asian_painted_frog",
+      "principleName": "Caught, Not Swallowed",
+      "principleExpression": "Being caught is not the end. You may still stop in the middle.",
+      "coreLesson": "Already said yes? You may still stop in the middle.",
+      "biologicalBasis": "The Asian painted frog can blow up its body and ooze sticky, bad-tasting slime even while a predator holds it. In one report from Davao a cobra tried to swallow one, got loose after several attempts, and left. The frog was alive the next morning.",
+      "shortMotto": "Caught is not swallowed.",
+      "bestUseCases": [
+        "Composure",
+        "Boundaries",
+        "Knowing When to Leave"
+      ],
+      "applicationExample": "Halfway up the slide stairs Gustavo says, \"Sorry, coming down.\" Everybody squeezes aside, somebody groans. A minute later he is buying fries.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "asian-palm-civet",
       "displayName": "Asian Palm Civet",
       "normalizedIdentityKey": "asian_palm_civet",
@@ -1736,20 +1793,20 @@
       "slug": "asian-woolly-necked-stork",
       "displayName": "Asian Woolly-necked Stork",
       "normalizedIdentityKey": "ciconia_episcopus",
-      "principleName": "Wetland Circuit",
-      "principleExpression": "Connect scattered feeding places rather than exhausting one patch.",
-      "coreLesson": "Do not ask everything of one friend. Walk a round, and none of them runs dry.",
-      "biologicalBasis": "Ciconia episcopus moves between marsh edges, flooded fields, river bars and ploughed land as each patch floods or dries, walking slowly through shallow water and short grass to jab fish, frogs, crabs and large insects.",
-      "shortMotto": "Walk the circuit of pools.",
+      "principleName": "The Plain Hour",
+      "principleExpression": "Good hours often grow in plain places, so find yours and leave it free.",
+      "coreLesson": "Notice which plain hour the good talks come in, and leave that one free.",
+      "biologicalBasis": "Asian woolly-necked storks were long thought to need forest reserves. In one farming state of India a team counted 298 nests, many near irrigation canals and most in ordinary farm trees. Wetlands did not draw them.",
+      "shortMotto": "Good things often nest in plain places.",
       "bestUseCases": [
-        "Pacing",
-        "Versatility",
-        "Energy Management"
+        "Finding Hidden Value",
+        "Healthy Routine",
+        "Adaptability"
       ],
-      "applicationExample": "After a hard week, a woman tells her sister one part, a friend another, and walks with a neighbor.",
+      "applicationExample": "Since the dishwasher came, mother and son hardly talk. So the two big pots stay out of it, and on most evenings two people stand there with one towel.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "asiatic-black-bear",
@@ -1959,6 +2016,63 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "austral-blackbird",
+      "displayName": "Austral Blackbird",
+      "normalizedIdentityKey": "curaeus_curaeus",
+      "principleName": "Somewhere to Sit",
+      "principleExpression": "Nobody stays? Look for a place to sit before you sweeten the offer.",
+      "coreLesson": "Nobody stays? Look for a place to sit before you sweeten the offer.",
+      "biologicalBasis": "The austral blackbird loves nectar and needs a firm place to sit while it drinks. A Chilean plant it visits has bare branch ends for that. In one study, perching birds came less often once these were cut off.",
+      "shortMotto": "Nectar is not enough. They need somewhere to sit.",
+      "bestUseCases": [
+        "Belonging",
+        "Grounding",
+        "Seizing Opportunity"
+      ],
+      "applicationExample": "At the chess corner the younger kids always drift away. Two stools and a sign, \"For looking on,\" and one of them asks for a game.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "austral-thrush",
+      "displayName": "Austral Thrush",
+      "normalizedIdentityKey": "austral_thrush",
+      "principleName": "What Came Through",
+      "principleExpression": "Listen to what you pass on. It shows what you've been fed.",
+      "coreLesson": "Listen to what you pass on. It shows what you've been fed.",
+      "biologicalBasis": "Austral thrushes swallow berries whole and drop the seeds later. In one study on Robinson Crusoe Island, nearly all the seeds in 209 summer droppings came from shrubs that people had brought there.",
+      "shortMotto": "You keep the sweet. Somebody else gets the seed.",
+      "bestUseCases": [
+        "Self-Knowledge",
+        "Deep Listening",
+        "Discernment"
+      ],
+      "applicationExample": "Oskar calls the new teacher awful for the third time. His sister asks what she did. He has to think: the word came from the changing room.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "australasian-pipit",
+      "displayName": "Australasian Pipit",
+      "normalizedIdentityKey": "anthus_novaeseelandiae",
+      "principleName": "One Island Left Out",
+      "principleExpression": "Mend boldly, and keep a living piece you could start again from.",
+      "coreLesson": "Mend boldly, and keep a living piece you could start again from.",
+      "biologicalBasis": "Counts on Antipodes Island put the pipits at about 6,500 before bait was spread for mice in 2016, about 460 just after and about 8,900 two summers later. Two mouse-free neighbor islands got no bait and were the reserve. The fall may be exaggerated.",
+      "shortMotto": "Leave one island out.",
+      "bestUseCases": [
+        "Preparation",
+        "Calculated Risk",
+        "Resilience"
+      ],
+      "applicationExample": "A bakery makes its rye bread lighter. The oldest baker keeps one crock of the old sourdough at the back. In March the regulars ask for the crust.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "australasian-swamphen",
@@ -2911,6 +3025,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "belize-crocodile",
+      "displayName": "Belize Crocodile",
+      "normalizedIdentityKey": "belize_crocodile",
+      "principleName": "Same Way Twice",
+      "principleExpression": "Better or worse? Only the same plain measure, taken twice, can tell.",
+      "coreLesson": "Better or worse than before? Measure it the same plain way twice.",
+      "biologicalBasis": "For Belize alone there are estimates of about 2,200 to 2,500, about 20,000 and 8,803 crocodiles, each made in another way. In 2010 experts from Mexico, Guatemala and Belize agreed on one way of counting, to be repeated on the same routes.",
+      "shortMotto": "One count says how many. Two alike say which way.",
+      "bestUseCases": [
+        "Pattern Recognition",
+        "Resilience",
+        "Patient Progress"
+      ],
+      "applicationExample": "Is the swing louder than before? Nela stands at the gate, records ten pushes, oils it, stands at the gate again and records ten more. Then they listen.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "belted-galloway-cattle",
       "displayName": "Belted Galloway Cattle",
       "normalizedIdentityKey": "belted_galloway_cattle",
@@ -3291,6 +3424,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "black-collared-hawk",
+      "displayName": "Black-collared Hawk",
+      "normalizedIdentityKey": "black_collared_hawk",
+      "principleName": "Where Will You Dry?",
+      "principleExpression": "Choose the place to dry off before you get wet.",
+      "coreLesson": "Something hard ahead? First choose where you'll dry off, and with whom.",
+      "biologicalBasis": "The black-collared hawk is a fish specialist. It drops from a low branch and takes fish from the surface or the shallows with spiky feet. According to one short account its plumage is not waterproof, unlike that of the osprey.",
+      "shortMotto": "Choose the perch before the plunge.",
+      "bestUseCases": [
+        "Preparation",
+        "Recovery",
+        "Precision"
+      ],
+      "applicationExample": "Everybody talks about Grandmother's eye operation. Bao asks who fetches her at four, and puts her chair by the radio.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "black-crested-coquette",
       "displayName": "Black-crested Coquette",
       "normalizedIdentityKey": "lophornis_helenae",
@@ -3500,6 +3652,25 @@
       "updatedAt": "2027-01-01"
     },
     {
+      "slug": "black-pacu",
+      "displayName": "Black Pacu",
+      "normalizedIdentityKey": "colossoma_macropomum",
+      "principleName": "Packed, Not Gone",
+      "principleExpression": "Everything ready? Good. Count it only once you have gone.",
+      "coreLesson": "Everything ready? Good. Count it only once you've gone.",
+      "biologicalBasis": "In water with very little oxygen, a black pacu's lower lip swells into a scoop that leads the oxygen-rich top film over the gills. In one study every fish's lip swelled, but those with one nerve cut did not go up.",
+      "shortMotto": "The lip was ready. The fish stayed down.",
+      "bestUseCases": [
+        "Readiness",
+        "Seizing Opportunity",
+        "Adaptability"
+      ],
+      "applicationExample": "Iveta's form has been lying there for three weeks, filled in and stamped. 'How often have you been?' asks her grandfather. She counts, and puts on her shoes.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "black-rat",
       "displayName": "Black Rat",
       "normalizedIdentityKey": "black_rat",
@@ -3541,20 +3712,20 @@
       "slug": "black-rumped-flameback",
       "displayName": "Black-rumped Flameback",
       "normalizedIdentityKey": "black_rumped_flameback",
-      "principleName": "Resonant Drumming",
-      "principleExpression": "Communicate clearly and effectively to be heard.",
-      "coreLesson": "Keep your message short and put it where people pass, and you will not have to shout.",
-      "biologicalBasis": "Pairs of this woodpecker hold a patch of trees through the year. They advertise it with a loud, rattling call and with short drum rolls on dead or hollow wood, which resonates and carries the sound further than a harder strike would.",
-      "shortMotto": "Drum to be heard.",
+      "principleName": "Not Half, Both",
+      "principleExpression": "Stop saying half, and show each side what you bring from the other.",
+      "coreLesson": "Stop saying half. Show each side what you bring from the other.",
+      "biologicalBasis": "In north-central Sri Lanka golden-backed and red-backed flamebacks have young together, and orange birds live there. In one study their feathers held the coloring stuffs of both kinds, in many mixtures. They live in a belt between the two and not all over the island.",
+      "shortMotto": "In two worlds? Count them both before you say half.",
       "bestUseCases": [
-        "Speaking Up",
-        "Clear Communication",
-        "Healthy Territory"
+        "Self-Knowledge",
+        "Versatility",
+        "Holding Ground"
       ],
-      "applicationExample": "Instead of calling up the stairs every week, she tapes 'Trash goes out tonight' to the front door.",
+      "applicationExample": "On the form she writes half carpenter, half nurse. The man needs somebody who builds a ramp and knows how an old lady walks. He crosses out both halves.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "black-sea-bass",
@@ -3579,20 +3750,20 @@
       "slug": "black-sea-cucumber",
       "displayName": "Black Sea Cucumber",
       "normalizedIdentityKey": "holothuria_atra",
-      "principleName": "Carried Shade",
-      "principleExpression": "Pick up the sand and wear it when the sun is what can hurt you.",
-      "coreLesson": "When the danger is overhead, cover yourself with what is already on the ground.",
-      "biologicalBasis": "Black sea cucumbers live on shallow Indo-Pacific reef flats, where the midday sun is strong. They coat their black skin with a layer of sand, which shades the body and hides it against the bottom. That sand coat is the usual look of this species in shallow water.",
-      "shortMotto": "Wear the ground.",
+      "principleName": "Mostly Passing Through",
+      "principleExpression": "The good you do by passing may lie at somebody else's place.",
+      "coreLesson": "Nothing to show for the day? Look who is better off where you passed.",
+      "biologicalBasis": "Black sea cucumbers swallow sand, digest the film on the grains and let the sand out again, about 38 grams a day in one study. Where this kind was removed, young corals planted in the sand died far more often.",
+      "shortMotto": "You kept nothing. Look who did.",
       "bestUseCases": [
-        "Resourcefulness",
-        "Self-Regulation",
-        "Toughness"
+        "Contribution",
+        "Patient Progress",
+        "Humility"
       ],
-      "applicationExample": "A cyclist pulls on a cap when the noon sun comes out, instead of looking for shade that is not there.",
+      "applicationExample": "Ragna has done nothing on her list all day. Her brother counts: she drove Grandpa to the eye doctor and told a stranger that his shoe was open.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "black-sicklebill",
@@ -3704,6 +3875,25 @@
         "Adaptability"
       ],
       "applicationExample": "A boy is suddenly the last to leave practice, every time. The coach gives him the ball bag to carry and asks how home is. Loud, he says.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "blackspotted-puffer",
+      "displayName": "Blackspotted Puffer",
+      "normalizedIdentityKey": "arothron_nigropunctatus",
+      "principleName": "One More Behind It",
+      "principleExpression": "Found a real cause? Look once more for a second that acts like it.",
+      "coreLesson": "Found a real cause? Look once more. A second may act just like it.",
+      "biologicalBasis": "Blackspotted puffers carry tetrodotoxin, a poison with no antidote. In puffers from one bay in the Philippines, this kind among them, scientists found a second poison, often as the larger part. In blackspotted puffers from the Solomon Islands it was not found.",
+      "shortMotto": "The famous one was true. It wasn't alone.",
+      "bestUseCases": [
+        "Discernment",
+        "Caution",
+        "Curiosity"
+      ],
+      "applicationExample": "Tamsin's guitar buzzes. A loose peg is found and turned tight. It still buzzes. She tips the guitar over, and a shirt button falls out.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -3845,20 +4035,20 @@
       "slug": "blow-fly",
       "displayName": "Blow Fly",
       "normalizedIdentityKey": "blow_fly",
-      "principleName": "Rapid Response",
-      "principleExpression": "Act swiftly when opportunities arise.",
-      "coreLesson": "When a good chance is fresh, check it once and say yes before it is gone.",
-      "biologicalBasis": "Blow flies have an acute sense of smell that allows them to detect decaying matter from great distances, enabling them to act quickly to exploit food resources.",
-      "shortMotto": "First to the feast.",
+      "principleName": "Nobody Asks the Fly",
+      "principleExpression": "Ask whoever gets around and is never asked, then mend one small thing.",
+      "coreLesson": "Ask whoever gets around and is never asked. Then mend one small thing.",
+      "biologicalBasis": "Researchers looked for traces of mammals in 201 carrion flies and found 22 kinds in Ivory Coast and four in Madagascar. On an island in Panama, flies showed more kinds of mammals than cameras did.",
+      "shortMotto": "It has been everywhere. Nobody asks it.",
       "bestUseCases": [
-        "Seizing Opportunity",
-        "Speed",
-        "Decisive Action"
+        "Deep Listening",
+        "Humility",
+        "Contribution"
       ],
-      "applicationExample": "A neighbor is giving away a piano. He measures the wall, sees that it fits and says yes within ten minutes.",
+      "applicationExample": "Nobody stays long at the class parties. Mr. Abara, who locks up, knows why: the hall is freezing after six. They borrow two heaters.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "blue-and-yellow-macaw",
@@ -4016,20 +4206,20 @@
       "slug": "blue-green-chromis",
       "displayName": "Blue Green Chromis",
       "normalizedIdentityKey": "chromis_viridis",
-      "principleName": "Branch Cover",
-      "principleExpression": "Stay in the branches, and drop into them the moment something comes.",
-      "coreLesson": "Pick cover you can reach in one move, and use it as soon as you need it.",
-      "biologicalBasis": "Blue green chromis live in schools in and just above branching coral, especially staghorn. When a predator approaches they dive into the thicket instead of running across open water. The branches are both the place they feed and the place they hide.",
-      "shortMotto": "Drop into the branches.",
+      "principleName": "Nothing Much, Together",
+      "principleExpression": "Do one dull thing beside somebody you like. Neither of you has to help.",
+      "coreLesson": "Do one dull thing beside somebody you like. Neither of you has to help.",
+      "biologicalBasis": "In one laboratory study of young blue green chromis, a resting fish that could see and smell its shoal through a wall used on average about a quarter less oxygen than alone. In some it was 5 percent, in others 60.",
+      "shortMotto": "Good company may sit there and do nothing.",
       "bestUseCases": [
-        "Safe Shelter",
-        "Knowing When to Leave",
-        "Safety in Numbers"
+        "Belonging",
+        "Energy Management",
+        "Social Bonds"
       ],
-      "applicationExample": "A cyclist rides the street that has the alley, not the faster road with nowhere to turn.",
+      "applicationExample": "Edwin soaks labels off forty jars at his grandfather's table. His grandfather mends a radio. They say ten words, and on Thursday he is to come again.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "blue-headed-macaw",
@@ -4073,20 +4263,20 @@
       "slug": "blue-linckia-sea-star",
       "displayName": "Blue Linckia Sea Star",
       "normalizedIdentityKey": "blue_linckia_sea_star",
-      "principleName": "Comet Arm",
-      "principleExpression": "Leave an arm behind. That arm grows the rest of a new star.",
-      "coreLesson": "A piece of the work can become the next whole thing, if you let it go.",
-      "biologicalBasis": "Blue linckia can sometimes reproduce by autotomy. One arm pulls free of the disc and crawls away. That arm, called a comet, grows a new disc and new arms. The parent keeps living and regrows the arm it lost.",
-      "shortMotto": "Let one arm become the next star.",
+      "principleName": "Blue Beside You",
+      "principleExpression": "Some of what you can do may show only beside somebody.",
+      "coreLesson": "Take your hardest half hour to the one who brings out your best.",
+      "biologicalBasis": "The blue of this sea star is an orange-red pigment held by a protein. In a test, extract with the pair intact was blue and worked about four times as strongly against harmful oxygen as orange extract from the same skin.",
+      "shortMotto": "Part of my blue is you.",
       "bestUseCases": [
-        "Letting Go",
-        "Renewal",
-        "Resilience"
+        "Partnership",
+        "Self-Knowledge",
+        "Toughness"
       ],
-      "applicationExample": "A baker sets aside one piece of dough as the starter for tomorrow, instead of using the whole batch today.",
+      "applicationExample": "For a week Femke has put off one phone call. In her uncle's bike shop, while he patches a tube, she dials.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "blue-mud-dauber",
@@ -4298,6 +4488,25 @@
       "updatedAt": "2027-01-01"
     },
     {
+      "slug": "bluefin-trevally",
+      "displayName": "Bluefin Trevally",
+      "normalizedIdentityKey": "caranx_melampygus",
+      "principleName": "Race or Wait?",
+      "principleExpression": "The usual way becomes a choice only when a second one stands beside it.",
+      "coreLesson": "Doing it the usual way? Put a second one beside it, then choose.",
+      "biologicalBasis": "At one reef channel bluefin trevallies raced at spawning fishes 149 times and caught 3. From hiding under a coral they attacked 24 times and caught 4. They hid only when many fish had gathered.",
+      "shortMotto": "One way is a habit. Two ways are a choice.",
+      "bestUseCases": [
+        "Versatility",
+        "Mode Switching",
+        "Strategy"
+      ],
+      "applicationExample": "Forty chairs have to go down three floors. He has two in his hands already. Then he names a second way, a chain of people.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "bluespine-unicornfish",
       "displayName": "Bluespine Unicornfish",
       "normalizedIdentityKey": "naso_unicornis",
@@ -4491,20 +4700,20 @@
       "slug": "bolivian-squirrel-monkey",
       "displayName": "Bolivian Squirrel Monkey",
       "normalizedIdentityKey": "saimiri_boliviensis",
-      "principleName": "Canopy Network",
-      "principleExpression": "Build and maintain strong social connections.",
-      "coreLesson": "Go your own ways during the day, but call out now and then and meet again.",
-      "biologicalBasis": "Bolivian Squirrel Monkeys live in large, complex social groups, relying on strong social bonds for protection and resource sharing.",
-      "shortMotto": "Split, call, rejoin.",
+      "principleName": "Where Their Woods End",
+      "principleExpression": "Every guide's ground has an edge. Ask where, and who knows the next.",
+      "coreLesson": "Ask a good guide where their ground ends, and find the next one there.",
+      "biologicalBasis": "In a three-month study in Manu, Peru, squirrel monkeys traveled among the home ranges of capuchins and were now and then led by them to big fruit trees. In those trees they ate more slowly beside the capuchins.",
+      "shortMotto": "No guide knows every wood.",
       "bestUseCases": [
-        "Community",
-        "Social Bonds",
-        "Coordination"
+        "Learning from Others",
+        "Sense of Direction",
+        "Humility"
       ],
-      "applicationExample": "At the museum, a family splits up, texts one photo each, and meets under the whale at noon.",
+      "applicationExample": "\"How far do you know your way with this?\" Teodora asks her uncle about the cargo bike. \"Up to the frame,\" he says. \"For the welding, ask Birgit.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "book-scorpion",
@@ -4657,6 +4866,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-31"
+    },
+    {
+      "slug": "bottle-gourd-plume-moth",
+      "displayName": "Bottle gourd plume moth",
+      "normalizedIdentityKey": "sphenarches_anisodactylus",
+      "principleName": "Sticky for Whom?",
+      "principleExpression": "Ask who likes the job you can't stand, and let them say no.",
+      "coreLesson": "Ask who likes the job you hate, and make it easy to say no.",
+      "biologicalBasis": "Caterpillars of this moth are on record from many plants, one of them a passionflower whose sticky nets catch small insects. A cousin lives on sundew. In one study its caterpillars licked the glue off in 66 of 81 meetings and walked on.",
+      "shortMotto": "Your worst job may be somebody's favorite.",
+      "bestUseCases": [
+        "Versatility",
+        "Mutual Benefit",
+        "Curiosity"
+      ],
+      "applicationExample": "Mr. Adeyemi hates phoning. His colleague hates filing and loves to talk. It takes them two years to find out, because both were too polite to mention it.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "bowfin",
@@ -4963,6 +5191,25 @@
       "updatedAt": "2027-01-01"
     },
     {
+      "slug": "broad-scarlet",
+      "displayName": "Broad Scarlet",
+      "normalizedIdentityKey": "broad_scarlet",
+      "principleName": "Wobble or Turn?",
+      "principleExpression": "First ask how steady things are, then how much one sign is worth.",
+      "coreLesson": "Steady life, one odd day? Wait for a second. Everything shifting? Believe it sooner.",
+      "biologicalBasis": "In the Netherlands there were three sure records of the broad scarlet up to 1968. The first population was found in 1993, and by 2007 it was known from more than 250 map squares. In Britain it is still a rare visitor.",
+      "shortMotto": "Ask how steady the pond is, not how red the dragonfly.",
+      "bestUseCases": [
+        "Discernment",
+        "Right Timing",
+        "Patient Progress"
+      ],
+      "applicationExample": "One Friday the bakery sells twelve rye loaves instead of forty. The baker looks out at the sunshine, keeps the recipe and counts again next week.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "brolga",
       "displayName": "Brolga",
       "normalizedIdentityKey": "brolga",
@@ -4985,20 +5232,20 @@
       "slug": "bronze-corydoras",
       "displayName": "Bronze Corydoras",
       "normalizedIdentityKey": "corydoras_aeneus",
-      "principleName": "Bottom-feeder Cleanup",
-      "principleExpression": "Embrace overlooked tasks to maintain a clean environment.",
-      "coreLesson": "Clean the spot nobody looks at, and the whole room feels lighter.",
-      "biologicalBasis": "Bronze corydoras forage along the bottom in groups, probing sand and mud with their sensitive barbels for worms, insect larvae and other small food that has settled where most fish do not feed.",
-      "shortMotto": "Clean from the ground up.",
+      "principleName": "Extra Nudges at First",
+      "principleExpression": "New company needs more small signs than old company does.",
+      "coreLesson": "Give new company more small signs, and let the quiet come later.",
+      "biologicalBasis": "Bronze corydoras nudge each other while they swim together. In one study, pairs of strangers kept together as well as familiar pairs did, and nudged more often. In trios, the newcomer spent more time alone.",
+      "shortMotto": "Old friends can go quiet. New company can't yet.",
       "bestUseCases": [
-        "Contribution",
-        "Humility",
-        "Healthy Routine"
+        "Clear Communication",
+        "Social Bonds",
+        "Trust"
       ],
-      "applicationExample": "He finally sweeps behind the washing machine, and for days the whole bathroom smells fresh.",
+      "applicationExample": "Two old friends cook without a word. Today a neighbor helps. So they say each step aloud, and by dessert it is quiet again.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "bronze-ground-beetle",
@@ -5075,6 +5322,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "brown-plume",
+      "displayName": "Brown Plume",
+      "normalizedIdentityKey": "stenoptilia_pterodactyla",
+      "principleName": "The Second Picture",
+      "principleExpression": "Let the first picture come, then ask your own head for a second.",
+      "coreLesson": "A word gives you a picture? Ask your own head for a second one.",
+      "biologicalBasis": "Linnaeus named this moth pterodactyla, wing-fingered, in 1761. Decades later Georges Cuvier gave the same two Greek words to a flying reptile. In one study people who row thought of rowing more often at words with two meanings if they had rowed that day.",
+      "shortMotto": "The first picture is only the one that was nearest.",
+      "bestUseCases": [
+        "Perspective",
+        "Blending In",
+        "Humility"
+      ],
+      "applicationExample": "\"Bring a ball,\" says the message from Pia. Jakub grabs his football. On the stairs he asks himself for another picture, and thinks of her birthday and dancing.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "brown-rat",
@@ -5512,6 +5778,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "buru-babirusa",
+      "displayName": "Buru Babirusa",
+      "normalizedIdentityKey": "buru_babirusa",
+      "principleName": "Let It Rub",
+      "principleExpression": "Let a thought rub on somebody who disagrees before it grows too far.",
+      "coreLesson": "Alone with a thought for days? Let it rub on somebody who disagrees.",
+      "biologicalBasis": "The male's upper tusks grow up through the snout and never stop growing, and no lower tusk grinds them. In the red river hog the two meet. In about 12 percent of wild male babirusas the tip seems to wear into the skull.",
+      "shortMotto": "What rubs on nothing can grow too far.",
+      "bestUseCases": [
+        "Humility",
+        "Discernment",
+        "Learning from Others"
+      ],
+      "applicationExample": "For nine days Henrike has been sure the choir wants her out. Her brother, who likes to contradict, reads her list. Two things are left to ask about.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "butterfly-koi",
@@ -6011,20 +6296,20 @@
       "slug": "carolina-wren",
       "displayName": "Carolina Wren",
       "normalizedIdentityKey": "thryothorus_ludovicianus",
-      "principleName": "Hidden Nest",
-      "principleExpression": "Create a secure space for your growth and work.",
-      "coreLesson": "Give what is precious to you a soft place with a small door.",
-      "biologicalBasis": "Carolina Wrens often choose hidden locations like dense shrubs or crevices for their nests to protect against predators.",
-      "shortMotto": "Tuck the nest away.",
+      "principleName": "Near Enough to Walk",
+      "principleExpression": "If it is near enough to walk to, stop telling everyone and go there.",
+      "coreLesson": "Near enough to walk to? Stop telling everyone, and go and talk there.",
+      "biologicalBasis": "Male Carolina wrens sing all year. In one experiment they heard a song that sounded near and one blurred as if from far away. To the far one they sang back. At the near one they went for the loudspeaker.",
+      "shortMotto": "Sing to what is far. Walk to what is near.",
       "bestUseCases": [
-        "Safe Shelter",
-        "Family Care",
-        "Discretion"
+        "Speaking Up",
+        "Discernment",
+        "Decisive Action"
       ],
-      "applicationExample": "She keeps her father's letters in a lined box on the top shelf and shows them only to her daughter.",
+      "applicationExample": "Abena's whole family knows that the neighbor's gate bangs at night. On Saturday she walks over with her mother. He is hard of hearing and had no idea.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "carpenter-ant",
@@ -6082,6 +6367,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "carpet-python",
+      "displayName": "Carpet Python",
+      "normalizedIdentityKey": "carpet_python",
+      "principleName": "Say You Won",
+      "principleExpression": "Picture the win, then count who is still standing there.",
+      "coreLesson": "Picture that you have won. Then count who is still standing there.",
+      "biologicalBasis": "In northeastern New South Wales male carpet pythons wrestle and bite near a female and stay with her for less than five days. In the south males gather around one without open quarrel, in one region for over two months.",
+      "shortMotto": "One rival fewer, and then?",
+      "bestUseCases": [
+        "Strategy",
+        "Conflict Prevention",
+        "Strength"
+      ],
+      "applicationExample": "A baker imagines the shop opposite closed. The supermarket and two cafés are still selling bread. He stops cutting his price and bakes the dark loaf nobody else has.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "carrion-beetle",
@@ -6372,20 +6676,20 @@
       "slug": "cettis-warbler",
       "displayName": "Cetti's Warbler",
       "normalizedIdentityKey": "cettis_warbler",
-      "principleName": "Hidden Voice",
-      "principleExpression": "Let presence be known even when the body stays unseen.",
-      "coreLesson": "A small voice can define a whole space without stepping into the open.",
-      "biologicalBasis": "Cetti's Warblers are secretive wetland birds that are often heard before they are seen, using loud explosive song from dense cover.",
-      "shortMotto": "Be heard from cover.",
+      "principleName": "Same Song, Other Bush",
+      "principleExpression": "Look for what stays the same before you call somebody fake.",
+      "coreLesson": "Different in every place? Look for what stays before you call somebody fake.",
+      "biologicalBasis": "A male Cetti's warbler sings one song type of his own on quiet days. He sings a single phrase, slips through the thicket unseen and sings it again from another perch. One male watched for an hour sang 55 times from four perches.",
+      "shortMotto": "One bird, many bushes, the same song.",
       "bestUseCases": [
-        "Speaking Up",
-        "Presence",
-        "Element of Surprise"
+        "Pattern Recognition",
+        "Self-Knowledge",
+        "Deep Listening"
       ],
-      "applicationExample": "A new girl in class never goes to the board, but she writes one clear line in the chat each time, and everybody knows what she thinks.",
+      "applicationExample": "The strict math teacher dances at a wedding in a red shirt. Which one is real? In both places he waits until the last one is with him.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "chaco-golden-knee-tarantula",
@@ -6611,6 +6915,25 @@
         "Humility"
       ],
       "applicationExample": "Lena turns the old guest list for the street party over. It is two summers old. She rings three doorbells. One family has moved, and one now has twins.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "chilean-sea-urchin",
+      "displayName": "Chilean Sea Urchin",
+      "normalizedIdentityKey": "chilean_sea_urchin",
+      "principleName": "Find One Without",
+      "principleExpression": "To see what a thing costs, look for a place without it.",
+      "coreLesson": "Want to know what a thing costs? Look for a place without it.",
+      "biologicalBasis": "Many Chilean sea urchins carry a small female crab in the end of the gut, usually for life. On one beach 85.7 percent of 73 did. Urchins with a crab generally had smaller egg and sperm organs than equal ones without.",
+      "shortMotto": "The one without it shows the price.",
+      "bestUseCases": [
+        "Discernment",
+        "Sharp Observation",
+        "Perspective"
+      ],
+      "applicationExample": "Signe's choir is always hoarse by eight. One evening they sing in the library, and nobody is. The big hall has a blower that never stops.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -6866,20 +7189,20 @@
       "slug": "citrus-mealybug",
       "displayName": "Citrus Mealybug",
       "normalizedIdentityKey": "citrus_mealybug",
-      "principleName": "Crevice Wax Coat",
-      "principleExpression": "Wax-Coated Colonies Tucked in Crevices",
-      "coreLesson": "A thin coat and a sheltered corner protect something fragile better than trying to look invisible.",
-      "biologicalBasis": "Adult female Planococcus citri secrete a powdery, water-repellent white wax over the soft body and settle in leaf axils, fruit calyces and bark crevices. The wax is thought to reduce water loss and the penetration of contact insecticides, while ants tending the colonies for honeydew add protection.",
-      "shortMotto": "Coat it, then tuck it.",
+      "principleName": "Keep the Recipe",
+      "principleExpression": "Keep what you learned from somebody, even when they are gone.",
+      "coreLesson": "Somebody has gone out of your life? Keep what you learned from them.",
+      "biologicalBasis": "At least 22 working genes of the citrus mealybug came from bacteria, none of them from the two kinds that live in it now. In the history of mealybugs the innermost lodger has been replaced several times.",
+      "shortMotto": "The guest has gone. The recipe may stay.",
       "bestUseCases": [
-        "Protective Strength",
-        "Safe Shelter",
-        "Holding Ground"
+        "Finding Hidden Value",
+        "Letting Go",
+        "Learning"
       ],
-      "applicationExample": "A gardener wraps the outdoor faucet in foam and moves the rain barrel in front of it, and the pipe survives the frost.",
+      "applicationExample": "Nuri and Ben no longer talk. Nuri wants to throw out the yo-yo. A week later he shows the trick to the little boy next door.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "clarks-nutcracker",
@@ -7379,20 +7702,20 @@
       "slug": "common-bed-bug",
       "displayName": "Common Bed Bug",
       "normalizedIdentityKey": "cimex_lectularius",
-      "principleName": "Patient Shelter",
-      "principleExpression": "Stay protected between brief visits to a necessary resource.",
-      "coreLesson": "Some places are best in short visits. Go in, get what you came for, and go home.",
-      "biologicalBasis": "Cimex lectularius shelters in cracks, seams and mattress edges close to where people sleep, emerging mainly at night for a blood meal lasting about five to ten minutes. It then returns to hiding, and adults can survive months between meals.",
-      "shortMotto": "Feed briefly, then retreat.",
+      "principleName": "Who Was There",
+      "principleExpression": "Ask of a favorite whether it is the thing, or who was there.",
+      "coreLesson": "Ask of a favorite: is it the thing, or who was there?",
+      "biologicalBasis": "Offered small colored tents in one lit laboratory, single bed bugs chose black most often, and mixed groups of ten red. Bed bugs look red themselves, so red may seem like company. That last step is a guess.",
+      "shortMotto": "Some of the red was company.",
       "bestUseCases": [
-        "Safe Shelter",
-        "Caution",
-        "Quiet Strategy"
+        "Self-Knowledge",
+        "Belonging",
+        "Discernment"
       ],
-      "applicationExample": "A student who hates crowds buys her shoes in eleven minutes and spends the afternoon on her balcony.",
+      "applicationExample": "Sanna wants to quit chess because Pelle moved away. She finds out that she misses his silly names for the pieces. So they play over the phone.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "common-blackbird",
@@ -7412,6 +7735,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-31"
+    },
+    {
+      "slug": "common-bottlenose-dolphin",
+      "displayName": "Common Bottlenose Dolphin",
+      "normalizedIdentityKey": "tursiops_truncatus",
+      "principleName": "Name First",
+      "principleExpression": "Say your name and the place first, and spare the other the search.",
+      "coreLesson": "Meeting again after long? Say your name and the place first.",
+      "biologicalBasis": "Each bottlenose dolphin has its own whistle and keeps it. In one study, kept dolphins turned to the whistle of a former pool mate after up to 20 years apart. At sea, groups exchange whistles before they join.",
+      "shortMotto": "Hand them your name. Spare them the search.",
+      "bestUseCases": [
+        "Social Bonds",
+        "Clear Communication",
+        "Memory"
+      ],
+      "applicationExample": "At the station a woman beams at Mr. Castellanos, and he has no idea. \"Gesine, second row, the year the school roof leaked,\" she says. Now he sees the buckets.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "common-bream",
@@ -8215,20 +8557,20 @@
       "slug": "common-marble",
       "displayName": "Common Marble",
       "normalizedIdentityKey": "common_marble",
-      "principleName": "Leaf Roll Refuge",
-      "principleExpression": "Create a safe space using available resources.",
-      "coreLesson": "A few small comforts, pulled close around you, make a good shelter on a hard evening.",
-      "biologicalBasis": "The caterpillar of the Common Marble moth spins leaves together with silk and lives and feeds inside this shelter.",
-      "shortMotto": "Build your own haven.",
+      "principleName": "Where Else?",
+      "principleExpression": "You know somebody from one place only, so ask about the others.",
+      "coreLesson": "Ask somebody what they're like where you never see them.",
+      "biologicalBasis": "The caterpillar of this small moth eats dozens of plants, from nettle, strawberry and mint to birch and bracken. Yet in Dutch and German it is called after the nettle, and in French after the strawberry.",
+      "shortMotto": "Here is only where you met.",
       "bestUseCases": [
-        "Safe Shelter",
-        "Resourcefulness",
-        "Craftsmanship"
+        "Versatility",
+        "Perspective",
+        "Curiosity"
       ],
-      "applicationExample": "After the bad news he puts on thick socks, heats some soup and calls his brother.",
+      "applicationExample": "For two years he stamped the library books and said \"hush\". At the street festival he plays the drums so well that people climb on benches.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "common-marmoset",
@@ -8421,6 +8763,25 @@
       "updatedAt": "2026-12-31"
     },
     {
+      "slug": "common-pipistrelle",
+      "displayName": "Common Pipistrelle",
+      "normalizedIdentityKey": "45_khz_pipistrelle",
+      "principleName": "Low and Early",
+      "principleExpression": "Say it low and early, while there is still room to turn.",
+      "coreLesson": "Say it low and early, while there is still room to turn.",
+      "biologicalBasis": "Over a patch of insects a common pipistrelle gives low, many-part calls while a rival is farther off, and short, high ones with a chase when he is close. In one study the low trill was quieter than a hunting call and still carried farther.",
+      "shortMotto": "The low call carries farther than the high one.",
+      "bestUseCases": [
+        "Boundaries",
+        "Right Timing",
+        "Early Warning"
+      ],
+      "applicationExample": "\"Before you carry anything down,\" says Imani, \"the left half of the cellar is mine.\" No box has been lifted yet. The neighbor takes the right.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "common-poorwill",
       "displayName": "Common Poorwill",
       "normalizedIdentityKey": "common_poorwill",
@@ -8595,20 +8956,20 @@
       "slug": "common-sandpiper",
       "displayName": "Common Sandpiper",
       "normalizedIdentityKey": "actitis_hypoleucos",
-      "principleName": "Riverbank Patrol",
-      "principleExpression": "Regularly check your surroundings for changes.",
-      "coreLesson": "A slow walk around the edges shows you small problems while they are still small.",
-      "biologicalBasis": "Common Sandpipers are known for their habit of walking along riverbanks, constantly scanning for food and predators.",
-      "shortMotto": "Stay alert, stay safe.",
+      "principleName": "Count the Answers",
+      "principleExpression": "When one why has many answers, say aloud that it is still open.",
+      "coreLesson": "Many answers to one why? Say out loud that it's still open.",
+      "biologicalBasis": "The common sandpiper rocks its back end up and down at the water's edge. For bobbing birds several reasons have been offered. We found no test of any of them on this bird. In its American twin the function has not been determined.",
+      "shortMotto": "Many answers can mean that nobody knows yet.",
       "bestUseCases": [
-        "Alertness",
-        "Healthy Routine",
-        "Early Warning"
+        "Curiosity",
+        "Humility",
+        "Discernment"
       ],
-      "applicationExample": "On the first Sunday of the month he walks once around the house and finds the loose gutter before the storm does.",
+      "applicationExample": "Four people explain why the radiator knocks. The teacher writes on the board: four answers, still open. Soon three children are noting the times.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "common-sawshark",
@@ -8644,6 +9005,25 @@
         "Long-Term Endurance"
       ],
       "applicationExample": "\"Any day now,\" says the theater group about its hall. Femke asks how long the rent money lasts. Until October 9. They write the date on the wall.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "common-soil-centipede",
+      "displayName": "common soil centipede",
+      "normalizedIdentityKey": "geophilus_vittatus",
+      "principleName": "Between Two Steps",
+      "principleExpression": "Always just over or just under? It needs a smaller step, not better aim.",
+      "coreLesson": "Always a bit too much or too little? Make the step smaller.",
+      "biologicalBasis": "This soil centipede is counted with 49, 51 or 53 pairs of legs, so 98, 102 or 106 legs, and not with a hundred. In a near relative the body is first laid down in double pieces, which were then divided.",
+      "shortMotto": "Maybe it isn't your aim. Maybe it's the size of the step.",
+      "bestUseCases": [
+        "Precision",
+        "Pattern Recognition",
+        "Adaptability"
+      ],
+      "applicationExample": "Jonah's pancakes are pale on four and black on five. His aunt shows him that the knob also turns between the numbers.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -8899,20 +9279,20 @@
       "slug": "common-water-flea",
       "displayName": "Common Water Flea",
       "normalizedIdentityKey": "common_water_flea",
-      "principleName": "Clone Until Crisis",
-      "principleExpression": "Adapt swiftly to environmental changes.",
-      "coreLesson": "Keep doing what works, but take the very first warning seriously.",
-      "biologicalBasis": "Daphnia pulex can switch between asexual and sexual reproduction depending on environmental conditions, allowing it to thrive in varying habitats.",
-      "shortMotto": "Clone until conditions turn.",
+      "principleName": "Which Danger Is It?",
+      "principleExpression": "Two opposite rules can both be right, each against its own danger.",
+      "coreLesson": "Two good rules disagree? Ask which danger each one was made for.",
+      "biologicalBasis": "Young common water fleas smell who hunts in the water. In one laboratory study the smell of midge larvae made them grow up later and larger, and the smell of fish made them grow up sooner and smaller.",
+      "shortMotto": "Every good rule was made against something.",
       "bestUseCases": [
-        "Mode Switching",
+        "Discernment",
         "Adaptability",
-        "Self-Defense"
+        "Sensitivity"
       ],
-      "applicationExample": "A student keeps her study plan, but the week one grade slips, she asks the teacher for help.",
+      "applicationExample": "One uncle says: always answer at once. The other says: sleep on it. Pia asks them what went wrong back then, and now she knows which to use.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "common-wolf-snake",
@@ -9032,20 +9412,20 @@
       "slug": "coppery-titi-monkey",
       "displayName": "Coppery Titi Monkey",
       "normalizedIdentityKey": "plecturocebus_cupreus",
-      "principleName": "Tail Tangle",
-      "principleExpression": "Intertwine your efforts with others for mutual support.",
-      "coreLesson": "Lean on someone and let them lean on you. You can be close and still be yourself.",
-      "biologicalBasis": "Coppery Titi Monkeys are known for their strong pair bonds, often seen sitting with tails intertwined as a display of connection and unity.",
-      "shortMotto": "Strength in Connection.",
+      "principleName": "They May Not Know",
+      "principleExpression": "Tell the one whose nearness calms you, because they may not feel it.",
+      "coreLesson": "Somebody's nearness calms you? Tell them, because they may not feel it.",
+      "biologicalBasis": "In one laboratory study, young titi monkeys showed more stress hormone when their father was taken away for an hour, even with their mother there. Fathers whose infant was taken away showed no such alarm.",
+      "shortMotto": "The harbor doesn't feel the storm you came from.",
       "bestUseCases": [
-        "Partnership",
-        "Social Bonds",
-        "Trust"
+        "Clear Communication",
+        "Sensitivity",
+        "Nurturing"
       ],
-      "applicationExample": "On Tuesday he carries her worries for an evening, on Thursday she carries his, and on Saturday each sees their own friends.",
+      "applicationExample": "Imke stops shaking when the caretaker's keys jingle before swimming class. On her last day she tells him. He thought the noise got on people's nerves.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "corkwing-wrasse",
@@ -9100,6 +9480,25 @@
         "Knowing the Season"
       ],
       "applicationExample": "Hamid writes to a famous juggler and gets a card. Lindqvist down the hall began in March. She shows him the step that took her weeks.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "cotton-leafworm",
+      "displayName": "Cotton Leafworm",
+      "normalizedIdentityKey": "cotton_leafworm",
+      "principleName": "News From Next Door",
+      "principleExpression": "Let a neighbor's bad day change one thing at your own place.",
+      "coreLesson": "Let a neighbor's bad day change one thing at your place.",
+      "biologicalBasis": "When these caterpillars chewed tomato plants, unharmed plants downwind took up a scent from the air and built a defense out of it. About a sixth fewer small caterpillars survived on them. It was shown in a laboratory air stream.",
+      "shortMotto": "Don't just shake your head. Change one thing.",
+      "bestUseCases": [
+        "Learning from Others",
+        "Preparation",
+        "Resourcefulness"
+      ],
+      "applicationExample": "A classmate's bike is stolen from the yard. Everybody says how mean. Kofi helps her look for it. At home he writes down the number on his own frame.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -9694,6 +10093,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "cuyabana-may-beetle",
+      "displayName": "Cuyabana May Beetle",
+      "normalizedIdentityKey": "cuyabana_may_beetle",
+      "principleName": "Start Before It Comes",
+      "principleExpression": "You can't move the trouble, so move your own start.",
+      "coreLesson": "Can't stop it coming? Start sooner, so it meets more of you.",
+      "biologicalBasis": "Cuyabana May beetles fly from late October to December in southern Brazil, and their grubs eat the roots of soybeans. The advice for farmers is to sow before the flights begin. The grubs still come, but the plants stand them better.",
+      "shortMotto": "The grub keeps its date. Move yours.",
+      "bestUseCases": [
+        "Right Timing",
+        "Preparation",
+        "Planning"
+      ],
+      "applicationExample": "Every August the music school gets too hot to practice. This year Bruno learns the long piece in June, and in August he plays it in the shade, slowly.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "cyclodes-moth",
       "displayName": "Cyclodes Moth",
       "normalizedIdentityKey": "cyclodes_moth",
@@ -10036,6 +10454,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "delicate-skink",
+      "displayName": "Delicate Skink",
+      "normalizedIdentityKey": "delicate_skink",
+      "principleName": "Where's This Box Going?",
+      "principleExpression": "Hide when you need to, then look where the hiding place is heading.",
+      "coreLesson": "Tucked away for a while? Once it's quiet, look where the place is heading.",
+      "biologicalBasis": "The delicate skink and the garden skink look nearly alike and share the same gardens. In one study the delicate skink hid more and explored better. It is the only one of the two that has settled overseas, probably carried there with cargo.",
+      "shortMotto": "Some hiding places have wheels.",
+      "bestUseCases": [
+        "Discretion",
+        "Exploration",
+        "Sense of Direction"
+      ],
+      "applicationExample": "Linh only wanted quiet in her uncle's repair shop. In November she looks up: two customers ask for her by name. She likes that, and stays on purpose.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "delta-guppy",
       "displayName": "Delta Guppy",
       "normalizedIdentityKey": "delta_guppy",
@@ -10058,20 +10495,20 @@
       "slug": "denison-barb",
       "displayName": "Denison Barb",
       "normalizedIdentityKey": "denison_barb",
-      "principleName": "Shared Direction",
-      "principleExpression": "Align first, then let every member add speed.",
-      "coreLesson": "Point at the same spot before you pull, and a heavy load moves easily.",
-      "biologicalBasis": "Denison Barbs school in flowing water, matching the heading and spacing of neighbours so many vulnerable fish behave like one fast-moving unit.",
-      "shortMotto": "Move as one.",
+      "principleName": "Ask When It's Hardest",
+      "principleExpression": "Ask when it is hardest, and let your help come then.",
+      "coreLesson": "Ask somebody when it's hardest, and bring your help then.",
+      "biologicalBasis": "Kerala closed the fishing for the Denison barb in June, July and October. In one study of three rivers the fish bred from October to March, so only one of the three closed months fitted. In a fourth river another team found December to February.",
+      "shortMotto": "Kind is good. Kind at the right hour is better.",
       "bestUseCases": [
-        "Coordination",
-        "Teamwork",
-        "Momentum"
+        "Right Timing",
+        "Empathy",
+        "Knowing the Season"
       ],
-      "applicationExample": "Moving the piano, four friends first agree on the window side, and this time nobody gets squeezed.",
+      "applicationExample": "Her brother now works nights at a bakery. \"When is it hardest?\" she asks. \"Ten past three, finding my shoes.\" That night they stand by the door, beside a lamp.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "desert-cottontail",
@@ -10834,6 +11271,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "dunlin",
+      "displayName": "Dunlin",
+      "normalizedIdentityKey": "calidris_alpina",
+      "principleName": "Down the Row",
+      "principleExpression": "Look past your neighbor to where the change is coming from.",
+      "coreLesson": "Don't only watch the one next to you. Look further down the row.",
+      "biologicalBasis": "In films of dunlin flocks, a single bird could begin a turn, which then ran through the flock as a wave. It went about three times faster than it could if each bird only answered its neighbor. They seem to see it coming.",
+      "shortMotto": "See it coming while it's still somebody else's turn.",
+      "bestUseCases": [
+        "Sharp Observation",
+        "Right Timing",
+        "Coordination"
+      ],
+      "applicationExample": "The older classes get a new timetable. Oddvar asks a girl from the year above about it, and on Thursday he is the only one with a towel.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "duroc-pig",
       "displayName": "Duroc Pig",
       "normalizedIdentityKey": "duroc_pig",
@@ -11084,20 +11540,20 @@
       "slug": "eastern-collared-lizard",
       "displayName": "Eastern Collared Lizard",
       "normalizedIdentityKey": "eastern_collared_lizard",
-      "principleName": "Footing",
-      "principleExpression": "Rock-Perch Sprinting",
-      "coreLesson": "Confidence begins when the body knows exactly where it belongs.",
-      "biologicalBasis": "Eastern Collared Lizards are fast, alert lizards of rocky habitats. They use strong limbs, balancing tails, basking sites, and quick sprints across rocks to hunt and escape.",
-      "shortMotto": "Know the rock.",
+      "principleName": "Wrong or Too Small?",
+      "principleExpression": "Ask whether the idea was wrong or the try too small.",
+      "coreLesson": "It didn't work? Ask whether the idea was wrong or the try too small.",
+      "biologicalBasis": "From 1984 on, collared lizards were brought to three repaired glades on a Missouri mountain. By 1993 none had settled on a new glade. In 1994 a whole stretch was burned, woods included, and within weeks lizards began to move.",
+      "shortMotto": "A good idea in too small a size looks wrong.",
       "bestUseCases": [
-        "Grounding",
-        "Confidence",
-        "Decisive Action"
+        "Discernment",
+        "Patient Progress",
+        "Full Commitment"
       ],
-      "applicationExample": "You feel out of place, so you find the room where your strengths work.",
+      "applicationExample": "One rainy evening, one poster, four visitors. Game night doesn't work, says the director. They agree on six Thursdays and a note in every school bag. Then seventeen come.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "eastern-cottontail",
@@ -11673,20 +12129,20 @@
       "slug": "epaulette-shark",
       "displayName": "Epaulette Shark",
       "normalizedIdentityKey": "epaulette_shark",
-      "principleName": "Improvisation",
-      "principleExpression": "Reef-Walking Low-Tide Crawl",
-      "coreLesson": "When the water leaves, invent another way to move.",
-      "biologicalBasis": "Epaulette Sharks can use paired fins to walk or crawl over reef flats and tide pools, and tolerate low-oxygen conditions during low tides.",
-      "shortMotto": "Walk the reef.",
+      "principleName": "On the Meter",
+      "principleExpression": "Measure it once before calling it too much, then look what the meter missed.",
+      "coreLesson": "Measure it once before calling it too much. Then look what the meter missed.",
+      "biologicalBasis": "Five female epaulette sharks were measured while they made their egg cases. Their use of oxygen did not measurably rise. But in the last two days before laying, they left their food alone in about one feeding in three.",
+      "shortMotto": "A guess is not a bill.",
       "bestUseCases": [
-        "Creativity",
-        "Problem Solving",
-        "Doing More with Less"
+        "Discernment",
+        "Sharp Observation",
+        "Efficiency"
       ],
-      "applicationExample": "Your normal route fails, so you try the weird workaround that still moves.",
+      "applicationExample": "Papa says the recycling takes half the evening. His daughter times it: seven minutes. But she notes something else, too. He had groaned about it since breakfast.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "espanola-lava-lizard",
@@ -11730,20 +12186,20 @@
       "slug": "eupterote-fabia-moth",
       "displayName": "Eupterote Fabia Moth",
       "normalizedIdentityKey": "eupterote_fabia",
-      "principleName": "Stage Change",
-      "principleExpression": "Build what the present stage needs, then let the next stage use a different form.",
-      "coreLesson": "What got you started does not have to come along to the end.",
-      "biologicalBasis": "The leaf-eating, densely haired larva pupates and reorganizes into a winged nocturnal adult whose main work is dispersal and reproduction.",
-      "shortMotto": "Change the form.",
+      "principleName": "In a Quiet Year",
+      "principleExpression": "What comes back every several years must be told on while it is quiet.",
+      "coreLesson": "Tell the next one about the bad year while things are quiet.",
+      "biologicalBasis": "A farming handbook says that the hairy caterpillars of this moth and two relatives come onto cardamom in enormous numbers at intervals of several years. In one of those relatives the pupa rests in the soil for seven to eight months.",
+      "shortMotto": "Quiet years forget. Tell it while you remember.",
       "bestUseCases": [
-        "Transformation",
-        "Letting Go",
-        "Renewal"
+        "Preparation",
+        "Clear Communication",
+        "Memory"
       ],
-      "applicationExample": "A girl who learned to swim with a yellow ring hands it to her little cousin at the lake.",
+      "applicationExample": "On a dry day in May, Jonna shows the new caretaker the valve that stops the cellar from flooding, and hangs a card beside it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "eupterote-moth",
@@ -11993,6 +12449,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "european-anchovy",
+      "displayName": "European Anchovy",
+      "normalizedIdentityKey": "european_anchovy",
+      "principleName": "Where They Almost Touch",
+      "principleExpression": "A small stir mixes most where the layers already lie close together.",
+      "coreLesson": "Bring people together where they almost touch already.",
+      "biologicalBasis": "In a Spanish bay spawning anchovies stirred the water every night as strongly as a storm. It mixed, because warm and cold lay close together there. In the open ocean the same small swirls reach no second layer.",
+      "shortMotto": "A small stir is enough where the layers lie close.",
+      "bestUseCases": [
+        "Seizing Opportunity",
+        "Belonging",
+        "Reading the Room"
+      ],
+      "applicationExample": "Two groups eat apart at camp. The cook puts the bread in the middle, where a girl stands who belongs a little to both.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "european-bee-eater",
       "displayName": "European Bee-eater",
       "normalizedIdentityKey": "bee_eater",
@@ -12010,6 +12485,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "european-bison",
+      "displayName": "European Bison",
+      "normalizedIdentityKey": "bison_bonasus",
+      "principleName": "Where It Went Well",
+      "principleExpression": "Bring things back to when they went well, not to where they stopped.",
+      "coreLesson": "Bringing something back? Ask when it went well, not where it stopped.",
+      "biologicalBasis": "Poland's last wild bison died in the forest of Białowieża in 1919, and in 1952 the first were set free there again. Its teeth, old bones and old genes point to an animal that once did better in open country.",
+      "shortMotto": "The last place is not always the best place.",
+      "bestUseCases": [
+        "Discernment",
+        "Renewal",
+        "Adaptability"
+      ],
+      "applicationExample": "The village wants its fair again: raffle, speech, forty chairs. \"What was it like when you were little?\" Milena asks her grandfather. Everybody brought a pot, he says.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "european-chub",
@@ -12254,6 +12748,25 @@
         "Self-Reliance"
       ],
       "applicationExample": "Every year the family drives to the same lake. This time Leyla hands out slips at breakfast. Four of five say mountains.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "european-pilchard",
+      "displayName": "European Pilchard",
+      "normalizedIdentityKey": "sardina_pilchardus",
+      "principleName": "In One Piece",
+      "principleExpression": "The same amount is worth more when it has to be caught only once.",
+      "coreLesson": "Collect the crumbs first. Then hand it over in one piece.",
+      "biologicalBasis": "Sardines snap up large food bit by bit and filter small food with open mouths. In one tank study, fish given very small grains had to get about twice as much of the same kind of feed to grow equally well.",
+      "shortMotto": "Crumbs cost more than they weigh.",
+      "bestUseCases": [
+        "Efficiency",
+        "Clear Communication",
+        "Preparation"
+      ],
+      "applicationExample": "Kirsti calls down the stairs four times for four things. Her father asks for a list. Now he comes up once.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -12870,20 +13383,20 @@
       "slug": "finlaysons-squirrel",
       "displayName": "Finlayson's Squirrel",
       "normalizedIdentityKey": "callosciurus_finlaysonii",
-      "principleName": "Flexible Coat",
-      "principleExpression": "Keep the core behaviour useful even when appearance varies.",
-      "coreLesson": "Change your coat as often as you like, and stay the same person inside it.",
-      "biologicalBasis": "Callosciurus finlaysonii ranges from white or cream through red and chestnut to black between populations, while the species as a whole eats fruit, seeds, flowers, sap and insects in the canopy and escapes by slipping round to the far side of a trunk.",
-      "shortMotto": "Same squirrel, any color.",
+      "principleName": "The Other Town",
+      "principleExpression": "Heard how somebody made it? Look for one who did the same and didn't.",
+      "coreLesson": "Heard how somebody made it? Ask who did the same and didn't.",
+      "biologicalBasis": "Around 1981 one or two pairs were let go in the Italian town of Acqui Terme, and in the mid-1980s three or four pairs in Maratea. The northern group stayed small. The southern one spread along a coast.",
+      "shortMotto": "Nobody paints the ship that sank.",
       "bestUseCases": [
-        "Self-Knowledge",
-        "Healthy Routine",
-        "Self-Acceptance"
+        "Discernment",
+        "Perspective",
+        "Adaptability"
       ],
-      "applicationExample": "In a suit on Monday and overalls on Saturday, a man greets his old neighbor with the same joke.",
+      "applicationExample": "\"I trained before breakfast,\" says the champion on the poster. Ruairi sets his alarm. \"So did Petra and Wim,\" says his aunt. \"Ask them, too.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "fire-maned-bowerbird",
@@ -13079,20 +13592,20 @@
       "slug": "flat-backed-millipede",
       "displayName": "Flat-backed Millipede",
       "normalizedIdentityKey": "flat_backed_millipede",
-      "principleName": "Layered Defence",
-      "principleExpression": "Stack small protections so no single failure breaks you.",
-      "coreLesson": "Several small safety nets hold better than one you trust with everything.",
-      "biologicalBasis": "Polydesmida millipedes have flattened keels projecting from each hard body ring, and many can release defensive secretions from paired lateral pores, in many species producing hydrogen cyanide and benzaldehyde, while coiling to shield the softer underside.",
-      "shortMotto": "Many layers, few crises.",
+      "principleName": "Its Other Job",
+      "principleExpression": "Look at what helped you through once, and ask what else it can do.",
+      "coreLesson": "Take a habit from a hard time and ask what else it can do.",
+      "biologicalBasis": "Motyxia, a small group of blind flat-backed millipedes in California, glow in the dark. The dim light of a lowland kind may first have helped against heat and dryness. Brighter mountain kinds are attacked less because of their light.",
+      "shortMotto": "It got you through. What else can it do?",
       "bestUseCases": [
-        "Self-Defense",
-        "Preparation",
-        "Resilience"
+        "Finding Hidden Value",
+        "Adaptability",
+        "Resourcefulness"
       ],
-      "applicationExample": "She keeps savings, written backups, and clear email trails, so when a payment glitch hits, her week barely changes.",
+      "applicationExample": "Amir learned to open doors without a click, because his baby brother woke at every sound. On the owl walk of the nature club he goes first.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "flat-headed-cat",
@@ -13383,20 +13896,20 @@
       "slug": "fowlers-toad",
       "displayName": "Fowler's Toad",
       "normalizedIdentityKey": "anaxyrus_fowleri",
-      "principleName": "Dune-Speckle Skin",
-      "principleExpression": "Motionless Sit on Sand-Mottled Ground",
-      "coreLesson": "People can look fine and sound sad. Sit still for a moment and listen.",
-      "biologicalBasis": "Fowler's Toad has a skin pattern that mimics its environment, providing excellent camouflage against predators.",
-      "shortMotto": "Sit still on sand.",
+      "principleName": "Any Old Bed",
+      "principleExpression": "There need not be one right place. A few good ones will do.",
+      "coreLesson": "Stop looking for the one right place. Keep a few good ones.",
+      "biologicalBasis": "On Lake Erie, radio tracks show Fowler's toads digging in at many spots. Of three rules tried in a computer model, only one fit: now and then a new bed, and otherwise any earlier one, not the nearest.",
+      "shortMotto": "A place can be yours without being the only one.",
       "bestUseCases": [
-        "Blending In",
-        "Stillness",
-        "Energy Management"
+        "Versatility",
+        "Exploration",
+        "Belonging"
       ],
-      "applicationExample": "A son's messages all say he is fine, but on the phone his voice is flat, so his mother visits.",
+      "applicationExample": "The desk by the window is taken. Sanna draws on the stairs, and then in the dry bathtub with a pillow. Both are fine. Now she has three places.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "fox-moth",
@@ -14333,20 +14846,20 @@
       "slug": "giant-mud-crab",
       "displayName": "Giant Mud Crab",
       "normalizedIdentityKey": "giant_mud_crab",
-      "principleName": "Night-Tide Burrower",
-      "principleExpression": "Keep a hidden base in the mud, and go out when the tide brings the right conditions.",
-      "coreLesson": "Keep a good home base, and go out when the tide is with you.",
-      "biologicalBasis": "Giant mud crabs dig burrows in the soft mud of mangroves and estuaries, or hide among roots, and shelter there by day and while a newly moulted shell hardens. They come out to forage mostly at night, when the tide covers the mud.",
-      "shortMotto": "Hold your base, ride the tide.",
+      "principleName": "Out Past the Mangroves",
+      "principleExpression": "What is new often needs a start elsewhere, and then a way home.",
+      "coreLesson": "Starting something new? Take it out of your everyday place until it holds.",
+      "biologicalBasis": "Grown mud crabs live in brown creeks that can turn almost fresh. In the laboratory, newly hatched young died in numbers in water less than about half as salty as the sea. Females carry their eggs out to sea.",
+      "shortMotto": "Begin it out there. Bring it home later.",
       "bestUseCases": [
-        "Safe Shelter",
-        "Right Timing",
-        "Rhythm"
+        "Family Care",
+        "The Long Journey",
+        "Perspective"
       ],
-      "applicationExample": "A student has one quiet corner at home with everything in it, and joins the loud study group only when it really works.",
+      "applicationExample": "Amira practices the trumpet where the whole family cooks, and never gets past one line. In the garage it takes a week until somebody asks her to play.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "giant-otter",
@@ -14884,20 +15397,20 @@
       "slug": "grass-veneer-moth",
       "displayName": "Double-banded Grass-veneer Moth",
       "normalizedIdentityKey": "grass_veneer_moth",
-      "principleName": "Grass Alignment",
-      "principleExpression": "Align yourself with your surroundings to become less conspicuous.",
-      "coreLesson": "Turn things to face the same way, and even a full table looks tidy.",
-      "biologicalBasis": "The grass-veneer moth avoids predators by positioning its body parallel to grass blades, effectively camouflaging itself.",
-      "shortMotto": "Blend by Alignment.",
+      "principleName": "Lay It Crosswise",
+      "principleExpression": "What lies in line with everything else goes missing in full view.",
+      "coreLesson": "Lay what you must not forget across the line of everything else.",
+      "biologicalBasis": "Grass-veneer moths roll their wings into a slim tube. In most of their relatives that were watched, the body ran along the blade of grass, and a biologist found them hard to see that way. This very kind has not been studied.",
+      "shortMotto": "In line, it vanishes. Crosswise, it shows.",
       "bestUseCases": [
         "Blending In",
-        "Stillness",
-        "Knowing When to Leave"
+        "Sharp Observation",
+        "Stillness"
       ],
-      "applicationExample": "She does not put anything away. She only lines up the books, pens and papers, and the desk looks peaceful.",
+      "applicationExample": "Noemi's library book lay in the pile for weeks. Now it lies across her pencil case on the desk, and on Friday it goes back.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "grasshopper-and-locust",
@@ -15147,6 +15660,25 @@
       "updatedAt": "2027-01-01"
     },
     {
+      "slug": "great-spangled-fritillary",
+      "displayName": "Great Spangled Fritillary",
+      "normalizedIdentityKey": "great_spangled_fritillary",
+      "principleName": "Seen in August",
+      "principleExpression": "A bare spot may hold dry leaves of something, so ask what grew there.",
+      "coreLesson": "Looks bare now? Find out what dried up there. It may grow again.",
+      "biologicalBasis": "Many great spangled fritillaries mate early in summer and lay only in August or September, near violets that may have withered by then. The caterpillars hatch in fall, eat nothing all winter and need violet leaves in spring.",
+      "shortMotto": "August is a bad judge of violets.",
+      "bestUseCases": [
+        "Perspective",
+        "Discernment",
+        "Patient Progress"
+      ],
+      "applicationExample": "\"We were never musical,\" says Grandfather. Anton finds a lump of rosin on the windowsill. \"Who was that for?\" Next Sunday a violin case lies on the table.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "great-tailed-grackle",
       "displayName": "Great-tailed Grackle",
       "normalizedIdentityKey": "great_tailed_grackle",
@@ -15218,6 +15750,25 @@
         "Exploration"
       ],
       "applicationExample": "The language corner moves from the third floor down beside the coffee machine. On the second evening a man with a chess set asks for a chair.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "greater-antillean-grackle",
+      "displayName": "Greater Antillean Grackle",
+      "normalizedIdentityKey": "greater_antillean_grackle",
+      "principleName": "Who Else Knows?",
+      "principleExpression": "A trick needs you alone, so bring in one more person.",
+      "coreLesson": "Somebody wants a quick, quiet yes? Ask who else knows, and tell one person.",
+      "biologicalBasis": "In eastern Puerto Rico 13 grackle nests with a cowbird egg were found. Seven stood alone, five lay at the edge of a colony, and one was inside. Each pair chases strangers from 10 to 20 meters around its own nest.",
+      "shortMotto": "A trick needs you alone. So tell somebody.",
+      "bestUseCases": [
+        "Community",
+        "Early Warning",
+        "Boundaries"
+      ],
+      "applicationExample": "A message says that Amara has won a phone. She reads it out to her brother, and halfway through she stops by herself.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -15432,6 +15983,25 @@
       "updatedAt": "2026-12-31"
     },
     {
+      "slug": "green-and-golden-bell-frog",
+      "displayName": "Green and Golden Bell Frog",
+      "normalizedIdentityKey": "ranoidea_aurea",
+      "principleName": "Too Salty for Trouble",
+      "principleExpression": "Look for the strip that you can bear and your trouble can't.",
+      "coreLesson": "Look for the spot you can just bear and your trouble can't.",
+      "biologicalBasis": "In field ponds with four grams of salt per liter, fewer green and golden bell frogs were infected with a deadly skin fungus than in fresh water, and more of them survived. They used slightly salty water and began to avoid ponds above about five.",
+      "shortMotto": "A little too salty for me, far too salty for trouble.",
+      "bestUseCases": [
+        "Resilience",
+        "Discernment",
+        "Safe Shelter"
+      ],
+      "applicationExample": "Joaquín draws in the laundry room. The stool is hard, the light is ugly, and the Wi-Fi doesn't reach that far. In an hour he has four pages.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "green-anole",
       "displayName": "Green Anole",
       "normalizedIdentityKey": "green_anole",
@@ -15449,6 +16019,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-31"
+    },
+    {
+      "slug": "green-barred-woodpecker",
+      "displayName": "Green-barred Woodpecker",
+      "normalizedIdentityKey": "colaptes_melanochloros",
+      "principleName": "Off the Trunk",
+      "principleExpression": "Work where it counts, even if you look better somewhere else.",
+      "coreLesson": "Work where it counts, even if you look better somewhere else.",
+      "biologicalBasis": "The green-barred woodpecker has a beak and a stiff tail made for tree trunks. In the parks of Buenos Aires the place was noted for 344 of its tries for food, and more than half were on the ground.",
+      "shortMotto": "Better clumsy where it counts than perfect where it doesn't.",
+      "bestUseCases": [
+        "Adaptability",
+        "Humility",
+        "Resourcefulness"
+      ],
+      "applicationExample": "Jory makes the cover of the project better and better. The page with the numbers is empty. He puts down the pen and sits with Amal, who knows numbers.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "green-basilisk",
@@ -15506,6 +16095,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-31"
+    },
+    {
+      "slug": "green-frog",
+      "displayName": "Green Frog",
+      "normalizedIdentityKey": "green_frog",
+      "principleName": "How Strong You Seem",
+      "principleExpression": "Somebody puffs up at you? Ask how strong you seem to them.",
+      "coreLesson": "Somebody puffs up at you? Ask how strong you seem to them.",
+      "biologicalBasis": "Male green frogs lower their voice when a strange call is played to them, and so sound larger. In one study small males dropped it further for a large rival's call than for a small one's. Large males made no such difference.",
+      "shortMotto": "The deepest voice may be looking up at you.",
+      "bestUseCases": [
+        "Perspective",
+        "Empathy",
+        "Reading the Room"
+      ],
+      "applicationExample": "A boy of seven growls at the new swimming helper. Oskar is almost six feet tall. He squats down by the edge. The boy moves a little closer.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "green-fruit-piercing-moth",
@@ -15679,6 +16287,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "green-tortoise-beetle",
+      "displayName": "Green Tortoise Beetle",
+      "normalizedIdentityKey": "green_tortoise_beetle",
+      "principleName": "Worth Staying For",
+      "principleExpression": "What keeps you is what you would miss, not how tough you are.",
+      "coreLesson": "Want to stick with something? Find what you'd miss if you let go.",
+      "biologicalBasis": "In a Swedish study of 1,534 green tortoise beetles, about 43 in 100 soft young ones stayed on the leaf when poked. Of those just gone hard it was 45, which is hardly a difference. Of the grown ones it was 71.",
+      "shortMotto": "It isn't the shell that keeps you. It's what you'd miss.",
+      "bestUseCases": [
+        "Purpose",
+        "Commitment",
+        "Knowing When to Leave"
+      ],
+      "applicationExample": "Annika wants to give up the lifeboat youth group. Her grandfather asks who would stand on the pier without her, and she thinks of Bo.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "green-winged-cicada",
       "displayName": "Green-winged Cicada",
       "normalizedIdentityKey": "diceroprocta_cinctifera",
@@ -15796,20 +16423,20 @@
       "slug": "grey-field-slug",
       "displayName": "Grey Field Slug",
       "normalizedIdentityKey": "grey_field_slug",
-      "principleName": "Moist Retreat",
-      "principleExpression": "Seek out environments that support your needs.",
-      "coreLesson": "Some places dry you out and some do you good. Spend more time in the second kind.",
-      "biologicalBasis": "Grey Field Slugs are nocturnal and seek out damp, shaded areas to avoid desiccation and predators.",
-      "shortMotto": "Find your haven.",
+      "principleName": "Company Time",
+      "principleExpression": "Being together has a speed of its own, so plan with that one.",
+      "coreLesson": "Ask how long all of you take, not how long you take.",
+      "biologicalBasis": "In one field test, eleven tagged slugs set down together spread more slowly over ten hours than seventeen set down one by one. The group's paths bent to the left. There was only one group, so the finding is preliminary.",
+      "shortMotto": "Together has a clock of its own.",
       "bestUseCases": [
-        "Safe Shelter",
-        "Self-Regulation",
-        "Healthy Routine"
+        "Pacing",
+        "Community",
+        "Planning"
       ],
-      "applicationExample": "Lunch in the loud cafeteria leaves a man drained, so now he eats under the trees by the river.",
+      "applicationExample": "Six cousins want to see the fireworks. Last year they missed the start. This year Jomo writes: we need forty minutes, not fifteen. They get there early.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "grey-heron",
@@ -15853,20 +16480,20 @@
       "slug": "grey-wagtail",
       "displayName": "Grey Wagtail",
       "normalizedIdentityKey": "motacilla_cinerea",
-      "principleName": "Streamside Foraging",
-      "principleExpression": "Explore the edges where different environments meet.",
-      "coreLesson": "Look where two worlds meet. The edge often holds more than either side.",
-      "biologicalBasis": "Grey wagtails are often found along streams and rivers, where they forage for insects and other small prey in the boundary between water and land.",
-      "shortMotto": "Seek the edge.",
+      "principleName": "Early Higher Up",
+      "principleExpression": "Too late may mean too late here, so look where it is only beginning.",
+      "coreLesson": "Too late here? Look where the same thing is only just beginning.",
+      "biologicalBasis": "Grey wagtails live by fast streams and often raise two broods a year. Later papers say of one study that birds left their stretch when food got scarce and spread to higher ground. Up there mild weather comes weeks later.",
+      "shortMotto": "Late down here can be early higher up.",
       "bestUseCases": [
-        "Seizing Opportunity",
-        "Agility",
-        "Rhythm"
+        "Knowing the Season",
+        "Renewal",
+        "Exploration"
       ],
-      "applicationExample": "A boy who loves both soccer and drawing starts to paint the posters for his team, and soon everyone wants one.",
+      "applicationExample": "At the swimming club he is the oldest beginner by six years. Two streets on, a water polo team was founded in March. Nobody there can do it yet.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "greylag-goose",
@@ -16040,6 +16667,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "hairy-handed-crab",
+      "displayName": "Hairy-handed Crab",
+      "normalizedIdentityKey": "hairy_shore_crab",
+      "principleName": "One Without the Name",
+      "principleExpression": "Take the badge off once, and see what was holding it up.",
+      "coreLesson": "Hand one thing in without your name, and see what carries it.",
+      "biologicalBasis": "Male hairy-handed crabs wear thick hair on the inside of their claws. What it does for them has not been tested. In two cousins the hair was taken off: in one the males lost more fights, in the other it changed no fight.",
+      "shortMotto": "Was it you, or the badge?",
+      "bestUseCases": [
+        "Self-Knowledge",
+        "Humility",
+        "Courage"
+      ],
+      "applicationExample": "Her sister is the school champion, so Hana's serve is \"great\", too. At camp nobody knows the sister. \"Your feet are late\", says the coach, and shows her.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "hairy-rove-beetle",
       "displayName": "Hairy Rove Beetle",
       "normalizedIdentityKey": "creophilus_maxillosus",
@@ -16138,20 +16784,20 @@
       "slug": "hard-lipped-barb",
       "displayName": "Hard-lipped Barb",
       "normalizedIdentityKey": "hard_lipped_barb",
-      "principleName": "River Scrape",
-      "principleExpression": "Use a specialized edge to collect value from a broad surface.",
-      "coreLesson": "There is usually more left in the jar. Scrape once more before you buy a new one.",
-      "biologicalBasis": "Osteochilus vittatus has thick, folded lips with a hard, horny edge that rasp thin films of algae, diatoms, microbes and detritus from stones, logs and submerged plants in lowland Southeast Asian waters.",
-      "shortMotto": "Scrape the thin film clean.",
+      "principleName": "What Was It For?",
+      "principleExpression": "When something goes well, read again what you had wanted in the first place.",
+      "coreLesson": "It went well? Read again what you had wanted in the first place.",
+      "biologicalBasis": "In one test in net cages on Java, cages with hard-lipped barbs and black pacu gained most weight, and cages with barbs and carp had the thinnest film on the nets. Cleaner nets and more fish had both been the aim.",
+      "shortMotto": "A good result may answer a question you never asked.",
       "bestUseCases": [
-        "Mastering a Niche",
-        "Efficiency",
-        "Healthy Routine"
+        "Purpose",
+        "Memory",
+        "Versatility"
       ],
-      "applicationExample": "Before buying new paint, a man scrapes out every can and finds enough for the whole bathroom door.",
+      "applicationExample": "Forty cups of lemonade sold. Everybody cheers. Then Femi reads the lid of the box: \"Get to know the new neighbors.\" He takes the last two cups across the street.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "harlequin-beetle",
@@ -16442,20 +17088,20 @@
       "slug": "hemiechinus-auritus",
       "displayName": "Long-eared Hedgehog",
       "normalizedIdentityKey": "hemiechinus_auritus",
-      "principleName": "Big-Ear Night Forager",
-      "principleExpression": "Rest through the heat, forage by ear after dark.",
-      "coreLesson": "Do not fight the hottest hour. Rest, and go out when it cools.",
-      "biologicalBasis": "Hemiechinus auritus is a small hedgehog of arid and semi-arid Asia and North Africa. It shelters in burrows by day and forages at night mainly for insects; its large ears are thought to aid both hearing prey and shedding body heat.",
-      "shortMotto": "Listen when it cools.",
+      "principleName": "Long as the Winter",
+      "principleExpression": "Hard stretch ahead? Let your rest grow with it, not shrink.",
+      "coreLesson": "Hard stretch ahead? Let your rest grow with it, not shrink.",
+      "biologicalBasis": "In North Africa this hedgehog stays in its burrow for 5 to 40 days in winter. In the mountains of Pakistan its winter sleep can last up to six months, with short breaks. In warmer places there is no long winter sleep.",
+      "shortMotto": "A longer winter gets a longer rest.",
       "bestUseCases": [
-        "Right Timing",
-        "Deep Listening",
-        "Rhythm"
+        "Recovery",
+        "Knowing the Season",
+        "Energy Management"
       ],
-      "applicationExample": "A delivery cyclist in a desert city shifts her rounds to the evening, when she can hear traffic clearly and the heat no longer drains her.",
+      "applicationExample": "Before the fair the brass band dropped its tea break and plays worse each night. The tuba player puts it back in, twice as long as before.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "hereford-cattle",
@@ -16510,6 +17156,25 @@
         "Resourcefulness"
       ],
       "applicationExample": "Samira has the watering round done in an hour. Then she sees that the cans stand where they run empty. Joost used to do that, before he retired.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "hickory-tussock-moth",
+      "displayName": "Hickory Tussock Moth",
+      "normalizedIdentityKey": "hickory_tussock_moth",
+      "principleName": "One Skin Ahead",
+      "principleExpression": "For a big change, sit beside somebody who has just been through it.",
+      "coreLesson": "Facing a big change? Sit beside somebody who has just been through it.",
+      "biologicalBasis": "Hickory tussock caterpillars feed together for four stages and then scatter. In one report from 1918 they still came back together each time they shed their skin, and most of those that fell behind never became moths.",
+      "shortMotto": "Eat alone if you like. Don't change alone.",
+      "bestUseCases": [
+        "Belonging",
+        "Self-Reliance",
+        "Transformation"
+      ],
+      "applicationExample": "Lukas starts at a new school on Monday. The boy next door changed in March. Lukas asks him where he sat at lunch on the first day.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -17677,20 +18342,20 @@
       "slug": "javan-munia",
       "displayName": "Javan Munia",
       "normalizedIdentityKey": "lonchura_leucogastroides",
-      "principleName": "Grass Blade Weaving",
-      "principleExpression": "Create strong bonds through shared tasks.",
-      "coreLesson": "Take turns on a small job with someone, and you weave a friendship along the way.",
-      "biologicalBasis": "Javan Munias are known for their cooperative nest-building, where pairs work together to weave intricate nests from grass blades.",
-      "shortMotto": "Weave Together, Grow Together.",
+      "principleName": "One Stays the Same",
+      "principleExpression": "Keep one unchanged, and it will show you what the change did.",
+      "coreLesson": "Change all but one. The one you leave shows what the change did.",
+      "biologicalBasis": "In one study three hand-raised Javan munias were given millet, and in the photos their white bellies went almost completely dark by seven months. No fourth bird was raised beside them on other food, so the cause stays a good guess.",
+      "shortMotto": "Leave one as it was, and you can see the change.",
       "bestUseCases": [
-        "Teamwork",
-        "Craftsmanship",
-        "Partnership"
+        "Discernment",
+        "Sharp Observation",
+        "Patient Progress"
       ],
-      "applicationExample": "Two neighbors shell peas on the balcony, passing the bowl back and forth, and by evening they know each other's stories.",
+      "applicationExample": "Everyone in the choir praises the new throat tea. Next time Halima pours it for the left half only. Both halves sing just as clearly.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "javan-myna",
@@ -17783,6 +18448,25 @@
         "Patient Progress"
       ],
       "applicationExample": "The projector is broken, and forty parents sit in the hall. The first class sings its song at once, in the dark. Then comes the long wait, and people hum.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "javanese-mud-dauber",
+      "displayName": "Javanese Mud Dauber",
+      "normalizedIdentityKey": "javanese_mud_dauber",
+      "principleName": "A Hundred Little Loads",
+      "principleExpression": "Nothing to show for today? Write down the loads while you remember them.",
+      "coreLesson": "Nothing to show for the day? Write down the loads you carried.",
+      "biologicalBasis": "Javanese mud daubers belong to a group in which finished rooms are often covered with mud. One wasp of a related species brought 114 loads of mud in a single afternoon, only to cover and smear what was already there.",
+      "shortMotto": "It looks like a lump, and it took a hundred trips.",
+      "bestUseCases": [
+        "Long-Term Endurance",
+        "Craftsmanship",
+        "Humility"
+      ],
+      "applicationExample": "Matteo was home with two sick sisters and 'got nothing done'. His friend counts along on the phone: thirty-one things.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -18014,6 +18698,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-30"
+    },
+    {
+      "slug": "khapra-beetle",
+      "displayName": "Khapra Beetle",
+      "normalizedIdentityKey": "khapra_beetle",
+      "principleName": "Stairs Down",
+      "principleExpression": "Plan the way down in steps, like the way up.",
+      "coreLesson": "Have to do less? Plan the way down in steps, like the way up.",
+      "biologicalBasis": "In a laboratory, khapra beetle larvae lived through three months without food. They molted up to six times and lost about half their mass on average. When there was food again, most became pupae within a month.",
+      "shortMotto": "There are stairs down, too. Nobody has to fall.",
+      "bestUseCases": [
+        "Adaptability",
+        "Renewal",
+        "Pacing"
+      ],
+      "applicationExample": "Grandpa leads two choirs, and it is getting too much. He says it aloud: until Easter both, then only the children, and from fall on he sings along.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "kikiki-huna-fairyfly",
@@ -18285,20 +18988,20 @@
       "slug": "lace-bug",
       "displayName": "Lace Bug",
       "normalizedIdentityKey": "lace_bug",
-      "principleName": "Lace Roof",
-      "principleExpression": "Wear a cover that breaks up your outline instead of hiding you solidly.",
-      "coreLesson": "You do not always need a wall. Sometimes a thin curtain is enough.",
-      "biologicalBasis": "Lace bugs feed on the underside of leaves. Their wings are a transparent lattice with dark marks, which breaks the body outline against the leaf surface. The same lace is what makes the family recognisable on a wall.",
-      "shortMotto": "Break up the outline.",
+      "principleName": "Borrow an Egg",
+      "principleExpression": "Keep helpers near with small things, long before the big trouble comes.",
+      "coreLesson": "Borrow an egg in quiet times, so that helpers are near in trouble.",
+      "biologicalBasis": "In gardens in Maryland, azalea lace bugs were extremely common in simple plantings and rare in those with many layers. Hunters, above all a small spider, made the difference, and there were more of them where there was more other prey.",
+      "shortMotto": "Borrow the egg before the roof leaks.",
       "bestUseCases": [
-        "Blending In",
-        "Mastering a Niche",
-        "Safe Shelter"
+        "Community",
+        "Preparation",
+        "Mutual Benefit"
       ],
-      "applicationExample": "Instead of shutting the door, she hangs a light curtain, and everyone understands that she is reading.",
+      "applicationExample": "A new tenant has every tool, but asks next door for a lemon. In November his lights go out, and the neighbor is there with a lamp.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "ladder-snake",
@@ -18505,6 +19208,25 @@
         "The Long Journey"
       ],
       "applicationExample": "Library books keep getting lost on the way home. Tunde asks at each stop. On the bus the box has no lid. He and the driver tie one on.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "large-maple-spanworm-moth",
+      "displayName": "Large Maple Spanworm Moth",
+      "normalizedIdentityKey": "prochoerodes_transversata",
+      "principleName": "Ask a Second Book",
+      "principleExpression": "The spot where two good sources part shows what nobody knows yet.",
+      "coreLesson": "One source always sounds sure. Ask another, and look where the two part.",
+      "biologicalBasis": "Two field guides say that the large maple spanworm moth spends the winter as an egg, other sources say as a pupa. An older work gives trees and shrubs as its food, a later one adds grasses, crops and garden flowers.",
+      "shortMotto": "One book never argues.",
+      "bestUseCases": [
+        "Discernment",
+        "Curiosity",
+        "Humility"
+      ],
+      "applicationExample": "One map app says twelve minutes, the other thirty. Dora doesn't pick the nicer number. She looks where the two lines part, and finds the closed bridge.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -19121,20 +19843,20 @@
       "slug": "little-black-cormorant",
       "displayName": "Little Black Cormorant",
       "normalizedIdentityKey": "little_black_cormorant",
-      "principleName": "Cooperative Fishing",
-      "principleExpression": "Work together to achieve a shared goal more efficiently.",
-      "coreLesson": "Clean up together and stop together, so nobody is left with the last corner.",
-      "biologicalBasis": "The Little Black Cormorant often fishes in groups, driving fish into tight schools to make catching them easier for all.",
-      "shortMotto": "Herd the school together.",
+      "principleName": "The List, Turned Round",
+      "principleExpression": "Begin the list in a new place each time, so nobody is always last.",
+      "coreLesson": "Start the list somewhere else each time, so nobody is always last.",
+      "biologicalBasis": "Little black cormorants often feed in dense flocks, sometimes of hundreds. The flock moves over the water, and birds from the rear fly ahead, land and dive in front of the others. So the back keeps turning into the front.",
+      "shortMotto": "Turn the list round, and last comes first.",
       "bestUseCases": [
+        "Rhythm",
         "Coordination",
-        "Teamwork",
-        "Community"
+        "Seizing Opportunity"
       ],
-      "applicationExample": "After the party nobody sits down until the last glass is washed, and then all four sink onto the sofa at once.",
+      "applicationExample": "The garden hose goes round from plot one, and at plot nineteen it is dark. Tonight Ciarán starts at nineteen, and next week in the middle.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "little-blue-heron",
@@ -19292,20 +20014,20 @@
       "slug": "long-legged-fly",
       "displayName": "Long-legged Fly",
       "normalizedIdentityKey": "long_legged_fly",
-      "principleName": "Aerial Agility",
-      "principleExpression": "Use your agility to outmaneuver challenges.",
-      "coreLesson": "Stay light on your feet while you wait, and you can go whichever way the moment needs.",
-      "biologicalBasis": "Long-legged flies perch on leaves, mud or rocks and dart at small insects in very quick, short flights. They seize them with their mouthparts.",
-      "shortMotto": "Outmaneuver with agility.",
+      "principleName": "The Spoiled Pictures",
+      "principleExpression": "A miss that repeats is a ruler: read how far, and which way.",
+      "coreLesson": "Always the same miss? Measure how far off it is, and which way.",
+      "biologicalBasis": "A camera flash startled a long-legged fly and lit the picture at once. Photographed again and again, the fly showed that it reacts in less than five milliseconds. The pictures were the stopwatch.",
+      "shortMotto": "One spoiled picture is a miss. A row of them is a ruler.",
       "bestUseCases": [
-        "Agility",
-        "Speed",
-        "Problem Solving"
+        "Pattern Recognition",
+        "Learning",
+        "Speed"
       ],
-      "applicationExample": "A goalkeeper takes tiny quick steps on the line so she can push off fast whichever way the ball goes.",
+      "applicationExample": "Jorunn has missed nine penalties. Nine pebbles on a drawing of the goal all lie two hands too far left. So she aims two hands right.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "long-legged-spiny-lobster",
@@ -19479,6 +20201,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "longsnout-seahorse",
+      "displayName": "Longsnout Seahorse",
+      "normalizedIdentityKey": "longsnout_seahorse",
+      "principleName": "Only the Hand Knows",
+      "principleExpression": "Felt a small no while holding on? Loosen first, then ask.",
+      "coreLesson": "Felt a small no while holding on? Loosen first, then ask.",
+      "biologicalBasis": "Held in the hand, longsnout seahorses give a low growl, mostly below 200 hertz, while the body trembles. The sound is so soft and deep that a human ear hardly catches it. The researchers who described it in 2014 think it may startle a hunter.",
+      "shortMotto": "The quiet no goes to the hand that holds.",
+      "bestUseCases": [
+        "Sensitivity",
+        "Boundaries",
+        "Deep Listening"
+      ],
+      "applicationExample": "Teo has his arm round his brother and tells the story of the wet tent. The small shoulder goes hard. He takes the arm away and asks.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "longspine-snipefish",
       "displayName": "Longspine Snipefish",
       "normalizedIdentityKey": "longspine_snipefish",
@@ -19539,20 +20280,20 @@
       "slug": "louse",
       "displayName": "Louse",
       "normalizedIdentityKey": "louse",
-      "principleName": "Secure Attachment",
-      "principleExpression": "Match your grip to the environment you must move through.",
-      "coreLesson": "What fits well needs no squeezing. That is true for shoes, jobs, and friends.",
-      "biologicalBasis": "Lice have flattened bodies and host-adapted claws that keep them attached among hair, fur, or feathers.",
-      "shortMotto": "Fit the grip to the task.",
+      "principleName": "Who Lived Off It",
+      "principleExpression": "What left no trace changed somebody else: ask them, and know their limits.",
+      "coreLesson": "No trace left? Ask who lived off it, and mind what they can't know.",
+      "biologicalBasis": "Early clothes rotted away. The body louse lives in clothes and split off from the head louse. In 2011 researchers counted the differences in their genes and put the split at 83,000 years ago or more, perhaps 170,000.",
+      "shortMotto": "Nothing left behind? Ask who lived off it.",
       "bestUseCases": [
-        "Precision",
-        "Efficiency",
-        "Holding Ground"
+        "Finding Hidden Value",
+        "Discernment",
+        "Mastering a Niche"
       ],
-      "applicationExample": "A climber picks shoes with the right grip for wet rock instead of squeezing every hold harder.",
+      "applicationExample": "Nobody knows when the village cinema closed. The man at the kiosk does: he sold roasted almonds until that spring, and hardly any after.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "lowland-streaked-tenrec",
@@ -19976,20 +20717,20 @@
       "slug": "mangrove-crab",
       "displayName": "Mangrove Crab",
       "normalizedIdentityKey": "metopograpsus_messor",
-      "principleName": "Mud Fortress",
-      "principleExpression": "Build a secure base to weather life's storms.",
-      "coreLesson": "Look after your home first. It is what holds you when the water rises.",
-      "biologicalBasis": "Mangrove crabs dig burrows in the mud to create a safe refuge from predators and environmental changes.",
-      "shortMotto": "Fortify your base.",
+      "principleName": "One Foot In",
+      "principleExpression": "What you can't see into, somebody may already be standing in.",
+      "coreLesson": "Ask somebody who has one foot in the place you can't see into.",
+      "biologicalBasis": "At high tide this crab hangs on an air root just above the water. In one study, researchers knocked on single roots, and in over 93 of 100 tries a crab came to exactly that root.",
+      "shortMotto": "News travels up the root.",
       "bestUseCases": [
-        "Safe Shelter",
-        "Preparation",
-        "Resilience"
+        "Sensitivity",
+        "Resourcefulness",
+        "Patient Progress"
       ],
-      "applicationExample": "On a free Sunday, a woman seals the drafty door, and all winter her kitchen stays warm.",
+      "applicationExample": "The coach can't see why the twins miss practice. Their neighbor, who plays too, knows: on Tuesdays nobody can drive them.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "mangrove-horseshoe-crab",
@@ -20090,20 +20831,20 @@
       "slug": "marbled-locust",
       "displayName": "Marbled Locust",
       "normalizedIdentityKey": "marbled_locust",
-      "principleName": "Rapid Leap",
-      "principleExpression": "Leap into action when the path is clear.",
-      "coreLesson": "You can start from a complete standstill. Take five slow breaths, then go.",
-      "biologicalBasis": "The marbled locust uses its powerful hind legs to make quick, long jumps to escape predators or reach new feeding grounds.",
-      "shortMotto": "Leap when ready.",
+      "principleName": "The Grass Grew Back",
+      "principleExpression": "A caution can come in a day and fade over years, so be patient.",
+      "coreLesson": "An old caution fades slowly. Give it years, and don't scold it.",
+      "biologicalBasis": "In one test a tiny dose of a messenger turned young marbled locusts dark. In pygmy grasshoppers about half were black in places burned not long before, and four years after a fire it was still about 30 percent.",
+      "shortMotto": "Black was right while the ground was black.",
       "bestUseCases": [
-        "Decisive Action",
-        "Knowing When to Leave",
-        "Stillness"
+        "Letting Go",
+        "Adaptability",
+        "Renewal"
       ],
-      "applicationExample": "He has not drawn for years. One evening he sits down, breathes five times, and puts the first line on paper.",
+      "applicationExample": "In the first year Nora bought forty candles for the next power cut, later ten, now four. Her grandson was about to laugh. He puts them in the drawer.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "marbled-orbweaver",
@@ -20239,6 +20980,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "masked-lapwing",
+      "displayName": "Masked Lapwing",
+      "normalizedIdentityKey": "masked_lapwing",
+      "principleName": "What's in Your Hand?",
+      "principleExpression": "A gesture is read together with what the hands are holding.",
+      "coreLesson": "Put down what's in your hand, then say the kind thing.",
+      "biologicalBasis": "In a test at nests on Phillip Island, painted eyes on a cap lowered low swoops and calling at a walker and raised them at the same man with a dummy mower and a work vest. Mowers often destroy nests there.",
+      "shortMotto": "Your hands speak first.",
+      "bestUseCases": [
+        "Discernment",
+        "Clear Communication",
+        "Protective Strength"
+      ],
+      "applicationExample": "A coach wants to praise his goalkeeper, and she turns pale. He looks at the clipboard under his arm, lays it on the bench and walks over with nothing.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "masked-lovebird",
       "displayName": "Masked Lovebird",
       "normalizedIdentityKey": "masked_lovebird",
@@ -20261,20 +21021,20 @@
       "slug": "masked-water-tyrant",
       "displayName": "Masked Water Tyrant",
       "normalizedIdentityKey": "fluvicola_nengeta",
-      "principleName": "Shallow-water Foray",
-      "principleExpression": "Venture into new areas with caution and awareness.",
-      "coreLesson": "Try new things at the shallow end first, and step back to dry ground in between.",
-      "biologicalBasis": "Masked Water Tyrants forage in shallow waters, using their keen vision to spot prey while staying alert to predators.",
-      "shortMotto": "Explore with care.",
+      "principleName": "Who Got Less?",
+      "principleExpression": "Look at who has got less since something lovely came in.",
+      "coreLesson": "Something lovely came into your week? Look who has got less of you.",
+      "biologicalBasis": "Since the 1950s this bird of open wet land has spread south through Brazil, mainly, researchers say, because forest was cleared. One list for Paraná counts 14 kinds newly arrived, this one among them, and 10 gone from the state.",
+      "shortMotto": "Every new guest takes a chair. See who is standing.",
       "bestUseCases": [
-        "Curiosity",
-        "Caution",
-        "Exploration"
+        "Perspective",
+        "Empathy",
+        "Adaptability"
       ],
-      "applicationExample": "Before moving to the countryside, a couple rents a cottage there one weekend a month and talks it over at home.",
+      "applicationExample": "Since the puppy came, the chessboard at her grandfather's has not moved for three weeks. On Sunday Wanja goes over and brings the puppy along.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "may-beetle",
@@ -20394,20 +21154,20 @@
       "slug": "mediterranean-hermit-crab",
       "displayName": "Mediterranean Hermit Crab",
       "normalizedIdentityKey": "pagurus_anachoretus",
-      "principleName": "Shell Swap",
-      "principleExpression": "Regularly reassess your needs and upgrade your environment.",
-      "coreLesson": "What fit you two years ago may pinch today. Check now and then.",
-      "biologicalBasis": "The Mediterranean Hermit Crab must find and move into larger shells as it grows to accommodate its expanding body.",
-      "shortMotto": "Upgrade as You Grow.",
+      "principleName": "Since We Last Met",
+      "principleExpression": "Keep the person, and bring what you know about them up to date.",
+      "coreLesson": "Always say the same about somebody close? Ask them if it still fits.",
+      "biologicalBasis": "In one study, a cousin of this crab linked a familiar neighbor's smell with the shell it lived in. When the neighbor got another shell, the crab soon changed the link. This kind itself has not been tested.",
+      "shortMotto": "You know the crab. Check the shell.",
       "bestUseCases": [
-        "Renewal",
-        "Discernment",
-        "Decisive Action"
+        "Memory",
+        "Adaptability",
+        "Reading the Room"
       ],
-      "applicationExample": "She still goes to the beginner class out of habit. This spring she tries the next one, and it fits.",
+      "applicationExample": "At the family party Uncle Theo still cuts Nora's meat. She is fifteen. \"Since when can you do that?\" he asks. \"For about seven years.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "mediterranean-house-gecko",
@@ -20755,20 +21515,20 @@
       "slug": "minute-pirate-bug",
       "displayName": "minute pirate bug",
       "normalizedIdentityKey": "orius_insidiosus",
-      "principleName": "Ambush Strike",
-      "principleExpression": "Be ready to seize opportunities with precision.",
-      "coreLesson": "Do not keep poking at a hard thing. Watch for the right moment, then go once and mean it.",
-      "biologicalBasis": "Minute pirate bugs walk over leaves and flowers in search of thrips, mites and aphids and pierce them with a short beak.",
-      "shortMotto": "Small, still, then lunge.",
+      "principleName": "Swap the Order",
+      "principleExpression": "Before you call the good side weak, change who comes first.",
+      "coreLesson": "Lost to it again? Don't call yourself weak. Swap the order once.",
+      "biologicalBasis": "In two of three years minute pirate bugs had settled in soybean fields before the aphids, which stayed few. In the third year the aphids came first, early in the season, and swarmed in every field. Thrips had most likely brought the bugs in early.",
+      "shortMotto": "Same two, other order, other ending.",
       "bestUseCases": [
+        "Preparation",
         "Readiness",
-        "Right Timing",
-        "Patient Progress"
+        "Right Timing"
       ],
-      "applicationExample": "She has wanted a raise for months. On the day her project succeeds, she asks for it in one clear sentence.",
+      "applicationExample": "On Fridays the television goes on at six. This time Nuria deals the cards at half past five. At six her aunt says: \"Later, I have three kings.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "mirror-spider",
@@ -21249,20 +22009,20 @@
       "slug": "mugger-crocodile",
       "displayName": "Mugger Crocodile",
       "normalizedIdentityKey": "crocodylus_palustris",
-      "principleName": "Bank Ambush",
-      "principleExpression": "Let patience remove the distance that speed would have to cross.",
-      "coreLesson": "You can skip half the running if you let things come to you.",
-      "biologicalBasis": "Crocodylus palustris lies motionless in the shallows at the edges of rivers, lakes and waterholes where animals come to drink, then lunges a short distance to seize them and drags large prey under, twisting to tear it apart.",
-      "shortMotto": "Wait where they must come.",
+      "principleName": "Which Way It Leans",
+      "principleExpression": "Say which way a maybe leans, and what would settle it.",
+      "coreLesson": "Not sure? Say which way it leans, and what would settle it.",
+      "biologicalBasis": "Muggers in India were seen lying still under nesting egrets with sticks across their snouts, and lunging when a bird came near. In a test with captive alligators, nesting birds mostly made no difference. We know of no test with muggers.",
+      "shortMotto": "A good maybe says which way it leans.",
       "bestUseCases": [
+        "Discernment",
         "Patient Progress",
-        "Right Timing",
-        "Strategy"
+        "Humility"
       ],
-      "applicationExample": "Instead of cold-calling hundreds of firms, a recruiter sets up at the one industry job fair every graduate attends and makes her offers when candidates reach her table.",
+      "applicationExample": "Will Uncle Femi come on Sunday? Tunde says, \"I think so, two to one. It hangs on his shifts, and the plan comes out on Thursday.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "mule-deer",
@@ -21512,6 +22272,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "new-zealand-fantail",
+      "displayName": "New Zealand fantail",
+      "normalizedIdentityKey": "rhipidura_fuliginosa",
+      "principleName": "How Much It Matters",
+      "principleExpression": "Ask how much it matters, and not only how many want it.",
+      "coreLesson": "Few hands up? Ask how much it matters before you call it settled.",
+      "biologicalBasis": "New Zealand fantails come in a common pied form and a rare dark one. In family records, one dark parent was enough for about half the chicks to be dark. Early writers took pied for the stronger form because it was the more common.",
+      "shortMotto": "Rare isn't weak. There's just little of it.",
+      "bestUseCases": [
+        "Discernment",
+        "Empathy",
+        "Speaking Up"
+      ],
+      "applicationExample": "Eleven want the fast song and one wants the slow one. The conductor asks how much it matters. The eleven shrug, and the one has waited for years.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "new-zealand-white-rabbit",
       "displayName": "New Zealand White Rabbit",
       "normalizedIdentityKey": "new_zealand_white_rabbit",
@@ -21605,6 +22384,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "nile-crocodile",
+      "displayName": "Nile Crocodile",
+      "normalizedIdentityKey": "malagasy_crocodile",
+      "principleName": "Call Before You Crack",
+      "principleExpression": "Call before you are done, while somebody still has to dig.",
+      "coreLesson": "Done soon? Call out now, while somebody still has to dig.",
+      "biologicalBasis": "Nile crocodiles call while they are still in the egg. In one small test, other eggs answered, and eight of ten mothers dug at recorded calls. The soil over the nest has set hard by then, and the mother opens it.",
+      "shortMotto": "Call while you are still in the egg.",
+      "bestUseCases": [
+        "Clear Communication",
+        "Right Timing",
+        "Family Care"
+      ],
+      "applicationExample": "Imani shouts with the last tray still in the oven: \"Ten more minutes!\" Downstairs somebody starts to clear the back seat. When the cake comes, there is room for it.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "north-american-river-otter",
@@ -21854,6 +22652,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "northern-white-cheeked-gibbon",
+      "displayName": "Northern white-cheeked gibbon",
+      "normalizedIdentityKey": "nomascus_leucogenys",
+      "principleName": "Waiting for What?",
+      "principleExpression": "What looks like restlessness may be a question, so ask before you stop it.",
+      "coreLesson": "Somebody can't keep still? Ask what they're waiting for before you say stop.",
+      "biologicalBasis": "Female crested gibbons dance in short, even jerks, mostly for a mate. In zoos 13 of 29 people asked had seen it done toward humans. Researchers find it likelier that the dancer asks for attention than that she only lets off tension.",
+      "shortMotto": "A restless foot may be asking something.",
+      "bestUseCases": [
+        "Clear Communication",
+        "Rhythm",
+        "Reading the Room"
+      ],
+      "applicationExample": "Results come at ten. Joon's knee shakes the bench. The old man beside him wants to say stop. He asks, \"Which instrument?\" The knee slows down a little.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "norway-lobster",
       "displayName": "Norway Lobster",
       "normalizedIdentityKey": "norway_lobster",
@@ -21914,20 +22731,20 @@
       "slug": "nutmeg-mannikin",
       "displayName": "Nutmeg Mannikin",
       "normalizedIdentityKey": "nutmeg_mannikin",
-      "principleName": "Seed Gathering",
-      "principleExpression": "Flock Seed Harvesting",
-      "coreLesson": "Return to the places that reliably feed you, and gather well together while the harvest is good.",
-      "biologicalBasis": "Nutmeg Mannikins feed in tight flocks on grass seeds and grain, returning day after day to ripening patches rather than hoarding seeds in caches.",
-      "shortMotto": "Harvest while it's ripe.",
+      "principleName": "Heads Down First",
+      "principleExpression": "When all eyes are on the others, look for yourself first.",
+      "coreLesson": "Everybody watching what others find? Put your own head down for a while.",
+      "biologicalBasis": "In aviaries, nutmeg mannikins that hopped with the head down tended to find hidden seed themselves, and those with the head up tended to join others that had found some. Joining paid well while few did it, and badly when many did.",
+      "shortMotto": "If everyone waits for a finder, nobody finds.",
       "bestUseCases": [
-        "Saving for Later",
-        "Preparation",
-        "Healthy Routine"
+        "Self-Reliance",
+        "Mode Switching",
+        "Learning from Others"
       ],
-      "applicationExample": "You and two friends study together at the same library table every week, because that is where the work gets done.",
+      "applicationExample": "Six friends have been sending each other pictures of food for an hour. Benedikt puts the phone away and looks into the cupboard. \"Chickpeas!\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "oberhasli-goat",
@@ -22237,20 +23054,20 @@
       "slug": "orange-sulphur",
       "displayName": "Orange Sulphur",
       "normalizedIdentityKey": "colias_eurytheme",
-      "principleName": "Wing Flash Display",
-      "principleExpression": "Use visual signals to communicate effectively.",
-      "coreLesson": "Show what you mean. One bright, simple picture can reach people faster than a long talk.",
-      "biologicalBasis": "The Orange Sulphur butterfly flashes its bright orange wings in flight and during courtship, a signal that helps mates recognise each other.",
-      "shortMotto": "Communicate with color.",
+      "principleName": "What They Went By",
+      "principleExpression": "What you noticed about a choice may have had no part in it.",
+      "coreLesson": "Want to please somebody? Find out what they go by, not what you notice.",
+      "biologicalBasis": "We tell the orange sulphur from the yellow clouded sulphur by color. In a large study of 1978 that color played no role for the females. Orange sulphur females went by an ultraviolet flash on the male's wings and by scent.",
+      "shortMotto": "What you noticed may not be what they chose.",
       "bestUseCases": [
-        "Clear Communication",
-        "Intentional Connection",
-        "Self-Expression"
+        "Discernment",
+        "Perspective",
+        "Reading the Room"
       ],
-      "applicationExample": "Instead of explaining the new kitchen again, she draws it on a napkin, and her father understands at once.",
+      "applicationExample": "Pelin polishes the silver tray for her grandfather's tea. What had been good on Tuesday? Not the tray. She had brought a second cup and sat down.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "orb-weaver-spider",
@@ -22370,20 +23187,20 @@
       "slug": "oriental-honey-buzzard",
       "displayName": "Oriental Honey Buzzard",
       "normalizedIdentityKey": "pernis_orientalis",
-      "principleName": "Hive Raider",
-      "principleExpression": "Approach challenges with specialized tools.",
-      "coreLesson": "Skip the race and make yourself a key. Some good things wait behind locked doors.",
-      "biologicalBasis": "The Oriental Honey Buzzard has digging feet and a slender bill adapted to open bee and wasp nests and feed on larvae, showcasing its specialized feeding strategy.",
-      "shortMotto": "Use your unique tools.",
+      "principleName": "Try It in Yellow",
+      "principleExpression": "When something good is passed over, change how it shows before what it is.",
+      "coreLesson": "Good, and nobody takes it? Change how it shows, not what it is.",
+      "biologicalBasis": "Oriental honey buzzards in Taiwan eat the pollen dough that beekeepers put out. In one test with two equal lumps they always ate the yellow one and left the black or green one. Between two yellow lumps they nearly always chose the one with pollen.",
+      "shortMotto": "Same dough. Try it in yellow.",
       "bestUseCases": [
-        "Mastering a Niche",
-        "Using the Right Tool",
-        "Problem Solving"
+        "Discernment",
+        "Confident Display",
+        "Versatility"
       ],
-      "applicationExample": "While her friends chase the same summer jobs, a girl learns to fix bikes and is booked until fall.",
+      "applicationExample": "Nobody takes the free books in the carton marked Leftovers. Ludo wraps the same books in paper and writes only the first sentence on each.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "oriental-latrine-fly",
@@ -22693,20 +23510,20 @@
       "slug": "pacific-blue-bellied-lizard",
       "displayName": "Western Fence Lizard",
       "normalizedIdentityKey": "pacific_blue_bellied_lizard",
-      "principleName": "Sunlit Vigil",
-      "principleExpression": "Take time to observe from a warm, elevated spot.",
-      "coreLesson": "Let the day come to you for a while before you run at it.",
-      "biologicalBasis": "Western Fence Lizards often bask on elevated surfaces, scanning their environment for predators and opportunities.",
-      "shortMotto": "Pause and observe.",
+      "principleName": "Now Count Them",
+      "principleExpression": "Be glad that each one got better, then count how many there are.",
+      "coreLesson": "Each one got better? Good. Now count how many there are.",
+      "biologicalBasis": "Ticks that drink a western fence lizard's blood lose the Lyme germ. The lizard also feeds very many young ticks. Where researchers took lizards away from six plots, infected young ticks grew fewer the next year, not more.",
+      "shortMotto": "Each one is better, and there are more.",
       "bestUseCases": [
-        "Perspective",
-        "Sharp Observation",
-        "Self-Regulation"
+        "Discernment",
+        "Contribution",
+        "Sharp Observation"
       ],
-      "applicationExample": "He drinks his coffee on the front steps before he opens a single message, and the day feels less crowded.",
+      "applicationExample": "Each message in the choir chat is only one line, and everybody is pleased. Then the leader counts: 61 lines since Monday. Now there is one message, every Sunday.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "pacific-herring",
@@ -22997,20 +23814,20 @@
       "slug": "panda-corydoras",
       "displayName": "Panda Corydoras",
       "normalizedIdentityKey": "corydoras_panda",
-      "principleName": "Gravel Sifter",
-      "principleExpression": "Sift through your environment to uncover hidden opportunities.",
-      "coreLesson": "Go through it piece by piece, and decide while each thing is in your hand.",
-      "biologicalBasis": "Panda Corydoras sift through gravel in their habitat to find food particles and other resources.",
-      "shortMotto": "Sift for success.",
+      "principleName": "Ask Your Double",
+      "principleExpression": "A shared look says nothing about a shared wish.",
+      "coreLesson": "Ask your double what they want, most of all because you two seem alike.",
+      "biologicalBasis": "The panda corydoras belongs to a group of armored catfishes in which several kinds can share one pattern. In one study of 24 such groups, food was tested in eight and differed in seven. The panda was not among them.",
+      "shortMotto": "One coat can hide two appetites.",
       "bestUseCases": [
-        "Finding Hidden Value",
+        "Discernment",
         "Curiosity",
-        "Discipline"
+        "Perspective"
       ],
-      "applicationExample": "She tips the junk drawer onto the table, picks up each thing once, and finds the key she lost in spring.",
+      "applicationExample": "Two best friends always take the window seats. On the tenth trip one asks, and the other says: I like the aisle.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "pantropical-jumping-spider",
@@ -23165,6 +23982,25 @@
       "updatedAt": "2027-01-01"
     },
     {
+      "slug": "patagonian-blenny",
+      "displayName": "Patagonian Blenny",
+      "normalizedIdentityKey": "patagonian_blenny",
+      "principleName": "The One Who Stayed",
+      "principleExpression": "Ask somebody who stayed what you used to do and no longer do.",
+      "coreLesson": "Ask somebody who stayed what you used to do and no longer do.",
+      "biologicalBasis": "The Patagonian blenny lives in the milder sea off South America. It is the nearest relative of Antarctica's ice fishes. In one study its cells sounded a strong alarm in sudden heat; in two Antarctic relatives the classic alarm was gone.",
+      "shortMotto": "The one who stayed still has what you lost.",
+      "bestUseCases": [
+        "Perspective",
+        "Memory",
+        "Self-Knowledge"
+      ],
+      "applicationExample": "Oddny asks the village baker what is different about her. \"You let people finish, back then,\" he says. She objects, right in the middle of his next sentence.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "pea-aphid",
       "displayName": "Pea Aphid",
       "normalizedIdentityKey": "aphid",
@@ -23187,20 +24023,39 @@
       "slug": "pea-moth",
       "displayName": "Pea Moth",
       "normalizedIdentityKey": "cydia_nigricana",
-      "principleName": "Timed Hatch",
-      "principleExpression": "Synchronize your actions with the environment for best results.",
-      "coreLesson": "The same help is worth twice as much when it comes at the right minute.",
-      "biologicalBasis": "The pea moth lays its eggs to coincide with the flowering of pea plants, ensuring its larvae have food upon hatching.",
-      "shortMotto": "Act in sync.",
+      "principleName": "Call Off the Search",
+      "principleExpression": "A call passed from one to the next needs an end that follows.",
+      "coreLesson": "Others passed your call on? Send the all-clear the same way round.",
+      "biologicalBasis": "In one study, plants that had stood beside a source of the female pea moth's scent kept attracting males for at least an hour after the source was gone. In another, males came to the empty spot on a plastic mat.",
+      "shortMotto": "The call goes on after the caller has stopped.",
       "bestUseCases": [
-        "Right Timing",
-        "Knowing the Season",
-        "Patient Progress"
+        "Clear Communication",
+        "Nurturing",
+        "Decisive Action"
       ],
-      "applicationExample": "He puts the kettle on the moment he hears her key in the door after the night shift.",
+      "applicationExample": "The dog is back in its basket. The note about it hangs on forty trees. Joris takes his bike and brings them all home.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "peaceful-dove",
+      "displayName": "Peaceful Dove",
+      "normalizedIdentityKey": "geopelia_placida",
+      "principleName": "I Like the Rain",
+      "principleExpression": "What you enjoy can look like trouble from outside. Say that you like it.",
+      "coreLesson": "You like what others pity? Say so before they come to the rescue.",
+      "biologicalBasis": "An experienced observer names the peaceful dove as one of three Australian pigeons that sunbathe with a wing raised. Many pigeons take the same pose in the rain. Park staff say that sunbathing birds can look badly hurt.",
+      "shortMotto": "Not everyone in the rain wants an umbrella.",
+      "bestUseCases": [
+        "Self-Acceptance",
+        "Self-Regulation",
+        "Composure"
+      ],
+      "applicationExample": "Every New Year's Eve the family is sorry for a great-aunt. This time she rings first: radio, crossword, peace. Come on the second.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "peach-faced-lovebird",
@@ -23412,6 +24267,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "pennsylvania-ground-beetle",
+      "displayName": "Pennsylvania Ground Beetle",
+      "normalizedIdentityKey": "pennsylvania_ground_beetle",
+      "principleName": "Only Downstairs",
+      "principleExpression": "Gone from here is not yet lost, so ask who put it away.",
+      "coreLesson": "Gone from here? Ask who put it away before you call it lost.",
+      "biologicalBasis": "In many fields some larvae of the Pennsylvania ground beetle were found with a supply of grass seeds in their burrows. From above the seeds are gone. What becomes of each one has hardly been followed.",
+      "shortMotto": "Ask the cellar before you call it lost.",
+      "bestUseCases": [
+        "Finding Hidden Value",
+        "Curiosity",
+        "Memory"
+      ],
+      "applicationExample": "The good scissors are gone, and all look at the little brother. Annika asks who tidied up last. Uncle Dev did. They lie in his tin.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "pere-davids-deer",
       "displayName": "Pere David's Deer",
       "normalizedIdentityKey": "pere_davids_deer",
@@ -23469,6 +24343,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "peruvian-anchovy",
+      "displayName": "Peruvian Anchovy",
+      "normalizedIdentityKey": "peruvian_anchovy",
+      "principleName": "What Fed the Day",
+      "principleExpression": "Count what you did, then ask which of it did you good.",
+      "coreLesson": "Long list, all ticked? Ask which one of them fed the day.",
+      "biologicalBasis": "Counted one by one, a Peruvian anchovy's stomach holds mostly tiny algae. Reckoned by energy, small animals such as krill and copepods are its main food. In one study of 30 fish, algae came out at about 5 percent.",
+      "shortMotto": "Twelve ticks. Which one made the day?",
+      "bestUseCases": [
+        "Discernment",
+        "Perspective",
+        "Efficiency"
+      ],
+      "applicationExample": "Yesenia has ticked off her whole list. At supper she remembers the walk with her neighbor. It wasn't even on it.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "pesquets-parrot",
       "displayName": "Pesquet's Parrot",
       "normalizedIdentityKey": "pesquets_parrot",
@@ -23502,6 +24395,25 @@
         "Community"
       ],
       "applicationExample": "The stalls are down, the cups are gone. Only the heavy stage still stands in the rain. A girl runs to fetch the two sisters who build stages.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "philippine-tangerine-tarantula",
+      "displayName": "Philippine Tangerine Tarantula",
+      "normalizedIdentityKey": "orphnaecus_philippinus",
+      "principleName": "Off the Night Shift",
+      "principleExpression": "A job shows only what it asks for. Ask about the rest.",
+      "coreLesson": "Ask what somebody can do that their job never asks for.",
+      "biologicalBasis": "This orange tarantula walks at night on the island of Negros. Tarantulas passed for color-blind until a study of 25 genera found a good variety of genes for light-sensing proteins. Measured eyes of an American kind spoke against color. This species is untested.",
+      "shortMotto": "The night shift never asks about color.",
+      "bestUseCases": [
+        "Curiosity",
+        "Finding Hidden Value",
+        "Self-Expression"
+      ],
+      "applicationExample": "Mr. Halvorsen fixes the lamps in the youth center. One evening the accordion player is ill, and Hana asks around. He played dances for eleven years.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -23928,20 +24840,20 @@
       "slug": "plantain-squirrel",
       "displayName": "Plantain Squirrel",
       "normalizedIdentityKey": "ardilla_de_platanero",
-      "principleName": "Second Growth",
-      "principleExpression": "Make a full living from whatever trees are left standing.",
-      "coreLesson": "Whoever can live on a little of everything can stay when the landscape changes.",
-      "biologicalBasis": "Callosciurus notatus eats a wide mix of fruit, seeds, buds, flowers, sap and insects, especially ants, and builds its leaf-and-twig nests in almost any tree. That broad diet lets it live in mangroves, coconut and rubber plantations, orchards, gardens and city parks, where it is often commoner than in undisturbed forest.",
-      "shortMotto": "Any trees will do.",
+      "principleName": "Still, Up or Closer",
+      "principleExpression": "Each trouble has its own answer, so look at the trouble first.",
+      "coreLesson": "Hide, run or gather? Ask which this trouble needs, not which you always do.",
+      "biologicalBasis": "In a Malaysian forest plantain squirrels gave different calls for ground hunters, hawks and snakes. At the first call others ran up trees, at a far hawk's call they froze, and at the snake call they came closer and mobbed together.",
+      "shortMotto": "What saves you from the hawk won't work on the snake.",
       "bestUseCases": [
         "Versatility",
-        "Resilience",
-        "Resourcefulness"
+        "Discernment",
+        "Safety in Numbers"
       ],
-      "applicationExample": "A cook who can turn out good meals from whatever the market has that morning keeps the cafe open through shortages that close the places built around one dish.",
+      "applicationExample": "A tray falls, and Ikaika shouts for all hands. Then the new waiter cries. \"Not this one,\" says the cook, and sits down beside him on the back step.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "planthopper",
@@ -24365,20 +25277,20 @@
       "slug": "powder-blue-tang",
       "displayName": "Powder Blue Tang",
       "normalizedIdentityKey": "powder_blue_tang",
-      "principleName": "Territorial Harmony",
-      "principleExpression": "Maintain your space while coexisting peacefully.",
-      "coreLesson": "Keep one small patch that is yours alone, and sharing the rest gets easier.",
-      "biologicalBasis": "Powder Blue Tangs hold small feeding patches on the reef and chase others away from them, sometimes fiercely. At other times they gather in large feeding schools.",
-      "shortMotto": "Balance Boundaries and Harmony.",
+      "principleName": "Little to Choose From",
+      "principleExpression": "For somebody unlike you, go where there is little to choose from.",
+      "coreLesson": "Want to meet somebody unlike you? Go where there's little to choose from.",
+      "biologicalBasis": "Off Christmas Island, at the eastern edge of its range, divers met about two powder blue tangs for every 24 of a dark relative. There the two kinds go about together, and some fish have colors in between.",
+      "shortMotto": "Little choice can make surprising company.",
       "bestUseCases": [
-        "Boundaries",
-        "Community",
+        "Adaptability",
+        "Social Bonds",
         "Healthy Territory"
       ],
-      "applicationExample": "A housemate labels her shelf in the fridge and still cooks dinner for everyone on Sundays.",
+      "applicationExample": "At the big game club Tjark always sits with the same three. One rainy evening he tries the chess table: a retired tram driver and a girl who speaks Tamil.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "prairie-vole",
@@ -24422,20 +25334,20 @@
       "slug": "privet-hawk-moth",
       "displayName": "Privet Hawk-moth",
       "normalizedIdentityKey": "sphinx_ligustri",
-      "principleName": "Nocturnal Navigation",
-      "principleExpression": "Use your senses to navigate through darkness.",
-      "coreLesson": "Close your eyes for a moment, and your other senses tell you what you missed.",
-      "biologicalBasis": "The Privet Hawk-moth uses its keen senses to navigate and feed at night, avoiding predators in the dark.",
-      "shortMotto": "Trust Your Senses.",
+      "principleName": "Something to Grab",
+      "principleExpression": "A grabbing trouble that can't be stopped can be given something small to hold.",
+      "coreLesson": "Can't stop a grabbing worry? Give it something small to hold.",
+      "biologicalBasis": "Chewed privet leaves wake a substance that grabs lysine and spoils the food. Several privet caterpillars, a hawk-moth relative among them, have much glycine in the gut, and that gets grabbed instead. For this very moth we found no measurement.",
+      "shortMotto": "Full hands don't grab.",
       "bestUseCases": [
-        "Sensitivity",
-        "Sense of Direction",
-        "Patient Progress"
+        "Resourcefulness",
+        "Protective Strength",
+        "Efficiency"
       ],
-      "applicationExample": "She cannot sleep in the new house. Eyes closed, she listens until she knows which creak is only the stairs.",
+      "applicationExample": "Before the school play, Nuri worries aloud every five minutes. His aunt gives him forty hooked paper clips to take apart.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "psychedelic-frogfish",
@@ -25136,6 +26048,25 @@
         "Clear Communication"
       ],
       "applicationExample": "On the door upstairs hangs a note: \"Trumpet, five to half past five.\" The neighbor used to bang on the pipes. Now he looks at the clock.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "red-cotton-stainer-bug",
+      "displayName": "Red Cotton Stainer Bug",
+      "normalizedIdentityKey": "dysdercus_cingulatus",
+      "principleName": "Not That Spot",
+      "principleExpression": "What was told to you in trust never belongs in a quarrel.",
+      "coreLesson": "Never use in a quarrel what somebody told you in trust.",
+      "biologicalBasis": "Red cotton stainers wear a red coat, and a lizard refused a Cuban relative. But a big red bug of their own family eats them. It left similar-looking bugs from other families alone.",
+      "shortMotto": "Strangers see the coat. Friends know where it opens.",
+      "bestUseCases": [
+        "Self-Regulation",
+        "Gentleness",
+        "Trust"
+      ],
+      "applicationExample": "Two brothers fight about a charger. Malte knows what Luca told him one night. He says, \"You always take it without asking,\" and keeps the rest.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -26338,6 +27269,25 @@
       "updatedAt": "2026-12-29"
     },
     {
+      "slug": "rough-legged-buzzard",
+      "displayName": "Rough-legged Buzzard",
+      "normalizedIdentityKey": "buteo_lagopus",
+      "principleName": "Quick, Then Slow",
+      "principleExpression": "After a big change, go on making small ones.",
+      "coreLesson": "Made a big change? Keep making small ones after it.",
+      "biologicalBasis": "Forty-three rough-legged buzzards from the Russian Arctic were tracked over ten years. In fall they flew about 1,300 kilometers in two weeks. Then they drifted on slowly for about 1,000 kilometers until midwinter, and came back the same way.",
+      "shortMotto": "One big move gets you near. Small ones get you there.",
+      "bestUseCases": [
+        "Pacing",
+        "Adaptability",
+        "The Long Journey"
+      ],
+      "applicationExample": "The choir has a new room, and the altos cannot hear the piano. Ragnhild pushes it two meters to the left, and a week later she turns it a little.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "rougheye-rockfish",
       "displayName": "Rougheye Rockfish",
       "normalizedIdentityKey": "rougheye_rockfish",
@@ -26642,6 +27592,25 @@
       "updatedAt": "2026-12-31"
     },
     {
+      "slug": "sabertooth-longhorn-beetle",
+      "displayName": "Sabertooth Longhorn Beetle",
+      "normalizedIdentityKey": "sabertooth_longhorn_beetle",
+      "principleName": "Then Who Did It?",
+      "principleExpression": "Take a wrong answer away, and put a better one in its place.",
+      "coreLesson": "Clearing somebody? Add who it was, or say that nobody knows yet.",
+      "biologicalBasis": "A tale says that the sabertooth longhorn beetle saws off branches by spinning around them. Similar tales about the Hercules beetle were doubted in print in 1865. Neat cuts like that are known from small longhorns called twig girdlers.",
+      "shortMotto": "\"Not him\" leaves the branch lying there.",
+      "bestUseCases": [
+        "Discernment",
+        "Problem Solving",
+        "Clear Communication"
+      ],
+      "applicationExample": "A cake is gone, and everybody looks at the dog. \"It wasn't him\" helps little. Then Grandma remembers that she put it in the cellar to cool.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "sac-spider",
       "displayName": "Sac Spider",
       "normalizedIdentityKey": "sac_spider",
@@ -26892,20 +27861,20 @@
       "slug": "sand-lizard",
       "displayName": "Sand Lizard",
       "normalizedIdentityKey": "sand_lizard",
-      "principleName": "Seasonal Green",
-      "principleExpression": "Wear the bright colours in the season they win something, then go back to brown.",
-      "coreLesson": "Keep your brightest things for the days that count, and they stay bright.",
-      "biologicalBasis": "After the spring moult, male Lacerta agilis develop bright green flanks while they court females and face rival males, who size one another up partly by that colour. The green also makes a male easier for kestrels and other predators to pick out, and after the breeding season it fades back towards the brown, cream and dark-spotted pattern that matches heath and dune ground. Females stay brown all year.",
-      "shortMotto": "Shine in season.",
+      "principleName": "Who Moved In?",
+      "principleExpression": "Ask who uses a thing for something it was never made for.",
+      "coreLesson": "Clearing something away? Ask who uses it for something it was never made for.",
+      "biologicalBasis": "Sand lizards often live along German railway lines. Keeping the tracks free of trees makes and keeps good places for them. In one study of nearly 80 lizards beside a line, some moved only a few meters along the bank while they were followed.",
+      "shortMotto": "The second use stands in no plan.",
       "bestUseCases": [
-        "Knowing the Season",
-        "Confident Display",
-        "Mode Switching"
+        "Finding Hidden Value",
+        "Perspective",
+        "Nurturing"
       ],
-      "applicationExample": "She stops wearing her green dress to the supermarket, and at the summer party it feels special again.",
+      "applicationExample": "The old copier goes on Friday. But the cleaner and the secretary leave each other notes on it. So a small shelf goes up in the same spot.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "sanderling",
@@ -27082,20 +28051,20 @@
       "slug": "scarlet-tiger-moth",
       "displayName": "Scarlet Tiger Moth",
       "normalizedIdentityKey": "scarlet_tiger_moth",
-      "principleName": "Warning Flash",
-      "principleExpression": "Signal your boundaries clearly to prevent conflict.",
-      "coreLesson": "A limit fits in one sentence. The long explanation is only your nerves talking.",
-      "biologicalBasis": "The Scarlet Tiger Moth flashes its vivid red underwings to warn predators of its toxicity, preventing attacks.",
-      "shortMotto": "Flash your warning.",
+      "principleName": "How Few Were They?",
+      "principleExpression": "A small number can jump without anybody pushing it.",
+      "coreLesson": "Ask how few it was before you ask why it changed.",
+      "biologicalBasis": "A rare form of the scarlet tiger moth has been counted in one English fen since 1939. In one calculation from 2005, chance made up the larger part of its ups and downs, and a changing advantage a smaller part, with much doubt.",
+      "shortMotto": "Small numbers can jump without a push.",
       "bestUseCases": [
-        "Boundaries",
-        "Early Warning",
-        "Confident Display"
+        "Patient Progress",
+        "Discernment",
+        "Humility"
       ],
-      "applicationExample": "'I cannot help with the move on Saturday,' she says, and then she lets the silence be silent.",
+      "applicationExample": "Half the choir is ill! says the paper. The choir has four singers. Two have a cold, and on Sunday all four sing again.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "scimitar-horned-oryx",
@@ -28070,20 +29039,20 @@
       "slug": "skipper-butterfly",
       "displayName": "Skipper Butterfly",
       "normalizedIdentityKey": "skipper_butterfly",
-      "principleName": "Burst Navigation",
-      "principleExpression": "Use short, decisive adjustments to stay on course.",
-      "coreLesson": "Progress can come from many accurate corrections rather than one perfect path.",
-      "biologicalBasis": "Skippers combine powerful thoracic muscles with rapid darting flight and frequent perching to navigate complex vegetation.",
-      "shortMotto": "Correct quickly, continue lightly.",
+      "principleName": "The Landing Is Yours",
+      "principleExpression": "The first jump happens to you. What you do after it is yours.",
+      "coreLesson": "You jumped? That was too quick to be you. What comes next is yours.",
+      "biologicalBasis": "Skippers of several kinds jumped at a camera flash within 17 thousandths of a second. They tended to come down at once on the same spot. Those that stayed stopped jumping after two or three flashes.",
+      "shortMotto": "The jump is faster than you. The landing is yours.",
       "bestUseCases": [
-        "Agility",
-        "Sense of Direction",
-        "Learning"
+        "Composure",
+        "Recovery",
+        "Agility"
       ],
-      "applicationExample": "Cooking without a recipe, a boy tastes, adds a pinch, tastes again, and the sauce comes out just right.",
+      "applicationExample": "Malin's face falls when she sees the crooked sweater. \"My face was faster than me,\" she says, and puts it on. That evening she is still wearing it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "slant-faced-grasshopper",
@@ -28754,20 +29723,20 @@
       "slug": "southern-mole-cricket",
       "displayName": "Southern Mole Cricket",
       "normalizedIdentityKey": "southern_mole_cricket",
-      "principleName": "Subterranean Strategy",
-      "principleExpression": "Dig deep and create pathways to navigate challenges.",
-      "coreLesson": "Before you turn up the volume, think about who else is listening.",
-      "biologicalBasis": "Southern Mole Crickets are known for their ability to dig complex tunnel systems, which they use for protection, foraging, and movement.",
-      "shortMotto": "Dig Deep, Move Smart.",
+      "principleName": "Chirp Between Digs",
+      "principleExpression": "Work a little, try it out, listen, and only then work on.",
+      "coreLesson": "Work a little, try it out, listen, and only then work on.",
+      "biologicalBasis": "The male digs for one or two minutes, gives some chirps and digs on. In one study the song grew up to 18 decibels louder while the burrow took shape. In another, its power hung on his size and on how wet the soil was.",
+      "shortMotto": "A short dig, a chirp, and then listen.",
       "bestUseCases": [
-        "Planning",
-        "Problem Solving",
-        "Strategy"
+        "Craftsmanship",
+        "Speaking Up",
+        "Problem Solving"
       ],
-      "applicationExample": "Before posting the party photos, a girl remembers that her boss will see them, and sends them privately instead.",
+      "applicationExample": "Ignatius reads two sentences of his wedding speech to his father, who laughs in the wrong place. He changes one word. Only then does he write the third.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "southern-mountain-viscacha",
@@ -28865,6 +29834,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "spanish-slug",
+      "displayName": "Spanish Slug",
+      "normalizedIdentityKey": "spanish_slug",
+      "principleName": "Ruled Out Twice",
+      "principleExpression": "When experts disagree, ask first what both sides have already dropped.",
+      "coreLesson": "Experts disagree? Ask first what both sides have already dropped.",
+      "biologicalBasis": "One study found that the Spanish slug is probably at home in central Europe. A later one says it came from a region between France and western Germany. Neither found its home in Spain, though the name says so to this day.",
+      "shortMotto": "They can't agree where. Both doubt the old answer.",
+      "bestUseCases": [
+        "Discernment",
+        "Perspective",
+        "Self-Knowledge"
+      ],
+      "applicationExample": "Two uncles argue: the lake, or the mountains? On the back of the photo it says Berlin. \"Berlin? Certainly not!\" say both. Leonie adds a question mark.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "speckled-padloper-tortoise",
       "displayName": "Speckled Padloper Tortoise",
       "normalizedIdentityKey": "speckled_padloper_tortoise",
@@ -28955,6 +29943,25 @@
         "Reading the Room"
       ],
       "applicationExample": "Two villages share one brass band from now on. At the first rehearsal each sits on its own side. Then the old tuba player carries his chair across.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "spined-loach",
+      "displayName": "Spined Loach",
+      "normalizedIdentityKey": "spined_loach",
+      "principleName": "Let It Run Past",
+      "principleExpression": "Let it run past first, and write down later what stuck.",
+      "coreLesson": "Let it run past first. A while later, write down what stuck.",
+      "biologicalBasis": "In an aquarium the spined loach took in an almost constant stream of sand through its mouth and let it out through its gills. Hardly any sand was in its gut. The researcher proposes that light food bits get caught in slime.",
+      "shortMotto": "Let the river run, then see what stayed.",
+      "bestUseCases": [
+        "Letting Go",
+        "Discernment",
+        "Patient Progress"
+      ],
+      "applicationExample": "Two cousins come home from a museum. One has ninety photos. The other writes five words on a napkin: whale, smell, tiny, captain, stairs. Hers turn into a story.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -29283,6 +30290,25 @@
       "updatedAt": "2027-01-01"
     },
     {
+      "slug": "spotted-lady-beetle",
+      "displayName": "Spotted Lady Beetle",
+      "normalizedIdentityKey": "spotted_lady_beetle",
+      "principleName": "Who Had What",
+      "principleExpression": "Same trouble, two endings: compare what each had before you praise strength.",
+      "coreLesson": "One got up, one didn't? Ask what each had before you say \"strong.\".",
+      "biologicalBasis": "A wasp's grub grows up inside the spotted lady beetle and leaves it worn out. In one study 65 to 81 percent of infected beetles recovered when they had eaten aphids, and 48 percent on pollen alone.",
+      "shortMotto": "Ask who had what before you ask who was strong.",
+      "bestUseCases": [
+        "Recovery",
+        "Resourcefulness",
+        "Empathy"
+      ],
+      "applicationExample": "Two girls broke a leg. One plays again. \"A fighter,\" says the coach. She had a father with a car, and the other one had one bus a day.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "spotted-lanternfish",
       "displayName": "Spotted Lanternfish",
       "normalizedIdentityKey": "lanternfish",
@@ -29552,20 +30578,20 @@
       "slug": "staghorn-coral",
       "displayName": "Staghorn Coral",
       "normalizedIdentityKey": "staghorn_coral",
-      "principleName": "Open Branches",
-      "principleExpression": "Grow apart, so every mouth on the colony still gets light.",
-      "coreLesson": "Grow close together, but leave enough space for everyone to get some light.",
-      "biologicalBasis": "A staghorn colony is thousands of polyps on one skeleton. The branches grow with space between them, which lets water and light reach polyps that a solid mound would shade. The same spaces are what damselfish dive into.",
-      "shortMotto": "Leave space between the branches.",
+      "principleName": "Not My Branch",
+      "principleExpression": "More of the same can grow for ever. Something new needs somebody different.",
+      "coreLesson": "For a new idea, ask somebody who learned somewhere else.",
+      "biologicalBasis": "The Caribbean staghorn coral spreads when broken branches grow on, and all of them are still the same coral. Each colony makes eggs and sperm, but usually cannot fertilize itself. For that it needs a different coral.",
+      "shortMotto": "A bigger thicket is not yet a second coral.",
       "bestUseCases": [
-        "Community",
-        "Mutual Benefit",
-        "Coordination"
+        "Discernment",
+        "Creativity",
+        "Renewal"
       ],
-      "applicationExample": "Three sisters share one room, and each has her own lamp and one hour when the others stay out.",
+      "applicationExample": "Four friends draw comics that all end with an explosion. A former ship's cook asks what people eat on that planet. The next issue is a new one.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "stalk-eyed-fly",
@@ -29604,6 +30630,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "star-barnacle",
+      "displayName": "Star Barnacle",
+      "normalizedIdentityKey": "star_barnacle",
+      "principleName": "Feel the Water First",
+      "principleExpression": "How much to do depends on how much is already coming.",
+      "coreLesson": "Still, gentle or strong? Feel the water first, then choose how much to stir.",
+      "biologicalBasis": "Star barnacles eat with feathery legs. In still water they did not beat them at all. Beating began when the water moved by about 10 centimeters per second. In strong waves they tend to hold them out stiff.",
+      "shortMotto": "Stir when it's gentle. Hold still when it's strong.",
+      "bestUseCases": [
+        "Sensitivity",
+        "Self-Regulation",
+        "Deep Listening"
+      ],
+      "applicationExample": "Lupe's son is silent, so she tells a small story. He says one sentence, and she asks one question. He pours it all out, and she only drives.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "star-nosed-mole",
@@ -29647,20 +30692,20 @@
       "slug": "steppe-eagle",
       "displayName": "Steppe Eagle",
       "normalizedIdentityKey": "steppe_eagle",
-      "principleName": "Wide Survey",
-      "principleExpression": "Steppe-Soaring Search",
-      "coreLesson": "A wide life is understood from above before it is crossed below.",
-      "biologicalBasis": "Steppe Eagles soar over open grasslands and arid plains, using broad wings and high vantage to search for carrion and prey across huge distances.",
-      "shortMotto": "Survey the steppe.",
+      "principleName": "Let Them Let Go",
+      "principleExpression": "Hold out your hands, and leave the letting go to them.",
+      "coreLesson": "Taking a load off somebody? Let them be the one who lets go.",
+      "biologicalBasis": "A soaring eagle's wings are pressed up by the air and pulled down by muscle. In one trained steppe eagle the wings dropped for about a third of a second when the lift broke off. The pull was probably still there.",
+      "shortMotto": "Let the one who holds it put it down.",
       "bestUseCases": [
-        "Perspective",
-        "Planning",
-        "Sharp Observation"
+        "Balance",
+        "Composure",
+        "Long-Term Endurance"
       ],
-      "applicationExample": "A move feels wiser after visiting the neighborhood at day and night.",
+      "applicationExample": "The new chairman takes the club's accounts off Wanda overnight, and she is hurt. In June she hands them over herself, page by page.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "sterlet-sturgeon",
@@ -29932,20 +30977,20 @@
       "slug": "stump-tailed-macaque",
       "displayName": "Stump-tailed Macaque",
       "normalizedIdentityKey": "macaca_arctoides",
-      "principleName": "Forest Forager",
-      "principleExpression": "Diversify your resources to thrive in changing environments.",
-      "coreLesson": "Do not live on one thing alone. Friends, rest, play and good food all feed you.",
-      "biologicalBasis": "Stump-tailed macaques are known for their diverse diet, consuming fruits, seeds, leaves, and small animals, which allows them to adapt to different forest environments.",
-      "shortMotto": "Variety is strength.",
+      "principleName": "How It Ended",
+      "principleExpression": "Whoever heard the quarrel should also hear how it ended.",
+      "coreLesson": "People heard you two quarrel? Let them hear how it ended, too.",
+      "biologicalBasis": "Juvenile rhesus monkeys lived with stump-tailed macaques for five months. They made up after about three times as many of their fights as rhesus monkeys without such company, and kept it up after the two kinds were parted.",
+      "shortMotto": "They heard the quarrel. Let them hear the end.",
       "bestUseCases": [
-        "Versatility",
-        "Social Bonds",
-        "Resourcefulness"
+        "Conflict Prevention",
+        "Learning from Others",
+        "Social Bonds"
       ],
-      "applicationExample": "After a week of nothing but work, she cooks with two friends on Friday and sleeps late on Saturday.",
+      "applicationExample": "Oona and Mirek shout about burned rolls. At noon they laugh. \"By the way,\" Oona says to the pale apprentice, \"it was the oven. We're fine.\"",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "sturgeon",
@@ -30084,20 +31129,20 @@
       "slug": "sunda-scops-owl",
       "displayName": "Sunda Scops Owl",
       "normalizedIdentityKey": "sunda_scops_owl",
-      "principleName": "Nighttime Whisper",
-      "principleExpression": "Communicate softly and effectively in low-light situations.",
-      "coreLesson": "Some things are best said softly, and only to the people they are meant for.",
-      "biologicalBasis": "The Sunda Scops Owl is known for its soft, low-pitched calls, which it uses to keep in touch with its mate and neighbours during the night.",
-      "shortMotto": "Whisper in the dark.",
+      "principleName": "Who Pays for Practice?",
+      "principleExpression": "Ask who your mistakes land on, and practice where nothing gets hurt.",
+      "coreLesson": "Still learning? Ask who your mistakes land on, and practice where nothing gets hurt.",
+      "biologicalBasis": "Sunda scops owls are small, brown and hard to tell apart by eye. Researchers counted them in 20 bird markets on Java and Bali, where they were the owl most often seen. Keepers advise beginners to start with a scops owl.",
+      "shortMotto": "Everybody has to learn. Nobody should pay for it unasked.",
       "bestUseCases": [
-        "Quiet Confidence",
-        "Clear Communication",
-        "Deep Listening"
+        "Nurturing",
+        "Learning",
+        "Discernment"
       ],
-      "applicationExample": "He is worried about the school trip, so he writes to the teacher and not to the whole parent group.",
+      "applicationExample": "New helpers on the emergency phone line used to learn on real calls at noon. Now colleagues ring from the next room and play the callers.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "sundas-pit-viper",
@@ -30255,20 +31300,20 @@
       "slug": "swimming-crab",
       "displayName": "Swimming Crab",
       "normalizedIdentityKey": "portunid_crab",
-      "principleName": "Rear Paddle",
-      "principleExpression": "Walk on the front legs, and keep the back pair shaped for leaving.",
-      "coreLesson": "Besides your everyday skills, keep one paddle ready for deep water.",
-      "biologicalBasis": "Swimming crabs walk sideways on the reef like other crabs, but the last pair of legs is flattened into paddles. When they need to, they push off the bottom and swim. That is what separates Portunidae from the crabs that can only scuttle.",
-      "shortMotto": "Keep a paddle on the back pair.",
+      "principleName": "Held for Now",
+      "principleExpression": "What holds you in between need not be the old or the new.",
+      "coreLesson": "Between the old and the new, let something plain hold you for now.",
+      "biologicalBasis": "Blue crabs, the best-studied swimming crabs, were measured right after the molt. Water pressure inside them held them up and let them pull, and the harder a soft claw pulled, the higher it rose. Seven days later it no longer did.",
+      "shortMotto": "Soft, but not empty.",
       "bestUseCases": [
-        "Knowing When to Leave",
-        "Versatility",
-        "Readiness"
+        "Resilience",
+        "Transformation",
+        "Mode Switching"
       ],
-      "applicationExample": "He drives a bus, and every winter he renews his lifeguard certificate, just in case.",
+      "applicationExample": "After the move Milan knows nobody. Every day at five he walks the neighbor's old dog. In the fall he has friends, and the dog has a new walker.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "swinhoes-pheasant",
@@ -30426,20 +31471,20 @@
       "slug": "tarpon",
       "displayName": "Tarpon",
       "normalizedIdentityKey": "tarpon",
-      "principleName": "Use the Extra Channel",
-      "principleExpression": "Air-Gulping Backup Breathing",
-      "coreLesson": "Come up for air while you still feel fine, and you can stay down longer.",
-      "biologicalBasis": "Tarpon supplement gill breathing by gulping air into a vascular swim bladder, allowing them to use warm, oxygen-poor water.",
-      "shortMotto": "Open a second channel.",
+      "principleName": "Where Did It Go",
+      "principleExpression": "Something got smaller? Find out what it turned into before you mourn it.",
+      "coreLesson": "See where the missing part went, then decide whether it is a loss.",
+      "biologicalBasis": "The clear, ribbon-like larva of the Atlantic tarpon grows to about 28 millimeters. Then it shrinks to about 14 within 20 to 25 days. Its jelly is broken down, which probably feeds the change into a fish. After that it grows again.",
+      "shortMotto": "The ruler says less. The fish says more.",
       "bestUseCases": [
-        "Versatility",
-        "Finding Hidden Value",
-        "Long-Term Endurance"
+        "Transformation",
+        "Perspective",
+        "Renewal"
       ],
-      "applicationExample": "He gets up from the desk after forty minutes, although it is going well, and still writes happily at five.",
+      "applicationExample": "Zelda's story has shrunk from nine pages to five. Three pages of weather have become one thunderclap. The page with the grandmother went nowhere, so she fetches it back.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "tasmanian-pademelon",
@@ -30839,6 +31884,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "titan-triggerfish",
+      "displayName": "Titan Triggerfish",
+      "normalizedIdentityKey": "balistoides_viridescens",
+      "principleName": "Aside, Then Home",
+      "principleExpression": "When the way home leads through the trouble, get out of it sideways first.",
+      "coreLesson": "In trouble, step out of it sideways first. Then head home.",
+      "biologicalBasis": "A titan triggerfish guards its nest in the sand, charges at divers and bites hard. Divers describe the guarded water as a cone that widens toward the surface. Nobody seems to have measured it. Their advice is to swim off at the same depth.",
+      "shortMotto": "First out. Then home.",
+      "bestUseCases": [
+        "Knowing When to Leave",
+        "Composure",
+        "Healthy Territory"
+      ],
+      "applicationExample": "Two sisters quarrel, and every explanation makes it louder. One goes to hang up the washing. Afterward two sentences are enough.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "toadstool-leather-coral",
@@ -31490,20 +32554,20 @@
       "slug": "variable-reddish-pyrausta-moth",
       "displayName": "Variable Reddish Pyrausta Moth",
       "normalizedIdentityKey": "ruby_pyrausta_moth",
-      "principleName": "Scent Trail Navigation",
-      "principleExpression": "Follow subtle cues to find your path through complexity.",
-      "coreLesson": "When you lose the thread, go back to where you last felt sure and start from there.",
-      "biologicalBasis": "Like other moths whose mate-finding has been studied, male Variable Reddish Pyrausta Moths are thought to find females by following the broken plume of scent a female releases, flying upwind while they detect it and sweeping across the wind when they lose it.",
-      "shortMotto": "Follow the scent.",
+      "principleName": "One Steady Line",
+      "principleExpression": "Name the one thing that has to stay, and the rest may change.",
+      "coreLesson": "Name the one thing that has to stay, and let the rest change.",
+      "biologicalBasis": "This small moth is named for varying. A large book on its group tells it from its neighbors by a fine dark line across a short orange band on the hind wing, and not by its red.",
+      "shortMotto": "Hold one line, and let the colors go.",
       "bestUseCases": [
-        "Sensitivity",
-        "Trusting Instinct",
-        "Sense of Direction"
+        "Discernment",
+        "Adaptability",
+        "Self-Knowledge"
       ],
-      "applicationExample": "Stuck in the middle of his essay, he rereads the last paragraph he liked, and the next sentence comes.",
+      "applicationExample": "The Friday soup is cooked in a borrowed pan, in a new kitchen. Everybody still throws in one thing, so it's Friday soup.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "varied-carpet-beetle",
@@ -31827,6 +32891,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "virgin-tiger-moth",
+      "displayName": "Virgin Tiger Moth",
+      "normalizedIdentityKey": "grammia_virgo",
+      "principleName": "Who Couldn't Hear It?",
+      "principleExpression": "Sent is not arrived. Somebody could not get it that way.",
+      "coreLesson": "Told everybody? Ask who couldn't have heard it that way.",
+      "biologicalBasis": "Of 26 tiger moths in a study, those of the day were mostly colorful, and those that come late with the bats were more likely to click. The virgin tiger moth has the color. That it clicks is said by two sources, without a measurement.",
+      "shortMotto": "A color says nothing in the dark.",
+      "bestUseCases": [
+        "Clear Communication",
+        "Versatility",
+        "Discernment"
+      ],
+      "applicationExample": "Vasco hangs a note by the lift: no water until noon. Then he thinks of the neighbor on the ground floor, who never takes the lift, and rings.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "vogelkop-bowerbird",
@@ -32231,20 +33314,20 @@
       "slug": "weevil",
       "displayName": "Weevil",
       "normalizedIdentityKey": "weevil",
-      "principleName": "Match the Tool to the Resource",
-      "principleExpression": "Precision-Snout Access",
-      "coreLesson": "Look at the job first, and into your toolbox second.",
-      "biologicalBasis": "Weevils use an elongated rostrum to feed, bore, or prepare exact egg-laying sites in plant tissues and stored seeds.",
-      "shortMotto": "Match the tool.",
+      "principleName": "Let It Lock",
+      "principleExpression": "What you force daily can hold by itself when each step locks the next.",
+      "coreLesson": "Forcing yourself every day? Let each step lock the next. Keep a way out.",
+      "biologicalBasis": "In the weevil Trigonopterus the leg is screwed into the hip like a screw into a nut. In a defensive posture the parts fold in a fixed order and block each other, so very little muscle seems to be needed, as a computer model suggests.",
+      "shortMotto": "What locks doesn't need to be held.",
       "bestUseCases": [
-        "Using the Right Tool",
-        "Mastering a Niche",
-        "Precision"
+        "Craftsmanship",
+        "Efficiency",
+        "Self-Defense"
       ],
-      "applicationExample": "A child uses a long thin straw to reach the last of a drink at the bottom of a tall bottle instead of tipping it over.",
+      "applicationExample": "Every afternoon it is sofa or cello. Now the stool stands where she takes her shoes off, and the cello leans beside it. Once she sits there, she plays.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "weimaraner",
@@ -32532,6 +33615,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "white-breasted-nuthatch",
+      "displayName": "White-breasted Nuthatch",
+      "normalizedIdentityKey": "white_breasted_nuthatch",
+      "principleName": "Where Everyone Passes",
+      "principleExpression": "Put it where everybody has to pass, not where there happens to be room.",
+      "coreLesson": "Put it where everybody has to pass, not where there happens to be room.",
+      "biologicalBasis": "White-breasted nuthatches nest in holes in big trees. They may spend minutes wiping a crushed insect or a tuft of fur around the entrance. Why they do it has not been tested.",
+      "shortMotto": "You can't guard a whole tree. You can mind a door.",
+      "bestUseCases": [
+        "Strategy",
+        "Efficiency",
+        "Commitment"
+      ],
+      "applicationExample": "The list for feeding the cat hung on the side of the fridge. Now a red clothespin sits on the cutlery drawer, and everybody needs a spoon.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "white-browed-fantail",
       "displayName": "White-browed Fantail",
       "normalizedIdentityKey": "white_browed_fantail",
@@ -32703,6 +33805,25 @@
       "updatedAt": "2026-12-25"
     },
     {
+      "slug": "white-striped-longhorn-beetle",
+      "displayName": "White-striped Longhorn Beetle",
+      "normalizedIdentityKey": "batocera_lineata",
+      "principleName": "Warm First, Strict Later",
+      "principleExpression": "What you need at the start is not what you need once you can.",
+      "coreLesson": "New at it? Look for warmth. Getting good? Look for somebody who pushes you.",
+      "biologicalBasis": "New white-striped longhorn beetles first eat the tender bark of young twigs, wild rose among them. In one study in Tokyo they seemed to mate only after a time of feeding, and laid their eggs in tree trunks.",
+      "shortMotto": "First the tender twig, then the trunk.",
+      "bestUseCases": [
+        "Learning",
+        "Pacing",
+        "Mode Switching"
+      ],
+      "applicationExample": "Pia learned chess from her uncle, who let her take moves back. Now she plays at a club where nobody does, and she still has tea with him on Sundays.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
       "slug": "white-tailed-deer",
       "displayName": "White-tailed Deer",
       "normalizedIdentityKey": "white_tailed_deer",
@@ -32755,6 +33876,25 @@
         "Recovery"
       ],
       "applicationExample": "Nadia plays the old accordion for as long as a kettle takes to boil. On Saturday two notes stay under her fingers.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "white-throated-magpie-jay",
+      "displayName": "White-throated Magpie-Jay",
+      "normalizedIdentityKey": "white_throated_magpie",
+      "principleName": "Who Brings Lunch?",
+      "principleExpression": "Somebody learns slowly? Ask who brings their lunch before you doubt their talent.",
+      "coreLesson": "Somebody learns slowly? Ask who brings their lunch before you doubt their talent.",
+      "biologicalBasis": "In white-throated magpie-jays, helpers feed the young even after they have left the nest. In one field test, young birds learned to open a little door for food more often than older ones.",
+      "shortMotto": "Hard things are often learned on somebody else's lunch.",
+      "bestUseCases": [
+        "Learning",
+        "Nurturing",
+        "Contribution"
+      ],
+      "applicationExample": "Jonas practices his trumpet ten minutes a day. His sister counts what else he does, and takes over the soup twice a week.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
@@ -32815,6 +33955,25 @@
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2026-12-25"
+    },
+    {
+      "slug": "whitetip-reef-shark",
+      "displayName": "Whitetip reef shark",
+      "normalizedIdentityKey": "triaenodon_obesus",
+      "principleName": "Who's at the Exit",
+      "principleExpression": "Settle who stands at the exit before you stir it up.",
+      "coreLesson": "Settle who stands at the exit, then stir it up.",
+      "biologicalBasis": "The whitetip reef shark squeezes into cracks at night and drives fish out. In 31 hunts watched together with gray reef sharks, it got the whole fish 4 times, gray sharks took the one it had chased out 11 times, and 9 got away.",
+      "shortMotto": "Shaking the tree is half the job.",
+      "bestUseCases": [
+        "Preparation",
+        "Teamwork",
+        "Determined Pursuit"
+      ],
+      "applicationExample": "Forty notes lie in the class wish box. A girl asks who will read them, and when. Two hands go up, and both names go on the box.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "whooper-swan",
@@ -33181,20 +34340,20 @@
       "slug": "x-marked-snouted-tree-frog",
       "displayName": "X-marked Snouted Tree Frog",
       "normalizedIdentityKey": "x_marked_snouted_tree_frog",
-      "principleName": "Responsive Timing",
-      "principleExpression": "Rain-Window Breeding",
-      "coreLesson": "Some chances are puddles. Jump in before the sun dries them up.",
-      "biologicalBasis": "This tree frog synchronizes calling and breeding with warm wet conditions, converting a brief rain-driven opportunity into reproduction.",
-      "shortMotto": "Wait for the rain.",
+      "principleName": "Show Me One",
+      "principleExpression": "A crowd called everybody has no face, so ask for one person by name.",
+      "coreLesson": "Hear \"everybody\"? Ask for one of them by name.",
+      "biologicalBasis": "The specimen that fixed the name of the x-marked tree frog was lost in the Second World War. For 21 of 39 new kinds describers still had to say how they differed. In 2020 researchers chose a new specimen that others can check.",
+      "shortMotto": "Everybody? Show me one of them.",
       "bestUseCases": [
-        "Right Timing",
-        "Seizing Opportunity",
-        "Readiness"
+        "Discernment",
+        "Self-Knowledge",
+        "Versatility"
       ],
-      "applicationExample": "On the first warm evening all the neighbors happen to be outside, so a man quickly carries out a table.",
+      "applicationExample": "Everybody in class reads a book a week, says Dilara. Who? She finds one boy with a very long train ride, and then she reads on in peace.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-01"
     },
     {
       "slug": "xantuss-hummingbird",
@@ -33629,6 +34788,25 @@
         "Resourcefulness"
       ],
       "applicationExample": "Since the quarrel nobody talks over the hedge. Mr. Halvorsen puts the ball back with a note: \"Nice shot.\" The next day a jar of plums stands on his wall.",
+      "imageFile": null,
+      "source": "catalog",
+      "updatedAt": "2027-01-01"
+    },
+    {
+      "slug": "yucatan-jay",
+      "displayName": "Yucatan Jay",
+      "normalizedIdentityKey": "yucatan_jay",
+      "principleName": "Still a Yellow Bill",
+      "principleExpression": "Somebody sounds finished? Ask which part is still hard.",
+      "coreLesson": "Somebody sounds finished? Ask which part is still hard.",
+      "biologicalBasis": "A young Yucatan jay loses its white coat within months and then looks almost like its parents. Its bill stays yellow until about the third winter, and the lining inside the bill stays pale even longer.",
+      "shortMotto": "The feathers are done long before the bill.",
+      "bestUseCases": [
+        "Discernment",
+        "Patient Progress",
+        "Empathy"
+      ],
+      "applicationExample": "Ama has been fast at the bakery for months. The owner asks which job she still dreads. The big oven, she says at once.",
       "imageFile": null,
       "source": "catalog",
       "updatedAt": "2027-01-01"
