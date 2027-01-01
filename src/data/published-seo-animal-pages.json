@@ -16100,7 +16100,7 @@
       "normalizedIdentityKey": "blood_parrot_cichlid",
       "heroTitle": "Blood Parrot Cichlid — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T12:55:20.570784+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/blood-parrot-cichlid",
         "alt": "Blood Parrot Cichlid AnimalDex species guide",
@@ -16159,7 +16159,7 @@
         "identityKind": "cross_breed",
         "canonicalGameStats": {
           "size": 13,
-          "speed": 30,
+          "speed": 26,
           "rarity": 22,
           "dominance": 20,
           "intelligence": 33
