@@ -6676,6 +6676,112 @@
       }
     },
     {
+      "slug": "notechis-scutatus",
+      "species": "Tiger Snake",
+      "title": "Move One Thing Within Reach",
+      "objective": "On old islands young tiger snakes are born with larger jaws and need not grow them first. Its principle is Who Had to Stretch? The metaphor? Whoever comes next can begin where you had to stretch.",
+      "instructions": "In the next thirty minutes find one thing at home that somebody has to hunt for or ask about every time. Move it or label it so that it is quickly within reach.",
+      "animalRule": "Only one thing. Nothing heavy, high up, sharp or hot, and no medicine or cleaning bottles.",
+      "userBenefit": "Somebody at home saves a small effort every time from now on.",
+      "principleName": "Who Had to Stretch?",
+      "mechanismConnection": "Snakes with larger jaws from birth can swallow large prey at once, while in one test the others lost growth until the head had fitted itself.",
+      "frequency": "HIGH",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "search",
+                "style": "thought",
+                "until": 2.2
+              }
+            ],
+            "caption": "Always the same hunt"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "to": 215,
+                "dur": 1,
+                "gait": "run",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "x": 150,
+                "y": 70,
+                "at": 4.4,
+                "dur": 1,
+                "type": "slide",
+                "actor": "key"
+              }
+            ],
+            "caption": "Quick, move it"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.2,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 6.8,
+                "type": "check",
+                "actor": "key"
+              }
+            ],
+            "caption": "Within reach for the next"
+          }
+        ],
+        "actors": {
+          "box": {
+            "x": 150,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "box"
+          },
+          "key": {
+            "x": 250,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "key"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Always the same hunt",
+          "Quick, move it",
+          "Within reach for the next"
+        ],
+        "captions": [
+          "Selalu cari yang itu-itu saja",
+          "Cepat, pindahkan",
+          "Terjangkau untuk yang berikutnya"
+        ]
+      }
+    },
+    {
       "slug": "long-jawed-orb-weaver",
       "species": "Long-jawed Orb Weaver",
       "title": "Sort One Drawer Down to Singles",
@@ -32120,6 +32226,239 @@
       }
     },
     {
+      "slug": "echinaster-sepositus",
+      "species": "Mediterranean Red Sea Star",
+      "title": "Give One Search a Last Day",
+      "objective": "The larva of the red sea star lives on yolk and cannot feed itself until it has settled. Its principle is Not Its Job Yet. The metaphor? A search may be calm when it has one job and an end.",
+      "instructions": "Choose something small you have been looking for without an end. Write the one question your search has to answer. Below it write the last day, and cross out every other wish.",
+      "animalRule": "Only one search and one question. No last day for anything that hurts.",
+      "userBenefit": "You stop looking some day, and then you can begin.",
+      "principleName": "Not Its Job Yet",
+      "mechanismConnection": "The larva lives on a store of yolk, cannot feed on the way and settles before the store is used up, so the note names one job and an end.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "sprout",
+                "until": 2
+              }
+            ],
+            "caption": "Looking and looking"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 5
+              },
+              {
+                "at": 3.2,
+                "type": "look",
+                "actor": "you",
+                "until": 5,
+                "target": "sprout"
+              }
+            ],
+            "caption": "Ask only one thing"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "to": 240,
+                "dur": 1.3,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 7.4,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 8,
+                "type": "check",
+                "actor": "cal"
+              }
+            ],
+            "caption": "And give it a last day"
+          }
+        ],
+        "actors": {
+          "cal": {
+            "x": 290,
+            "y": 80,
+            "kind": "item",
+            "size": "s",
+            "glyph": "clock"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "sprout": {
+            "x": 210,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "search"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Looking and looking",
+          "Ask only one thing",
+          "And give it a last day"
+        ],
+        "captions": [
+          "Cari dan terus cari",
+          "Tanya satu hal saja",
+          "Dan beri hari terakhir"
+        ]
+      }
+    },
+    {
+      "slug": "pygmy-cormorant",
+      "species": "Pygmy Cormorant",
+      "title": "Give One Surprise a Time",
+      "objective": "In a study a change of voice disturbed people less, the better they could foretell it. Its principle is The Rare Footstep. The metaphor? A surprise with a time is only a visit.",
+      "instructions": "In the next thirty minutes, wait for the first surprise that pulls you out. Write down what it was. Then agree on a time for it, with a person you know or in your phone's settings.",
+      "animalRule": "Only one surprise. Alarms, calls for help and a child who needs you never get a timetable.",
+      "userBenefit": "One thing fewer can startle you this week.",
+      "principleName": "The Rare Footstep",
+      "mechanismConnection": "The cormorants start when something rare comes near without warning, while steady traffic leaves them in their trees; a fixed time turns the rare thing into an expected one.",
+      "frequency": "HIGH",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "phone",
+                "until": 1.6
+              },
+              {
+                "at": 0.6,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "Ping! Out of nowhere"
+          },
+          {
+            "at": 2.6,
+            "events": [
+              {
+                "at": 2.8,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 4.6
+              }
+            ],
+            "caption": "How often? And when?"
+          },
+          {
+            "at": 5,
+            "events": [
+              {
+                "at": 5.2,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "x": 250,
+                "y": 80,
+                "at": 5.7,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "phone"
+              },
+              {
+                "at": 6.8,
+                "type": "pulse",
+                "actor": "cal",
+                "until": 7.8
+              },
+              {
+                "at": 8,
+                "type": "check",
+                "actor": "cal"
+              }
+            ],
+            "caption": "Now it has a time"
+          }
+        ],
+        "actors": {
+          "cal": {
+            "x": 290,
+            "y": 80,
+            "kind": "item",
+            "size": "m",
+            "glyph": "clock"
+          },
+          "you": {
+            "x": 85,
+            "kind": "figure"
+          },
+          "phone": {
+            "x": 210,
+            "y": 80,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bell"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Ping! Out of nowhere",
+          "How often? And when?",
+          "Now it has a time"
+        ],
+        "captions": [
+          "Ting! Entah dari mana",
+          "Seberapa sering? Dan kapan?",
+          "Kini ada waktunya"
+        ]
+      }
+    },
+    {
       "slug": "blue-footed-booby",
       "species": "Blue-footed Booby",
       "title": "Answer \"How Are You?\" for Real",
@@ -41403,6 +41742,127 @@
           "Tiga hal yang mengganggumu hari ini",
           "Satu tidak akan penting minggu depan",
           "Dua lainnya mendapat langkah berikutnya"
+        ]
+      }
+    },
+    {
+      "slug": "mango-longhorn-beetle",
+      "species": "Mango Longhorn Beetle",
+      "title": "Sort Two Bags From a Hard Time",
+      "objective": "Mango longhorn beetles that grew up on poor food flew farther in a test, and in free flight they used more energy for each gram. Its principle is Is It Over Yet? The metaphor? You can leave a place and still have some of it in your bag.",
+      "instructions": "Draw two bags for a small hard time that you managed, such as a tough term. Sort into one what is over, into the other what you still carry. Circle one thing that somebody could help with.",
+      "animalRule": "Only a small hard time, and no more than five things. Stop if it feels too heavy, and tell somebody you trust.",
+      "userBenefit": "You see what is really over, and you know one thing you could ask help for.",
+      "principleName": "Is It Over Yet?",
+      "mechanismConnection": "The beetle has left the poor tree, and its small body comes along. So the two bags part the food in the tree from the cost of the long flight.",
+      "frequency": "LOW",
+      "difficulty": 2,
+      "estimatedMinutes": 12,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 1.6,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "You got through it"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "type": "pulse",
+                "actor": "a",
+                "until": 4.4
+              },
+              {
+                "x": 280,
+                "y": 60,
+                "at": 3.6,
+                "dur": 1.2,
+                "type": "slide",
+                "actor": "st"
+              },
+              {
+                "at": 4.8,
+                "type": "pulse",
+                "actor": "b",
+                "until": 6
+              }
+            ],
+            "caption": "What is over, what came along?"
+          },
+          {
+            "at": 6.6,
+            "events": [
+              {
+                "at": 6.8,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7.4,
+                "type": "check",
+                "actor": "b"
+              }
+            ],
+            "caption": "Ask for help with one thing"
+          }
+        ],
+        "actors": {
+          "a": {
+            "x": 170,
+            "y": 100,
+            "kind": "item",
+            "size": "l",
+            "glyph": "bag"
+          },
+          "b": {
+            "x": 280,
+            "y": 100,
+            "kind": "item",
+            "size": "l",
+            "glyph": "backpack"
+          },
+          "st": {
+            "x": 170,
+            "y": 50,
+            "kind": "item",
+            "size": "s",
+            "glyph": "stone"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "You got through it",
+          "What is over, what came along?",
+          "Ask for help with one thing"
+        ],
+        "captions": [
+          "Kamu sudah melewatinya",
+          "Apa yang selesai, apa yang ikut?",
+          "Minta bantuan untuk satu hal"
         ]
       }
     },
@@ -52417,6 +52877,117 @@
       }
     },
     {
+      "slug": "undulated-moray-eel",
+      "species": "Undulated Moray Eel",
+      "title": "Write a Guess, Then Ask",
+      "objective": "Undulated morays from Africa to Panama hardly differed in the genes that were tested. Its principle is Far Isn't Foreign. The metaphor? A guess from far away is quickly made, and only the other one can tell you whether it is right.",
+      "instructions": "Choose somebody you know who grew up somewhere else or long before you. Write down your guess of what they did on rainy days as a child. Ask them, and write the answer beside it.",
+      "animalRule": "Only one person you know, and only what they like to tell.",
+      "userBenefit": "You find out how good your guesses are, and you get a story with it.",
+      "principleName": "Far Isn't Foreign",
+      "mechanismConnection": "A moray keeps to one reef, yet the long drift of the larvae made those far apart nearly the same, which no one could have guessed from the map.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 20,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "umbrella",
+                "style": "thought",
+                "until": 2.2
+              },
+              {
+                "at": 1,
+                "type": "pulse",
+                "actor": "note",
+                "until": 2.4
+              }
+            ],
+            "caption": "Write down your guess"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 5
+              },
+              {
+                "at": 5.2,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "ball",
+                "style": "speech",
+                "until": 7
+              }
+            ],
+            "caption": "Then ask"
+          },
+          {
+            "at": 7.2,
+            "events": [
+              {
+                "at": 7.4,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 8,
+                "type": "check",
+                "actor": "note"
+              }
+            ],
+            "caption": "Side by side"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "note": {
+            "x": 175,
+            "y": 70,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          },
+          "friend": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Write down your guess",
+          "Then ask",
+          "Side by side"
+        ],
+        "captions": [
+          "Tulis tebakanmu",
+          "Lalu tanyakan",
+          "Berdampingan"
+        ]
+      }
+    },
+    {
       "slug": "dusky-gopher-frog",
       "species": "Dusky Gopher Frog",
       "title": "Borrow a Burrow",
@@ -57328,6 +57899,118 @@
           "Pilih hal yang Anda sukai tetapi Anda sembunyikan",
           "Bawa ke orang yang juga menyukainya",
           "Sepuluh menit, tanpa rasa minder"
+        ]
+      }
+    },
+    {
+      "slug": "cicadella-viridis",
+      "species": "Green Leafhopper",
+      "title": "Brush Up One Good Minute",
+      "objective": "A leafhopper brushes itself with quick strokes of its bristled hind legs and so spreads its powder evenly. Its principle is What It Took Along. The metaphor? A quick brush puts back what the small drops of the day took along.",
+      "instructions": "In the next thirty minutes, stop for one good minute. Do a small thing that you do well, fast and for nobody: whistle, draw, fold or juggle. Then carry on.",
+      "animalRule": "Only one minute, and no second try to make it better.",
+      "userBenefit": "You feel for a moment that you can do something, and that goes back on your coat.",
+      "principleName": "What It Took Along",
+      "mechanismConnection": "The leafhopper does not wait until it is wet through. With quick strokes of its bristled legs it spreads loose grains over the body again. Your minute is such a stroke.",
+      "frequency": "HIGH",
+      "difficulty": 1,
+      "estimatedMinutes": 30,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 8,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.1,
+                "type": "hide",
+                "actor": "spark"
+              },
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "clock",
+                "until": 1.8
+              }
+            ],
+            "caption": "Stop for one quick minute"
+          },
+          {
+            "at": 2.2,
+            "events": [
+              {
+                "at": 2.5,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "music",
+                "style": "speech",
+                "until": 5.2
+              }
+            ],
+            "caption": "Do a thing you do well"
+          },
+          {
+            "at": 5.5,
+            "events": [
+              {
+                "at": 5.6,
+                "type": "show",
+                "actor": "spark"
+              },
+              {
+                "at": 5.8,
+                "type": "pulse",
+                "actor": "spark",
+                "until": 7
+              },
+              {
+                "at": 7.1,
+                "type": "check",
+                "actor": "clock"
+              }
+            ],
+            "caption": "A little is back on your coat"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 150,
+            "kind": "figure"
+          },
+          "clock": {
+            "x": 60,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "timer"
+          },
+          "spark": {
+            "x": 250,
+            "y": 60,
+            "kind": "item",
+            "size": "l",
+            "glyph": "sparkles"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Stop for one quick minute",
+          "Do a thing you do well",
+          "A little is back on your coat"
+        ],
+        "captions": [
+          "Berhenti sebentar, satu menit saja",
+          "Lakukan hal yang kamu kuasai",
+          "Lapisanmu kembali sedikit"
         ]
       }
     },
@@ -62714,6 +63397,125 @@
           "Tinggal dua piring lagi",
           "\"Dua menit! Aku butuh raknya\"",
           "Raknya sudah kosong"
+        ]
+      }
+    },
+    {
+      "slug": "african-hobby",
+      "species": "African Hobby",
+      "title": "Call Somebody to the Window",
+      "objective": "When winged termites rise, several kinds of falcon hunt in the same patch of sky until the feast is over. Its principle is Gone by Nightfall. The metaphor? You can't keep a sunset, but you can have it in company.",
+      "instructions": "In the next thirty minutes, watch for one thing that won't last: a cloud, a light, a song, a smell of baking. Call somebody you know at once and share it before it is gone.",
+      "animalRule": "Only one thing and only one call. Stay where you are safe, and no stranger is called.",
+      "userBenefit": "A short good moment gets a second person in it.",
+      "principleName": "Gone by Nightfall",
+      "mechanismConnection": "The swarm of winged termites is over in about an hour, so the hobby joins quickly and eats beside other birds of prey while the air is full.",
+      "frequency": "HIGH",
+      "difficulty": 1,
+      "estimatedMinutes": 5,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 8.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "sun",
+                "until": 1.8
+              },
+              {
+                "at": 0.5,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "Something lovely, right now"
+          },
+          {
+            "at": 2.2,
+            "events": [
+              {
+                "at": 2.3,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "bell",
+                "style": "speech",
+                "until": 3.8
+              },
+              {
+                "at": 2.8,
+                "to": 230,
+                "dur": 1.2,
+                "gait": "run",
+                "type": "move",
+                "actor": "friend"
+              }
+            ],
+            "caption": "Quick, come and look!"
+          },
+          {
+            "at": 4.6,
+            "events": [
+              {
+                "at": 4.8,
+                "type": "look",
+                "actor": "friend",
+                "until": 6.2,
+                "target": "sun"
+              },
+              {
+                "at": 6.3,
+                "type": "transform",
+                "actor": "sun",
+                "glyph": "moon"
+              },
+              {
+                "at": 7.2,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 8.1
+              }
+            ],
+            "caption": "Gone, and both saw it"
+          }
+        ],
+        "actors": {
+          "sun": {
+            "x": 170,
+            "y": 45,
+            "kind": "item",
+            "size": "l",
+            "glyph": "sun"
+          },
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 320,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Something lovely, right now",
+          "Quick, come and look!",
+          "Gone, and both saw it"
+        ],
+        "captions": [
+          "Sesuatu yang indah, sekarang",
+          "Cepat, sini lihat!",
+          "Hilang, dan berdua melihatnya"
         ]
       }
     },
@@ -68385,6 +69187,123 @@
       }
     },
     {
+      "slug": "common-glow-worm",
+      "species": "Common Glow-worm",
+      "title": "List What Was Louder Than You",
+      "objective": "In one test only 6 of 26 glow-worm females glowed beside a bright lamp, while nearly all glowed in the dark. Its principle is Under the Lamp. The metaphor? A light beside a lamp is not out, it is only hard to see.",
+      "instructions": "Think of one time lately when you went quiet. List everything there that was louder, faster or bigger than you. Below it, write the one sentence you would have said.",
+      "animalRule": "Only one time, and no line about what is wrong with you. If somebody scares you into silence, tell a person you trust.",
+      "userBenefit": "You learn that you had something to say, and what was in its way.",
+      "principleName": "Under the Lamp",
+      "mechanismConnection": "The female holds up one steady light in the dark, and beside a bright lamp most females did not glow. So look for the lamp before you doubt the light.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "box",
+                "until": 2.4
+              },
+              {
+                "at": 0.5,
+                "type": "pulse",
+                "actor": "horn",
+                "until": 2.6
+              }
+            ],
+            "caption": "Here you went quiet"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.6,
+                "type": "cross",
+                "actor": "box"
+              },
+              {
+                "at": 4.6,
+                "type": "cross",
+                "actor": "horn"
+              }
+            ],
+            "caption": "What was louder than you?"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.1,
+                "type": "hide",
+                "actor": "box"
+              },
+              {
+                "at": 6.1,
+                "type": "hide",
+                "actor": "horn"
+              },
+              {
+                "at": 6.5,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "star",
+                "style": "speech",
+                "until": 9
+              }
+            ],
+            "caption": "And this is what you had to say"
+          }
+        ],
+        "actors": {
+          "box": {
+            "x": 190,
+            "y": 92,
+            "kind": "item",
+            "size": "l",
+            "glyph": "tv"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "horn": {
+            "x": 280,
+            "y": 70,
+            "kind": "item",
+            "size": "l",
+            "glyph": "music"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Here you went quiet",
+          "What was louder than you?",
+          "And this is what you had to say"
+        ],
+        "captions": [
+          "Di sini kamu jadi diam",
+          "Apa yang lebih keras darimu?",
+          "Dan inilah yang ingin kamu bilang"
+        ]
+      }
+    },
+    {
       "slug": "fossa",
       "species": "Fossa",
       "title": "Catch It Where It Slips Away",
@@ -69954,6 +70873,129 @@
           "Dengarkan sampai lawan bicara Anda selesai",
           "Ulangi kata terakhir mereka dalam hati",
           "Lakukan lima kali"
+        ]
+      }
+    },
+    {
+      "slug": "grey-pansy",
+      "species": "Grey Pansy",
+      "title": "Catch Why It Just Worked",
+      "objective": "The caterpillar in the pool was filmed on the spot, so others could see how it lay. Its principle is Only Once, Still True. The metaphor? The reason is warm for a minute, and then it leaves.",
+      "instructions": "Do one small thing in the next thirty minutes, such as a throw into a bin or a line of a drawing, until it works once. Stop right there. Write down three things that were different that time.",
+      "animalRule": "Only one success. No second try before the three notes are done.",
+      "userBenefit": "You learn to look at your hits as closely as at your misses.",
+      "principleName": "Only Once, Still True",
+      "mechanismConnection": "One grey pansy caterpillar was seen a single time on a water plant. Because the team looked closely at once, one rare case was enough to learn from.",
+      "frequency": "HIGH",
+      "difficulty": 2,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "x": 270,
+                "y": 84,
+                "at": 1,
+                "dur": 0.9,
+                "type": "slide",
+                "actor": "ball"
+              },
+              {
+                "at": 2.1,
+                "type": "pulse",
+                "actor": "bin",
+                "until": 3
+              }
+            ],
+            "caption": "Try it until it works once"
+          },
+          {
+            "at": 3.3,
+            "events": [
+              {
+                "at": 3.4,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.9,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 5.6
+              }
+            ],
+            "caption": "Stop right there"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.1,
+                "type": "pulse",
+                "actor": "note",
+                "until": 7.4
+              },
+              {
+                "at": 7.5,
+                "type": "check",
+                "actor": "note"
+              }
+            ],
+            "caption": "Write down what was different"
+          }
+        ],
+        "actors": {
+          "bin": {
+            "x": 270,
+            "y": 104,
+            "kind": "item",
+            "size": "l",
+            "glyph": "bin"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "ball": {
+            "x": 140,
+            "y": 70,
+            "kind": "item",
+            "size": "s",
+            "glyph": "ball"
+          },
+          "note": {
+            "x": 180,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Try it until it works once",
+          "Stop right there",
+          "Write down what was different"
+        ],
+        "captions": [
+          "Coba sampai berhasil sekali",
+          "Langsung berhenti di situ",
+          "Tulis apa yang berbeda"
         ]
       }
     },
@@ -72772,6 +73814,133 @@
           "Semangati seseorang",
           "Puji satu hal yang spesifik",
           "Melompat beberapa kali"
+        ]
+      }
+    },
+    {
+      "slug": "ocellate-river-stingray",
+      "species": "Ocellate River Stingray",
+      "title": "Chew One Saved Page",
+      "objective": "An ocellate river stingray gives one tough insect about 47 bites. Its principle is Forty-Seven Bites. The metaphor? Saving is the catching, and saying it yourself is the chewing.",
+      "instructions": "Pick one page, photo or clip you saved and never used. Look once, shut it and say aloud what it says, in your own words. Look again and repeat until nothing important is missing.",
+      "animalRule": "Only one saved thing. No second one until you can say the first.",
+      "userBenefit": "One thing out of the whole pile really belongs to you now.",
+      "principleName": "Forty-Seven Bites",
+      "mechanismConnection": "The ray sucks its prey in under the disc and only then do the jaws chew, left and right, with more bites for a tough shell, because catching is not yet eating.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 12,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.2,
+                "type": "hide",
+                "actor": "b"
+              },
+              {
+                "at": 0.5,
+                "type": "pulse",
+                "actor": "g",
+                "until": 2.2
+              }
+            ],
+            "caption": "So much saved"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "to": 140,
+                "dur": 0.9,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 4.2,
+                "pose": "sit",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 4.8,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "chat",
+                "style": "speech",
+                "until": 6.6
+              }
+            ],
+            "caption": "Take one. Shut it. Say it"
+          },
+          {
+            "at": 7,
+            "events": [
+              {
+                "at": 7.2,
+                "type": "show",
+                "actor": "b"
+              },
+              {
+                "at": 7.5,
+                "type": "pulse",
+                "actor": "b",
+                "until": 9
+              },
+              {
+                "at": 7.9,
+                "type": "check",
+                "actor": "p"
+              }
+            ],
+            "caption": "Once more. Now it is yours"
+          }
+        ],
+        "actors": {
+          "b": {
+            "x": 145,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "brain"
+          },
+          "g": {
+            "x": 290,
+            "y": 90,
+            "kind": "item",
+            "size": "l",
+            "glyph": "layers"
+          },
+          "p": {
+            "x": 200,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "phone"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "So much saved",
+          "Take one. Shut it. Say it",
+          "Once more. Now it is yours"
+        ],
+        "captions": [
+          "Banyak sekali simpanan",
+          "Ambil satu. Tutup. Ucapkan",
+          "Sekali lagi. Sekarang milikmu"
         ]
       }
     },
@@ -77432,6 +78601,130 @@
           "Dibuat untuk makan malam?",
           "Apa yang terjadi di sini minggu lalu?",
           "Berarti lampunya di sini"
+        ]
+      }
+    },
+    {
+      "slug": "ruddy-turnstone",
+      "species": "Ruddy Turnstone",
+      "title": "Write Down One Rule Nobody Said",
+      "objective": "A turnstone seems to be calmer with a neighbor it knows than with a strange pattern on the same border. Its principle is Same Fence, New Neighbor. The metaphor? The line on the ground says nothing, so somebody has to.",
+      "instructions": "Find one rule at home that everybody keeps and nobody ever said to the newest person or to a guest. Write it down in one sentence. Read it to somebody at home and ask if it still suits.",
+      "animalRule": "Only one rule, said kindly. No second one, and no blaming.",
+      "userBenefit": "One small quarrel less, because somebody finally knows what the others took for granted.",
+      "principleName": "Same Fence, New Neighbor",
+      "mechanismConnection": "Turnstones at a border are calm when two birds know each other, and even old mates renew their bond in spring. Saying one old rule aloud makes the agreement again with whoever is there now.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "fence",
+                "until": 1.8
+              },
+              {
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "pal",
+                "glyph": "question",
+                "style": "thought",
+                "until": 2.6
+              }
+            ],
+            "caption": "The rule that nobody ever said"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "type": "pulse",
+                "actor": "note",
+                "until": 4.6
+              },
+              {
+                "at": 3.3,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "Write it down in one sentence"
+          },
+          {
+            "at": 5.4,
+            "events": [
+              {
+                "at": 5.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "list",
+                "style": "speech",
+                "until": 7.2
+              },
+              {
+                "at": 7.4,
+                "type": "bubble",
+                "actor": "pal",
+                "glyph": "thumbs",
+                "style": "speech",
+                "until": 9
+              },
+              {
+                "at": 7.6,
+                "type": "check",
+                "actor": "note"
+              }
+            ],
+            "caption": "Say it, and ask if it suits"
+          }
+        ],
+        "actors": {
+          "pal": {
+            "x": 285,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "note": {
+            "x": 105,
+            "y": 70,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          },
+          "fence": {
+            "x": 180,
+            "y": 100,
+            "kind": "item",
+            "size": "l",
+            "glyph": "fence"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "The rule that nobody ever said",
+          "Write it down in one sentence",
+          "Say it, and ask if it suits"
+        ],
+        "captions": [
+          "Aturan yang tak pernah diucapkan",
+          "Tuliskan dalam satu kalimat",
+          "Ucapkan, lalu tanya apakah cocok"
         ]
       }
     },
@@ -90419,6 +91712,135 @@
       }
     },
     {
+      "slug": "arothron-stellatus",
+      "species": "Starry Pufferfish",
+      "title": "Turn Two Squared Sheets at a Window",
+      "objective": "Two dotted pufferfishes had young with a maze that neither grown parent wears. Its principle is Neither Had the Maze. The metaphor? Some things are in neither of two sheets and begin only where they meet.",
+      "instructions": "Lay two thin sheets of squared paper on each other against a bright window. Guess what you will see, then turn the upper one very slowly. Draw the big pattern that neither sheet has.",
+      "animalRule": "Only two sheets, and the guess comes first.",
+      "userBenefit": "You see with your own eyes that something can come from two and be in neither.",
+      "principleName": "Neither Had the Maze",
+      "mechanismConnection": "The starry puffer has dots and its white-spotted relative has dots, and where the two crossed the young wore a maze that neither grown parent has on its skin.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.2,
+                "type": "hide",
+                "actor": "eye"
+              },
+              {
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "a",
+                "until": 1.5
+              },
+              {
+                "at": 1.5,
+                "type": "pulse",
+                "actor": "b",
+                "until": 2.6
+              }
+            ],
+            "caption": "Two plain sheets"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "x": 200,
+                "y": 84,
+                "at": 3.2,
+                "dur": 1.6,
+                "type": "slide",
+                "actor": "b"
+              },
+              {
+                "at": 3.3,
+                "type": "look",
+                "actor": "you",
+                "until": 5.4,
+                "target": "a"
+              }
+            ],
+            "caption": "One on top, turned slowly"
+          },
+          {
+            "at": 5.9,
+            "events": [
+              {
+                "at": 6.1,
+                "type": "show",
+                "actor": "eye"
+              },
+              {
+                "at": 6.3,
+                "type": "pulse",
+                "actor": "eye",
+                "until": 8
+              },
+              {
+                "at": 6.4,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 8.4
+              }
+            ],
+            "caption": "Where did that pattern come from?"
+          }
+        ],
+        "actors": {
+          "a": {
+            "x": 190,
+            "y": 84,
+            "kind": "item",
+            "size": "l",
+            "glyph": "grid"
+          },
+          "b": {
+            "x": 290,
+            "y": 84,
+            "kind": "item",
+            "size": "l",
+            "glyph": "grid"
+          },
+          "eye": {
+            "x": 240,
+            "y": 48,
+            "kind": "item",
+            "size": "m",
+            "glyph": "sparkles"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Two plain sheets",
+          "One on top, turned slowly",
+          "Where did that pattern come from?"
+        ],
+        "captions": [
+          "Dua lembar polos",
+          "Satu di atas, diputar pelan",
+          "Dari mana pola itu datang?"
+        ]
+      }
+    },
+    {
       "slug": "spotted-nutcracker",
       "species": "Spotted Nutcracker",
       "title": "Turn One \"On Purpose\" Around",
@@ -101816,6 +103238,113 @@
       }
     },
     {
+      "slug": "australian-raven",
+      "species": "Australian Raven",
+      "title": "Catch the Second Before",
+      "objective": "A raven strikes quickly, and mostly where an animal hardly resists. Its principle is Before It Came. The metaphor? You are trying to see the gap in the fence before something slips through.",
+      "instructions": "In the next thirty minutes, wait for the moment you first look at your phone without a reason. Catch yourself, stop, and write five words: how were you just before?",
+      "animalRule": "Only the first time counts, and no scolding yourself.",
+      "userBenefit": "You learn in one minute what usually opens the gate for you.",
+      "principleName": "Before It Came",
+      "mechanismConnection": "The quick strike comes only where resistance is low, such as a sick or deserted lamb, so the moment before it decides.",
+      "frequency": "HIGH",
+      "difficulty": 2,
+      "estimatedMinutes": 5,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 8,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "phone",
+                "until": 1.4
+              },
+              {
+                "at": 0.5,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "The hand goes out again"
+          },
+          {
+            "at": 2.4,
+            "events": [
+              {
+                "at": 2.5,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 2.6,
+                "type": "cross",
+                "actor": "phone"
+              }
+            ],
+            "caption": "Stop!"
+          },
+          {
+            "at": 4.4,
+            "events": [
+              {
+                "at": 4.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 6
+              },
+              {
+                "at": 6.2,
+                "type": "check",
+                "actor": "note"
+              }
+            ],
+            "caption": "How were you just before?"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 110,
+            "kind": "figure"
+          },
+          "note": {
+            "x": 290,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          },
+          "phone": {
+            "x": 210,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "phone"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "The hand goes out again",
+          "Stop!",
+          "How were you just before?"
+        ],
+        "captions": [
+          "Tangan itu terulur lagi",
+          "Berhenti!",
+          "Bagaimana kamu tepat sebelumnya?"
+        ]
+      }
+    },
+    {
       "slug": "red-palm-weevil",
       "species": "Red Palm Weevil",
       "title": "Write Down Who Made You Tough",
@@ -107726,6 +109255,129 @@
           "Sesuatu yang baru menanti",
           "Siapa yang baru melakukannya?",
           "Simpan kalimat terbaiknya"
+        ]
+      }
+    },
+    {
+      "slug": "american-flamingo",
+      "species": "American Flamingo",
+      "title": "Ask Somebody Who Returned to a Place",
+      "objective": "Flamingos that seemed to reach Florida for the first time belonged to a kind that had lived there before. Its principle is Back, Not New. The metaphor? Some beginnings are returns, and only the one who returned can tell you.",
+      "instructions": "Ask somebody you know about a place they returned to after a long time: a school, a street, a team. Ask what they still knew and what had changed. Write down one thing of each.",
+      "animalRule": "Only a place they like to talk about. No asking twice if they don't.",
+      "userBenefit": "You hear about a place from somebody who has seen it twice.",
+      "principleName": "Back, Not New",
+      "mechanismConnection": "Flamingos wander widely over the Caribbean, and their kind was seen in Florida again after about fifty years. People took them for strangers, because nobody asked what had been there before.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 12,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "to": 270,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "pal"
+              },
+              {
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 2.4
+              }
+            ],
+            "caption": "New here? Or back?"
+          },
+          {
+            "at": 2.9,
+            "events": [
+              {
+                "at": 3,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 4.3
+              },
+              {
+                "at": 4.5,
+                "type": "bubble",
+                "actor": "pal",
+                "glyph": "key",
+                "style": "speech",
+                "until": 6
+              },
+              {
+                "at": 4.6,
+                "type": "pulse",
+                "actor": "h",
+                "until": 5.8
+              }
+            ],
+            "caption": "What did you still know?"
+          },
+          {
+            "at": 6.3,
+            "events": [
+              {
+                "at": 6.5,
+                "type": "bubble",
+                "actor": "pal",
+                "glyph": "swap",
+                "style": "speech",
+                "until": 8.6
+              },
+              {
+                "at": 6.6,
+                "type": "look",
+                "actor": "you",
+                "until": 8.8,
+                "target": "pal"
+              }
+            ],
+            "caption": "And what had changed?"
+          }
+        ],
+        "actors": {
+          "h": {
+            "x": 200,
+            "y": 72,
+            "kind": "item",
+            "size": "l",
+            "glyph": "home"
+          },
+          "pal": {
+            "x": 320,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "New here? Or back?",
+          "What did you still know?",
+          "And what had changed?"
+        ],
+        "captions": [
+          "Baru di sini? Atau kembali?",
+          "Apa yang masih kamu ingat?",
+          "Dan apa yang berubah?"
         ]
       }
     },
@@ -125585,6 +127237,117 @@
       }
     },
     {
+      "slug": "chaetura-pelagica",
+      "species": "Chimney Swift",
+      "title": "Ask What Is Still Left",
+      "objective": "In Canada the number of chimney swifts stayed nearly 90 percent below 1970, decades after the worst of the poison had passed. Its principle is Over Isn't Mended. The metaphor? Everybody asks how it was, and you ask what it left.",
+      "instructions": "Choose somebody you know well whose hard week is over, like exams or a move. Ask them slowly: what is still left of it? Write down their answer in one sentence and give them the note.",
+      "animalRule": "Ask only once, and no second question if they do not want to talk.",
+      "userBenefit": "Somebody feels that they were not forgotten on the day it ended.",
+      "principleName": "Over Isn't Mended",
+      "mechanismConnection": "The count of swifts comes back only slowly, with four or five eggs in a nest, so it lags years behind the day the harm ended.",
+      "frequency": "LOW",
+      "difficulty": 2,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "pose": "sit",
+                "type": "pose",
+                "actor": "friend"
+              },
+              {
+                "at": 0.8,
+                "to": 215,
+                "dur": 1.8,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              }
+            ],
+            "caption": "The hard week is over"
+          },
+          {
+            "at": 3.4,
+            "events": [
+              {
+                "at": 3.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 5.4
+              },
+              {
+                "at": 5.6,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "chat",
+                "style": "speech",
+                "until": 7.2
+              }
+            ],
+            "caption": "What is still left of it?"
+          },
+          {
+            "at": 7.4,
+            "events": [
+              {
+                "at": 7.6,
+                "type": "pulse",
+                "actor": "note",
+                "until": 8.8
+              },
+              {
+                "at": 8.9,
+                "type": "check",
+                "actor": "note"
+              }
+            ],
+            "caption": "Write it down, one sentence"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "note": {
+            "x": 180,
+            "y": 110,
+            "kind": "item",
+            "size": "s",
+            "glyph": "note"
+          },
+          "friend": {
+            "x": 280,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "The hard week is over",
+          "What is still left of it?",
+          "Write it down, one sentence"
+        ],
+        "captions": [
+          "Minggu berat sudah lewat",
+          "Apa yang masih tersisa?",
+          "Tuliskan, satu kalimat"
+        ]
+      }
+    },
+    {
       "slug": "domestic-turkey",
       "species": "Domestic Turkey",
       "title": "Write Down Three Friendly Sounds",
@@ -127490,6 +129253,122 @@
           "Satu jam yang kamu geser",
           "Siapa yang hidup mengikutinya?",
           "Beri tahu salah satunya lebih awal"
+        ]
+      }
+    },
+    {
+      "slug": "cereopsis-novaehollandiae",
+      "species": "Cape Barren Goose",
+      "title": "Draw the Cup After the Salt",
+      "objective": "The Cape Barren goose can drink salty water, and only the water that remains without the salt is of use to it. Its principle is What's Left to Drink. The metaphor? The cup comes first and the salt afterward, so draw the salt before you say yes.",
+      "instructions": "Pick one good thing you would like to say yes to. Draw a full cup, then shade a part for each thing that comes later: time, work, money. Write into the white part what is left.",
+      "animalRule": "Only one cup, and no second try to make it look fuller.",
+      "userBenefit": "You see before you say yes whether it will still be a good drink afterward.",
+      "principleName": "What's Left to Drink",
+      "mechanismConnection": "The goose takes in salty water, the salt has to get out again, and it lives on the water that remains, so the drawing shades the salt first.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "cup",
+                "until": 2
+              },
+              {
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "heart",
+                "style": "thought",
+                "until": 2.4
+              }
+            ],
+            "caption": "A full cup looks good"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "type": "look",
+                "actor": "you",
+                "until": 5.2,
+                "target": "clock"
+              },
+              {
+                "at": 3.4,
+                "type": "cross",
+                "actor": "clock"
+              }
+            ],
+            "caption": "What comes later?"
+          },
+          {
+            "at": 5.8,
+            "events": [
+              {
+                "at": 6,
+                "to": 150,
+                "dur": 1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 7.4,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 8,
+                "type": "check",
+                "actor": "cup"
+              }
+            ],
+            "caption": "Look at what is left"
+          }
+        ],
+        "actors": {
+          "cup": {
+            "x": 210,
+            "y": 96,
+            "kind": "item",
+            "size": "l",
+            "glyph": "cup"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "clock": {
+            "x": 290,
+            "y": 60,
+            "kind": "item",
+            "size": "s",
+            "glyph": "clock"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "A full cup looks good",
+          "What comes later?",
+          "Look at what is left"
+        ],
+        "captions": [
+          "Gelas penuh tampak enak",
+          "Apa yang datang belakangan?",
+          "Lihat apa yang masih tersisa"
         ]
       }
     },
@@ -172019,6 +173898,135 @@
       }
     },
     {
+      "slug": "red-headed-bluebill",
+      "species": "Red-headed Bluebill",
+      "title": "Draw One Rule Beside Its Words",
+      "objective": "A courting bluebill male holds a leaf and turns his bill from side to side, so that it is seen from more than one angle. Its principle is Turn It a Little. The metaphor? You can't see from your own place which side shines, so lay two of them next to each other.",
+      "instructions": "Choose a rule or a trick you know well. Write it in one sentence and draw the same thing beside it. Show both to somebody you know and ask which side helped.",
+      "animalRule": "Only one rule, and only two sides of it. No third version.",
+      "userBenefit": "You find out which side of your explaining really gets through.",
+      "principleName": "Turn It a Little",
+      "mechanismConnection": "The bluebill males turn the head far to both sides with a leaf in the bill, and in a close relative the blue was shown to shift with the angle, so one side alone might not be seen.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "page",
+                "until": 1.8
+              },
+              {
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "question",
+                "style": "thought",
+                "until": 2.6
+              }
+            ],
+            "caption": "One side: the words"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.6,
+                "type": "transform",
+                "actor": "pic",
+                "glyph": "palette"
+              },
+              {
+                "at": 3.9,
+                "type": "pulse",
+                "actor": "pic",
+                "until": 5.4
+              }
+            ],
+            "caption": "A second side: the drawing"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.1,
+                "type": "look",
+                "actor": "friend",
+                "until": 8.6,
+                "target": "pic"
+              },
+              {
+                "at": 6.8,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "bulb",
+                "style": "speech",
+                "until": 8.6
+              },
+              {
+                "at": 7.6,
+                "type": "check",
+                "actor": "pic"
+              }
+            ],
+            "caption": "Which one shines?"
+          }
+        ],
+        "actors": {
+          "pic": {
+            "x": 205,
+            "y": 90,
+            "kind": "item",
+            "size": "m",
+            "glyph": "pencil"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "page": {
+            "x": 150,
+            "y": 90,
+            "kind": "item",
+            "size": "m",
+            "glyph": "page"
+          },
+          "friend": {
+            "x": 285,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "One side: the words",
+          "A second side: the drawing",
+          "Which one shines?"
+        ],
+        "captions": [
+          "Satu sisi: kata-kata",
+          "Sisi kedua: gambar",
+          "Mana yang bersinar?"
+        ]
+      }
+    },
+    {
       "slug": "bush-dog",
       "species": "Bush Dog",
       "title": "Hum Until It Is One Sound",
@@ -172581,6 +174589,142 @@
           "Ucapkan rencana Anda dengan lantang",
           "Berhenti di kata \"entah\" dan cari bolongnya",
           "Perbaiki satu barang kecil"
+        ]
+      }
+    },
+    {
+      "slug": "fish-crow",
+      "species": "Fish Crow",
+      "title": "Hunt the Double of One Signal",
+      "objective": "For a few weeks young American crows can sound just as nasal as the fish crow. Its principle is Sure Until Summer. The metaphor? Your sign has not changed, but others may have begun to give it.",
+      "instructions": "Pick one beep, light or knock at home that always means the same to you. For ten minutes, look for everything that gives nearly the same signal. List the doubles and mark one of them.",
+      "animalRule": "Only one signal. No smoke alarm or other warning: those always count at once.",
+      "userBenefit": "One small daily mix-up at home will not happen again.",
+      "principleName": "Sure Until Summer",
+      "mechanismConnection": "The fish crow calls through its nose all year, and when young American crows beg in the same voice its call stops being a sure sign, though nothing about it has changed.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 12,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.2,
+                "type": "hide",
+                "actor": "r"
+              },
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "a",
+                "until": 1.6
+              },
+              {
+                "at": 0.5,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "bread",
+                "style": "thought",
+                "until": 2.4
+              }
+            ],
+            "caption": "That sound is always the bread"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "type": "pulse",
+                "actor": "b",
+                "until": 4.6
+              },
+              {
+                "at": 3.3,
+                "type": "look",
+                "actor": "you",
+                "until": 5,
+                "target": "b"
+              },
+              {
+                "at": 3.4,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 5
+              }
+            ],
+            "caption": "Who else does that?"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "to": 240,
+                "dur": 1.3,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 7.2,
+                "type": "show",
+                "actor": "r"
+              },
+              {
+                "at": 7.5,
+                "type": "check",
+                "actor": "b"
+              }
+            ],
+            "caption": "Now the double has a mark"
+          }
+        ],
+        "actors": {
+          "a": {
+            "x": 190,
+            "y": 90,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bell"
+          },
+          "b": {
+            "x": 290,
+            "y": 90,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bell"
+          },
+          "r": {
+            "x": 290,
+            "y": 55,
+            "kind": "item",
+            "size": "s",
+            "glyph": "ribbon"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "That sound is always the bread",
+          "Who else does that?",
+          "Now the double has a mark"
+        ],
+        "captions": [
+          "Bunyi itu selalu roti",
+          "Siapa lagi yang begitu?",
+          "Kini kembarannya bertanda"
         ]
       }
     },
@@ -174426,6 +176570,123 @@
           "Satu pertanyaan cepat saja?",
           "Berapa yang datang sebelummu?",
           "Punyaku bisa menunggu"
+        ]
+      }
+    },
+    {
+      "slug": "arothron-stellatus",
+      "species": "Starry Pufferfish",
+      "title": "Guess How Two Sounds Go Together",
+      "objective": "A starry puffer can turn from a calm swimmer into a prickly ball within moments. Its principle is Neither Had the Maze. The metaphor? You can know two sounds by heart and still not know the pair.",
+      "instructions": "In the next thirty minutes, pick two small sounds you know well, such as a spoon on a cup and a rolling pencil. Guess how they go together. Make both at once and note the surprise.",
+      "animalRule": "Only two sounds, and no guess changed afterward.",
+      "userBenefit": "You notice how quickly you are sure about a pair you have never met.",
+      "principleName": "Neither Had the Maze",
+      "mechanismConnection": "Dots met dots in this puffer and a maze came about that neither grown parent wears, so nobody could have read it off one of the two beforehand.",
+      "frequency": "HIGH",
+      "difficulty": 1,
+      "estimatedMinutes": 8,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "a",
+                "until": 1.5
+              },
+              {
+                "at": 1.6,
+                "type": "pulse",
+                "actor": "b",
+                "until": 2.6
+              }
+            ],
+            "caption": "Two sounds you know"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 5
+              }
+            ],
+            "caption": "How do they go together?"
+          },
+          {
+            "at": 5.4,
+            "events": [
+              {
+                "x": 210,
+                "y": 104,
+                "at": 5.5,
+                "dur": 0.8,
+                "type": "slide",
+                "actor": "b"
+              },
+              {
+                "at": 6.5,
+                "type": "pulse",
+                "actor": "a",
+                "until": 7.8
+              },
+              {
+                "at": 6.5,
+                "type": "pulse",
+                "actor": "b",
+                "until": 7.8
+              },
+              {
+                "at": 6.8,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "Ah. Not like that at all"
+          }
+        ],
+        "actors": {
+          "a": {
+            "x": 170,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "spoon"
+          },
+          "b": {
+            "x": 300,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "pencil"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Two sounds you know",
+          "How do they go together?",
+          "Ah. Not like that at all"
+        ],
+        "captions": [
+          "Dua bunyi yang kamu kenal",
+          "Bagaimana paduannya?",
+          "Oh. Ternyata sama sekali lain"
         ]
       }
     },
@@ -181529,6 +183790,237 @@
           "Ingat sesuatu yang dulu sangat Anda sukai",
           "Buat lebih kecil",
           "Pakai hari ini juga"
+        ]
+      }
+    },
+    {
+      "slug": "brandts-cormorant",
+      "species": "Brandt's Cormorant",
+      "title": "Keep One Chair for Twenty Minutes",
+      "objective": "The chicks of Brandt's cormorant gather in crowds and go back to their own nests to be fed. Its principle is Easy to Find Again. The metaphor? You are not waiting for somebody, you are being easy to find.",
+      "instructions": "Choose one chair at home where everybody can see you. Tell one person once: I'm here for twenty minutes. Stay in the chair with something quiet to do, and don't call anybody.",
+      "animalRule": "Only one spot, and no second message to remind anybody.",
+      "userBenefit": "You notice how much easier it is to be found than to chase.",
+      "principleName": "Easy to Find Again",
+      "mechanismConnection": "The chicks can roam in groups because parents and young both return to one fixed nest, so the spot does the work that searching would have to do.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 20,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "chair",
+                "until": 1.6
+              },
+              {
+                "at": 0.8,
+                "to": 150,
+                "dur": 1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 2.3,
+                "pose": "sit",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "Choose one chair"
+          },
+          {
+            "at": 3.2,
+            "events": [
+              {
+                "at": 3.4,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "pin",
+                "style": "speech",
+                "until": 5
+              }
+            ],
+            "caption": "Say once where you are"
+          },
+          {
+            "at": 5.4,
+            "events": [
+              {
+                "at": 5.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "book",
+                "style": "thought",
+                "until": 7
+              },
+              {
+                "at": 6.6,
+                "to": 215,
+                "dur": 2,
+                "gait": "walk",
+                "type": "move",
+                "actor": "friend"
+              }
+            ],
+            "caption": "Stay. Somebody may come by"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "chair": {
+            "x": 150,
+            "y": 108,
+            "kind": "item",
+            "size": "l",
+            "glyph": "chair"
+          },
+          "friend": {
+            "x": 330,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Choose one chair",
+          "Say once where you are",
+          "Stay. Somebody may come by"
+        ],
+        "captions": [
+          "Pilih satu kursi",
+          "Katakan sekali di mana kamu",
+          "Tetap di sana. Mungkin ada yang mampir"
+        ]
+      }
+    },
+    {
+      "slug": "northern-brown-throated-weaver",
+      "species": "Northern Brown-throated Weaver",
+      "title": "Keep One Corner as It Was",
+      "objective": "Some birds live in papyrus and hardly anywhere else, so for them a small quiet stand counts for more than a big changed one. Its principle is Nowhere Else to Go. The metaphor? A corner kept is worth more than a hall remembered.",
+      "instructions": "Choose a shelf, table or hour at home that is slowly being taken over. Ask who used that corner first and still needs it. Clear it and put a small sign there.",
+      "animalRule": "Only one corner. Nobody else's things are thrown away.",
+      "userBenefit": "Somebody at home gets back the one spot they can't replace.",
+      "principleName": "Nowhere Else to Go",
+      "mechanismConnection": "While the swamp slowly fills with birds that can live elsewhere, its papyrus birds need their one kind of growth, so the weaver's neighbors show what a corner is worth.",
+      "frequency": "LOW",
+      "difficulty": 2,
+      "estimatedMinutes": 25,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "box",
+                "until": 2
+              }
+            ],
+            "caption": "Slowly it filled up"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "to": 165,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 4.7,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "x": 130,
+                "y": 110,
+                "at": 5.2,
+                "dur": 1,
+                "type": "slide",
+                "actor": "box"
+              }
+            ],
+            "caption": "Who needs this corner?"
+          },
+          {
+            "at": 6.8,
+            "events": [
+              {
+                "at": 7,
+                "type": "pulse",
+                "actor": "sign",
+                "until": 8.2
+              },
+              {
+                "at": 8.4,
+                "type": "check",
+                "actor": "chair"
+              }
+            ],
+            "caption": "Keep it for them"
+          }
+        ],
+        "actors": {
+          "box": {
+            "x": 215,
+            "y": 92,
+            "kind": "item",
+            "size": "m",
+            "glyph": "box"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "sign": {
+            "x": 215,
+            "y": 50,
+            "kind": "item",
+            "size": "s",
+            "glyph": "tape"
+          },
+          "chair": {
+            "x": 290,
+            "y": 98,
+            "kind": "item",
+            "size": "m",
+            "glyph": "chair"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Slowly it filled up",
+          "Who needs this corner?",
+          "Keep it for them"
+        ],
+        "captions": [
+          "Perlahan jadi penuh",
+          "Siapa butuh sudut ini?",
+          "Simpan untuk mereka"
         ]
       }
     },
@@ -193214,6 +195706,117 @@
           "Apa yang baru kamu ceritakan ulang?",
           "Tulis tiga hal",
           "Dari mana kamu mendapatkannya?"
+        ]
+      }
+    },
+    {
+      "slug": "australian-raven",
+      "species": "Australian Raven",
+      "title": "Trace What Came Before",
+      "objective": "Few healthy lambs were killed by ravens, and many that were already sick or left alone. Its principle is Before It Came. The metaphor? You are not looking for the thief, you are looking for the door that stood open.",
+      "instructions": "Choose one small thing that always gets you, such as scrolling too long. Trace it back: write down three things that came just before it last time. Circle the one you can change.",
+      "animalRule": "Only a habit of your own counts, never something another person did to you.",
+      "userBenefit": "You see a place where a little help does more than a lot of willpower.",
+      "principleName": "Before It Came",
+      "mechanismConnection": "The ravens search steadily for what is left over, and a hard birth, weakness and desertion came first, so the story begins before the bird.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "phone",
+                "until": 1.6
+              },
+              {
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "cloud",
+                "style": "thought",
+                "until": 2.4
+              }
+            ],
+            "caption": "It got you again"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "to": 150,
+                "dur": 1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 4.4,
+                "type": "look",
+                "actor": "you",
+                "until": 6,
+                "target": "clock"
+              }
+            ],
+            "caption": "What came just before?"
+          },
+          {
+            "at": 6.2,
+            "events": [
+              {
+                "at": 6.4,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7,
+                "type": "check",
+                "actor": "clock"
+              }
+            ],
+            "caption": "Circle the one you can change"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "clock": {
+            "x": 190,
+            "y": 90,
+            "kind": "item",
+            "size": "m",
+            "glyph": "clock"
+          },
+          "phone": {
+            "x": 290,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "phone"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "It got you again",
+          "What came just before?",
+          "Circle the one you can change"
+        ],
+        "captions": [
+          "Kamu terjerat lagi",
+          "Apa yang datang tepat sebelumnya?",
+          "Lingkari yang bisa kamu ubah"
         ]
       }
     },
@@ -205415,6 +208018,117 @@
       }
     },
     {
+      "slug": "liposcelis-bostrychophila",
+      "species": "Booklouse",
+      "title": "Sing Two Lines, Then Press Play",
+      "objective": "Booklice live where there is nothing to drink, and their relatives take water from damp air through two small plates in the mouth. Its principle is A Drop First. The metaphor? Your own two lines are the small prepared spot, and after that the air can do some of the work.",
+      "instructions": "Choose a song in a language you hardly know. Listen once, then sing two lines yourself, mistakes included, three times. Then press play and let it run while you tidy up.",
+      "animalRule": "Only two lines. No long break between singing and listening.",
+      "userBenefit": "You may notice how much more you hear in a song after you have tried it yourself.",
+      "principleName": "A Drop First",
+      "mechanismConnection": "Damp air gives the booklouse water only by way of a ready spot, in relatives a small plate in the mouth. Your singing makes that spot.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "music",
+                "style": "speech",
+                "until": 2.6
+              }
+            ],
+            "caption": "Sing two lines yourself"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.8,
+                "type": "pulse",
+                "actor": "song",
+                "until": 6
+              }
+            ],
+            "caption": "Then press play"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.2,
+                "to": 245,
+                "dur": 1.6,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 8.2,
+                "pose": "bend",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 8.4,
+                "type": "pulse",
+                "actor": "song",
+                "until": 9.6
+              }
+            ],
+            "caption": "Tidy up while it plays on"
+          }
+        ],
+        "actors": {
+          "br": {
+            "x": 290,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "brush"
+          },
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "song": {
+            "x": 180,
+            "y": 70,
+            "kind": "item",
+            "size": "l",
+            "glyph": "headphones"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Sing two lines yourself",
+          "Then press play",
+          "Tidy up while it plays on"
+        ],
+        "captions": [
+          "Nyanyikan sendiri dua baris",
+          "Lalu tekan putar",
+          "Beres-beres sambil diputar"
+        ]
+      }
+    },
+    {
       "slug": "chinese-giant-salamander",
       "species": "Chinese Giant Salamander",
       "title": "Sort One Drawer Into Kinds",
@@ -214615,174 +217329,131 @@
     {
       "slug": "green-winged-macaw",
       "species": "Green-winged Macaw",
-      "title": "Look Up When They Come In",
-      "objective": "Green-winged macaws do not keep their feelings a secret. Pairs stay close, call loudly to each other and tidy each other's feathers. The whole forest knows who belongs together. Its principle is Crimson Bonding. The metaphor? Let your face say it first.",
-      "instructions": "This evening, look up every time someone you like comes into the room. Put down what is in your hand, smile and say their name: \"Leo! Good to see you.\" Do it at least three times. It counts even if they were gone for only five minutes.",
-      "animalRule": "Eyes up first, then the words. A hello into the phone does not count.",
-      "userBenefit": "People can feel whether you are glad they came. It takes you three seconds, and it can carry them through a whole evening.",
-      "principleName": "Crimson Bonding",
-      "mechanismConnection": "Ara chloropterus lives in lasting pairs that keep in touch with loud calls and preen each other's feathers.",
+      "title": "Practice the Step Nobody Showed You",
+      "objective": "The first macaws let out in Iberá were soon lost, and later ones also practiced flying far and fleeing. Its principle is The Part Never Practiced. The metaphor? The door was open all along, and one lesson was missing.",
+      "instructions": "Think of something small that went wrong the first time you did it alone. Write down its steps and mark the one nobody had shown you. Practice only that step for ten minutes, with help if you like.",
+      "animalRule": "Only one step. No second one, and nothing that could hurt you.",
+      "userBenefit": "A failure shrinks to one small thing that you can work on.",
+      "principleName": "The Part Never Practiced",
+      "mechanismConnection": "The macaws had wings and an open door, but they could not fly a long way. One bird was brought back, learned the missing part in an aviary and was released again.",
       "frequency": "LOW",
-      "difficulty": 1,
-      "estimatedMinutes": 10,
+      "difficulty": 2,
+      "estimatedMinutes": 20,
       "completionCount": 0,
       "motionStoryboard": {
         "v": 1,
-        "loop": 9.2,
-        "actors": {
-          "you": {
-            "kind": "figure",
-            "x": 80
-          },
-          "a": {
-            "kind": "item",
-            "glyph": "user",
-            "x": 190,
-            "y": 100,
-            "size": "m"
-          },
-          "them": {
-            "kind": "figure",
-            "x": 300,
-            "tone": "other",
-            "facing": "left",
-            "hidden": true
-          },
-          "b": {
-            "kind": "item",
-            "glyph": "smile",
-            "x": 190,
-            "y": 100,
-            "size": "m",
-            "hidden": true
-          }
-        },
+        "loop": 10,
         "beats": [
           {
             "at": 0,
-            "caption": "Pick one person you will see today",
             "events": [
               {
-                "type": "look",
-                "at": 0.4,
-                "actor": "you",
-                "target": "a",
-                "until": 2.3
-              },
-              {
-                "type": "bubble",
-                "at": 0.6,
-                "actor": "you",
-                "glyph": "eye",
-                "style": "thought",
-                "until": 2.2
-              },
-              {
+                "at": 0.3,
                 "type": "pulse",
-                "at": 0.7,
-                "actor": "a",
-                "until": 2.3
+                "actor": "door",
+                "until": 1.6
+              },
+              {
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 2.6
               }
-            ]
+            ],
+            "caption": "It went wrong the first time"
           },
           {
-            "at": 2.7,
-            "caption": "Say the person's name",
+            "at": 3,
             "events": [
               {
-                "type": "hide",
-                "at": 2.75,
-                "actor": "a"
-              },
-              {
-                "type": "show",
-                "at": 2.8,
-                "actor": "them"
-              },
-              {
-                "type": "pose",
-                "at": 3,
-                "actor": "you",
-                "pose": "point"
-              },
-              {
-                "type": "bubble",
                 "at": 3.1,
-                "actor": "you",
-                "glyph": "smile",
-                "style": "speech",
+                "type": "pulse",
+                "actor": "note",
                 "until": 4.6
               },
               {
-                "type": "bubble",
-                "at": 4.3,
-                "actor": "them",
-                "glyph": "smile",
-                "style": "speech",
-                "until": 5.4
+                "at": 3.4,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 4.9,
+                "type": "check",
+                "actor": "note"
               }
-            ]
+            ],
+            "caption": "Which step did nobody show you?"
           },
           {
-            "at": 5.6,
-            "caption": "Do it three times",
+            "at": 5.4,
             "events": [
               {
-                "type": "pose",
-                "at": 5.62,
-                "actor": "you",
-                "pose": "stand"
-              },
-              {
-                "type": "hide",
-                "at": 5.65,
-                "actor": "them"
-              },
-              {
+                "at": 5.6,
+                "to": 150,
+                "dur": 1,
+                "gait": "walk",
                 "type": "move",
-                "at": 5.7,
-                "actor": "you",
-                "to": 142,
-                "dur": 0.6,
-                "gait": "walk"
+                "actor": "you"
               },
               {
-                "type": "show",
-                "at": 5.75,
-                "actor": "b"
-              },
-              {
-                "type": "tally",
-                "at": 6.2,
-                "n": 3,
-                "until": 8.3
-              },
-              {
+                "at": 6.8,
                 "type": "pulse",
-                "at": 6.5,
-                "actor": "b",
-                "until": 8.2
+                "actor": "steps",
+                "until": 7.9
               },
               {
-                "type": "pose",
-                "at": 6.55,
-                "actor": "you",
-                "pose": "reach"
+                "at": 8,
+                "to": 255,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
               }
-            ]
+            ],
+            "caption": "Practice that one, then go again"
           }
-        ]
+        ],
+        "actors": {
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "door": {
+            "x": 300,
+            "y": 92,
+            "kind": "item",
+            "size": "l",
+            "glyph": "door"
+          },
+          "note": {
+            "x": 120,
+            "y": 62,
+            "kind": "item",
+            "size": "m",
+            "glyph": "list"
+          },
+          "steps": {
+            "x": 185,
+            "y": 98,
+            "kind": "item",
+            "size": "l",
+            "glyph": "stairs"
+          }
+        }
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one person you will see today",
-          "Say the person's name",
-          "Do it three times"
+          "It went wrong the first time",
+          "Which step did nobody show you?",
+          "Practice that one, then go again"
         ],
         "captions": [
-          "Pilih satu orang yang akan Anda temui hari ini",
-          "Sebut nama orang itu",
-          "Lakukan tiga kali"
+          "Pertama kali, hasilnya gagal",
+          "Langkah mana yang tak diajarkan?",
+          "Latih yang itu, lalu coba lagi"
         ]
       }
     },
@@ -216880,6 +219551,124 @@
       }
     },
     {
+      "slug": "chaetura-pelagica",
+      "species": "Chimney Swift",
+      "title": "Find What the Mess Left Behind",
+      "objective": "In one chimney the beetles came back into the swifts' meals, and outside the swifts still became fewer. Its principle is Over Isn't Mended. The metaphor? Fixed is the first date, mended is the second, so go and look what lies between them.",
+      "instructions": "Think of something at home that broke or spilled and is fixed by now. Look around the spot for what it left behind, such as a stain or a missing button. Mend one small thing.",
+      "animalRule": "Only one thing counts, and only one that is safe to do alone.",
+      "userBenefit": "You see the second half of a repair that nobody else was looking at.",
+      "principleName": "Over Isn't Mended",
+      "mechanismConnection": "The swifts' meals changed back as the poison faded, but the number of birds lagged behind, so the harm had left something the menu did not show.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "check",
+                "actor": "pot"
+              },
+              {
+                "at": 1,
+                "to": 150,
+                "dur": 1.2,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              }
+            ],
+            "caption": "The spill is long wiped up"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 5
+              },
+              {
+                "at": 3.4,
+                "type": "look",
+                "actor": "you",
+                "until": 5.4,
+                "target": "sock"
+              }
+            ],
+            "caption": "What did it leave behind?"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "to": 245,
+                "dur": 1.1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 7.2,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7.8,
+                "type": "check",
+                "actor": "sock"
+              }
+            ],
+            "caption": "Mend that one thing"
+          }
+        ],
+        "actors": {
+          "pot": {
+            "x": 180,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bottle"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "sock": {
+            "x": 290,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "shirt"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "The spill is long wiped up",
+          "What did it leave behind?",
+          "Mend that one thing"
+        ],
+        "captions": [
+          "Tumpahannya sudah lama dilap",
+          "Apa yang ditinggalkannya?",
+          "Perbaiki satu hal itu"
+        ]
+      }
+    },
+    {
       "slug": "atlas-beetle",
       "species": "Atlas Beetle",
       "title": "Make a Cuff for a Hard Talk",
@@ -217347,6 +220136,147 @@
           "Dua hal yang kamu pakai minggu ini",
           "Kembali besok, atau bulan depan?",
           "Lingkari yang paling lambat"
+        ]
+      }
+    },
+    {
+      "slug": "cicadella-viridis",
+      "species": "Green Leafhopper",
+      "title": "Write Down What Rolled Off",
+      "objective": "Drops that rolled off tested leafhopper wings had carried some of the powder away. Its principle is What It Took Along. The metaphor? Look at the drop that left, because a little of you may be on it.",
+      "instructions": "Write down three small things that rolled off you lately. Mark whether two of them hit the same spot. Then tell one of them to somebody you trust.",
+      "animalRule": "Only small things. Whatever really hurts goes straight to a grown-up you trust and not onto a list.",
+      "userBenefit": "You learn which spot needs care, before a tiny thing goes straight through.",
+      "principleName": "What It Took Along",
+      "mechanismConnection": "Water rolls off the leafhopper's powder, and yet grains stick to the drops. A spot touched again and again gets easier to wet. Your list shows which spot is hit most.",
+      "frequency": "LOW",
+      "difficulty": 2,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.1,
+                "type": "hide",
+                "actor": "sheet"
+              },
+              {
+                "x": 140,
+                "y": 120,
+                "at": 0.3,
+                "dur": 1.4,
+                "type": "slide",
+                "actor": "drop"
+              },
+              {
+                "at": 0.5,
+                "type": "look",
+                "actor": "you",
+                "until": 2.4,
+                "target": "drop"
+              }
+            ],
+            "caption": "It rolled off you"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 2.9,
+                "type": "show",
+                "actor": "sheet"
+              },
+              {
+                "at": 3,
+                "type": "hide",
+                "actor": "drop"
+              },
+              {
+                "at": 3.2,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.8,
+                "type": "pulse",
+                "actor": "sheet",
+                "until": 5.4
+              }
+            ],
+            "caption": "What did it take along?"
+          },
+          {
+            "at": 5.8,
+            "events": [
+              {
+                "at": 6,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 6.5,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "chat",
+                "style": "speech",
+                "until": 8.2
+              },
+              {
+                "at": 8.4,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "heart",
+                "style": "speech",
+                "until": 9.6
+              }
+            ],
+            "caption": "Tell somebody you trust"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "drop": {
+            "x": 180,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "droplets"
+          },
+          "sheet": {
+            "x": 200,
+            "y": 100,
+            "kind": "item",
+            "size": "l",
+            "glyph": "note"
+          },
+          "friend": {
+            "x": 300,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "It rolled off you",
+          "What did it take along?",
+          "Tell somebody you trust"
+        ],
+        "captions": [
+          "Itu berlalu begitu saja",
+          "Apa yang ikut terbawa?",
+          "Ceritakan pada orang yang kamu percaya"
         ]
       }
     },
@@ -233418,6 +236348,127 @@
       }
     },
     {
+      "slug": "platycercus-elegans",
+      "species": "Crimson Rosella",
+      "title": "Sort Five Songs Against a Friend",
+      "objective": "Rosella hens noticed the scent of feathers while people were sorting the same birds by color. Its principle is What Each Goes By. The metaphor? The two lists are not a contest, they show where each of you was looking.",
+      "instructions": "Pick five songs that you and somebody you know both know. Each of you writes them in order, best first, without talking. Lay the two lists side by side and name what each one goes by.",
+      "animalRule": "Only the same five songs count, and nobody says who is right.",
+      "userBenefit": "You learn what somebody else hears in a song you thought you knew.",
+      "principleName": "What Each Goes By",
+      "mechanismConnection": "People went by color and made several kinds out of one parrot, while the hens also noticed the scent at the entrance, so two signs were sorting the same birds.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 0.6,
+                "pose": "think",
+                "type": "pose",
+                "actor": "friend"
+              }
+            ],
+            "caption": "Five songs, two lists, no talking"
+          },
+          {
+            "at": 3.2,
+            "events": [
+              {
+                "x": 160,
+                "y": 100,
+                "at": 3.4,
+                "dur": 1,
+                "type": "slide",
+                "actor": "a"
+              },
+              {
+                "x": 200,
+                "y": 100,
+                "at": 3.4,
+                "dur": 1,
+                "type": "slide",
+                "actor": "b"
+              }
+            ],
+            "caption": "Lay them side by side"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "music",
+                "style": "speech",
+                "until": 8
+              },
+              {
+                "at": 6.8,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "heart",
+                "style": "speech",
+                "until": 8.6
+              }
+            ],
+            "caption": "What does each one go by?"
+          }
+        ],
+        "actors": {
+          "a": {
+            "x": 130,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "list"
+          },
+          "b": {
+            "x": 230,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "list"
+          },
+          "you": {
+            "x": 70,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 290,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Five songs, two lists, no talking",
+          "Lay them side by side",
+          "What does each one go by?"
+        ],
+        "captions": [
+          "Lima lagu, dua daftar, tanpa bicara",
+          "Letakkan berdampingan",
+          "Apa patokan masing-masing?"
+        ]
+      }
+    },
+    {
       "slug": "louse",
       "species": "Louse",
       "title": "Ask the Neighbor of a Lost Thing",
@@ -239136,6 +242187,125 @@
           "Lihat lurus ke depan saja",
           "Berputar sekali dalam tiga menit",
           "Temukan sesuatu yang belum pernah Anda perhatikan"
+        ]
+      }
+    },
+    {
+      "slug": "nisaetus-cirrhatus",
+      "species": "Changeable Hawk-Eagle",
+      "title": "Once With Applause, Three Times Without",
+      "objective": "A first flight is over in moments, and then comes the long part that nobody watches. Its principle is Flying Isn't Lunch. The metaphor? The applause belongs to the first time, and the skill grows in the ones after it.",
+      "instructions": "In the next thirty minutes, do one small safe thing you are proud of: a trick, a tune, a knot. Then do it three more times, slowly, with nobody watching, and note how often it works.",
+      "animalRule": "Only one showy minute, then no more audience.",
+      "userBenefit": "You find out whether you can do it, or whether it worked once.",
+      "principleName": "Flying Isn't Lunch",
+      "mechanismConnection": "The eagle's first flight is a short burst that all can see, and then the young bird comes back to the nest and learns slowly where nobody is watching.",
+      "frequency": "HIGH",
+      "difficulty": 1,
+      "estimatedMinutes": 7,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.2,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "s",
+                "until": 1.9
+              }
+            ],
+            "caption": "Ta-da!"
+          },
+          {
+            "at": 2.5,
+            "events": [
+              {
+                "at": 2.6,
+                "type": "hide",
+                "actor": "s"
+              },
+              {
+                "at": 2.8,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "The clapping is over"
+          },
+          {
+            "at": 4.4,
+            "events": [
+              {
+                "at": 4.6,
+                "to": 200,
+                "dur": 1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 6,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 6.5,
+                "type": "pulse",
+                "actor": "p",
+                "until": 7.6
+              },
+              {
+                "at": 7.7,
+                "type": "check",
+                "actor": "p"
+              }
+            ],
+            "caption": "Three more, just for you"
+          }
+        ],
+        "actors": {
+          "p": {
+            "x": 250,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "pencil"
+          },
+          "s": {
+            "x": 190,
+            "y": 50,
+            "kind": "item",
+            "size": "m",
+            "glyph": "sparkles"
+          },
+          "you": {
+            "x": 110,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Ta-da!",
+          "The clapping is over",
+          "Three more, just for you"
+        ],
+        "captions": [
+          "Tada!",
+          "Tepuk tangan sudah selesai",
+          "Tiga kali lagi, hanya untukmu"
         ]
       }
     },
@@ -250776,6 +253946,127 @@
       }
     },
     {
+      "slug": "hypophthalmichthys-nobilis",
+      "species": "Bighead Carp",
+      "title": "Circle the Slow Step",
+      "objective": "The eggs of a bighead carp drift for about a day or longer before they hatch, and a faster river does not shorten that. Its principle is Its Own Clock. The metaphor? Give the slow step its hours first, and the quick ones can hurry beside it.",
+      "instructions": "Think of something you want to finish this week. Write its steps down and circle the slow one, the step that takes its own time. Begin with that step, before the quick ones.",
+      "animalRule": "Only one step gets the circle, and no other step is begun before it.",
+      "userBenefit": "You no longer arrive at the end and find that the slow part has not even started.",
+      "principleName": "Its Own Clock",
+      "mechanismConnection": "The eggs drift in moving water and hatch by hours and warmth, not by the speed of the river. Your circled step is the egg: it starts first, because nothing will hurry it.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 0.8,
+                "type": "pulse",
+                "actor": "plan",
+                "until": 2.6
+              }
+            ],
+            "caption": "Write down all the steps"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.4,
+                "type": "look",
+                "actor": "you",
+                "until": 5.6,
+                "target": "slow"
+              },
+              {
+                "at": 3.8,
+                "type": "pulse",
+                "actor": "slow",
+                "until": 5.6
+              }
+            ],
+            "caption": "Which one keeps its own clock?"
+          },
+          {
+            "at": 6.2,
+            "events": [
+              {
+                "at": 6.4,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7,
+                "to": 230,
+                "dur": 1.3,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 8.5,
+                "type": "check",
+                "actor": "slow"
+              }
+            ],
+            "caption": "Begin with that one"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "plan": {
+            "x": 190,
+            "y": 90,
+            "kind": "item",
+            "size": "l",
+            "glyph": "list"
+          },
+          "slow": {
+            "x": 290,
+            "y": 92,
+            "kind": "item",
+            "size": "l",
+            "glyph": "hourglass"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Write down all the steps",
+          "Which one keeps its own clock?",
+          "Begin with that one"
+        ],
+        "captions": [
+          "Tulis semua langkahnya",
+          "Mana yang punya waktunya sendiri?",
+          "Mulai dari yang itu"
+        ]
+      }
+    },
+    {
       "slug": "wire-tailed-manakin",
       "species": "Wire-tailed Manakin",
       "title": "One Move That Is Only Yours",
@@ -260947,6 +264238,122 @@
       }
     },
     {
+      "slug": "dalmatian-pelican",
+      "species": "Dalmatian Pelican",
+      "title": "Ask for Their Version of One Day",
+      "objective": "On the same islets in the same spring, Dalmatian pelicans and white pelicans had two very different springs. Its principle is Ask All the More. The metaphor? Two people can carry two days home from one afternoon.",
+      "instructions": "Think of an ordinary or happy day that you and somebody close both remember. Ask for their version of it. Write down one thing that was different for them.",
+      "animalRule": "No correcting and no \"me too\" until they have finished.",
+      "userBenefit": "You get a second day out of one you thought you knew.",
+      "principleName": "Ask All the More",
+      "mechanismConnection": "The pelican nests side by side with another kind on the same lake, and still the same spring can act on each of them differently.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 12,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "cal",
+                "until": 2.2
+              }
+            ],
+            "caption": "We were both there"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 4.6
+              },
+              {
+                "at": 4.8,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "umbrella",
+                "style": "speech",
+                "until": 6.4
+              }
+            ],
+            "caption": "What was it like for you?"
+          },
+          {
+            "at": 6.6,
+            "events": [
+              {
+                "at": 6.7,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7.2,
+                "type": "pulse",
+                "actor": "note",
+                "until": 8.2
+              },
+              {
+                "at": 8.3,
+                "type": "check",
+                "actor": "note"
+              }
+            ],
+            "caption": "One thing was different"
+          }
+        ],
+        "actors": {
+          "cal": {
+            "x": 175,
+            "y": 45,
+            "kind": "item",
+            "size": "m",
+            "glyph": "sun"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "note": {
+            "x": 175,
+            "y": 98,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          },
+          "friend": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "We were both there",
+          "What was it like for you?",
+          "One thing was different"
+        ],
+        "captions": [
+          "Kita berdua ada di sana",
+          "Bagaimana rasanya bagimu?",
+          "Satu hal berbeda"
+        ]
+      }
+    },
+    {
       "slug": "salmon-shark",
       "species": "Salmon Shark",
       "title": "One Song, Then Straight In",
@@ -264254,6 +267661,117 @@
           "Ambil hal pertama yang kamu sukai",
           "Karena bendanya, atau seseorang?",
           "Sebut namanya"
+        ]
+      }
+    },
+    {
+      "slug": "sicalis-flaveola",
+      "species": "Saffron Finch",
+      "title": "Name Your Helper for a Heavy Day",
+      "objective": "Chicks of the saffron finch grew more slowly only where the mother was hampered and the father was a yearling. Its principle is Before the Heavy Day. The metaphor? You are not calling for help, you are writing down a name while the sun shines.",
+      "instructions": "Pick one job you already do well alone, such as feeding the cat. Ask somebody you know to be your helper on a heavy day. Show them the one step that only you can do.",
+      "animalRule": "Only one job and one helper, and no asking on a day when it is already too much.",
+      "userBenefit": "A bad day has one worry less, because somebody already knows the way.",
+      "principleName": "Before the Heavy Day",
+      "mechanismConnection": "Both parents feed at the same rate, but the mother alone warms the chicks, so when she was hampered nobody could take over that one job.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 1,
+                "type": "check",
+                "actor": "job"
+              }
+            ],
+            "caption": "It goes well alone"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 4.8
+              },
+              {
+                "at": 5,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "thumbs",
+                "style": "speech",
+                "until": 6.4
+              }
+            ],
+            "caption": "Who comes on a heavy day?"
+          },
+          {
+            "at": 6.6,
+            "events": [
+              {
+                "at": 6.8,
+                "to": 215,
+                "dur": 1.2,
+                "gait": "walk",
+                "type": "move",
+                "actor": "friend"
+              },
+              {
+                "at": 8.3,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "friend"
+              }
+            ],
+            "caption": "Show the one tricky step"
+          }
+        ],
+        "actors": {
+          "job": {
+            "x": 150,
+            "y": 108,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bowl"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 290,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "It goes well alone",
+          "Who comes on a heavy day?",
+          "Show the one tricky step"
+        ],
+        "captions": [
+          "Lancar kalau sendirian",
+          "Siapa yang datang di hari berat?",
+          "Tunjukkan satu langkah yang sulit"
         ]
       }
     },
@@ -268248,6 +271766,106 @@
       }
     },
     {
+      "slug": "australian-lungfish",
+      "species": "Australian Lungfish",
+      "title": "Ask One Small Question",
+      "objective": "One scale can tell the age of an Australian lungfish, because it holds carbon from the years in which it grew. Its principle is One Scale Will Do. The metaphor? A small piece of somebody's day can tell you more than a big 'How are you?'",
+      "instructions": "Think of somebody you know who likes to say 'fine'. Ask them one small question that can be answered in a single sentence. Write down what it told you.",
+      "animalRule": "Only one question. No second one unless they go on by themselves.",
+      "userBenefit": "You learn something real about a person who mostly says 'fine'.",
+      "principleName": "One Scale Will Do",
+      "mechanismConnection": "A lungfish keeps the carbon of its years in the layers of its scales, so a single scale answers and the fish swims on with all the others.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 2.4
+              }
+            ],
+            "caption": "How are you? Fine."
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "sandwich",
+                "style": "speech",
+                "until": 5.2
+              }
+            ],
+            "caption": "Ask for something small"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "book",
+                "style": "speech",
+                "until": 8
+              },
+              {
+                "at": 6,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 6.2,
+                "type": "look",
+                "actor": "you",
+                "until": 8.4,
+                "target": "friend"
+              }
+            ],
+            "caption": "Now you hear something real"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "How are you? Fine.",
+          "Ask for something small",
+          "Now you hear something real"
+        ],
+        "captions": [
+          "Apa kabar? Baik.",
+          "Minta sesuatu yang kecil",
+          "Kini kamu mendengar sesuatu yang nyata"
+        ]
+      }
+    },
+    {
       "slug": "lesser-bird-of-paradise",
       "species": "Lesser Bird-of-paradise",
       "title": "Only Two in the Picture",
@@ -269405,6 +273023,116 @@
           "Dua kursi, dan macet",
           "Gambar yang ketiga",
           "Siapa yang bisa duduk di sana?"
+        ]
+      }
+    },
+    {
+      "slug": "chauliognathus-pensylvanicus",
+      "species": "Pennsylvania Leatherwing",
+      "title": "Draw a Weather Map of Your Body",
+      "objective": "A fungus can open the wings of a leatherwing after its death, so that it looks as if the beetle wanted to fly away. Its principle is Coming Down With Something. The metaphor? A feeling about others may begin in your own body, so look there first.",
+      "instructions": "Draw the outline of a person. Mark on the map where you are warm, cold, tired, tense or hungry right now. Write one line below it: how near do my friends feel at the moment?",
+      "animalRule": "Only this moment counts. No line about what somebody did.",
+      "userBenefit": "You learn to tell a tired body from a real quarrel, and you know whom to tell if it stays.",
+      "principleName": "Coming Down With Something",
+      "mechanismConnection": "In the infected beetle the fungus spreads the wings at night, and it looks like the beetle's own wish to fly. The map asks what is moving you.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 8,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "cloud",
+                "style": "thought",
+                "until": 2.4
+              }
+            ],
+            "caption": "Everyone seems far away"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.6,
+                "type": "pulse",
+                "actor": "page",
+                "until": 5.2
+              },
+              {
+                "at": 4,
+                "type": "pulse",
+                "actor": "t",
+                "until": 5.6
+              }
+            ],
+            "caption": "Look at your body first"
+          },
+          {
+            "at": 6.4,
+            "events": [
+              {
+                "at": 6.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "bulb",
+                "style": "thought",
+                "until": 8.8
+              },
+              {
+                "at": 7.4,
+                "type": "check",
+                "actor": "page"
+              }
+            ],
+            "caption": "Now you know a little more"
+          }
+        ],
+        "actors": {
+          "t": {
+            "x": 260,
+            "y": 80,
+            "kind": "item",
+            "size": "m",
+            "glyph": "thermometer"
+          },
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "page": {
+            "x": 180,
+            "y": 96,
+            "kind": "item",
+            "size": "l",
+            "glyph": "note"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Everyone seems far away",
+          "Look at your body first",
+          "Now you know a little more"
+        ],
+        "captions": [
+          "Semua terasa jauh",
+          "Lihat tubuhmu dulu",
+          "Sekarang kamu tahu sedikit lagi"
         ]
       }
     },
@@ -292257,6 +295985,144 @@
       }
     },
     {
+      "slug": "sonoran-desert-tortoise",
+      "species": "Sonoran Desert Tortoise",
+      "title": "Put Something in Its Place",
+      "objective": "Two desert tortoise mothers of the Sonoran tortoise's closest kin lay down across the burrow, right over their eggs. Its principle is Fill the Doorway. The metaphor? You need not fight for the doorway once something is sitting in it.",
+      "instructions": "Pick one small thing you want to keep out of your evening, such as the phone in bed. Choose something you like and put it in that very place, before the evening comes.",
+      "animalRule": "Only a small nuisance. No filling the gap when fear, grief or a person who hurts you is behind it: then tell somebody you trust.",
+      "userBenefit": "You stop standing guard, because the place is taken.",
+      "principleName": "Fill the Doorway",
+      "mechanismConnection": "The tortoise is slow and cannot chase a thief, but a broad shell in a narrow entrance leaves little room to pass. Your thing does the same: it is lying there first.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.1,
+                "type": "hide",
+                "actor": "book"
+              },
+              {
+                "at": 0.5,
+                "type": "cross",
+                "actor": "phone"
+              },
+              {
+                "at": 0.7,
+                "type": "look",
+                "actor": "you",
+                "until": 2.6,
+                "target": "phone"
+              }
+            ],
+            "caption": "Out with it! But the place stays empty"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "type": "show",
+                "actor": "book"
+              },
+              {
+                "at": 3.2,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.5,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "heart",
+                "style": "thought",
+                "until": 5.4
+              }
+            ],
+            "caption": "What would you like to have there?"
+          },
+          {
+            "at": 5.8,
+            "events": [
+              {
+                "at": 5.9,
+                "type": "hide",
+                "actor": "phone"
+              },
+              {
+                "at": 6,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "x": 260,
+                "y": 66,
+                "at": 6.5,
+                "dur": 1.4,
+                "type": "slide",
+                "actor": "book"
+              },
+              {
+                "at": 8.2,
+                "type": "check",
+                "actor": "book"
+              }
+            ],
+            "caption": "Now the place is taken"
+          }
+        ],
+        "actors": {
+          "bed": {
+            "x": 260,
+            "y": 104,
+            "kind": "item",
+            "size": "l",
+            "glyph": "bed"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "book": {
+            "x": 110,
+            "y": 70,
+            "kind": "item",
+            "size": "m",
+            "glyph": "book"
+          },
+          "phone": {
+            "x": 260,
+            "y": 62,
+            "kind": "item",
+            "size": "m",
+            "glyph": "phone"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Out with it! But the place stays empty",
+          "What would you like to have there?",
+          "Now the place is taken"
+        ],
+        "captions": [
+          "Keluarkan! Tapi tempatnya tetap kosong",
+          "Kamu ingin ada apa di sana?",
+          "Sekarang tempatnya terisi"
+        ]
+      }
+    },
+    {
       "slug": "alligator-snapping-turtle",
       "species": "Alligator Snapping Turtle",
       "title": "Write Down One Thing Before It Melts",
@@ -296101,6 +299967,121 @@
           "Jelas bagimu",
           "Ini bilang apa kepadamu?",
           "Tulis jawabannya"
+        ]
+      }
+    },
+    {
+      "slug": "galerucella-tenella",
+      "species": "Strawberry leaf beetle",
+      "title": "Test One Thing Everybody Says",
+      "objective": "On old Baltic islands, where meadowsweet has lived with the strawberry leaf beetle for longest, its leaves are best defended. Its principle is Doubt It Small First. The metaphor? A sentence that has met one small question is readier for the big one.",
+      "instructions": "Pick one harmless thing that everybody around you says, such as \"old films are boring\". Test it with one small question. Write down your own answer in two sentences.",
+      "animalRule": "Only one question, and never about a safety rule or somebody's pain. No second one before the first has its answer.",
+      "userBenefit": "You know why you believe one thing, or why you no longer do.",
+      "principleName": "Doubt It Small First",
+      "mechanismConnection": "The longer meadowsweet had lived with the biting beetle, the more protective tannin was in its leaves, so one small bite comes before the big one.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "pulse",
+                "actor": "plan",
+                "until": 2
+              },
+              {
+                "at": 0.6,
+                "type": "look",
+                "actor": "you",
+                "until": 2.4,
+                "target": "plan"
+              }
+            ],
+            "caption": "Everybody says so"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 5.2
+              },
+              {
+                "at": 3.4,
+                "type": "pulse",
+                "actor": "q",
+                "until": 5.2
+              }
+            ],
+            "caption": "Ask one small question"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.2,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7,
+                "type": "transform",
+                "actor": "q",
+                "glyph": "pin"
+              },
+              {
+                "at": 7.6,
+                "type": "check",
+                "actor": "plan"
+              }
+            ],
+            "caption": "Find your own answer"
+          }
+        ],
+        "actors": {
+          "q": {
+            "x": 240,
+            "y": 70,
+            "kind": "item",
+            "size": "m",
+            "glyph": "question"
+          },
+          "you": {
+            "x": 90,
+            "kind": "figure"
+          },
+          "plan": {
+            "x": 170,
+            "y": 92,
+            "kind": "item",
+            "size": "l",
+            "glyph": "users"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Everybody says so",
+          "Ask one small question",
+          "Find your own answer"
+        ],
+        "captions": [
+          "Semua bilang begitu",
+          "Ajukan satu pertanyaan kecil",
+          "Cari jawabanmu sendiri"
         ]
       }
     },
@@ -303681,6 +307662,120 @@
       }
     },
     {
+      "slug": "nisaetus-cirrhatus",
+      "species": "Changeable Hawk-Eagle",
+      "title": "Repeat One Thing That Worked Once",
+      "objective": "A young hawk-eagle in Singapore had flown, and the next day it was back in its nest and was brought food. Its principle is Flying Isn't Lunch. The metaphor? Flying is what everybody claps for, and lunch is what comes after.",
+      "instructions": "Choose something safe that has worked for you exactly once lately, such as a recipe step, a chord or a fold. Repeat it today without hurry. Write down what was harder than the first time.",
+      "animalRule": "Only one thing. No calling it luck, and no calling it finished.",
+      "userBenefit": "You find out what you can really do and what still needs a second day.",
+      "principleName": "Flying Isn't Lunch",
+      "mechanismConnection": "The young eagle flew, came back to the nest, called and was brought food for a time, because one first flight does not yet fill a stomach every day.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "pal"
+              },
+              {
+                "at": 0.6,
+                "type": "check",
+                "actor": "s"
+              }
+            ],
+            "caption": "Everybody claps"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 2.9,
+                "type": "hide",
+                "actor": "pal"
+              },
+              {
+                "at": 3.1,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 5
+              }
+            ],
+            "caption": "And the next day?"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "to": 145,
+                "dur": 1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              },
+              {
+                "at": 7.2,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7.5,
+                "type": "pulse",
+                "actor": "s",
+                "until": 8.8
+              }
+            ],
+            "caption": "Once more, without applause"
+          }
+        ],
+        "actors": {
+          "s": {
+            "x": 185,
+            "y": 104,
+            "kind": "item",
+            "size": "m",
+            "glyph": "puzzle"
+          },
+          "pal": {
+            "x": 290,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Everybody claps",
+          "And the next day?",
+          "Once more, without applause"
+        ],
+        "captions": [
+          "Semua bertepuk tangan",
+          "Dan hari berikutnya?",
+          "Sekali lagi, tanpa tepuk tangan"
+        ]
+      }
+    },
+    {
       "slug": "vapourer-moth",
       "species": "Vapourer Moth",
       "title": "Repeat the Middle Part Once More",
@@ -307941,6 +312036,115 @@
           "Satu benda, dua nama?",
           "Pergi dan lihatlah",
           "Hal sama, dihitung sekali"
+        ]
+      }
+    },
+    {
+      "slug": "undulated-moray-eel",
+      "species": "Undulated Moray Eel",
+      "title": "Find One Thing You Share",
+      "objective": "A moray in Africa and one in Panama never meet and are hardly different in the genes that were tested. Its principle is Far Isn't Foreign. The metaphor? The far one may have the same thing on the table as you.",
+      "instructions": "In the next thirty minutes think of somebody you know who lives far from you. Send them one quick question about an ordinary thing. Write down one thing you both share.",
+      "animalRule": "Only somebody you already know, and only one question.",
+      "userBenefit": "Somebody far away feels close for a moment, and you have a reason to write again.",
+      "principleName": "Far Isn't Foreign",
+      "mechanismConnection": "Morays settle far apart on the reefs of two oceans, and the genes still showed little difference, so one quick question beats the map.",
+      "frequency": "HIGH",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "globe",
+                "style": "thought",
+                "until": 2.2
+              }
+            ],
+            "caption": "Somebody far away"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "pose": "use_phone",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 4.6,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 6.2
+              }
+            ],
+            "caption": "One quick question"
+          },
+          {
+            "at": 6.4,
+            "events": [
+              {
+                "at": 6.6,
+                "type": "pulse",
+                "actor": "soup",
+                "until": 8
+              },
+              {
+                "at": 7,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7.8,
+                "type": "check",
+                "actor": "soup"
+              }
+            ],
+            "caption": "You too?"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "soup": {
+            "x": 180,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "bowl"
+          },
+          "friend": {
+            "x": 280,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Somebody far away",
+          "One quick question",
+          "You too?"
+        ],
+        "captions": [
+          "Seseorang yang jauh",
+          "Satu pertanyaan singkat",
+          "Kamu juga?"
         ]
       }
     },
@@ -314630,6 +318834,124 @@
           "Masih jauh, masih kecil",
           "Katakan pelan, katakan sekarang",
           "Masih ada ruang untuk berbelok"
+        ]
+      }
+    },
+    {
+      "slug": "featherfin-squeaker",
+      "species": "Featherfin Squeaker",
+      "title": "Say One Thing in Two Ways",
+      "objective": "Squeakers drum much alike, while their quiet electric pulses differ from kind to kind. Its principle is Loud for Everybody. The metaphor? Everybody hears the drum, and only those who are near get the pulse.",
+      "instructions": "Pick one small piece of news. Write it so that a stranger understands every word. Then say the same thing below in the way that only one person close to you would understand.",
+      "animalRule": "Only one piece of news. The odd way never makes fun of anybody.",
+      "userBenefit": "You notice which of your words are for everybody and which are only for home.",
+      "principleName": "Loud for Everybody",
+      "mechanismConnection": "The fish's loud drum sounds like its relatives', and the quiet pulse from the same muscle is its kind's own. You send one piece of news both ways.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 12,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "message",
+                "style": "speech",
+                "until": 2.4
+              },
+              {
+                "at": 1,
+                "type": "pulse",
+                "actor": "all",
+                "until": 2.6
+              }
+            ],
+            "caption": "One way for everybody"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "type": "hide",
+                "actor": "all"
+              },
+              {
+                "at": 3.3,
+                "to": 140,
+                "dur": 1,
+                "gait": "walk",
+                "type": "move",
+                "actor": "pal"
+              },
+              {
+                "at": 4.5,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "key",
+                "style": "speech",
+                "until": 6
+              }
+            ],
+            "caption": "One way for somebody near"
+          },
+          {
+            "at": 6.4,
+            "events": [
+              {
+                "at": 6.5,
+                "type": "bubble",
+                "actor": "pal",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 8.6
+              },
+              {
+                "at": 6.7,
+                "type": "show",
+                "actor": "all"
+              }
+            ],
+            "caption": "Both say the same thing"
+          }
+        ],
+        "actors": {
+          "all": {
+            "x": 280,
+            "y": 60,
+            "kind": "item",
+            "size": "l",
+            "glyph": "users"
+          },
+          "pal": {
+            "x": 200,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "One way for everybody",
+          "One way for somebody near",
+          "Both say the same thing"
+        ],
+        "captions": [
+          "Satu cara untuk semua",
+          "Satu cara untuk yang dekat",
+          "Keduanya berkata hal yang sama"
         ]
       }
     },
@@ -349915,6 +354237,125 @@
       }
     },
     {
+      "slug": "channeled-apple-snail",
+      "species": "Channeled Apple Snail",
+      "title": "Mark One Thing That Keeps Vanishing",
+      "objective": "The pink eggs of this snail need no guard, for the food in them is of little use to a thief. Its principle is Nothing in It. The metaphor? Leave the thing, and take the gain away.",
+      "instructions": "Pick one thing of your own that others at home keep borrowing, such as a pen or a charger. Change it so that it still works for you but nobody else wants to keep it. Be funny, not mean.",
+      "animalRule": "Only one thing, and only your own. No tricks that could hurt or shame anybody.",
+      "userBenefit": "One thing less to watch over, and perhaps a laugh at home.",
+      "principleName": "Nothing in It",
+      "mechanismConnection": "The snail lays its eggs in plain sight and leaves, and a robber seems to get little from them. Your thing stays useful to you and loses its charm for everybody else.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "look",
+                "actor": "pal",
+                "until": 2.2,
+                "target": "pen"
+              },
+              {
+                "at": 0.6,
+                "type": "pulse",
+                "actor": "pen",
+                "until": 2
+              }
+            ],
+            "caption": "It vanishes every single week"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "bulb",
+                "style": "thought",
+                "until": 4.6
+              },
+              {
+                "x": 180,
+                "y": 66,
+                "at": 4.7,
+                "dur": 0.9,
+                "type": "slide",
+                "actor": "tag"
+              }
+            ],
+            "caption": "Don't stand guard. Change it."
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.2,
+                "type": "bubble",
+                "actor": "pal",
+                "glyph": "smile",
+                "style": "speech",
+                "until": 8
+              },
+              {
+                "at": 8.1,
+                "type": "check",
+                "actor": "pen"
+              }
+            ],
+            "caption": "Now it stays where it is"
+          }
+        ],
+        "actors": {
+          "pal": {
+            "x": 290,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          },
+          "pen": {
+            "x": 180,
+            "y": 92,
+            "kind": "item",
+            "size": "m",
+            "glyph": "pencil"
+          },
+          "tag": {
+            "x": 120,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "ribbon"
+          },
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "It vanishes every single week",
+          "Don't stand guard. Change it.",
+          "Now it stays where it is"
+        ],
+        "captions": [
+          "Hilang setiap minggu",
+          "Jangan berjaga. Ubah barangnya.",
+          "Sekarang ia tetap di tempatnya"
+        ]
+      }
+    },
+    {
       "slug": "narrow-bordered-bee-hawkmoth",
       "species": "Narrow-bordered Bee Hawkmoth",
       "title": "Spoil the First Page",
@@ -358922,6 +363363,129 @@
           "Tanganmu sudah hafal jalannya",
           "Kini jaraknya setengah menit",
           "Yang lebih baik ada di dekatmu"
+        ]
+      }
+    },
+    {
+      "slug": "golden-algae-eater",
+      "species": "Chinese Algae Eater",
+      "title": "Put a Pencil in the Middle",
+      "objective": "A Chinese algae eater breathes through a small opening above each gill while its mouth holds a stone. Its principle is One More Way In. The metaphor? While your mouth is busy, the paper lets their words in.",
+      "instructions": "Explain something you know well to somebody at home. Put paper and a pencil in the middle, and ask them to write questions while you talk. Then stop and read them all aloud.",
+      "animalRule": "No answering while you explain. Only when you have stopped do you read the sheet, and then all of it.",
+      "userBenefit": "You find out what was unclear while there is still time to say it better.",
+      "principleName": "One More Way In",
+      "mechanismConnection": "The fish holds a stone and grazes with its mouth, while water enters by an extra opening above each gill. The sheet is such a second opening: words come in while your mouth is at work.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.2,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 0.4,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "list",
+                "style": "speech",
+                "until": 2.8
+              }
+            ],
+            "caption": "You explain, and your mouth is busy"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "friend"
+              },
+              {
+                "at": 3.8,
+                "type": "pulse",
+                "actor": "sheet",
+                "until": 5.6
+              }
+            ],
+            "caption": "Meanwhile a question goes on the paper"
+          },
+          {
+            "at": 6,
+            "events": [
+              {
+                "at": 6.2,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "friend"
+              },
+              {
+                "at": 6.4,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 7,
+                "type": "look",
+                "actor": "you",
+                "until": 9.4,
+                "target": "sheet"
+              },
+              {
+                "at": 7.4,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 9.4
+              }
+            ],
+            "caption": "Stop, and read them all"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "sheet": {
+            "x": 180,
+            "y": 100,
+            "kind": "item",
+            "size": "l",
+            "glyph": "note"
+          },
+          "friend": {
+            "x": 280,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "You explain, and your mouth is busy",
+          "Meanwhile a question goes on the paper",
+          "Stop, and read them all"
+        ],
+        "captions": [
+          "Kamu menjelaskan, mulutmu sibuk",
+          "Sementara itu, tulis pertanyaan di kertas",
+          "Berhenti, lalu baca semuanya"
         ]
       }
     },
@@ -395951,6 +400515,125 @@
       }
     },
     {
+      "slug": "latrodectus-hasselti",
+      "species": "Red-backed spider",
+      "title": "Move One Spot Where You Clash",
+      "objective": "Many bites of the red-backed spider once happened on outdoor toilets and became rare when toilets moved indoors. Its principle is The Seat Moved. The metaphor? You need not beat the trouble if the two of you no longer meet.",
+      "instructions": "Think of a small thing that annoys you again and again at home, such as a box you trip over. Write down where and when you clash with it. Move that one spot or hour.",
+      "animalRule": "Only one spot, and nothing with electricity, blades or ladders. If a person hurts you, don't move: tell somebody.",
+      "userBenefit": "A trouble that wore you out may hardly find you any more.",
+      "principleName": "The Seat Moved",
+      "mechanismConnection": "The spider stays in her dark, dry corner, and bites follow when people use that corner without looking. When the toilet moved indoors, the two no longer met. You move the meeting, not the trouble.",
+      "frequency": "LOW",
+      "difficulty": 2,
+      "estimatedMinutes": 20,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "look",
+                "actor": "you",
+                "until": 2.4,
+                "target": "book"
+              },
+              {
+                "at": 0.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 2.4
+              }
+            ],
+            "caption": "The same box, the same toe"
+          },
+          {
+            "at": 2.8,
+            "events": [
+              {
+                "at": 3,
+                "type": "pulse",
+                "actor": "shelf",
+                "until": 4.8
+              },
+              {
+                "at": 3.2,
+                "to": 210,
+                "dur": 1.4,
+                "gait": "walk",
+                "type": "move",
+                "actor": "you"
+              }
+            ],
+            "caption": "Where do we always meet?"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "x": 325,
+                "y": 100,
+                "at": 6.6,
+                "dur": 1,
+                "type": "slide",
+                "actor": "book"
+              },
+              {
+                "at": 8,
+                "type": "check",
+                "actor": "shelf"
+              }
+            ],
+            "caption": "Move that one spot"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "book": {
+            "x": 270,
+            "y": 122,
+            "kind": "item",
+            "size": "m",
+            "glyph": "box"
+          },
+          "shelf": {
+            "x": 270,
+            "y": 84,
+            "kind": "item",
+            "size": "l",
+            "glyph": "door"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "The same box, the same toe",
+          "Where do we always meet?",
+          "Move that one spot"
+        ],
+        "captions": [
+          "Kotak yang sama, jari kaki yang sama",
+          "Di mana kita selalu bertemu?",
+          "Pindahkan satu titik itu"
+        ]
+      }
+    },
+    {
       "slug": "bontebok",
       "species": "Bontebok",
       "title": "The Same Sign on Every Hand",
@@ -407841,6 +412524,128 @@
           "Tiga masalah kecil",
           "Tunggu, pergi, atau beri tahu?",
           "Satu butuh jawaban lain"
+        ]
+      }
+    },
+    {
+      "slug": "african-hobby",
+      "species": "African Hobby",
+      "title": "Sort Three Things by Tomorrow",
+      "objective": "A swarm of winged termites is soon over, and the African hobby often hunts there beside other birds of prey. Its principle is Gone by Nightfall. The metaphor? A door is for what stays. An open hand is for what goes.",
+      "instructions": "Pick three things you like to keep for yourself. Sort them under two words, stays and gone. Share the one that will be gone first with somebody you live with or know well.",
+      "animalRule": "Only three things. No money, no medicine and nothing that belongs to somebody else.",
+      "userBenefit": "You learn which of your things need a door and which need company.",
+      "principleName": "Gone by Nightfall",
+      "mechanismConnection": "On its evening rounds the hobby meets food that stays and food that is soon over, and at a swarm of winged termites there is probably little to gain from guarding.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 12,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 0.8,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "hourglass",
+                "style": "thought",
+                "until": 2.6
+              }
+            ],
+            "caption": "Will it be here tomorrow?"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "type": "pulse",
+                "actor": "key",
+                "until": 4.4
+              },
+              {
+                "at": 4.6,
+                "type": "check",
+                "actor": "key"
+              }
+            ],
+            "caption": "This one stays"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "type": "pulse",
+                "actor": "ice",
+                "until": 6.8
+              },
+              {
+                "x": 285,
+                "y": 80,
+                "at": 7,
+                "dur": 0.9,
+                "type": "slide",
+                "actor": "ice"
+              },
+              {
+                "at": 8.1,
+                "pose": "arms_up",
+                "type": "pose",
+                "actor": "friend"
+              }
+            ],
+            "caption": "This one goes. Share it!"
+          }
+        ],
+        "actors": {
+          "ice": {
+            "x": 240,
+            "y": 90,
+            "kind": "item",
+            "size": "m",
+            "glyph": "grapes"
+          },
+          "key": {
+            "x": 180,
+            "y": 90,
+            "kind": "item",
+            "size": "m",
+            "glyph": "key"
+          },
+          "you": {
+            "x": 75,
+            "kind": "figure"
+          },
+          "friend": {
+            "x": 310,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Will it be here tomorrow?",
+          "This one stays",
+          "This one goes. Share it!"
+        ],
+        "captions": [
+          "Besok masih adakah?",
+          "Yang ini tetap",
+          "Yang ini hilang. Bagikan!"
         ]
       }
     },
@@ -424222,6 +429027,111 @@
       }
     },
     {
+      "slug": "notechis-scutatus",
+      "species": "Tiger Snake",
+      "title": "Write Down One Hidden Stretch",
+      "objective": "In one study tiger snakes with small heads could grow larger ones, and it cost them part of their growth. Its principle is Who Had to Stretch? The metaphor? What looks easy today may have been a long stretch that nobody saw.",
+      "instructions": "Ask somebody at home or a friend about one thing they do well that was hard at first. Write down the stretch nobody saw. Add one tip for the next beginner.",
+      "animalRule": "Only one person, and only what they like to tell.",
+      "userBenefit": "You see a person's skill with new eyes, and a beginner gets a shorter way.",
+      "principleName": "Who Had to Stretch?",
+      "mechanismConnection": "Tiger snakes born with small jaws can grow a larger head on large prey, but in one test they fell behind in growth while they did, and the head does not show it.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 15,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.4,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "star",
+                "style": "speech",
+                "until": 2.4
+              }
+            ],
+            "caption": "Something that looks easy"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "speech",
+                "until": 5.2
+              },
+              {
+                "at": 5.4,
+                "type": "bubble",
+                "actor": "friend",
+                "glyph": "stairs",
+                "style": "speech",
+                "until": 7
+              }
+            ],
+            "caption": "What was hard at first?"
+          },
+          {
+            "at": 7.2,
+            "events": [
+              {
+                "at": 7.4,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 8,
+                "type": "check",
+                "actor": "note"
+              }
+            ],
+            "caption": "Write it down, with one tip"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 80,
+            "kind": "figure"
+          },
+          "note": {
+            "x": 175,
+            "y": 100,
+            "kind": "item",
+            "size": "m",
+            "glyph": "note"
+          },
+          "friend": {
+            "x": 270,
+            "kind": "figure",
+            "tone": "other",
+            "facing": "left"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "Something that looks easy",
+          "What was hard at first?",
+          "Write it down, with one tip"
+        ],
+        "captions": [
+          "Sesuatu yang tampak mudah",
+          "Apa yang sulit di awal?",
+          "Tulis, dengan satu tips"
+        ]
+      }
+    },
+    {
       "slug": "giant-malaysian-katydid",
       "species": "Giant Malaysian Katydid",
       "title": "Turn Your Wish Their Way",
@@ -436315,6 +441225,123 @@
       }
     },
     {
+      "slug": "grey-pansy",
+      "species": "Grey Pansy",
+      "title": "Write Up the One Good Day",
+      "objective": "One grey pansy caterpillar was found eating under water, and it became a butterfly. Its principle is Only Once, Still True. The metaphor? One time is a small number and a big answer.",
+      "instructions": "Think of one thing that is good for you and has worked only once. Write the day up like a detective: where, when, who was there, what came before. Underline one detail you could arrange again.",
+      "animalRule": "Only one day, and only something that did you good. No second story.",
+      "userBenefit": "Something you called luck turns into something you can try again.",
+      "principleName": "Only Once, Still True",
+      "mechanismConnection": "One caterpillar on a water plant became a butterfly, and the team wrote down how it lay and what it ate. Your one good day gets the same careful note.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 20,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "star",
+                "until": 1.8
+              },
+              {
+                "at": 0.5,
+                "type": "look",
+                "actor": "you",
+                "until": 2.4,
+                "target": "star"
+              }
+            ],
+            "caption": "It worked only one time"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "type": "pulse",
+                "actor": "page",
+                "until": 4.6
+              },
+              {
+                "at": 3.3,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "calendar",
+                "style": "thought",
+                "until": 5
+              }
+            ],
+            "caption": "Write that day down"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "search",
+                "style": "thought",
+                "until": 7.4
+              },
+              {
+                "at": 7.6,
+                "type": "check",
+                "actor": "page"
+              },
+              {
+                "at": 7.8,
+                "pose": "point",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "What was different?"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 75,
+            "kind": "figure"
+          },
+          "page": {
+            "x": 160,
+            "y": 96,
+            "kind": "item",
+            "size": "l",
+            "glyph": "page"
+          },
+          "star": {
+            "x": 285,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "star"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "It worked only one time",
+          "Write that day down",
+          "What was different?"
+        ],
+        "captions": [
+          "Cuma berhasil satu kali",
+          "Tuliskan hari itu",
+          "Apa yang berbeda?"
+        ]
+      }
+    },
+    {
       "slug": "norway-lobster",
       "species": "Norway Lobster",
       "title": "Wait for the Shoulders to Drop",
@@ -442461,6 +447488,121 @@
           "Gambar tempat-tempat minggumu",
           "Di sini kamu selalu berbalik",
           "Apa yang habis di sana?"
+        ]
+      }
+    },
+    {
+      "slug": "northern-brown-throated-weaver",
+      "species": "Northern Brown-throated Weaver",
+      "title": "Mark Who Has No Second Place",
+      "objective": "In burned papyrus a count found more kinds of birds among thirty, and fewer of those that need papyrus. Its principle is Nowhere Else to Go. The metaphor? A full room tells you who came. Only a list tells you who can't go elsewhere.",
+      "instructions": "Think of a group or place of yours that has grown. Write down five people who belong to it. Mark the one who has no second place for this, and write one line on what they need.",
+      "animalRule": "Only five names, and only for yourself. No list is shown around.",
+      "userBenefit": "You see the one person a lively crowd had hidden.",
+      "principleName": "Nowhere Else to Go",
+      "mechanismConnection": "The weaver manages in reeds, tall grass and bushes, but some of its papyrus neighbors live hardly anywhere else, and only the names on the list showed who was missing.",
+      "frequency": "MID",
+      "difficulty": 1,
+      "estimatedMinutes": 10,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 9.5,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.3,
+                "type": "pulse",
+                "actor": "crowd",
+                "until": 2
+              },
+              {
+                "at": 0.6,
+                "pose": "wave",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "So many new faces"
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.2,
+                "pose": "think",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 3.6,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "question",
+                "style": "thought",
+                "until": 5.2
+              }
+            ],
+            "caption": "Who has nowhere else to go?"
+          },
+          {
+            "at": 5.8,
+            "events": [
+              {
+                "at": 5.9,
+                "type": "look",
+                "actor": "you",
+                "until": 8.8,
+                "target": "one"
+              },
+              {
+                "at": 6.4,
+                "type": "pulse",
+                "actor": "one",
+                "until": 7.6
+              },
+              {
+                "at": 7.9,
+                "type": "check",
+                "actor": "one"
+              }
+            ],
+            "caption": "Look past the crowd"
+          }
+        ],
+        "actors": {
+          "one": {
+            "x": 300,
+            "y": 92,
+            "kind": "item",
+            "size": "m",
+            "glyph": "user"
+          },
+          "you": {
+            "x": 75,
+            "kind": "figure"
+          },
+          "crowd": {
+            "x": 200,
+            "y": 85,
+            "kind": "item",
+            "size": "l",
+            "glyph": "users"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "So many new faces",
+          "Who has nowhere else to go?",
+          "Look past the crowd"
+        ],
+        "captions": [
+          "Begitu banyak wajah baru",
+          "Siapa yang tak punya tempat lain?",
+          "Lihat melampaui keramaian"
         ]
       }
     },
@@ -468251,6 +473393,122 @@
           "Pilih satu pertahanan lama",
           "Apa yang diselamatkannya? Apa harganya?",
           "Simpan, atau lepaskan sekali"
+        ]
+      }
+    },
+    {
+      "slug": "pygmy-cormorant",
+      "species": "Pygmy Cormorant",
+      "title": "List What Pulls You Out",
+      "objective": "In Bulgaria pygmy cormorants seemed used to heavy traffic and were easily scared by rare people on foot. Its principle is The Rare Footstep. The metaphor? The loud road is the wall. The rare step is the door.",
+      "instructions": "Do something calm for half an hour, such as reading, and list everything that pulls you out. Write beside each one whether it is always there or seldom. Circle the rarest.",
+      "animalRule": "Only listening and writing. No changing anything until the half hour is over.",
+      "userBenefit": "You learn what really disturbs you, and it may not be the loudest thing.",
+      "principleName": "The Rare Footstep",
+      "mechanismConnection": "Through the long night the birds sleep beside steady traffic, and at one spot it was the rare person on foot who scared them easily.",
+      "frequency": "LOW",
+      "difficulty": 1,
+      "estimatedMinutes": 30,
+      "completionCount": 0,
+      "motionStoryboard": {
+        "v": 1,
+        "loop": 10,
+        "beats": [
+          {
+            "at": 0,
+            "events": [
+              {
+                "at": 0.2,
+                "pose": "sit",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "x": 230,
+                "y": 110,
+                "at": 0.5,
+                "dur": 1.8,
+                "type": "slide",
+                "actor": "bike"
+              }
+            ],
+            "caption": "The road hums. Fine."
+          },
+          {
+            "at": 3,
+            "events": [
+              {
+                "at": 3.1,
+                "type": "bubble",
+                "actor": "you",
+                "glyph": "bell",
+                "style": "thought",
+                "until": 4.8
+              },
+              {
+                "at": 3.3,
+                "pose": "stand",
+                "type": "pose",
+                "actor": "you"
+              }
+            ],
+            "caption": "One ping. Awake!"
+          },
+          {
+            "at": 5.6,
+            "events": [
+              {
+                "at": 5.8,
+                "pose": "reach",
+                "type": "pose",
+                "actor": "you"
+              },
+              {
+                "at": 6.2,
+                "type": "pulse",
+                "actor": "note",
+                "until": 7.6
+              },
+              {
+                "at": 8,
+                "type": "check",
+                "actor": "note"
+              }
+            ],
+            "caption": "Loud, or only seldom?"
+          }
+        ],
+        "actors": {
+          "you": {
+            "x": 85,
+            "kind": "figure"
+          },
+          "bike": {
+            "x": 300,
+            "y": 110,
+            "kind": "item",
+            "size": "m",
+            "glyph": "cart"
+          },
+          "note": {
+            "x": 180,
+            "y": 60,
+            "kind": "item",
+            "size": "m",
+            "glyph": "list"
+          }
+        }
+      },
+      "motionCaptionsId": {
+        "sourceCaptions": [
+          "The road hums. Fine.",
+          "One ping. Awake!",
+          "Loud, or only seldom?"
+        ],
+        "captions": [
+          "Jalan berdengung. Tak apa.",
+          "Satu bunyi. Terjaga!",
+          "Bising, atau cuma jarang?"
         ]
       }
     },

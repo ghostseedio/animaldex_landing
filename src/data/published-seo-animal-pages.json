@@ -579,7 +579,7 @@
       "normalizedIdentityKey": "african_hobby",
       "heroTitle": "African Hobby — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-26T17:06:39.069275+00:00",
-      "updatedAt": "2026-12-29T11:05:36.409825+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/african-hobby",
         "alt": "African Hobby AnimalDex species guide",
@@ -619,10 +619,10 @@
           "Yellow feet and skin around the eye"
         ],
         "whyInteresting": [
-          "Swarms of winged termites after rain can draw several hunting falcons to the same patch of sky.",
-          "Small prey is often eaten in flight, passed from the feet to the bill.",
-          "It moves seasonally in parts of its range, following rains and the insects they bring.",
-          "Its relatives the other hobbies are also known for chasing quick prey in open air."
+          "Swarms of winged termites after rain can draw several kinds of falcon to the same patch of sky.",
+          "In Norwegian it is called the termite falcon.",
+          "Small prey is probably eaten in flight, as its relatives do; no note we found says so for this species.",
+          "It is mostly active in the late afternoon and evening and is easily mistaken for the European hobby, so it may be less rare than it seems."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -648,8 +648,8 @@
           "dietSummary": "Flying insects such as termites, locusts and beetles, plus small birds and sometimes bats, all taken on the wing and held in the feet.",
           "predatorsSummary": "Few predators are recorded; larger raptors and owls may take it, and nest raiders may reach eggs or young. Loss of nesting trees can affect it.",
           "sleepPattern": "Active by day with a peak of hunting towards dusk, then roosting in tall trees overnight.",
-          "lifespanEstimate": "Lifespan in the wild has not been documented for this species.",
-          "femaleOffspringNotes": "It builds no nest of its own, using an old stick nest of a crow or other bird. A clutch of about two to four eggs is incubated mainly by the female while the male brings food.",
+          "lifespanEstimate": "Not documented in the wild; one calculated estimate gives about four years on average and almost ten at most.",
+          "femaleOffspringNotes": "It builds no nest of its own; in Zimbabwe it used old nests of an eagle and a kite. About three eggs are usual. They need some 30 days to hatch, and the young fly after about 30 more.",
           "sexDifferenceNotes": "Males and females look alike, with the female somewhat larger."
         }
       }
@@ -2938,7 +2938,7 @@
       "normalizedIdentityKey": "american_flamingo",
       "heroTitle": "American Flamingo — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-27T22:05:54.19306+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/american-flamingo",
         "alt": "American Flamingo AnimalDex species guide",
@@ -2979,7 +2979,7 @@
         ],
         "whyInteresting": [
           "Its pink colour comes from carotenoid pigments in the shrimp and algae it eats, and birds that feed poorly fade.",
-          "It is the only flamingo native to the Caribbean and the Gulf of Mexico.",
+          "In Florida it was long listed as a foreign bird. In 2018 a study of old reports, museum eggs and sightings spoke for a native one, and the state took it off that list.",
           "It was long treated as the same species as the Old World Greater Flamingo, and is now usually classed as a separate species.",
           "Great Inagua island in the Bahamas holds one of the largest breeding colonies, and the flamingo is the national bird of the Bahamas.",
           "Flocks perform synchronised marching and head-flagging displays that help bring a colony into breeding condition."
@@ -3008,7 +3008,7 @@
           "dietSummary": "Filters tiny food from water and mud, including brine shrimp and other small crustaceans, aquatic insect larvae, small snails, seeds and algae. It feeds with the head upside down, sweeping the bill side to side and stirring up the bottom with its feet.",
           "predatorsSummary": "Large raptors, crocodilians and wild cats can take adults where they occur, and gulls, vultures and mammals such as raccoons take eggs and chicks. Dense flocks spot danger early and take off together, and young chicks gather in crowds guarded by adults.",
           "sleepPattern": "Sleeps in short bouts at any time of day or night, usually in groups, standing on one leg with the head turned back and tucked over the shoulder. It also feeds at night in some places, so activity is not limited to daylight.",
-          "lifespanEstimate": "Wild birds are thought to live about 20 to 30 years, and captive flamingos can live considerably longer, into their 40s. Many chicks and young birds die before they reach breeding age.",
+          "lifespanEstimate": "The National Zoo in Washington gives about 40 to 60 years. Other accounts name lower figures for wild birds. Many chicks and young birds die before they reach breeding age.",
           "femaleOffspringNotes": "Both parents heap up a low cone of mud, and the female lays a single chalky white egg, rarely two. Both incubate it for about a month, then feed the chick on crop milk, a red-tinted secretion; the chick joins a crowd of other chicks after about a week and flies at roughly ten weeks.",
           "sexDifferenceNotes": "Plumage is the same in both sexes, but males are noticeably taller and heavier. Young birds are grey and white and take a few years to gain the full colour."
         }
@@ -5619,7 +5619,7 @@
       "normalizedIdentityKey": "arothron_stellatus",
       "heroTitle": "Starry Pufferfish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-27T05:01:37.129596+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/arothron-stellatus",
         "alt": "Starry Pufferfish AnimalDex species guide",
@@ -5635,7 +5635,7 @@
         "Starry Pufferfish identification"
       ],
       "analysis": {
-        "summary": "A large, stout puffer of Indo-Pacific reefs, whitish, grey or yellowish and covered in small black spots, which give it the name starry. It is among the biggest of the pufferfishes, reaching about a metre in length, and it cruises slowly, sculling along with its small, rounded fins.",
+        "summary": "A large, stout puffer of Indo-Pacific reefs, whitish, grey or yellowish and covered in small black spots, which give it the name starry. It is a giant among pufferfishes, reaching up to 120 centimetres, and it cruises slowly, sculling along with its small, rounded fins. Eating it can kill.",
         "scientificName": "Arothron stellatus",
         "category": "Fish",
         "identification": [
@@ -5658,9 +5658,9 @@
         ],
         "whyInteresting": [
           "Its Latin name, stellatus, means starry, and it is also called the stellate puffer.",
-          "Eating puffer flesh can be fatal because tetrodotoxin has no known antidote, and puffer poisoning has killed people in many parts of the world.",
-          "Its four tooth plates grow throughout life, and crunching hard prey keeps them worn to a useful length.",
-          "Divers often report that big puffers are curious, approaching slowly to look at them before drifting away."
+          "Eating puffer flesh can be fatal because tetrodotoxin has no known antidote and cooking does not destroy it. Anyone who feels numb or dizzy after eating one needs an ambulance at once.",
+          "Young ones are orange with dark bands on the belly, and the bands turn into dots as they grow.",
+          "In a study of 2020, two pufferfishes with a maze on the skin turned out to be crosses between this species and the white-spotted puffer."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -8708,7 +8708,7 @@
       "normalizedIdentityKey": "australian_lungfish",
       "heroTitle": "Australian Lungfish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-27T04:58:40.81245+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/australian-lungfish",
         "alt": "Australian Lungfish AnimalDex species guide",
@@ -8748,10 +8748,11 @@
           "One continuous fin running around the tail"
         ],
         "whyInteresting": [
-          "Unlike the African and South American lungfishes, it has a single lung and cannot survive in a pool that dries out completely.",
-          "Its fleshy, lobed fins belong to the same group of fishes as the ancestors of four-legged land animals.",
-          "It is also known as the Queensland lungfish, a reminder of the small area where it is native.",
-          "Growth is slow and the fish matures late, so a population that loses its adults takes many years to recover."
+          "Its age was a riddle for over a century. Carbon from atom bomb tests in its scales solved it, and the fish could swim on.",
+          "Unlike African lungfishes it makes no cocoon in the mud and cannot live out of water for more than a few days.",
+          "It is the only lungfish with a single lung.",
+          "It can feel the weak electric fields of prey that is hidden from view.",
+          "It is protected by law. Dams and weirs are a threat, and because adults live so long, missing young may go unnoticed for decades."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -8777,8 +8778,8 @@
           "dietSummary": "Snails, freshwater shrimps and prawns, worms, small fish, frogs and tadpoles, plus some water plants, picked from the bottom and among weed, mostly at night. Ridged tooth plates in the roof and floor of the mouth crush hard-shelled prey.",
           "predatorsSummary": "Large adults have few natural predators, though eggs and small young are eaten by fish, turtles and water birds. Dams, weirs and changes to river flow are the main threats today, and the species is legally protected.",
           "sleepPattern": "Mainly active at night. By day it rests on the bottom of deep pools, among weed or beneath fallen timber, and moves into shallower water after dark to feed. It rises slowly to the surface now and then for a breath of air.",
-          "lifespanEstimate": "Probably several decades in the wild. An aquarium specimen is reported to have lived for more than 80 years, but the true ages of wild fish are not well known.",
-          "femaleOffspringNotes": "Spawning is in spring and early summer, in beds of water plants. The female scatters sticky, jelly-coated eggs among the plants over several days, and neither parent guards them. The eggs hatch after a few weeks and the young stay hidden among the vegetation.",
+          "lifespanEstimate": "At least 77 years: that was the oldest of the wild fish dated by carbon in their scales. An aquarium specimen is reported to have lived for more than 80 years.",
+          "femaleOffspringNotes": "Spawning is in spring and early summer, in beds of water plants. The female lays sticky, jelly-coated eggs mostly one at a time, and neither parent guards them. The eggs hatch after about a month and the young stay hidden among the plants. Females are thought to be about 20 years old before they breed, males about 15.",
           "sexDifferenceNotes": "The sexes look alike and are very hard to tell apart without a close internal examination."
         }
       }
@@ -9035,7 +9036,7 @@
       "normalizedIdentityKey": "australian_raven",
       "heroTitle": "Australian Raven — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-25T02:09:22.342847+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/australian-raven",
         "alt": "Australian Raven AnimalDex species guide",
@@ -9102,10 +9103,10 @@
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261209",
         "fieldGuide": {
-          "dietSummary": "An omnivore that eats carrion such as roadkill, insects, grain, seeds, fruit, eggs and chicks of other birds, small reptiles, and food scraps from bins and picnic tables. It forages on the ground, walking steadily and turning over litter, and sometimes pecks at weak or newborn lambs.",
+          "dietSummary": "An omnivore that eats carrion such as roadkill, insects, grain, seeds, fruit, eggs and chicks of other birds, small animals, and food scraps from bins. About a quarter of its food is plants. It can kill newborn lambs, mostly ones that are already weak, sick or left alone.",
           "predatorsSummary": "Wedge-tailed eagles and other large raptors can take ravens, and goannas, snakes and cats may raid nests. Ravens mob hawks and eagles in groups, and wary birds quickly learn to stay beyond reach of people.",
           "sleepPattern": "Active by day, feeding from early morning and resting in shade during the heat of the day. At night it roosts in trees, with winter roosts sometimes numbering in the hundreds, while breeding pairs stay close to their territory.",
-          "lifespanEstimate": "Wild birds probably live about ten years, and some perhaps longer, but few exact records exist.",
+          "lifespanEstimate": "Not well documented in sources open to everyone.",
           "femaleOffspringNotes": "The female builds a bowl of sticks lined with bark, grass, wool and hair in a tall tree fork, and lays about four or five pale blue-green eggs blotched with brown. She incubates for about three weeks, both parents feed the chicks, and the young fledge after roughly six weeks.",
           "sexDifferenceNotes": "Plumage is identical in the two sexes, though males are slightly larger with a heavier bill. Young birds have dark brown eyes instead of the adult white eye."
         }
@@ -19844,7 +19845,7 @@
       "normalizedIdentityKey": "brandts_cormorant",
       "heroTitle": "Brandt's Cormorant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-24T05:22:58.692385+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/brandts-cormorant",
         "alt": "Brandt's Cormorant AnimalDex species guide",
@@ -19914,8 +19915,8 @@
           "dietSummary": "Mostly fish, especially schooling kinds such as anchovies, sardines and smelt and bottom fish such as rockfish and flatfish, with some squid and crustaceans. It pursues them underwater from the surface, often in large flocks, and swallows them head first.",
           "predatorsSummary": "Western gulls, ravens and crows take eggs and chicks when adults are scared off the nest, and mammals such as raccoons may reach mainland colonies. Birds nest in tight colonies, and a whole colony may flush into the air if people or aircraft come close.",
           "sleepPattern": "Active by day, feeding at sea in bouts of dives separated by rests. At night it roosts on rocks, cliffs and ledges, often in crowded groups, and between dives it perches with its wings held open to dry.",
-          "lifespanEstimate": "Adults probably live a decade or more, but few exact wild records exist. Many young birds die in their first year, especially in poor food years.",
-          "femaleOffspringNotes": "Pairs build a bulky nest of seaweed, grass and feathers, cemented with droppings, and lay about three or four pale blue-green eggs. Both parents incubate for around four weeks and feed the chicks on regurgitated fish; the young fledge after roughly two months.",
+          "lifespanEstimate": "The oldest known birds reached about 18 years. Many young birds die early, above all in years with little fish.",
+          "femaleOffspringNotes": "Both parents build a nest of weeds, grass and seaweed, cemented with droppings. Three to six pale blue eggs are usual. Both warm and shade the naked chicks and feed them on regurgitated fish. Later the chicks gather in groups but return to their own nests to be fed. They have all their feathers and leave at about five to six weeks.",
           "sexDifferenceNotes": "Males average somewhat larger than females, but the two are hard to separate in the field. In the breeding season both show a blue throat pouch."
         }
       }
@@ -26371,7 +26372,7 @@
       "normalizedIdentityKey": "cereopsis_novaehollandiae",
       "heroTitle": "Cape Barren Goose — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-25T06:15:11.662892+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/cereopsis-novaehollandiae",
         "alt": "Cape Barren Goose AnimalDex species guide",
@@ -26387,7 +26388,7 @@
         "Cape Barren Goose identification"
       ],
       "analysis": {
-        "summary": "A stocky, pale grey goose of southern Australia's coast and islands, with dark spots on the wings, a short black bill almost covered by a lime-green cere, and pink-and-black legs. It grazes on dry grassland rather than in water, seldom swims, and has salt glands that let it drink seawater where fresh water is scarce.",
+        "summary": "A stocky, pale grey goose of southern Australia's coast and islands, with dark spots on the wings, a short black bill almost covered by a lime-green cere, and pink-and-black legs. It grazes on dry grassland and seldom swims. It can drink salty or brackish water, so many stay on islands all year.",
         "scientificName": "Cereopsis novaehollandiae",
         "category": "Bird",
         "identification": [
@@ -26395,7 +26396,7 @@
           "Short black bill almost covered by a lime-green cere",
           "Small head and a thick, upright neck",
           "Pink upper legs and black feet, with little webbing",
-          "Deep, pig-like grunting call"
+          "Low, pig-like grunts; the male also has a higher, trumpeting call"
         ],
         "habitat": "Native range keys: australia_oceania, tasmania. Grassy islands, coastal headlands, tussock grassland, pasture, saltmarsh and farm paddocks along the southern coast of Australia, with stronghold populations on islands in Bass Strait and off South Australia and Western Australia. It nests on the ground among tussocks and often stays close to the coast.",
         "nativeRange": "Native range keys: australia_oceania, tasmania. Grassy islands, coastal headlands, tussock grassland, pasture, saltmarsh and farm paddocks along the southern coast of Australia, with stronghold populations on islands in Bass Strait and off South Australia and Western Australia. It nests on the ground among tussocks and often stays close to the coast.",
@@ -26408,7 +26409,7 @@
           "Short black bill almost covered by a lime-green cere",
           "Small head and a thick, upright neck",
           "Pink upper legs and black feet, with little webbing",
-          "Deep, pig-like grunting call"
+          "Low, pig-like grunts; the male also has a higher, trumpeting call"
         ],
         "whyInteresting": [
           "The genus name Cereopsis refers to the waxy-looking cere on its bill, and it is the only species in its genus.",
@@ -26439,7 +26440,7 @@
         "fieldGuideVersion": "fill_20261209",
         "fieldGuide": {
           "dietSummary": "Mainly grazes on grasses and other low plants, including tussock grass, clover, herbs and the green shoots of pasture, and eats some seeds and the leaves of saltmarsh plants. It feeds by walking and plucking, usually in the morning and evening.",
-          "predatorsSummary": "Foxes, feral cats and dogs take eggs and goslings where they have reached mainland sites or islands, and birds such as white-bellied sea eagles, wedge-tailed eagles, gulls and ravens take eggs or young. Pairs hiss, grunt, and charge at intruders, and keep one bird watching while the other feeds.",
+          "predatorsSummary": "Foxes, feral cats and dogs take eggs and goslings where they have reached mainland sites or islands, and eagles, gulls and ravens may take eggs or young. Pairs defend their nest loudly and charge at intruders, so keep well away from them in the breeding season.",
           "sleepPattern": "Mostly active by day, grazing in the morning and evening and resting in groups during the middle of the day. At night it sleeps on open ground, often near water or on a beach, with pairs staying close together.",
           "lifespanEstimate": "Wild lifespans are poorly documented, but captive birds can live about 15 to 20 years.",
           "femaleOffspringNotes": "Breeding is in the cooler months, when island grass is green. The female lays about three to six white eggs in a ground nest of grass lined with down, incubates for about five weeks, and the goslings leave the nest soon after hatching and fledge after about two and a half months.",
@@ -26616,7 +26617,7 @@
       "normalizedIdentityKey": "chaetura_pelagica",
       "heroTitle": "Chimney Swift — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-21T18:15:20.275175+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/chaetura-pelagica",
         "alt": "Chimney Swift AnimalDex species guide",
@@ -26686,7 +26687,7 @@
           "dietSummary": "Flying insects caught in open air, including flies, beetles, flying ants, mosquitoes, mayflies and true bugs, taken one at a time in a wide-open mouth. It hunts high on warm days and drops low over water and fields when insects stay near the ground.",
           "predatorsSummary": "Falcons and hawks such as American kestrels, merlins and Cooper's hawks catch swifts in the air, and some have been seen hunting at big roosts at dusk. Climbing predators like snakes can reach nests in hollow trees, while a nest high inside a chimney is much safer.",
           "sleepPattern": "Active from dawn until dusk, almost entirely in flight. At night it roosts clinging upright to the inside of a chimney or hollow tree, often with many others in the late-summer and autumn gatherings before migration.",
-          "lifespanEstimate": "Typical wild lifespan is probably only a few years, but ringed birds have been recorded surviving more than a decade. Exact figures are hard to collect for a bird that winters in remote parts of the Amazon.",
+          "lifespanEstimate": "Some live for many years: one female is known to have reached ten. How many young birds survive their first year is not well known.",
           "femaleOffspringNotes": "The female usually lays four or five white eggs in a small half-saucer of twigs glued to the chimney wall with saliva. Both parents incubate for roughly three weeks and feed the chicks balls of insects; the young leave the nest after about four weeks.",
           "sexDifferenceNotes": "The sexes cannot be told apart in the field: both are sooty grey-brown above, with a paler throat."
         }
@@ -26946,7 +26947,7 @@
       "normalizedIdentityKey": "channeled_apple_snail",
       "heroTitle": "Channeled Apple Snail — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-27T08:54:51.347261+00:00",
-      "updatedAt": "2026-12-29T11:04:42.664408+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/channeled-apple-snail",
         "alt": "Channeled Apple Snail AnimalDex species guide",
@@ -26984,10 +26985,10 @@
           "Two pairs of tentacles, one pair very long"
         ],
         "whyInteresting": [
-          "The deep channel along the joins of the shell coils gives the species its common name.",
-          "The lung and long siphon let it take air while the rest of its body stays submerged.",
-          "Raw or undercooked apple snails can pass the rat lungworm parasite to people.",
-          "Pink egg masses fade to a pale, whitish colour as the young inside near hatching."
+          "It can carry the rat lungworm, which can attack the brain of a person who eats a raw or undercooked snail.",
+          "One protein makes up 57 per cent of all protein in the egg and also gives it the pink colour.",
+          "Pink egg masses turn pale as the young inside use up the coloured fluid.",
+          "The lung and long breathing tube let it take air while the rest of its body stays submerged."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -27011,10 +27012,10 @@
         "fieldGuideVersion": "fill_20261229",
         "fieldGuide": {
           "dietSummary": "Mostly water plants and young rice shoots, rasped with a toothed tongue, plus algae, rotting matter and animal remains or eggs when found.",
-          "predatorsSummary": "Snail kites, limpkins, ducks, turtles, fish and rats eat the snails. A trapdoor closes the shell, and the eggs carry toxins that deter most would-be eaters.",
+          "predatorsSummary": "Birds, turtles, fish, crayfish and rats eat the snails, which drop to the bottom and shut their lid. Hardly any animal is known to eat the eggs apart from a fire ant.",
           "sleepPattern": "Often busiest at night. It can bury itself in mud and stay inactive through dry or cold periods.",
           "lifespanEstimate": "Varies with climate, from under a year in hot, fast-growing conditions to about four years in cooler ones.",
-          "femaleOffspringNotes": "Sexes are separate. A female lays clutches of often a few hundred eggs above the waterline, repeatedly through the warm season, and the young hatch in about two weeks and drop into the water.",
+          "femaleOffspringNotes": "Sexes are separate. A female lays clutches of often 200 to 600 eggs above the waterline, every few weeks in the warm season. The young hatch after one to two weeks and drop into the water.",
           "sexDifferenceNotes": "Females tend to be larger. The shell lid of a male bulges outward near its edge, while a female's is flatter or slightly hollow."
         }
       }
@@ -27026,7 +27027,7 @@
       "normalizedIdentityKey": "chauliognathus_pensylvanicus",
       "heroTitle": "Pennsylvania Leatherwing — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-04T03:38:54.80394+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/chauliognathus-pensylvanicus",
         "alt": "Pennsylvania Leatherwing AnimalDex species guide",
@@ -27042,11 +27043,11 @@
         "Pennsylvania Leatherwing identification"
       ],
       "analysis": {
-        "summary": "A slim, soft-bodied beetle about 10 to 14 millimetres long, with leathery orange-yellow wing covers and thorax set off by dark markings. In late summer and autumn it gathers on goldenrod and other flowers across eastern and central North America, where adults feed on pollen and nectar while the larvae hunt small prey in the soil.",
+        "summary": "A slim, soft-bodied beetle about 13 to 16 millimetres long, with leathery orange-yellow wing covers and thorax set off by dark markings. In late summer and autumn it gathers on goldenrod and other flowers across eastern and central North America, where adults feed on pollen and nectar while the larvae hunt small prey in the soil.",
         "scientificName": "Chauliognathus pensylvanicus",
         "category": "Insect",
         "identification": [
-          "Slim, soft-bodied beetle about 10 to 14 millimetres long",
+          "Slim, soft-bodied beetle about 13 to 16 millimetres long",
           "Orange-yellow body with dark spots and patches",
           "Soft, leathery wing covers, not hard like most beetles",
           "Long, thread-like antennae",
@@ -27059,17 +27060,17 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Slim, soft-bodied beetle about 10 to 14 millimetres long",
+          "Slim, soft-bodied beetle about 13 to 16 millimetres long",
           "Orange-yellow body with dark spots and patches",
           "Soft, leathery wing covers, not hard like most beetles",
           "Long, thread-like antennae",
           "Often seen in mating pairs on flowers, the male on the female's back"
         ],
         "whyInteresting": [
-          "The genus name Chauliognathus refers to its prominent jaws, used for gripping soft prey as well as for chewing pollen.",
           "The species name pensylvanicus means from Pennsylvania, using the old spelling of the state's name.",
           "It is often called the goldenrod soldier beetle, because it is so closely linked with goldenrod flowers in late summer.",
-          "By feeding on pollen and nectar it is probably a minor pollinator of the flowers it visits, though less efficient than bees."
+          "By feeding on pollen and nectar it is probably a minor pollinator of the flowers it visits, though less efficient than bees. Look without touching: some blister beetles are long, soft and orange too, and can raise blisters on the skin.",
+          "A fungus can make a dying beetle bite firmly into a flower head. Some 15 to 22 hours later, at night, the fungus opens the dead beetle's wings. In one Arkansas sample about one in five beetles was infected."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -28572,7 +28573,7 @@
       "normalizedIdentityKey": "cicadella_viridis",
       "heroTitle": "Green Leafhopper — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-23T01:15:08.595275+00:00",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/cicadella-viridis",
         "alt": "Green Leafhopper AnimalDex species guide",
@@ -28612,10 +28613,11 @@
           "Sideways shuffle to the far side of a stem"
         ],
         "whyInteresting": [
-          "Because xylem sap is very dilute, it must drink a great deal and flicks away the surplus as droplets.",
-          "Its egg slits can damage the bark of young fruit trees planted near wet grassland.",
-          "Leafhoppers court by sending vibrations through plants that people cannot hear without special equipment.",
-          "Despite the green in its name, many of the males do not look green at all."
+          "It coats itself with a powder of tiny hollow balls that make water roll off; each is about half a thousandth of a millimetre wide.",
+          "Because the sap it drinks is very thin, its droppings are almost pure water.",
+          "In China it counts as a pest of fruit trees, willows and rice, and its egg slits leave crescent-shaped scars in bark.",
+          "Males call through the plant stems with shakes that people cannot hear without instruments.",
+          "Despite the green in its name, the males are mostly dark blue."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -32951,7 +32953,7 @@
       "normalizedIdentityKey": "common_glow_worm",
       "heroTitle": "Common Glow-worm — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-28T13:40:34.917624+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/common-glow-worm",
         "alt": "Common Glow-worm AnimalDex species guide",
@@ -32991,8 +32993,8 @@
         "whyInteresting": [
           "The light is cold, made by a chemical reaction in special cells that gives out almost no heat.",
           "The Latin name noctiluca means night-shining, and the same name has been given to other glowing creatures.",
-          "Street and garden lighting can drown out a female's glow, which is one reason glow-worm numbers have fallen in places.",
-          "Males are drawn to artificial lights and turn up in moth traps, which can lure them away from females."
+          "Street and garden lighting can drown out a female's glow, which may be one reason glow-worm numbers have fallen in places.",
+          "In a test, males kept away from white light and hid their heads under their shield. The brighter it was, the fewer reached the small green lamp they were meant to find."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -41158,7 +41160,7 @@
       "normalizedIdentityKey": "dalmatian_pelican",
       "heroTitle": "Dalmatian Pelican — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-26T17:02:10.598913+00:00",
-      "updatedAt": "2026-12-29T11:04:42.664408+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/dalmatian-pelican",
         "alt": "Dalmatian Pelican AnimalDex species guide",
@@ -41200,8 +41202,8 @@
         "whyInteresting": [
           "In flight the underwing looks mostly pale grey, without the strong black flight feathers shown by the great white pelican.",
           "The pouch is drained by lifting the bill before the fish is swallowed, so lake water is not taken in too.",
-          "Floating reed islands and artificial rafts are used as nesting places at some sites.",
-          "Conservation work such as nest platforms and marked or removed cables has helped several European colonies."
+          "In spring 2022 bird flu killed 1,734 birds at Lesser Prespa Lake in Greece, the largest colony in the world, and about one in ten worldwide.",
+          "Artificial nest platforms and marked or insulated power lines are used to help colonies in Europe."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -41225,9 +41227,9 @@
         "fieldGuideVersion": "fill_20261229",
         "fieldGuide": {
           "dietSummary": "Fish such as carp, perch, roach and eels, scooped near the surface while swimming. Birds fish alone or in small groups and can drive fish towards shallows together.",
-          "predatorsSummary": "Foxes, jackals, wild boar and large gulls can take eggs or young where they reach colonies. Disturbance, wetland drainage, persecution and collision with power lines threaten adults and nests.",
+          "predatorsSummary": "Foxes, jackals, wild boar and large gulls can take eggs or young where they reach colonies. Bird flu, disturbance, wetland drainage, persecution and collision with power lines threaten adults and nests.",
           "sleepPattern": "Active by day, with much fishing in the morning, and resting at night and between meals on islands, sandbars or water.",
-          "lifespanEstimate": "Wild lifespan is not precisely known; large pelicans can live more than 25 years, especially in captivity.",
+          "lifespanEstimate": "In Greece 87 to 95 of 100 older birds lived through a year, and 57 to 65 of 100 young ones. Large pelicans can live more than 25 years, especially in captivity.",
           "femaleOffspringNotes": "Usually two eggs on a heap of reeds and plant material. Both parents incubate for about a month and feed the young, which fly at roughly eleven to twelve weeks; often only one or two survive.",
           "sexDifferenceNotes": "The sexes look alike, though males are usually larger with a longer bill."
         }
@@ -47516,7 +47518,7 @@
       "normalizedIdentityKey": "echinaster_sepositus",
       "heroTitle": "Mediterranean Red Sea Star — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-26T13:15:10.487905+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/echinaster-sepositus",
         "alt": "Mediterranean Red Sea Star AnimalDex species guide",
@@ -47536,10 +47538,10 @@
         "scientificName": "Echinaster sepositus",
         "category": "Marine invertebrate",
         "identification": [
-          "Deep red to orange-red upper surface",
-          "Usually five stout, rounded arms tapering to a point",
-          "Slightly bristly, gritty skin with small raised spines",
-          "Body spanning up to about 30 centimetres across",
+          "Bright red to orange-red upper surface",
+          "Usually five rounded arms around a small middle",
+          "Skin set with small blunt spines",
+          "Up to about 30 centimetres across, usually smaller",
           "Paler underside with tube feet along each arm groove"
         ],
         "habitat": "Native range keys: mediterranean, north_atlantic. Shallow, clear, sheltered waters of the Mediterranean and the neighbouring eastern Atlantic, on rocky bottoms, rubble, sand and Posidonia seagrass meadows. It lives from the shallows down to several tens of metres, and is most often seen on bare patches among algae and seagrass.",
@@ -47549,17 +47551,18 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Deep red to orange-red upper surface",
-          "Usually five stout, rounded arms tapering to a point",
-          "Slightly bristly, gritty skin with small raised spines",
-          "Body spanning up to about 30 centimetres across",
+          "Bright red to orange-red upper surface",
+          "Usually five rounded arms around a small middle",
+          "Skin set with small blunt spines",
+          "Up to about 30 centimetres across, usually smaller",
           "Paler underside with tube feet along each arm groove"
         ],
         "whyInteresting": [
+          "Its larva cannot eat: it lives on yolk and reportedly has less than a week to find a place.",
+          "Aristotle is said to have described it more than 2,300 years ago, as the first sea star in science.",
           "Like other sea stars it has no brain and no true blood, and moves by pumping seawater through canals that work its tube feet.",
-          "Each arm tip carries a simple light-sensitive eyespot, which helps the star tell light from dark.",
-          "Now and then a star turns up with four or six arms instead of five, often after injury and regrowth.",
-          "It is sometimes collected and dried as a curiosity, which is a good reason to leave live stars where they are."
+          "In the north-western Mediterranean some groups have shrunk badly, partly because people took them for aquariums and as souvenirs. Leave live stars where they are.",
+          "The Latin name sepositus comes from a word for putting aside and reserving."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -47586,7 +47589,7 @@
           "predatorsSummary": "Few predators are documented. Its gritty, bristly skin is thought to put most fish off, and an arm that is gripped can be shed so the star escapes with the rest of its body.",
           "sleepPattern": "Sea stars have no brain and no sleep in the sense that animals with a brain do. It creeps over the bottom at any hour and can stay still on rock or seagrass for long spells; a clear daily rhythm has not been documented.",
           "lifespanEstimate": "Wild lifespan has not been documented for this species. Several years is likely for a sea star of its size, and regrowing a lost arm can take many months.",
-          "femaleOffspringNotes": "Sexes are separate. In the warm months each adult releases eggs or sperm into the water, where fertilisation takes place. The larvae drift in the plankton for a time before settling on the bottom and turning into tiny stars. There is no parental care.",
+          "femaleOffspringNotes": "Sexes are separate. In summer, sometimes as late as September, they release eggs and sperm into the water. The larvae carry yolk, cannot feed and are reported to swim for no more than five to six days before they settle. Whether they float or sink in the sea is not settled. There is no parental care.",
           "sexDifferenceNotes": "Males and females look alike. The sexes can be told apart only by examining the gonads, or by seeing which sex releases eggs and which sperm when spawning."
         }
       }
@@ -53713,7 +53716,7 @@
       "normalizedIdentityKey": "featherfin_squeaker",
       "heroTitle": "Featherfin Squeaker — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-27T14:15:07.559854+00:00",
-      "updatedAt": "2026-12-29T04:49:45.710613+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/featherfin-squeaker",
         "alt": "Featherfin Squeaker AnimalDex species guide",
@@ -53753,10 +53756,10 @@
           "Stiff, serrated spines that lock upright"
         ],
         "whyInteresting": [
-          "The squeak comes from the pectoral spine rubbing in its socket.",
-          "It belongs to the upside-down catfish family, although it usually swims the right way up.",
-          "It is often kept in the aquarium trade.",
-          "Young fish show bolder dark bars or blotches that change as they grow."
+          "It squeaks with its side-fin spines and drums with a muscle at the swim bladder.",
+          "The same muscle also gives off weak electric pulses.",
+          "Young fish wear a net of dark lines that breaks up into spots with age.",
+          "It grows to between 22 and 30 centimetres, far bigger than the young fish sold for aquariums."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -53783,7 +53786,7 @@
           "predatorsSummary": "Larger fish, water birds and crocodiles are likely hunters, and people catch it. It locks its sharp spines out, making it awkward to swallow.",
           "sleepPattern": "Mainly active at night. By day it rests in crevices, among roots or under wood.",
           "lifespanEstimate": "Wild lifespan is not documented; in aquariums it can live 10 years or more.",
-          "femaleOffspringNotes": "Breeding in the wild is little studied. It is thought to spawn in the rainy season, scattering eggs, with no known parental care.",
+          "femaleOffspringNotes": "In a Nigerian river, females carried about 2,800 eggs on average. It spawns in seasonally flooded areas and scatters its eggs, with no known parental care.",
           "sexDifferenceNotes": "Outward differences are slight and not reliable. Mature females are often said to look fuller-bellied than males."
         }
       }
@@ -54853,7 +54856,7 @@
       "normalizedIdentityKey": "fish_crow",
       "heroTitle": "Fish Crow — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-04T03:43:36.917596+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/fish-crow",
         "alt": "Fish Crow AnimalDex species guide",
@@ -54893,11 +54896,11 @@
           "Short, nasal two-note call, higher and flatter than an American Crow's caw"
         ],
         "whyInteresting": [
-          "In the field it is almost impossible to tell from an American Crow by sight, and voice is the most reliable clue.",
+          "It is almost impossible to tell from an American Crow by sight. Voice is the best clue, but for a few weeks after leaving the nest young American Crows can sound just as nasal; the double \"ah-ah\" is the safer sign.",
           "It has spread north and inland along river valleys in recent decades.",
-          "It is a persistent robber of nests at colonies of herons, egrets, gulls and terns, taking eggs and young.",
+          "As soon as the young can fly, the family leaves the nesting place and gathers with others at rich food, often a landfill or a car park.",
           "The species name ossifragus is Latin for bone-breaker.",
-          "In winter, crows gather at night in large roosts in trees, sometimes of hundreds of birds."
+          "It may carry shellfish into the air and drop them on rocks to break the shells."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -54923,8 +54926,8 @@
           "dietSummary": "An opportunist that eats crabs, shrimp, small and stranded fish, insects, carrion, seeds, fruit and nuts, and the eggs and chicks of other birds, including those of colonial waterbirds. It also takes food scraps from beaches, car parks and landfills, and picks items off the water surface.",
           "predatorsSummary": "Great horned owls, hawks and other large raptors take adults, and raccoons and rat snakes raid nests. Crows mob owls and hawks in noisy groups, which draws other birds in to help drive the threat away.",
           "sleepPattern": "Active by day, feeding in the morning and again later in the day. At night it roosts in groups in trees, sometimes in large winter roosts shared with American Crows, and it may nest in loose clusters.",
-          "lifespanEstimate": "Wild lifespan is poorly documented for this species, though a crow of this kind probably lives several years, and a few may reach ten.",
-          "femaleOffspringNotes": "The pair builds a bulky stick nest lined with bark, grass and hair, high in a tree. The female lays about four or five pale blue-green eggs spotted with brown, incubates for roughly 16 to 18 days, both parents feed the chicks, and the young leave the nest after about a month.",
+          "lifespanEstimate": "About six to seven years on average in the wild. The oldest one on record reached 14 and a half.",
+          "femaleOffspringNotes": "The pair builds a bulky stick nest lined with bark, grass and hair. The female lays about four or five blue-green eggs spotted with brown and incubates for roughly 16 to 18 days. Both parents probably feed the chicks, which leave the nest after about three to four weeks.",
           "sexDifferenceNotes": "Males run slightly larger than females, but the sexes are alike in colour and hard to separate. Young birds look duller than the glossy adults."
         }
       }
@@ -58017,7 +58020,7 @@
       "normalizedIdentityKey": "galerucella_tenella",
       "heroTitle": "Strawberry leaf beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-23T12:15:13.604216+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/galerucella-tenella",
         "alt": "Strawberry leaf beetle AnimalDex species guide",
@@ -58037,10 +58040,10 @@
         "scientificName": "Galerucella tenella",
         "category": "Insect",
         "identification": [
-          "Oval body about 4 mm long",
-          "Yellowish-brown wing cases with darker markings",
-          "Grey, dark-spotted larva feeding under the leaf",
-          "Small round holes and pitted patches on leaves"
+          "Oval body about 3 to 4 mm long",
+          "Dusky yellow to pale brown wing cases, covered in fine hairs",
+          "Dark-spotted larva feeding under the leaf",
+          "Holes and pitted patches on leaves"
         ],
         "habitat": "Native range keys: europe. Gardens, allotments, strawberry beds, wet meadows, ditch sides, woodland edges and road verges across Europe where its food plants grow. Adults spend the winter sheltered in leaf litter, moss, soil and plant debris near them.",
         "nativeRange": "Native range keys: europe. Gardens, allotments, strawberry beds, wet meadows, ditch sides, woodland edges and road verges across Europe where its food plants grow. Adults spend the winter sheltered in leaf litter, moss, soil and plant debris near them.",
@@ -58049,10 +58052,10 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Oval body about 4 mm long",
-          "Yellowish-brown wing cases with darker markings",
-          "Grey, dark-spotted larva feeding under the leaf",
-          "Small round holes and pitted patches on leaves"
+          "Oval body about 3 to 4 mm long",
+          "Dusky yellow to pale brown wing cases, covered in fine hairs",
+          "Dark-spotted larva feeding under the leaf",
+          "Holes and pitted patches on leaves"
         ],
         "whyInteresting": [
           "It belongs to the leaf beetles, Chrysomelidae, a name from Greek words for golden apple; the family is one of the largest beetle families, with tens of thousands of species.",
@@ -58082,10 +58085,10 @@
         "fieldGuideVersion": "fill_20261209",
         "fieldGuide": {
           "dietSummary": "Adults and larvae chew the leaves of strawberry and other rose-family plants such as meadowsweet, cinquefoils, raspberry and bramble. Adults eat small holes in the leaf blade, while the larvae feed mostly on the underside and leave the veins and the upper skin.",
-          "predatorsSummary": "Birds, ground beetles, spiders, ladybird larvae and parasitic wasps and flies are likely predators, though documented predators of this species are few. Disturbed adults let go of the leaf, drop to the ground and lie still among the litter.",
+          "predatorsSummary": "Its main known enemy in Sweden is a tiny wasp, Asecodes parviclava, that lays its eggs in the beetle's larvae. Some larvae wrap up the wasp's egg and survive. Other hunters of this species are poorly documented.",
           "sleepPattern": "Active mostly by day in warm, still weather, feeding on leaves and resting on or under them. In autumn the adults go into shelter in litter or soil and stay dormant through the winter.",
           "lifespanEstimate": "Adults that emerge in summer usually overwinter and breed the next spring, so they live about a year. The larva develops in a few weeks, and details for this species are not well documented.",
-          "femaleOffspringNotes": "The female lays small yellow eggs in clusters on the underside of leaves. The larvae hatch after a week or two, feed for a few weeks through several moults, then change into pupae out of sight and emerge as adults later in summer.",
+          "femaleOffspringNotes": "The female lays her eggs on leaves or stems of the food plant from May. The larvae hatch after about one to a few weeks, feed for two to three weeks and then pupate. New adults appear around the end of July.",
           "sexDifferenceNotes": "The sexes look alike. Females are usually a little larger, with a swollen abdomen when carrying eggs."
         }
       }
@@ -61889,7 +61892,7 @@
       "normalizedIdentityKey": "golden_algae_eater",
       "heroTitle": "Chinese Algae Eater — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-04T09:17:16.589877+00:00",
-      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/golden-algae-eater",
         "alt": "Chinese Algae Eater AnimalDex species guide",
@@ -61905,15 +61908,15 @@
         "Chinese Algae Eater identification"
       ],
       "analysis": {
-        "summary": "A slender, sucker-mouthed fish whose golden colour is a captive-bred form of the Chinese algae eater, a species native to rivers of mainland South-East Asia. Wild fish are olive-brown with a dark stripe along the side. It clamps its round, lipped mouth to stones and wood in fast water, and grows to about 25 cm in aquariums.",
+        "summary": "A slender, sucker-mouthed fish whose golden colour is a captive-bred form of the Chinese algae eater, a species of rivers in mainland South-East Asia. It clamps its fleshy lips to stones in flowing water and breathes through a small opening above each gill. It can reach 28 cm.",
         "scientificName": "Gyrinocheilus aymonieri",
         "category": "Fish",
         "identification": [
-          "Golden-yellow body, or olive-brown with a dark side stripe in wild fish",
-          "Round, downward-facing sucker mouth ringed with fleshy lips",
-          "Lips set with rows of tiny rasping teeth",
+          "Golden-yellow body only in captive-bred fish; wild ones are olive-brown with a dark side stripe",
+          "Downward-facing sucker mouth with fleshy lips",
+          "Rough lips that scrape the film from stones",
           "No barbels around the mouth",
-          "Small water-intake opening above each gill slit"
+          "Small water-intake opening above each gill opening"
         ],
         "habitat": "Native range keys: southeast_asia. Fast-flowing, rocky streams and rivers with clear, well-oxygenated water, where it clings to stones, wood and plants. Native to river systems such as the Mekong, Chao Phraya and Mae Klong in mainland South-East Asia, including Thailand, Laos, Cambodia and Vietnam.",
         "nativeRange": "Native range keys: southeast_asia. Fast-flowing, rocky streams and rivers with clear, well-oxygenated water, where it clings to stones, wood and plants. Native to river systems such as the Mekong, Chao Phraya and Mae Klong in mainland South-East Asia, including Thailand, Laos, Cambodia and Vietnam.",
@@ -61922,17 +61925,18 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Golden-yellow body, or olive-brown with a dark side stripe in wild fish",
-          "Round, downward-facing sucker mouth ringed with fleshy lips",
-          "Lips set with rows of tiny rasping teeth",
+          "Golden-yellow body only in captive-bred fish; wild ones are olive-brown with a dark side stripe",
+          "Downward-facing sucker mouth with fleshy lips",
+          "Rough lips that scrape the film from stones",
           "No barbels around the mouth",
-          "Small water-intake opening above each gill slit"
+          "Small water-intake opening above each gill opening"
         ],
         "whyInteresting": [
-          "Because its mouth is clamped to a surface while grazing, it takes in water through a separate opening above the gill instead of through the mouth.",
-          "Adult fish are often reported to turn aggressive in aquariums, chasing tank-mates and sometimes rasping at their sides.",
-          "It is a different fish from the Siamese algae eater, which belongs to another family and is often considered the better algae grazer in aquariums.",
-          "It belongs to a small family, Gyrinocheilidae, which holds only a few species, all in South-East Asia."
+          "While its mouth holds a stone, water enters through a small opening above each gill opening.",
+          "It is often sold small as a cleaner for the glass, but it can grow to 28 cm and becomes territorial.",
+          "It is a different fish from the Siamese algae eater, which belongs to another family.",
+          "Its small family, Gyrinocheilidae, has only three known species, all in South-East Asia.",
+          "A kept fish should never be released into a pond or river."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -61955,10 +61959,10 @@
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261209",
         "fieldGuide": {
-          "dietSummary": "Scrapes algae, diatoms and the thin film of microorganisms from rocks and wood with the rasping teeth on its sucker lips, along with detritus and some small invertebrates. In aquariums, adults often turn from algae to other foods and have been reported to rasp mucus from other fish.",
+          "dietSummary": "Grazes algae and the thin film of tiny life from rocks and wood with its rough sucker lips, along with small invertebrates. In aquariums adults may turn to other foods and have been reported to feed on the slime of larger tank-mates.",
           "predatorsSummary": "Specific predators are not well documented, but larger predatory fish and wading birds probably eat it. In parts of its range it is also caught for food and for the aquarium trade.",
           "sleepPattern": "Mostly active by day, grazing steadily over submerged surfaces. It rests at night, usually gripping a stone, wood or plant in a sheltered spot, but its wild rest patterns are not well documented.",
-          "lifespanEstimate": "In aquariums, roughly 8 to 10 years is often reported; the wild lifespan has not been documented.",
+          "lifespanEstimate": "More than 15 years is reported from aquariums; the wild lifespan has not been documented.",
           "femaleOffspringNotes": "Breeding in the wild has not been well documented. It rarely spawns in home aquariums, and fish sold in the trade are mostly raised on farms using hormone-induced spawning; no parental care is known.",
           "sexDifferenceNotes": "The sexes look alike and are hard to tell apart by eye. Females may look fuller-bodied when carrying eggs."
         }
@@ -66686,7 +66690,7 @@
       "normalizedIdentityKey": "green_winged_macaw",
       "heroTitle": "Green-winged Macaw — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T10:19:13.723452+00:00",
-      "updatedAt": "2026-09-28T22:23:21.946025+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/green-winged-macaw",
         "alt": "Green-winged Macaw AnimalDex species guide",
@@ -66726,11 +66730,11 @@
           "Massive pale upper bill with a dark lower bill"
         ],
         "whyInteresting": [
-          "Adults typically weigh between about one and one and a half kilograms.",
-          "In parts of central Brazil pairs nest in holes in sandstone cliffs and sinkhole walls rather than trees.",
-          "Lost from north-eastern Argentina, it has been released back there in a reintroduction project begun in the mid-2010s.",
-          "Its harsh, grating calls carry far across forest and river valleys.",
-          "The long, graduated tail is mainly red, tipped with blue."
+          "Adults weigh between about one and 1.7 kilograms.",
+          "Once lost from Argentina, it has been brought back to the Iberá marshes since 2015.",
+          "Released birds there ate at least 49 kinds of plants.",
+          "Flocks visit river cliffs to eat clay, often beside other macaws.",
+          "It is still caught for the cage bird trade, and many birds die of it."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -66756,8 +66760,8 @@
           "dietSummary": "Nuts, seeds, fruit, and hard palm foods.",
           "predatorsSummary": "Raptors, snakes, mammals, and nest poaching threaten it.",
           "sleepPattern": "Active by day. Birds leave their roosts around dawn and return in the late afternoon to sleep high in tall trees.",
-          "lifespanEstimate": "Many decades in care and long-lived in wild conditions.",
-          "femaleOffspringNotes": "Nests in large cavities, usually high in old trees. The female lays usually two or three eggs and incubates them for about four weeks; chicks stay in the nest for about three months, fed by both parents.",
+          "lifespanEstimate": "One bird in human care reached 63 years. How long wild ones live is not documented.",
+          "femaleOffspringNotes": "Nests in large cavities, high in old trees or in cliffs. The female lays two to four eggs and sits for about four weeks while the male feeds her. Chicks fly at about 90 days and may stay with the family for up to a year.",
           "sexDifferenceNotes": "Males and females wear the same plumage. Males are on average a little bigger in head and bill, but the difference is of no use in the field, and captive birds are usually sexed by a DNA test."
         }
       }
@@ -67341,7 +67345,7 @@
       "normalizedIdentityKey": "grey_pansy",
       "heroTitle": "Grey Pansy — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-27T08:15:13.425448+00:00",
-      "updatedAt": "2026-12-29T04:49:45.710613+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/grey-pansy",
         "alt": "Grey Pansy AnimalDex species guide",
@@ -67381,10 +67385,10 @@
           "Flaps and glides low over open ground"
         ],
         "whyInteresting": [
-          "Its underside is paler and plainer than the top, and changes somewhat between seasons.",
-          "It is closely related to the peacock pansy and lemon pansy, which often share the same open ground.",
-          "Damp farmland suits it well, so it is often seen beside rice paddies.",
-          "It often returns to a favoured sunny perch after being disturbed."
+          "A caterpillar hatches at 1.3 millimetres and reaches 45 millimetres after about 16 to 18 days.",
+          "One caterpillar was found in 2014 eating the underwater leaves of a water plant.",
+          "In Singapore it is the rarest of four kinds of pansy.",
+          "No test has been found that shows its small eyespots frighten birds."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -67407,11 +67411,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261229",
         "fieldGuide": {
-          "dietSummary": "Adults take nectar from small flowers. Caterpillars eat low plants of the acanthus family that grow in damp ground.",
-          "predatorsSummary": "Birds, lizards, spiders and mantids are likely hunters, and parasitic wasps attack young stages. Flight and a plain underside help it avoid them.",
+          "dietSummary": "Adults visit small flowers. Caterpillars eat low herbs, mostly of the acanthus family and often on damp ground; in Singapore also Limnophila, a plant of another family. One in India was raised on a water plant alone.",
+          "predatorsSummary": "Birds, lizards, spiders and mantids are likely hunters, and parasitic wasps attack young stages. Whether the small eyespots help against any of them has not been tested.",
           "sleepPattern": "Active in sunshine, resting overnight and in dull weather with wings closed among low plants.",
           "lifespanEstimate": "Adults probably live a few weeks; this has not been carefully measured.",
-          "femaleOffspringNotes": "Females lay eggs singly on or close to food plants. Dark, spiny caterpillars grow through several moults and pupate hanging from a support.",
+          "femaleOffspringNotes": "Females lay green, ribbed eggs singly on or close to food plants. They hatch after about three days. Dark, bristly caterpillars pass through six stages and pupate hanging under a leaf, and the butterfly emerges about a week later.",
           "sexDifferenceNotes": "The sexes look very much alike; females may be a little larger."
         }
       }
@@ -72865,7 +72869,7 @@
       "normalizedIdentityKey": "hypophthalmichthys_nobilis",
       "heroTitle": "Bighead Carp — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-25T02:43:57.643877+00:00",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/hypophthalmichthys-nobilis",
         "alt": "Bighead Carp AnimalDex species guide",
@@ -72903,10 +72907,11 @@
           "Tiny scales and a smooth keel along the rear belly"
         ],
         "whyInteresting": [
+          "Its eggs must be kept afloat by moving water until they hatch; in still water they sink.",
           "It is one of the most widely farmed fish in the world.",
-          "It is often raised in ponds with other carp species that feed on different things.",
-          "In North American rivers it has become an invasive fish that competes for plankton with native species.",
-          "It has no true stomach, so food passes into a long gut and it feeds again and again."
+          "In North American rivers it is a harmful newcomer that competes with native fish and mussels for plankton.",
+          "It is often confused with the silver carp, which is the one that leaps from the water.",
+          "It has no true stomach."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -72932,8 +72937,8 @@
           "dietSummary": "Mainly zooplankton, with some algae and fine organic matter, strained from the water by the gill rakers as it swims with its mouth open.",
           "predatorsSummary": "Young are eaten by predatory fish and water birds. Grown fish are too big for most hunters; people catch and farm them in great numbers.",
           "sleepPattern": "Feeds and swims through much of the day. It slows in cold water, when it tends to stay in deeper places and eats little.",
-          "lifespanEstimate": "Often up to about 10 years in the wild, with some fish aged at 15 years or more.",
-          "femaleOffspringNotes": "Females release hundreds of thousands of eggs or more into rising river water. The eggs drift while developing and hatch in about a day in warm water. Neither parent looks after them.",
+          "lifespanEstimate": "Up to 16 years is reported from China; how old it can really get is not well studied.",
+          "femaleOffspringNotes": "Females release hundreds of thousands of eggs or more into flowing river water. The eggs drift while they develop and hatch after about 20 to 60 hours, soonest in warm water. Neither parent looks after them.",
           "sexDifferenceNotes": "Males have a rough, sharp edge along the front of the side fins; females stay smooth there and often look rounder when carrying eggs."
         }
       }
@@ -78225,7 +78230,7 @@
       "normalizedIdentityKey": "latrodectus_hasselti",
       "heroTitle": "Red-backed spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-22T20:15:08.766742+00:00",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/latrodectus-hasselti",
         "alt": "Red-backed spider AnimalDex species guide",
@@ -78263,10 +78268,11 @@
           "Round pale egg sacs hung in the web"
         ],
         "whyInteresting": [
-          "During mating the small male often somersaults onto the female's fangs, and she may eat him.",
-          "An antivenom was introduced in the 1950s, and deaths from its bite are now exceptionally rare.",
-          "A female can store sperm and produce several batches of eggs from a single mating.",
-          "Young spiders are pale with markings and only take on the bold adult colours as they mature."
+          "Her bite can make a person very ill: anyone who is bitten should go to a doctor or hospital at once.",
+          "No confirmed death from a redback bite has been recorded in Australia since antivenom was introduced in the 1950s.",
+          "In the days of backyard toilets many bites happened there; today most are on arms and legs.",
+          "During mating the small male turns his body to the female's fangs, and most males do not survive.",
+          "Grown females have lived for up to 300 days without food."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -80328,7 +80334,7 @@
       "normalizedIdentityKey": "liposcelis_bostrychophila",
       "heroTitle": "Booklouse — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-20T14:57:44.805495+00:00",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/liposcelis-bostrychophila",
         "alt": "Booklouse AnimalDex species guide",
@@ -80368,10 +80374,11 @@
           "Quick, jerky running with sudden stops"
         ],
         "whyInteresting": [
-          "It can take up water vapour from humid air, which lets it manage without drinking liquid water.",
+          "In damp air it can live for up to two months without food, and above 70 per cent humidity for more than 100 days. Its relatives take in water from the air through two small plates in the mouth.",
           "It belongs to the same insect order as the parasitic lice, though it lives quite differently from them.",
           "Because a single female can start a new population, it spreads easily in boxes and food packaging.",
-          "It is a well-known pest of stored goods and can be hard to clear with common insecticides."
+          "It is a well-known pest of stored goods and can be hard to clear with common insecticides. In some people its dust can set off an allergy.",
+          "For decades only females were known. The first males were found in Hawaii in 2002."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -80397,7 +80404,7 @@
           "dietSummary": "Grazes on moulds and other fungi, and nibbles starchy and dry material such as flour, cereals, paste, book glue and dead insects with its chewing mouthparts.",
           "predatorsSummary": "Small predatory mites and pseudoscorpions can catch it. Its best defences are its size, its quick darting run and the tight cracks it retreats into.",
           "sleepPattern": "Active at any hour in dim, sheltered places; a clear sleep cycle has not been described.",
-          "lifespanEstimate": "Adults often live several months in warm, humid rooms, and much less when the air is hot or very dry.",
+          "lifespanEstimate": "Adults live about 72 to 144 days when it is warm and damp, and much less when the air is very dry.",
           "femaleOffspringNotes": "Females lay eggs singly on surfaces near food, without mating in most populations. Young look like small pale adults, moult a few times and can mature within about a month when conditions are warm and damp.",
           "sexDifferenceNotes": "Nearly all individuals met with are females. Males are very rare and have been found in only a few places; they are smaller."
         }
@@ -83904,7 +83911,7 @@
       "normalizedIdentityKey": "mango_longhorn_beetle",
       "heroTitle": "Mango Longhorn Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-21T02:33:10.68714+00:00",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/mango-longhorn-beetle",
         "alt": "Mango Longhorn Beetle AnimalDex species guide",
@@ -83947,7 +83954,8 @@
           "Heavy attack by several grubs can weaken whole branches and sometimes kill the host tree.",
           "Beyond its Asian home it has become established in parts of the Middle East and on several islands.",
           "Adults are among the larger beetles found in mango orchards, often several centimetres long.",
-          "Sawdust-like waste pushed out of the bark is often the first sign that a grub is inside."
+          "Sawdust-like waste pushed out of the bark is often the first sign that a grub is inside.",
+          "Beetles raised on poor food stay small, and in a laboratory test they flew farther than well-fed ones before they were exhausted."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -90326,7 +90334,7 @@
       "normalizedIdentityKey": "nisaetus_cirrhatus",
       "heroTitle": "Changeable Hawk-Eagle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-28T01:48:11.69472+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/nisaetus-cirrhatus",
         "alt": "Changeable Hawk-Eagle AnimalDex species guide",
@@ -90396,7 +90404,7 @@
           "predatorsSummary": "Adults have few natural enemies. Eggs and young in the stick nest may be taken by tree-climbing predators, though this is poorly documented, and the main threats today are forest clearance, shooting and capture by people.",
           "sleepPattern": "Active by day, hunting in the early morning and late afternoon and often resting on a shaded perch in the canopy around midday. It roosts at night on a high branch in a forest tree, and a breeding adult stays close to the nest.",
           "lifespanEstimate": "Lifespan in the wild has not been documented for this species. Large eagles generally live a decade or more, but no figure is established here.",
-          "femaleOffspringNotes": "The pair builds a large platform of sticks lined with green leaves high in a tall tree, and the female usually lays a single egg. The nesting cycle is long, with the chick fed by the parents for a long period after it leaves the nest.",
+          "femaleOffspringNotes": "The pair builds a large platform of sticks lined with green leaves high in a tall tree, and the female lays a single egg. She sits on it almost alone for about 50 days by one account. The chick flies at about nine weeks or later and has been seen coming back to the nest or its tree to be fed; for how long, nobody has measured.",
           "sexDifferenceNotes": "Males and females look similar, but the female is larger and heavier. Young birds are paler and more streaked than adults."
         }
       }
@@ -90734,7 +90742,7 @@
       "normalizedIdentityKey": "northern_brown_throated_weaver",
       "heroTitle": "Northern Brown-throated Weaver — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-26T17:06:52.899283+00:00",
-      "updatedAt": "2026-12-29T11:05:36.409825+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/northern-brown-throated-weaver",
         "alt": "Northern Brown-throated Weaver AnimalDex species guide",
@@ -90774,10 +90782,10 @@
           "Woven nests suspended in swamp vegetation"
         ],
         "whyInteresting": [
-          "Its scientific name, castaneops, refers to the chestnut colour of the face.",
+          "Its scientific name is Ploceus castanops, and several languages name it after its chestnut face.",
+          "In Estonian and Polish it is called the papyrus weaver, in German and Dutch the reed weaver.",
           "It belongs to Ploceus, a large genus of weavers found mainly in Africa and Asia.",
-          "Its range is centred on the African Great Lakes region, especially around Lake Victoria.",
-          "Weavers hold nest strands with their feet while the bill threads and knots them."
+          "Its range is centred on the African Great Lakes region, especially around Lake Victoria."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -90800,11 +90808,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261229",
         "fieldGuide": {
-          "dietSummary": "Seeds, especially of grasses, and insects picked from swamp and lakeside vegetation; insects are important for growing chicks in weavers.",
+          "dietSummary": "Seeds, gathered up in the plants of swamps and lake shores. What else it eats, we did not find recorded.",
           "predatorsSummary": "Snakes, birds of prey and nest robbers are likely threats, though few records exist for this species. Nests hung over water are harder to reach.",
           "sleepPattern": "Active by day and roosting at night in reeds or bushes, often near others of its kind.",
-          "lifespanEstimate": "Lifespan in the wild has not been documented for this species.",
-          "femaleOffspringNotes": "Breeding pairs use woven nests, often in small colonies. Weavers of this genus usually lay two or three eggs, but details for this species are poorly documented.",
+          "lifespanEstimate": "Not documented in the wild; one calculated estimate gives two to three years on average and almost eight at most.",
+          "femaleOffspringNotes": "Woven nests hang in reeds, tall grass or low bushes. Two or three eggs are usual. Little else has been published about this species. Keep away from nests.",
           "sexDifferenceNotes": "The breeding male has a chestnut face and throat against yellow underparts. The female lacks the dark face and is duller, buffy to olive."
         }
       }
@@ -91877,7 +91885,7 @@
       "normalizedIdentityKey": "notechis_scutatus",
       "heroTitle": "Tiger Snake — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-25T06:11:19.338369+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/notechis-scutatus",
         "alt": "Tiger Snake AnimalDex species guide",
@@ -91915,10 +91923,10 @@
           "Smooth, glossy scales and a rounded snout"
         ],
         "whyInteresting": [
-          "Its venom affects nerves, muscles and blood clotting and is among the most dangerous of Australian snakes, but bites are uncommon and antivenom is available.",
-          "Some island populations that feed on large seabird chicks have evolved bigger heads than mainland snakes.",
-          "It swims well and often hunts in shallow water for frogs.",
-          "Like other native wildlife, it is protected by law in most Australian states, so it should not be killed or collected."
+          "Its venom attacks nerves and blood clotting and can kill a person. Every bite is an emergency: call an ambulance at once. Antivenom is available in hospital.",
+          "On islands cut off for thousands of years the young are born with larger heads; on islands settled lately the head can still grow faster on large prey.",
+          "On Carnac Island nesting gulls have blinded many of the snakes in one or both eyes.",
+          "Like other native wildlife it is protected by law in most Australian states, so it should not be killed or collected."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -92200,7 +92208,7 @@
       "normalizedIdentityKey": "ocellate_river_stingray",
       "heroTitle": "Ocellate River Stingray — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-25T01:08:13.555176+00:00",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/ocellate-river-stingray",
         "alt": "Ocellate River Stingray AnimalDex species guide",
@@ -92238,10 +92246,10 @@
           "Thick tail bearing a saw-edged venomous spine"
         ],
         "whyInteresting": [
-          "It can breathe while buried by drawing water in through openings behind the eyes instead of through the mouth.",
+          "It really chews: one side of the jaw holds the bite and the other shears it. In one study tough insects got about 47 bites and shrimp 22.",
           "A shed or broken tail spine is replaced, and a ray may carry an old and a new one together.",
           "Its spot pattern varies widely from river to river, which makes identifying river stingrays difficult.",
-          "The disc can grow to roughly half a metre across, and sometimes more."
+          "It has been sold for aquariums around the world, and members of its family now live in rivers where they do not belong. None should ever be set free."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -101121,7 +101129,7 @@
       "normalizedIdentityKey": "platycercus_elegans",
       "heroTitle": "Crimson Rosella — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-20T23:52:29.606049+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/platycercus-elegans",
         "alt": "Crimson Rosella AnimalDex species guide",
@@ -101147,8 +101155,8 @@
           "Medium-sized parrot about 35 centimetres long, including a long tail",
           "Pale, horn-coloured bill"
         ],
-        "habitat": "Native range keys: australia_oceania. Tall eucalypt forest, woodland, rainforest edges and mountain gullies in eastern and south-eastern Australia, from north Queensland south through New South Wales and Victoria. It also visits parks, orchards and gardens near forest, and nests in hollows in old trees.",
-        "nativeRange": "Native range keys: australia_oceania. Tall eucalypt forest, woodland, rainforest edges and mountain gullies in eastern and south-eastern Australia, from north Queensland south through New South Wales and Victoria. It also visits parks, orchards and gardens near forest, and nests in hollows in old trees.",
+        "habitat": "Native range keys: australia_oceania. Tall, damp eucalypt forest, woodland and mountain gullies in eastern and south-eastern Australia, from Queensland through New South Wales and Victoria to south-eastern South Australia. It also visits parks, orchards and gardens near forest, and nests in hollows in old trees.",
+        "nativeRange": "Native range keys: australia_oceania. Tall, damp eucalypt forest, woodland and mountain gullies in eastern and south-eastern Australia, from Queensland through New South Wales and Victoria to south-eastern South Australia. It also visits parks, orchards and gardens near forest, and nests in hollows in old trees.",
         "rarityScore": 15,
         "rarityReason": "AnimalDex canonical rarity score: 15/100, maintained by the live indexed species profile."
       },
@@ -101161,10 +101169,11 @@
           "Pale, horn-coloured bill"
         ],
         "whyInteresting": [
-          "A yellow form lives along the Murray River system, and birds in the Adelaide area are orange, a mix of the two.",
-          "The word rosella is thought to come from Rose Hill, a district of Sydney where early settlers saw these parrots.",
-          "Escaped birds have established wild populations in New Zealand and on Norfolk Island, far from their natural range.",
-          "Eucalypts take many decades to grow nest hollows, so old trees matter to a parrot that breeds only in them."
+          "A yellow form lives along the Murray and nearby rivers, and birds around Adelaide are orange. All count as one kind.",
+          "Hens on the nest react differently to the feather scent of their own form and of others.",
+          "The word rosella goes back to Rosehill, a district in south-east Australia.",
+          "In one study in Canberra more than half of all clutches were destroyed during laying, more than half of that by other rosellas.",
+          "People took it to Norfolk Island and to New Zealand."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -101190,7 +101199,7 @@
           "dietSummary": "Seeds of eucalypts, wattles, casuarinas and grasses, plus fruits, berries, buds, flowers, nectar and some insects and their larvae. It feeds in trees and on the ground, holding food in one foot while it nibbles, and in gardens it takes fruit and seed from feeders.",
           "predatorsSummary": "Collared sparrowhawks, brown goshawks and falcons hunt adults, while goannas, possums, currawongs and feral cats may raid hollows or take young birds. Rosellas give sharp alarm calls, keep to dense canopy and fly off together when a hawk is near.",
           "sleepPattern": "Active by day, feeding mainly in the morning and late afternoon and resting quietly in shady foliage around midday. It roosts at night in the tree canopy, often in small groups, and breeding birds sleep in or near their nest hollow.",
-          "lifespanEstimate": "Wild lifespans are not well documented, but birds probably live for several years. In captivity, crimson rosellas can live 15 years or more.",
+          "lifespanEstimate": "How long wild birds live is not well documented.",
           "femaleOffspringNotes": "The female lays about three to eight white eggs, often four or five, on decayed wood dust in a tree hollow and incubates them alone for about three weeks while the male feeds her. The chicks fledge after roughly five weeks and stay near their parents for a time.",
           "sexDifferenceNotes": "Both sexes wear the same colours, though males are a little larger, with a bigger head and broader bill. Young birds of both sexes are mostly green in most populations."
         }
@@ -103147,7 +103156,7 @@
       "normalizedIdentityKey": "pygmy_cormorant",
       "heroTitle": "Pygmy Cormorant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-26T17:02:25.051082+00:00",
-      "updatedAt": "2026-12-29T04:49:45.710613+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/pygmy-cormorant",
         "alt": "Pygmy Cormorant AnimalDex species guide",
@@ -103189,8 +103198,8 @@
         "whyInteresting": [
           "After suffering a long decline, it has spread back into several parts of southern Europe in recent decades.",
           "Its plumage gets wet during dives, which helps it sink but means it must dry out afterwards.",
-          "Fine white feather tufts speckle the body early in the breeding season and then wear away.",
-          "Winter roosts near unfrozen water can hold many thousands of birds."
+          "In winter thousands sleep in willows on the Sava in the middle of Belgrade. The groves have been protected since 2022.",
+          "In December 2011 more than 15,000 were counted at two sleeping places near Burgas in Bulgaria."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -103214,10 +103223,10 @@
         "fieldGuideVersion": "fill_20261229",
         "fieldGuide": {
           "dietSummary": "Mainly small freshwater fish, chased underwater after a dive and held in the hooked bill, then usually brought to the surface to swallow.",
-          "predatorsSummary": "Crows, harriers and gulls can raid nests. Wetland drainage, disturbance, fishing nets and shooting have been the chief causes of harm.",
+          "predatorsSummary": "Crows, harriers and gulls can raid nests. Wetland drainage, disturbance, fishing nets, shooting and hard winters in which the water freezes have been the chief causes of harm.",
           "sleepPattern": "Fishes by day and gathers at dusk to roost in waterside trees or reeds, sometimes in large groups.",
-          "lifespanEstimate": "Wild lifespan is not well documented; other small cormorants can live for several years or more.",
-          "femaleOffspringNotes": "Usually four to six eggs in a nest of sticks and reeds, often among herons. Both parents incubate for about four weeks and feed the chicks, which leave the nest after several weeks.",
+          "lifespanEstimate": "Not well documented in the wild; one calculated estimate gives about five years on average and almost fifteen at most.",
+          "femaleOffspringNotes": "Usually four to six eggs in a nest of sticks and reeds, often among herons. Both parents incubate for about four weeks. In one marsh in Iran three young left most nests.",
           "sexDifferenceNotes": "The sexes look alike. Breeding adults of both gain a dark brown head and small white flecks."
         }
       }
@@ -106301,7 +106310,7 @@
       "normalizedIdentityKey": "red_headed_bluebill",
       "heroTitle": "Red-headed Bluebill — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-26T16:59:11.714766+00:00",
-      "updatedAt": "2026-12-29T11:05:36.409825+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/red-headed-bluebill",
         "alt": "Red-headed Bluebill AnimalDex species guide",
@@ -106342,9 +106351,9 @@
         ],
         "whyInteresting": [
           "It belongs to the waxbill family, Estrildidae, which includes many small African and Australian finches.",
-          "The three species of bluebill are all African birds of dense forest growth.",
-          "Its heavy bill lets it deal with seeds that are hard for finer-billed small birds to crack.",
-          "Pairs or small family groups are more usual than large flocks."
+          "The bill of its close relative, the western bluebill, is the first shimmering bill described in any bird. Its blue comes from very thin layers.",
+          "Courting males of the bluebill group hold a leaf and turn the bill from side to side.",
+          "Its heavy bill helps it crack seeds."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -106370,8 +106379,8 @@
           "dietSummary": "Mostly seeds, especially grass seeds cracked in the thick bill, with some small insects. It feeds low down or on the ground, usually close to cover.",
           "predatorsSummary": "Specific predators are not well recorded; small hawks, snakes and nest-raiding mammals are likely threats. The bird stays close to thick growth and slips into it when disturbed.",
           "sleepPattern": "Active by day, mainly in the cooler morning and late afternoon, and roosting at night in dense vegetation.",
-          "lifespanEstimate": "Lifespan in the wild has not been documented for this species.",
-          "femaleOffspringNotes": "The nest is an untidy ball of grass and leaves with a side entrance, holding a small clutch of white eggs. Details of incubation and chick rearing are poorly documented.",
+          "lifespanEstimate": "Not documented in the wild; one calculated estimate gives two to three years on average and about nine at most.",
+          "femaleOffspringNotes": "Two or three eggs are usual; they need about 17 or 18 days, and the young leave the nest after about 20 more. The nest of this species is hardly described, and we found no report of colonies. Never search for one.",
           "sexDifferenceNotes": "The male has solid black belly and upperparts with deep crimson front. The female is duller, with white spots across the dark underparts."
         }
       }
@@ -111096,7 +111105,7 @@
       "normalizedIdentityKey": "ruddy_turnstone",
       "heroTitle": "Ruddy Turnstone — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-26T17:02:58.14865+00:00",
-      "updatedAt": "2026-12-29T11:05:36.409825+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/ruddy-turnstone",
         "alt": "Ruddy Turnstone AnimalDex species guide",
@@ -111136,9 +111145,9 @@
           "Striking white stripes on wings and back in flight"
         ],
         "whyInteresting": [
-          "Several birds may work together to shift a heavy object such as a large piece of stranded debris.",
-          "Some individuals keep favourite feeding methods, with certain birds flipping weed and others probing sand.",
-          "Migrants can cross thousands of kilometres between Arctic breeding grounds and southern shores.",
+          "The black and white on head and breast differs from bird to bird, and turnstones seem to know one another by it.",
+          "In one study 16 birds kept the same mate for five years.",
+          "In May many stop at Delaware Bay in America to eat the eggs of horseshoe crabs.",
           "Many young birds stay on wintering coasts through their first summer instead of flying north."
         ],
         "respectfulSpotting": [
@@ -111165,7 +111174,7 @@
           "dietSummary": "Crustaceans, molluscs, insects and worms found by turning, digging and probing. It also takes carrion, other birds' eggs and human food scraps.",
           "predatorsSummary": "Falcons hunt adults, while skuas, gulls and Arctic foxes take eggs and chicks. Parents mob intruders noisily, and flocks take off together.",
           "sleepPattern": "Feeds by tide rather than strictly by daylight, resting in packed roosts on rocks, piers or beaches at high water.",
-          "lifespanEstimate": "Many adults live around nine years; some ringed birds have approached twenty.",
+          "lifespanEstimate": "About nine years for a bird that has reached breeding age; the oldest with a British ring passed 20.",
           "femaleOffspringNotes": "Usually four olive-green eggs in a ground scrape, incubated for about three weeks, mostly by the female. Chicks feed themselves, and the male often stays with them longest.",
           "sexDifferenceNotes": "In breeding dress the male has a brighter chestnut back and a whiter head; the female is duller and browner."
         }
@@ -116203,7 +116212,7 @@
       "normalizedIdentityKey": "sicalis_flaveola",
       "heroTitle": "Saffron Finch — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-24T15:43:17.706201+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/sicalis-flaveola",
         "alt": "Saffron Finch AnimalDex species guide",
@@ -116244,9 +116253,9 @@
         ],
         "whyInteresting": [
           "Despite the name, it is a tanager in the family Thraupidae rather than a true finch.",
-          "In Brazil it is a popular cage bird called canario-da-terra, and trapping for the pet trade has reduced wild numbers in some places.",
-          "Released and escaped birds have built up wild populations outside South America, including in Hawaii.",
-          "Males sing from exposed perches in a repeated string of short whistles and trills."
+          "In Brazil it is called canário-da-terra. Many are caught for the cage, and some are made to fight, which is cruel and against the law.",
+          "It was introduced to Hawaii in 1965 and has spread over much of Hawaii Island.",
+          "Only the female warms the chicks; both parents feed them."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -116272,9 +116281,9 @@
           "dietSummary": "Mostly seeds of grasses and weeds, picked from the ground or from seed heads, plus buds, flower parts and small fruits. Adults catch small insects and feed them to the chicks. Outside the breeding season it feeds in flocks, hopping across lawns and bare ground.",
           "predatorsSummary": "Small hawks and falcons take adults, and cats, snakes, lizards and some birds raid nests. Flocks flush together at the first alarm call, and a nest hidden in a hole is safer than one in the open.",
           "sleepPattern": "Active by day, feeding in the morning and again later in the day. At night it roosts in dense foliage, in palms or under eaves, often in groups outside the breeding season, and breeding females sleep in the nest cavity.",
-          "lifespanEstimate": "Wild lifespan is poorly documented. Caged birds are often reported to live 10 years or more.",
-          "femaleOffspringNotes": "The female lines a hole, old nest or roof crevice with grass, hair and feathers and lays about three or four speckled eggs. She incubates for about two weeks, both parents feed the chicks insects and seeds, and pairs often raise more than one brood a season.",
-          "sexDifferenceNotes": "Males are bright golden yellow with an orange wash on the crown. Females and young birds are duller, yellowish grey with dark streaks on the back."
+          "lifespanEstimate": "In one study in Argentina, older breeding males could expect a little over three more years and yearlings a little over two and a half.",
+          "femaleOffspringNotes": "The female builds the nest in a hole, old nest or roof crevice, sits on the eggs alone and warms the chicks alone. Both parents bring food, she more often than he.",
+          "sexDifferenceNotes": "Older males are golden yellow with an orange wash on the crown. Females are duller. In the southern form, males in their first breeding season look just like females and are known by their song."
         }
       }
     },
@@ -119120,7 +119129,7 @@
       "normalizedIdentityKey": "sonoran_desert_tortoise",
       "heroTitle": "Sonoran Desert Tortoise — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-22T19:48:38.122022+00:00",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/sonoran-desert-tortoise",
         "alt": "Sonoran Desert Tortoise AnimalDex species guide",
@@ -119159,9 +119168,10 @@
         ],
         "whyInteresting": [
           "It was recognised as a species separate from the Mojave desert tortoise in 2011.",
-          "Stored water in its bladder can help it through months of drought.",
-          "Packrat middens and caliche caves in wash banks are among the places it shelters.",
-          "Females can store sperm and lay fertile eggs well after mating."
+          "Stored water in its bladder can help it through months of drought; if it is picked up it may lose that water.",
+          "There is some evidence that mothers defend their nests; it has been described more closely in the Mojave desert tortoise.",
+          "A female may be more than 20 years old before she lays her first eggs.",
+          "It is illegal in Arizona to take one from the wild or to release a captive one."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -119187,8 +119197,8 @@
           "dietSummary": "Grasses, wildflowers and other herbs, shrubs' leaves and cactus fruit, cropped with a sharp-edged jaw. It drinks from rain puddles and stores water in its bladder.",
           "predatorsSummary": "Eggs and young are taken by Gila monsters, ravens, coyotes and foxes; adults sometimes by mountain lions or dogs. It withdraws into its shell or wedges into a crevice.",
           "sleepPattern": "Active in daytime, mostly mornings and late afternoons in summer. It rests in shelters at night, through winter dormancy and during very hot, dry spells.",
-          "lifespanEstimate": "Long-lived: wild adults are often estimated to reach 35 to 50 years or more.",
-          "femaleOffspringNotes": "Females usually lay a single clutch of a few to about a dozen eggs in early summer, often in or near a shelter. The young hatch after the summer rains begin.",
+          "lifespanEstimate": "Long-lived: wild ones can live about 35 to 40 years, and some get much older.",
+          "femaleOffspringNotes": "Females lay at most one clutch a year, often four or five eggs, around the first summer rains, often in the soil of a burrow. The young hatch after about 80 to 120 days, mostly in September or October, and look after themselves.",
           "sexDifferenceNotes": "Males have a longer tail, a hollowed underside and a longer front prong on the lower shell. Females have a flatter underside."
         }
       }
@@ -131073,7 +131083,7 @@
       "normalizedIdentityKey": "undulated_moray_eel",
       "heroTitle": "Undulated Moray Eel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-27T05:01:26.233894+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/undulated-moray-eel",
         "alt": "Undulated Moray Eel AnimalDex species guide",
@@ -131093,30 +131103,31 @@
         "scientificName": "Gymnothorax undulatus",
         "category": "Fish",
         "identification": [
-          "Long, muscular, eel-like body with no pectoral or pelvic fins",
-          "Dark, wavy bands and blotches over a pale yellowish-brown body",
-          "Small round gill openings and a mouth that opens and closes steadily",
-          "Sharp, curved teeth in a long mouth",
-          "One continuous fin running along the back, tail and belly"
+          "Long, muscular, eel-like body with no pectoral or pelvic fins, up to about 1.5 metres",
+          "Light wavy lines and speckles on a dark green to brown body",
+          "Head often greenish, or yellow at the snout",
+          "A mouth that opens and closes steadily, which is how it breathes",
+          "Sharp teeth in a long mouth: it can bite hard"
         ],
-        "habitat": "Native range keys: indian_ocean, red_sea, coral_triangle, north_pacific, south_pacific. Rocky and coral reefs and reef flats, mostly in shallow water from the surf zone down to a few tens of metres, sheltering in holes and crevices in rock and coral. It is widespread in the tropical Indian and Pacific oceans, from the Red Sea and East Africa to Hawaii.",
-        "nativeRange": "Native range keys: indian_ocean, red_sea, coral_triangle, north_pacific, south_pacific. Rocky and coral reefs and reef flats, mostly in shallow water from the surf zone down to a few tens of metres, sheltering in holes and crevices in rock and coral. It is widespread in the tropical Indian and Pacific oceans, from the Red Sea and East Africa to Hawaii.",
+        "habitat": "Native range keys: indian_ocean, red_sea, coral_triangle, north_pacific, south_pacific. Rocky and coral reefs, lagoons and reef flats, mostly in shallow water but reported down to about 110 metres, sheltering in holes and crevices. It is widespread in the tropical Indian and Pacific oceans, from the Red Sea and East Africa to Hawaii, and also lives off Costa Rica and Panama.",
+        "nativeRange": "Native range keys: indian_ocean, red_sea, coral_triangle, north_pacific, south_pacific. Rocky and coral reefs, lagoons and reef flats, mostly in shallow water but reported down to about 110 metres, sheltering in holes and crevices. It is widespread in the tropical Indian and Pacific oceans, from the Red Sea and East Africa to Hawaii, and also lives off Costa Rica and Panama.",
         "rarityScore": 49,
         "rarityReason": "AnimalDex canonical rarity score: 49/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Long, muscular, eel-like body with no pectoral or pelvic fins",
-          "Dark, wavy bands and blotches over a pale yellowish-brown body",
-          "Small round gill openings and a mouth that opens and closes steadily",
-          "Sharp, curved teeth in a long mouth",
-          "One continuous fin running along the back, tail and belly"
+          "Long, muscular, eel-like body with no pectoral or pelvic fins, up to about 1.5 metres",
+          "Light wavy lines and speckles on a dark green to brown body",
+          "Head often greenish, or yellow at the snout",
+          "A mouth that opens and closes steadily, which is how it breathes",
+          "Sharp teeth in a long mouth: it can bite hard"
         ],
         "whyInteresting": [
-          "A moray's open mouth is usually breathing, not aggression: it opens and closes its jaws to pump water over its gills.",
-          "Like other morays, it has a second set of jaws in the throat that shoots forward to grab prey and drag it into the gullet.",
-          "The genus name Gymnothorax means naked chest, a reference to the missing pectoral fins.",
-          "Large morays can carry ciguatera toxin, so big reef eels are best left off the plate."
+          "Undulated morays from South Africa to Panama hardly differed in the genes that were tested, over 22,000 kilometres.",
+          "It is known to bite. Never put a hand in a crack, feed it or swim up to it. A bite belongs in front of a doctor at once.",
+          "An open mouth is usually breathing: it pumps water over the gills.",
+          "It can carry ciguatera, a poison that no cooking removes. Anybody who feels ill after eating reef fish needs a doctor or a poison centre.",
+          "The genus name Gymnothorax means naked chest, because it has no fins there."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -131143,7 +131154,7 @@
           "predatorsSummary": "Groupers, sharks and other large predatory fishes may take it, though it spends most of its time out of sight in rock. Its main defence is to retreat into a narrow crevice, and a cornered moray can bite hard.",
           "sleepPattern": "Mainly nocturnal. By day it stays hidden in a hole or crevice, often with just its head at the entrance, and it emerges after dark to forage.",
           "lifespanEstimate": "Lifespan has not been documented for this species in the wild.",
-          "femaleOffspringNotes": "Little is recorded about breeding in this species. Morays in general shed eggs into open water, and these hatch into transparent, ribbon-like larvae that drift in the plankton for months before settling on a reef; neither parent gives care.",
+          "femaleOffspringNotes": "Eggs and breeding of this species have not been described. Morays spread as transparent larvae that drift in the open sea; larvae of this type can last up to two years, but for this species nobody has measured it. Neither parent is known to give care.",
           "sexDifferenceNotes": "The sexes look alike, and no outward difference is known."
         }
       }
