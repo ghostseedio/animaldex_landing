@@ -4765,19 +4765,19 @@
         "intelligence": 62
       },
       "spotlight": "Brown bears are huge and strong, and mothers fiercely defend their cubs. They eat as much as they can in summer and autumn, then spend the winter asleep in a den.",
-      "typicalHabitat": "Native range keys: north_america, europe, central_asia, south_asia, east_asia, arctic_antarctic. Forests, mountains, tundra edges, river valleys, and open wildlands across northern regions.",
+      "typicalHabitat": "Native range keys: north_america, europe, north_africa_middle_east, central_asia, south_asia, east_asia. Forests, mountains, tundra edges, river valleys, and open wildlands across northern regions.",
       "signatureTraits": [
-        "Muscular hump of fat and muscle above the shoulders",
+        "Muscular hump above the shoulders that powers its digging",
         "Face profile often dished between the eyes and muzzle",
         "Small, rounded, furry ears",
         "Long, gently curved front claws, often pale",
         "Coat ranging from pale blond through brown to nearly black"
       ],
       "interestingFacts": [
-        "Brown bears can eat plants, insects, fish, carrion, and mammals.",
-        "They build up large fat reserves in late summer and autumn before retreating to dens for winter dormancy.",
-        "Their claws are strong tools for digging and foraging.",
-        "Brown bears have the widest range of any living bear, spanning parts of North America, Europe, and northern Asia."
+        "Brown bears eat plants, insects, fish, carrion and mammals, and dig much of their food out of the ground.",
+        "Their home ranges overlap widely, and there is no good evidence that they defend a territory.",
+        "In one Swedish study about a quarter of the litters raised since 1993 stayed with their mother for two and a half years instead of one and a half.",
+        "Brown bears have the widest range of any living bear, spanning parts of North America, Europe, and Asia."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
@@ -4785,10 +4785,10 @@
         "predatorsSummary": "Adult brown bears have few natural predators; cubs face risk from other bears, wolves, and accidents.",
         "sleepPattern": "Mostly crepuscular or diurnal depending on region and human pressure, with winter dormancy in cold climates.",
         "lifespanEstimate": "Often lives 20-30 years in the wild when protected from conflict and habitat loss.",
-        "femaleOffspringNotes": "Females usually give birth in winter dens and protect cubs for multiple years.",
+        "femaleOffspringNotes": "Usually two or three cubs are born in the winter den between January and March, blind, naked and weighing 340 to 680 grams. The mother raises them alone for about one and a half to three years, depending on the region.",
         "sexDifferenceNotes": "Males are much larger than females and range more widely."
       },
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-01"
     },
     "brown-pelican": {
       "animalDexNumber": 154,
@@ -6140,9 +6140,9 @@
       "interestingFacts": [
         "A male's abdomen is largely hollow and works as a resonating chamber, amplifying the clicks of the buckling tymbals.",
         "Songs of some species exceed 100 decibels at close range, and each species has its own pattern that females recognise.",
-        "A fungus, Massospora, infects some cicadas and replaces the rear of the abdomen with a plug of spores while the insect stays active.",
+        "In 15 of 24 Japanese species studied, a fungus makes the nutrients that sap lacks. Its closest relatives are fungi that kill cicadas.",
         "Species called annual cicadas still take several years to develop; adults appear every summer because the generations overlap.",
-        "Three small simple eyes sit in a triangle on the top of the head between the two large compound eyes."
+        "The famous cicadas with 13 and 17 years are a few species in eastern North America. Most of the family does not live like that."
       ],
       "fieldGuideVersion": "v1_pending",
       "fieldGuide": {
@@ -6153,7 +6153,7 @@
         "femaleOffspringNotes": "The female cuts slits in twigs with her ovipositor and lays batches of eggs, up to several hundred in total. Eggs hatch after several weeks to several months, depending on species; the nymphs drop to the ground and burrow to the roots.",
         "sexDifferenceNotes": "Only males sing, using a pair of ribbed, drum-like membranes called tymbals at the base of the abdomen. Females lack tymbals and have a pointed ovipositor at the abdomen tip; otherwise the sexes look alike."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-01"
     },
     "cicada-killer-wasp": {
       "animalDexNumber": 65,
@@ -7810,7 +7810,7 @@
         "dominance": 15,
         "intelligence": 29
       },
-      "spotlight": "Discus Fish teaches Hovering Calm through a round river body that holds shape in soft water. Controlled fins, social groups, parental mucus feeding, and quiet Amazonian habitats make composure both beautiful and useful.",
+      "spotlight": "A tall, flat cichlid of the Amazon, shaped like a plate. Both parents feed their newly swimming young with the slime of their own skin and pass the swarm back and forth between them.",
       "typicalHabitat": "Native range keys: south_america. Warm Amazon floodplain waters, slow channels, submerged roots, fallen branches, and calm forest pools.",
       "signatureTraits": [
         "Tall round laterally compressed body built for controlled hovering.",
@@ -7819,21 +7819,21 @@
         "Unusual parental care where fry feed on mucus from parents' skin."
       ],
       "interestingFacts": [
-        "Discus fish are famous for their round shape and calm hovering posture.",
-        "Parents produce skin mucus that young fry feed on after hatching.",
-        "They live in warm slow waters of the Amazon basin.",
-        "Their body shape helps them maneuver among roots, branches, and quiet cover."
+        "Newly swimming young feed on the slime of their parents' skin for about three to four weeks.",
+        "The slime carries protein, salts and substances that fight germs.",
+        "After about two weeks the parents begin to swim away for short spells, and the young learn to find other food.",
+        "Holding still in the water looks calm, but in fishes that were tested hovering took nearly twice the energy of resting."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small invertebrates, insect larvae, detritus, plant matter, and tiny aquatic foods.",
-        "predatorsSummary": "Larger fish, birds, snakes, habitat change, poor water quality, and egg predators threaten discus. Social grouping, cover, and parental care help calm become protection.",
+        "predatorsSummary": "Larger fish, birds and snakes may take discus, and eggs and young are eaten easily. Roots and branches give cover. Damage to the flooded forest and poor water harm them as well.",
         "sleepPattern": "Discus Fish are diurnal, feeding and socializing through daylight while sheltering among cover.",
         "lifespanEstimate": "Aquarium discus commonly reach about ten years and sometimes fifteen; wild Amazon floodplain ages remain little measured.",
         "femaleOffspringNotes": "Females lay eggs on cleaned surfaces, and both parents guard the young; fry feed from parental skin mucus.",
         "sexDifferenceNotes": "Males and females are hard to tell apart visually in many cases."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "dobsonfly": {
       "animalDexNumber": 144,
@@ -10363,30 +10363,30 @@
         "dominance": 76,
         "intelligence": 34
       },
-      "spotlight": "Adults reach about 2.5 metres in length, and the heaviest weigh around 400 kilograms. Young fish are boldly blotched yellow and black, a pattern that breaks up into mottled grey-brown as they grow. Large adults are often curious and may approach divers closely.",
+      "spotlight": "The largest bony fish of the coral reefs: nearly two metres is common, 2.7 metres is the record, and the heaviest weighed 400 kilograms. Small young ones are bright yellow with black patches, and adults are mottled grey-brown.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia, australia_oceania, indian_ocean, north_pacific, coral_triangle, red_sea, australia_coastal. Giant Grouper usually lives in reefs, rocky ledges, wrecks, and deep coastal caves.",
       "signatureTraits": [
-        "Massive mouth that turns a short lunge into suction power",
-        "Cave and ledge presence that makes territory feel occupied",
-        "Slow patrol style that saves energy for decisive feeding",
-        "Heavy reef body built for authority more than speed"
+        "Largest bony fish on coral reefs, up to 2.7 metres and 400 kilograms",
+        "Wide mouth that takes prey whole with one gulp",
+        "Yellow young with black patches, grey-brown mottled adults",
+        "Rounded tail and small eyes in a massive head"
       ],
       "interestingFacts": [
-        "Giant Groupers can grow into some of the largest bony reef fish.",
-        "Their suction feeding makes prey disappear in one sudden mouth expansion.",
-        "Wrecks and caves can become stations of quiet dominance.",
-        "Their size gives adults fewer natural enemies, but it also makes them targets for humans."
+        "It eats spiny lobsters, fish, small sharks and rays, and in South African estuaries mostly mud crabs.",
+        "Some males grow up without ever having been working females, about one for every two females in a study in sea cages.",
+        "In one tank a single big male began each round of spawning, but in the end every fish there became a parent.",
+        "It has nearly been wiped out in heavily fished areas."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Giant Grouper feeds on fish, crustaceans, rays, and other reef animals swallowed by suction.",
-        "predatorsSummary": "Only large sharks regularly threaten an adult, though bigger fish eat the juveniles that shelter in estuaries and mangroves. Fishing is the serious danger: the species grows slowly, matures late and is easily speared or hooked at sites it is known to occupy.",
-        "sleepPattern": "Rests in caves and moves slowly between feeding bouts, spending energy only when a close strike is worth it.",
-        "lifespanEstimate": "Can live for several decades.",
+        "predatorsSummary": "A grown giant grouper has few natural enemies, while bigger fish eat the young. Fishing is the serious danger: it takes years to mature, and a fish that keeps to one cave is easy to find.",
+        "sleepPattern": "Spends long spells resting in or near caves and wrecks. Its sleep has not been well described.",
+        "lifespanEstimate": "Reported to live up to about 50 years.",
         "femaleOffspringNotes": "Females release eggs into open water during spawning events, sending future giants into the currents before any cave can belong to them.",
-        "sexDifferenceNotes": "Like many groupers, sex can change across life; size and age become part of authority rather than simple male-female display."
+        "sexDifferenceNotes": "The sexes look alike. Some males were females first, while others become males directly, without having been working females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "giant-ibis": {
       "animalDexNumber": 979,
@@ -26887,29 +26887,29 @@
         "dominance": 46,
         "intelligence": 39
       },
-      "spotlight": "Striped Skunk teaches Boundary through a warning system designed to prevent conflict before spray is spent. Bold stripes, raised tail, stamping feet, arched posture, and chemical defense all say the same thing: notice the line before you cross it.",
-      "typicalHabitat": "Native range keys: north_america. Forests, grasslands, farms, suburbs, gardens, and urban edges fit striped skunks because they are flexible foragers that need den sites and nighttime food. Their boundaries travel with them through human and wild edges.",
+      "spotlight": "The striped skunk is a slow, mostly nocturnal digger of beetles and grubs that defends itself with scent. Its spray holds strong-smelling compounds and nearly odourless ones, and the quiet ones turn into stink when they meet water.",
+      "typicalHabitat": "Native range keys: north_america. Woods, prairies, farms and suburbs from southern Canada to northern Mexico. By day it shelters in old burrows, hollow logs, brush piles or under buildings.",
       "signatureTraits": [
         "High-contrast striping advertises chemical defense before a predator gets close.",
         "Tail raising, stamping, and arched posture give several warnings before spray.",
         "Chemical spray is powerful but costly, so prevention is built into the display."
       ],
       "interestingFacts": [
-        "Striped Skunks usually warn before spraying by stamping their front feet, hissing, and raising the tail.",
-        "The spray takes time and energy to replenish after use.",
-        "Great Horned Owls are one of the few regular predators that often ignore the warning.",
-        "They can aim their spray at an attacker's face from a distance of roughly three metres."
+        "Striped skunks usually warn before spraying by stamping their front feet, hissing and raising the tail.",
+        "The spray contains compounds that hardly smell until water turns them into the stinking ones.",
+        "Great horned owls are among the few regular predators that are not put off by the scent.",
+        "Skunks are among the main wild carriers of rabies in North America, so nobody should go near one."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Insects, grubs, small mammals, eggs, fruit, carrion, and plants.",
-        "predatorsSummary": "Great Horned Owls, coyotes, foxes, bobcats, dogs, and humans create danger, but most predators learn to respect the stripe. Warning prevents wasteful fighting.",
+        "predatorsSummary": "Great horned owls, eagles, coyotes, foxes, bobcats and dogs take some skunks, and many die on roads. Most mammals leave them alone.",
         "sleepPattern": "Striped Skunks are mainly nocturnal, moving under cover of darkness to forage.",
         "lifespanEstimate": "Wild skunks often live only a few years, though they can live longer in safer conditions.",
-        "femaleOffspringNotes": "Females give birth to litters of kits in dens and care for them until they can follow and forage. Young skunks learn that warning, staying close, and using scent carefully are survival tools.",
-        "sexDifferenceNotes": "Males are generally larger than females, but both carry the same striped warning system and spray defense. Boundary is species-wide protection rather than a male-only display."
+        "femaleOffspringNotes": "Usually four to seven kits are born in a den in spring. Their eyes open at about three weeks, they are weaned at six to seven weeks, and then they follow their mother in single file to learn to forage.",
+        "sexDifferenceNotes": "Males are slightly larger than females. Both carry the stripes and both can spray."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-01"
     },
     "sulphur-crested-cockatoo": {
       "animalDexNumber": 27,

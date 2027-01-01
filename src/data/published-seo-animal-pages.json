@@ -2530,7 +2530,7 @@
       "normalizedIdentityKey": "american_black_bear",
       "heroTitle": "American Black Bear — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-21T16:21:44.388049+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/american-black-bear",
         "alt": "American Black Bear AnimalDex species guide",
@@ -2546,12 +2546,12 @@
         "American Black Bear identification"
       ],
       "analysis": {
-        "summary": "The American Black Bear runs its whole year on what the season offers — green shoots in spring, insects in summer, then a single-minded autumn of eating up to twenty thousand calories a day before denning. It is not one strategy but four, in order.",
+        "summary": "The American black bear spends the winter in a den, with a slow heart and about a quarter of its usual energy use, and yet it stays fairly warm. When it comes out in spring its body takes another two to three weeks to return to normal, a stage that researchers call walking hibernation.",
         "scientificName": "Ursus americanus",
         "category": "Mammal",
         "identification": [
-          "Heavy-bodied bear with no shoulder hump, unlike a Grizzly",
-          "Straight facial profile and relatively short claws built for climbing",
+          "Heavy-bodied bear with a smaller shoulder hump than a grizzly",
+          "Straight facial profile and relatively short claws suited to climbing",
           "Colour ranges from black through cinnamon to blond and near-white",
           "Climbs readily, including full-grown adults"
         ],
@@ -2562,17 +2562,17 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Heavy-bodied bear with no shoulder hump, unlike a Grizzly",
-          "Straight facial profile and relatively short claws built for climbing",
+          "Heavy-bodied bear with a smaller shoulder hump than a grizzly",
+          "Straight facial profile and relatively short claws suited to climbing",
           "Colour ranges from black through cinnamon to blond and near-white",
           "Climbs readily, including full-grown adults"
         ],
         "whyInteresting": [
-          "In autumn hyperphagia it may take in as much as 20,000 calories a day, adding a third to its body weight before denning.",
-          "During winter dormancy it does not eat, drink, urinate or defecate for months, and recycles urea into protein rather than losing muscle.",
-          "Cubs are born tiny and blind in the den in midwinter while the mother is dormant.",
-          "Despite the name a black bear may be cinnamon, blond, blue-grey or white — the white Kermode bears of coastal British Columbia are the same species.",
-          "Short curved claws make it a much better climber than a Grizzly, and cubs go up a tree at the first sign of trouble."
+          "In the den the heart can slow from about 55 beats a minute to as few as nine, while the body stays at 30 to 36 degrees Celsius.",
+          "For months in the den it does not eat, drink, urinate or defecate.",
+          "Cubs are born in the den in midwinter, naked and blind. Mothers are awake for the birth and lick them clean.",
+          "Despite the name a black bear may be cinnamon, blond, blue-grey or nearly white.",
+          "After leaving the den its body can go on burning less than usual for up to three weeks."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -2595,10 +2595,10 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Mostly plants — shoots, berries, acorns and nuts — plus insects, carrion, fish and, opportunistically, human food. The composition shifts completely across the year, which is the whole point: nothing on that list is available all twelve months.",
+          "dietSummary": "Mostly plants: shoots, berries, acorns and nuts. It also takes insects, carrion, fish and, where people leave it lying about, human food. What it eats changes with the season.",
           "predatorsSummary": "Adults have almost no predators beyond humans and occasionally Grizzlies. Cubs are taken by other bears, cougars and wolves, and their answer is to climb.",
           "sleepPattern": "Active by day and night depending on season and disturbance, and dormant in a den for anything from a few weeks to seven months depending on latitude.",
-          "lifespanEstimate": "Around twenty years in the wild, and over thirty in captivity.",
+          "lifespanEstimate": "Up to about 30 years in the wild, but most live for only around 10, mainly because of hunting, traps and cars.",
           "femaleOffspringNotes": "One to five cubs born in the den in January or February, weighing under half a kilogram. They stay with the mother through the following winter and disperse in their second year.",
           "sexDifferenceNotes": "Males are substantially larger, often half again the weight of females, but there is no difference in colour or markings."
         }
@@ -5697,7 +5697,7 @@
       "normalizedIdentityKey": "asian_arowana",
       "heroTitle": "Asian Arowana — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:13:23.972997+00:00",
-      "updatedAt": "2026-09-28T23:43:54.223935+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/arowana",
         "alt": "Asian Arowana AnimalDex species guide",
@@ -5713,7 +5713,7 @@
         "Asian Arowana identification"
       ],
       "analysis": {
-        "summary": "The Arowana teaches upward attention. It does not only search the water around it; it watches the world above.",
+        "summary": "A long hunter of dark, slow rivers, with scales like coins and a big mouth that opens upward. When there are young, the father uses that mouth as a nursery for about two months and does not feed.",
         "scientificName": "Scleropages formosus",
         "category": "Fish",
         "identification": [
@@ -5761,10 +5761,10 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Mainly insects and spiders that fall or rest near the water surface, plus small fish, shrimps, crabs and occasionally small frogs, seized in its large, upturned mouth.",
+          "dietSummary": "Young fish take insects from the water surface. Adults eat mainly smaller fish, with shrimps, insects and other small animals, seized in the large, upturned mouth.",
           "predatorsSummary": "Adults have few natural enemies. People are the main threat, through collecting for the ornamental fish trade and clearance of peat swamps. Juveniles are exposed to larger fish and birds and stay close to cover among roots.",
-          "sleepPattern": "Wild activity patterns are poorly studied. It hunts near the surface in daylight and twilight and appears to rest by holding still close to submerged roots and plants.",
-          "lifespanEstimate": "Captive fish commonly live 20 years or more; lifespan in the wild has not been well documented.",
+          "sleepPattern": "Wild activity patterns are poorly studied. A pair in a tank courted near the surface mostly at night, and it shelters among submerged roots and plants.",
+          "lifespanEstimate": "Not well documented, neither in the wild nor in a study we could find.",
           "femaleOffspringNotes": "The male broods. After spawning he takes the few, large, yolky eggs into his mouth and carries eggs and then young for roughly two months, until the fry can swim and feed independently.",
           "sexDifferenceNotes": "The sexes are hard to tell apart. Mature males tend to be slimmer, with a deeper mouth for brooding, while females are rounder in the body."
         }
@@ -17633,7 +17633,7 @@
       "normalizedIdentityKey": "blue_tang",
       "heroTitle": "Blue Tang — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-23T12:46:22.278176+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/blue-tang",
         "alt": "Blue Tang AnimalDex species guide",
@@ -17649,7 +17649,7 @@
         "Blue Tang identification"
       ],
       "analysis": {
-        "summary": "Blue Tang teaches Adaptive Flow Strategy on current-swept outer reef, where it feeds in the moving water rather than against it and drops into coral the moment the flow stops working for it.",
+        "summary": "A bright blue surgeonfish with a dark palette-shaped pattern and a yellow tail. It lives above current-swept outer reefs and slips into branching coral when it is frightened.",
         "scientificName": "Paracanthurus hepatus",
         "category": "Fish",
         "identification": [
@@ -17671,11 +17671,11 @@
           "Juveniles blue and black like the adults, hiding in branching coral"
         ],
         "whyInteresting": [
-          "Threatened individuals may lie flat on their side and play dead.",
-          "The spine at the tail base folds into a groove and flicks out sideways in a fight.",
-          "Juveniles shelter in branching cauliflower coral and only later move to open reef.",
-          "It feeds mainly on plankton in current, unusual for a surgeonfish.",
-          "Its flesh is reported to be toxic, which likely deters some predators."
+          "Its blue comes from tiny reflecting plates in the skin and not from a blue pigment.",
+          "At night the whole fish turns paler.",
+          "The spine at the tail base folds into a groove, is as sharp as a scalpel and can cause a painful wound.",
+          "Young fish shelter in branching coral, and a frightened fish may lie on its side as if dead.",
+          "Its flesh can poison people who eat it."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -17698,7 +17698,7 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Plankton taken from the current, plus algae grazed off reef surfaces.",
+          "dietSummary": "Sources differ: one names mainly drifting plankton with some algae, another mainly algae grazed from the reef.",
           "predatorsSummary": "Groupers, tuna and other large reef predators. Its answer is a fast dash into branching coral, a tail blade, and the play-dead response that makes it a confusing target.",
           "sleepPattern": "Blue Tangs feed by day and wedge into reef crevices at night, where the tail spine makes them awkward to pull free.",
           "lifespanEstimate": "Blue Tangs can live for decades on a healthy reef.",
@@ -22107,7 +22107,7 @@
       "normalizedIdentityKey": "brownbanded_bamboo_shark",
       "heroTitle": "Brownbanded Bamboo Shark — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-10T08:34:05.702078+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/brownbanded-bamboo-shark",
         "alt": "Brownbanded Bamboo Shark AnimalDex species guide",
@@ -22123,7 +22123,7 @@
         "Brownbanded Bamboo Shark identification"
       ],
       "analysis": {
-        "summary": "Brownbanded Bamboo Shark teaches Steady Patience on shallow reef flats, working slowly through rubble at night for the buried prey faster hunters never stop to find.",
+        "summary": "A slender shark of warm shallows that hunts at night with feelers at its snout. Females can keep a male's sperm alive for a long time, in one documented case for 45 months.",
         "scientificName": "Chiloscyllium punctatum",
         "category": "Fish",
         "identification": [
@@ -22173,10 +22173,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Small fish, crustaceans and worms located by barbel and taken from rubble and sand.",
-          "predatorsSummary": "Larger sharks and, on tidal flats, opportunistic birds and mammals. Its answer is a body flat enough to work under ledges and a tolerance for water that other predators cannot follow it into.",
+          "predatorsSummary": "Larger fish, and sharks above all, are likely hunters. Small ones hide in crevices, where their bands blend in, and late embryos hold their gills still when they sense a hunter's electric field.",
           "sleepPattern": "Brownbanded Bamboo Sharks rest in reef crevices and under ledges through the day and forage at night.",
-          "lifespanEstimate": "They live for many years.",
-          "femaleOffspringNotes": "Females lay tough, leathery egg cases anchored in reef, and the young hatch fully formed.",
+          "lifespanEstimate": "About 25 years, by one museum's estimate.",
+          "femaleOffspringNotes": "Females lay eggs in pairs, in tough, flat cases of about 11 by 15 centimetres. The young live on their yolk and may need four or five months to hatch. In one aquarium a pup hatched 45 months after its mother's last contact with a male.",
           "sexDifferenceNotes": "Males carry claspers and females are typically slightly larger; both look alike otherwise. The difference is reproductive rather than a display."
         }
       }
@@ -27819,7 +27819,7 @@
       "normalizedIdentityKey": "chinese_mantis",
       "heroTitle": "Chinese Mantis — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-10T02:01:36.535793+00:00",
-      "updatedAt": "2026-09-28T23:48:02.625673+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/chinese-mantis",
         "alt": "Chinese Mantis AnimalDex species guide",
@@ -27835,7 +27835,7 @@
         "Chinese Mantis identification"
       ],
       "analysis": {
-        "summary": "Females reach about 10 cm, making this a large mantis. It waits motionless on grass and shrubs, then snaps its spiny forelegs shut on prey in a fraction of a second.",
+        "summary": "Females reach about 10 cm, which makes this a large mantis. It waits on grass and shrubs and snaps its spiny forelegs shut on prey. From a monarch caterpillar it drops the leaf-filled gut and eats the rest, which is just as poisonous.",
         "scientificName": "Tenodera sinensis",
         "category": "Insect",
         "identification": [
@@ -27857,10 +27857,10 @@
           "Triangular head that can turn to look over the shoulder"
         ],
         "whyInteresting": [
-          "Females sometimes eat the male during or after mating, though many males escape.",
-          "In China its egg cases have long been used in traditional medicine.",
+          "Females sometimes eat the male during or after mating. Males are careful: in one study they came more slowly to hungry females and approached them less often.",
+          "It drops the leaf-filled gut of a monarch caterpillar, but eats a caterpillar with an empty gut whole.",
           "Newly hatched nymphs will eat each other if food is short.",
-          "A single female may produce more than one egg case in an autumn."
+          "It was first noticed in North America in 1896 and is not native there. Its egg cases are still sold to gardeners, although it eats pollinators and butterflies as well as pests."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -31631,7 +31631,7 @@
       "normalizedIdentityKey": "common_darter",
       "heroTitle": "Common Darter — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T15:56:20.183253+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/common-darter",
         "alt": "Common Darter AnimalDex species guide",
@@ -31647,7 +31647,7 @@
         "Common Darter identification"
       ],
       "analysis": {
-        "summary": "Common Darter teaches Warm Perch Return through a slender Sympetrum body, yellowish thorax side stripes, and the habit of darting from a sun-warmed stem then reclaiming the same lookout. Plain legs and a tapered abdomen help separate it from heavier, more strongly marked darter lookalikes.",
+        "summary": "A slender red or ochre dragonfly that hunts from sunny perches and is often among the last still flying in autumn. It finds water by the sideways glitter of the surface, and in a Hungarian cemetery darters of its group were drawn to polished black gravestones that glitter in the same way.",
         "scientificName": "Sympetrum striolatum",
         "category": "Insect",
         "identification": [
@@ -31695,11 +31695,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Small flying insects taken in short aerial chases from a favored perch, so hunting and heat retention stay linked to the same lookout.",
+          "dietSummary": "Small flying insects, mostly flies, taken in short dashes from a sunny perch.",
           "predatorsSummary": "Hobbies, wagtails and other birds catch adults in flight or at the perch, and spiders and robber flies take some. The aquatic larvae fall to fish, water beetles and larger dragonfly larvae. Adults escape with fast, jinking flight.",
           "sleepPattern": "Most active in sun and warmth; cooler hours and overnight are spent settled near vegetation with little movement.",
-          "lifespanEstimate": "Adult flight is seasonal over weeks to a few months; the full life cycle includes a longer aquatic nymph stage.",
-          "femaleOffspringNotes": "Eggs are laid near water and nymphs develop underwater before emergence, so the next generation starts away from the adult perch routine.",
+          "lifespanEstimate": "About a year as a larva under water. Adults usually live a week or two, sometimes six to eight weeks.",
+          "femaleOffspringNotes": "Eggs are dropped into still water, often with the male still holding on. Some hatch within weeks, others, by one account, only in the next spring. The larva lives under water for about a year before it climbs out.",
           "sexDifferenceNotes": "Mature males are often redder or more orange; females and younger adults are commonly yellower or browner, with behavior around perches often clearer than subtle structural cues."
         }
       }
@@ -50158,7 +50158,7 @@
       "normalizedIdentityKey": "canis_lupus",
       "heroTitle": "Eurasian Wolf — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-31T03:17:40.979536+00:00",
-      "updatedAt": "2026-10-10T13:08:06.15+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/eurasian-wolf",
         "alt": "Eurasian Wolf AnimalDex species guide",
@@ -50199,9 +50199,9 @@
         ],
         "whyInteresting": [
           "A Slovenian wolf fitted with a GPS collar crossed the Alps in the winter of 2011 to 2012 and founded a new pack in the hills north of Verona.",
-          "Pack territories commonly cover a few hundred square kilometres in central and southern Europe and around 1,000 in Scandinavia, where prey is thinly spread.",
+          "In Germany the first pups for about 150 years were born in 2000, on the army training ground of Oberlausitz.",
+          "By 2015 wolves lived on 13 of 21 large training grounds in Germany, and in 8 of 55 large nature reserves.",
           "Howls carry for several kilometres and serve to keep pack members in touch and to warn neighbouring packs away.",
-          "Wolves were exterminated from most of western Europe by the early twentieth century and have spread back since legal protection began in the 1970s and 1980s.",
           "A wolf can eat several kilograms of meat at one meal and then go for days without feeding."
         ],
         "respectfulSpotting": [
@@ -50228,7 +50228,7 @@
           "dietSummary": "Red deer, roe deer and wild boar, and in the north moose and reindeer, make up most of the diet, taken by packs that test prey and run it down. It also eats hares, beavers, carrion and unguarded livestock.",
           "predatorsSummary": "Adults have no regular predator apart from people, who kill them by shooting, poaching and road traffic. Rival packs kill trespassers, and pups can be killed by bears. Wolves avoid people by moving at night and denning in remote cover.",
           "sleepPattern": "Mainly active from dusk to dawn in settled landscapes, and more by day in remote country. It lies up through the middle of the day in dense cover, and breeding females use a den in spring.",
-          "lifespanEstimate": "Usually 6 to 8 years in the wild, with few passing 10 to 12; captive wolves can reach 15 or more.",
+          "lifespanEstimate": "About 5 to 6 years on average in the wild, with few passing 10 to 13; captive wolves can reach 15 or more.",
           "femaleOffspringNotes": "Mating falls between January and March and gestation lasts about 63 days. A litter of usually four to six pups is born blind in a den in spring, suckled for six to eight weeks and then fed on regurgitated meat by the whole pack.",
           "sexDifferenceNotes": "Males are larger and heavier than females, with a broader head; adult males range from about 30 kilograms in southern Europe to over 50 in the north and east. Coat colour does not differ between the sexes."
         }
@@ -51631,7 +51631,7 @@
       "normalizedIdentityKey": "european_perch",
       "heroTitle": "European Perch — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/european-perch",
         "alt": "European Perch AnimalDex species guide",
@@ -51647,7 +51647,7 @@
         "European Perch identification"
       ],
       "analysis": {
-        "summary": "European Perch balances camouflage and aggression, using stripes, spines, and group hunting to switch between cover and attack in freshwater edges.",
+        "summary": "A striped freshwater fish with a spiny back fin and orange-red lower fins. Young perch swim in shoals, and large ones feed more and more on other fish, their own young among them.",
         "scientificName": "Perca fluviatilis",
         "category": "Fish",
         "identification": [
@@ -51671,10 +51671,10 @@
           "Rough scales that feel like sandpaper"
         ],
         "whyInteresting": [
-          "Perch in Windermere, England, have been trapped and counted every year since the 1940s, one of the longest fish population studies anywhere.",
-          "In small, crowded ponds perch often become stunted, with many adults barely reaching hand length.",
-          "Schools usually contain fish of similar size, and the biggest perch tend to hunt alone.",
-          "It was chosen as the national fish of Finland in a public vote."
+          "In one small Swedish lake a few perch grew into giants by eating the young of their own kind, and the whole lake changed with them.",
+          "Young perch that had known hunters in their first year still behaved differently after nine months without any.",
+          "The female lays her eggs in one white ribbon that can be a metre long.",
+          "Finns chose it as their national fish in a public vote by post."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -51700,7 +51700,7 @@
           "dietSummary": "Young perch eat zooplankton, then insect larvae and shrimps. Larger fish turn increasingly to other fish, which they chase down by sight.",
           "predatorsSummary": "Pike, zander, larger perch, cormorants, herons, grebes and otters all take perch. Young fish shelter in schools and weed beds, and the spiny front fin makes them awkward to swallow.",
           "sleepPattern": "A daytime hunter, busiest at dawn and dusk. At night schools break up and fish rest near the bottom or among plants.",
-          "lifespanEstimate": "Commonly up to about 10 years; a few fish have been aged at over 20 years.",
+          "lifespanEstimate": "Commonly up to about 10 years; the oldest on record was 22.",
           "femaleOffspringNotes": "Spawning takes place in shallow water in spring. The female lays tens of thousands of eggs, more in large fish, in a long, lace-like gelatinous strand draped over plants or branches; there is no parental care, and the eggs hatch in one to three weeks.",
           "sexDifferenceNotes": "The sexes look alike. Females grow faster and larger, while males mature earlier at a smaller size."
         }
@@ -59664,7 +59664,7 @@
       "normalizedIdentityKey": "osphronemus_goramy",
       "heroTitle": "Giant Gourami — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-15T10:01:00.858379+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/giant-gourami",
         "alt": "Giant Gourami AnimalDex species guide",
@@ -59705,9 +59705,9 @@
         ],
         "whyInteresting": [
           "A labyrinth organ above the gills lets it breathe air gulped at the surface, so it can live in warm, oxygen-poor water.",
-          "Males build a large nest of plant material among vegetation and guard the eggs and young fry.",
-          "Fish kept in ponds are reported to live for twenty years or more.",
-          "It has been introduced for fish farming to a number of tropical countries outside its native range."
+          "The pair builds a nest of plant fibres, not of bubbles as some books say.",
+          "Its eggs are so oily that they float, and the newly hatched young float belly up inside the nest.",
+          "It outgrows every home aquarium: 45 centimetres is common and 70 is possible."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -59734,7 +59734,7 @@
           "predatorsSummary": "Larger fish, snakes and fish-eating birds take young. Adults have few natural predators, and people catch and farm them in large numbers. The male's guarding protects eggs and fry.",
           "sleepPattern": "Mainly active by day. Rest at night in the wild has not been well documented; captive fish settle quietly near the bottom or among plants.",
           "lifespanEstimate": "Can live around 20 years in captivity and ponds; wild lifespan is not documented.",
-          "femaleOffspringNotes": "The male builds a ball-shaped nest of plant material among vegetation just below the surface. The female spawns hundreds to a few thousand buoyant eggs into it, and the eggs and fry are guarded until the young swim freely.",
+          "femaleOffspringNotes": "The male fetches most of the plant fibres for the nest and the female helps to arrange them. She spawns hundreds to about 3,000 floating eggs. In filmed ponds she then did most of the fanning at the nest while the male patrolled around it.",
           "sexDifferenceNotes": "Mature males develop a larger forehead hump and thicker lips than females. Otherwise the sexes look similar."
         }
       }
@@ -69699,7 +69699,7 @@
       "normalizedIdentityKey": "hermann_tortoise",
       "heroTitle": "Hermann's Tortoise — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:35:13.696902+00:00",
-      "updatedAt": "2026-09-28T23:46:22.876705+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/hermanns-tortoise",
         "alt": "Hermann's Tortoise AnimalDex species guide",
@@ -69715,7 +69715,7 @@
         "Hermann's Tortoise identification"
       ],
       "analysis": {
-        "summary": "A tortoise with a domed shell that basks in the sun, eats plants and lives in dry country. It shelters during part of the year.",
+        "summary": "A domed tortoise of the Mediterranean scrub that basks, grazes and sleeps through the winter. Turned on its back, it has to kick and roll, and some do that far better than others.",
         "scientificName": "Testudo hermanni",
         "category": "Reptile",
         "identification": [
@@ -69740,7 +69740,7 @@
           "A horny spur at the tip of the tail, and no spurs on the thighs, separate it from the similar Greek tortoise.",
           "Two subspecies are recognised: a smaller western form in Spain, France and Italy, and a larger eastern form in the Balkans.",
           "Courting males pursue females, bite at their legs and give high-pitched squeaks while mating.",
-          "Individuals keep to small home ranges, often only a few hectares, and may use the same ground for many years.",
+          "Tortoises with a higher dome get back on their feet more often after being turned over.",
           "In the western subspecies two continuous black bands run the length of the yellow underside of the shell."
         ],
         "respectfulSpotting": [
@@ -72716,7 +72716,7 @@
       "normalizedIdentityKey": "huntsman_spider",
       "heroTitle": "Huntsman Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T15:00:20.377491+00:00",
-      "updatedAt": "2026-10-26T21:44:05.893+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/huntsman-spider",
         "alt": "Huntsman Spider AnimalDex species guide",
@@ -72732,7 +72732,7 @@
         "Huntsman Spider identification"
       ],
       "analysis": {
-        "summary": "The Huntsman Spider breaks the lazy idea of spiders as passive web-sitters. It wins by moving, searching, and acting.",
+        "summary": "The huntsman spider is mostly legs: a body of about two centimetres can carry a span of fifteen. It builds no web for catching, hunts on foot at night and is out of sight in a moment.",
         "scientificName": "Sparassidae",
         "category": "Arachnid",
         "identification": [
@@ -93905,7 +93905,7 @@
       "normalizedIdentityKey": "oriental_latrine_fly",
       "heroTitle": "Oriental Latrine Fly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-25T02:59:19.065293+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/oriental-latrine-fly",
         "alt": "Oriental Latrine Fly AnimalDex species guide",
@@ -93921,7 +93921,7 @@
         "Oriental Latrine Fly identification"
       ],
       "analysis": {
-        "summary": "This blowfly takes its name from its habit of swarming at open latrines in towns and villages of tropical and subtropical Asia. It is often among the first insects to reach a fresh carcass, and females may lay eggs there within hours of death.",
+        "summary": "A shiny blue-green blowfly named after the latrines where it gathers. It can carry germs to food, so cover yours. Flies of its kind are also seen on mango blossoms, where they carry pollen.",
         "scientificName": "Chrysomya megacephala",
         "category": "Insect",
         "identification": [
@@ -93945,8 +93945,8 @@
         "whyInteresting": [
           "Forensic entomologists in much of Asia use it as a key indicator species when estimating time since death.",
           "It can carry bacteria, viruses and parasite eggs on its body from faeces to food, so it is regarded as a mechanical carrier of disease.",
-          "It has been reared and released to pollinate mango and some seed crops in parts of Asia.",
-          "Its maggots occasionally infest wounds in people and livestock, a condition called myiasis."
+          "Growers in parts of Asia and Australia value flies like it as visitors of mango blossoms, though more flies do not always mean more fruit.",
+          "Its maggots can turn up in wounds that other species infested first; many older reports of this fly in wounds were mix-ups with a relative."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -93972,7 +93972,7 @@
           "dietSummary": "Adults lap liquids from faeces, carrion, rotting fish and fruit, and also take nectar from flowers. Larvae feed in dung, carcasses and other decaying animal matter, softening tissue with digestive secretions.",
           "predatorsSummary": "Birds, lizards, spiders and wasps catch adults, and ants carry off eggs and maggots. In shared carcasses, larvae of the hairy maggot blowfly prey on its maggots, and parasitoid wasps attack the pupae. Adults escape by fast flight.",
           "sleepPattern": "Flies by day and is busiest in warm sunshine. At night adults rest on leaves, twigs, walls and ceilings near feeding sites, and they are sluggish in cool early mornings.",
-          "lifespanEstimate": "Adults usually live a few weeks; how long wild flies survive has not been measured precisely.",
+          "lifespanEstimate": "In the laboratory adults lived around two months on average and up to a little over three; wild flies probably live shorter lives.",
           "femaleOffspringNotes": "Females lay batches of up to a few hundred eggs on carrion, faeces or decaying fish. The eggs hatch in about a day in warm weather; maggots feed for several days, then leave the food to pupate in soil. There is no parental care.",
           "sexDifferenceNotes": "In males the eyes meet on top of the head, with a band of noticeably larger facets in the upper part; in females the eyes are separated by a clear gap."
         }
@@ -115451,7 +115451,7 @@
       "normalizedIdentityKey": "shore_crab",
       "heroTitle": "Shore Crab — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T10:38:07.779704+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/shore-crab",
         "alt": "Shore Crab AnimalDex species guide",
@@ -115467,7 +115467,7 @@
         "Shore Crab identification"
       ],
       "analysis": {
-        "summary": "Shore Crab succeeds at the messy border of land and sea, grabbing chances from tide pools, mud, rock, and human-shaped coastlines.",
+        "summary": "On many coasts this is the crab under the seaweed. It eats almost anything, opens mussels with patience, and prefers them smaller than it could manage.",
         "scientificName": "Carcinus maenas",
         "category": "Crustacean",
         "identification": [
@@ -115517,10 +115517,10 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "An opportunist that eats small mussels, cockles and clams, snails, worms, other crabs and carrion, with some seaweed. It crushes or prises open shells with its claws and scavenges along the shore.",
+          "dietSummary": "An opportunist that eats mussels, cockles and clams, snails, worms, other crabs and carrion, with some seaweed. It crushes or cuts shells open with its claws and mostly prefers smaller mussels to the most profitable size.",
           "predatorsSummary": "Gulls, herons, cormorants, eiders, fish such as cod and bass, octopuses and otters take it. It hides under weed and stones or buries itself in sand, and faces an attacker with claws raised.",
           "sleepPattern": "Activity follows the tides more than daylight: it forages mostly when covered by water, especially at night. At low tide it shelters under stones and weed or buried in sand. In cold winters many move into deeper water.",
-          "lifespanEstimate": "Can live about 3 to 5 years, with females generally shorter-lived than males; many die younger.",
+          "lifespanEstimate": "About 4 to 7 years by one estimate and 5 to 10 by another; many die much younger.",
           "femaleOffspringNotes": "Mating takes place just after the female moults, while her shell is soft, and the male guards her beforehand. She carries a mass of up to about 200,000 orange eggs under her tail for several months; the larvae drift in plankton for weeks before settling.",
           "sexDifferenceNotes": "Males have a narrow, triangular tail flap folded under the body and usually larger claws. Females have a broad, rounded tail flap, which bulges with an orange egg mass when carrying eggs."
         }
@@ -116179,7 +116179,7 @@
       "normalizedIdentityKey": "signature_spider",
       "heroTitle": "Signature Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.957541+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/signature-spider",
         "alt": "Signature Spider AnimalDex species guide",
@@ -116195,13 +116195,13 @@
         "Signature Spider identification"
       ],
       "analysis": {
-        "summary": "Argiope anasuja sits at the centre of a garden orb with a pale signature on the silk. The mark is not decoration. It is widely read as a warning that stops a bird flying through the web.",
+        "summary": "Argiope anasuja hangs in the middle of a garden orb with white zigzag bands beside her. In one survey in Sri Lanka only 6 of 35 webs had all four arms of the famous cross.",
         "scientificName": "Argiope anasuja",
         "category": "Arachnid",
         "identification": [
-          "Yellow-and-black Argiope, female much larger than the male",
-          "Stabilimentum as an X, a zigzag, or a disc at the hub",
-          "Orb built in a garden gap, hedge or low tree",
+          "Grey front part, yellow stripes across the abdomen; female much larger than the male",
+          "One to four white zigzag bands that form a cross or a part of it",
+          "Orb built in a sunny gap, mostly in grass or low plants",
           "Sits head-down at the hub by day"
         ],
         "habitat": "Native range keys: south_asia. Gardens, hedges, forest edge and village gaps across South Asia. A sunny opening between stems is the site.",
@@ -116211,16 +116211,17 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Yellow-and-black Argiope, female much larger than the male",
-          "Stabilimentum as an X, a zigzag, or a disc at the hub",
-          "Orb built in a garden gap, hedge or low tree",
+          "Grey front part, yellow stripes across the abdomen; female much larger than the male",
+          "One to four white zigzag bands that form a cross or a part of it",
+          "Orb built in a sunny gap, mostly in grass or low plants",
           "Sits head-down at the hub by day"
         ],
         "whyInteresting": [
-          "It is the common signature spider of South Asian gardens.",
-          "Several Argiope species write on the web; this one is A. anasuja, not the European Wasp Spider.",
-          "Males are tiny and wait at the edge. Mating is brief and often fatal for them.",
-          "The web is rebuilt often; the signature is rewritten each time."
+          "In one survey in Sri Lanka three arms were the most common pattern; only 6 of 35 webs had four.",
+          "In Sinhala it is called Liyana Dal Viyanna.",
+          "Males wait near the female's web. In one study about 60 per cent of them survived mating.",
+          "Small web thieves of another family lived in about one web out of ten.",
+          "What the white bands are for is disputed: bait, warning or protection, perhaps more than one."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -116244,7 +116245,7 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Flying insects caught in the orb — flies, bees, moths. The spider waits at the hub rather than hunting on foot.",
-          "predatorsSummary": "Birds and parasitic wasps. The stabilimentum is aimed at the birds; it does nothing against a wasp that walks the silk.",
+          "predatorsSummary": "Birds, wasps and spider-hunting spiders are likely enemies. Whether the white bands keep birds away has not been tested in this species.",
           "sleepPattern": "Day-sitting at the hub. Night is when much of the rebuilding happens.",
           "lifespanEstimate": "Females live several months through a warm season. Males are shorter-lived.",
           "femaleOffspringNotes": "Egg sacs are placed near the web in silk. The female gives them no further care, and a garden that is sprayed loses both the hunter and the next brood.",
@@ -116339,7 +116340,7 @@
       "normalizedIdentityKey": "silver_argiope",
       "heroTitle": "Silver Argiope — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:01.337368+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/silver-argiope",
         "alt": "Silver Argiope AnimalDex species guide",
@@ -116355,7 +116356,7 @@
         "Silver Argiope identification"
       ],
       "analysis": {
-        "summary": "The Silver Argiope writes a bold zigzag of white silk across the middle of its web. The decoration does not catch anything — the leading explanation is that it stops birds flying through a web they would otherwise never see.",
+        "summary": "The silver argiope has two ways to deal with a catch. Most insects are wrapped in silk first; moths and butterflies get a long bite at once, because they escape from webs quickly.",
         "scientificName": "Argiope argentata",
         "category": "Arachnid",
         "identification": [
@@ -116364,8 +116365,8 @@
           "Bold zigzag silk band, the stabilimentum, across the web centre",
           "Shakes the whole web violently when disturbed"
         ],
-        "habitat": "Native range keys: north_america, south_america. Sunny scrub, garden edges, cactus and open shrubland where there is a clear gap between plants to span. An exposed, well-lit site is precisely where a large web most needs marking, because it is where birds fly fastest and see least.",
-        "nativeRange": "Native range keys: north_america, south_america. Sunny scrub, garden edges, cactus and open shrubland where there is a clear gap between plants to span. An exposed, well-lit site is precisely where a large web most needs marking, because it is where birds fly fastest and see least.",
+        "habitat": "Native range keys: north_america, south_america. Sunny scrub, grassland, garden edges and open shrubland, where there is a clear gap between plants to span.",
+        "nativeRange": "Native range keys: north_america, south_america. Sunny scrub, grassland, garden edges and open shrubland, where there is a clear gap between plants to span.",
         "rarityScore": 26,
         "rarityReason": "AnimalDex canonical rarity score: 26/100, maintained by the live indexed species profile."
       },
@@ -116377,10 +116378,10 @@
           "Shakes the whole web violently when disturbed"
         ],
         "whyInteresting": [
-          "The zigzag band is called a stabilimentum, and it reflects ultraviolet strongly — the strongest evidence is that it warns birds off rather than attracting prey.",
-          "Threatened, the spider whips the entire orb back and forth until its own outline blurs, then drops on a line if that fails.",
-          "Females are several times the size of males, and a male approaching a female plucks the web in a specific rhythm to avoid being taken as prey.",
-          "It rebuilds or repairs the orb frequently, so the decoration is re-drawn rather than maintained.",
+          "White bands of silk often cross the web. What they are for is disputed: a warning to birds, bait for insects, or both.",
+          "Threatened, the spider shakes the whole orb until its own outline blurs.",
+          "Females are about three times as long as males; a male plucks the web when he approaches.",
+          "In one field study spiders that decorated their webs survived less well than those that did not.",
           "Found from the southern United States through Central and South America and across the Caribbean."
         ],
         "respectfulSpotting": [
@@ -116404,11 +116405,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Flying insects taken in the orb — grasshoppers, flies, bees and wasps — wrapped in silk on contact and fed on at the hub. The web does all the hunting, so everything depends on it staying intact.",
-          "predatorsSummary": "Wasps, birds and lizards take adults, and mud-dauber wasps provision nests with them. The web-shaking display, and the stabilimentum keeping birds from blundering through, are both defences of the web as much as the spider.",
+          "dietSummary": "Flying and jumping insects caught in the orb, such as grasshoppers, flies, bees, moths and butterflies. Most are wrapped in silk first; moths and butterflies are bitten first.",
+          "predatorsSummary": "Wasps, birds and lizards take adults, and mud-dauber wasps provision nests with spiders. Shaking the web is one defence.",
           "sleepPattern": "Sits at the hub day and night without a real rest period, most active in the warm middle of the day when insects are flying.",
           "lifespanEstimate": "Females live about a year, reaching full size in a single season; males live only a few weeks after their final moult.",
-          "femaleOffspringNotes": "The female builds a papery egg sac attached near the web and gives it no further care. Spiderlings disperse by ballooning on silk threads, so each one starts its own web somewhere else entirely.",
+          "femaleOffspringNotes": "The female spins a papery egg sac near the web. A guide from Trinidad says that she protects the eggs and the young until they can look after themselves; how many eggs she lays is not recorded there.",
           "sexDifferenceNotes": "Strongly different. Females reach roughly 12 mm with the silver carapace and banded abdomen; males are around 4 mm, slender and plain, and are the ones seen at the edge of a female's web."
         }
       }
@@ -126800,7 +126801,7 @@
       "normalizedIdentityKey": "tarantula",
       "heroTitle": "Tarantula — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-18T11:35:47.285026+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/tarantula",
         "alt": "Tarantula AnimalDex species guide",
@@ -126816,7 +126817,7 @@
         "Tarantula identification"
       ],
       "analysis": {
-        "summary": "Tarantulas are large, hairy mygalomorph spiders that rely strongly on vibration, concealment, and economical ambush.",
+        "summary": "Tarantulas are large, hairy spiders that wait for prey at a silk-lined retreat. They grow by shedding their skin, and females go on doing so all their lives.",
         "scientificName": "Theraphosidae",
         "category": "Arachnid",
         "identification": [
@@ -126838,10 +126839,12 @@
           "Silk-lined retreat in many species"
         ],
         "whyInteresting": [
-          "Many New World species flick urticating hairs from the abdomen in defense, irritating a predator's skin and eyes.",
-          "Females of some species can live for decades.",
-          "They use silk for retreats and sensing rather than aerial prey webs.",
-          "Female tarantulas keep molting after reaching maturity, and a lost leg can be regrown over several molts."
+          "Many American species brush barbed hairs from the abdomen when threatened. They irritate the skin and can injure the eyes, so hairs in an eye always need a doctor. Some bites bring painful cramps, and then a doctor is needed too.",
+          "Females of some species can reach 25 years and more and keep shedding their skin all that time.",
+          "A tarantula on its back is usually not dead but shedding its skin.",
+          "A lost leg can grow back under the old skin and come out with the next one.",
+          "The name first belonged to a wolf spider near the Italian town of Taranto.",
+          "Many traded tarantulas are taken from the wild, often with few rules."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -133377,7 +133380,7 @@
       "normalizedIdentityKey": "pantala_flavescens",
       "heroTitle": "Wandering Glider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-21T13:09:40.560951+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/wandering-glider",
         "alt": "Wandering Glider AnimalDex species guide",
@@ -133393,7 +133396,7 @@
         "Wandering Glider identification"
       ],
       "analysis": {
-        "summary": "The Wandering Glider rides weather systems rather than fighting them, riding monsoon winds across open ocean between continents. It travels further than any other insect by treating the wind as the vehicle rather than the obstacle.",
+        "summary": "The Wandering Glider lives around most of the warm world and lets rising air and steady winds do much of the work. On remote Easter Island it seems to be different: two biologists saw it fly low and settle when the wind got up, and two studies found smaller wings.",
         "scientificName": "Pantala flavescens",
         "category": "Insect",
         "identification": [
@@ -133415,11 +133418,11 @@
           "Hovers and drifts high over open ground rather than patrolling water"
         ],
         "whyInteresting": [
-          "Its multi-generational circuit between India and East Africa is the longest known migration of any insect, several thousand kilometres across open ocean.",
-          "It breeds in temporary rainwater pools, which is why it can colonise puddles, tyre ruts and rooftop tanks nothing else has reached yet.",
-          "The broad hindwings let it glide for long stretches on rising air, so it burns far less energy per kilometre than a hawking dragonfly.",
-          "Larvae can complete development in as little as five weeks, fast enough to finish before a seasonal pool dries out.",
-          "It is the most widely distributed dragonfly on Earth, found on every continent except Antarctica."
+          "Its round between India and East Africa, over several generations, is thought to be the longest migration of any insect. It was worked out from the chemistry of wings, from sightings and from winds; nobody has followed a single dragonfly across.",
+          "It breeds in temporary rainwater pools, which is why it can use puddles and ponds that will soon be gone.",
+          "By one team's sums it could stay in the air for 230 to 286 hours by gliding and flapping, but only about four hours by flapping alone.",
+          "In warm ponds it can grow from egg to adult in less than 51 days.",
+          "In two studies those on Easter Island had smaller wings than on the mainland. Two biologists saw them drop onto a perch when the wind got up, while another visitor found them livelier."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -134191,7 +134194,7 @@
       "normalizedIdentityKey": "water_strider",
       "heroTitle": "Water Strider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/water-strider",
         "alt": "Water Strider AnimalDex species guide",
@@ -134207,7 +134210,7 @@
         "Water Strider identification"
       ],
       "analysis": {
-        "summary": "Water Striders teach Surface Tension: they succeed by using a boundary most animals simply fall through.",
+        "summary": "Water Striders live on top of the water. Dense water-repellent hairs keep their legs dry, each foot only dents the surface, and small kinds can jump straight up from it by pressing just below the point at which it would tear.",
         "scientificName": "Gerridae",
         "category": "Insect",
         "identification": [
@@ -134218,8 +134221,8 @@
           "Moves rapidly across the surface without breaking through it",
           "Often creates visible dimples in the water beneath each leg"
         ],
-        "habitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Gerridae occupy ponds, lakes, streams, rivers and other water surfaces. Surface Tension works because the air-water boundary provides both a platform for movement and a conveyor belt of insects and other small prey that become trapped there.",
-        "nativeRange": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Gerridae occupy ponds, lakes, streams, rivers and other water surfaces. Surface Tension works because the air-water boundary provides both a platform for movement and a conveyor belt of insects and other small prey that become trapped there.",
+        "habitat": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Ponds, lakes, slow streams and rivers, and for about one kind in ten, salt water. The surface carries the insect and also brings its food, because small animals that fall in are held there.",
+        "nativeRange": "Native range keys: australia_oceania, central_asia, east_asia, europe, north_africa_middle_east, north_america, south_america, south_asia, southeast_asia, sub_saharan_africa. Ponds, lakes, slow streams and rivers, and for about one kind in ten, salt water. The surface carries the insect and also brings its food, because small animals that fall in are held there.",
         "rarityScore": 14,
         "rarityReason": "AnimalDex canonical rarity score: 14/100, maintained by the live indexed species profile."
       },
@@ -139720,7 +139723,7 @@
       "normalizedIdentityKey": "yellow_sac_spider",
       "heroTitle": "Yellow Sac Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-11T19:15:45.400865+00:00",
-      "updatedAt": "2026-10-26T19:12:39.354+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/yellow-sac-spider",
         "alt": "Yellow Sac Spider AnimalDex species guide",
@@ -139758,10 +139761,11 @@
           "Adults up to about 15 mm long"
         ],
         "whyInteresting": [
-          "Its bite is one of the few from spiders in its range that easily pierces human skin, causing burning pain and local swelling that usually fades within days.",
-          "It has been found further north than before in recent decades, a change often linked to warmer summers.",
-          "It belongs to the family Cheiracanthiidae, and was long placed with other sac spiders in Clubionidae.",
-          "With no web to signal a catch, it probably relies more on touch and vibration than on sight when hunting at night."
+          "Its bite burns at once, is worst after 5 to 20 minutes and can last for hours, much like a wasp sting. If a bite gets worse, a doctor should see it. Trouble with breathing or a swollen face is an emergency.",
+          "The claim that yellow sac spiders make skin die was hardly borne out: of 59 checked bites by the genus one left a mild case.",
+          "It was European Spider of the Year 2023.",
+          "Its German name means nurse's thorn finger, after the mother who defends her eggs and a thorn on the male's feelers.",
+          "The venom of adults seems to serve mainly for defence, which is unusual among spiders."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -139787,8 +139791,8 @@
           "dietSummary": "An active hunter that builds no capture web. At night it roams grass stems and leaves, seizing insects and other small arthropods and subduing them with a quick venomous bite.",
           "predatorsSummary": "Likely predators, as for other grassland hunting spiders, include birds, spider-hunting wasps and other spiders. Its main defence is keeping still and out of sight among grass stems and leaves.",
           "sleepPattern": "Hunts at night from late spring into autumn and spends the day in a small silk tube spun in a folded leaf or among grass heads. Young spiders pass the winter inactive in thicker silk cells low in grass tussocks or plant litter.",
-          "lifespanEstimate": "About one year: young hatch in late summer, overwinter as juveniles, mature the next summer and die after breeding.",
-          "femaleOffspringNotes": "Mating takes place in early summer. The female guards her egg sac inside the sealed nest for weeks without feeding and usually dies there; the spiderlings have been reported to feed on her body before they disperse.",
+          "lifespanEstimate": "About one year: young hatch in September and early October, overwinter as juveniles, and adults are seen mainly from June to October.",
+          "femaleOffspringNotes": "Mating takes place in midsummer and 80 to 300 eggs are laid in August. The female defends the silk nest. The young hatch three to five weeks later and overwinter in small silk rooms near the ground.",
           "sexDifferenceNotes": "Females are larger, with a stout, pale olive-yellow abdomen. Males are smaller and slimmer, with longer legs, longer projecting chelicerae and swollen palps."
         }
       }

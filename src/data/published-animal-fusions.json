@@ -286,7 +286,7 @@
   "american-black-bear": {
    "id": "52e2a789-d7be-4da0-87a3-d199d4eaacc2",
    "name": "American Black Bear",
-   "principle": "Den-Season Slowdown"
+   "principle": "Up, Not Back Yet"
   },
   "american-bullfrog": {
    "id": "398571ec-d21e-4319-a187-e4235111026c",
@@ -546,7 +546,7 @@
   "arowana": {
    "id": "6c3ca716-734d-49bc-a2aa-0d49270186d4",
    "name": "Asian Arowana",
-   "principle": "Surface Strike"
+   "principle": "Arms Full"
   },
   "artichoke-plume-moth": {
    "id": "d3c0b3f4-71ef-41ce-aa0d-6bad432a3876",
@@ -1536,7 +1536,7 @@
   "blue-tang": {
    "id": "7001d9b0-8f87-4680-8fa8-a56e8a03f527",
    "name": "Blue Tang",
-   "principle": "Adaptive Flow Strategy"
+   "principle": "Black Behind the Blue"
   },
   "blue-tit": {
    "id": "53efb1ee-4b64-4201-982e-998c4804fd53",
@@ -1821,7 +1821,7 @@
   "brown-bear": {
    "id": "cbdf4dc0-2503-4342-b159-adc5a7cc02c6",
    "name": "Brown Bear",
-   "principle": "Claw Boundary"
+   "principle": "The One Let Off"
   },
   "brown-crab": {
    "id": "40be4cbb-625d-4775-b673-bb517d07a109",
@@ -1891,7 +1891,7 @@
   "brownbanded-bamboo-shark": {
    "id": "8cfb5520-5c82-4090-a659-88887f0e1808",
    "name": "Brownbanded Bamboo Shark",
-   "principle": "Steady Patience"
+   "principle": "Further Back"
   },
   "brush-tailed-mulgara": {
    "id": "dcfc6db5-4190-499a-a914-3ddd526dcdaf",
@@ -2356,7 +2356,7 @@
   "chinese-mantis": {
    "id": "13ed8539-9b22-4513-9288-6fc99cc5b7ac",
    "name": "Chinese Mantis",
-   "principle": "Strategic Patience"
+   "principle": "Past the Padding"
   },
   "chinese-pond-heron": {
    "id": "45aa8256-9df8-4023-8088-7d733e10ae56",
@@ -2416,7 +2416,7 @@
   "cicada": {
    "id": "345709d8-1c8e-4bfa-ad81-51efb3bdbf9a",
    "name": "Cicada",
-   "principle": "Delayed Emergence"
+   "principle": "Tied Fortunes"
   },
   "cicada-killer-wasp": {
    "id": "00b0bcc2-cc5b-48d9-8b9d-1d68979875c7",
@@ -2661,7 +2661,7 @@
   "common-darter": {
    "id": "9a7d1f87-c392-4e71-b14d-8a39e10b6a7d",
    "name": "Common Darter",
-   "principle": "Warm Perch Return"
+   "principle": "The Second Test"
   },
   "common-dwarf-mongoose": {
    "id": "cf2d9d62-1dd5-4d2b-8edb-e7af108c3a15",
@@ -3546,7 +3546,7 @@
   "discus-fish": {
    "id": "db9895cb-6750-47e4-9d7d-650adeb36120",
    "name": "Discus Fish",
-   "principle": "Hovering Calm"
+   "principle": "Shorter Turns"
   },
   "diving-bell-spider": {
    "id": "60f444e2-aab7-4b64-a6b5-e5164e02dd4b",
@@ -4116,7 +4116,7 @@
   "eurasian-wolf": {
    "id": "355114d7-d9b2-44bd-a567-cf23bd454456",
    "name": "Eurasian Wolf",
-   "principle": "Lone Track"
+   "principle": "Gruff but Clear"
   },
   "eurasian-woodcock": {
    "id": "e25b1be5-f609-4112-bdac-69dfa5f035b0",
@@ -4206,12 +4206,12 @@
   "european-otter": {
    "id": "0b577f88-55a7-4ff3-abbc-5e7d3916cfab",
    "name": "European Otter",
-   "principle": "Riverbank Holts"
+   "principle": "Another Kind of Water"
   },
   "european-perch": {
    "id": "5552fa2a-8b92-489e-b075-93d7513eb218",
    "name": "European Perch",
-   "principle": "Striped Readiness"
+   "principle": "Alone, Then Together"
   },
   "european-plaice": {
    "id": "5b1565fe-f879-4cdb-8519-ce21f374735d",
@@ -4846,12 +4846,12 @@
   "giant-gourami": {
    "id": "9d303f2e-5c10-41cc-801f-7efe78b28271",
    "name": "Giant Gourami",
-   "principle": "Surface Breathing"
+   "principle": "Why It Went Well"
   },
   "giant-grouper": {
    "id": "41bfc1fc-baf7-402c-a173-b985969745e4",
    "name": "Giant Grouper",
-   "principle": "Quiet Mass"
+   "principle": "Look at This One"
   },
   "giant-hatchetfish": {
    "id": "b02d65ad-2ddc-47c7-945b-be6cbb20cb4d",
@@ -5851,7 +5851,7 @@
   "hermanns-tortoise": {
    "id": "df59ba2c-4bfa-4c02-96a0-d38ea7ad4e41",
    "name": "Hermann's Tortoise",
-   "principle": "Sunstep"
+   "principle": "The Way Back Up"
   },
   "hermit-crab": {
    "id": "55067c05-aed4-4947-a3e5-7257fc58fbc8",
@@ -6116,7 +6116,7 @@
   "huntsman-spider": {
    "id": "e8f6259b-21d6-4fde-9b99-3759f2bf6147",
    "name": "Huntsman Spider",
-   "principle": "Webless Pursuit"
+   "principle": "Behind the Curtain"
   },
   "hyacinth-macaw": {
    "id": "7a405044-ada9-458f-8ff3-c23eea5d1673",
@@ -8196,7 +8196,7 @@
   "oriental-latrine-fly": {
    "id": "ea740db6-e2a9-404e-83c0-d1019bb51296",
    "name": "Oriental Latrine Fly",
-   "principle": "Resource Recovery"
+   "principle": "Washed Is Washed"
   },
   "oriental-longheaded-grasshopper": {
    "id": "fd62944d-1f1a-4eaf-aa12-70d2888f1cb0",
@@ -10156,7 +10156,7 @@
   "shore-crab": {
    "id": "5d0bf03d-f971-4da5-85d1-851019dc108c",
    "name": "Shore Crab",
-   "principle": "Tide Opportunism"
+   "principle": "Wear and Tear"
   },
   "short-beaked-echidna": {
    "id": "bd675401-8a57-46d2-a271-7aa9931fa60c",
@@ -10226,7 +10226,7 @@
   "signature-spider": {
    "id": "87025c15-c7f0-4e39-97ee-d66cd963f118",
    "name": "Signature Spider",
-   "principle": "Signed Web"
+   "principle": "Never Quite the Same"
   },
   "sika-deer": {
    "id": "6156ebe8-fa99-49b2-bf89-5e13fed4db5c",
@@ -10246,7 +10246,7 @@
   "silver-argiope": {
    "id": "6efc467b-1872-40c5-8ab5-7cd112d94f41",
    "name": "Silver Argiope",
-   "principle": "Marked Web"
+   "principle": "The Slippery One First"
   },
   "silver-arowana": {
    "id": "9c65cf08-99b5-49e9-84ee-998fe9375829",
@@ -11001,7 +11001,7 @@
   "striped-skunk": {
    "id": "5b181c04-2d59-416d-9eb2-004eccd196f9",
    "name": "Striped Skunk",
-   "principle": "Boundary"
+   "principle": "Only the Rain"
   },
   "striped-snakehead": {
    "id": "b18bf604-2901-4fea-913e-792021df04dd",
@@ -11236,7 +11236,7 @@
   "tarantula": {
    "id": "7b51c57d-d0c0-4592-a1da-83b4000dd202",
    "name": "Tarantula",
-   "principle": "Grounded Awareness"
+   "principle": "Still Climbing Out"
   },
   "tarantula-hawk-wasp": {
    "id": "3a90599d-922d-4d92-a38a-370f0a90dab2",
@@ -11861,7 +11861,7 @@
   "wandering-glider": {
    "id": "ec063b33-b07c-448e-9fd8-2b1e1670e35c",
    "name": "Wandering Glider",
-   "principle": "Long Journeys"
+   "principle": "Ask Who Left"
   },
   "wandering-violin-mantis": {
    "id": "99d7b44c-6f5d-4a7a-8e1c-ac25accca92a",
@@ -11926,7 +11926,7 @@
   "water-strider": {
    "id": "b5a82365-e01d-423b-8beb-c3e8602da95c",
    "name": "Water Strider",
-   "principle": "Surface Tension"
+   "principle": "What It Will Bear"
   },
   "waterbuck": {
    "id": "dd316113-5fc0-434a-bbb6-5915a27b842f",
@@ -12431,7 +12431,7 @@
   "yellow-sac-spider": {
    "id": "0aba9610-a7f8-44cd-b898-02fd0a7f9684",
    "name": "Yellow Sac Spider",
-   "principle": "Silk Day-Cell"
+   "principle": "Did Anybody See It"
   },
   "yellow-seahorse": {
    "id": "71d081a2-916b-4f68-9a80-cc68206ea631",

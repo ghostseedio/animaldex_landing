@@ -850,10 +850,10 @@
       "motto": "Spread the toes wide."
     },
     "brown-bear": {
-      "name": "Claw Boundary",
-      "expression": "Protect what matters without chasing every threat.",
-      "lesson": "A clear boundary can be stronger than a constant fight.",
-      "motto": "Guard the line."
+      "name": "The One Let Off",
+      "expression": "Look at who your rule lets off. There may soon be more of them.",
+      "lesson": "Look at who your rule lets off. There may soon be more of them.",
+      "motto": "What a rule spares, you may get more of."
     },
     "brown-pelican": {
       "name": "Plunge",
@@ -1102,10 +1102,10 @@
       "motto": "Wear the wind."
     },
     "cicada": {
-      "name": "Delayed Emergence",
-      "expression": "Wait underground until the moment is loud enough.",
-      "lesson": "If something grows slowly, first look at how little you have been feeding it.",
-      "motto": "Wait, then sing."
+      "name": "Tied Fortunes",
+      "expression": "Help lasts where the helper's good day is tied to yours.",
+      "lesson": "Nice is not enough to make help last. Make your good day theirs, too.",
+      "motto": "Help holds where your good day is theirs, too."
     },
     "cicada-killer-wasp": {
       "name": "Provision",
@@ -1402,10 +1402,10 @@
       "motto": "Know your needs."
     },
     "discus-fish": {
-      "name": "Hovering Calm",
-      "expression": "Round-Body Social Hovering",
-      "lesson": "Stay steady enough to hold your shape.",
-      "motto": "Hold the circle."
+      "name": "Shorter Turns",
+      "expression": "The heavier the work, the shorter the turns, and a clock calls the swap.",
+      "lesson": "Make the turns shorter as the work gets heavier, and swap by the clock.",
+      "motto": "The harder it gets, the sooner we swap."
     },
     "dobsonfly": {
       "name": "Hidden Power",
@@ -1864,10 +1864,10 @@
       "motto": "Stay low and wide."
     },
     "giant-grouper": {
-      "name": "Quiet Mass",
-      "expression": "Reef-Cave Suction Ambush",
-      "lesson": "Large presence can rule a place without wasting motion.",
-      "motto": "Rule the cave."
+      "name": "Look at This One",
+      "expression": "What holds for most may not hold for this one: look at it.",
+      "lesson": "Heard what they all do? Find out if anyone looked at this one.",
+      "motto": "Most of them is not this one."
     },
     "giant-ibis": {
       "name": "Grand Probing",
@@ -4750,10 +4750,10 @@
       "motto": "Clean the night."
     },
     "striped-skunk": {
-      "name": "Boundary",
-      "expression": "Tail-Raised Warning",
-      "lesson": "The cleanest conflict is the one your warning prevents.",
-      "motto": "Warn before war."
+      "name": "Only the Rain",
+      "expression": "An old hurt that comes back may not be a new one. Check first.",
+      "lesson": "An old hurt that comes back may not be a new one. Check first.",
+      "motto": "It can smell again without a new skunk."
     },
     "sulphur-crested-cockatoo": {
       "name": "Who Had It First",
