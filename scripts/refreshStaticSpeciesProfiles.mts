@@ -98,8 +98,8 @@ for (const row of catalog) {
 
 type Member = {slug: string; name: string; animalDexNumber: number};
 
-/** Slug endings that end in a group word but are other animals: a sea lion is a seal, a flying fox a bat. */
-const NOT_GROUP_MEMBERS = ["sea-lion", "flying-fox", "iridescent-shark", "red-tailed-black-shark", "horseshoe-crab", "mouse-deer"];
+/** Slug endings that end in a group word but are other animals: a sea lion is a seal, a flying fox a bat, a Jersey Tiger a moth. */
+const NOT_GROUP_MEMBERS = ["sea-lion", "flying-fox", "iridescent-shark", "red-tailed-black-shark", "horseshoe-crab", "mouse-deer", "jersey-tiger"];
 const isNamedLikeButNot = (memberSlug: string) => NOT_GROUP_MEMBERS.some((ending) => memberSlug === ending || memberSlug.endsWith(`-${ending}`));
 type Entry = {speciesProfileId: string; source: "own" | "canonical"} | {members: Member[]};
 

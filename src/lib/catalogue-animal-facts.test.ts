@@ -80,6 +80,14 @@ test("our facts also go before the plain lines that replaced the sentence patter
     assert.deepEqual(analysis.identification, ours.identification);
 });
 
+test("what to do after a bite or a sting reaches the page, also where the app has a short guide of its own", () => {
+    for (const [slug, advice] of [["southern-flannel-moth", "never touch it"], ["giant-caribbean-anemone", "nobody should touch it"], ["timber-rattlesnake", "call the emergency number"]]) {
+        assert.equal(rawEntry(slug).databaseSource?.fieldGuideVersion, "page_lesson_20261231");
+        assert.ok(texts(getSnapshotSpeciesBySlug(slug)!).some((text) => text.includes(advice)), slug);
+        assert.ok(speciesCopy(slug)?.includes(advice), `${slug}.md`);
+    }
+});
+
 test("a scientific name the catalogue misspells is right on the page, in its search words and in the text copy", () => {
     const corrected = Object.entries(CATALOGUE_ANIMAL_FACTS).filter(([, facts]) => facts.scientificName);
     assert.ok(corrected.length >= 2);

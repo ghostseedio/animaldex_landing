@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30",
+  "generatedAt": "2027-01-01",
   "note": "Hand-coded /animals pages linked to the catalog: their own indexed species_profile_id, a folded duplicate's canonical profile, or, for group pages with no indexed group profile, the indexed species they cover. Written by scripts/refreshStaticSpeciesProfiles.mts; the build never queries Supabase.",
   "entries": {
     "aardvark": {
@@ -1245,6 +1245,11 @@
           "slug": "flamboyant-cuttlefish",
           "name": "Flamboyant Cuttlefish",
           "animalDexNumber": 1874
+        },
+        {
+          "slug": "common-cuttlefish",
+          "name": "Common Cuttlefish",
+          "animalDexNumber": 2638
         }
       ]
     },
@@ -2955,6 +2960,11 @@
           "slug": "pacific-blue-bellied-lizard",
           "name": "Western Fence Lizard",
           "animalDexNumber": 2451
+        },
+        {
+          "slug": "european-common-lizard",
+          "name": "European Common Lizard",
+          "animalDexNumber": 2646
         }
       ]
     },
@@ -3921,6 +3931,21 @@
           "slug": "strawberry-poison-dart-frog",
           "name": "Strawberry Poison Dart Frog",
           "animalDexNumber": 526
+        },
+        {
+          "slug": "dyeing-poison-dart-frog",
+          "name": "Dyeing Poison Dart Frog",
+          "animalDexNumber": 2649
+        },
+        {
+          "slug": "mimic-poison-dart-frog",
+          "name": "Mimic Poison Dart Frog",
+          "animalDexNumber": 2667
+        },
+        {
+          "slug": "green-and-black-poison-dart-frog",
+          "name": "Green and Black Poison Dart Frog",
+          "animalDexNumber": 2670
         }
       ]
     },
@@ -4455,6 +4480,11 @@
           "slug": "short-snouted-seahorse",
           "name": "Short-snouted Seahorse",
           "animalDexNumber": 2523
+        },
+        {
+          "slug": "lined-seahorse",
+          "name": "Lined Seahorse",
+          "animalDexNumber": 2653
         }
       ]
     },
@@ -4812,6 +4842,11 @@
           "slug": "ladder-snake",
           "name": "Ladder Snake",
           "animalDexNumber": 2396
+        },
+        {
+          "slug": "central-rat-snake",
+          "name": "Central Rat Snake",
+          "animalDexNumber": 2668
         }
       ]
     },

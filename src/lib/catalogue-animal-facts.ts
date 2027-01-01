@@ -45,9 +45,12 @@ export function saysNothing(text: string | null | undefined): boolean {
  */
 const WITHOUT_SOURCES = ["where_to_look_v1_20260731", "fill_20261229"];
 
+/** The app's short guide of 31 December. It has sources, but ours was written from it, and ours alone says what to do after a bite or a sting. */
+const SHORTER_THAN_OURS = "page_lesson_20261231";
+
 /**
  * The catalogue's entry with our hand-written facts in the places where the catalogue says nothing, or says it without
- * sources. A field somebody has since written in the catalogue wins, so the file needs no care when the snapshot is
+ * sources or shorter. A field somebody has since written in the catalogue wins, so the file needs no care when the snapshot is
  * refreshed.
  */
 export function withCatalogueAnimalFacts(entry: SpeciesEntry): SpeciesEntry {
@@ -55,17 +58,17 @@ export function withCatalogueAnimalFacts(entry: SpeciesEntry): SpeciesEntry {
     if (!facts) return entry;
 
     const {analysis, premiumDetails, databaseSource} = entry;
-    const oursFirst = WITHOUT_SOURCES.includes(databaseSource?.fieldGuideVersion ?? "");
+    const oursFirst = [...WITHOUT_SOURCES, SHORTER_THAN_OURS].includes(databaseSource?.fieldGuideVersion ?? "");
     const open = (theirs: string | null) => oursFirst || saysNothing(theirs);
     // An entry whose opening is empty has no list of its own either: its lists are the same pattern cut in pieces.
     const patterned = open(analysis.summary);
     const text = (theirs: string, ours: string | undefined) => (ours && open(theirs) ? ours : theirs);
     const lines = (theirs: string[], ours: string[] | undefined) => (ours && (patterned || !theirs.length || theirs.some(saysNothing)) ? ours : theirs);
 
-    const regionLine = facts.regions && patterned
-        ? `Native range keys: ${facts.regions.join(", ")}. `
-        : /^Native range keys: [^.]*\.\s*/i.exec(analysis.habitat)?.[0] ?? "";
-    const habitat = facts.habitat && open(analysis.habitat) ? `${regionLine}${facts.habitat}` : analysis.habitat;
+    // Our regions always count: the catalogue often names none, or one the map does not know ("asia").
+    const theirRegions = /^Native range keys: [^.]*\.\s*/i.exec(analysis.habitat)?.[0] ?? "";
+    const regions = facts.regions ? `Native range keys: ${facts.regions.join(", ")}. ` : theirRegions;
+    const habitat = `${regions}${facts.habitat && open(analysis.habitat) ? facts.habitat : analysis.habitat.slice(theirRegions.length)}`;
 
     const scientificName = facts.scientificName ?? analysis.scientificName;
     return {
