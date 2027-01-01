@@ -60506,7 +60506,7 @@
       "normalizedIdentityKey": "geoffroys_cat",
       "heroTitle": "Geoffroy's Cat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T03:54:14.093755+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/geoffroys-cat",
         "alt": "Geoffroy's Cat AnimalDex species guide",
@@ -60574,9 +60574,9 @@
         "fieldGuide": {
           "dietSummary": "Rodents, birds, reptiles, insects, and small mammals.",
           "predatorsSummary": "Pumas, foxes, dogs, owls, snakes, and humans can threaten them. Spotted concealment and night movement reduce risk.",
-          "sleepPattern": "They are mostly nocturnal or crepuscular, stalking when darkness favors focus. Their rhythm sharpens small power.",
-          "lifespanEstimate": "Wild lifespan is not well documented. Captive animals have lived about 14 years or more.",
-          "femaleOffspringNotes": "After a gestation of about 72 to 78 days, females raise kittens in hidden dens. Litters number one to three, occasionally four. Dens are in rock crevices, dense scrub or hollow trees, and the kittens are weaned at around two to three months.",
+          "sleepPattern": "Mostly active at night and in the twilight, with two busy spells. During a time with little prey, collared cats in Argentina were more active by day, above all between noon and five.",
+          "lifespanEstimate": "How long wild ones live is not well known. Captive animals have reached 14 to 16 years.",
+          "femaleOffspringNotes": "After about ten weeks a female gives birth to one to four kittens, often a single one, in a hidden den. They are born blind, open their eyes in the second to fourth week and are weaned at two to three months.",
           "sexDifferenceNotes": "Both sexes share the same spotted coat. Males are noticeably larger and heavier than females."
         }
       }
@@ -62367,7 +62367,7 @@
       "normalizedIdentityKey": "giant_malabar_squirrel",
       "heroTitle": "Giant Malabar Squirrel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/giant-malabar-squirrel",
         "alt": "Giant Malabar Squirrel AnimalDex species guide",
@@ -62405,10 +62405,10 @@
           "Canopy feeding that depends on height, grip, and timing"
         ],
         "whyInteresting": [
-          "Giant Malabar Squirrels are among the largest tree squirrels in the world.",
-          "They often stay high in the canopy rather than spending much time on the ground.",
-          "Their dramatic colors can vary by region and individual.",
-          "They build large, globe-shaped leafy nests high in trees, and one squirrel may maintain several nests."
+          "It is one of the largest tree squirrels in the world.",
+          "It spends nearly its whole life in the trees and can leap about six metres between them.",
+          "Its coat runs from deep red to brown with a pale belly and differs from region to region.",
+          "It builds several round nests high up. In one forest some squirrels stored seeds in them, but not where rivals competed for the sites."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -62432,11 +62432,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Fruit, nuts, seeds, flowers, bark, and bird eggs.",
-          "predatorsSummary": "Eagles, snakes, civets, cats, and humans threaten it. These pressures make balance urgent: bright motion is only safe when the animal can turn height, branch choice, and tail control into escape.",
+          "predatorsSummary": "Birds of prey, snakes, civets and cats probably hunt it, and people do so in some places. It hides in the leaves or escapes through the branches, so gaps between the crowns are dangerous for it.",
           "sleepPattern": "Giant Malabar Squirrels are diurnal, feeding and moving through the canopy by day.",
           "lifespanEstimate": "The only age on record for this squirrel, about 20 years, is reported from captivity. How long wild squirrels last in the canopy is undocumented.",
-          "femaleOffspringNotes": "Females give birth in leafy tree nests, placing young inside the same canopy world they must later master. Offspring begin life protected by height before learning the balance that defines the species.",
-          "sexDifferenceNotes": "Males and females look broadly similar. Both rely on balance and grip for life in the treetops."
+          "femaleOffspringNotes": "Usually one young is born, sometimes two or three, in a large nest of twigs and leaves. It stays there until it is ready to come out. Only the female has been reported to care for it.",
+          "sexDifferenceNotes": "Males and females look broadly similar."
         }
       }
     },
@@ -66827,7 +66827,7 @@
       "normalizedIdentityKey": "greater_mouse_deer",
       "heroTitle": "Greater Mouse-deer — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-08T07:41:33.662738+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/greater-mouse-deer",
         "alt": "Greater Mouse-deer AnimalDex species guide",
@@ -66843,7 +66843,7 @@
         "Greater Mouse-deer identification"
       ],
       "analysis": {
-        "summary": "Greater Mouse-deer teaches Small Stealth through a tiny hoofed body slipping through Southeast Asian forest shadow. Thin legs, low posture, dense cover, and sudden retreat make smallness useful where noise cannot follow.",
+        "summary": "The greater mouse-deer is neither a mouse nor a deer. It stands 30 to 35 centimetres high in the wet forests of Borneo, Sumatra and the Malay Peninsula. In its smaller cousin the tiniest red blood cells of any mammal were measured, smaller than those of a mouse.",
         "scientificName": "Tragulus napu",
         "category": "Mammal",
         "identification": [
@@ -66867,11 +66867,11 @@
           "Underparts are white."
         ],
         "whyInteresting": [
-          "When alarmed it drums on the ground with its hind hooves in rapid bursts.",
-          "Males mark their ground by rubbing a gland under the chin against twigs and stems.",
-          "Like cattle and deer it chews the cud, bringing swallowed plant food back up to chew again.",
-          "It shares much of its range with the lesser mouse-deer, and the two are best told apart by size and throat pattern.",
-          "Although it is the larger of the two Sunda mouse-deer, an adult weighs only about 5 to 8 kilograms."
+          "The red blood cells of its cousin, the lesser mouse-deer, are the smallest described in any mammal, about 2.2 thousandths of a millimetre wide.",
+          "When slightly alarmed it freezes, and it may drum on the ground with its hind feet.",
+          "Females can mate again within hours of giving birth and are pregnant for most of their adult lives.",
+          "It swims well and may flee into a river.",
+          "Males have long upper canine teeth and can bite. Keep your distance; a bite should be seen by a doctor."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -66897,8 +66897,8 @@
           "dietSummary": "Fallen fruit, leaves, shoots, fungi, and tender vegetation.",
           "predatorsSummary": "Pythons, clouded leopards, civets, raptors, wild cats, dogs, and humans threaten them. Concealment matters more than fighting.",
           "sleepPattern": "Mostly active at night or around dawn and dusk.",
-          "lifespanEstimate": "Wild lifespan is not well documented. Captive animals have lived for more than ten years, but few wild individuals have been followed long enough to give a typical figure.",
-          "femaleOffspringNotes": "A single fawn is born after a pregnancy of about five months and can stand within an hour. The mother may mate again within hours of giving birth, so adult females are pregnant for most of their lives. Young are weaned at two to three months.",
+          "lifespanEstimate": "Up to about 14 years in human care. How long a wild one lives is not known.",
+          "femaleOffspringNotes": "One fawn is born after about five months and stands within 30 minutes. Its mother hides it and comes back to nurse it, so a fawn that lies alone is not lost and should be left where it is. It is weaned at two to three months.",
           "sexDifferenceNotes": "Only males carry long, curved upper canine teeth that show below the lip as small tusks and are used in fights; a female's canines stay small and hidden."
         }
       }
@@ -79169,7 +79169,7 @@
       "normalizedIdentityKey": "kirks_dik_dik",
       "heroTitle": "Kirk's Dik-dik — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/kirks-dik-dik",
         "alt": "Kirk's Dik-dik AnimalDex species guide",
@@ -79185,14 +79185,14 @@
         "Kirk's Dik-dik identification"
       ],
       "analysis": {
-        "summary": "Kirk's Dik-dik teaches Tiny Thermoregulation through a small antelope knowing its needs exactly. Elongated nose, water-saving body, thorn-scrub dash, and pair territory make survival precise.",
+        "summary": "An antelope as light as a house cat that lives in pairs in dry thorn bush. In one study all the young tested were the partner's own. He hardly helps with them, but he stays close to her and puts his own scent over every mark she leaves.",
         "scientificName": "Madoqua kirkii",
         "category": "Mammal",
         "identification": [
-          "Tiny antelope body suited to dry thorn country",
-          "Elongated nose involved in heat and moisture control",
-          "Quick evasive dashes through scrub cover",
-          "Pair-based territory and cautious browsing"
+          "Stands about 30 to 40 centimetres at the shoulder and weighs 3 to 6 kilograms",
+          "Long, soft, movable nose that helps to cool the blood",
+          "Only males have horns, short and half hidden under a tuft of hair",
+          "Dark glands in front of the eyes, used for marking"
         ],
         "habitat": "Native range keys: sub_saharan_africa. Dry savanna, thorn scrub, bushland, rocky arid country, and semi-desert edges.",
         "nativeRange": "Native range keys: sub_saharan_africa. Dry savanna, thorn scrub, bushland, rocky arid country, and semi-desert edges.",
@@ -79201,16 +79201,17 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Tiny antelope body suited to dry thorn country",
-          "Elongated nose involved in heat and moisture control",
-          "Quick evasive dashes through scrub cover",
-          "Pair-based territory and cautious browsing"
+          "Stands about 30 to 40 centimetres at the shoulder and weighs 3 to 6 kilograms",
+          "Long, soft, movable nose that helps to cool the blood",
+          "Only males have horns, short and half hidden under a tuft of hair",
+          "Dark glands in front of the eyes, used for marking"
         ],
         "whyInteresting": [
-          "Dik-diks are among the smallest antelopes, with adults standing only about 35 to 45 centimetres at the shoulder.",
-          "Their elongated noses help with heat exchange and water conservation.",
-          "They often live in pairs and use dung middens to mark territory.",
-          "They can get much of their moisture from the plants they eat."
+          "Pairs mark their borders with heaps of droppings; the female goes first and the male covers her mark with his.",
+          "In one study all 12 young tested were fathered by their mother's partner.",
+          "When very hot it pants through its long nose, which cools the blood there.",
+          "Its name copies the whistling call it gives when startled.",
+          "It can live for months on dew and the water in leaves."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -79234,11 +79235,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "A selective browser on leaves, shoots, flowers, fruits and seed pods of shrubs and herbs. It gets much of its water from this moisture-rich food, so it can go long periods without drinking.",
-          "predatorsSummary": "Eagles, jackals, caracals, leopards, hyenas, pythons, and humans threaten dik-diks. Small size, alarm, cover, and dashes protect them, making precision more useful than brute strength.",
-          "sleepPattern": "Kirk's Dik-diks are crepuscular and nocturnal in hot areas, resting in shade during harsh heat. Their rhythm is self-regulation: move when the body can afford it.",
-          "lifespanEstimate": "Kirk's Dik-diks can live for several years.",
-          "femaleOffspringNotes": "Females usually give birth to a single fawn hidden in cover.",
-          "sexDifferenceNotes": "Males have small horns, while females usually lack them. This difference adds territory and display, but both sexes share the same dry-country body discipline."
+          "predatorsSummary": "Leopards, cheetahs, caracals, jackals, hyenas, eagles and pythons. People catch dik-diks in snares along their paths.",
+          "sleepPattern": "Most active in the morning and late afternoon, and partly at night; it rests in the shade when it is hot.",
+          "lifespanEstimate": "Little is known from the wild; handbooks say up to 10 years. In human care one lived more than 17 years.",
+          "femaleOffspringNotes": "One young is born after nearly six months and lies hidden for two to three weeks while its mother visits to nurse it. About half survive. A young one that lies alone should be left where it is.",
+          "sexDifferenceNotes": "Only males have horns. Males drive off other males, and females other females."
         }
       }
     },
@@ -85588,7 +85589,7 @@
       "normalizedIdentityKey": "macaroni_penguin",
       "heroTitle": "Macaroni Penguin — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/macaroni-penguin",
         "alt": "Macaroni Penguin AnimalDex species guide",
@@ -85604,7 +85605,7 @@
         "Macaroni Penguin identification"
       ],
       "analysis": {
-        "summary": "Macaroni Penguin teaches Crested Identity through a bird keeping its yellow plume inside a roaring colony. Dense crowds, bright crest feathers, rocky breeding sites, and strong diving make identity a bold sign that survives noise.",
+        "summary": "A crested penguin that spends about six months at sea and then lays two very unequal eggs. The first, begun while she is still swimming home, weighs about a third less than the second and is almost always lost.",
         "scientificName": "Eudyptes chrysolophus",
         "category": "Bird",
         "identification": [
@@ -85628,11 +85629,11 @@
           "Adults stand about 70 cm tall."
         ],
         "whyInteresting": [
-          "It is thought to be the most numerous of all penguins, with millions of breeding pairs, yet numbers have fallen sharply since the 1970s.",
+          "There were an estimated 6.3 million breeding pairs in 2013, after a rapid fall in numbers.",
           "The name comes from the macaronis, eighteenth-century English dandies known for flamboyant dress.",
           "After breeding, adults spend about six months at sea without coming ashore.",
-          "Most feeding dives reach 15 to 70 metres, and dives beyond 100 metres have been recorded.",
-          "Each year adults fatten at sea, then fast ashore for three to four weeks while every feather is replaced."
+          "Most feeding dives reach 15 to 50 metres, and dives of more than 220 metres have been measured.",
+          "In one study the first egg weighed 96 grams on average and the second 148."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -85656,10 +85657,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Krill, small fish, squid, and crustaceans.",
-          "predatorsSummary": "Leopard seals, fur seals, skuas, giant petrels, gulls, and climate-linked food pressure threaten adults, eggs, or chicks. Colony life both protects and pressures.",
-          "sleepPattern": "Diurnal at colonies and during foraging trips, alternating crowded identity with underwater work.",
-          "lifespanEstimate": "Estimates for wild birds run from about 8 to 15 years, and some individuals probably live longer.",
-          "femaleOffspringNotes": "Two eggs are laid, the first much smaller than the second and almost always lost. Both parents share about five weeks of incubation in long shifts. The male guards the chick for its first three to four weeks, and it goes to sea at around ten weeks.",
+          "predatorsSummary": "Leopard seals, fur seals and killer whales can take adults. Skuas, giant petrels and sheathbills take eggs and chicks. Years with little krill also cost many young birds.",
+          "sleepPattern": "Active by day at the colony and mostly by day when feeding. When krill is scarce, trips get longer and can last overnight.",
+          "lifespanEstimate": "Not well known. The Australian Antarctic Program estimates 20 years or more.",
+          "femaleOffspringNotes": "Two eggs are laid, the first much smaller than the second and almost always lost. Both parents brood in long shifts for about five weeks. The male guards the chick for its first three weeks or so, and it goes to sea at about 60 to 70 days.",
           "sexDifferenceNotes": "Plumage is the same in both sexes. Males are slightly larger and have a noticeably deeper, heavier bill, which is the most reliable way to tell a pair apart."
         }
       }
@@ -90947,7 +90948,7 @@
       "normalizedIdentityKey": "moon_rat",
       "heroTitle": "Moon Rat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/moon-rat",
         "alt": "Moon Rat AnimalDex species guide",
@@ -90963,32 +90964,34 @@
         "Moon Rat identification"
       ],
       "analysis": {
-        "summary": "Moon Rat teaches Nocturnal Scent through a low forest searcher reading night with its nose. Long snout, damp-floor movement, strong odor, and insect hunting turn darkness into a scent map close to the ground.",
+        "summary": "A relative of hedgehogs with coarse hair, a long snout and a smell of ammonia or rotten onions. On the mainland the back half is black, on Borneo many are white nearly all over. We found no study that tested why.",
         "scientificName": "Echinosorex gymnura",
         "category": "Mammal",
         "identification": [
-          "Long snout built for scent-led searching",
-          "Nocturnal movement through damp forest floors",
-          "Strong musky odor used as a defensive signal",
-          "Low body that works close to leaf litter, streams, and hidden prey"
+          "Long, movable snout",
+          "Head and front white, back half black; on Borneo often white all over",
+          "Coarse hair in place of spines",
+          "Long, nearly bare, scaly tail",
+          "Strong smell of ammonia or rotten onions"
         ],
-        "habitat": "Native range keys: southeast_asia. Tropical forests, damp undergrowth, stream edges, swampy ground, and leaf litter.",
-        "nativeRange": "Native range keys: southeast_asia. Tropical forests, damp undergrowth, stream edges, swampy ground, and leaf litter.",
+        "habitat": "Native range keys: southeast_asia. Wet lowland forest, mangroves, swampy ground and rubber plantations, mostly close to streams, in Myanmar, Thailand, Malaysia, Sumatra and Borneo.",
+        "nativeRange": "Native range keys: southeast_asia. Wet lowland forest, mangroves, swampy ground and rubber plantations, mostly close to streams, in Myanmar, Thailand, Malaysia, Sumatra and Borneo.",
         "rarityScore": 62,
         "rarityReason": "AnimalDex canonical rarity score: 62/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Long snout built for scent-led searching",
-          "Nocturnal movement through damp forest floors",
-          "Strong musky odor used as a defensive signal",
-          "Low body that works close to leaf litter, streams, and hidden prey"
+          "Long, movable snout",
+          "Head and front white, back half black; on Borneo often white all over",
+          "Coarse hair in place of spines",
+          "Long, nearly bare, scaly tail",
+          "Strong smell of ammonia or rotten onions"
         ],
         "whyInteresting": [
-          "Moon Rats are relatives of hedgehogs, but they do not have the same spiny coat.",
-          "They are known for a strong smell that can warn predators away.",
-          "They search with the nose close to the damp ground.",
-          "Their world is read more by scent and touch than by bright daylight vision."
+          "Moon rats belong to the hedgehog family but have coarse hair in place of spines.",
+          "Two small glands near the tail give off a smell like ammonia or rotten onions, which probably keeps hunters away.",
+          "On Borneo many are white nearly all over. We found no study that tested why.",
+          "Captive ones put their smell at the doors of their nest boxes."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -91011,12 +91014,12 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Insects, worms, crabs, frogs, small animals, fruit, and carrion.",
+          "dietSummary": "Mostly earthworms, insects, scorpions, crabs and snails, also frogs, fish and fruit.",
           "predatorsSummary": "Owls, snakes, civets, wild cats, monitor lizards, and humans may threaten Moon Rats.",
-          "sleepPattern": "Moon Rats are nocturnal, moving after dark when scent, moisture, and cover are strongest.",
-          "lifespanEstimate": "Moon Rats can live for several years in suitable conditions.",
-          "femaleOffspringNotes": "Females raise small litters in sheltered nests or hidden cover.",
-          "sexDifferenceNotes": "The sexes look alike and cannot be told apart in the field."
+          "sleepPattern": "Active at night. By day it rests in hollow logs or old burrows.",
+          "lifespanEstimate": "Not known from the wild. We found no study that followed them from birth to death.",
+          "femaleOffspringNotes": "Young are born at any time of the year, mostly two litters with about two each, after 35 to 40 days.",
+          "sexDifferenceNotes": "The sexes look alike. Females tend to be a little larger."
         }
       }
     },
@@ -101483,7 +101486,7 @@
       "normalizedIdentityKey": "pere_davids_deer",
       "heroTitle": "Pere David's Deer — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/pere-davids-deer",
         "alt": "Pere David's Deer AnimalDex species guide",
@@ -101499,7 +101502,7 @@
         "Pere David's Deer identification"
       ],
       "analysis": {
-        "summary": "Père David's Deer teaches Wetland Build through an unusual deer body fitted to marsh. Broad hooves, long legs, swimming comfort, and reedbed movement make strange ground possible because the body matches it.",
+        "summary": "A large deer of Chinese wetlands with splayed hooves, a long tail and antlers whose points face backwards. It was gone from the wild for more than a thousand years, was saved by eighteen animals in an English park, and returned to China from 1985.",
         "scientificName": "Elaphurus davidianus",
         "category": "Mammal",
         "identification": [
@@ -101521,10 +101524,11 @@
           "Unusual deer form shaped by reedbeds and floodplains"
         ],
         "whyInteresting": [
-          "Père David's Deer is strongly associated with wetland habitats.",
-          "The species survived through captive and managed conservation populations after disappearing from the wild in its original range.",
-          "It is also known by the Chinese name milu.",
-          "Its body combines features that can seem unusual compared with more familiar deer."
+          "All Père David's deer alive today descend from eighteen animals gathered at Woburn Abbey in England around 1900.",
+          "In one test they stared at and approached a loudspeaker that played a tiger's roar, although their kind had lived in parks for some 1,200 years.",
+          "Its Chinese name is milu; a nickname means none of the four.",
+          "From 1985 to 1987, 77 of them returned to China, and some herds live in the wild again.",
+          "In the summer rut a stag is dangerous. Keep far away from it."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -101548,11 +101552,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Grasses, aquatic plants, reeds, leaves, and wetland vegetation.",
-          "predatorsSummary": "Historically predators and humans threatened the species; today conservation management, disease, and habitat limits matter.",
+          "predatorsSummary": "Tigers, wolves and bears lived in the same lands long ago. Today no large predator hunts it in its Chinese reserves; floods, disease and lost wetland matter more.",
           "sleepPattern": "Père David's Deer are diurnal or crepuscular, feeding in wetland areas and resting in groups.",
-          "lifespanEstimate": "Père David's Deer can live for many years in managed or protected herds.",
-          "femaleOffspringNotes": "A single calf, rarely twins, is born after about nine months of gestation, and births are reported mainly in spring. Calves have a spotted coat at first, which fades as they grow.",
-          "sexDifferenceNotes": "Males grow antlers and are larger, especially during breeding competition, while females are smaller and calf-focused. The difference adds social structure, but both sexes carry the marsh-shaped build."
+          "lifespanEstimate": "About 18 years on average in human care, at most a little over 23.",
+          "femaleOffspringNotes": "One calf, rarely two, is born in April or May after about nine months. It is nursed for most of a year. A calf lying alone in the reeds is waiting for its mother and should be left there.",
+          "sexDifferenceNotes": "Only stags have antlers. In the summer rut they fight for groups of females and hardly eat, while females stay together in herds all year."
         }
       }
     },
@@ -116022,7 +116026,7 @@
       "normalizedIdentityKey": "sally_lightfoot_crab",
       "heroTitle": "Sally Lightfoot Crab — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/sally-lightfoot-crab",
         "alt": "Sally Lightfoot Crab AnimalDex species guide",
@@ -116038,7 +116042,7 @@
         "Sally Lightfoot Crab identification"
       ],
       "analysis": {
-        "summary": "Sally Lightfoot Crab teaches Agile Footing through a bright crab dancing across wave-slick rock. Sideways running, strong legs, and lava-rock balance make slippery ground feel playable rather than dangerous.",
+        "summary": "A bright red crab of warm, wave-washed rocks that runs in any direction and lives on algae, scraps and whatever lies unguarded. Charles Darwin saw one steal a fish from beside a tern's nest just after his party had scared the birds.",
         "scientificName": "Grapsus grapsus",
         "category": "Crustacean",
         "identification": [
@@ -116062,11 +116066,11 @@
           "Claws are short, with spoon-shaped tips for scraping."
         ],
         "whyInteresting": [
-          "In the Galápagos they have been seen picking ticks from the skin of marine iguanas.",
-          "John Steinbeck, collecting in the Gulf of California, wrote that they seemed to read a hunter's mind and were almost impossible to catch.",
-          "A leg seized by a predator can be shed at a joint near its base and regrown over later moults.",
-          "Fishermen along the Pacific coast collect them as bait.",
-          "They leap across gaps between rocks instead of going round."
+          "In the Galápagos they are known to pick ticks from marine iguanas.",
+          "Charles Darwin saw one steal a fish from beside a tern's nest in 1832, as soon as his party had disturbed the birds.",
+          "A cornered crab can squirt water, pinch, or drop a leg and run off without it.",
+          "Tiny crabs of this kind have been found riding on sea snakes off Costa Rica.",
+          "John Steinbeck wrote that they can run in any of four directions and are very hard to catch."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -116089,10 +116093,10 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Algae, dead animals, scraps, planktonic material, and organic matter.",
-          "predatorsSummary": "Octopuses, moray eels, fish, shorebirds, herons, gulls, and humans threaten these crabs. Fast sideways movement and rock awareness are the defense.",
+          "dietSummary": "Mostly algae and scraps, also dead animals, small shore animals, eggs and sometimes young seabirds.",
+          "predatorsSummary": "Octopuses, moray eels, fish, herons and other birds, and on some islands cats, dogs and rats. It escapes by running into cracks.",
           "sleepPattern": "Active mostly by day around low tide and safe feeding windows, hiding in cracks when threatened.",
-          "lifespanEstimate": "Lifespan is not well documented. Growth through repeated moults suggests large adults are several years old, but no reliable wild or captive ages have been published.",
+          "lifespanEstimate": "Up to about 10 years in captivity; the usual age in the wild is unknown.",
           "femaleOffspringNotes": "Females carry the fertilised eggs in a mass under the abdomen until they hatch. The larvae are released into the sea and drift in the plankton, moulting through several stages before settling on the shore as small crabs.",
           "sexDifferenceNotes": "Colour is alike in both sexes. Turned over, a male shows a narrow, pointed abdominal flap and a female a broad, rounded one that covers her eggs."
         }
@@ -124937,7 +124941,7 @@
       "normalizedIdentityKey": "spinner_dolphin",
       "heroTitle": "Spinner Dolphin — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/spinner-dolphin",
         "alt": "Spinner Dolphin AnimalDex species guide",
@@ -124953,14 +124957,14 @@
         "Spinner Dolphin identification"
       ],
       "analysis": {
-        "summary": "Spinner Dolphin teaches Spin Joy through a social body throwing joy above the sea. Rotating leaps, tight groups, whistles, play, and synchronized movement turn delight into a signal the whole pod can read.",
+        "summary": "Known for spinning leaps by day. At night, off Hawaii, groups of 16 to 28 ring small fish, press them together and send in two pairs at a time to feed, while the others hold the ring.",
         "scientificName": "Stenella longirostris",
         "category": "Mammal",
         "identification": [
-          "Aerial spinning leaps that act as play and communication",
-          "Social pod life with whistles and coordinated movement",
-          "Night feeding and daytime resting or socializing in many areas",
-          "Sleek body built for speed, rotation, and group travel"
+          "Slender body with a long, thin beak",
+          "Leaps in which it turns several times around its long axis",
+          "Many are dark grey above, light grey on the sides and white below",
+          "Rests by day in tight, slow groups, and feeds at night"
         ],
         "habitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Tropical and subtropical oceans, island slopes, coastal bays, and offshore feeding zones.",
         "nativeRange": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Tropical and subtropical oceans, island slopes, coastal bays, and offshore feeding zones.",
@@ -124969,16 +124973,17 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Aerial spinning leaps that act as play and communication",
-          "Social pod life with whistles and coordinated movement",
-          "Night feeding and daytime resting or socializing in many areas",
-          "Sleek body built for speed, rotation, and group travel"
+          "Slender body with a long, thin beak",
+          "Leaps in which it turns several times around its long axis",
+          "Many are dark grey above, light grey on the sides and white below",
+          "Rests by day in tight, slow groups, and feeds at night"
         ],
         "whyInteresting": [
-          "Spinner Dolphins can rotate multiple times in a single leap.",
-          "Their spinning may help with communication, play, parasite removal, or social signaling.",
-          "Many populations feed at night and rest in calmer areas by day.",
-          "They often travel in social groups where movement itself becomes communication."
+          "Off Oahu groups of 16 to 28 ring small fish at night and press them together up to 200 times as dense.",
+          "Two pairs from opposite sides feed for about 15 seconds, then the next pairs go in.",
+          "While hunting they click and do not whistle.",
+          "Most of their leaps and slaps make noise under water, which may tell the others where they are.",
+          "Near the main Hawaiian islands it is against the law to come closer than 50 yards (46 metres) or to swim with them."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -125002,10 +125007,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Small fish, squid, and shrimp-like animals.",
-          "predatorsSummary": "Large sharks and orcas threaten spinner dolphins, while boats can disturb rest. Pod cohesion and communication make joy functional: the group that plays together also reads risk together.",
-          "sleepPattern": "Spinner Dolphins often feed at night and rest or socialize by day in sheltered waters. Their rhythm separates deep work from visible joy, making the leap a daytime signal after hidden effort.",
-          "lifespanEstimate": "Ages estimated from growth layers in the teeth suggest a lifespan of about 20 to 25 years, occasionally a little longer.",
-          "femaleOffspringNotes": "Females give birth to live calves that nurse and learn pod movement over time.",
+          "predatorsSummary": "Sharks and sometimes orcas hunt them. Boats and swimmers that come too close disturb their rest, and tuna nets killed very many in the eastern Pacific.",
+          "sleepPattern": "Rests by day for about four to five hours in shallow bays with sandy ground, moving slowly in a tight group. Feeds at night.",
+          "lifespanEstimate": "About 20 years. The oldest known from the wild was 26.",
+          "femaleOffspringNotes": "A calf of about 77 centimetres is born after ten to eleven months and drinks milk for one to two years. A mother has one about every three years.",
           "sexDifferenceNotes": "Males and females are similar in body design, though social roles can differ by age and group."
         }
       }
@@ -132326,7 +132331,7 @@
       "normalizedIdentityKey": "tibetan_fox",
       "heroTitle": "Tibetan Fox — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/tibetan-fox",
         "alt": "Tibetan Fox AnimalDex species guide",
@@ -132394,8 +132399,8 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Pikas are the key food, with rodents, birds, lizards, insects, and carrion also taken.",
-          "predatorsSummary": "Wolves, snow leopards, dogs, raptors, and human pressure threaten foxes or dens. Open ground leaves little cover, so patience and stillness matter.",
-          "sleepPattern": "Mostly diurnal or crepuscular, often active when pikas are active.",
+          "predatorsSummary": "Wolves, dogs, birds of prey and people can be dangerous to the fox or its den. When it is threatened it goes back to its den.",
+          "sleepPattern": "Reports differ: cameras in one county of Tibet showed it mostly by day, others in a national park mostly at night.",
           "lifespanEstimate": "Poorly documented. Up to about 8 to 10 years is often quoted, but most wild foxes are thought to die before five.",
           "femaleOffspringNotes": "Pairs mate in late winter, and two to four kits, sometimes five, are born in a burrow in spring after a pregnancy of 50 to 60 days. Both parents bring food. The kits stay with them until they are about eight to ten months old.",
           "sexDifferenceNotes": "The sexes look alike in coat and face shape; males are reported to be slightly heavier, but size differences are not well documented."
@@ -138350,7 +138355,7 @@
       "normalizedIdentityKey": "water_chevrotain",
       "heroTitle": "Water Chevrotain — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/water-chevrotain",
         "alt": "Water Chevrotain AnimalDex species guide",
@@ -138366,7 +138371,7 @@
         "Water Chevrotain identification"
       ],
       "analysis": {
-        "summary": "Rarely more than a few hundred metres from water, this forest ruminant of about 10 kilograms is the largest of the chevrotains. Chased, it runs for the nearest stream and dives, and is reported to stay under or to surface beneath the bank with only its nostrils showing. It tires quickly when swimming.",
+        "summary": "Rarely more than 250 metres from water, this forest ruminant of about 10 kilograms is the largest of the chevrotains. It freezes at a noise. If it is followed, it runs to the nearest stream, dives and swims below the surface, but only for short spells, because it tires soon.",
         "scientificName": "Hyemoschus aquaticus",
         "category": "Mammal",
         "identification": [
@@ -138416,7 +138421,7 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Leaves, fruit, shoots, and fallen plant matter.",
+          "dietSummary": "Mostly fallen fruit, with leaves, shoots and fungi. It has also been recorded eating insects, crabs and scavenged meat or fish.",
           "predatorsSummary": "Leopards, pythons, eagles, crocodiles, and humans can threaten them. Slipping into water or dense vegetation protects the small body.",
           "sleepPattern": "They are mostly nocturnal and secretive, moving under cover of darkness.",
           "lifespanEstimate": "Thought to reach about 8 years in the wild; captive animals have lived to around 13.",
