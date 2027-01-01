@@ -661,7 +661,7 @@
       "normalizedIdentityKey": "african_palm_civet",
       "heroTitle": "African Palm Civet — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-09-30T04:28:14.236293+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/african-palm-civet",
         "alt": "African Palm Civet AnimalDex species guide",
@@ -677,13 +677,13 @@
         "African Palm Civet identification"
       ],
       "analysis": {
-        "summary": "African Palm Civet teaches Quiet Reward through a tree-climber that finds sweetness after dark. Nocturnal eyes, flexible body, spotted coat, fruit foraging, and canopy movement show that some rewards belong to the one who moves quietly where others stop looking.",
+        "summary": "The African palm civet is neither a cat nor a true civet. It is the only member of its family, on a branch that left the other cat-like carnivores about 46 million years ago. By night it climbs for fruit, insects, mice and eggs, in old forest as well as at the edge of villages.",
         "scientificName": "Nandinia binotata",
         "category": "Mammal",
         "identification": [
-          "Arboreal Foraging: climbing lets the civet search fruiting trees and forest layers.",
-          "Night Movement: darkness protects the quiet search for sweet resources.",
-          "Fruit-Linked Role: feeding on fruit can help move seeds through the forest."
+          "Ear capsule: the rear part stays gristle even in adults, where its relatives have bone.",
+          "Scent: glands on the chin and feet smell flowery or fruity to people, and a gland on the belly makes a brown musk.",
+          "Two shifts: it is most active in the first hours after dark and again before sunrise."
         ],
         "habitat": "Native range keys: sub_saharan_africa. Tropical forests, gallery forests, dense woodland, plantations, and fruiting tree edges.",
         "nativeRange": "Native range keys: sub_saharan_africa. Tropical forests, gallery forests, dense woodland, plantations, and fruiting tree edges.",
@@ -692,15 +692,15 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Arboreal Foraging: climbing lets the civet search fruiting trees and forest layers.",
-          "Night Movement: darkness protects the quiet search for sweet resources.",
-          "Fruit-Linked Role: feeding on fruit can help move seeds through the forest."
+          "Ear capsule: the rear part stays gristle even in adults, where its relatives have bone.",
+          "Scent: glands on the chin and feet smell flowery or fruity to people, and a gland on the belly makes a brown musk.",
+          "Two shifts: it is most active in the first hours after dark and again before sunrise."
         ],
         "whyInteresting": [
-          "African Palm Civets are nocturnal mammals that spend most of their time climbing and feeding high in forest trees.",
-          "They feed heavily on fruit but may also eat small animals and other foods.",
-          "Despite the name, they are in their own family, Nandiniidae, not true civets.",
-          "Genetic studies place their family as an early branch of the cat-like carnivores, separate from cats, civets, and hyenas."
+          "Despite its name it is no true civet. It is the only species in the family Nandiniidae.",
+          "Its branch parted from the other cat-like carnivores about 46 million years ago.",
+          "A nursing mother has a gland that stains her young bright yellow. Nobody knows for certain why.",
+          "One part of its ear keeps an early form. Most of the rest of its skull is far less unusual."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -723,11 +723,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Fruits, berries, small mammals, insects, eggs, and other foods. Sweetness is found by climbing, smelling, and returning to fruiting places.",
-          "predatorsSummary": "Leopards, large snakes, crowned eagles, humans, and habitat loss create pressure. Tree movement, night activity, and concealment help the civet avoid direct confrontation.",
+          "dietSummary": "Much fruit, such as figs, umbrella tree fruit and oil palm pulp, and also insects, mice, lizards, birds and eggs.",
+          "predatorsSummary": "People are the only hunters known for certain. Its spotted coat hides it well among branches, and cornered it defends itself.",
           "sleepPattern": "African Palm Civets are nocturnal, resting by day in trees or cover and moving after dark.",
-          "lifespanEstimate": "Captive records exceed fifteen years (AnAge); wild ages stay scarce for this nocturnal fruit-eater of African forest canopy.",
-          "femaleOffspringNotes": "Females give birth to small litters in sheltered places, often using dense vegetation or tree cover.",
+          "lifespanEstimate": "One lived to 21 years in human care. How old wild ones get is hardly known.",
+          "femaleOffspringNotes": "After about nine weeks the mother gives birth in a hollow tree, usually to two young and at most four. They nurse for about 64 days and then go out with her at night until they are nearly grown.",
           "sexDifferenceNotes": "Males and females are similar in general appearance, though males may be larger."
         }
       }
@@ -7238,7 +7238,7 @@
       "normalizedIdentityKey": "asiatic_black_bear",
       "heroTitle": "Asiatic Black Bear — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/asiatic-black-bear",
         "alt": "Asiatic Black Bear AnimalDex species guide",
@@ -7254,7 +7254,7 @@
         "Asiatic Black Bear identification"
       ],
       "analysis": {
-        "summary": "Asiatic Black Bear teaches Mountain Strength through a heavy body that still climbs. Moon-shaped chest mark, strong claws, forest movement, tree refuge, and varied diet show strength that can rise, endure, and remain flexible.",
+        "summary": "The Asiatic black bear, or moon bear, lives in mountain forests from Iran to Japan. In Japan it carries cherry seeds uphill in summer and wild kiwi seeds downhill in autumn. It is strong and can kill a person.",
         "scientificName": "Ursus thibetanus",
         "category": "Mammal",
         "identification": [
@@ -7274,9 +7274,10 @@
           "Seasonal omnivory: diet changes with fruit, nuts, insects, and animal food."
         ],
         "whyInteresting": [
-          "Asiatic Black Bears are also called moon bears because of the chest mark.",
-          "They are capable climbers despite their heavy build.",
-          "Food availability strongly shapes their seasonal movement and denning."
+          "It is also called moon bear because of the pale crescent on its chest.",
+          "In Japanese mountains where bears live, they had spread most of the cherry seeds that researchers found.",
+          "Thousands of bears, many of them of this kind, are kept in small cages in parts of Asia for the juice of their gallbladder. It hurts them, and many are ill.",
+          "In years with few nuts more bears come down to villages."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -7302,9 +7303,9 @@
           "dietSummary": "Fruit, nuts, acorns, insects, honey, roots, small animals, carrion, and crops.",
           "predatorsSummary": "Tigers, leopards, wolves, humans, and rival bears can threaten Asiatic Black Bears, especially cubs. Climbing, size, dens, and maternal defense protect them.",
           "sleepPattern": "Asiatic Black Bears are often crepuscular or nocturnal near disturbance and may den in colder regions. Their rhythm follows food, safety, and season.",
-          "lifespanEstimate": "Wild bears can live into their mid-twenties; in captivity some have passed 30.",
-          "femaleOffspringNotes": "Females give birth to small cubs in dens, and cubs depend heavily on maternal protection and learning. Offspring show that strength begins vulnerable before it can climb or endure.",
-          "sexDifferenceNotes": "Males are generally larger than females, but both share the climbing build and moon-marked identity. Size matters in conflict, while maternal care matters in survival."
+          "lifespanEstimate": "Hardly studied. One source names 25 years as the highest age in the wild and 33 in captivity.",
+          "femaleOffspringNotes": "Usually two cubs are born in winter in a cave or hollow tree, each under a third of a kilogram. They stay with their mother for two to three years. A mother with cubs is especially dangerous.",
+          "sexDifferenceNotes": "Males weigh about 110 to 150 kilograms and females about 65 to 90. Both have the pale mark on the chest."
         }
       }
     },
@@ -17486,7 +17487,7 @@
       "normalizedIdentityKey": "blue_spot_pansy",
       "heroTitle": "Blue-spot Pansy — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.525774+00:00",
-      "updatedAt": "2026-12-29T11:04:42.664408+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/blue-spot-pansy",
         "alt": "Blue-spot Pansy AnimalDex species guide",
@@ -17502,7 +17503,7 @@
         "Blue-spot Pansy identification"
       ],
       "analysis": {
-        "summary": "A dark butterfly of Africa and Arabia with one large shining blue patch on each hindwing. Males are often seen perched on bare ground, darting out at passing butterflies and then returning to much the same spot.",
+        "summary": "A dark butterfly of Africa and Arabia with one large shining blue patch on each hindwing. Males often sit on the ground or in tall grass and wait for a female to fly past. Its scientific name, oenone, comes from a nymph in the stories around Troy.",
         "scientificName": "Junonia oenone",
         "category": "Insect",
         "identification": [
@@ -17524,10 +17525,10 @@
           "Perches low with wings spread flat"
         ],
         "whyInteresting": [
-          "Males defend a small patch of ground and chase intruders, often spiralling upwards together before one returns.",
-          "Males are often easier to find than females, because they sit out in the open.",
-          "Its genus includes many butterflies known as pansies or buckeyes across several continents.",
-          "The blue shows strongly from some angles and fades from view when the wings are folded."
+          "In Singapore the name blue pansy means a different butterfly, Junonia orithya.",
+          "Its name oenone comes from a nymph in the Greek stories around Troy.",
+          "In Afrikaans it is called blougesiggie, little blue face.",
+          "Its genus includes many butterflies known as pansies or buckeyes across several continents."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -17553,7 +17554,7 @@
           "dietSummary": "Adults sip nectar from low flowers. Caterpillars eat the leaves of plants in the acanthus family.",
           "predatorsSummary": "Birds, lizards, mantids and spiders take adults, and parasitic wasps attack the young stages. Folded wings blend with soil and dry leaves.",
           "sleepPattern": "Flies and basks in sunshine by day and roosts with wings closed in low vegetation at night.",
-          "lifespanEstimate": "Adults probably live a few weeks; exact figures are not well documented.",
+          "lifespanEstimate": "Not known for this species. Adults of a relative, the common buckeye, live about ten days in the wild.",
           "femaleOffspringNotes": "Females place eggs on or near suitable food plants. The dark, spiny caterpillars feed, then hang as a chrysalis before the butterfly emerges.",
           "sexDifferenceNotes": "Males have a larger, brighter blue patch; females are browner with duller blue and more obvious eyespots."
         }
@@ -21876,7 +21877,7 @@
       "normalizedIdentityKey": "brown_trout",
       "heroTitle": "Brown Trout — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-15T14:38:35.913042+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/brown-trout",
         "alt": "Brown Trout AnimalDex species guide",
@@ -21917,8 +21918,8 @@
         ],
         "whyInteresting": [
           "Stream trout, lake trout and sea trout are all one species, and the silvery sea-run fish were once thought to be separate species because they look so different.",
-          "It has been introduced for angling to most continents, and in many places it competes with and preys on native fish and frogs.",
-          "In many rivers, females are more likely than males to migrate to sea, and the young fish that do go to sea grow larger before returning.",
+          "It was released in New Zealand in the 1860s, and in many streams there it has largely taken the place of native galaxias fishes.",
+          "In tests in a New Zealand river the stones grew greener beside it, although about as many grazing mayfly larvae were there as before.",
           "Young trout carry a row of dark oval marks along each side, called parr marks, which fade as they grow."
         ],
         "respectfulSpotting": [
@@ -22289,7 +22290,7 @@
       "normalizedIdentityKey": "buck_moth",
       "heroTitle": "Buck Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-13T14:15:11.797817+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/buck-moth",
         "alt": "Buck Moth AnimalDex species guide",
@@ -22331,7 +22332,8 @@
         "whyInteresting": [
           "Its common name is said to come from its flight season, which overlaps the autumn deer hunting season.",
           "It belongs to the giant silk moths, the family Saturniidae.",
-          "The caterpillars' branched spines are connected to venom glands and can cause a burning rash.",
+          "The caterpillars' branched spines are connected to venom glands. A touch burns at once and can stay red and swollen for more than a week; after trouble breathing or a swollen face, call an emergency number.",
+          "In some broods a few pupae lie still for two years, which a breeder described in 1982.",
           "Adults never eat; they live only long enough to find a mate and lay eggs."
         ],
         "respectfulSpotting": [
@@ -22358,7 +22360,7 @@
           "dietSummary": "Caterpillars eat the leaves of oaks, especially scrub oaks and live oaks, sometimes other trees and shrubs. Adults have reduced mouthparts and do not feed.",
           "predatorsSummary": "Birds take adults, and parasitic wasps and flies attack the eggs and caterpillars. The caterpillars are protected by branched spines that sting, and young caterpillars feed in tight groups.",
           "sleepPattern": "Unusually for a silk moth, adults fly in daylight, mostly late morning to afternoon, and rest at night. The species spends winter as eggs and the summer as a pupa underground.",
-          "lifespanEstimate": "Adults live only a few days to about a week. The life cycle takes one year, and some pupae stay dormant for more than a year.",
+          "lifespanEstimate": "The life cycle usually takes one year, and some pupae stay dormant for up to two. The adults do not feed and live only a short time.",
           "femaleOffspringNotes": "The female lays her eggs in a tight spiral ring around an oak twig in autumn. They overwinter and hatch in spring; the young caterpillars feed together at first, then spread out, and pupate in the soil in early summer.",
           "sexDifferenceNotes": "Males have broad, feathery antennae for tracking a female's scent and a reddish tip to the abdomen; females are larger, heavier-bodied and slower, with an all-dark abdomen."
         }
@@ -23429,7 +23431,7 @@
       "normalizedIdentityKey": "branta_hutchinsii",
       "heroTitle": "Cackling Goose — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-15T14:35:48.52128+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/cackling-goose",
         "alt": "Cackling Goose AnimalDex species guide",
@@ -23450,10 +23452,10 @@
         "category": "Bird",
         "identification": [
           "Small goose with a short neck and a stubby bill",
-          "Black head and neck with a white chinstrap",
-          "Pale brown body, white rump and black tail",
+          "Black head and neck with white cheeks",
+          "Brown body, from pale to very dark depending on the form",
           "High-pitched, yelping cackle rather than a deep honk",
-          "Moves in tight family groups and V lines"
+          "White ring at the base of the neck in most Aleutian birds"
         ],
         "habitat": "Native range keys: north_america. Breeds on coastal and inland tundra of Alaska and northern Canada, nesting on the ground near ponds, lakes, deltas and islands. In winter it uses wetlands, estuaries, pastures and cereal fields, mostly in western and central North America from British Columbia and the Pacific coast to the southern plains.",
         "nativeRange": "Native range keys: north_america. Breeds on coastal and inland tundra of Alaska and northern Canada, nesting on the ground near ponds, lakes, deltas and islands. In winter it uses wetlands, estuaries, pastures and cereal fields, mostly in western and central North America from British Columbia and the Pacific coast to the southern plains.",
@@ -23463,17 +23465,17 @@
       "premiumDetails": {
         "behaviorTraits": [
           "Small goose with a short neck and a stubby bill",
-          "Black head and neck with a white chinstrap",
-          "Pale brown body, white rump and black tail",
+          "Black head and neck with white cheeks",
+          "Brown body, from pale to very dark depending on the form",
           "High-pitched, yelping cackle rather than a deep honk",
-          "Moves in tight family groups and V lines"
+          "White ring at the base of the neck in most Aleutian birds"
         ],
         "whyInteresting": [
-          "It was split from the Canada goose in 2004, after the small birds had long been treated as small subspecies.",
-          "The Aleutian form was nearly wiped out when foxes were introduced onto its island nesting grounds, and it recovered after the foxes were removed.",
-          "Several forms are recognised, from small coastal birds to larger inland ones, that differ in size and in where they winter.",
-          "Pairs usually stay together for many years, and both parents stay with the young through the first winter.",
-          "The name comes from its high, yelping call, which sounds like a cackle rather than a honk."
+          "Its four forms were split from the Canada goose as a species in 2004.",
+          "Foxes brought to more than 190 Alaskan islands for their fur nearly wiped out the Aleutian form.",
+          "In 1962 about 60 grown Aleutian birds were found on remote Buldir Island.",
+          "Pen-raised geese did better on other islands when wild ones came along.",
+          "The name comes from its high, yelping call."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -23499,7 +23501,7 @@
           "dietSummary": "Grasses, sedges, horsetails and berries on the tundra, and in winter short grass, winter cereals, waste grain and clover in fields and wetland edges. It grazes by clipping leaves with its short bill and walking steadily forward in tight flocks.",
           "predatorsSummary": "On the tundra, Arctic foxes, gulls, jaegers and ravens take eggs and goslings, and eagles can catch adults. Parents drive off small predators, and flocks take flight together with loud calls.",
           "sleepPattern": "Feeds by day on grass and in fields, then roosts at night on open water or sandbars, away from land predators. Flocks fly out at dawn and back at dusk, calling as they go.",
-          "lifespanEstimate": "Adults commonly live around a decade, and banding records show a few reaching their twenties, though figures for this species specifically are limited.",
+          "lifespanEstimate": "Not well recorded for this species; we know of no reliable average.",
           "femaleOffspringNotes": "A shallow scrape on the tundra, lined with down and plants and placed near water, usually holds four to six white eggs. The female incubates for about 25 days while the male guards. The goslings leave within a day, feed themselves and fly after roughly six to seven weeks.",
           "sexDifferenceNotes": "Males and females look alike. Males average slightly larger and heavier, but the two sexes are difficult to tell apart in the field."
         }
@@ -34493,7 +34495,7 @@
       "normalizedIdentityKey": "midwife_toad",
       "heroTitle": "Common Midwife Toad — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/common-midwife-toad",
         "alt": "Common Midwife Toad AnimalDex species guide",
@@ -34509,14 +34511,14 @@
         "Common Midwife Toad identification"
       ],
       "analysis": {
-        "summary": "Common Midwife Toad teaches Paternal Care through a small father carrying the future on his legs. Egg strings, nocturnal calling, damp refuge, and timed release into water make protection a bodily devotion rather than a performance.",
+        "summary": "A small brown toad of western Europe with a call like a little bell. The male carries the eggs around his hind legs for three to six weeks. In mountain lakes with a certain fungus many young die just after they have become toads.",
         "scientificName": "Alytes obstetricans",
         "category": "Amphibian",
         "identification": [
-          "Male carries fertilized egg strings wrapped around his hind legs.",
-          "Small warty body lives around damp cover, stones, and loose soil.",
-          "Distinct bell-like calls are often heard at night.",
-          "Eggs are released into water when tadpoles are ready to hatch."
+          "The male carries the egg strings wrapped around his hind legs.",
+          "A clear, bell-like call on warm evenings.",
+          "Warts with a strong-smelling poison against enemies.",
+          "Very large tadpoles, up to nine centimetres, that often spend a winter in the water."
         ],
         "habitat": "Native range keys: europe. Damp grassland, gardens, stone walls, quarries, woodland edges, loose soil, and nearby ponds fit Common Midwife Toads because egg carrying needs land refuge connected to water.",
         "nativeRange": "Native range keys: europe. Damp grassland, gardens, stone walls, quarries, woodland edges, loose soil, and nearby ponds fit Common Midwife Toads because egg carrying needs land refuge connected to water.",
@@ -34525,16 +34527,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Male carries fertilized egg strings wrapped around his hind legs.",
-          "Small warty body lives around damp cover, stones, and loose soil.",
-          "Distinct bell-like calls are often heard at night.",
-          "Eggs are released into water when tadpoles are ready to hatch."
+          "The male carries the egg strings wrapped around his hind legs.",
+          "A clear, bell-like call on warm evenings.",
+          "Warts with a strong-smelling poison against enemies.",
+          "Very large tadpoles, up to nine centimetres, that often spend a winter in the water."
         ],
         "whyInteresting": [
-          "The name midwife comes from the male's unusual egg-carrying behavior.",
-          "Unlike many frogs and toads, parental care is central to its life story.",
-          "Adults are often secretive and active in damp nighttime conditions.",
-          "The male's timing determines when the eggs reach water."
+          "The word midwife means \"with the woman\"; people saw the male with the eggs and named him after the helper at births.",
+          "At one lake in the Pyrenees 17 of 26 young toads found after the change were dead, because of a fungus.",
+          "In Switzerland it is also called Glögglifrosch, the little bell frog.",
+          "In the 1920s Paul Kammerer's experiments with this toad caused a scandal that has never been fully settled."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -34560,8 +34562,8 @@
           "dietSummary": "Insects, beetles, ants, worms, spiders, slugs, and small invertebrates.",
           "predatorsSummary": "Snakes, birds, mammals, larger amphibians, fish for tadpoles, drought, and habitat loss threaten them. Carrying eggs reduces some aquatic risks but makes timing critical.",
           "sleepPattern": "Common Midwife Toads are mostly nocturnal, calling and foraging in damp conditions.",
-          "lifespanEstimate": "Common Midwife Toads can live for several years in suitable habitat.",
-          "femaleOffspringNotes": "Females produce eggs that males fertilize and then carry wrapped around their hind legs. This makes the male body a temporary nursery until larvae can enter water.",
+          "lifespanEstimate": "Young toads can breed at two or three years of age, and some live more than eight years.",
+          "femaleOffspringNotes": "The female hands over her strings of eggs, up to four times in a season, and the male carries up to about 150 for three to six weeks. He takes them to the water when they are ready. Many tadpoles spend the winter there and come ashore in May or June.",
           "sexDifferenceNotes": "Sex differences are behaviorally important: males carry the eggs, while females produce them."
         }
       }
@@ -34654,7 +34656,7 @@
       "normalizedIdentityKey": "common_mole",
       "heroTitle": "Common Mole — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.957541+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/common-mole",
         "alt": "Common Mole AnimalDex species guide",
@@ -34695,10 +34697,10 @@
         ],
         "whyInteresting": [
           "Each front paw has an extra sickle-shaped bone beside the thumb, which widens the hand into a broader digging spade.",
+          "Its skull gets lower for the winter and partly grows back, which was found by measuring dated skulls in museums.",
           "Its fur has no grain, so it lies flat whichever way the mole moves, letting it run forwards or backwards in a tunnel.",
-          "Its tiny eyes can tell light from dark but see little else, and it relies on touch and smell instead.",
           "Females have an ovotestis, a gland that combines ovary and testis-like tissue, unusual in mammals.",
-          "A large mound called a fortress, built over the nest chamber, is thought to help keep the nest dry in wet weather and floods."
+          "A large mound called a fortress holds one or more nest chambers."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -37664,7 +37666,7 @@
       "normalizedIdentityKey": "common_wombat",
       "heroTitle": "Common Wombat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/common-wombat",
         "alt": "Common Wombat AnimalDex species guide",
@@ -37680,7 +37682,7 @@
         "Common Wombat identification"
       ],
       "analysis": {
-        "summary": "Common Wombat teaches Shelter through a solid body that builds safety downward. Strong claws, low stance, muscular shoulders, cube-like droppings, and deep burrows show refuge made slowly, claw by claw.",
+        "summary": "The common wombat digs several burrows and sleeps in one at a time. After the great fires, cameras recorded 56 kinds of animals at its burrows. Nobody saw a wombat lead them there.",
         "scientificName": "Vombatus ursinus",
         "category": "Mammal",
         "identification": [
@@ -37700,10 +37702,10 @@
           "Nocturnal grazing keeps the wombat close to its underground refuge."
         ],
         "whyInteresting": [
-          "Wombats are famous for cube-shaped droppings, which they often leave on logs and rocks as scent markers.",
-          "Their pouches open backward, helping keep dirt away while digging.",
-          "Burrows can provide shelter for other animals during heat or fire.",
-          "Unlike most marsupials, wombats have teeth that keep growing throughout life, much like a rodent's incisors."
+          "Its droppings are cubes. They get their corners in the last part of the gut.",
+          "The pouch opens backwards, so that little earth gets in while the mother digs.",
+          "The story that wombats led other animals to safety in the fires of 2019 and 2020 is not true, but many small animals do use their burrows.",
+          "Its front teeth never stop growing."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -37727,10 +37729,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Grasses, sedges, roots, bark, and tough plant material.",
-          "predatorsSummary": "Dingoes, dogs, Tasmanian devils in some areas, humans, and vehicles can threaten wombats. Burrows, strong bodies, and rear-end blocking behavior protect them.",
-          "sleepPattern": "Common Wombats are mostly nocturnal or crepuscular, resting in burrows by day and grazing at night.",
-          "lifespanEstimate": "Up to about 15 years in the wild. Captive wombats often pass 20, and one at Ballarat Wildlife Park in Victoria lived to 31.",
-          "femaleOffspringNotes": "Females carry a single joey in a backward-facing pouch, then the young continues to use the burrow as it grows. Offspring make downward building essential because safety begins inside the earth.",
+          "predatorsSummary": "Dingoes, dogs, Tasmanian devils, eagles, people and vehicles are its main dangers. A skin disease called mange, caused by mites, cut one group in Tasmania by 80 per cent in seven years.",
+          "sleepPattern": "It sleeps by day in one of several burrows and comes up at dusk to graze. In cold weather it may sit in the sun.",
+          "lifespanEstimate": "About 12 to 15 years in the wild. In captivity some have passed 30.",
+          "femaleOffspringNotes": "One young is born about a month after mating and weighs about a gram. It stays in the backward-facing pouch for six months or more and near its mother until about 18 months.",
           "sexDifferenceNotes": "Males and females look similar, though males may be larger or more territorial."
         }
       }
@@ -58335,7 +58337,7 @@
       "normalizedIdentityKey": "gaur",
       "heroTitle": "Gaur — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/gaur",
         "alt": "Gaur AnimalDex species guide",
@@ -58351,13 +58353,14 @@
         "Gaur identification"
       ],
       "analysis": {
-        "summary": "Gaur teaches Mass through a forest giant whose presence fills a clearing before it moves. Massive shoulders, pale stockings, heavy horns, herd behavior, and quiet grazing show power as physical fact, not performance.",
+        "summary": "The largest wild ox, with a ridge of muscle over the shoulders, pale legs and curved horns in both sexes. It lives in hill forests and clearings from India to Malaysia. It usually avoids people, but a charge can kill.",
         "scientificName": "Bos gaurus",
         "category": "Mammal",
         "identification": [
-          "Massive shoulders: the body fills forest clearings with physical authority.",
-          "Pale stockings: light lower legs make the giant silhouette distinct.",
-          "Herd vigilance: strength is supported by group awareness."
+          "High ridge of muscle over the shoulders",
+          "Pale legs below the knee",
+          "Curved horns in both sexes",
+          "Small herds led by the eldest cow"
         ],
         "habitat": "Native range keys: south_asia, southeast_asia. Tropical forests, grassy clearings, bamboo areas, hill forests and woodland edges, with cover, water and places to graze.",
         "nativeRange": "Native range keys: south_asia, southeast_asia. Tropical forests, grassy clearings, bamboo areas, hill forests and woodland edges, with cover, water and places to graze.",
@@ -58366,15 +58369,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Massive shoulders: the body fills forest clearings with physical authority.",
-          "Pale stockings: light lower legs make the giant silhouette distinct.",
-          "Herd vigilance: strength is supported by group awareness."
+          "High ridge of muscle over the shoulders",
+          "Pale legs below the knee",
+          "Curved horns in both sexes",
+          "Small herds led by the eldest cow"
         ],
         "whyInteresting": [
-          "Gaurs are the largest wild cattle, with big bulls standing close to two metres at the shoulder.",
-          "Adult bulls can be much larger and darker than cows.",
-          "They often move between forest cover and open feeding clearings.",
-          "The mithun, or gayal, kept by hill peoples of northeastern India and Myanmar, is widely considered a domesticated form of the Gaur."
+          "Gaur are the largest wild cattle; bulls stand 1.6 to 1.9 metres at the shoulder.",
+          "Calves are born golden yellow and darken with age.",
+          "It is often called Indian bison, but it belongs with the oxen.",
+          "The mithun of the hill peoples between India and Myanmar is a tame relative. How exactly the two are related is still debated."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -58398,11 +58402,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Grasses, leaves, shoots, bamboo, bark, fruit, and herbs.",
-          "predatorsSummary": "Tigers, dholes, leopards for calves, humans, and disease pressure Gaurs. Herd vigilance, size, horns, and retreat into forest help protect them.",
-          "sleepPattern": "Gaurs are active by day or twilight depending on disturbance, often feeding in cooler hours. Their rhythm lets mass move calmly through forest and clearing.",
-          "lifespanEstimate": "Gaurs may live around 20 years in the wild when conditions allow.",
-          "femaleOffspringNotes": "Females give birth to a single calf that stays close to the herd. Offspring survival depends on mothers, cover, and the protective presence of large adults.",
-          "sexDifferenceNotes": "Males are much larger, darker, and more heavily built, while females are smaller and usually lighter."
+          "predatorsSummary": "Tigers take calves and now and then a grown animal. Cattle diseases, hunting and the loss of forest are serious dangers.",
+          "sleepPattern": "Active by day, mostly in the early morning and late evening. Where people disturb it, it moves its activity into the night.",
+          "lifespanEstimate": "Hardly studied in the wild. In captivity up to 26 years, and 30 have been reported.",
+          "femaleOffspringNotes": "Usually one calf after about nine months, born away from the herd. It weighs around 23 kilograms and drinks for seven to nine months.",
+          "sexDifferenceNotes": "Bulls weigh 600 to 1,000 kilograms and turn black. Cows are smaller and dark brown."
         }
       }
     },
@@ -60516,7 +60520,7 @@
       "normalizedIdentityKey": "giant_otter",
       "heroTitle": "Giant Otter — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/giant-otter",
         "alt": "Giant Otter AnimalDex species guide",
@@ -60552,10 +60556,10 @@
           "Group defense turns river territory into a shared front."
         ],
         "whyInteresting": [
-          "Giant Otters are among the most social otters.",
-          "Family groups use many different vocal calls, and researchers have described more than twenty distinct sounds.",
-          "Their pale throat markings can help distinguish individuals.",
-          "Giant Otters are listed as endangered after heavy twentieth-century hunting for their pelts reduced many populations."
+          "In one study adult calls were sorted into 22 kinds, and newborn otters babble.",
+          "Pale throat markings help people to tell individuals apart.",
+          "A family may clear up to 50 square metres of river bank as a camp.",
+          "Hunting for their fur emptied many rivers in the last century. They are endangered, and some groups are slowly coming back."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -60580,9 +60584,9 @@
         "fieldGuide": {
           "dietSummary": "Fish are central, with crustaceans, snakes, and small aquatic animals sometimes taken.",
           "predatorsSummary": "Jaguars, caimans, large snakes, and humans can threaten otters, especially young. Family vigilance and vocal coordination help defend the river space.",
-          "sleepPattern": "Giant Otters are diurnal, hunting, playing, calling, and resting together by day.",
-          "lifespanEstimate": "Giant Otters can live more than a decade, especially where rivers and fish remain protected. Long life strengthens family knowledge of dens, banks, and hunting water.",
-          "femaleOffspringNotes": "Females give birth in riverbank dens, and the family helps guard and raise pups. Offspring grow inside a noisy cooperative river unit.",
+          "sleepPattern": "Active by day. The family rests and sleeps together in a den in the bank.",
+          "lifespanEstimate": "About 15 years was the highest age known from the wild in 2010. Kept animals usually live 16 to 19 years.",
+          "femaleOffspringNotes": "After 65 to 70 days usually two or three cubs are born in a den in the bank, one to five are possible. The whole family guards and feeds them. They hunt for themselves at nine to ten months.",
           "sexDifferenceNotes": "Males and females look similar, though males may be larger."
         }
       }
@@ -67416,7 +67420,7 @@
       "normalizedIdentityKey": "grey_seal",
       "heroTitle": "Grey Seal — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/grey-seal",
         "alt": "Grey Seal AnimalDex species guide",
@@ -67432,13 +67436,13 @@
         "Grey Seal identification"
       ],
       "analysis": {
-        "summary": "Grey Seal teaches Reserve through a cold-sea hunter that reveals strength when it hauls out. Thick body, spotted coat, deep diving, shore resting, and molting on land show power that alternates between hidden work and visible recovery.",
+        "summary": "The grey seal is a large seal of the North Atlantic with a long, bent nose. In the breeding season wild males clap both flippers together under water, as loud as a shot. Researchers had taken the sound for a call, until a diver filmed it in 2017.",
         "scientificName": "Halichoerus grypus",
         "category": "Mammal",
         "identification": [
-          "Thick blubber and a strong body support cold-water diving.",
-          "Haul-out behavior lets seals rest, molt, breed, and recover on shore.",
-          "A long muzzle and spotted coat distinguish Grey Seals from many other seals."
+          "Both flippers clap together under water, which no other seal is known to do in the wild.",
+          "A long, arched nose, most of all in the males.",
+          "Thick blubber that keeps it warm and feeds it through weeks without a meal."
         ],
         "habitat": "Native range keys: north_atlantic. Cold coastal waters, rocky shores, sandbanks, islands and caves, with deep feeding grounds and places to rest out of the water.",
         "nativeRange": "Native range keys: north_atlantic. Cold coastal waters, rocky shores, sandbanks, islands and caves, with deep feeding grounds and places to rest out of the water.",
@@ -67447,14 +67451,15 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Thick blubber and a strong body support cold-water diving.",
-          "Haul-out behavior lets seals rest, molt, breed, and recover on shore.",
-          "A long muzzle and spotted coat distinguish Grey Seals from many other seals."
+          "Both flippers clap together under water, which no other seal is known to do in the wild.",
+          "A long, arched nose, most of all in the males.",
+          "Thick blubber that keeps it warm and feeds it through weeks without a meal."
         ],
         "whyInteresting": [
-          "Grey Seal pups are born with pale coats and remain on shore during early nursing.",
-          "Adults can dive repeatedly for fish and other marine prey.",
-          "Colonies often gather on remote beaches, islands, or rocky coasts."
+          "A diver tried for 17 years to get the clap on film.",
+          "Pups are born with long creamy fur and gain about a kilogram and a half a day on very fat milk.",
+          "Mothers eat nothing for about three weeks while they nurse, and males may fast for up to six.",
+          "Seal bites often get badly infected, so a bite needs a doctor at once."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -67480,8 +67485,8 @@
           "dietSummary": "Fish, squid, octopus, crustaceans, and other marine prey.",
           "predatorsSummary": "Orcas, large sharks, polar bears in some regions, and humans can threaten Grey Seals, while pups are especially vulnerable on shore. Haul-out choice matters.",
           "sleepPattern": "Grey Seals rest on land between feeding trips and may sleep both ashore and at sea.",
-          "lifespanEstimate": "Grey Seals can live for decades, with females often living longer than males. Reserve deepens with age because repeated haul-outs, feeding grounds, and breeding sites become part of survival memory.",
-          "femaleOffspringNotes": "Females give birth to a single pup on shore and nurse it with rich milk during a short intense period. Offspring make the return to land essential because the sea hunter must become a shore mother.",
+          "lifespanEstimate": "Many live 25 to 35 years. One wild female reached 46.",
+          "femaleOffspringNotes": "The mother gives birth to a single pup on shore or on ice and nurses it for about two to three weeks without eating. Then she leaves, and the pup lives on its fat until it goes to sea on its own.",
           "sexDifferenceNotes": "Males are much larger than females and develop heavier necks and more imposing heads."
         }
       }
@@ -70898,7 +70903,7 @@
       "normalizedIdentityKey": "hooded_crane",
       "heroTitle": "Hooded Crane — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-15T14:35:56.803572+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/hooded-crane",
         "alt": "Hooded Crane AnimalDex species guide",
@@ -70939,10 +70944,10 @@
         ],
         "whyInteresting": [
           "The species name monacha is Latin for nun, a reference to the pale hood-like head against the dark body.",
-          "It is listed as Vulnerable, and most of the world population winters at one site, Izumi in southern Japan.",
-          "Where wintering flocks are crowded together, disease outbreaks such as bird flu are a concern, and feeding sites have been spread out to reduce the risk.",
-          "Mated pairs give unison calls, standing close together with their heads thrown back.",
-          "Young cranes stay with their parents through the first winter and migrate with them."
+          "For 139 years after it was described, nobody could say what its nest looked like. The first one was found in a bog by the Bikin River in 1974.",
+          "Most of the world population winters at one site, Izumi in southern Japan. In the winter of 2022 to 2023 bird flu broke out there, and more than 1,500 cranes, hooded and white-naped, were found weak or dead.",
+          "In a unison call the female calls twice for each call of the male.",
+          "A pair may use the same nest again and build on top of last year's."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -70968,8 +70973,8 @@
           "dietSummary": "On the breeding grounds, berries, roots and tubers, sedge shoots, insects, frogs and small mammals. In winter, mostly waste rice and other grain, plus tubers and aquatic plants from fields and shallows, picked up while walking and probing soft ground.",
           "predatorsSummary": "On the breeding grounds, foxes, wolves, bears, ravens and large birds of prey can take eggs and chicks. Adults are wary, flocks feed in open ground with some birds standing alert, and pairs attack small predators and call loudly in alarm.",
           "sleepPattern": "Active by day, feeding in fields and shallows in the morning and afternoon. At night it roosts standing in shallow water on wetlands or tidal flats, often in large groups, where the water helps keep ground predators away.",
-          "lifespanEstimate": "Wild lifespan is poorly documented for this species, but cranes are long-lived birds, and captive hooded cranes have been reported to live well over 20 years.",
-          "femaleOffspringNotes": "The nest is a mound of plant material built in shallow water in a bog, usually holding two eggs that both parents incubate for roughly a month. Often only one chick survives. The chicks leave the nest within days and are fed by the parents, flying after about two to three months.",
+          "lifespanEstimate": "Poorly known in the wild. In human care half of them pass about 15 years.",
+          "femaleOffspringNotes": "The nest is a mound of moss, sedge and twigs in a forest bog, usually with two eggs that both parents warm for about a month, in silence. It is rare that both chicks grow up. They fly at about 75 days.",
           "sexDifferenceNotes": "Males and females look alike, and males are slightly larger. Young birds are duller, with a buff-brown wash on the head and neck."
         }
       }
@@ -79677,7 +79682,7 @@
       "normalizedIdentityKey": "lesser_grison",
       "heroTitle": "Lesser Grison — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/lesser-grison",
         "alt": "Lesser Grison AnimalDex species guide",
@@ -79693,13 +79698,13 @@
         "Lesser Grison identification"
       ],
       "analysis": {
-        "summary": "Lesser Grison teaches Ferocity through a small mustelid that runs low and refuses to shrink inside danger. Long body, short legs, sharp teeth, dense-cover movement, and fearless pursuit make smallness feel larger than its measurements.",
+        "summary": "The lesser grison is a long, low hunter of southern South America, a relative of weasels. It is narrow enough to follow prey into burrows, and it rests in holes that other animals dug.",
         "scientificName": "Galictis cuja",
         "category": "Mammal",
         "identification": [
-          "Low-slung body: the shape fits grass, brush, and burrow pursuit.",
-          "Mustelid bite: sharp teeth and boldness make small size feel larger.",
-          "Scent defense: chemical warning supports fearless movement."
+          "Long, low body: it can enter burrows that stop bigger hunters.",
+          "White band across the forehead between a black face and a grizzled back.",
+          "Scent glands under the tail, as in its relatives, and a growling bark when threatened."
         ],
         "habitat": "Native range keys: south_america. Grasslands, scrub, open woodland, wetlands, burrows, farms and dense cover in South America.",
         "nativeRange": "Native range keys: south_america. Grasslands, scrub, open woodland, wetlands, burrows, farms and dense cover in South America.",
@@ -79708,14 +79713,15 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Low-slung body: the shape fits grass, brush, and burrow pursuit.",
-          "Mustelid bite: sharp teeth and boldness make small size feel larger.",
-          "Scent defense: chemical warning supports fearless movement."
+          "Long, low body: it can enter burrows that stop bigger hunters.",
+          "White band across the forehead between a black face and a grizzled back.",
+          "Scent glands under the tail, as in its relatives, and a growling bark when threatened."
         ],
         "whyInteresting": [
-          "Lesser Grisons belong to the mustelid family with weasels and otters.",
-          "They can move through tight cover after prey.",
-          "Their bold temperament makes them seem larger than their body size."
+          "People are said to have used tamed grisons to catch chinchillas, which were hunted for their fur until wild ones were almost gone.",
+          "In parts of Patagonia, European rabbits and hares can make up almost all of its food.",
+          "In South America it is also called hurón, the Spanish word for ferret.",
+          "Five of them were once found in one burrow system in Chile."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -79738,11 +79744,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Rodents, birds, eggs, reptiles, amphibians, insects, and small mammals.",
-          "predatorsSummary": "Large raptors, wild cats, foxes, dogs, snakes, and humans can threaten grisons. Low movement, scent defense, and boldness help them survive.",
-          "sleepPattern": "Lesser Grisons may be active by day or night depending on conditions and disturbance. Their rhythm follows prey and cover rather than a single clock.",
-          "lifespanEstimate": "Lesser Grisons may live several years in the wild and longer under care. Survival depends on keeping a small hunting body fueled and avoiding bigger predators across many risky routes.",
-          "femaleOffspringNotes": "Females give birth in dens or protected cavities, where young develop before joining the surface world of pursuit. Offspring need hidden shelter before ferocity becomes useful.",
+          "dietSummary": "Mostly mice and other rodents, also rabbits and hares where they are common, lizards, birds, eggs, frogs, insects and some fruit.",
+          "predatorsSummary": "Nobody has recorded which animals hunt it. Some are killed on roads.",
+          "sleepPattern": "Active mainly by day, sometimes at night. It rests in hollow trees, rock piles and burrows dug by others.",
+          "lifespanEstimate": "Not known for wild animals. A greater grison, its larger relative, lived more than ten years in captivity.",
+          "femaleOffspringNotes": "Two to five young are born after about 39 days. Where they are born and who looks after them has hardly been described.",
           "sexDifferenceNotes": "Males are generally larger than females, but both share the long, low predator build."
         }
       }
@@ -89585,7 +89591,7 @@
       "normalizedIdentityKey": "narrow_stingless_bee",
       "heroTitle": "Narrow Stingless Bee — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:01.337368+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/narrow-stingless-bee",
         "alt": "Narrow Stingless Bee AnimalDex species guide",
@@ -89654,7 +89660,7 @@
           "dietSummary": "Nectar and pollen from many kinds of flowers, and sometimes honeydew, collected usually within a few hundred metres of the nest. Workers also collect plant resin for building. Honey and pollen are stored in small wax pots.",
           "predatorsSummary": "Robber stingless bees of the genus Lestrimelitta raid its nests, and ants, phorid flies, spiders and birds also attack bees or invade colonies. Guards bite and cling to intruders, and the nest tube keeps the entrance small and easy to defend.",
           "sleepPattern": "Workers forage by day, mostly from morning to late afternoon, and stay inside the nest at night. Foraging drops in cold or wet weather, and the colony stays at work inside the nest all year round in the tropics.",
-          "lifespanEstimate": "Workers live roughly a few weeks to a couple of months, and a healthy colony can persist for years, with the queen replaced when needed. Precise queen lifespans are not well documented.",
+          "lifespanEstimate": "Workers live about three weeks on average, and a marked guard was seen on duty for up to 20 days. A healthy colony can persist for years, with the queen replaced when needed.",
           "femaleOffspringNotes": "A single queen lays the eggs, one in each wax cell that workers have first stocked with food and then seal. Cells are stacked in flat horizontal layers inside a wax sheath, and development takes a month or more. A new colony begins when workers prepare a fresh cavity.",
           "sexDifferenceNotes": "Nearly all the bees are female workers. The queen is larger, with a swollen abdomen, and males are produced in small numbers, leave the nest, and do no work for the colony."
         }
@@ -91295,7 +91301,7 @@
       "normalizedIdentityKey": "ardilla_de_palma_septentrional",
       "heroTitle": "Northern Palm Squirrel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:00.957541+00:00",
-      "updatedAt": "2026-12-29T03:54:39.961795+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/northern-palm-squirrel",
         "alt": "Northern Palm Squirrel AnimalDex species guide",
@@ -91336,9 +91342,9 @@
         ],
         "whyInteresting": [
           "The genus name Funambulus means tightrope walker, a good description of how it runs along wires and thin branches.",
-          "Squirrels that escaped from captivity established a population in Perth, Western Australia, far from their home in Asia.",
+          "In 1898 squirrels of this kind were released at the zoo in Perth, Western Australia. They lived there for more than a hundred years and are now considered gone, after a program to remove them.",
           "It is one of the most familiar mammals in many northern Indian and Pakistani towns, and often steals grain and fruit.",
-          "In the breeding season, several males may chase a single female noisily through trees and across the ground."
+          "The three-striped squirrel of the Rama story is its close relative from the south."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -105967,7 +105973,7 @@
       "normalizedIdentityKey": "robber_fly",
       "heroTitle": "Red-footed Cannibalfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/red-footed-cannibalfly",
         "alt": "Red-footed Cannibalfly AnimalDex species guide",
@@ -105983,13 +105989,14 @@
         "Red-footed Cannibalfly identification"
       ],
       "analysis": {
-        "summary": "Red-footed Cannibalfly teaches Aerial Capture through a predator that takes the moment before it lands. Spiny legs, powerful flight, piercing mouthparts, bristly face, and midair strikes show bold precision in motion.",
+        "summary": "A big robber fly with spiny legs, large eyes and a stiff beak. It hunts bees, wasps, grasshoppers and smaller robber flies. Of its own life little has been studied, and much of what is told comes from relatives.",
         "scientificName": "Promachus rufipes",
         "category": "Insect",
         "identification": [
-          "Spiny legs: prey is grabbed and held in midair.",
-          "Piercing mouthparts: the strike continues through chemical feeding.",
-          "Sunny perch hunting: stillness launches into sudden aerial capture."
+          "Spiny legs that clasp prey in the air.",
+          "A stiff, sharp beak that injects venom into insects.",
+          "A tuft of stiff bristles on the face, perhaps a shield against struggling prey.",
+          "More than 3 centimetres long, with reddish feet."
         ],
         "habitat": "Native range keys: north_america. Fields, woodland edges, gardens, meadows, fence lines, and sunny perches fit Red-footed Cannibalflies because they need open air for intercepting insects and perches for launching.",
         "nativeRange": "Native range keys: north_america. Fields, woodland edges, gardens, meadows, fence lines, and sunny perches fit Red-footed Cannibalflies because they need open air for intercepting insects and perches for launching.",
@@ -105998,14 +106005,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Spiny legs: prey is grabbed and held in midair.",
-          "Piercing mouthparts: the strike continues through chemical feeding.",
-          "Sunny perch hunting: stillness launches into sudden aerial capture."
+          "Spiny legs that clasp prey in the air.",
+          "A stiff, sharp beak that injects venom into insects.",
+          "A tuft of stiff bristles on the face, perhaps a shield against struggling prey.",
+          "More than 3 centimetres long, with reddish feet."
         ],
         "whyInteresting": [
-          "Robber flies can catch bees, wasps, and other strong insects in flight.",
-          "Their bristly face is sometimes called a mystax.",
-          "Red-footed Cannibalflies are large robber flies often seen on warm sunny perches."
+          "It is also called bee panther, because it often hunts bees.",
+          "The bristles on its face are called the mystax. That they protect it is a guess nobody we found has tested.",
+          "In 2007 one was found in North Carolina holding down a hummingbird. People freed the bird and it flew off.",
+          "Robber flies do not go for people, but one that is held or pressed can stab painfully. Brush it off lightly, and see a doctor if the spot swells badly."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -106031,9 +106040,9 @@
           "dietSummary": "Bees, wasps, flies, beetles, grasshoppers and other insects, often large. It waits on a perch, darts out to seize prey in the air with its bristly legs, then stabs it with a piercing proboscis, injecting saliva that paralyses and digests the tissues.",
           "predatorsSummary": "Birds, spiders, mantises, dragonflies, and larger robber flies can threaten them. Fast flight, strong legs, and aggressive predation reduce risk.",
           "sleepPattern": "Red-footed Cannibalflies are diurnal, hunting from sunny perches in warm weather. Their rhythm belongs to bright air and sudden interception.",
-          "lifespanEstimate": "Adults are on the wing for a few weeks in summer. The larvae develop in soil or rotting wood, and how long that stage lasts has not been measured for this species.",
-          "femaleOffspringNotes": "Females lay eggs that lead to larvae living in soil, wood, or organic material depending on species ecology. Offspring begin hidden before becoming open-air predators.",
-          "sexDifferenceNotes": "Males and females are broadly similar, though females may be heavier when carrying eggs. The capture equipment—legs, flight, and piercing mouthparts—defines both sexes."
+          "lifespanEstimate": "Adults are seen in summer. How long one lives, and how long its larva needs, we did not find for this species.",
+          "femaleOffspringNotes": "Where this species lays its eggs we did not find. A close relative in Florida pushes them into dry seed heads, and they hatch after about a week. Robber fly larvae live in soil or rotten wood.",
+          "sexDifferenceNotes": "Males and females look much alike. In a close relative the females are usually larger and take bigger prey."
         }
       }
     },
@@ -106941,7 +106950,7 @@
       "normalizedIdentityKey": "red_orb_weaver",
       "heroTitle": "Red Orb-weaver — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-17T05:54:52.793295+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/red-orb-weaver",
         "alt": "Red Orb-weaver AnimalDex species guide",
@@ -106957,7 +106966,7 @@
         "Red Orb-weaver identification"
       ],
       "analysis": {
-        "summary": "A small, reddish-brown orb-weaver of southern and eastern Asia that works the night shift. Like many Neoscona spiders, it builds a fresh round web at dusk, waits at the centre for moths and flies, and often eats its silk before dawn, then hides by day in leaves or along a twig nearby.",
+        "summary": "A small, dark brown to reddish orb-weaver of Asia, Australia and some islands of the Indian Ocean that works the night shift. By day it sits on bark and is hard to see. At night it hangs in its round web, and two bright spots on the underside of its body draw insects.",
         "scientificName": "Neoscona punctigera",
         "category": "Arachnid",
         "identification": [
@@ -106981,10 +106990,10 @@
           "Hides by day near the web"
         ],
         "whyInteresting": [
-          "Many orb-weavers eat their old web, recycling much of the silk protein into the next one.",
-          "A new orb web can be spun in well under an hour.",
-          "Its genus, Neoscona, is a large group of orb-weavers found on every continent except Antarctica.",
-          "The silk at the centre of its web is not sticky, so the spider can sit there without getting caught."
+          "Two bright spots on the underside of its body draw night insects to its web.",
+          "When researchers painted the spots over, the webs caught less.",
+          "A dummy that was yellow all over drew fewer insects than one with just two yellow spots.",
+          "Seen by a hunting wasp, its brown back hardly differs from bark."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -113363,7 +113372,7 @@
       "normalizedIdentityKey": "warty_crab",
       "heroTitle": "Scaly Rock Crab — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-18T17:35:51.154248+00:00",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/scaly-rock-crab",
         "alt": "Scaly Rock Crab AnimalDex species guide",
@@ -113379,7 +113388,7 @@
         "Scaly Rock Crab identification"
       ],
       "analysis": {
-        "summary": "A flat, fast shore crab of the Indo-Pacific whose shell is crowded with small raised bumps edged in short bristles, giving the scaly look in its name. It makes its living in the pounding edge of rocky coasts, where few slower animals could stay put.",
+        "summary": "A flat shore crab of the Indian and Pacific Oceans whose shell is covered with small bumps like scales. It holds on to wave-washed rock, and also to drifting timber, ships and even sea turtles, which have carried it far from home.",
         "scientificName": "Plagusia squamosa",
         "category": "Crustacean",
         "identification": [
@@ -113401,10 +113410,10 @@
           "Mottled brownish or greyish colours that match wet rock"
         ],
         "whyInteresting": [
-          "The notches at the front of its shell hold the small antennae, a feature that helps to set this family apart.",
-          "Several rock crabs of its genus have been found riding on drifting objects far from shore.",
-          "Its drifting larval stage helps explain how one species can occur on coasts an ocean apart.",
-          "It was once treated as part of a wider group of look-alike crabs that specialists later separated."
+          "It has reached New Zealand on an oil platform and on a fishing float.",
+          "It was found riding on olive ridley turtles in the Pacific.",
+          "Since 1981 it has also been reported from the Mediterranean, probably brought by ships.",
+          "Larvae and genes show that it and its Atlantic twin are two different species."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -113427,8 +113436,8 @@
         "seoIndexable": true,
         "fieldGuideVersion": "fill_20261229",
         "fieldGuide": {
-          "dietSummary": "An omnivore that scrapes and picks algae from rock and also takes small shore animals and dead scraps with its claws.",
-          "predatorsSummary": "Shore birds, predatory fish and octopuses are likely hunters. It escapes by dashing sideways into cracks and by holding tight where attackers cannot work in the surf.",
+          "dietSummary": "Mostly plants: crabs found riding on sea turtles had eaten chiefly plant material. It probably also takes small animals and scraps.",
+          "predatorsSummary": "Hardly studied for this species. Shore birds, fish and octopuses hunt crabs on such shores.",
           "sleepPattern": "Shelters in crevices for much of the time and comes out to feed on wet rock, often more boldly in dim light; its rest cycle is little studied.",
           "lifespanEstimate": "Lifespan has not been documented for this species.",
           "femaleOffspringNotes": "The female carries her eggs tucked under her broad abdomen until they hatch. The tiny larvae drift in the open sea through several stages before settling on a shore.",
@@ -119351,7 +119360,7 @@
       "normalizedIdentityKey": "southern_porcupine",
       "heroTitle": "Southern African Porcupine — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T03:54:15.963948+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/southern-african-porcupine",
         "alt": "Southern African Porcupine AnimalDex species guide",
@@ -119367,13 +119376,13 @@
         "Southern African Porcupine identification"
       ],
       "analysis": {
-        "summary": "Southern African Porcupine teaches Defense through a body that carries its boundary on its back. Long quills, rattling warnings, backward charges, and nocturnal foraging show protection that does not need permission to move.",
+        "summary": "The largest rodent of southern Africa carries spines up to half a metre long, but its teeth change the land. It gnaws bark low on certain trees, and where the next grass fire meets the bare wood, big trees may fall. Gnawing and fire together help to keep the savanna a patchwork of grass and small woods.",
         "scientificName": "Hystrix africaeaustralis",
         "category": "Mammal",
         "identification": [
-          "Long black-and-white quills create a visible and physical warning system.",
-          "Backward charges make predators meet the quills before the body.",
-          "Nocturnal foraging pairs slow movement with strong defense."
+          "Spines up to 50 cm long and harder quills up to 30 cm, banded black and white.",
+          "Hollow quills on the tail rattle when it is alarmed; if pressed, it runs sideways or backwards into the attacker.",
+          "Strong incisors that strip bark near the foot of trees."
         ],
         "habitat": "Native range keys: sub_saharan_africa. Savannas, rocky hills, scrub, forests, caves, burrows and farmland edges.",
         "nativeRange": "Native range keys: sub_saharan_africa. Savannas, rocky hills, scrub, forests, caves, burrows and farmland edges.",
@@ -119382,14 +119391,15 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Long black-and-white quills create a visible and physical warning system.",
-          "Backward charges make predators meet the quills before the body.",
-          "Nocturnal foraging pairs slow movement with strong defense."
+          "Spines up to 50 cm long and harder quills up to 30 cm, banded black and white.",
+          "Hollow quills on the tail rattle when it is alarmed; if pressed, it runs sideways or backwards into the attacker.",
+          "Strong incisors that strip bark near the foot of trees."
         ],
         "whyInteresting": [
-          "Porcupines do not shoot their quills; the quills detach when contact is made.",
-          "They often use burrows, caves, or rocky shelters for daytime rest.",
-          "Strong incisors let them feed on roots, bark, bulbs, and tough plant material."
+          "Porcupines cannot shoot their quills; the quills come loose when something touches them or when the animal shakes itself.",
+          "A quill can go deep, even a lost one on the ground, so leave it there. Anyone who is pricked needs a doctor, and a pricked dog needs a vet.",
+          "Of the large living trees that fell after one fire at Nylsvley in South Africa, 57 per cent were of a kind porcupines like to gnaw.",
+          "Farmers kill many of them over crops and fences, and their quills are sold as decoration. From some places the animal is gone."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -119414,10 +119424,10 @@
         "fieldGuide": {
           "dietSummary": "Roots, bulbs, bark, fruits, tubers, crops, and fallen plant material.",
           "predatorsSummary": "Lions, leopards, hyenas, large owls, pythons, and humans can threaten porcupines. Raised quills and backward defense make attack costly.",
-          "sleepPattern": "Southern African Porcupines are nocturnal, emerging after dark to forage and returning to dens by day. Night gives their armored confidence room to work quietly.",
+          "sleepPattern": "Active at night. By day it rests in a cave, a rock gap or a burrow, often together with its partner and their young.",
           "lifespanEstimate": "The usual estimate for wild animals is 10 to 15 years. In captivity some have lived 20 years or more.",
-          "femaleOffspringNotes": "Females give birth to well-developed young with soft quills that harden after birth.",
-          "sexDifferenceNotes": "Males and females look much alike, though males may be larger. Both have quills, use dens and give warnings."
+          "femaleOffspringNotes": "After about three months one to three young are born in a chamber lined with grass, mostly in the wet summer. They weigh around 350 grams, drink milk for three to four months, and their soft quills harden after birth.",
+          "sexDifferenceNotes": "Males and females look alike. In some places females are a little heavier, about one kilogram on average."
         }
       }
     },
@@ -119838,7 +119848,7 @@
       "normalizedIdentityKey": "southern_lechwe",
       "heroTitle": "Southern Lechwe — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/southern-lechwe",
         "alt": "Southern Lechwe AnimalDex species guide",
@@ -119854,7 +119864,7 @@
         "Southern Lechwe identification"
       ],
       "analysis": {
-        "summary": "Southern Lechwe teaches Wetland Footing through hooves made for sinking ground. Long legs, splayed hooves, floodplain running, and water-edge grazing show that the right feet can turn marsh into path.",
+        "summary": "Southern lechwe live along the edge of floods. On the Kafue Flats in Zambia they follow the falling water for months, because it uncovers fresh grass. Two dams have changed that flood since the 1970s, and the herd has shrunk to about a third, with poaching as another cause.",
         "scientificName": "Kobus leche",
         "category": "Mammal",
         "identification": [
@@ -119900,9 +119910,9 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Wetland grasses, aquatic plants, sedges, and herbs.",
-          "predatorsSummary": "Lions, leopards, hyenas, wild dogs, crocodiles, and humans pressure Southern Lechwe. Water and marshy ground can become escape terrain when the feet fit it.",
-          "sleepPattern": "Southern Lechwe are mainly diurnal, feeding in wetlands during cooler daylight periods and resting when heat rises. Their rhythm follows water depth and grazing safety.",
-          "lifespanEstimate": "Southern Lechwe can live into their teens when wetlands remain healthy and predation is survived. Their life depends on flood cycles, grazing, and the ground their hooves are made to read.",
+          "predatorsSummary": "Lions, leopards, hyenas, wild dogs and crocodiles where they occur. At Lochinvar, a former ranch on the Kafue Flats in Zambia, the big hunters on land had been shot out by the 1960s, and crocodiles were nearly the only ones left.",
+          "sleepPattern": "Most active in the hours before and after sunrise. They rest when it gets hot and spend the night close to the edge of the water.",
+          "lifespanEstimate": "About 15 years in the wild.",
           "femaleOffspringNotes": "Females give birth to a single calf, which lies hidden in cover for its first weeks.",
           "sexDifferenceNotes": "Males are larger, darker, and horned, while females are smaller and hornless."
         }
@@ -127396,7 +127406,7 @@
       "normalizedIdentityKey": "cyrtophora_unicolor",
       "heroTitle": "Red Tent Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-17T05:57:23.229155+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/tent-web-spider",
         "alt": "Red Tent Spider AnimalDex species guide",
@@ -127412,7 +127422,7 @@
         "Red Tent Spider identification"
       ],
       "analysis": {
-        "summary": "A tropical Asian orb-weaver that builds not a flat wheel but a fine, horizontal dome of silk mesh hung inside a tangle of support threads, like a tent with guy ropes. The spider hangs upside down beneath the top of the dome. Insects that hit the tangle drop onto the dome and are caught.",
+        "summary": "A tropical Asian orb-weaver that builds not a flat wheel but a wide, flat sheet of dry silk hung in a tangle of threads, like a tent with guy ropes. The reddish female hides under a curled leaf in the middle. Small silver spiders often live in her web, and in one test the web caught fewer insects without them.",
         "scientificName": "Cyrtophora unicolor",
         "category": "Arachnid",
         "identification": [
@@ -127436,9 +127446,9 @@
           "Females far larger than males"
         ],
         "whyInteresting": [
-          "Its dome web is made of very fine silk mesh and is not sticky; insects are trapped by falling onto it.",
-          "Tent-web spiders keep the same web for a long time and repair it instead of rebuilding it each day.",
-          "Some relatives in the same genus live in large colonies with their webs joined together.",
+          "Small silver spiders live in its web. Without them the web caught fewer insects at night.",
+          "The female places a curled leaf in the middle of her web and hides in it.",
+          "Its web is made of dry silk and is mended for a long time instead of being built anew each day.",
           "It belongs to the orb-weaver family, Araneidae, even though its web looks nothing like a wheel."
         ],
         "respectfulSpotting": [
@@ -127465,8 +127475,8 @@
           "dietSummary": "Flying insects such as flies, moths, beetles and bees that crash into the tangle of threads and fall onto the dome web, where the spider bites them and wraps them in silk.",
           "predatorsSummary": "Birds, lizards, geckos and wasps that hunt spiders are its main enemies. The maze of threads around the dome slows attackers and gives warning when something touches the web.",
           "sleepPattern": "It stays in its web day and night, hanging beneath the dome, and repairs the mesh rather than rebuilding it every day.",
-          "lifespanEstimate": "Most probably live about a year; exact figures for this species are not well known.",
-          "femaleOffspringNotes": "Like other tent-web spiders, the female hangs her silk egg sacs in a row in the threads above the dome. The spiderlings stay near the mother's web at first, then spread out to build their own.",
+          "lifespanEstimate": "Not known. Males are thought to live much shorter lives than females.",
+          "femaleOffspringNotes": "For this species nothing has been written down that we could find. A relative on Guam hangs one to four egg sacs in a chain above her web, and the spiderlings rest at its edge before they build their own.",
           "sexDifferenceNotes": "Females are many times larger than males, with a big, humped abdomen. Males are tiny and short-lived."
         }
       }
@@ -131710,7 +131720,7 @@
       "normalizedIdentityKey": "ardilla_variable",
       "heroTitle": "Variegated Squirrel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:02.473057+00:00",
-      "updatedAt": "2026-12-29T11:04:42.664408+00:00",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/variegated-squirrel",
         "alt": "Variegated Squirrel AnimalDex species guide",
@@ -131726,7 +131736,7 @@
         "Variegated Squirrel identification"
       ],
       "analysis": {
-        "summary": "A large tree squirrel of Mexico and Central America whose coat differs strikingly from place to place, mixing black, grey, white and rusty orange. Its long bushy tail is often dark with a frosted edge.",
+        "summary": "A large tree squirrel of Mexico and Central America whose coat differs strikingly from place to place. Look from below and never touch or keep one: squirrels of this kind kept in Germany carried a virus that has killed people. Whether wild ones carry it has not been tested, as far as we found.",
         "scientificName": "Sciurus variegatoides",
         "category": "Mammal",
         "identification": [
@@ -131748,10 +131758,10 @@
           "Sharp claws for running up and down trunks"
         ],
         "whyInteresting": [
-          "Scientists have named several subspecies, many of them told apart largely by coat pattern.",
-          "Its species name variegatoides refers to this patchy, varied colouring.",
-          "It has been reported to damage crops such as cacao and coconut, so some farmers treat it as a pest.",
-          "Its tail helps it balance on thin branches and serves as a signal when it is excited."
+          "Fourteen forms have been described, told apart largely by the pattern of their coats.",
+          "Squirrels of this kind kept by breeders in Germany carried a virus that has killed people. Never touch or keep one.",
+          "In Costa Rica older ones ate more coconut and young ones more beach almond.",
+          "In some places farmers count it among the pests."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -131777,8 +131787,8 @@
           "dietSummary": "Seeds, nuts and fruits, including those of palms and orchard or plantation trees, gathered in the branches and held in the forepaws while gnawed.",
           "predatorsSummary": "Birds of prey, snakes and wild cats are likely hunters, and people trap or shoot it. It flees upwards and may freeze flat against a trunk.",
           "sleepPattern": "Active by day, especially in the morning and late afternoon, resting at night in a leaf nest or tree hollow.",
-          "lifespanEstimate": "Lifespan in the wild has not been documented for this species.",
-          "femaleOffspringNotes": "Females raise a small litter of blind, helpless young in a tree hole or leafy nest. Details of gestation are not well documented.",
+          "lifespanEstimate": "Not recorded for this species; wild members of its genus can reach 8 to 12 years.",
+          "femaleOffspringNotes": "She builds a nest of twigs and leaves high in a tree. In Panama they breed in April and May. Two to eight young are born blind and bare, and are weaned at about ten weeks.",
           "sexDifferenceNotes": "Males and females look alike in size and coat; colour differences mainly reflect where the animal comes from."
         }
       }
@@ -134397,7 +134407,7 @@
       "normalizedIdentityKey": "wattled_crane",
       "heroTitle": "Wattled Crane — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/wattled-crane",
         "alt": "Wattled Crane AnimalDex species guide",
@@ -134413,14 +134423,14 @@
         "Wattled Crane identification"
       ],
       "analysis": {
-        "summary": "Wattled Crane teaches Wetland Nobility through a tall bird walking slowly where ground is soft. Long legs, white neck, wattled face, pair bonds, and marsh foraging turn patience into height and commitment.",
+        "summary": "The tallest crane of southern Africa, about 172 centimetres high, with a white neck, a bare red face and two feathered flaps of skin at the chin. It lives on the great floodplains and in highland marshes and digs for the tubers of spike rushes.",
         "scientificName": "Grus carunculata",
         "category": "Bird",
         "identification": [
-          "Tall crane body built for slow wetland walking",
-          "Long legs for moving through marsh and floodplain",
-          "Wattled face and elegant white-necked presence",
-          "Pair and family bonds tied to wetland breeding"
+          "Long white neck and a bare red face",
+          "Two feathered flaps of skin hanging from the chin",
+          "Grey body, about 172 centimetres tall",
+          "Long bill for digging tubers out of soft ground"
         ],
         "habitat": "Native range keys: sub_saharan_africa. Floodplains, sedge marshes, wet grasslands, dambos, shallow wetlands, and seasonally flooded plains.",
         "nativeRange": "Native range keys: sub_saharan_africa. Floodplains, sedge marshes, wet grasslands, dambos, shallow wetlands, and seasonally flooded plains.",
@@ -134429,16 +134439,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Tall crane body built for slow wetland walking",
-          "Long legs for moving through marsh and floodplain",
-          "Wattled face and elegant white-necked presence",
-          "Pair and family bonds tied to wetland breeding"
+          "Long white neck and a bare red face",
+          "Two feathered flaps of skin hanging from the chin",
+          "Grey body, about 172 centimetres tall",
+          "Long bill for digging tubers out of soft ground"
         ],
         "whyInteresting": [
-          "Wattled Cranes are among the tallest cranes in Africa.",
-          "They depend strongly on wetlands and floodplain habitats.",
-          "They often move slowly and deliberately while foraging.",
-          "Their breeding success is closely tied to healthy wetland conditions."
+          "It lays one or two eggs, fewer than any other crane, and raises only one chick.",
+          "The chick needs 90 to 130 days until it can fly.",
+          "On the Kafue Flats about 40 of 100 birds tried to breed in a normal flood year, and as few as 3 in a very dry one.",
+          "Large dams have changed the time and height of the floods it depends on."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -134462,10 +134472,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Tubers, sedges, aquatic plants, insects, frogs, small animals, and seeds.",
-          "predatorsSummary": "Eagles, jackals, hyenas, monitor lizards, snakes, and human disturbance threaten eggs or chicks. Careful nesting and wetland choice make nobility protective rather than merely beautiful.",
-          "sleepPattern": "Wattled Cranes are diurnal, feeding and walking in daylight, often in pairs or family groups. Their rhythm is slow attention across soft ground.",
-          "lifespanEstimate": "Wattled Cranes can live for decades.",
-          "femaleOffspringNotes": "Females lay eggs in wetland nests, and chicks depend on careful adult protection in open marsh.",
+          "predatorsSummary": "Eagles, jackals and other hunters can take eggs or chicks. Water round the nest keeps many of them off, and fire as well. Grass fires and disturbance by people are a danger for young birds.",
+          "sleepPattern": "Active by day, feeding and walking in daylight, in pairs, families or flocks.",
+          "lifespanEstimate": "Not well known in the wild. Pairs in South Africa raised their first chick at about seven years of age.",
+          "femaleOffspringNotes": "The nest is a large heap of plants with water round it. One or two eggs are warmed for 33 to 36 days. Only one chick is raised, and a second egg is left behind. Both parents look after the chick until it flies and often through its first year.",
           "sexDifferenceNotes": "Males and females look broadly similar, though males may be slightly larger."
         }
       }
@@ -139770,7 +139780,7 @@
       "normalizedIdentityKey": "yellow_mongoose",
       "heroTitle": "Yellow Mongoose — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-18T22:26:33.046218+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "featuredImage": {
         "src": "/api/species-images/yellow-mongoose",
         "alt": "Yellow Mongoose AnimalDex species guide",
@@ -139786,13 +139796,13 @@
         "Yellow Mongoose identification"
       ],
       "analysis": {
-        "summary": "Yellow Mongoose teaches Anchoring through a small explorer that never forgets the burrow. Open foraging, social groups, upright scanning, and den return show that wide movement becomes safer when refuge stays known.",
+        "summary": "The yellow mongoose lives with its family in a burrow on the dry plains of southern Africa and goes out alone by day to dig for beetles and termites. In one study it gave its alarm call almost only when others were there. Alone it raised its bushy tail instead. It can carry rabies, so nobody should touch one.",
         "scientificName": "Cynictis penicillata",
         "category": "Mammal",
         "identification": [
-          "Burrow systems create a reliable refuge near exposed foraging grounds.",
-          "Upright scanning and alarm calls help manage open-country risk.",
-          "A small agile body can explore widely because safety remains close."
+          "Two alarm calls: one for a danger far off and one for a danger close by.",
+          "A bushy tail that it raises as a sign when it is alone.",
+          "A burrow shared with its family and often with ground squirrels and meerkats."
         ],
         "habitat": "Native range keys: sub_saharan_africa. Open grassland, scrub, semi-desert, burrows, termite mounds and farm edges.",
         "nativeRange": "Native range keys: sub_saharan_africa. Open grassland, scrub, semi-desert, burrows, termite mounds and farm edges.",
@@ -139801,14 +139811,15 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Burrow systems create a reliable refuge near exposed foraging grounds.",
-          "Upright scanning and alarm calls help manage open-country risk.",
-          "A small agile body can explore widely because safety remains close."
+          "Two alarm calls: one for a danger far off and one for a danger close by.",
+          "A bushy tail that it raises as a sign when it is alone.",
+          "A burrow shared with its family and often with ground squirrels and meerkats."
         ],
         "whyInteresting": [
-          "Yellow Mongooses often use burrows made by other animals as well as their own systems.",
-          "They are active by day more than many small carnivores.",
-          "They live in southern African dry grassland and scrub habitats."
+          "In one study it gave alarm calls almost only when others of its group were present.",
+          "It shares its home but looks for food alone.",
+          "It is the main carrier of the mongoose kind of rabies in South Africa. After any bite or scratch, wash for fifteen minutes and see a doctor at once.",
+          "Southern ones have a white tip to the tail, northern ones have not."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -139832,10 +139843,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Insects, beetles, rodents, reptiles, eggs, birds, and small animals.",
-          "predatorsSummary": "Jackals, raptors, snakes, wild cats, and domestic dogs pressure Yellow Mongooses to stay near burrows and use group alertness. The anchor is what makes exploration possible.",
-          "sleepPattern": "Yellow Mongooses are mostly diurnal, foraging by day and retreating to burrows for rest and danger. Their rhythm repeats the pattern: go out, check risk, return.",
-          "lifespanEstimate": "Lifespan in the wild has not been documented; captive yellow mongooses have reportedly lived to around 12 to 15 years.",
-          "femaleOffspringNotes": "Females give birth in underground dens, and young begin life inside the anchor before exploring outside. Offspring make the burrow more than shelter; it is the starting point for all risk-taking.",
+          "predatorsSummary": "Enemies come from the air and on the ground, such as birds of prey and jackals. It slips into the nearest burrow, and when others are around it calls.",
+          "sleepPattern": "Active by day. It often sunbathes at the burrow before it sets out, and spends the night underground.",
+          "lifespanEstimate": "About 15 years in human care. For wild ones no reliable figure was found.",
+          "femaleOffspringNotes": "Usually two young are born underground in a clean chamber without bedding. They are weaned at about ten weeks. Whether the father helps is not known for certain.",
           "sexDifferenceNotes": "Males and females are broadly similar, though males may be slightly larger."
         }
       }

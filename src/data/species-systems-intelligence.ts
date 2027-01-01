@@ -588,9 +588,9 @@ Object.assign(expandedSpeciesSystemsIntelligenceData, {
         strategicInsight: "Raw power matters less than where your structure lets you apply it."
     },
     cicada: {
-        roleTitle: "The Delayed Emergence Amplifier",
-        specializedHardware: "Subterranean juvenile development, synchronized emergence, and high-volume acoustic organs make cicadas timing hardware on a mass scale.",
-        systemsScript: "Cicadas move nutrients from roots to surface food webs and overwhelm predators through sheer emergence volume. They show how timing can be a defense, not just a schedule.",
+        roleTitle: "The Long-Wait Amplifier",
+        specializedHardware: "Years underground as a nymph, a grown life of only weeks, and high-volume acoustic organs make cicadas timing hardware.",
+        systemsScript: "Cicadas move nutrients from roots to surface food webs. Most kinds turn up every summer. A few in eastern North America come out together after 13 or 17 years, far more than their predators can eat. They show how timing can be a defense, not just a schedule.",
         strategicInsight: "If you cannot win by being scarce, sometimes you win by arriving all at once."
     },
     "orchid-mantis": {
