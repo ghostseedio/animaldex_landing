@@ -248,9 +248,15 @@ for (const row of feed) {
         lng: row.location_lng,
         countryCode,
         area: areaLabel(row.location_display_label, countryCode),
-        collectorName: (row.profile_display_name ?? "").trim() || (row.profile_username ? `@${row.profile_username}` : "AnimalDex collector"),
+        collectorName: shownName(row.profile_display_name) || (row.profile_username ? `@${row.profile_username}` : "AnimalDex collector"),
         collectorHandle: row.profile_username?.trim() || null
     });
+}
+
+/** A name as it may stand on a page: an e-mail address is private, whoever typed it as a name (or had it filled in by a sign-in service) is "Collector". */
+function shownName(name: string | null) {
+    const trimmed = (name ?? "").trim();
+    return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(trimmed) ? "Collector" : trimmed;
 }
 
 type Box = {north: number; south: number; east: number; west: number};

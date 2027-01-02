@@ -29,6 +29,7 @@ test("capture proof only shows published, non-human species with coarse coordina
                 problems.push(`${slug}: ${capture.captureId} coordinates are not rounded`);
             }
             if (/^near /i.test(capture.area)) problems.push(`${slug}: raw POI label leaked: ${capture.area}`);
+            if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(capture.collectorName.trim())) problems.push(`${slug}: ${capture.captureId} shows an e-mail address as a name`);
         }
         if (proof.featured.length > 12) problems.push(`${slug}: too many featured captures`);
     }
