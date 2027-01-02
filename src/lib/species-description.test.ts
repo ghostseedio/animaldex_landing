@@ -32,11 +32,19 @@ test("every animal's description fits a search result, in whole sentences, and s
 });
 
 test("the guide's own first sentence leads where it says what the animal is", () => {
-    assert.equal(describe("tiger"), "The tiger (Panthera tigris) is a large striped cat built for stealth. Its lesson: Stealth. Talk to the Tiger: it answers as itself.");
-    // The text is given here: the page's own guide is written anew now and then, and its first sentence may not fit any more.
-    const bateleur = getPublishedSpeciesForContent("bateleur") as SpeciesEntry;
-    const summary = "A stocky eagle of African savanna, so short in the tail that its feet reach beyond the tip in flight.";
-    assert.match(speciesDescription({...bateleur, analysis: {...bateleur.analysis, summary}}, "A Little Shorter"), /^Bateleur \(Terathopius ecaudatus\): A stocky eagle of African savanna\. /);
+    // The sentences are given here: an animal's guide and its lesson are written anew now and then, and the rule stays.
+    const said = (slug: string, summary: string, principle: string) => {
+        const entry = getPublishedSpeciesForContent(slug) as SpeciesEntry;
+        return speciesDescription({...entry, analysis: {...entry.analysis, summary}}, principle);
+    };
+    assert.equal(
+        said("tiger", "The tiger is a large striped cat built for stealth. It hunts alone.", "Stealth"),
+        "The tiger (Panthera tigris) is a large striped cat built for stealth. Its lesson: Stealth. Talk to the Tiger: it answers as itself."
+    );
+    assert.match(
+        said("bateleur", "A stocky eagle of African savanna, so short in the tail that its feet reach beyond the tip in flight.", "A Little Shorter"),
+        /^Bateleur \(Terathopius ecaudatus\): A stocky eagle of African savanna\. /
+    );
 });
 
 test("a sentence about the lesson, or cut in the middle of a thought, gives way to the group and the range", () => {
