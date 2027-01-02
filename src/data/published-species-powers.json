@@ -5,8 +5,8 @@
   "powers": {
     "aardvark": {
       "name": "A Scent for One",
-      "expression": "Keep it from the crowd, and leave one person a hint they can read.",
-      "lesson": "Not for everybody? Then leave a clear hint for the one who would dig.",
+      "expression": "Nobody can ask about what you keep hidden. Give one kind person a hint they understand.",
+      "lesson": "Nobody can ask about what you keep hidden. Give one kind person a hint they understand.",
       "motto": "Hidden from most, findable for one."
     },
     "aardwolf": {
@@ -467,8 +467,8 @@
     },
     "bateleur": {
       "name": "A Little Shorter",
-      "expression": "Shorten a help step by step, and let each wobble pass before you judge.",
-      "lesson": "Make a help a little shorter, and give the wobble time before you judge.",
+      "expression": "To learn to do it alone, use a little less help each time. Wobbling at first is normal.",
+      "lesson": "To learn to do it alone, use a little less help each time. Wobbling at first is normal.",
       "motto": "Not gone at once. Just a little shorter."
     },
     "bawean-deer": {
@@ -947,8 +947,8 @@
     },
     "caiman-lizard": {
       "name": "After the Crack",
-      "expression": "Once the hard thing gives, put force away and sort gently.",
-      "lesson": "Cracked it? Put the force away and feel for the splinters first.",
+      "expression": "When a hard thing is solved, small problems are often left. Find them before you cheer.",
+      "lesson": "When a hard thing is solved, small problems are often left. Find them before you cheer.",
       "motto": "Force opens it. Feeling sorts it."
     },
     "california-condor": {
@@ -1337,8 +1337,8 @@
     },
     "de-brazzas-monkey": {
       "name": "What Stood Around Them",
-      "expression": "The one that stands out may be the last piece of something whole.",
-      "lesson": "Somebody seems out of place? Ask what used to be all around them.",
+      "expression": "Does an old rule or thing look silly? It may have fitted once. Ask what was different.",
+      "lesson": "Does an old rule or thing look silly? It may have fitted once. Ask what was different.",
       "motto": "Maybe not a stranger, but the last of the old neighbors."
     },
     "deaths-head-hawkmoth": {
@@ -1469,14 +1469,14 @@
     },
     "dusky-leaf-monkey": {
       "name": "Sitting Near It",
-      "expression": "Look whether they come nearer before you take it down.",
-      "lesson": "Nobody uses it yet? See whether they sit nearer now, and leave it up.",
+      "expression": "Nobody uses what you made? If people come closer to look, leave it. New things take time.",
+      "lesson": "Nobody uses what you made? If people come closer to look, leave it. New things take time.",
       "motto": "Not used yet is not \"no\"."
     },
     "dusky-pademelon": {
       "name": "Where They Stopped",
-      "expression": "Look for whoever tried it first, and start where they stopped.",
-      "lesson": "Beginning something? Look ten minutes for whoever tried first, and start where they stopped.",
+      "expression": "Somebody may have tried your idea already. Look for that first. Start where they stopped.",
+      "lesson": "Somebody may have tried your idea already. Look for that first. Start where they stopped.",
       "motto": "Somebody has already made the first mistakes."
     },
     "dwarf-caiman": {
@@ -1499,8 +1499,8 @@
     },
     "eastern-glass-lizard": {
       "name": "Room for Good Things",
-      "expression": "Good protection keeps one soft place where good things can come in.",
-      "lesson": "Making a rule to protect yourself? Leave one soft place for good things.",
+      "expression": "After a bad day you may want to shut everybody out. Still let one good friend in.",
+      "lesson": "After a bad day you may want to shut everybody out. Still let one good friend in.",
       "motto": "Even good armor has to let the breath in."
     },
     "eastern-indigo-snake": {
@@ -1529,8 +1529,8 @@
     },
     "egyptian-cobra": {
       "name": "Still in the House",
-      "expression": "Something gone for a long time may still be very near.",
-      "lesson": "Gone for days? Look again close by, where it's dark and quiet.",
+      "expression": "A thing you lost days ago is often still close by. Search the dark corners near you again.",
+      "lesson": "A thing you lost days ago is often still close by. Search the dark corners near you again.",
       "motto": "Gone a long time isn't gone far."
     },
     "electric-catfish": {
@@ -1667,8 +1667,8 @@
     },
     "european-roller": {
       "name": "The First Green",
-      "expression": "Stop at the first good place behind the worst part, and go on afterward.",
-      "lesson": "Through the worst? Stay a while at the first good place, then go on.",
+      "expression": "After a hard time you are more tired than you notice. Rest first, then go on.",
+      "lesson": "After a hard time you are more tired than you notice. Rest first, then go on.",
       "motto": "The desert ends before the journey does."
     },
     "eyelash-viper": {
@@ -2081,8 +2081,8 @@
     },
     "great-blue-turaco": {
       "name": "Learn It in Plenty",
-      "expression": "New things are learned in plenty. Need reaches for what is already there.",
-      "lesson": "Learn the second thing in a good month. Need reaches for the first.",
+      "expression": "In hard times we stick to what we know. So learn a second way while things still go well.",
+      "lesson": "In hard times we stick to what we know. So learn a second way while things still go well.",
       "motto": "Hunger orders the usual."
     },
     "great-cormorant": {
@@ -2141,8 +2141,8 @@
     },
     "great-skua": {
       "name": "Who Feeds It Next?",
-      "expression": "Ask who lives on a free thing before you end it.",
-      "lesson": "Ending something free? Ask first who was living on it, and where they'll turn.",
+      "expression": "Stop giving something for free? Somebody may need it. Ask who, and offer something else.",
+      "lesson": "Stop giving something for free? Somebody may need it. Ask who, and offer something else.",
       "motto": "The meal stops. The hunger moves."
     },
     "great-white-pelican": {
@@ -2585,8 +2585,8 @@
     },
     "japanese-serow": {
       "name": "Leave the Quarrel Theirs",
-      "expression": "Being close to somebody does not make their quarrel yours.",
-      "lesson": "Stand by your friend, and leave the quarrel theirs.",
+      "expression": "Join a friend's quarrel, and you may stay angry when it's over. Just listen and be there.",
+      "lesson": "Join a friend's quarrel, and you may stay angry when it's over. Just listen and be there.",
       "motto": "On your side, not in your fight."
     },
     "java-mouse-deer": {
@@ -2939,8 +2939,8 @@
     },
     "magpie-goose": {
       "name": "Fed All the Same",
-      "expression": "Do a piece for somebody, even though they could do it.",
-      "lesson": "They can do it alone? Do a piece for them all the same.",
+      "expression": "Nobody helps people who can do it all, and that gets lonely. Do one small thing for them.",
+      "lesson": "Nobody helps people who can do it all, and that gets lonely. Do one small thing for them.",
       "motto": "Can do it alone. Needn't always."
     },
     "mahi-mahi": {
@@ -2969,8 +2969,8 @@
     },
     "malayan-horned-frog": {
       "name": "Wide, Not Deep",
-      "expression": "Go wide where good things lie thin, and dig where something sticks.",
-      "lesson": "Good things can lie thin. Go wide first, then dig where something sticks.",
+      "expression": "You can't know what you like until you try. Try many things a little, then stay with one.",
+      "lesson": "You can't know what you like until you try. Try many things a little, then stay with one.",
       "motto": "What lies thin is gathered wide."
     },
     "malayan-tapir": {
@@ -2987,8 +2987,8 @@
     },
     "manatee": {
       "name": "Some Warmth Stays",
-      "expression": "When something you leaned on stops, look for what was warm without it.",
-      "lesson": "Something you leaned on is gone? Look for what was warm without it.",
+      "expression": "When something good ends, not everything good ends with it. Look for what is still there.",
+      "lesson": "When something good ends, not everything good ends with it. Look for what is still there.",
       "motto": "The heater was never all of the warmth."
     },
     "mandarin-duck": {
@@ -3191,8 +3191,8 @@
     },
     "monocled-cobra": {
       "name": "Tell Those Behind",
-      "expression": "Those who follow you see only your back, so tell them first.",
-      "lesson": "Stopping or turning off? Tell the ones behind you before you do it.",
+      "expression": "If you stop without a word, people who count on you are stuck. Tell them before you stop.",
+      "lesson": "If you stop without a word, people who count on you are stuck. Tell them before you stop.",
       "motto": "Whoever follows you sees only your back."
     },
     "monte-iberia-eleuth": {
@@ -3539,8 +3539,8 @@
     },
     "ornate-horned-frog": {
       "name": "A Short Ow",
-      "expression": "Say one short ow when a friend hurts you by accident.",
-      "lesson": "A friend nipped you by accident? Say one short ow, right away.",
+      "expression": "A friend may not notice that they hurt you. Say \"ow\" right away, then carry on playing.",
+      "lesson": "A friend may not notice that they hurt you. Say \"ow\" right away, then carry on playing.",
       "motto": "A short ow beats a long speech."
     },
     "osprey": {
@@ -3617,8 +3617,8 @@
     },
     "paradise-flying-snake": {
       "name": "What Keeps You Level",
-      "expression": "Ask not only what gets you further, but what keeps you upright.",
-      "lesson": "Gets you nowhere? Ask whether it's what keeps you from tipping over.",
+      "expression": "Something that seems useless may be what keeps you steady. Check before you give it up.",
+      "lesson": "Something that seems useless may be what keeps you steady. Check before you give it up.",
       "motto": "Not every wiggle is for getting ahead."
     },
     "paradoxical-frog": {
@@ -3713,8 +3713,8 @@
     },
     "pika": {
       "name": "What Won't Keep",
-      "expression": "On a full day, ask first what won't keep.",
-      "lesson": "So much to do? Ask what won't keep, and do that first.",
+      "expression": "Some things can wait, others are gone tomorrow. Do first what you can't do later.",
+      "lesson": "Some things can wait, others are gone tomorrow. Do first what you can't do later.",
       "motto": "The sweet goes first. The bitter can wait."
     },
     "pileated-woodpecker": {
@@ -3803,8 +3803,8 @@
     },
     "potto": {
       "name": "Ask the Prickly One",
-      "expression": "Ask the prickly one, too, because hardly anybody else has.",
-      "lesson": "Ask the prickly one, too. Hardly anybody else has.",
+      "expression": "Nobody asks the grumpy one, so nobody finds out what they know. Ask them, too.",
+      "lesson": "Nobody asks the grumpy one, so nobody finds out what they know. Ask them, too.",
       "motto": "Prickly is not the same as empty."
     },
     "prairie-dog": {
@@ -3863,8 +3863,8 @@
     },
     "pygmy-marmoset": {
       "name": "Say Where You Are",
-      "expression": "Out of sight, say where you are and what is going on there.",
-      "lesson": "Calling someone you trust? Say where you are and what's going on there.",
+      "expression": "People you trust can't see you on the phone. Tell them where you are and what's going on.",
+      "lesson": "People you trust can't see you on the phone. Tell them where you are and what's going on.",
       "motto": "Out of sight, say where."
     },
     "pygmy-seahorse": {
@@ -4007,8 +4007,8 @@
     },
     "red-kite": {
       "name": "Grown Since Then",
-      "expression": "The one who was helped may be able to help later, so ask.",
-      "lesson": "Ask for help from somebody you once helped.",
+      "expression": "Somebody you once helped has grown since and may now be able to help you. So ask them.",
+      "lesson": "Somebody you once helped has grown since and may now be able to help you. So ask them.",
       "motto": "The one you helped has grown since."
     },
     "red-kneed-tarantula": {
@@ -4019,8 +4019,8 @@
     },
     "red-knobbed-coot": {
       "name": "Try It From There",
-      "expression": "Stand where a rule will be used, and see whether it can be followed.",
-      "lesson": "Made a rule? Stand where it will be used, and try to follow it.",
+      "expression": "Your rule may sound easy but be too hard to follow. Try it yourself where it will be used.",
+      "lesson": "Your rule may sound easy but be too hard to follow. Try it yourself where it will be used.",
       "motto": "Easy to tell up close. Try it from there."
     },
     "red-legged-honeycreeper": {
@@ -4313,8 +4313,8 @@
     },
     "sarus-crane": {
       "name": "Their Own Part",
-      "expression": "Give whoever joins a part of their own, with its own hours.",
-      "lesson": "Somebody joins in? Find them a part of their own, with its own hours.",
+      "expression": "Somebody new with no job just stands and watches. Find them one that is really theirs.",
+      "lesson": "Somebody new with no job just stands and watches. Find them one that is really theirs.",
       "motto": "Three in the song, two at the nest."
     },
     "satanic-leaf-tailed-gecko": {
@@ -4595,8 +4595,8 @@
     },
     "spadefoot-toad": {
       "name": "Rain or Only Shaking",
-      "expression": "Get up for the sign, then look what made it.",
-      "lesson": "Something rattles you? Get up, then look whether it's rain or only shaking.",
+      "expression": "An urgent message may be important or just loud. Get up, but read it before you run.",
+      "lesson": "An urgent message may be important or just loud. Get up, but read it before you run.",
       "motto": "The shaking comes first. The rain is another question."
     },
     "spanish-dancer": {
@@ -4625,8 +4625,8 @@
     },
     "sperm-whale": {
       "name": "Ask the Other Side",
-      "expression": "Getting better shows first in the book of whoever has it harder with you.",
-      "lesson": "Ask whoever plays against you what has got harder about you.",
+      "expression": "You often don't notice you're getting better. Ask a fair rival what's harder for them now.",
+      "lesson": "You often don't notice you're getting better. Ask a fair rival what's harder for them now.",
       "motto": "You get better in the other side's book."
     },
     "spiny-devil-katydid": {
@@ -4739,8 +4739,8 @@
     },
     "strawberry-poison-dart-frog": {
       "name": "Two Centimeters Over",
-      "expression": "Look where somebody is now before you bring what you always bring.",
-      "lesson": "Somebody has moved? Bring it to where they are now, not the old place.",
+      "expression": "We easily forget friends we no longer sit beside. Ask where they are now, and go there.",
+      "lesson": "We easily forget friends we no longer sit beside. Ask where they are now, and go there.",
       "motto": "The way to the old seat is not the way to them."
     },
     "striped-hyena": {
@@ -4835,8 +4835,8 @@
     },
     "surinam-horned-frog": {
       "name": "Counted or Weighed",
-      "expression": "Two honest answers that clash may come from two different sums.",
-      "lesson": "You two don't agree? Tell each other which sum you did.",
+      "expression": "You both say you do more? You may count different things. Tell each other what you count.",
+      "lesson": "You both say you do more? You may count different things. Tell each other what you count.",
       "motto": "Often is one sum. Much is another."
     },
     "surinam-toad": {
@@ -4847,8 +4847,8 @@
     },
     "swallow-tailed-kite": {
       "name": "Bring the Whole Comb",
-      "expression": "Bring others the whole thing, and not only the bit you liked.",
-      "lesson": "Bring the whole thing to whoever wasn't there, not just the best bite.",
+      "expression": "People who weren't there don't get it from the best bit alone. Tell them the whole story.",
+      "lesson": "People who weren't there don't get it from the best bit alone. Tell them the whole story.",
       "motto": "Don't bring a crumb. Bring the comb."
     },
     "swamp-harrier": {
@@ -5321,8 +5321,8 @@
     },
     "white-headed-vulture": {
       "name": "Not Only Afterward",
-      "expression": "The one who always clears up may also have something to start.",
-      "lesson": "Ask the one who always clears up what they would like to start.",
+      "expression": "Whoever always clears up may have ideas nobody hears. Ask what they would like to start.",
+      "lesson": "Whoever always clears up may have ideas nobody hears. Ask what they would like to start.",
       "motto": "Whoever clears up can begin something, too."
     },
     "white-nosed-coati": {
@@ -5339,8 +5339,8 @@
     },
     "white-tailed-tropicbird": {
       "name": "Go at Their Hour",
-      "expression": "A quarrel with traces has no face until you go and see it.",
-      "lesson": "Cross with somebody you never meet? Go by once at their hour.",
+      "expression": "Somebody annoys you, but you never see them do it? Go and look. They may have a reason.",
+      "lesson": "Somebody annoys you, but you never see them do it? Go and look. They may have a reason.",
       "motto": "You know their cup, but not their morning."
     },
     "whooping-crane": {
@@ -5519,8 +5519,8 @@
     },
     "zone-tailed-hawk": {
       "name": "Maybe Just Company",
-      "expression": "Put a plain reason beside the clever one you suspect.",
-      "lesson": "Put a plain reason beside the clever one you suspect.",
+      "expression": "When somebody is suddenly nice, we may suspect a trick. Think of a simple reason, too.",
+      "lesson": "When somebody is suddenly nice, we may suspect a trick. Think of a simple reason, too.",
       "motto": "Maybe they only came for the company."
     },
     "zorilla": {
