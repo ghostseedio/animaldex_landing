@@ -40489,7 +40489,7 @@
       "normalizedIdentityKey": "spadefoot_toad",
       "heroTitle": "Couch's Spadefoot — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/couchs-spadefoot",
         "alt": "Couch's Spadefoot AnimalDex species guide",
@@ -40505,7 +40505,7 @@
         "Couch's Spadefoot identification"
       ],
       "analysis": {
-        "summary": "Couch's Spadefoot teaches Spadefoot Timing through a desert amphibian that waits buried, then answers rain with urgency. Spade-like feet, underground dormancy, storm breeding, and temporary pools make patience explosive.",
+        "summary": "Couch's Spadefoot sleeps in desert ground for most of the year. What calls it up is not the water but the trembling that rain makes. In one study an electric motor in dry ground brought up nearly all of them too.",
         "scientificName": "Scaphiopus couchii",
         "category": "Amphibian",
         "identification": [
@@ -40527,10 +40527,11 @@
           "Fast-developing tadpoles suited to temporary pools."
         ],
         "whyInteresting": [
-          "Couch's Spadefoots can remain underground through dry periods.",
-          "They emerge quickly after heavy rains to breed.",
-          "Their tadpoles develop fast because desert pools may dry quickly.",
-          "The spade-like foot helps them dig backward into soil."
+          "Very low sound calls it up, not wet soil.",
+          "In one study an electric motor brought up nearly all the toads without any rain.",
+          "Its slime can sting the eyes and make people sneeze.",
+          "In Texas its tadpoles needed only 8 to 16 days to grow up when there was enough food.",
+          "A few good nights of eating can last it for a year."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -40556,8 +40557,8 @@
           "dietSummary": "Insects, ants, beetles, termites, and other small invertebrates.",
           "predatorsSummary": "Snakes, birds, mammals, drying pools, drought, vehicles, and habitat disturbance threaten spadefoots. Burrowing protects during waiting; rapid breeding protects against vanishing water.",
           "sleepPattern": "Couch's Spadefoots are mostly nocturnal and rain-triggered, inactive underground for long stretches.",
-          "lifespanEstimate": "Growth rings in the bones of wild adults indicate that some reach about 11 to 13 years.",
-          "femaleOffspringNotes": "Females lay eggs in temporary pools after rain, and tadpoles race development before water disappears.",
+          "lifespanEstimate": "In the wild males are thought to reach about 11 years and females about 13.",
+          "femaleOffspringNotes": "Most eggs are laid in the first night that a pool is full. They hatch within 36 hours, and the tadpoles can turn into toads in 8 to 16 days, sooner and smaller when the pool dries up early.",
           "sexDifferenceNotes": "Males call during breeding nights, while females choose and lay eggs. Visual sex differences are modest."
         }
       }
@@ -64947,7 +64948,7 @@
       "normalizedIdentityKey": "goodfellows_tree_kangaroo",
       "heroTitle": "Goodfellow's Tree-kangaroo — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T03:54:15.963948+00:00",
-      "updatedAt": "2026-09-28T22:17:45.652366+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/goodfellows-tree-kangaroo",
         "alt": "Goodfellow's Tree-kangaroo AnimalDex species guide",
@@ -64963,7 +64964,7 @@
         "Goodfellow's Tree-kangaroo identification"
       ],
       "analysis": {
-        "summary": "Goodfellow's Tree-kangaroo teaches New Habitat through a kangaroo body that took the old plan upward. Strong forelimbs, gripping feet, long tail, and mountain canopy life show adaptation as a change in movement, not identity.",
+        "summary": "Goodfellow's tree-kangaroo lives in the forests of New Guinea and is endangered. At Adelaide Zoo an orphaned joey called Makaia grew on in the pouch of a rock wallaby for about three and a half months, the first report of its kind for any tree-kangaroo.",
         "scientificName": "Dendrolagus goodfellowi",
         "category": "Mammal",
         "identification": [
@@ -64972,8 +64973,8 @@
           "Long tail for balance in mountain forest canopy.",
           "Striking striped and golden-brown coat suited to forest life."
         ],
-        "habitat": "Native range keys: australia_oceania. Montane rainforest, cloud forest, high canopy, mossy branches, and New Guinea mountain slopes.",
-        "nativeRange": "Native range keys: australia_oceania. Montane rainforest, cloud forest, high canopy, mossy branches, and New Guinea mountain slopes.",
+        "habitat": "Native range keys: australia_oceania. Dense rainforest in New Guinea, from sea level up to almost 3,000 metres, mostly in the trees.",
+        "nativeRange": "Native range keys: australia_oceania. Dense rainforest in New Guinea, from sea level up to almost 3,000 metres, mostly in the trees.",
         "rarityScore": 60,
         "rarityReason": "AnimalDex canonical rarity score: 60/100, maintained by the live indexed species profile."
       },
@@ -64986,9 +64987,9 @@
         ],
         "whyInteresting": [
           "Tree-kangaroos are marsupials related to ground kangaroos and wallabies.",
-          "Goodfellow's Tree-kangaroos live in New Guinea mountain forests.",
-          "They can move in trees with surprising confidence despite kangaroo ancestry.",
-          "Habitat loss and hunting have made them highly threatened."
+          "Goodfellow's tree-kangaroos live in the forests of New Guinea, from sea level up to almost 3,000 metres.",
+          "An orphaned joey was raised for a while in the pouch of a rock wallaby at Adelaide Zoo.",
+          "Hunting and the loss of forest have made them endangered."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -101984,7 +101985,7 @@
       "normalizedIdentityKey": "philippine_tarsier",
       "heroTitle": "Philippine Tarsier — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:25:25.745731+00:00",
-      "updatedAt": "2026-09-28T22:17:45.652366+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/philippine-tarsier",
         "alt": "Philippine Tarsier AnimalDex species guide",
@@ -102000,7 +102001,7 @@
         "Philippine Tarsier identification"
       ],
       "analysis": {
-        "summary": "Philippine Tarsier teaches Tarsier Focus through a tiny primate holding moon-sized attention before the leap. Immense eyes, rotating head, vertical clinging, and insect strikes show that small bodies can aim deeply.",
+        "summary": "A night hunter the size of a fist, found only in the southeastern Philippines. Its eyes are so large that they cannot roll, so the head turns instead. Some of its calls lie near 70 kilohertz, far above human hearing.",
         "scientificName": "Carlito syrichta",
         "category": "Mammal",
         "identification": [
@@ -102022,10 +102023,10 @@
           "Carnivorous primate diet focused on insects and small animals."
         ],
         "whyInteresting": [
-          "Tarsiers are among the only entirely carnivorous primates.",
-          "Their eyes are so large they cannot move much in the sockets, so the head turns instead.",
-          "They cling vertically and leap accurately in darkness.",
-          "Philippine Tarsiers are sensitive animals threatened by habitat loss and stress."
+          "Tarsiers are the only primates that eat nothing but animals.",
+          "Each eye is at least as heavy as the brain and cannot roll in its socket, so the head turns instead.",
+          "In one study eight of 35 recorded animals gave a call near 70 kilohertz, far above what people can hear.",
+          "They leap up to about six metres between thin upright stems."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -102049,10 +102050,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Crickets, moths, beetles, grasshoppers, spiders, small lizards, and other animal prey.",
-          "predatorsSummary": "Owls, snakes, civets, cats, habitat loss, humans, and stress threaten tarsiers. Small size demands concealment, stillness, and precise leaps rather than confrontation.",
+          "predatorsSummary": "Owls, civets, snakes and large lizards probably hunt it, though this has hardly been seen. Loss of forest, capture for sale and disturbance by visitors are greater dangers.",
           "sleepPattern": "Philippine Tarsiers are nocturnal, sleeping in dense vegetation by day and hunting after dark.",
-          "lifespanEstimate": "Wild lifespan is not well known. The oldest captive animals reached roughly 13 to 16 years, but most tarsiers taken into captivity die far sooner.",
-          "femaleOffspringNotes": "Females give birth to a single well-developed infant that can cling early.",
+          "lifespanEstimate": "Not known for the wild. One lived to about 13 years in human care, and most captured tarsiers do not live long.",
+          "femaleOffspringNotes": "A single baby after about six months, born with fur and open eyes. It can climb a little at two days and catches its own food at about 45 days.",
           "sexDifferenceNotes": "Males are somewhat heavier than females on average, but the sexes look alike in the field."
         }
       }
@@ -109697,7 +109698,7 @@
       "normalizedIdentityKey": "red_lipped_batfish",
       "heroTitle": "Red-lipped Batfish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T03:58:51.850018+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/red-lipped-batfish",
         "alt": "Red-lipped Batfish AnimalDex species guide",
@@ -109713,14 +109714,14 @@
         "Red-lipped Batfish identification"
       ],
       "analysis": {
-        "summary": "Red-lipped Batfish teaches Batfish Authenticity through a fish that walks its own floor instead of swimming like everyone else. Red lips, leg-like fins, seafloor hunting, and Galapagos strangeness make difference functional.",
+        "summary": "A flat fish from the Galápagos Islands that props itself up on its fins and shuffles over the sand. It is famous for bright red lips, whose use nobody knows. A small lure sits in a hollow under its pointed snout.",
         "scientificName": "Ogcocephalus darwini",
         "category": "Fish",
         "identification": [
-          "Bright red lips that make the face unmistakable.",
-          "Modified fins used for walking-like movement on the seafloor.",
-          "Bottom-dwelling ambush lifestyle rather than open swimming.",
-          "Unusual body shape suited to Galapagos reef and sandy bottoms."
+          "Bright red lips with no known use.",
+          "Stiff chest and belly fins that work as props for walking.",
+          "A short lure in a hollow between snout and mouth.",
+          "Light brown and greyish back, white belly."
         ],
         "habitat": "Native range keys: south_america, south_pacific. Galapagos reefs, sandy bottoms, rocky seafloor, ledges, and deeper coastal habitats.",
         "nativeRange": "Native range keys: south_america, south_pacific. Galapagos reefs, sandy bottoms, rocky seafloor, ledges, and deeper coastal habitats.",
@@ -109729,16 +109730,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Bright red lips that make the face unmistakable.",
-          "Modified fins used for walking-like movement on the seafloor.",
-          "Bottom-dwelling ambush lifestyle rather than open swimming.",
-          "Unusual body shape suited to Galapagos reef and sandy bottoms."
+          "Bright red lips with no known use.",
+          "Stiff chest and belly fins that work as props for walking.",
+          "A short lure in a hollow between snout and mouth.",
+          "Light brown and greyish back, white belly."
         ],
         "whyInteresting": [
-          "Red-lipped Batfish are associated with the Galapagos region.",
-          "They are poor swimmers compared with many fish and often move along the bottom.",
-          "Their pectoral and pelvic fins help them walk or prop themselves on the seafloor.",
-          "They use a lure-like structure to help attract prey near the mouth."
+          "It lives around the Galápagos Islands, mostly from about 3 to 76 metres down. One source draws its range on towards Peru.",
+          "It can swim when it must, but usually walks on its fins, which may save energy.",
+          "Even a leading batfish expert does not know why its lips are red.",
+          "In a cousin from Florida the lure apparently gives off a substance that draws snails. We found no such test in the red-lipped batfish."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -109762,11 +109763,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Small fish, shrimp, crabs, worms, and benthic invertebrates.",
-          "predatorsSummary": "Larger fish, sharks, eels, octopuses, and habitat disturbance can threaten batfish. Camouflage, stillness, and bottom-hugging movement help protect a strange body.",
+          "predatorsSummary": "Who hunts this fish is hardly recorded. FishBase describes it as common and rather incautious compared with other batfishes. Warmer water, bleached corals, industrial fishing and the aquarium trade could become a threat.",
           "sleepPattern": "Red-lipped Batfish are slow bottom-active hunters, with activity shaped by prey and shelter rather than dramatic day-night display.",
-          "lifespanEstimate": "Red-lipped Batfish likely live for several years, though exact wild lifespan is not well known.",
-          "femaleOffspringNotes": "Reproduction in this species has hardly been studied. Eggs are thought to be released into open water, where the larvae drift in the plankton before settling on the bottom as young fish.",
-          "sexDifferenceNotes": "Males and females look broadly similar. Both share the same body shape for life on the seafloor."
+          "lifespanEstimate": "Unknown. We found no study of how long this fish lives.",
+          "femaleOffspringNotes": "Hardly studied. Where the eggs lie and how the young grow up has not been described in the sources we could check.",
+          "sexDifferenceNotes": "No clear difference between males and females is described in the sources we could check."
         }
       }
     },
