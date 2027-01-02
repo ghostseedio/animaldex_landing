@@ -3807,20 +3807,20 @@
       "slug": "black-footed-cat",
       "displayName": "Black-footed Cat",
       "normalizedIdentityKey": "black_footed_cat",
-      "principleName": "Tiny Ferocity",
-      "principleExpression": "High-Rate Night Hunting",
-      "coreLesson": "Small size does not soften a hunter built to strike again and again.",
-      "biologicalBasis": "Black-footed Cats are among the smallest wild cats but are highly active nocturnal hunters with strong hunting success across arid grasslands and scrub.",
-      "shortMotto": "Hunt beyond size.",
+      "principleName": "Stir, Creep, Wait",
+      "principleExpression": "Give each way of looking a fair turn, not one way all evening.",
+      "coreLesson": "Can't find it? Give three ways of looking a fair turn each.",
+      "biologicalBasis": "The black-footed cat of southern Africa was seen to hunt in three ways at night: fast bounds that startle prey, a slow, listening creep, and a wait of up to an hour at a burrow. It must find food again and again.",
+      "shortMotto": "Stir a while, creep a while, wait a while.",
       "bestUseCases": [
-        "Courage",
-        "Determined Pursuit",
-        "Discipline"
+        "Versatility",
+        "Problem Solving",
+        "Mode Switching"
       ],
-      "applicationExample": "People doubt you, so you strike again instead of arguing about your size.",
+      "applicationExample": "Ingeborg hums the same four notes all morning. Then each way gets ten minutes: playing anything, listening softly, peeling potatoes. At the third potato the fifth note is there.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "black-giant-squirrel",
@@ -15359,20 +15359,20 @@
       "slug": "gal-pagos-tortoise",
       "displayName": "Galápagos Tortoise",
       "normalizedIdentityKey": "galapagos_tortoise",
-      "principleName": "Longevity",
-      "principleExpression": "Island Giant Slow Life",
-      "coreLesson": "A long life is built by moving slowly enough to keep going.",
-      "biologicalBasis": "Galápagos Tortoises are long-lived island giants with slow metabolism, large shells, and adaptations to varied island habitats.",
-      "shortMotto": "Outlast the island.",
+      "principleName": "Where Some Were Dropped",
+      "principleExpression": "What is gone at home may still live with those who carried it off.",
+      "coreLesson": "Look for what is lost with those who once carried some of it away.",
+      "biologicalBasis": "The giant tortoises of Floreana were gone by about 1850. In 2008 eleven tortoises on Wolf Volcano, on another island, turned out to have ancestors from Floreana. Sailors had probably put some off there. In 2026 young of this line were set free on Floreana.",
+      "shortMotto": "Not where it was. Where it was carried.",
       "bestUseCases": [
-        "Long-Term Endurance",
-        "Pacing",
-        "Doing More with Less"
+        "Finding Hidden Value",
+        "Resilience",
+        "Perspective"
       ],
-      "applicationExample": "Everyone is rushing, so you pick the pace you can keep.",
+      "applicationExample": "The cake recipe is gone from the drawer. The neighbor who moved away once copied it on the back of a bill, and she still bakes it.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "galah",
@@ -32877,20 +32877,20 @@
       "slug": "spotted-linsang",
       "displayName": "Spotted Linsang",
       "normalizedIdentityKey": "spotted_linsang",
-      "principleName": "Branch Secrecy",
-      "principleExpression": "Spotted Nocturnal Arboreality",
-      "coreLesson": "Hidden paths open to the body that moves softly above the ground.",
-      "biologicalBasis": "Spotted Linsangs are slender, nocturnal, arboreal carnivores with spotted coats and long tails used for balance in forest canopies.",
-      "shortMotto": "Slip above shadow.",
+      "principleName": "Nothing Else Like It",
+      "principleExpression": "When not everything can stay, keep first what has no second.",
+      "coreLesson": "Can't keep everything? Keep first what has nothing else like it.",
+      "biologicalBasis": "The spotted linsang looks like a genet, but genes place the Asian linsangs next to the cats. The two lines parted some 33 million years ago at the latest. Only two kinds of Asian linsang are alive, the spotted and the banded one.",
+      "shortMotto": "Much of it can go. The only one can't.",
       "bestUseCases": [
-        "Quiet Strategy",
-        "Discretion",
-        "Readiness"
+        "Self-Knowledge",
+        "Finding Hidden Value",
+        "Protective Strength"
       ],
-      "applicationExample": "A secret gift stays hidden on the top shelf until the party.",
+      "applicationExample": "Wenzel wants to clear his phone. The only recording of his great-aunt singing stays. Of sixty-one pictures of one cake, he keeps three.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-25"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "spotted-nutcracker",

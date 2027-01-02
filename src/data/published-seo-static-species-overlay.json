@@ -510,30 +510,30 @@
         "dominance": 36,
         "intelligence": 36
       },
-      "spotlight": "African Openbill teaches Shell Skill through a stork whose bill is shaped for the gap force misses. Curved mandibles, visible opening, snail handling, and wetland feeding turn extraction into the lesson.",
+      "spotlight": "The African openbill is a dark, glossy stork whose bill meets only at the root and the tip. The gap is no nutcracker: it seems to help the tips to grip water snails, and the shells mostly stay nearly whole.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Marshes, floodplains, papyrus swamps, rice fields, shallow lakes, and seasonal wetlands.",
       "signatureTraits": [
-        "Specialized open bill with a gap between mandibles",
-        "Wetland feeding focused strongly on freshwater snails",
-        "Careful shell handling rather than brute-force feeding",
-        "Long-legged stork body suited to shallow water"
+        "Bill that meets only at its root and its tip",
+        "Fine bristles along the edge of the upper bill",
+        "Thin lower tip that cuts a snail loose in its shell",
+        "Dark plumage with a green and purple shine"
       ],
       "interestingFacts": [
-        "African Openbills are named for the visible gap in the closed bill.",
-        "Their bill shape helps them handle aquatic snails.",
-        "They often feed in marshes, floodplains, and rice fields.",
-        "They may gather where snail abundance is high after rains or flooding."
+        "The bill is not a nutcracker; the shells mostly stay nearly whole.",
+        "Chicks hatch with a straight bill, and the gap takes several years to form.",
+        "It nests in colonies over water when rain brings snails, and may skip poor years.",
+        "Its scientific name means \"with mouth wide open\"."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Freshwater snails are central, with mussels, frogs, insects, crabs, and small aquatic animals sometimes taken.",
-        "predatorsSummary": "Eagles, crocodiles, monitor lizards, snakes, mammals, and nest predators threaten openbills or chicks. Colonies reduce risk, while the specialized bill keeps adults tied to productive wetland timing.",
+        "dietSummary": "Almost only water snails and freshwater mussels; now and then perhaps frogs, crabs, fish or insects.",
+        "predatorsSummary": "People hunt it in places. Good records of other hunters are hard to find. Colonies suffer when people disturb them, and wetlands that dry out or are drained take its snails away.",
         "sleepPattern": "African Openbills are diurnal, feeding in shallow wetlands by day.",
-        "lifespanEstimate": "Published mean ages are lacking; storks that prise apple snails with gap-billed forceps in African wetlands have scant lifespan datasets.",
-        "femaleOffspringNotes": "Females lay eggs in stick nests, often in colonies near wetlands.",
+        "lifespanEstimate": "About six years on average and a little over 16 at most are given, without saying how these figures were found.",
+        "femaleOffspringNotes": "Mostly three or four eggs in a stick nest over water. They hatch after 25 to 30 days, and the young fly at 50 to 55 days. On average about one young bird per pair and year gets that far.",
         "sexDifferenceNotes": "Males and females look broadly similar, though males may average larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "african-rock-python": {
       "animalDexNumber": 507,
@@ -967,7 +967,7 @@
         "dominance": 39,
         "intelligence": 38
       },
-      "spotlight": "American Avocet teaches Elegant Sifting through an upturned bill turning repetition into grace. Long legs, shallow water, side-sweeping arcs, and seasonal plumage show that the right tool can make patient work beautiful.",
+      "spotlight": "A tall wader with a thin bill that bends upwards, a cinnamon neck in summer and blue-grey legs. It sweeps shallow water for tiny animals. Near its nests whole flocks rise and scream, each bird for its own eggs.",
       "typicalHabitat": "Native range keys: north_america. Shallow lakes, saline ponds, marshes, mudflats, and flooded fields.",
       "signatureTraits": [
         "Long upcurved bill designed for side-to-side sweeping in shallow water.",
@@ -976,21 +976,21 @@
         "Group feeding and defensive calls around exposed wetland nests."
       ],
       "interestingFacts": [
-        "American Avocets often feed by sweeping the bill through water like a moving filter.",
-        "Their breeding plumage adds warm cinnamon color to the head and neck.",
-        "They may perform distraction or defense behavior near nests.",
-        "Their upturned bill gives the whole feeding motion a curved visual rhythm."
+        "Up to about fifty avocets and stilts may dive at an intruder at once. A study in Utah found no cooperation between them.",
+        "Diving birds change the pitch of their call, so that they seem to come faster than they do.",
+        "The chicks walk off within about a day of hatching and find their own food.",
+        "Around San Francisco Bay only 6 of 100 chicks lived long enough to fly."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Aquatic insects, crustaceans, larvae, and tiny invertebrates.",
-        "predatorsSummary": "Coyotes, foxes, gulls, ravens, raptors, flooding, and habitat loss threaten eggs or chicks. Grace must be paired with noisy defense and careful nest placement.",
-        "sleepPattern": "American Avocets are diurnal, feeding when light and water levels make sweeping possible.",
-        "lifespanEstimate": "Ringing recoveries show wild birds reaching about 15 years. The typical lifespan is shorter and has not been measured well.",
-        "femaleOffspringNotes": "Females lay eggs in shallow ground nests near water, and chicks leave the nest soon after hatching.",
-        "sexDifferenceNotes": "Females often have a more strongly upcurved bill than males."
+        "dietSummary": "Small water insects, their larvae, little shrimps and brine flies, found mostly by touch with a sweeping bill. Sometimes seeds.",
+        "predatorsSummary": "Foxes, coyotes, skunks, raccoons and gulls take eggs and chicks. Around San Francisco Bay gulls caused more than half of the chick deaths. Parents answer with loud dives and distraction displays.",
+        "sleepPattern": "American Avocets feed by day and at dusk. Near their nests they may call through the night.",
+        "lifespanEstimate": "The oldest known bird was at least 15 years old. The typical lifespan has not been measured well.",
+        "femaleOffspringNotes": "The female usually lays four eggs in a scrape near water. Both parents warm them for a little over three weeks. The chicks walk off within about a day, find their own food and can fly at four to five weeks. In one study up to a third of families had a chick from other parents along.",
+        "sexDifferenceNotes": "The female's bill is a little shorter and bends upwards more strongly than the male's."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-02"
     },
     "american-bison": {
       "animalDexNumber": 451,
@@ -1318,30 +1318,30 @@
         "dominance": 40,
         "intelligence": 43
       },
-      "spotlight": "Andean Lapwing teaches Highland Agility through a bird made for thin air, open wet meadows, and mountain wind. Broad wings, alert calls, quick turns, and high-altitude footing make movement lighter because the body knows the place.",
+      "spotlight": "A pale grey lapwing with a red bill and a green shine on its back, at home on wet grassland high in the Andes. It is loud, lives in pairs and nests on the ground. Farmers around Lake Titicaca read coming rain from the place of its nest.",
       "typicalHabitat": "Native range keys: south_america. High-altitude wetlands, puna grasslands, Andean meadows, marsh edges, and lakeshores fit Andean Lapwings because open wind, water, and visibility shape every movement.",
       "signatureTraits": [
-        "Lives in high Andean wetlands and grasslands where air and weather are demanding.",
-        "Broad wings and agile flight help it move across open mountain ground.",
-        "Alert calls make open nesting and feeding safer.",
-        "Ground-foraging lifestyle links light movement with constant awareness."
+        "Lives on wet meadows and short grass, mostly between about 2,700 and 5,000 metres.",
+        "Pale grey head without a crest, pale red bill, eyes and legs, and a green shine on the back.",
+        "Very noisy, above all when it is disturbed.",
+        "Nests in a shallow dip on open ground, usually with four spotted eggs."
       ],
       "interestingFacts": [
-        "Andean Lapwings are associated with high elevations in South America.",
-        "Their open habitats require strong vigilance because cover is limited.",
-        "They feed by walking and picking small prey from wet ground.",
-        "Lapwings often rely on calls and display flights to defend space."
+        "Its Aymara name, liqi liqi, sounds like its call.",
+        "Farmers near Lake Titicaca read coming rain from where it nests. Nobody has tested whether the sign is right.",
+        "At one lake in Peru, 4,315 metres up, pairs began to breed late, apparently set off by the rain.",
+        "How long the eggs are kept warm does not seem to have been recorded."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Insects, worms, small invertebrates, larvae, and wetland prey.",
-        "predatorsSummary": "Foxes, raptors, gulls, dogs, snakes, weather, and trampling can threaten eggs or chicks. Alarm calls and agile flight help defend exposed open nests.",
-        "sleepPattern": "Andean Lapwings are diurnal, feeding, calling, and flying in daylight. Their rhythm lets them read wind and ground when visibility is highest.",
-        "lifespanEstimate": "Lapwings can live multiple breeding seasons when nests and wetlands survive. The principle gains meaning through repeated returns to high, exposed places that demand agility every day.",
-        "femaleOffspringNotes": "Females lay eggs on the ground in open habitat, where camouflage and parental alarm are crucial. Chicks must walk and feed early, so highland fit begins almost immediately.",
+        "dietSummary": "Earthworms, beetle larvae and grasshoppers, picked from the ground and the short grass.",
+        "predatorsSummary": "Which animals take its eggs and chicks has hardly been studied. Foxes, birds of prey and dogs are likely. The pair answers with loud calls and low flights.",
+        "sleepPattern": "Andean Lapwings are active by day, when they feed, call and defend their ground. How they spend the night has hardly been described.",
+        "lifespanEstimate": "Not known. We found no record of how long these birds live in the wild.",
+        "femaleOffspringNotes": "The nest is a dip in the ground lined with dry grass, usually with four pale brown, spotted eggs. Some nests lie near rocks where the chicks can hide. How long the young need until they fly is not recorded.",
         "sexDifferenceNotes": "Sexes are broadly similar."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "anhinga": {
       "animalDexNumber": 143,
@@ -1673,7 +1673,7 @@
         "dominance": 38,
         "intelligence": 38
       },
-      "spotlight": "Atlantic Puffin teaches Three-World Fit through a bird belonging to air, sea, and cliff at once. Colorful bill, burrow nesting, wing-powered diving, and fish-carrying return show that identity can be layered without being confused.",
+      "spotlight": "A small black and white seabird with a bright bill in summer. It digs a burrow, carries rows of fish home and spends the winter far out at sea. In 2014 and 2018 two puffins were seen with a stick, seeming to scratch themselves.",
       "typicalHabitat": "Native range keys: north_atlantic, arctic_ocean. North Atlantic sea cliffs, grassy island slopes, burrows, cold feeding waters, and offshore winter seas.",
       "signatureTraits": [
         "Colorful breeding bill that signals seasonal cliff life.",
@@ -1682,21 +1682,21 @@
         "Ability to carry multiple small fish crosswise in the bill."
       ],
       "interestingFacts": [
-        "Atlantic Puffins are excellent underwater swimmers as well as flyers.",
-        "They nest in burrows or crevices on coastal cliffs and islands.",
-        "Their bill becomes brighter in the breeding season.",
-        "They can hold several fish at once while returning to feed a chick."
+        "After breeding the bright plates of the bill are shed, and the winter bill is smaller and dull.",
+        "A puffin can carry ten and more small fish crosswise in its bill.",
+        "Two puffins, in Wales and in Iceland, were seen with a stick and seemed to scratch themselves. Researchers still argue about it.",
+        "Each puffin has a winter route of its own and repeats it from year to year."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Mainly small shoaling fish such as sand eels, sprats, herring and capelin, chased underwater, usually within a few tens of metres of the surface. Some crustaceans and marine worms are also taken, probably more so in winter at sea.",
-        "predatorsSummary": "Gulls, skuas, foxes, rats, storms, fish shortages, and marine change threaten adults, eggs, or chicks. Burrows, colonies, and diving skill help, but each world brings its own risks.",
+        "predatorsSummary": "Great black-backed gulls hunt puffins at the colony, and skuas, foxes and rats can be a danger as well. A lack of small fish near the burrow costs many chicks.",
         "sleepPattern": "Atlantic Puffins are active by day at colonies and feeding waters, spending nonbreeding months at sea.",
-        "lifespanEstimate": "Atlantic Puffins can live for decades, often returning to breeding sites across many seasons.",
-        "femaleOffspringNotes": "Females lay a single egg in a burrow or crevice, and both parents bring fish to the puffling.",
+        "lifespanEstimate": "A bird that reaches breeding age can expect about 18 more years. One ringed in Britain reached 42.",
+        "femaleOffspringNotes": "The female lays one egg in a burrow or crevice. It is warmed for about six weeks, and both parents bring fish to the chick for five to six weeks or more. Then it usually leaves at night and alone.",
         "sexDifferenceNotes": "Males and females look broadly similar, though males may be slightly larger."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-02"
     },
     "atlantic-sailfish": {
       "animalDexNumber": 557,
@@ -4077,30 +4077,30 @@
         "dominance": 24,
         "intelligence": 30
       },
-      "spotlight": "Blue-spotted Salamander teaches Quiet Wonder through a dark body carrying blue sparks along wet spring paths. Forest cover, rain migration, hidden pools, and small luminous spots show that wonder does not need noise.",
+      "spotlight": "The blue-spotted salamander lives in damp woods around the Great Lakes and in the northeast of North America. Beside it live all-female salamanders that look much like it and need sperm from a neighbouring kind to start their eggs.",
       "typicalHabitat": "Native range keys: north_america. Moist forests, swamps, vernal pools, leaf litter, rotting logs, and damp lowlands.",
       "signatureTraits": [
-        "Dark body marked with blue or bluish-white flecks along the sides.",
-        "Secretive forest-floor life beneath logs, leaves, and soil cover.",
-        "Spring migration to temporary ponds and wetlands for breeding.",
-        "Moist skin tying movement to rain, humidity, and hidden routes."
+        "Blue-black skin with flecks of bluish white, most of them along the sides.",
+        "10 to 14 centimetres long, two fifths of it tail.",
+        "Raises and curves its tail when alarmed; glands there give off a sticky, milky liquid.",
+        "Breeds in woodland pools in early spring."
       ],
       "interestingFacts": [
-        "Blue-spotted Salamanders are often seen during rainy spring breeding movements.",
-        "They spend much of life hidden under cover or underground.",
-        "Their blue spots are most noticeable against the dark body in good light.",
-        "They belong to mole salamanders, a group known for hidden terrestrial lives and aquatic breeding."
+        "All-female salamanders live beside it that need a male of a neighbouring kind to start their eggs.",
+        "Each of those females carries at least one set of blue-spotted genes, even where no blue-spotted salamander has been found.",
+        "One study puts their line at about five million years; another had said less than 25,000.",
+        "In Ontario it was seen walking with its skin below freezing point, without being frozen."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Worms, insects, slugs, spiders, and small invertebrates.",
         "predatorsSummary": "Snakes, birds, mammals, fish in breeding waters, road crossings, drought, and habitat loss threaten them. Hidden routes and rainy timing protect the soft body.",
         "sleepPattern": "Blue-spotted Salamanders are mostly nocturnal and moisture-linked, especially during spring rains.",
-        "lifespanEstimate": "Blue-spotted Salamanders can live for several years in stable forest wetlands.",
-        "femaleOffspringNotes": "Females lay eggs in breeding pools or wetland water, where larvae grow before metamorphosis.",
+        "lifespanEstimate": "Not known. It can breed at about two years of age.",
+        "femaleOffspringNotes": "In April the female fastens up to 500 eggs to sticks, plants and stones in woodland pools and ditches. They hatch after about a month, and the young leave the water by late summer.",
         "sexDifferenceNotes": "Males and females look similar, though breeding condition can make females heavier with eggs."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-02"
     },
     "blue-tongued-skink": {
       "animalDexNumber": 76,
@@ -4747,30 +4747,30 @@
         "dominance": 31,
         "intelligence": 36
       },
-      "spotlight": "Bronze-winged Jacana teaches Leaf Walking through long toes spreading pressure over floating plants. Bronze wings, huge feet, and careful wetland steps show that tricky ground rewards the one who distributes weight instead of forcing one heavy step.",
+      "spotlight": "The bronze-winged jacana walks over water lilies in India and Southeast Asia on very long toes. One female's ground covers that of one to four males, and each male raises his own chicks. Males call to her across the pond, and in a study the call often brought her.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia. Lotus ponds, marshes, floating vegetation, lakes, and shallow wetlands.",
       "signatureTraits": [
-        "Extremely long toes that spread body weight across floating vegetation.",
-        "Bronze-toned wings and a wetland body made for open plant surfaces.",
-        "Careful stepping across lily pads, lotus leaves, and marsh plants.",
-        "Breeding system where males often take major egg and chick care."
+        "Very long toes and claws that spread its weight on floating plants",
+        "Bronze wings and a white stripe over the eye",
+        "A loud yell that males give to a far-off mate",
+        "Males that sit on the eggs and lead the chicks"
       ],
       "interestingFacts": [
-        "Jacanas are sometimes called lily-trotters because they walk on floating plants.",
-        "Their long toes do not make them weightless; they spread pressure across a wider surface.",
-        "In jacanas, females are often larger and more competitive than males.",
-        "Males commonly incubate eggs and care for chicks in several jacana species."
+        "Males yelled more when more of them shared one female, and when she was far away.",
+        "One female's ground covers the grounds of one to four males.",
+        "In Malayalam it is called a lotus hen, and in Indonesian a shoe bird.",
+        "Its long toes spread its weight, so that it can walk over floating leaves."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Insects, larvae, snails, seeds, and aquatic invertebrates.",
         "predatorsSummary": "Eggs and chicks are taken by herons, snakes, monitor lizards and predatory fish, rising water can swamp a nest, and raptors take adults. At the male's alarm call chicks freeze or submerge among the leaves, and he has been seen carrying small chicks under his wings.",
-        "sleepPattern": "Bronze-winged Jacanas are diurnal, walking and feeding across vegetation by day. Their rhythm is slow step, spread pressure, pick food, and keep moving before the leaf gives way.",
-        "lifespanEstimate": "Bronze-winged Jacanas can live across repeated breeding seasons where wetland conditions change. Leaf Walking becomes a recurring lesson in adapting pressure to whatever surface the season provides.",
-        "femaleOffspringNotes": "Females lay eggs on floating vegetation, and males often handle incubation and chick care.",
-        "sexDifferenceNotes": "Females are typically larger and may compete for access to males, while males provide much parental care."
+        "sleepPattern": "Active by day, walking and feeding on floating plants. A watched male spent the night on the nest, and the female roosted nearby.",
+        "lifespanEstimate": "We found no reliable figure for how long it lives.",
+        "femaleOffspringNotes": "The female usually lays four eggs in a small nest on floating plants. The male sits on them alone, leads the chicks to food and takes them under his wings. Many clutches are lost.",
+        "sexDifferenceNotes": "The sexes look alike, but females are larger and hold the wider ground. Males do nearly all the work with eggs and chicks."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "brown-bear": {
       "animalDexNumber": 1151,
@@ -5099,7 +5099,7 @@
         "dominance": 36,
         "intelligence": 40
       },
-      "spotlight": "Bush Hyrax teaches Rock Readiness through a colony mammal resting where it can move again fast. Sun ledges, rubbery feet, alarm calls, rock shelters, and shared vigilance make rest part of readiness.",
+      "spotlight": "The bush hyrax is a small relative of the elephant that lives on rocky hills in Africa. In many places it shares holes, sunning spots and nurseries with the rock hyrax, and eats something different.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Rocky kopjes, cliffs, boulder piles, savannas, scrub, and dry hills.",
       "signatureTraits": [
         "Rubbery gripping feet for moving across rock faces",
@@ -5115,14 +5115,14 @@
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Leaves, grasses, shoots, flowers, bark, and fruit. The diet suits an animal that must stay nourished without straying far from refuge.",
-        "predatorsSummary": "Eagles, leopards, snakes, jackals, mongooses, and humans threaten hyraxes. Alarm calls and rock retreat make readiness practical, turning the colony’s resting place into a defensive system.",
-        "sleepPattern": "Bush Hyraxes are diurnal, often sunning in the morning and feeding once warmed. Their rhythm shows that good rest is not laziness; it prepares the body for the next move.",
-        "lifespanEstimate": "Usually given as up to about 10 to 12 years. Few wild animals are likely to reach that age.",
-        "femaleOffspringNotes": "Females give birth to well-developed young that soon join colony life among rocks.",
+        "dietSummary": "Leaves, twigs, buds, flowers and fruit. Where it lives beside rock hyraxes, they mostly eat grass and turn to leaves in the dry season.",
+        "predatorsSummary": "The Verreaux's eagle lives almost entirely on hyraxes. Leopards, snakes and jackals take others. A hyrax screams an alarm and vanishes into the rocks.",
+        "sleepPattern": "Active by day. In the morning it lies in the sun, often in a heap with others, until it is warm enough to go and feed.",
+        "lifespanEstimate": "Ages of 11 to 14 years are given for the wild. Many are caught by eagles and other hunters long before that.",
+        "femaleOffspringNotes": "The mother carries her young for about seven and a half months. Usually one or two are born, with fur, and they can follow her within hours.",
         "sexDifferenceNotes": "Males and females look broadly similar, though mature males may be larger or more territorial."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "bushbuck": {
       "animalDexNumber": 437,
@@ -6049,30 +6049,30 @@
         "dominance": 40,
         "intelligence": 27
       },
-      "spotlight": "Chinese Softshell Turtle teaches Mud Concealment through a flat turtle needing only a snorkel of self exposed. Soft shell, long nose, buried body, and sudden bite make quiet advantage a matter of revealing less.",
-      "typicalHabitat": "Native range keys: east_asia, southeast_asia. Slow rivers, ponds, lakes, canals, muddy bottoms, sandy banks, and freshwater wetlands.",
+      "spotlight": "Out of the water this flat turtle now and then holds its head in a puddle, sometimes for more than an hour. It takes in oxygen there and gives off urea, the waste that our body sends out in urine. In one laboratory only about 6 per cent of it left through the kidneys.",
+      "typicalHabitat": "Native range keys: east_asia. Slow rivers, ponds, lakes, canals, muddy bottoms, sandy banks, and freshwater wetlands.",
       "signatureTraits": [
-        "Flat soft shell suited to burying in mud or sand",
-        "Long snorkel-like snout for breathing with little exposure",
-        "Aquatic ambush style from soft freshwater bottoms",
-        "Fast defensive bite when danger comes too close"
+        "Flat shell covered with skin instead of hard plates",
+        "Long thin nose that reaches the air while the body lies in the mud",
+        "Tiny folds in the mouth and throat that give off urea",
+        "Snaps when it is handled, so nobody lifts one up"
       ],
       "interestingFacts": [
-        "Softshell turtles have leathery shells instead of hard domed shells.",
-        "Their long snouts help them breathe while staying mostly hidden.",
-        "They can bury themselves in soft mud or sand.",
-        "They are quicker and more flexible than many people expect from a turtle."
+        "Its shell is covered with skin and has no hard plates.",
+        "Only about 6 per cent of its urea left through the kidneys in a laboratory; most left through the mouth.",
+        "On land it may hold its head in water for 20 to 100 minutes.",
+        "What was called one species is now often split into several that look much alike."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fish, crustaceans, insects, molluscs, worms, frogs and carrion. It often lies buried in soft mud or sand with only its snorkel-like snout showing, darting its long neck out to snap passing prey.",
-        "predatorsSummary": "Large fish, birds, mammals, snakes, humans, and egg predators threaten softshells. Burial reduces visibility, while a fast bite defends close range.",
-        "sleepPattern": "Chinese Softshell Turtles may be active by day or night depending on temperature, basking or burying as needed. Their rhythm is exposure when useful, concealment when wise.",
-        "lifespanEstimate": "Chinese Softshell Turtles can live for decades in suitable conditions.",
-        "femaleOffspringNotes": "Females lay eggs in nests dug on banks or sandy ground.",
+        "predatorsSummary": "People are its greatest danger: it is caught and farmed for food in huge numbers and has become rare in the wild. Little is known about its natural enemies there.",
+        "sleepPattern": "It rests at the bottom, buried in mud or sand, and lifts its head to breathe. How its day and night are divided in the wild is not well known.",
+        "lifespanEstimate": "We found no measured age for wild ones. It can have young after four to six years.",
+        "femaleOffspringNotes": "She digs a nest less than ten centimetres across and lays about 8 to 30 round eggs at a time, two to five times a year. Nobody guards them.",
         "sexDifferenceNotes": "Sex differences can include size and tail shape in mature turtles."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "chinese-water-dragon": {
       "animalDexNumber": 356,
@@ -6751,30 +6751,30 @@
         "dominance": 40,
         "intelligence": 43
       },
-      "spotlight": "Common Murre teaches Two-World Discipline through a seabird that stands packed on cliffs and flies underwater with the same wings. Dense ledges, pointed eggs, cold dives, and fish pursuit make discipline necessary in both worlds.",
+      "spotlight": "A black and white seabird that stands upright on crowded cliffs. Each pair has a single egg on bare rock. Its colour and its pattern vary more than in almost any other bird, and parents can pick out their own.",
       "typicalHabitat": "Native range keys: north_atlantic, north_pacific. Cold northern seas, rocky islands, cliff ledges, offshore feeding grounds, and productive currents.",
       "signatureTraits": [
-        "Wing-propelled diving lets the bird pursue fish below the sea surface.",
-        "Dense cliff colonies demand balance, spacing, and social tolerance.",
-        "Pear-shaped eggs help reduce rolling on bare ledges.",
-        "The same wings must serve air travel and underwater swimming."
+        "Swims under water with its wings and chases small fish there.",
+        "Nests so densely that sitting birds touch their neighbours.",
+        "Lays one egg on bare rock, in colours and patterns that vary enormously.",
+        "The pointed egg lies steadily on sloping rock. What the shape is for is still argued about."
       ],
       "interestingFacts": [
-        "Common Murres often lay eggs directly on narrow cliff ledges rather than in built nests.",
-        "Their eggs vary in color and pattern, helping parents recognize them in dense colonies.",
-        "Chicks leave cliffs before they can fly well, reaching the sea with a parent.",
-        "They are alcids, birds that look penguin-like but can still fly."
+        "Each female's eggs look alike from year to year, and hardly any two females' eggs look the same.",
+        "Given the choice, parents mostly pick their own egg.",
+        "The chick flutters down to the sea before it can fly, and its father feeds it there.",
+        "Researchers found no proof that the pointed egg is saved by rolling in a circle."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Mainly small schooling fish such as sand lance, capelin, herring and sprat, with some squid and crustaceans. Prey is chased underwater, and pursuit dives have been recorded well beyond 100 metres.",
-        "predatorsSummary": "Gulls, ravens, eagles, foxes, rats, large fish, storms, oil spills, and food shortages can threaten murres, eggs, or chicks. Colony density protects and endangers at once, so discipline keeps chaos manageable.",
-        "sleepPattern": "Common Murres are active by day around colonies and feeding waters, with rhythms shaped by fish availability, weather, and breeding stage. Their schedule shifts between ledge duty and sea work.",
-        "lifespanEstimate": "Common Murres can live for decades if they survive early risks and changing ocean conditions.",
-        "femaleOffspringNotes": "Females lay a single large egg on a cliff ledge, and both parents incubate and feed the chick.",
+        "predatorsSummary": "Gulls, ravens, foxes and eagles take eggs, chicks and sometimes adults. Oil, storms and a lack of fish do far more harm. After a marine heatwave Alaska lost about four million murres.",
+        "sleepPattern": "Common Murres are mostly active by day, though they can also dive at night. At the colony the parents take turns on the egg and chick.",
+        "lifespanEstimate": "A bird that reaches breeding age can expect to live to about 23. One ringed in Britain reached almost 41.",
+        "femaleOffspringNotes": "The female lays one large egg on bare rock. Both parents warm it for about a month and feed the chick for about three weeks. Then it flutters down to the sea, and only the father goes on feeding it.",
         "sexDifferenceNotes": "Males and females look alike in plumage and size, so the sexes cannot be told apart in the field. Only the male escorts the fledgling at sea, feeding it there for several weeks."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-02"
     },
     "common-potoo": {
       "animalDexNumber": 569,
@@ -6857,31 +6857,31 @@
         "dominance": 56,
         "intelligence": 23
       },
-      "spotlight": "Common Snapping Turtle teaches Snap Timing through a bottom-dwelling body that waits until readiness matters. Mud stillness, algae-dark shell, long neck, and powerful jaws show that victory does not always begin with movement.",
+      "spotlight": "On land a snapping turtle that is bothered can give a painful, damaging bite; in the water it usually swims away from people. In Algonquin Park in Canada its number rested on old turtles that hardly ever died. When otters killed many of them in three winters, it did not recover in 23 years.",
       "typicalHabitat": "Native range keys: north_america. Ponds, marshes, lakes, slow rivers, muddy bottoms, and vegetated wetlands.",
       "signatureTraits": [
-        "Powerful jaws and long neck used for sudden defensive or feeding snaps.",
-        "Bottom-dwelling aquatic life in ponds, lakes, marshes, and slow rivers.",
-        "Rugged shell and tail that give a prehistoric, armored profile.",
-        "Patient ambush and scavenging behavior in muddy water."
+        "Strong hooked jaws and a long neck that reaches back along nearly the whole body",
+        "Small belly shell that leaves much of the body bare",
+        "Tail as long as the shell or longer, with a row of bony plates",
+        "Grows up late and can then live for decades"
       ],
       "interestingFacts": [
-        "Common Snapping Turtles are much more defensive on land than in water, where they can retreat.",
-        "Females often travel over land to lay eggs in suitable soil.",
-        "Their long neck lets the snap reach farther than the shell suggests.",
+        "It snaps on land when it is bothered and usually swims away from people in the water.",
+        "In the warm south females can have young at 4 to 8 years, in the cold north only at 16 to 19.",
+        "At the main nesting place in Algonquin Park about one new mother joined in a year, and that was enough as long as the old ones lived.",
         "Females can store sperm and lay fertile eggs for more than one season after a single mating.",
-        "Nest temperature sets hatchling sex: cool and very warm nests produce females, intermediate temperatures mostly males."
+        "Nest temperature sets hatchling sex: cool and very warm nests produce females, middling ones mostly males."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fish, frogs, insects, carrion, aquatic plants, birds, and small animals.",
-        "predatorsSummary": "Eggs and hatchlings face raccoons, skunks, foxes, herons, fish, and crows, while adults mostly face humans, roads, and habitat loss. The famous snap is strongest after the vulnerable early stages.",
-        "sleepPattern": "Common Snapping Turtles are active by day or night depending on conditions, often resting hidden underwater. Their rhythm is wait in mud, sense movement, snap when needed, and conserve energy.",
-        "lifespanEstimate": "Common Snapping Turtles can live for decades.",
+        "predatorsSummary": "Raccoons, skunks, foxes, crows, herons and big fish take eggs and young. Grown ones die mostly on roads, and in some winters otters kill them under the ice.",
+        "sleepPattern": "It spends much of its time hidden on the bottom, buried in mud with only eyes and nostrils showing. It passes the winter under water, often below ice.",
+        "lifespanEstimate": "Decades. Animal Diversity Web names about 30 years in the wild and 47 in human care; some may grow much older.",
         "femaleOffspringNotes": "Females lay eggs in dug nests on land, often far from water, and provide no parental care after laying.",
-        "sexDifferenceNotes": "Males often grow larger with longer tails, while females invest heavily in egg laying and nesting journeys. Both sexes carry the same patient aquatic design."
+        "sexDifferenceNotes": "Males grow larger than females. Females walk over land to lay about 20 to 40 eggs and then leave them."
       },
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2027-01-02"
     },
     "common-warthog": {
       "animalDexNumber": 137,
@@ -8161,30 +8161,30 @@
         "dominance": 58,
         "intelligence": 80
       },
-      "spotlight": "Dusky Dolphin teaches Acrobatic Joy through a cold-water dolphin turning play into mastery. Twisting leaps, fast groups, coordinated feeding, and social motion make joy skilled rather than careless.",
+      "spotlight": "The dusky dolphin is a small, dark and very lively dolphin of cool southern seas. Off Kaikoura in New Zealand it feeds mostly at night on animals that rise from the deep. Some of the same dolphins feed together by day in the Marlborough Sounds.",
       "typicalHabitat": "Native range keys: south_pacific, south_atlantic. Cold temperate coastal waters, continental shelves, bays, and productive upwelling zones.",
       "signatureTraits": [
-        "Acrobatic leaps and twists above cold coastal water",
-        "Social groups with coordinated movement and feeding",
-        "Fast streamlined body for agile swimming",
-        "Playful behavior tied to communication and group life"
+        "High leaps and turns, often in large feeding groups",
+        "Night hunting in teams of one to five off Kaikoura",
+        "Herding fish by day in shallow bays",
+        "Almost no beak, a bluish black back and a white belly"
       ],
       "interestingFacts": [
-        "Dusky Dolphins are known for energetic aerial behavior.",
-        "They often live in productive cold or temperate coastal waters.",
-        "Their groups can coordinate to herd schooling fish such as anchovies into tight balls near the surface.",
-        "Their play-like movement may also support social bonding and communication."
+        "Some of the same animals, known by natural marks, feed at night off Kaikoura and by day in the Marlborough Sounds.",
+        "Groups can be two dolphins or more than a thousand.",
+        "Their leaping during surface feeding is thought to help them keep time with one another.",
+        "Off Kaikoura, tour boats nearby cut the time they spent resting in spring and summer."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small schooling fish, squid, and crustaceans.",
-        "predatorsSummary": "Orcas, large sharks, entanglement, boat disturbance, and prey decline threaten them. Social groups and agility help, making joy a connected survival behavior rather than decoration.",
-        "sleepPattern": "Dusky Dolphins are active by day and night, with feeding and socializing shifting by prey.",
-        "lifespanEstimate": "Dusky Dolphins can live for decades.",
-        "femaleOffspringNotes": "Females give birth to calves that learn swimming, social signals, and feeding behavior within the group.",
+        "predatorsSummary": "Killer whales and some sharks hunt them, and the dolphins then move into shallower water and close up. Nets, boats and hunting by people also threaten them.",
+        "sleepPattern": "Off Kaikoura they feed mostly at night and rest and socialise by day. In Admiralty Bay some feed by day.",
+        "lifespanEstimate": "The oldest one aged off Kaikoura was about 35. The average is probably 20 to 25 years.",
+        "femaleOffspringNotes": "A female carries for around 13 months. In New Zealand calves are born from November to mid-January, about 92 centimetres long, and are weaned before they are three. Mothers with calves often keep to groups of their own.",
         "sexDifferenceNotes": "Males and females are broadly similar in appearance, with size differences possible."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "dusky-gopher-frog": {
       "animalDexNumber": 953,
@@ -9525,7 +9525,7 @@
         "dominance": 52,
         "intelligence": 36
       },
-      "spotlight": "False Water Cobra teaches Hood Bluff through a large wetland snake widening warning before force. Neck flattening, marsh movement, size, rear fangs, and aquatic confidence make hesitation defensive: the best boundary makes danger pause.",
+      "spotlight": "No cobra lives in the Americas, so the false water cobra copies none. It flattens its neck for reasons of its own, and people named it after the snakes they knew: a cobra in English, a bushmaster or an anaconda in Brazil.",
       "typicalHabitat": "Native range keys: south_america. Marshes, wetlands, flooded grasslands, river edges, and ponds.",
       "signatureTraits": [
         "Cobra-like neck flattening used as a dramatic warning display.",
@@ -9534,21 +9534,21 @@
         "Threat posture that creates space before contact happens."
       ],
       "interestingFacts": [
-        "False Water Cobras are not true cobras, but they can flatten the neck in a similar-looking display.",
-        "They are strong, active snakes often associated with wetlands and water edges.",
-        "They are rear-fanged rather than front-fanged like true cobras.",
-        "Their warning display can prevent conflict by making them look larger and more dangerous."
+        "In danger it flattens its neck and can flatten more of its body as well.",
+        "One of its names in Brazil is cobra-d'água, water snake: in Portuguese cobra simply means snake.",
+        "Juveniles look so different that they have been compared with garter snakes.",
+        "In a study from Argentina frogs and toads were its most important food."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Fish, frogs, rodents, birds, reptiles, and amphibians.",
-        "predatorsSummary": "Raptors, large mammals, caimans, humans, and larger snakes can threaten it. Hooding creates space before contact, making hesitation itself a defensive tool.",
-        "sleepPattern": "False Water Cobras are mostly diurnal or crepuscular in many conditions, often near water.",
-        "lifespanEstimate": "Captive snakes are reported to live 12 to 20 years. No figure is available for wild animals.",
-        "femaleOffspringNotes": "Females lay eggs in protected warm sites, and hatchlings must rely on hiding, speed, and small-scale warning from the start.",
-        "sexDifferenceNotes": "Males and females are broadly similar, though size differences can occur."
+        "dietSummary": "Frogs and toads above all, then reptiles, fish, mammals and birds.",
+        "predatorsSummary": "We found no study of its natural enemies. In danger it flattens its neck, and it can bite.",
+        "sleepPattern": "Active by day. It hunts, swims and climbs in the hours of light.",
+        "lifespanEstimate": "Not known for wild snakes, and we found no sound figure for captive ones.",
+        "femaleOffspringNotes": "Females lay eggs, in zoos often twice a year and mostly 14 to 24 at a time. At 28 degrees Celsius they hatch after about 60 days. The young are about 38 centimetres long.",
+        "sexDifferenceNotes": "Females grow longer than males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "fennec-fox": {
       "animalDexNumber": 120,
@@ -9917,7 +9917,7 @@
         "dominance": 36,
         "intelligence": 28
       },
-      "spotlight": "Frilled Lizard teaches Startle Display through a reptile that suddenly becomes bigger than the threat expected. Neck frill, open mouth, upright posture, sprinting, and tree retreat turn surprise into the space needed to live.",
+      "spotlight": "In one study in Kakadu frilled lizards survived the fires of the early dry season by staying in their trees. In the late dry season 29 percent died. The frill opens together with the mouth and may startle a hunter for a moment.",
       "typicalHabitat": "Native range keys: australia_oceania, australia_coastal. Tropical savanna woodland, dry forest, tree trunks, and open ground near trees.",
       "signatureTraits": [
         "A large neck frill can be flared suddenly to startle or intimidate threats.",
@@ -9926,21 +9926,21 @@
         "Ground and tree use combine warning, sprinting, and refuge."
       ],
       "interestingFacts": [
-        "The frill is supported by cartilage rods and can fold back when not displayed.",
-        "Frilled Lizards are capable climbers and often flee toward trees after a display.",
-        "The display is a deterrent, not a guarantee; the escape route still matters.",
-        "Their famous upright running makes them look dramatic, but the goal is practical distance."
+        "The frill opens together with the mouth and can be up to six times as wide as the head.",
+        "After a fire the lizards found more food, because the grass no longer hid it.",
+        "How warm the nest is helps to decide whether the young are male or female.",
+        "It was on the Australian two-cent coin from 1966 until the coin was withdrawn in 1992."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Insects, spiders, ants, termites, small lizards, and other arthropods.",
-        "predatorsSummary": "Birds, snakes, monitor lizards, cats, and mammals threaten Frilled Lizards. The frill, mouth display, sprinting, camouflage, and climbing work together: surprise creates hesitation, and hesitation creates distance.",
-        "sleepPattern": "Frilled Lizards are diurnal, basking and foraging when heat gives the body speed. Their rhythm matters because a display without enough body warmth would not convert quickly into escape.",
-        "lifespanEstimate": "Frilled Lizards can live for several years, with protected individuals living longer. Across that life, survival depends on repeating the same sequence: notice danger, enlarge the signal, then move before the bluff is tested.",
-        "femaleOffspringNotes": "Females lay eggs in soil, where warmth and moisture shape development. Young hatch without parental care and must rely early on camouflage, small size, climbing, and the same startle logic in miniature.",
+        "predatorsSummary": "Hunters are met with a spread frill, an open mouth and a dash to the nearest tree. Late dry-season fires are a danger of their own: in one study 29 percent died in them.",
+        "sleepPattern": "Active by day. In the dry season it sits high in the trees, eats half as much and moves far less.",
+        "lifespanEstimate": "About ten years on average in human care. For wild ones we found no figure.",
+        "femaleOffspringNotes": "Females lay 4 to 13 eggs in the ground in the wet season. They need about 70 days, and nobody looks after the young. How warm the nest is helps to decide the sex.",
         "sexDifferenceNotes": "Males are often larger and may have more developed display features, while females invest in egg production."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "gaboon-viper": {
       "animalDexNumber": 700,
@@ -10730,7 +10730,7 @@
         "dominance": 27,
         "intelligence": 32
       },
-      "spotlight": "Gidgee Skink teaches Crevice Kinship through spiny lizards sharing hard cracks in hot rock. Rough scales, spiny tail, group shelter, and crevice wedging make resilience communal.",
+      "spotlight": "Gidgee skinks live for years in family groups in rock cracks, logs and hollow trees. In one test mothers paid more attention to their own young, which they had never lived with, than to foster young they knew. Smell was probably the key.",
       "typicalHabitat": "Native range keys: australia_oceania. Arid rocky outcrops, crevices, gidgee woodland, dry scrub, and stone piles.",
       "signatureTraits": [
         "Rough spiny scales and tail used for defense",
@@ -10749,11 +10749,11 @@
         "dietSummary": "Leaves, flowers, fruit, seeds, insects, and small invertebrates.",
         "predatorsSummary": "Snakes, raptors, monitor lizards, cats, foxes, and humans threaten them. Wedging into cracks and presenting a spiny tail creates a boundary that works best when the shelter is known and shared.",
         "sleepPattern": "Gidgee Skinks are diurnal, basking before foraging and retreating to rock shelter.",
-        "lifespanEstimate": "Long-lived for a lizard of its size: ages of up to about 25 years are reported.",
-        "femaleOffspringNotes": "Females give birth to live young, which can remain close to the group and shelter system.",
+        "lifespanEstimate": "Not well known. In one population 28 of 43 lizards found again after almost ten years still lived in their old place.",
+        "femaleOffspringNotes": "Females bear about five live young, and a birth can spread over several days. Most young stay in the group of their parents for more than five years.",
         "sexDifferenceNotes": "Males and females are broadly similar, though mature males may be more robust."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "gila-monster": {
       "animalDexNumber": 638,
@@ -15203,7 +15203,7 @@
         "dominance": 34,
         "intelligence": 50
       },
-      "spotlight": "Kinkajou teaches Curiosity through a night canopy explorer turning sweetness into opportunity. Prehensile tail, rotating ankles, long tongue, fruit feeding, and nectar visits make exploration gentle and upward.",
+      "spotlight": "The kinkajou is a night animal of tropical forests, a cousin of the raccoon with a tail that grips. It lives on fruit above all. Small groups share tree holes by day and often leave together at dusk, then mostly feed alone.",
       "typicalHabitat": "Native range keys: north_america, south_america. Tropical rainforest canopy, fruiting trees, forest edges, vines, and flowering night trees.",
       "signatureTraits": [
         "Prehensile tail used like an extra climbing hand",
@@ -15213,20 +15213,20 @@
       ],
       "interestingFacts": [
         "Kinkajous are relatives of raccoons in the family Procyonidae, not monkeys, though they are often mistaken for primates.",
-        "Their prehensile tails help them grip branches while climbing.",
-        "They often feed on fruit and nectar and can help with pollination.",
-        "They are mostly nocturnal and rest in tree hollows by day."
+        "Fruit makes up 90 to 99 percent of what they eat.",
+        "In a study in Panama, groups often left the den within minutes of each other and then fed alone.",
+        "A kinkajou is no house animal. Bites have led to bad infections, and anybody who is bitten needs a doctor."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Fruit, nectar, flowers, honey, insects, and small animals.",
-        "predatorsSummary": "Ocelots, jaguars, harpy eagles, snakes, humans, and habitat loss threaten kinkajous. Night movement and canopy routes protect them, making curiosity safest when paired with climbing skill.",
-        "sleepPattern": "Kinkajous are nocturnal, resting in tree hollows by day and exploring after dark.",
-        "lifespanEstimate": "Zoo animals often live 20 to 25 years, and one reached about 40. Wild kinkajous are thought to have shorter lives.",
-        "femaleOffspringNotes": "Females give birth to young in tree hollows or sheltered canopy spaces, caring for them until they can climb and explore.",
+        "dietSummary": "Fruit above all, 90 to 99 percent of its food, with some flowers, nectar, leaves and insects.",
+        "predatorsSummary": "Harpy eagles, jaguars and other hunters take some, mostly by day when they sleep. People are the greatest danger, through hunting, the animal trade and the loss of forest.",
+        "sleepPattern": "Strictly active at night. By day it sleeps in a tree hole, often with others of its group, and leaves around dusk.",
+        "lifespanEstimate": "Kept animals often live 20 to 25 years, and one reached about 40. How old wild ones get is not known.",
+        "femaleOffspringNotes": "After about 100 to 120 days a single young one is born, rarely two. The mother does nearly all the work. Males give no direct care, but share the den and sometimes play with the young.",
         "sexDifferenceNotes": "Males and females look similar, though males may be larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "kipunji": {
       "animalDexNumber": 926,
@@ -16368,7 +16368,7 @@
         "dominance": 50,
         "intelligence": 34
       },
-      "spotlight": "Longnose Gar teaches Surface Ambush through an armored fish waiting just below the water’s skin. Needle snout, sharp teeth, ancient scales, surface hovering, and sideways strikes show patience close to air and vegetation.",
+      "spotlight": "The longnose gar is an armoured fish with a snout like a needle. It leaves its eggs unguarded, and in some waters they were often found in the nest of a smallmouth bass, whose father watched over both broods.",
       "typicalHabitat": "Native range keys: north_america. Slow rivers, backwaters, lakes, weedy shallows, oxbows, and surface vegetation.",
       "signatureTraits": [
         "Long needle-like snout lined with sharp teeth",
@@ -16377,21 +16377,22 @@
         "Ability to gulp air in low-oxygen waters"
       ],
       "interestingFacts": [
-        "Longnose Gar belong to an ancient lineage of fishes.",
-        "They can gulp air, which helps them survive in warm or low-oxygen water.",
-        "Their sideways strike is suited to catching fish with the long snout.",
-        "Their hard, diamond-shaped ganoid scales act like armor and are very difficult for predators to pierce."
+        "Gar eggs are highly poisonous to people and other mammals. Never taste them. Anybody who has needs a doctor or a poison centre at once.",
+        "One study often found its eggs in nests of the smallmouth bass, whose father guarded them together with his own.",
+        "Its swim bladder works like a lung, so it can gulp air when the water has little oxygen.",
+        "Its hard, diamond-shaped scales lock into each other like armour.",
+        "Newly hatched gars hang from something in the water by a sticky pad on the snout."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small fish dominate the diet, with crustaceans and other aquatic animals sometimes taken. It lurks motionless near the surface or cover, then swings its long, needle-toothed snout sideways to snap passing fish.",
-        "predatorsSummary": "Larger gar, big catfish, alligators, birds, and humans threaten young or adults. Armor helps, but juveniles are vulnerable, making surface cover and vegetation important protection.",
-        "sleepPattern": "Longnose Gar are often active at dawn, dusk, or night, with surface air-gulping possible. Their rhythm is patient hovering until the water makes one mistake.",
-        "lifespanEstimate": "Females outlive males. Ages of about 20 years or more are reported for females and roughly half that for males.",
-        "femaleOffspringNotes": "Females release eggs in shallow vegetation or spawning areas, where young begin as small vulnerable predators.",
-        "sexDifferenceNotes": "Females are often larger than males. The difference matters for egg production, while both sexes share the same armored surface-hunting design."
+        "predatorsSummary": "Young gars are eaten by other fishes. Grown ones have hardly any enemies because of their hard scales; alligators have been seen attacking them, and people catch and kill them.",
+        "sleepPattern": "Longnose gars feed mostly at night and often lie close under the surface on warm days and nights. Now and then they come up for a gulp of air.",
+        "lifespanEstimate": "Females live longer than males: up to 22 years in the wild and 30 in captivity are reported, while wild males mostly get no older than 11.",
+        "femaleOffspringNotes": "Females shed about 30,000 sticky eggs a year, in several goes, over gravel or weeds, and then leave. The eggs are poisonous to people. They hatch after three to nine days, and the parents do not guard them.",
+        "sexDifferenceNotes": "Females grow faster, get larger and live longer than males."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "lowland-anoa": {
       "animalDexNumber": 895,
@@ -17039,30 +17040,30 @@
         "dominance": 28,
         "intelligence": 28
       },
-      "spotlight": "Mandarinfish teaches Reef Radiance through a small fish glowing in rubble rather than open stage. Psychedelic colors, mucus-coated skin, slow hovering, and tiny prey picking make a niche feel bright.",
+      "spotlight": "The mandarinfish is a tiny, slow fish of quiet western Pacific reefs. Its blue is rare among animals: it comes from blue grains in cells of its skin. Slime covers it instead of scales, and it comes out with its mates at dusk.",
       "typicalHabitat": "Native range keys: southeast_asia, east_asia, australia_oceania, north_pacific, coral_triangle, southeast_asia_coastal, australia_coastal. Coral rubble, sheltered lagoons, reef flats, broken coral, and shallow Indo-Pacific reefs.",
       "signatureTraits": [
-        "Brilliant blue, orange, and green reef coloration",
-        "Small hovering movement through coral rubble",
-        "Mucus-coated skin instead of heavy scales",
-        "Patient feeding on tiny prey in sheltered reef niches"
+        "Blue grains in skin cells of their own",
+        "Thick, bitter, smelly slime instead of scales",
+        "Slow hovering and picking among coral rubble",
+        "Pairs that rise together at dusk"
       ],
       "interestingFacts": [
-        "Mandarinfish are famous for their unusually bright colors.",
-        "They live close to reef rubble and sheltered coral spaces.",
-        "Their skin lacks scales and has a thick, foul-smelling protective mucus coating that may deter predators.",
-        "Courtship often happens near dusk with paired rising movements."
+        "Its blue comes from coloured grains in cells, while most blue animals only sort the light.",
+        "What its blue is made of had still not been found out.",
+        "Its skin has no scales and a thick slime that smells bad and may put off hunters.",
+        "In a field study of over 400 hours, researchers told the fish apart by their patterns without catching any."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Tiny crustaceans, copepods, amphipods, worms, and microfauna.",
-        "predatorsSummary": "Larger reef fish, eels, scorpionfish, habitat damage, and collection pressure can threaten Mandarinfish. Mucus, hiding, and small-space movement protect it, showing that radiance still needs refuge.",
-        "sleepPattern": "Mandarinfish are often active in sheltered reef periods, with courtship commonly associated with dusk. Their rhythm is hover, pick, hide, and glow when timing is right.",
-        "lifespanEstimate": "Mandarinfish can live for several years in suitable reef conditions.",
-        "femaleOffspringNotes": "Each spawning produces a small batch of eggs, reported as up to about 200, fertilised in open water above the reef. The buoyant eggs hatch within about a day, the larvae drift for some weeks, and neither parent gives care.",
+        "predatorsSummary": "Nobody has written down for certain who eats it. Its bitter slime may put hunters off, and by day it hides among coral. Collecting for tanks and damage to reefs are dangers from people.",
+        "sleepPattern": "It picks food off the bottom or hides by day, and gathers to spawn around dusk.",
+        "lifespanEstimate": "Thought to reach 10 to 15 years in the wild. In tanks often only two to four, and many starve there.",
+        "femaleOffspringNotes": "A female spawns once in a night or not at all, 12 to 205 tiny eggs that drift away. Neither parent looks after them. After about two weeks the young settle on the reef.",
         "sexDifferenceNotes": "Males are usually larger and may have a longer dorsal fin spine than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "mandrill": {
       "animalDexNumber": 634,
@@ -17148,7 +17149,7 @@
         "dominance": 52,
         "intelligence": 40
       },
-      "spotlight": "Mangrove Monitor teaches Edge Versatility through a lizard fluent in mud, water, roots, and bark. Swimming, climbing, claws, long tail, and broad prey use make many paths open.",
+      "spotlight": "On islands in Micronesia toads were brought against monitors that killed chickens. The monitors became few, rats became many, and people asked for the toads to go again. The name once covered several animals that now count as separate species.",
       "typicalHabitat": "Native range keys: southeast_asia, australia_oceania, coral_triangle, southeast_asia_coastal, australia_coastal. Mangroves, coastal forests, river mouths, tidal roots, beaches, and swamp edges.",
       "signatureTraits": [
         "Semi-aquatic monitor body comfortable near tidal edges",
@@ -17157,21 +17158,21 @@
         "Broad diet across mangrove layers and shoreline habitats"
       ],
       "interestingFacts": [
-        "Mangrove Monitors can swim well and often use coastal or island habitats.",
-        "They climb trees and move through mangrove roots as well as ground.",
-        "Their diet is highly flexible compared with many more specialized predators.",
-        "They belong to the intelligent and active monitor lizard group."
+        "Stomachs from Guam held giant African snails, insects, rats and shrews.",
+        "In Australian mangroves it stayed at about 31 degrees Celsius at midday, cooler than it could have been.",
+        "The animals of Palau and of the Mariana Islands were given their own species names in 2020.",
+        "Its tail is flattened at the sides, which helps it to swim."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Crabs, fish, insects, eggs, birds, reptiles, carrion, and small mammals.",
-        "predatorsSummary": "Large birds, snakes, crocodilians, bigger monitors, dogs, humans, and habitat loss threaten them. Swimming, climbing, biting, and hiding offer multiple responses, making versatility defensive as well as opportunistic.",
+        "predatorsSummary": "People and poisonous cane toads are known dangers: monitors that eat the toads can die of them. For its natural enemies we found no study.",
         "sleepPattern": "Mangrove Monitors are diurnal, basking before foraging through roots, water, and trees. Their rhythm is warm up, explore the edge, and switch methods as the ground changes.",
-        "lifespanEstimate": "Coastal monitors that swim among mangroves and island shorelines across Wallacea leave few wild lifespan records; a typical figure stays unpublished.",
-        "femaleOffspringNotes": "Females lay eggs in protected sites such as soil, decaying vegetation, or hidden cavities depending on conditions.",
-        "sexDifferenceNotes": "Males are often larger and more robust than females. The difference may matter in competition, but both sexes share the same swim-climb-hunt versatility."
+        "lifespanEstimate": "Not known for wild animals.",
+        "femaleOffspringNotes": "Females lay eggs. On Guam mating was seen from December to April, and the eggs probably hatch in the wet season. How many eggs are usual we could not confirm.",
+        "sexDifferenceNotes": "Grown males are larger. On Guam they weighed almost three times as much as grown females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "mangrove-snake": {
       "animalDexNumber": 580,
@@ -17430,30 +17431,31 @@
         "dominance": 27,
         "intelligence": 24
       },
-      "spotlight": "Marbled Newt teaches Seasonal Passage through an amphibian that changes its life between damp woodland and breeding pond. Green marbling, aquatic courtship, male crest, eggs folded into plants, and terrestrial return make growth a seasonal route.",
+      "spotlight": "The marbled newt is a green and black newt of northern Spain, Portugal and western France. It lives on land for much of the year and looks for still water in spring. In a test it turned towards the calls of natterjack toads, which gather at pools.",
       "typicalHabitat": "Native range keys: europe. Woodlands, ponds, ditches, damp meadows, scrub, and shaded refuges.",
       "signatureTraits": [
-        "Green-and-black marbling blends beauty with damp woodland camouflage.",
-        "Adults move between terrestrial shelter and aquatic breeding ponds.",
-        "Breeding males develop a crest that makes seasonal change visible.",
-        "Eggs are placed carefully on aquatic plants, tying reproduction to pond structure."
+        "Bright green back with a black, marbled net.",
+        "Usually 12 to 14 centimetres long.",
+        "Breeding males grow a tall crest striped in white, black and orange.",
+        "Females and young animals have an orange line down the back.",
+        "The skin is rough and contains poison."
       ],
       "interestingFacts": [
-        "Marbled Newts spend part of life on land and return to water for breeding.",
-        "Males become more visibly crested during the breeding season.",
-        "Their eggs are often wrapped or placed among aquatic vegetation for protection.",
-        "They need connected wet habitats, so roads, drought, and pond loss can break the seasonal path."
+        "In a test it turned towards the calls of natterjack toads, which share its country, and not towards those of green toads.",
+        "In a test it headed for its home pond under a clear night sky, and without the sky it could not.",
+        "The female folds a leaf around each of her 200 to 380 eggs, which takes four to seven minutes apiece.",
+        "About three in a hundred breeding animals in western France are crosses with the crested newt."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Worms, insects, larvae, crustaceans, tadpoles, and small aquatic prey.",
-        "predatorsSummary": "Fish, snakes, birds, mammals, beetle larvae, drought, traffic, and habitat loss threaten Marbled Newts. Their defense is partly timing: breeding when ponds are useful, hiding when land is safer, and avoiding places that no longer fit the season.",
+        "predatorsSummary": "Strange fish and crayfish let loose in ponds, birds, snakes and road traffic all take their share, and many ponds are drained or ploughed up. Its skin poison gives some protection.",
         "sleepPattern": "Marbled Newts are often nocturnal and strongly tied to moisture, becoming more visible during wet breeding periods.",
-        "lifespanEstimate": "Bone growth-ring studies of wild adults have found newts aged 10 years and more; captive animals have lived longer.",
-        "femaleOffspringNotes": "Over the spring breeding season a female typically lays a few hundred eggs, one at a time. Larvae hatch after roughly two to three weeks, grow in the pond for a few months, and leave the water after metamorphosis in summer or autumn.",
+        "lifespanEstimate": "In the wild up to about 14 to 16 years; one captive reached 25.",
+        "femaleOffspringNotes": "The female lays 200 to 380 eggs, one at a time, each wrapped in a folded leaf. Larvae hatch after about 15 days and leave the water after some three months. They return as adults three to five years later.",
         "sexDifferenceNotes": "Males show stronger breeding-season crests and display features, while females are usually fuller-bodied when carrying eggs."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "marbled-salamander": {
       "animalDexNumber": 269,
@@ -20761,30 +20763,31 @@
         "dominance": 51,
         "intelligence": 55
       },
-      "spotlight": "Patas Monkey teaches Ground Speed through a primate that left dense canopy for open savanna running. Long limbs, terrestrial travel, watchful groups, and fast escape make a new landscape reward new movement.",
+      "spotlight": "The patas monkey is the fastest monkey on the ground, but it hardly ever runs. Its long legs carry it on long walks from one small bite to the next, and at each thorn tree it takes only a thorn or two.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Dry savanna, grassland, acacia woodland, open scrub, and semi-arid plains.",
       "signatureTraits": [
-        "Unusually terrestrial monkey built for ground travel",
-        "Long limbs that support fast running across open habitat",
-        "Savanna and grassland group vigilance",
-        "Adaptation away from dense canopy dependence"
+        "Longest legs for its size among the monkeys of its family",
+        "Reddish coat, pale legs and a white moustache",
+        "Long daily walks between tiny bites of food",
+        "Sleeps alone in a tree, apart from mothers with infants"
       ],
       "interestingFacts": [
-        "Patas Monkeys are among the fastest-running primates, with speeds reported at roughly 55 kilometres per hour.",
-        "They spend more time on the ground than many monkeys.",
-        "Their open-habitat life makes speed and vigilance especially important.",
-        "Groups usually contain one adult male with several females and young, and the male often keeps watch from a distance."
+        "It can run about 55 kilometres per hour, yet grown females in one study ran for less than a tenth of one percent of their time.",
+        "In Kenya it eats ants out of swollen thorns, one or two from each tree, and walks on.",
+        "In the same time it walked three times as far as vervet monkeys.",
+        "When it saw a dog, a jackal or a cat, it climbed a tree at least as often as it ran away.",
+        "It can bite. Keep well away, and show any bite or scratch from a monkey to a doctor the same day."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Seeds, pods, gum, fruit, insects, flowers, and small animals.",
-        "predatorsSummary": "Leopards, hyenas, jackals, eagles, pythons, dogs, and humans threaten them. Running speed and group vigilance protect them, making speed a social survival tool.",
-        "sleepPattern": "Patas Monkeys are diurnal, traveling and feeding by day while resting in trees or safer sites.",
-        "lifespanEstimate": "Records from zoos exceed 20 years. No reliable figure exists for wild patas monkeys.",
-        "femaleOffspringNotes": "Females raise infants within the group, carrying them while the troop moves through open country.",
+        "predatorsSummary": "Lions, leopards, cheetahs, jackals, hyenas, birds of prey and dogs are a danger. In a study in Kenya the monkeys climbed trees from them about as often as they ran. People hunt them in some countries.",
+        "sleepPattern": "Patas monkeys are awake by day and rest around noon. At night each sleeps in a tree of its own, apart from mothers with infants, and rarely in the same tree twice in a row.",
+        "lifespanEstimate": "Up to about 24 years in zoos. In the wild the average is given as only about four and a half to five years.",
+        "femaleOffspringNotes": "Females can have their first young at about three years, earlier than others of their family, and then about one a year. The infant takes its first solid food at about three months.",
         "sexDifferenceNotes": "Males are much larger and more visually distinctive than females."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "peacock-spider": {
       "animalDexNumber": 593,
@@ -22338,7 +22341,7 @@
         "dominance": 43,
         "intelligence": 35
       },
-      "spotlight": "Razorbill teaches Dual Mastery through a cliff bird that flies underwater with commitment. Black-white body, razored bill, sea cliffs, and wing-diving make two worlds train different skills: endurance on rock and precision below waves.",
+      "spotlight": "A thickset black and white seabird with a high, flat bill and a growl for a voice. Both parents feed the single chick on the cliff. Then it jumps at nightfall, before it can fly, and only its father goes out to sea with it.",
       "typicalHabitat": "Native range keys: north_atlantic, arctic_ocean. North Atlantic cliffs, rocky ledges, cold seas, and offshore feeding waters.",
       "signatureTraits": [
         "Black-and-white seabird body built for cliff colonies and ocean pursuit.",
@@ -22347,21 +22350,21 @@
         "Breeding ledges that demand balance, crowd tolerance, and return."
       ],
       "interestingFacts": [
-        "Razorbills are alcids, relatives of puffins and murres.",
-        "They use their wings to swim underwater after fish.",
-        "They usually lay a single egg on a cliff ledge or rocky nesting site.",
-        "Their heavy diving build makes them skilled underwater but less effortless in the air than many birds."
+        "Razorbills are the closest living relatives of the great auk, which could not fly and is extinct.",
+        "The chick jumps off the cliff before it can fly, with its father close behind.",
+        "On Lundy 92 percent of 90 watched jumps ended with chick and father together on the water.",
+        "One razorbill ringed in Wales was caught again alive almost 42 years later."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Small fish such as sand eels, herring, and capelin.",
-        "predatorsSummary": "Gulls, skuas, foxes, rats, eagles, large fish, storms, and human pressures threaten eggs, chicks, or adults. Cliff choice and colony nesting matter because one world protects while the other feeds.",
-        "sleepPattern": "Razorbills are active by day at colonies and while foraging.",
+        "predatorsSummary": "Gulls, ravens and foxes take eggs and chicks, and skuas and eagles can be a danger too. Storms, oil, fishing nets and a lack of small fish kill many grown birds.",
+        "sleepPattern": "Razorbills feed by day and often rest on the sea at night. Tagged birds drifted with the tide while they rested.",
         "lifespanEstimate": "Typically about 13 years for birds that reach breeding age. One ringed in Britain lived to 41.",
-        "femaleOffspringNotes": "Females lay a single egg, and both parents help incubate and feed the chick.",
-        "sexDifferenceNotes": "Males and females look similar, though males may average slightly larger. The shared design matters most: both sexes must master ledge and ocean."
+        "femaleOffspringNotes": "The female usually lays one egg on bare rock. Both parents warm it for 32 to 39 days and feed the chick for about two to three weeks. Then it jumps before it can fly, and only the father looks after it at sea.",
+        "sexDifferenceNotes": "Males and females look alike, though males may be slightly larger. In one study fathers answered their own chick's recorded voice more than a stranger's, and mothers did not."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "red-backed-poison-frog": {
       "animalDexNumber": 685,
@@ -23041,30 +23044,31 @@
         "dominance": 28,
         "intelligence": 32
       },
-      "spotlight": "Red Salamander teaches Spring Glow through a bright amphibian belonging to shadowed cold water. Red body, dark spots, streamside secrecy, moist skin, and spring-fed habitat show brightness protected by place.",
+      "spotlight": "The red salamander is a lungless hunter of cold springs and brooks in the eastern United States. Its red coat was long read as a harmless copy of the red eft, a poisonous young newt. In fact its own skin contains poison as well.",
       "typicalHabitat": "Native range keys: north_america. Cool forest streams, springs, seepages, wet ravines, mossy banks, and leaf litter.",
       "signatureTraits": [
-        "Bright red body with dark spotting",
-        "Moist skin tied to cool springs and seepages",
-        "Secretive movement under rocks, logs, and streamside cover",
-        "Predatory salamander behavior in damp forest microhabitats"
+        "Orange-red to red skin with black dots, darker and more purple with age.",
+        "No lungs: it breathes through its skin.",
+        "11 to 18 centimetres long.",
+        "Curls up and waves its raised tail when threatened.",
+        "Poison in the skin."
       ],
       "interestingFacts": [
-        "Red Salamanders are strongly tied to clean, cool, moist habitats.",
-        "Their bright color may resemble warning coloration seen in some other amphibians.",
-        "They often hide under stones, logs, moss, and streamside debris.",
-        "They can prey on smaller salamanders as well as invertebrates."
+        "Its skin poison was described in 1981 and is called pseudotritontoxin.",
+        "For its first year and a half or more it is a brown larva in a stream; the red comes last.",
+        "It shares its woods with the red eft, the poisonous young of the eastern newt, and the two look alike.",
+        "A family tree from 2016 suggests that the brightest red arose twice in this species."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Worms, insects, spiders, small invertebrates, and smaller salamanders.",
-        "predatorsSummary": "Snakes, birds, mammals, larger salamanders, fish, and drying conditions threaten them. Logs, rocks, and seepage edges protect them, proving that brightness needs the right shelter to last.",
+        "predatorsSummary": "Little has been recorded. Raccoons, skunks, shrews, woodland birds and snakes are thought to take it, and other salamanders eat its larvae. Curling up, red colour and skin poison speak against a second bite.",
         "sleepPattern": "Red Salamanders are nocturnal and active in wet conditions, especially after rain.",
         "lifespanEstimate": "One captive animal is reported to have lived about 20 years. Nothing comparable has been measured for wild salamanders.",
-        "femaleOffspringNotes": "Females lay eggs in damp protected sites near water, where larvae develop in aquatic or wet environments.",
+        "femaleOffspringNotes": "In autumn the female lays 29 to 130 eggs, mostly under stones in or beside running water. They hatch after two to three months. The larvae live in the stream for about one and a half to three and a half years.",
         "sexDifferenceNotes": "Sex differences are usually subtle, though breeding adults may differ in body proportions or reproductive features."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "red-shanked-douc": {
       "animalDexNumber": 943,
@@ -25280,7 +25284,7 @@
         "dominance": 62,
         "intelligence": 28
       },
-      "spotlight": "Sidewinder teaches Sideways Strategy through a desert snake whose path looks wrong until the sand explains it. Horned eyes, pale camouflage, sidewinding tracks, and hot-sand movement reject straight lines.",
+      "spotlight": "Newborn sidewinders spend their first days in a ball at the mouth of the burrow. The young keep moving about in it, and in two litters its middle stayed evenly warm while the sand around it did not.",
       "typicalHabitat": "Native range keys: north_america. Loose desert dunes, sandy washes, arid flats, and sparse scrub.",
       "signatureTraits": [
         "Sidewinding locomotion across loose hot sand",
@@ -25297,13 +25301,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Rodents, lizards, small birds, and desert animals.",
-        "predatorsSummary": "Roadrunners, hawks, owls, foxes, coyotes, kingsnakes, and humans threaten sidewinders. Camouflage, burial, venom, and sideways escape reduce danger, making unusual movement a survival language.",
-        "sleepPattern": "Sidewinders are mostly nocturnal in hot seasons and crepuscular in milder periods. Their rhythm bends around heat, just as their movement bends around sand.",
-        "lifespanEstimate": "Captive sidewinders have lived about 20 years; how long wild ones survive has not been well measured.",
-        "femaleOffspringNotes": "Females give birth to live young, which begin life already shaped for desert movement and concealment.",
-        "sexDifferenceNotes": "Males and females are similar, though females may be heavier when carrying young."
+        "predatorsSummary": "Kingsnakes, coyotes and hawks hunt sidewinders, and cars kill many on desert roads. A threatened one puffs itself up and strikes with venom.",
+        "sleepPattern": "Mostly out at night in the warm months and more by day in spring and autumn. In the heat of the day it rests in burrows or half buried in sand.",
+        "lifespanEstimate": "In the wild females often live only about five years and males up to 13. In captivity some have reached 20.",
+        "femaleOffspringNotes": "The mother bears about 4 to 11 live young. In two litters that were followed, the young lay in a ball at the burrow mouth by day until their first shed, with the mother nearby. They are venomous from birth.",
+        "sexDifferenceNotes": "Females grow larger than males, which is unusual among rattlesnakes."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "sika-deer": {
       "animalDexNumber": 183,
@@ -25530,7 +25534,7 @@
         "dominance": 41,
         "intelligence": 39
       },
-      "spotlight": "Small Indian Civet teaches Edge Scent through a striped night forager reading forest, field, and village by nose. Scent trails, flexible diet, careful steps, and edge habitats make the next move clearer after dark.",
+      "spotlight": "The small Indian civet is a slim, spotted night hunter of fields, river woods and villages in Asia. Traders probably carried it to Madagascar and other islands long ago for the oil of its scent gland, and it lives there still.",
       "typicalHabitat": "Native range keys: south_asia, southeast_asia, east_asia. Forest edges, plantations, fields, scrub, villages, gardens, and rocky cover.",
       "signatureTraits": [
         "Nocturnal foraging led strongly by scent",
@@ -25539,21 +25543,21 @@
         "Careful movement through fields, scrub, villages, and forest margins"
       ],
       "interestingFacts": [
-        "Small Indian Civets are nocturnal omnivores that usually rest by day in burrows, holes, or dense cover.",
-        "They use scent heavily to investigate food, territory, and routes.",
-        "They can live around forests, farms, villages, and plantations.",
-        "In parts of Asia, musk from the Small Indian Civet's scent glands has been collected for use in perfume and traditional medicine."
+        "It sleeps by day in burrows, hollow logs or even gutters, and hunts at night.",
+        "Both sexes leave messages with an oily scent gland under the tail.",
+        "Genes suggest that traders took it to islands of the western Indian Ocean before the year 1000.",
+        "It is still caged in places for its oil. Scraping it out can injure the animal, and many perfume makers now use an artificial scent."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Fruit, insects, rodents, birds, eggs, reptiles, frogs, carrion, and scraps.",
-        "predatorsSummary": "Dogs, leopards, snakes, raptors, humans, and road traffic threaten civets. Nocturnal scent-led movement helps avoid exposure, turning careful observation into safety.",
+        "dietSummary": "Mainly small animals such as mice, birds, frogs and insects, also eggs, fruit, carrion and garbage, and now and then poultry.",
+        "predatorsSummary": "Larger hunters take weak or injured ones. People hunt it in places, and it is caged for its scented oil.",
         "sleepPattern": "Small Indian Civets are nocturnal, resting in cover by day and foraging after dark.",
-        "lifespanEstimate": "About 8 to 9 years is the figure usually given for captive animals, though some are reported to have lived much longer. Wild lifespan is not known.",
-        "femaleOffspringNotes": "Females raise young in hidden dens, hollows, or sheltered ground spaces.",
+        "lifespanEstimate": "Nobody has recorded how long it lives in the wild. In captivity some are said to have passed twenty years.",
+        "femaleOffspringNotes": "The mother carries her young for about two months, has one to five and seems to raise them alone. They drink milk for about four months.",
         "sexDifferenceNotes": "Males and females are generally similar in appearance, with males sometimes larger."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "smalltooth-sawfish": {
       "animalDexNumber": 974,
@@ -26193,8 +26197,8 @@
         "dominance": 35,
         "intelligence": 30
       },
-      "spotlight": "Spanish Ribbed Newt teaches Internal Defense through an amphibian turning its own frame into warning. Rib tips, toxin-bearing skin, aquatic life, and flexible body defense make protection come from within.",
-      "typicalHabitat": "Native range keys: europe, north_africa_middle_east. Ponds, slow streams, reservoirs, ditches, wetlands, and seasonal Mediterranean waters fit the newt because close-contact aquatic predators make internal defense useful.",
+      "spotlight": "The Spanish ribbed newt is the largest newt in Europe, a flat-headed hunter of still water. Seized, it pushes sharp ribs out through its own skin. It can regrow a piece of tail, and it has done so both in orbit and in an ordinary aquarium.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east. Ponds, ditches, wells, cattle troughs, reservoirs and slow streams with still, often weedy water. In dry summers it stays buried or under stones on land.",
       "signatureTraits": [
         "A row of orange to rust-coloured warts runs along each flank.",
         "The head is broad and flat, with small eyes.",
@@ -26211,13 +26215,13 @@
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Worms, insects, larvae, tadpoles, small crustaceans, and aquatic invertebrates.",
-        "predatorsSummary": "Fish, snakes, birds, mammals, larger amphibians, and aquatic insects can threaten newts or larvae. Rib-spike defense answers bites.",
+        "predatorsSummary": "Fish, snakes, birds, mammals and crayfish take newts or their larvae. A seized adult pushes its ribs out through its skin and coats them with a poisonous liquid.",
         "sleepPattern": "Often nocturnal or crepuscular, especially on land, with aquatic activity depending on season.",
-        "lifespanEstimate": "Laboratory colonies of this Iberian newt, famous for projecting ribs as spines, have reached about twenty years.",
+        "lifespanEstimate": "About ten years may be expected, as the zoo in Valencia says. The oldest captive on record reached 19.5 years.",
         "femaleOffspringNotes": "A female lays several hundred eggs in a season, fixed in small clumps to water plants and stones. Larvae with feathery gills hatch within about two weeks and change into the adult form after roughly three to four months.",
         "sexDifferenceNotes": "Breeding males develop dark, rough pads on the inner forelimbs for gripping the female. Males are also slimmer with proportionally longer tails, while females are stouter."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "spectacled-owl": {
       "animalDexNumber": 498,
@@ -27277,30 +27281,30 @@
         "dominance": 26,
         "intelligence": 39
       },
-      "spotlight": "Sunbittern teaches Revelation through a quiet riverside bird hiding a sunburst in its wings. Cryptic walking, river margins, sudden eye-like wing display, and timing make the hidden gift powerful.",
+      "spotlight": "The sunbittern is a slim brown bird of shaded forest streams in Central and South America. When it is frightened, it opens a sun in each wing. Its one near relative, the kagu, lives across the Pacific in New Caledonia.",
       "typicalHabitat": "Native range keys: north_america, south_america. Shaded tropical streams, forest rivers, quiet banks, wetlands, and creek edges.",
       "signatureTraits": [
-        "Hidden sunburst wing pattern revealed in display",
-        "Quiet cryptic walking along tropical water edges",
-        "Eye-like wing markings used in threat and courtship display",
-        "Slender riverside body suited to careful foraging"
+        "Hidden suns in red, yellow and black on the open wings",
+        "Turns wings and tail into one big disc when threatened",
+        "Slender neck and long bill for spearing small prey",
+        "No close relative alive except the kagu of New Caledonia"
       ],
       "interestingFacts": [
-        "Sunbitterns usually look cryptic until they open their wings.",
-        "Their wing displays can reveal bold eye-like patterns.",
-        "They live along shaded streams and forest water edges.",
-        "Their dramatic display is useful because it is not shown all the time."
+        "Its nearest living relative, the kagu, lives in New Caledonia, across the Pacific.",
+        "The big wing display is a threat; it was once thought to be courtship.",
+        "Chicks try the display when they are only seven to ten days old.",
+        "It often washes its prey before eating."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Insects, fish, frogs, crustaceans, and small aquatic animals.",
-        "predatorsSummary": "Raptors, snakes, mammals, and nest predators threaten Sunbitterns or chicks. The eye-like wing flash can startle danger, turning beauty into a defensive interruption.",
+        "predatorsSummary": "Snakes, birds of prey and mammals are likely enemies, but we know of no counts. Frightened birds spread their wings into a big disc and hiss, or fake a broken wing near the nest.",
         "sleepPattern": "Sunbitterns are diurnal, walking and foraging quietly by day.",
-        "lifespanEstimate": "Reliable year totals are unpublished; streamside birds that flash sunburst wing eyespots along Neotropical creeks are scarcely aged.",
-        "femaleOffspringNotes": "Females lay eggs in nests built near water, and both parents may help raise the young.",
-        "sexDifferenceNotes": "Males and females look similar, so the species lesson is not based on one sex showing off more than the other. The same hidden sunburst belongs to the shared body plan."
+        "lifespanEstimate": "Not known for the wild. In zoos about 15 years are usual, and one male in Washington reached 33.",
+        "femaleOffspringNotes": "Mostly two eggs in a bowl of mud, moss and leaves on a branch near water. Both parents sit in turns, and the chicks hatch after about 27 days. They leave the nest at two and a half to four weeks.",
+        "sexDifferenceNotes": "Males and females look nearly the same, apart from small differences in the pattern of head and throat. Both sit on the eggs and feed the young."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "sunda-pangolin": {
       "animalDexNumber": 991,
@@ -27698,8 +27702,8 @@
         "dominance": 15,
         "intelligence": 32
       },
-      "spotlight": "Tailless Whip Spider teaches Tactile Mapping through a strange hunter turning darkness into a touch map. Antenniform legs, flattened body, cave walls, bark surfaces, and spiny pedipalps make touch reach farther than sight.",
-      "typicalHabitat": "Native range keys: north_america, south_america. Caves, hollow trees, bark, limestone walls, tropical forest crevices, and dark shelters fit Tailless Whip Spiders because Tactile Mapping needs surfaces that can be read by touch. The habitat makes darkness navigable.",
+      "spotlight": "The Florida tailless whip scorpion is neither a spider nor a scorpion and has no venom. Two rivals shake a long front leg near each other, fine hairs feel the moving air, and mostly one of them leaves without a fight.",
+      "typicalHabitat": "Native range keys: north_america, south_america. Dry woodland and pine forest on limestone in southern Florida, on the Keys, in the Bahamas, in Cuba and on neighbouring islands. By day it hides under stones and bark.",
       "signatureTraits": [
         "Long antenniform legs used as sensory feelers",
         "Flattened body for slipping along walls and crevices",
@@ -27707,21 +27711,21 @@
         "Nocturnal navigation through caves, bark, and dark shelters"
       ],
       "interestingFacts": [
-        "Tailless Whip Spiders are arachnids, but they are not true spiders.",
-        "They do not have a venomous stinger or tail like scorpions.",
-        "Their long front legs act like feelers rather than walking legs.",
-        "They are often more strange-looking than dangerous to humans."
+        "It is an arachnid, but neither a spider nor a scorpion, and it has no venom and no sting.",
+        "It walks on six legs; the first pair is long and thin and serves for feeling and smelling.",
+        "Rivals shake a long leg near each other without touching, and who shakes longer mostly wins.",
+        "The mother carries her young on her back for about ten days."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Crickets, cockroaches, moths and other small arthropods. It finds prey at night by sweeping with its long, whip-like first legs, then seizes it with a fast grab of the spiny pedipalps and tears it apart with the jaws.",
-        "predatorsSummary": "Birds, reptiles, mammals, larger arthropods, and habitat disturbance threaten them. Flattening into crevices and early sensing reduce danger, proving that sensitivity can be defensive power.",
-        "sleepPattern": "Tailless Whip Spiders are nocturnal, and their long sensory legs matter most when light is limited. Their rhythm is feel, map, wait, and grab.",
-        "lifespanEstimate": "Tailless Whip Spiders can live for several years, especially compared with many small arthropods.",
-        "femaleOffspringNotes": "Females carry eggs under the body and later carry young on the back until they disperse.",
+        "predatorsSummary": "Lizards and bats are known to eat whip spiders. By day it hides under stones and bark, and it runs from people.",
+        "sleepPattern": "It is active at night and hides by day under stones, bark or other cover.",
+        "lifespanEstimate": "It takes about two years to grow up and may then live another two to three.",
+        "femaleOffspringNotes": "The mother carries 12 to 20 eggs in a pouch under her body for about three months. Then the young ride on her back for some ten days, until they moult.",
         "sexDifferenceNotes": "The sexes are very similar and hard to tell apart in the field; adult males may have relatively longer pedipalps. Reliable sexing is done by examining the genital plate on the underside of the abdomen."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "takahe": {
       "animalDexNumber": 935,
@@ -28086,30 +28090,30 @@
         "dominance": 27,
         "intelligence": 26
       },
-      "spotlight": "Tent Tortoise teaches Slow Continuance through a patterned shell crossing dry ground without needing speed to prove movement. Small steps, armor, camouflage, and drought-wise patience make progress quiet but real.",
+      "spotlight": "A small tortoise of dry southern Africa with a shell like a row of little tents. In the southern Karoo the mother lays only one to three eggs at a time, but does it about four times from October to June, which researchers link to rain that cannot be relied on.",
       "typicalHabitat": "Native range keys: sub_saharan_africa. Karoo scrub, dry grassland, sandy flats, rocky patches, and low shrubland.",
       "signatureTraits": [
-        "Patterned domed shell that blends with dryland texture.",
-        "Slow terrestrial movement through arid South African habitats.",
-        "Protective withdrawal instead of fast escape.",
-        "Patient grazing and browsing tied to seasonal plant growth."
+        "Shell plates raised to small cones, like tents, with yellow rays on dark ground",
+        "Small: the largest of one study measured 14.7 centimetres",
+        "Light and dark pattern that looks like broken shade under a shrub",
+        "One to three eggs at a time, several times a season"
       ],
       "interestingFacts": [
-        "Tent Tortoises are small dryland tortoises from southern Africa.",
-        "Their shell patterns can help break up the body shape against dry ground.",
-        "They rely on patience, cover, and shell defense rather than speed.",
-        "Activity often depends on temperature and rainfall patterns."
+        "Its name comes from the Latin word for a tent.",
+        "In the southern Karoo a mother lays 1.78 eggs at a time on average, about 3.7 times a season.",
+        "In southern Namibia the eggs needed about 220 days to hatch.",
+        "Studies of its genes suggest that several species may hide under one name."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
-        "dietSummary": "Grasses, succulents, flowers, herbs, leaves, and dryland plants.",
-        "predatorsSummary": "Jackals, mongooses, birds, monitor lizards, fire, drought, vehicles, and collecting threaten tortoises and eggs. Shell protection helps adults, but slow life still needs safe ground.",
+        "dietSummary": "Grasses, herbs and other low plants of the dry Karoo, mostly in the morning and late afternoon.",
+        "predatorsSummary": "Crows, eagles, goshawks, honey badgers, other small hunters, monitor lizards and ostriches take some. Cars, fires, electric fences, overgrazing and collecting for trade are hard on it as well.",
         "sleepPattern": "Tent Tortoises are diurnal in suitable temperatures, resting during extremes and moving when warmth and moisture allow.",
-        "lifespanEstimate": "Lifespan in the wild has not been measured reliably. It is probably long-lived, perhaps a few decades, but figures for this species are lacking and it rarely survives long in captivity.",
-        "femaleOffspringNotes": "Females lay eggs in shallow nests dug into the ground, where hatchlings emerge small and vulnerable.",
-        "sexDifferenceNotes": "Sex differences can include size, shell shape, or tail differences, but both sexes share the same patterned slow-distance strategy."
+        "lifespanEstimate": "Not well known. The two largest in one study near Prince Albert were put at about 42 years by the rings on their shells. It does badly in human care.",
+        "femaleOffspringNotes": "In the southern Karoo she lays one to three eggs in a small nest, about four times between October and June. Hatchlings are about 25 to 30 millimetres long and on their own.",
+        "sexDifferenceNotes": "Females grow clearly larger than males. The two can be told apart at about eight to ten years."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "tentacled-snake": {
       "animalDexNumber": 583,
@@ -28297,30 +28301,30 @@
         "dominance": 34,
         "intelligence": 33
       },
-      "spotlight": "Tiger Salamander teaches Two-World Belonging through an amphibian that lives underground yet returns to water to begin life again. Burrows, rain migration, striped body, ponds, and aquatic larvae make flexibility a home in more than one world.",
-      "typicalHabitat": "Native range keys: north_america. Grasslands, woodlands, prairie edges, burrows, leaf litter, ponds, and temporary wetlands fit Tiger Salamanders because survival depends on land shelter connected to breeding water.",
+      "spotlight": "The tiger salamander is one of the largest salamanders on land in North America. It digs its own burrows and comes out on rainy nights. Its young were once sold widely as fishing bait, and a virus travelled with some of them.",
+      "typicalHabitat": "Native range keys: north_america. Woodland, grassland and farm country with loose soil for digging and ponds without fish for breeding.",
       "signatureTraits": [
-        "Bold yellow or olive markings break up the body like tiger patterning.",
-        "Spends much of adult life underground or under cover.",
-        "Migrates to fishless ponds or wetlands for breeding.",
-        "Aquatic larvae show the water side of an otherwise hidden land life."
+        "Yellow or olive blotches in no fixed order on a dark body.",
+        "17 to 33 centimetres long and sturdy.",
+        "A strong digger that makes its own burrows.",
+        "Larvae with feathery gills; a few animals keep them for life."
       ],
       "interestingFacts": [
-        "Tiger Salamanders are among the largest land salamanders in North America.",
-        "They often use burrows made by other animals rather than digging everything themselves.",
-        "Some populations can remain aquatic in larval-like forms under certain conditions.",
-        "Rainy nights are important triggers for movement to breeding ponds."
+        "In a laboratory test of five related salamanders it was the only one that dug its own burrow every time.",
+        "The eastern species, Ambystoma tigrinum, and the western one, Ambystoma mavortium, are now told apart; many studies mean the western one.",
+        "Missouri ended the sale of its larvae as bait because bait animals often carry diseases.",
+        "A female may lay up to 1,000 eggs."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Worms, insects, slugs, spiders, small invertebrates, and aquatic prey as larvae.",
         "predatorsSummary": "Snakes, birds, mammals, fish, larger amphibians, drying ponds, roads, and habitat loss threaten them. Burrowing and rainy timing help reduce risk.",
         "sleepPattern": "Mostly nocturnal and moisture-linked, especially during migrations. Their rhythm waits underground until weather opens the path between worlds.",
-        "lifespanEstimate": "Wild adults are usually credited with 10 to 16 years. Captive animals have lived past 20.",
-        "femaleOffspringNotes": "Females lay eggs in ponds or wetlands where larvae hatch into aquatic hunters. The future begins in water even when the adult spends much of life hidden in soil.",
+        "lifespanEstimate": "In the wild ten years or more, up to 16; in human care up to 25 years have been reported.",
+        "femaleOffspringNotes": "The female lays up to 1,000 eggs in clumps of about 23 to 110 in ponds without fish. They hatch after some weeks, in cold water after as many as 50 days. The larvae usually leave the water by late summer.",
         "sexDifferenceNotes": "Sexes are broadly similar, though males may show breeding-season features such as swollen cloacal areas."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "tiger-shark": {
       "animalDexNumber": 338,
@@ -29807,30 +29811,30 @@
         "dominance": 71,
         "intelligence": 50
       },
-      "spotlight": "Wedge-tailed Eagle teaches Thermal Command through huge wings and a long wedge tail riding rising air over Australian distance. Wide view comes first, efficient movement second, decisive descent last, showing that command begins by rising above the problem.",
+      "spotlight": "The wedge-tailed eagle is Australia's largest bird of prey, with a long wedge of a tail. Pairs stay in one area all year and rise on warm air. At a mine in Western Australia, eagles brought down survey drones, for a while spared one painted like a young eagle, and then struck again.",
       "typicalHabitat": "Native range keys: australia_oceania. Arid plains, mountains, open woodland, sheep country, desert edges, and thermal-rich skies.",
       "signatureTraits": [
-        "Huge wings suited to soaring over vast open country.",
-        "Long wedge-shaped tail used for steering and control in rising air.",
-        "High scanning behavior that turns distance into information.",
-        "Powerful talons and descent after long patient observation."
+        "Very large wings for circling on warm air",
+        "A long tail that ends in a wedge",
+        "Legs feathered down to the toes",
+        "Brown young birds that darken for ten years and more"
       ],
       "interestingFacts": [
-        "Wedge-tailed Eagles are among the largest birds of prey in Australia.",
-        "They can soar for long periods by using thermals instead of constant flapping.",
-        "Their wedge-shaped tail is one of their most recognizable features.",
-        "They feed on live prey and carrion, making them both hunters and landscape cleaners."
+        "It is Australia's largest bird of prey, and females are larger than males.",
+        "A surveyor's drone painted like a young eagle made about 50 flights before the eagles attacked it again.",
+        "Early flights, before warm air rises, seemed to help the drones most.",
+        "CSIRO studies found that eagles caused much less than one per cent of lamb deaths."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Rabbits, wallabies, birds, reptiles, carrion, and mammals.",
-        "predatorsSummary": "Adults face few natural predators, but eggs and chicks may face ravens, monitors, storms, and human pressure. Height protects but does not remove risk, so command still requires nest defense and timing.",
-        "sleepPattern": "Wedge-tailed Eagles are diurnal, soaring when thermals build and visibility improves. Their rhythm is wait for lift, rise, scan, and descend only when the move is worth it.",
-        "lifespanEstimate": "Thought to reach 20 years or more in the wild, although many young birds die before they are old enough to breed. Captive eagles have lived about 40.",
-        "femaleOffspringNotes": "Females lay eggs in large stick nests, often high in trees or on cliffs, and both parents help rear the young.",
-        "sexDifferenceNotes": "Females are usually larger than males, as in many raptors. The difference can sharpen nesting and hunting roles, but both sexes share the same thermal-soaring command."
+        "predatorsSummary": "Grown birds have hardly any enemies but people. For decades people were paid to kill them, and now the law protects them. Eggs and chicks may fall to other hunters, and disturbance near a nest can do harm.",
+        "sleepPattern": "Active by day, mostly once the ground has warmed and air begins to rise. Early in the morning it is less active.",
+        "lifespanEstimate": "A ringed wild bird reached about 11 years. Kept birds can reach about 40.",
+        "femaleOffspringNotes": "Both parents sit on the eggs, at one nest for about 43 days. The young bird first flew after about 90 days and needed its parents for four more months.",
+        "sexDifferenceNotes": "Females are larger and heavier than males, up to 5.3 kilograms. Both share the work at the nest."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "weedy-seadragon": {
       "animalDexNumber": 648,
@@ -29880,8 +29884,8 @@
         "dominance": 64,
         "intelligence": 36
       },
-      "spotlight": "Wels Catfish teaches Deep Economy through a giant river predator saving motion until the signal comes close. Barbels, smell, vibration sensing, huge mouth, and deep-channel cruising make strength economical.",
-      "typicalHabitat": "Native range keys: europe. Large rivers, deep channels, reservoirs, lakes, backwaters, and murky waters.",
+      "spotlight": "The wels catfish is the largest freshwater fish in Europe, and a night hunter with long whiskers. In the Rhône and in some lakes many of them gather in one tight heap, and the reason is still unknown.",
+      "typicalHabitat": "Native range keys: europe, north_africa_middle_east, central_asia. Large rivers, deep channels, reservoirs, lakes, backwaters, and murky waters.",
       "signatureTraits": [
         "Large freshwater predator with massive mouth",
         "Long barbels used for sensing in murky water",
@@ -29889,21 +29893,21 @@
         "Energy-saving cruising and ambush rather than constant chase"
       ],
       "interestingFacts": [
-        "Wels Catfish can grow to enormous sizes compared with many freshwater fish.",
-        "Their barbels help them sense prey in dark or murky water.",
-        "They often feed most actively in low light or at night.",
-        "Large individuals can take surprisingly varied prey, including fish, frogs, water birds, and small mammals."
+        "It is the largest freshwater fish in Europe; the longest in the register FishBase measured 273 centimetres.",
+        "Its whiskers help it to find food in dark or murky water.",
+        "In Albi, in southern France, some slide onto a gravel bank to catch pigeons; 15 of 54 filmed tries worked.",
+        "In the Rhône, 15 to 44 of them have been seen circling in one tight heap, and nobody knows why."
       ],
       "fieldGuideVersion": "where_to_look_v1_20260731",
       "fieldGuide": {
         "dietSummary": "Fish, crayfish, frogs, birds, rodents, carrion, and shoreline animals.",
-        "predatorsSummary": "Young face larger fish, birds, otters, and cannibalism; adults mainly face humans and habitat change. Size eventually protects, but deep cover and sensing matter before dominance arrives.",
+        "predatorsSummary": "Eggs and young ones are eaten by other fish. Grown ones have hardly anything to fear except people. In western Europe the species is a newcomer, and nobody should carry it into new water.",
         "sleepPattern": "Wels Catfish are often nocturnal or crepuscular, resting deep by day and feeding in low light.",
         "lifespanEstimate": "Many live 15 to 30 years, and ages beyond 30 have been reported for very large fish. Claims of 50 years or more are poorly supported.",
-        "femaleOffspringNotes": "Females lay many eggs in nests or guarded areas, and males may protect the nest in some breeding behavior.",
-        "sexDifferenceNotes": "Females may become large and heavy with eggs, while mature males may show breeding-related roles around nests. The main lesson belongs to the shared giant sensing body."
+        "femaleOffspringNotes": "The female lays thousands of sticky eggs in a hollow or a nest of plants. The male guards them until the young hatch after about three days and leave the nest.",
+        "sexDifferenceNotes": "The sexes look much alike. The male clears the nest and guards it."
       },
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2027-01-02"
     },
     "western-crowned-pigeon": {
       "animalDexNumber": 729,

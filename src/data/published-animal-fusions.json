@@ -116,7 +116,7 @@
   "african-openbill": {
    "id": "8dc581f7-125a-4869-89be-55eb053a2115",
    "name": "African Openbill",
-   "principle": "Shell Skill"
+   "principle": "Rough for a Reason"
   },
   "african-palm-civet": {
    "id": "1625361a-c870-43b7-9e93-ffe322385a01",
@@ -291,7 +291,7 @@
   "american-avocet": {
    "id": "d7bfc024-3aa4-44c6-a541-1dead059e007",
    "name": "American Avocet",
-   "principle": "Elegant Sifting"
+   "principle": "Are We Together?"
   },
   "american-badger": {
    "id": "837320d5-a6b8-4c7f-8630-180a3958000f",
@@ -441,7 +441,7 @@
   "andean-lapwing": {
    "id": "83caea98-c84a-4537-81f2-3cd08646cd8b",
    "name": "Andean Lapwing",
-   "principle": "Highland Agility"
+   "principle": "Ridge or Hollow?"
   },
   "andean-mountain-cat": {
    "id": "3e81cbdf-db55-4ea8-96b1-79cb16ebd367",
@@ -726,7 +726,7 @@
   "atlantic-puffin": {
    "id": "cabff44d-59a9-48a8-b226-cc9784870f73",
    "name": "Atlantic Puffin",
-   "principle": "Three-World Fit"
+   "principle": "Show Your Small Trick"
   },
   "atlantic-sailfish": {
    "id": "973a34dc-47bc-419a-9066-2cd866e366e8",
@@ -1321,7 +1321,7 @@
   "black-footed-cat": {
    "id": "d587f5c0-8528-450f-951c-967640bf0b12",
    "name": "Black-footed Cat",
-   "principle": "Tiny Ferocity"
+   "principle": "Stir, Creep, Wait"
   },
   "black-footed-ferret": {
    "id": "8915460b-7c0c-4919-a5ad-851d3682d945",
@@ -1676,7 +1676,7 @@
   "blue-spotted-salamander": {
    "id": "f3630348-0439-4ce0-a5b8-bbce07b13d2f",
    "name": "Blue-spotted Salamander",
-   "principle": "Quiet Wonder"
+   "principle": "Only the Start"
   },
   "blue-tang": {
    "id": "7001d9b0-8f87-4680-8fa8-a56e8a03f527",
@@ -1981,7 +1981,7 @@
   "bronze-winged-jacana": {
    "id": "3b51ffe5-5c88-41c4-bbb3-17ef4a7723c3",
    "name": "Bronze-winged Jacana",
-   "principle": "Leaf Walking"
+   "principle": "Shared by Many"
   },
   "brown-anole": {
    "id": "5d227bfc-0030-4542-a425-8b9a9666f183",
@@ -2161,7 +2161,7 @@
   "bush-hyrax": {
    "id": "df04e727-bb5a-440c-9f23-d085d6b665e8",
    "name": "Bush Hyrax",
-   "principle": "Rock Readiness"
+   "principle": "Their Only One"
   },
   "bushbuck": {
    "id": "fd4583eb-c722-4995-8284-05372288cdca",
@@ -2606,7 +2606,7 @@
   "chinese-softshell-turtle": {
    "id": "266b4ae0-449c-47ab-8590-e24a77c9130e",
    "name": "Chinese Softshell Turtle",
-   "principle": "Mud Concealment"
+   "principle": "What They Leave There"
   },
   "chinese-water-dragon": {
    "id": "12104bf8-5161-4b6a-9d73-fd4f3fd5ec7a",
@@ -3146,7 +3146,7 @@
   "common-murre": {
    "id": "7d89fce5-7cbe-43fd-a56b-df29fdbc274c",
    "name": "Common Murre",
-   "principle": "Two-World Discipline"
+   "principle": "Two That Don't Match"
   },
   "common-musk-turtle": {
    "id": "2b985407-dd16-4c32-aab2-b1ef2c93a45a",
@@ -3261,7 +3261,7 @@
   "common-snapping-turtle": {
    "id": "696281b7-35ee-4f2a-b571-cbd4dd3d7522",
    "name": "Common Snapping Turtle",
-   "principle": "Snap Timing"
+   "principle": "Few Ever Left"
   },
   "common-soil-centipede": {
    "id": "e43bcff8-d1ca-4f1d-930b-1c703eb5441d",
@@ -4046,7 +4046,7 @@
   "dusky-dolphin": {
    "id": "a8126cf2-4dab-4686-b78c-080eee4b1f92",
    "name": "Dusky Dolphin",
-   "principle": "Acrobatic Joy"
+   "principle": "Like That, Where?"
   },
   "dusky-gopher-frog": {
    "id": "bf26979f-46a2-45b2-9649-517b722a5093",
@@ -4711,7 +4711,7 @@
   "false-water-cobra": {
    "id": "2e3bfa2c-289f-4a18-959f-94851ae2d249",
    "name": "False Water Cobra",
-   "principle": "Hood Bluff"
+   "principle": "They Never Met"
   },
   "false-widow-spider": {
    "id": "8cbf06b2-3ed0-4959-b3e1-aee4b5299a28",
@@ -5036,7 +5036,7 @@
   "frilled-lizard": {
    "id": "712dda89-6fe1-4ae9-a859-c69563293499",
    "name": "Frilled Lizard",
-   "principle": "Startle Display"
+   "principle": "What Had Dried Out?"
   },
   "frilled-shark": {
    "id": "0a29f000-6fa2-45ec-bb7c-fec4c8c8a950",
@@ -5066,7 +5066,7 @@
   "gal-pagos-tortoise": {
    "id": "01d35849-9ecb-4f73-962c-85d3b15cdab6",
    "name": "Galápagos Tortoise",
-   "principle": "Longevity"
+   "principle": "Where Some Were Dropped"
   },
   "galah": {
    "id": "f560e718-c750-4dad-91b9-5c3eac9b7fa5",
@@ -5426,7 +5426,7 @@
   "gidgee-skink": {
    "id": "3cae8a60-3be4-4b79-858b-8ab452e0fd1b",
    "name": "Gidgee Skink",
-   "principle": "Crevice Kinship"
+   "principle": "Can't Say Why"
   },
   "gila-monster": {
    "id": "5ce70093-f0e7-49e7-9103-2ee8d4f01288",
@@ -7046,7 +7046,7 @@
   "kinkajou": {
    "id": "0c5b272e-90fa-4367-9bc6-417cb499dcbb",
    "name": "Kinkajou",
-   "principle": "Curiosity"
+   "principle": "Off Together First"
   },
   "kipunji": {
    "id": "6faa5634-5c07-4260-99e1-1011b70e4dc9",
@@ -7566,7 +7566,7 @@
   "longnose-gar": {
    "id": "af162db5-ff7a-4761-9063-cd7ec3347d84",
    "name": "Longnose Gar",
-   "principle": "Surface Ambush"
+   "principle": "Skip the Sorting"
   },
   "longsnout-seahorse": {
    "id": "e78d4315-8f60-422c-87f5-e18b559d29a5",
@@ -7771,7 +7771,7 @@
   "mandarinfish": {
    "id": "08965a45-e74e-4b3f-b2ff-7ceee13db7f1",
    "name": "Mandarinfish",
-   "principle": "Reef Radiance"
+   "principle": "Same Blue, Other Road"
   },
   "mandrill": {
    "id": "b723e85e-3fc8-403d-b3a3-94cf264c1c1a",
@@ -7806,7 +7806,7 @@
   "mangrove-monitor": {
    "id": "ff8def93-c512-4f32-8e4a-c770d7da65ed",
    "name": "Mangrove Monitor",
-   "principle": "Edge Versatility"
+   "principle": "Ask for It Back"
   },
   "mangrove-snake": {
    "id": "a04fe90f-21e3-45e4-8551-6b33521a7993",
@@ -7871,7 +7871,7 @@
   "marbled-newt": {
    "id": "7884a1bb-88d0-4f8a-b5fb-b1e47f7d5f30",
    "name": "Marbled Newt",
-   "principle": "Seasonal Passage"
+   "principle": "Look for Wet Hair"
   },
   "marbled-orbweaver": {
    "id": "aea8821a-8d07-4c8f-99e8-8b8ca62251e6",
@@ -9151,7 +9151,7 @@
   "patas-monkey": {
    "id": "d81ce1df-7935-48d6-9b26-5ac4b703c96e",
    "name": "Patas Monkey",
-   "principle": "Ground Speed"
+   "principle": "Two Thorns, Then On"
   },
   "pea-aphid": {
    "id": "c3bc359b-fd51-4e93-b6ff-16354b2c5816",
@@ -9816,7 +9816,7 @@
   "razorbill": {
    "id": "2cf6225e-b28f-4c84-b070-3d924bda17d5",
    "name": "Razorbill",
-   "principle": "Dual Mastery"
+   "principle": "While Both Are There"
   },
   "razorfish": {
    "id": "0da948a7-72e0-494c-b491-520dbc5b89a2",
@@ -10091,7 +10091,7 @@
   "red-salamander": {
    "id": "5178e35a-c707-451d-a793-5fa425ac7011",
    "name": "Red Salamander",
-   "principle": "Spring Glow"
+   "principle": "Who Is the Measure?"
   },
   "red-sea-urchin": {
    "id": "be947cdb-098f-43fa-ba2a-4a5e8cbc08fd",
@@ -11026,7 +11026,7 @@
   "sidewinder": {
    "id": "df7bdfa6-dfe2-4159-852d-8be9267e0b1b",
    "name": "Sidewinder",
-   "principle": "Sideways Strategy"
+   "principle": "Steady, Not Still"
   },
   "signature-spider": {
    "id": "87025c15-c7f0-4e39-97ee-d66cd963f118",
@@ -11156,7 +11156,7 @@
   "small-indian-civet": {
    "id": "77381a7d-dca5-47fb-b7ee-58bfee1369e1",
    "name": "Small Indian Civet",
-   "principle": "Edge Scent"
+   "principle": "What Moves In, Too"
   },
   "smalltooth-sawfish": {
    "id": "cf5944db-a2a8-486a-9637-ec8484bd4756",
@@ -11421,7 +11421,7 @@
   "spanish-ribbed-newt": {
    "id": "4063df3f-9208-4c75-b56d-c68984247db2",
    "name": "Spanish Ribbed Newt",
-   "principle": "Internal Defense"
+   "principle": "It Was the Floating"
   },
   "spanish-shawl-nudibranch": {
    "id": "620629a1-4253-47c0-a487-671e7ce2d235",
@@ -11606,7 +11606,7 @@
   "spotted-linsang": {
    "id": "3f39b697-682a-45a2-b5c4-d32ba5f74618",
    "name": "Spotted Linsang",
-   "principle": "Branch Secrecy"
+   "principle": "Nothing Else Like It"
   },
   "spotted-nutcracker": {
    "id": "7c6e5868-8649-499d-8688-0ef3f6ce3bc2",
@@ -11906,7 +11906,7 @@
   "sunbittern": {
    "id": "02f567dc-bc16-4b9d-844e-e8122dafd92c",
    "name": "Sunbittern",
-   "principle": "Revelation"
+   "principle": "The One Between Us"
   },
   "sunda-clouded-leopard": {
    "id": "5ef82ac8-209e-4d90-89f5-41a3424fb829",
@@ -12046,7 +12046,7 @@
   "tailless-whip-spider": {
    "id": "879ade8d-d5a1-4a49-9ddd-39828ea95e5c",
    "name": "Tailless Whip Spider",
-   "principle": "Tactile Mapping"
+   "principle": "Asking Beats Pushing"
   },
   "takahe": {
    "id": "6b51edbe-f466-442e-a706-6f8f8d58b0e0",
@@ -12141,7 +12141,7 @@
   "tent-tortoise": {
    "id": "2e74a858-d3af-4419-ac3b-b2b122df5bdf",
    "name": "Tent Tortoise",
-   "principle": "Slow Continuance"
+   "principle": "A Different Day"
   },
   "tent-web-spider": {
    "id": "0f1e42be-9c37-4e86-994b-40242898683e",
@@ -12246,7 +12246,7 @@
   "tiger-salamander": {
    "id": "1efe3c95-33e6-4de5-beac-c8126301a5c8",
    "name": "Tiger Salamander",
-   "principle": "Two-World Belonging"
+   "principle": "The Kind Bucket"
   },
   "tiger-shark": {
    "id": "96a42dc5-227d-49a9-bbcd-e627dd37c385",
@@ -12831,7 +12831,7 @@
   "wedge-tailed-eagle": {
    "id": "86471de2-2035-4863-a237-1e18a95d7626",
    "name": "Wedge-tailed Eagle",
-   "principle": "Thermal Command"
+   "principle": "Even If They Knew"
   },
   "weedy-seadragon": {
    "id": "022eb280-d72e-4ad3-92d4-dd3a595554a6",
@@ -12851,7 +12851,7 @@
   "wels-catfish": {
    "id": "cb32db87-7e9f-45e0-a109-f030878824ef",
    "name": "Wels Catfish",
-   "principle": "Deep Economy"
+   "principle": "One Worry Less"
   },
   "west-african-lungfish": {
    "id": "1fcbc05c-d0f3-4fd9-83ac-71167e620e59",

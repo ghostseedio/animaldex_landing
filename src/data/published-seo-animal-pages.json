@@ -13819,7 +13819,7 @@
       "normalizedIdentityKey": "black_footed_cat",
       "heroTitle": "Black-footed Cat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-28T22:15:59.830256+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/black-footed-cat",
         "alt": "Black-footed Cat AnimalDex species guide",
@@ -13835,14 +13835,14 @@
         "Black-footed Cat identification"
       ],
       "analysis": {
-        "summary": "Black-footed Cat teaches Tiny Ferocity through one of the smallest wild cats hunting as if size were irrelevant. Night walking, repeated strikes, arid-ground focus, and high prey success turn smallness into relentless output.",
+        "summary": "The black-footed cat is the smallest cat in Africa. At night it hunts in three ways: it bounds through the grass, it creeps and listens, or it waits for up to an hour at a burrow.",
         "scientificName": "Felis nigripes",
         "category": "Mammal",
         "identification": [
-          "Very small wild cat with intense hunting drive",
-          "Nocturnal movement across arid grassland and scrub",
-          "Repeated small-prey hunting instead of one large kill",
-          "Stealth and focus that make small size dangerous"
+          "Smallest cat in Africa",
+          "Black pads and black undersides of the hind feet",
+          "Three ways of hunting in the dark",
+          "Large ears that keep moving while it waits"
         ],
         "habitat": "Native range keys: sub_saharan_africa. Arid grasslands, scrub, semi-desert, open savanna, and burrow-rich plains.",
         "nativeRange": "Native range keys: sub_saharan_africa. Arid grasslands, scrub, semi-desert, open savanna, and burrow-rich plains.",
@@ -13851,16 +13851,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Very small wild cat with intense hunting drive",
-          "Nocturnal movement across arid grassland and scrub",
-          "Repeated small-prey hunting instead of one large kill",
-          "Stealth and focus that make small size dangerous"
+          "Smallest cat in Africa",
+          "Black pads and black undersides of the hind feet",
+          "Three ways of hunting in the dark",
+          "Large ears that keep moving while it waits"
         ],
         "whyInteresting": [
-          "Black-footed Cats are among the smallest wild cats in the world.",
-          "They are known for exceptionally active night hunting.",
-          "They often shelter in burrows or hollow spaces by day.",
-          "Their success comes from many small catches rather than large prey."
+          "It is the smallest cat in Africa and weighs 1 to 2.5 kilograms.",
+          "It was seen to hunt in three ways: fast bounds, a slow creep, and a wait at a burrow.",
+          "It needs about a sixth of its own weight in food every night.",
+          "The claim that up to 60 percent of its hunts succeed goes back to one paper of 1997, and other cats were counted in other ways."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -13883,11 +13883,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Rodents, small birds, insects, reptiles, and small mammals.",
-          "predatorsSummary": "Jackals, caracals, owls, snakes, larger cats, dogs, and humans threaten them. Small size requires stealth, night timing, and constant alertness, making ferocity precise rather than loud.",
+          "dietSummary": "Mostly mice, shrews and other small mammals, then small birds, now and then insects, reptiles and eggs, and sometimes prey as big as a hare. It needs 250 to 300 grams a night.",
+          "predatorsSummary": "Jackals and caracals are among its enemies. Traps and poison that farmers set for other animals kill it too, and it easily gets a disease that ends in kidney failure.",
           "sleepPattern": "Black-footed Cats are nocturnal, resting by day and hunting intensely after dark.",
-          "lifespanEstimate": "Zoo records reach about 15 years; wild lifespan is not well documented.",
-          "femaleOffspringNotes": "Females raise kittens in hidden dens or burrows, moving them when needed.",
+          "lifespanEstimate": "About 9 years are given for the wild and up to 16 for zoos.",
+          "femaleOffspringNotes": "After 63 to 68 days one to four kittens, often two, are born in a den, each weighing 60 to 88 grams. The mother raises them alone, and at about five months they are independent. Keep away from dens.",
           "sexDifferenceNotes": "Males are generally larger than females and range more widely."
         }
       }
@@ -59618,7 +59618,7 @@
       "normalizedIdentityKey": "galapagos_tortoise",
       "heroTitle": "Galápagos Tortoise — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-05-02T08:51:35.732325+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/gal-pagos-tortoise",
         "alt": "Galápagos Tortoise AnimalDex species guide",
@@ -59634,30 +59634,33 @@
         "Galápagos Tortoise identification"
       ],
       "analysis": {
-        "summary": "This is a Galápagos Tortoise, known for its large size and long lifespan. The domed shell and sturdy legs are characteristic of this species.",
+        "summary": "One of the two giant tortoises still living on Earth. On Floreana there were none left by about 1850, but in 2008 genes showed that their line was still alive on Wolf Volcano, on another island, where sailors had probably put some off. In February 2026, 158 young of this line were set free on Floreana.",
         "scientificName": "Chelonoidis niger",
         "category": "Reptile",
         "identification": [
-          "Domed shell: Provides protection and support.",
-          "Sturdy legs: Adapted for walking long distances.",
-          "Large size: One of the largest tortoise species."
+          "Shell like a dome or bent up in front like a saddle, depending on the island",
+          "Very large: up to about 1.1 metres long",
+          "Long neck that reaches cactus and bushes in the forms with a saddle",
+          "Can live for up to a year without food or water"
         ],
-        "habitat": "Native range keys: south_america. Galápagos Islands, often in arid lowlands.",
-        "nativeRange": "Native range keys: south_america. Galápagos Islands, often in arid lowlands.",
+        "habitat": "Native range keys: south_america. Galápagos Islands, from dry lowlands to green, misty highlands, depending on the island and the season.",
+        "nativeRange": "Native range keys: south_america. Galápagos Islands, from dry lowlands to green, misty highlands, depending on the island and the season.",
         "rarityScore": 77,
         "rarityReason": "AnimalDex canonical rarity score: 77/100, maintained by the live indexed species profile."
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Domed shell: Provides protection and support.",
-          "Sturdy legs: Adapted for walking long distances.",
-          "Large size: One of the largest tortoise species."
+          "Shell like a dome or bent up in front like a saddle, depending on the island",
+          "Very large: up to about 1.1 metres long",
+          "Long neck that reaches cactus and bushes in the forms with a saddle",
+          "Can live for up to a year without food or water"
         ],
         "whyInteresting": [
-          "Large adult male Galápagos Tortoises can weigh over 500 pounds, while females are considerably smaller.",
-          "They can survive for up to a year without food or water.",
-          "Shell shape varies between islands, with domed shells in humid highlands and saddle-shaped shells where tortoises stretch up to browse.",
-          "Small ground finches hop in front of them, and the tortoise rises and stretches its neck so the birds can pick off ticks."
+          "Large males can weigh over 500 pounds; females are considerably smaller.",
+          "They can survive for up to a year without food or water, which is why ships once carried them off alive.",
+          "Whether there is one species or many is disputed; a study of whole genomes in 2025 found at least nine.",
+          "Small finches pick ticks off their skin.",
+          "The islands are named after them: galápago was an old Spanish word for a saddle."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -59680,11 +59683,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Primarily herbivorous, feeding on grasses, leaves, and fruits.",
-          "predatorsSummary": "Adults have few natural predators; eggs and hatchlings are vulnerable to introduced species.",
+          "dietSummary": "Grasses, fruit and cactus pads, with low bushes and leaves where the neck can reach them.",
+          "predatorsSummary": "Hardly any animal harms a grown one. People carried them off by the shipload; rats, pigs and cats that came with the ships eat eggs and young.",
           "sleepPattern": "Active by day, grazing mainly in the cooler morning and late afternoon and resting through midday heat. At night it sleeps in shallow scrapes, under bushes, or half-submerged in mud wallows and pools. There is no true hibernation.",
-          "lifespanEstimate": "Can live over 100 years.",
-          "femaleOffspringNotes": "Females lay 2 to 16 eggs per clutch, typically once a year.",
+          "lifespanEstimate": "More than 100 years; one in human care is said to have reached 177.",
+          "femaleOffspringNotes": "She walks to dry, sunny ground and buries about ten eggs, sometimes in more than one nest a season. The young hatch after three to eight months and are on their own.",
           "sexDifferenceNotes": "Males are generally larger with longer tails."
         }
       }
@@ -126485,7 +126488,7 @@
       "normalizedIdentityKey": "spotted_linsang",
       "heroTitle": "Spotted Linsang — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/spotted-linsang",
         "alt": "Spotted Linsang AnimalDex species guide",
@@ -126501,14 +126504,14 @@
         "Spotted Linsang identification"
       ],
       "analysis": {
-        "summary": "Spotted Linsang teaches Branch Secrecy through a slender carnivore moving softly above ground. Spotted coat, long tail, nocturnal climbing, and canopy hunting make hidden paths open in shadow.",
+        "summary": "The spotted linsang looks like a genet, but genes place it beside the cats, on a very old branch with only two living kinds. It is active at night in the forests of southern Asia and is rarely seen.",
         "scientificName": "Prionodon pardicolor",
         "category": "Mammal",
         "identification": [
-          "Slender body for quiet arboreal movement",
-          "Spotted coat that breaks up shape in forest shadow",
-          "Long tail for balance on branches",
-          "Nocturnal hunting above and through dense cover"
+          "Very slim body with a ringed tail nearly as long as head and body",
+          "Dark spots on soft, pale grey to reddish yellow fur",
+          "Claws that can be drawn in completely, like a cat's",
+          "No scent glands, unlike civets and genets"
         ],
         "habitat": "Native range keys: south_asia, southeast_asia. Tropical and subtropical forests, dense canopy, vines, branches, and mountain forest edges.",
         "nativeRange": "Native range keys: south_asia, southeast_asia. Tropical and subtropical forests, dense canopy, vines, branches, and mountain forest edges.",
@@ -126517,16 +126520,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Slender body for quiet arboreal movement",
-          "Spotted coat that breaks up shape in forest shadow",
-          "Long tail for balance on branches",
-          "Nocturnal hunting above and through dense cover"
+          "Very slim body with a ringed tail nearly as long as head and body",
+          "Dark spots on soft, pale grey to reddish yellow fur",
+          "Claws that can be drawn in completely, like a cat's",
+          "No scent glands, unlike civets and genets"
         ],
         "whyInteresting": [
-          "Spotted Linsangs are secretive and rarely seen compared with many larger carnivores.",
-          "They are skilled climbers with long balancing tails.",
-          "Their spotted pattern helps them disappear in broken forest light.",
-          "They hunt small animals in layered forest habitats."
+          "Its nearest living relatives, apart from the banded linsang, are the cats.",
+          "Unlike civets and genets, it has no scent glands near the tail.",
+          "It was long thought to live only in trees, but cameras have often caught it on the ground.",
+          "When frightened, it may squeak and drum on the ground with a forepaw."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -126549,12 +126552,12 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Small birds, rodents, lizards, frogs, insects, eggs, and possibly fruit.",
-          "predatorsSummary": "Large owls, snakes, civets, wild cats, clouded leopards, and humans may threaten them.",
-          "sleepPattern": "Spotted Linsangs are nocturnal, resting hidden by day and moving through branches at night.",
-          "lifespanEstimate": "Spotted Linsangs can live for several years, though much about their wild lives is difficult to observe.",
-          "femaleOffspringNotes": "Females give birth in hidden dens, hollows, or sheltered places where young can remain concealed.",
-          "sexDifferenceNotes": "Males and females are broadly similar in appearance."
+          "dietSummary": "Rodents, frogs, snakes and small birds were found in stomachs, and it may also eat carrion. One in captivity refused fish, eggs and fruit.",
+          "predatorsSummary": "Its natural enemies have not been reported. People cut down its forests, and some hunt it for its fur, although trade across borders is banned.",
+          "sleepPattern": "It is active at night and rests by day, mostly in hollow trees or under roots.",
+          "lifespanEstimate": "Not known. A banded linsang, its closest relative, lived for 10 years and 8 months in captivity.",
+          "femaleOffspringNotes": "Two young at a time are reported, once or twice a year, born in a hole in a tree. When they are weaned and when they leave is not known.",
+          "sexDifferenceNotes": "Males can be up to twice as heavy as females."
         }
       }
     },
