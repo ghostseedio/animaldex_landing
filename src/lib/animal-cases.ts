@@ -43,7 +43,7 @@ export type AnimalCase = {
     motto: string | null;
     strongestClues: {clue: string; text: string}[];
     doesNotFit: string[];
-    /** For a ten-year-old. (The everyday example of the case is the lesson's own: `applicationExample`.) */
+    /** For a ten-year-old, in paragraphs (`paragraphsOf`). (The everyday example of the case is the lesson's own: `applicationExample`.) */
     plain: string | null;
     opening: string | null;
     parts: CasePart[];
@@ -84,6 +84,8 @@ type Bag = Record<string, unknown>;
 const bag = (value: unknown): Bag => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Bag : {};
 const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const words = (value: unknown): string | null => typeof value === "string" && value.trim() ? value.trim() : null;
+/** The paragraphs of a text: a blank line stands between two of them. */
+export const paragraphsOf = (text: string): string[] => text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[]): T | undefined => allowed.find((one) => one === value);
 
 function decodeSources(value: unknown): Record<string, CaseSource> {

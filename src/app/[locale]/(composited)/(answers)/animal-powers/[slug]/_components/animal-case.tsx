@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import PlainWords from "@/app/[locale]/(composited)/_components/plain-words";
 import {SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
 import {caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, type AnimalCase, type CaseBlock, type CaseCoincidence, type CasePicture} from "@/lib/animal-cases";
 
@@ -173,10 +174,7 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
                 <Theory data={data} blocks={theory} />
 
                 {data.plain ? (
-                    <div className="max-w-[44rem]">
-                        <h3 className="label">In plain words</h3>
-                        <p className="mt-1 text-lg leading-8 text-ink-100">{data.plain}</p>
-                    </div>
+                    <div className="max-w-[44rem]"><PlainWords text={data.plain} /></div>
                 ) : null}
 
                 {data.example && !toldAbove ? (

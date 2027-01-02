@@ -1,3 +1,4 @@
+import PlainWords from "@/app/[locale]/(composited)/_components/plain-words";
 import {SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
 import {STORY_LABELS, caseSourceLinks, type AnimalCase} from "@/lib/animal-cases";
 
@@ -38,10 +39,7 @@ export default function AnimalStory({data}: {data: AnimalCase}) {
                     </div>
                 ) : null}
                 {data.plain ? (
-                    <div>
-                        <h3 className="label">In plain words</h3>
-                        <p className="mt-1 text-lg leading-8 text-ink-100">{data.plain}</p>
-                    </div>
+                    <div><PlainWords text={data.plain} /></div>
                 ) : null}
                 {data.example ? (
                     <div>

@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, decodeAnimalCase, lessonIsOfCase, lessonWithCase, newLessonOf} from "@/lib/animal-cases";
+import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, decodeAnimalCase, lessonIsOfCase, lessonWithCase, newLessonOf, paragraphsOf} from "@/lib/animal-cases";
 import {fetchAnimalCase, fetchAnimalCaseDates} from "@/lib/animal-cases-server";
+import {lessonPageBrief} from "@/lib/lesson-page-brief";
+import {lessonSymbolism, symbolismMeta} from "@/lib/lesson-symbolism";
 import {caseInText} from "@/lib/machine-copies/cases";
 
 (globalThis as {React?: typeof React}).React = React;
@@ -123,6 +125,32 @@ test("every word of a full case is on its page", async () => {
         ...best_known.entries.map(({fact}) => fact)
     ].filter((words): words is string => typeof words === "string");
     for (const words of said) assert.ok(page.includes(words.replace(/'/g, "&#x27;")), words);
+});
+
+test("\"In plain words\" has a paragraph for each of its parts; the chat and the text copy read it as running text", async () => {
+    const parts = ["Rush, and you miss it. So wait a little.", "The lizard climbs, then it waits.", "Ana waits a day. Then she writes back."];
+    assert.deepEqual(paragraphsOf(parts.join("\n\n")), parts);
+    assert.deepEqual(paragraphsOf(`\n${parts.join("\r\n \r\n\n")}\n`), parts);
+    assert.deepEqual(paragraphsOf("One line.\nAnd its end."), ["One line.\nAnd its end."], "only a blank line makes a new paragraph");
+
+    const {default: AnimalStory} = await import("@/app/[locale]/(composited)/_components/animal-story");
+    const {default: AnimalCaseSections} = await import("@/app/[locale]/(composited)/(answers)/animal-powers/[slug]/_components/animal-case");
+    const lesson = {slug: "test-lizard", displayName: "Komodo Dragon", principleName: "Patience", principleExpression: null, coreLesson: "Wait.", biologicalBasis: "Teeth.", shortMotto: "Climb first.", applicationExample: "", bestUseCases: []};
+    for (const [row, Page] of [[ROW, AnimalCaseSections], [STORY_ROW, AnimalStory]] as const) {
+        const shown = (text: string) => {
+            const data = decodeAnimalCase({...row, plain: {...row.plain, text}})!;
+            const page = renderToStaticMarkup(createElement(Page as typeof AnimalStory, {data}));
+            return {data, words: page.slice(page.indexOf("In plain words</h3>")).match(/^.*?<\/div>/)![0]};
+        };
+        const {data, words} = shown(parts.join("\n\n"));
+        assert.ok(words.endsWith(`${parts.map((part) => `<p>${part}</p>`).join("")}</div>`), words);
+        assert.ok(shown(parts[0]).words.endsWith(`>${`<p>${parts[0]}</p>`}</div>`), "a text without a blank line is one paragraph");
+
+        const line = parts.join(" ");
+        assert.ok(lessonPageBrief(lesson, data, null).includes(`In plain words: ${line}`));
+        assert.ok(caseInText(data).filter(Boolean).join("\n\n").includes(`- **In plain words:** ${line}`));
+        for (const text of [lessonSymbolism(lesson, data, null)!.answer, symbolismMeta(lesson, data, {question: "What can we learn?"})!.description]) assert.doesNotMatch(text, /\n/);
+    }
 });
 
 test("nothing private leaves the row", () => {
