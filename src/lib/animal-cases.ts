@@ -59,10 +59,12 @@ export type AnimalCase = {
     example: string | null;
     /** The page came to another lesson than the one the animal had: then the whole page speaks of this one. */
     newLesson: boolean;
+    /** When this case was last written or published, and null where the row says neither. */
+    changed: string | null;
 };
 
 /** The columns people may read. `qa` and `internal` are ours: they are never asked for. */
-export const ANIMAL_CASE_COLUMNS = "slug,animal_name,scope,word,sentence,dark_side,motto,strongest_clues,does_not_fit,plain,opening,sections,sources";
+export const ANIMAL_CASE_COLUMNS = "slug,animal_name,scope,word,sentence,dark_side,motto,strongest_clues,does_not_fit,plain,opening,sections,sources,updated_at,published_at";
 
 /** The parts of the evidence, in the order they are told, and what a fold with the rest of them says ("8 more clues about its body"). */
 const PARTS: [key: string, title: string, more: string][] = [
@@ -106,6 +108,12 @@ function decodePicture(value: unknown): CasePicture | undefined {
     // Somebody else's picture is never shown without the page that names its license.
     if (page ? !/^https:\/\//.test(page) : !/AnimalDex/.test(credit)) return undefined;
     return {src, alt, caption, credit, page, width, height};
+}
+
+/** The day a row's words last changed: the later of its writing and its publishing. */
+export function caseChanged(row: unknown): string | null {
+    const times = [bag(row).updated_at, bag(row).published_at].map((value) => Date.parse(words(value) ?? "")).filter(Number.isFinite);
+    return times.length ? new Date(Math.max(...times)).toISOString() : null;
 }
 
 /** A row as the page draws it, or nothing: a case with a hole in it stays off the page, and the page stands without it. */
@@ -202,7 +210,8 @@ export function decodeAnimalCase(row: unknown): AnimalCase | null {
         sources,
         story,
         example: words(bag(raw.plain).example),
-        newLesson: sections.lesson === "new"
+        newLesson: sections.lesson === "new",
+        changed: caseChanged(raw)
     };
 }
 

@@ -1,4 +1,4 @@
-import {ANIMAL_CASE_COLUMNS, decodeAnimalCase, type AnimalCase} from "@/lib/animal-cases";
+import {ANIMAL_CASE_COLUMNS, caseChanged, decodeAnimalCase, type AnimalCase} from "@/lib/animal-cases";
 import type {NewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {addressesOf, addressFilter, rowAtAddress} from "@/lib/current-address";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
@@ -40,6 +40,28 @@ async function readPublishedSlugs(revalidate: number): Promise<Set<unknown>> {
         rows.forEach((row) => slugs.add((row as {slug?: unknown} | null)?.slug));
         if (rows.length < ROWS_PER_ANSWER) return slugs;
     }
+}
+
+/**
+ * For the sitemap: the day each published case last changed, under every address its animal has had. A table that does not
+ * answer gives fewer days or none: the pages are then listed without one.
+ */
+export async function fetchAnimalCaseDates(revalidate: number): Promise<ReadonlyMap<string, string>> {
+    const dates = new Map<string, string>();
+    for (let offset = 0; ; offset += ROWS_PER_ANSWER) {
+        const rows = await readPublishedCases("slug,updated_at,published_at", {order: "slug", limit: String(ROWS_PER_ANSWER), offset: String(offset)}, revalidate);
+        rows.forEach((row) => {
+            const slug = (row as {slug?: unknown} | null)?.slug;
+            const changed = caseChanged(row);
+            if (typeof slug === "string" && changed) dates.set(slug, changed);
+        });
+        if (rows.length < ROWS_PER_ANSWER) break;
+    }
+    // (A row under the address asked for counts before one under another.)
+    new Map(dates).forEach((changed, slug) => addressesOf(slug).forEach((address) => {
+        if (!dates.has(address)) dates.set(address, changed);
+    }));
+    return dates;
 }
 
 const NEW_LESSONS_KEPT_MS = 10 * 60_000;

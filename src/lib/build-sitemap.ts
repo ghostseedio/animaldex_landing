@@ -30,6 +30,7 @@ import {POKEMON_ANIMAL_CANONICAL_BASE_PATH, pokemonAnimalEntries, pokemonAnimalG
 import {publishedAnimalFusions} from "@/data/animal-fusions";
 import {ANIMAL_HYBRID_CANONICAL_BASE_PATH, animalHybridEntries} from "@/data/animal-hybrids";
 import {getQualityHubIndex, readBehaviorLessonIndex} from "@/data/species-behavior-lessons";
+import {fetchAnimalCaseDates} from "@/lib/animal-cases-server";
 import {readPublishedVideoPages} from "@/lib/content-video/store";
 import {videoWatchPath} from "@/lib/video-sitemap";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
@@ -142,7 +143,7 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
             return [];
         });
     };
-    const [blogPosts, managedPages, watchPages, behaviorLessons, discoverPosts, guideListings] = await Promise.all([
+    const [blogPosts, managedPages, watchPages, behaviorLessons, discoverPosts, guideListings, caseDates] = await Promise.all([
         listed("blog", readBlogAddresses),
         // (The home page and the like wait for nobody: a build makes this section without the admin's pages, and the server adds them within the hour.)
         listed("pages", async () => isSeoSsgRemoteForbidden() || !getSupabaseServiceKey() ? [] : readPublishedAddresses("page", "public")),
@@ -151,7 +152,9 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
         listed("powers", readBehaviorLessonIndex),
         listed("captures", () => getDiscoverCapturePostsForSitemap(400)),
         // Empty until virtual guides go public; the RPC then lists only public guides.
-        listed("locations", getAllPublicWildlifeGuides)
+        listed("locations", getAllPublicWildlifeGuides),
+        // A lesson page's day is its full case's: the rest of a lesson carries no date that means a change of its words.
+        (only && only !== "powers") || isSeoSsgRemoteForbidden() ? new Map<string, string>() : fetchAnimalCaseDates(3_600)
     ]);
     // Only quality pages the route serves, from the same list as their hub: catalog-only qualities have none.
     const qualityPages = getQualityHubIndex().map((quality) => `/qualities/${quality.principleSlug}`);
@@ -320,9 +323,14 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
         const principlePageEntries = qualityPages.map((path) => ({url: getAbsoluteUrl(locale, path)}));
         // Only lesson pages the route serves (its static params); catalog-only
         // lessons 404 (e.g. /animal-powers/asian-fairy-bluebird, Oct 2026).
-        const behaviorLessonPageEntries = behaviorLessons.filter((lesson) => servedLessonSlugs.has(lesson.slug) && originalLessonSlug(lesson.slug) === lesson.slug).map((lesson) => ({
-            url: getAbsoluteUrl(locale, `/animal-powers/${lesson.slug}`)
-        }));
+        const behaviorLessonPageEntries = behaviorLessons.filter((lesson) => servedLessonSlugs.has(lesson.slug) && originalLessonSlug(lesson.slug) === lesson.slug).map((lesson) => {
+            const changed = caseDates.get(lesson.slug);
+            return {
+                url: getAbsoluteUrl(locale, `/animal-powers/${lesson.slug}`),
+                ...(changed ? {lastModified: new Date(changed)} : {}),
+                image: artworkUrl(lesson.slug) ?? undefined
+            };
+        });
         const pokemonAnimalGenerationEntries = pokemonAnimalGenerations.map((generation) => ({
             url: getAbsoluteUrl(locale, `${POKEMON_ANIMAL_CANONICAL_BASE_PATH}/${generation.slug}`)
         }));
