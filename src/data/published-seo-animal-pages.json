@@ -7398,7 +7398,7 @@
       "normalizedIdentityKey": "atlantic_blue_marlin",
       "heroTitle": "Atlantic Blue Marlin — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-11T07:25:32.254854+00:00",
-      "updatedAt": "2026-09-22T15:47:42.917197+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/atlantic-blue-marlin",
         "alt": "Atlantic Blue Marlin AnimalDex species guide",
@@ -7414,15 +7414,14 @@
         "Atlantic Blue Marlin identification"
       ],
       "analysis": {
-        "summary": "Atlantic Blue Marlins are large blue-water predators built for speed, long movement, and sudden pursuit across tropical and subtropical ocean.",
+        "summary": "The Atlantic Blue Marlin is the largest of the billfish and famous for its speed. Trackers on three of its kind off Hawaii told a calmer story: most of the time they swam slowly, and the short bursts usually came while they changed their depth.",
         "scientificName": "Makaira nigricans",
         "category": "Fish",
         "identification": [
-          "spear-like upper jaw",
-          "blue-water speed",
-          "large pelagic body",
-          "explosive pursuit",
-          "oceanic migration"
+          "Round, spear-like upper jaw",
+          "Fins that fold down into grooves when it gets fast",
+          "Females far larger than males",
+          "Long slow cruising with short bursts"
         ],
         "habitat": "Native range keys: north_atlantic, south_atlantic. Tropical and subtropical Atlantic open ocean, especially warm blue-water pelagic zones.",
         "nativeRange": "Native range keys: north_atlantic, south_atlantic. Tropical and subtropical Atlantic open ocean, especially warm blue-water pelagic zones.",
@@ -7431,17 +7430,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "spear-like upper jaw",
-          "blue-water speed",
-          "large pelagic body",
-          "explosive pursuit",
-          "oceanic migration"
+          "Round, spear-like upper jaw",
+          "Fins that fold down into grooves when it gets fast",
+          "Females far larger than males",
+          "Long slow cruising with short bursts"
         ],
         "whyInteresting": [
-          "Atlantic Blue Marlins are iconic large predators of open tropical ocean.",
-          "Their spear-like bill can slash or stun prey.",
-          "Females grow much larger than males, and nearly all very large blue marlin caught are females.",
-          "Like other billfishes, they have a heater tissue near the eyes that keeps the eyes and brain warmer than the water."
+          "Blue marlin with trackers off Hawaii often swam less than one kilometre an hour near the surface.",
+          "One that was tagged off Delaware in 1989 was caught again near Mauritius in 1992, more than 9,000 miles away.",
+          "Females may reach 27 years or more, males about 18.",
+          "The bill of a caught white marlin, its cousin, badly wounded a man. Keep well away from it, and call for medical help at once if somebody is hurt."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -7465,10 +7463,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Fish and squid pursued in open ocean.",
-          "predatorsSummary": "Adults face few natural predators besides large sharks and humans; young marlins are eaten by larger pelagic predators.",
-          "sleepPattern": "Active pelagic predator with movement shaped by prey, temperature, and open-ocean conditions.",
-          "lifespanEstimate": "Can live for many years, with large females generally reaching much greater size than males.",
-          "femaleOffspringNotes": "Females release many eggs in warm offshore waters during spawning.",
+          "predatorsSummary": "Large sharks such as great whites and makos take some. Many die on long lines that are set for tuna and swordfish.",
+          "sleepPattern": "Swims deeper by day and nearer to the surface at night. How it rests has not been described in what we read.",
+          "lifespanEstimate": "Females may reach 27 years or more, males about 18.",
+          "femaleOffspringNotes": "A female of 124 kilos was estimated to carry about seven million eggs. She may spawn up to four times a season, and nobody guards the eggs.",
           "sexDifferenceNotes": "Females grow much larger than males."
         }
       }
@@ -30916,7 +30914,7 @@
       "normalizedIdentityKey": "coconut_octopus",
       "heroTitle": "Coconut Octopus — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-22T15:46:47.011336+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/coconut-octopus",
         "alt": "Coconut Octopus AnimalDex species guide",
@@ -30932,14 +30930,14 @@
         "Coconut Octopus identification"
       ],
       "analysis": {
-        "summary": "Coconut Octopus teaches Portable Shelter through a soft-bodied thinker that carries safety across exposed sand. Shell gathering, tool use, arm coordination, and seafloor walking make planning mobile.",
+        "summary": "Coconut Octopus lives on open sand where there is little to hide behind. In one study it walked on two arms while the other six stayed wrapped around its body like a coconut. It also carries empty shells and hides in them.",
         "scientificName": "Amphioctopus marginatus",
         "category": "Mollusk",
         "identification": [
-          "Use of coconut shells or bivalve shells as portable shelter",
-          "Flexible arms that gather, carry, and arrange protection",
-          "Soft body that needs movable defense on exposed seafloor",
-          "Problem-solving behavior unusual enough to feel planned"
+          "Walks on two arms while six stay wrapped around the body",
+          "Thin dark lines that branch over body and arms, hence the name veined octopus",
+          "Carries stacked coconut halves or shells under its body and hides in them later",
+          "Buries itself in sand or mud"
         ],
         "habitat": "Native range keys: southeast_asia, australia_oceania, indian_ocean, north_pacific, coral_triangle, southeast_asia_coastal, australia_coastal. Sandy seafloors, rubble flats, lagoons, and shallow tropical waters.",
         "nativeRange": "Native range keys: southeast_asia, australia_oceania, indian_ocean, north_pacific, coral_triangle, southeast_asia_coastal, australia_coastal. Sandy seafloors, rubble flats, lagoons, and shallow tropical waters.",
@@ -30948,16 +30946,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Use of coconut shells or bivalve shells as portable shelter",
-          "Flexible arms that gather, carry, and arrange protection",
-          "Soft body that needs movable defense on exposed seafloor",
-          "Problem-solving behavior unusual enough to feel planned"
+          "Walks on two arms while six stay wrapped around the body",
+          "Thin dark lines that branch over body and arms, hence the name veined octopus",
+          "Carries stacked coconut halves or shells under its body and hides in them later",
+          "Buries itself in sand or mud"
         ],
         "whyInteresting": [
-          "Coconut Octopuses are famous for carrying shell halves across the seafloor.",
-          "They can hide inside shells when danger approaches.",
-          "Their behavior is often cited as tool use in cephalopods.",
-          "They may walk awkwardly on arms while carrying shelter."
+          "In one study two arms did the walking while six seemed to serve as a disguise.",
+          "One was clocked at about 14 centimetres a second, faster than these animals crawl.",
+          "Divers saw them carry stacked coconut halves as far as 20 metres.",
+          "Before people threw coconut shells into the sea, they probably used large seashells."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -30981,10 +30979,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Crabs, shrimp, clams, small fish, and other small seafloor prey.",
-          "predatorsSummary": "Fish, eels, sharks, rays, humans, and larger predators threaten them. Portable shells turn exposed ground into a temporary safe room, making planning defensive.",
-          "sleepPattern": "Coconut Octopuses are often active by day or in low light depending on place and risk.",
-          "lifespanEstimate": "Like many octopuses, Coconut Octopuses have relatively short lives, often only a few years or less.",
-          "femaleOffspringNotes": "Females lay and guard eggs, often reducing feeding while caring for them.",
+          "predatorsSummary": "Fish, eels, sharks, rays and people are a danger to it. It relies on not being noticed, and when that fails it startles, flees or closes itself into a shell. While it carries shells it is slower and easier to catch.",
+          "sleepPattern": "It looks for food mostly at dusk and dawn and spends much of the rest of the day hidden.",
+          "lifespanEstimate": "Not well measured. The Australian Museum says that little is known about how this octopus lives.",
+          "femaleOffspringNotes": "In an aquarium in India a female chose a coconut shell for her eggs, cleaned them with her arms all the time and squirted fresh water over them.",
           "sexDifferenceNotes": "Males and females are not dramatically different to casual observers, though reproductive anatomy differs."
         }
       }
@@ -32863,7 +32861,7 @@
       "normalizedIdentityKey": "common_cusimanse",
       "heroTitle": "Common Cusimanse — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T16:47:55.289815+00:00",
-      "updatedAt": "2026-09-28T22:17:45.652366+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/common-cusimanse",
         "alt": "Common Cusimanse AnimalDex species guide",
@@ -32879,7 +32877,7 @@
         "Common Cusimanse identification"
       ],
       "analysis": {
-        "summary": "A small mongoose of the West African rainforest that lives in close-knit bands, often of 10 to 20 animals. Bands are nomadic, keeping no fixed den and seldom sleeping in the same shelter for more than a night or two.",
+        "summary": "A small, dark mongoose of West African rainforest that lives in bands of up to twenty or more. A band keeps no fixed den and is rarely seen for more than a few days in one place. Why it moves on nobody has measured.",
         "scientificName": "Crossarchus obscurus",
         "category": "Mammal",
         "identification": [
@@ -32903,10 +32901,10 @@
           "Bands twitter and grunt constantly while on the move"
         ],
         "whyInteresting": [
-          "Four species of cusimanse are recognised in the genus Crossarchus, all confined to the forests of West and Central Africa.",
-          "Eggs and snails are reported to be cracked by hurling them backwards between the hind legs against a stone or root.",
-          "Although it feeds on the ground, it climbs well and has been seen searching low trees and vines.",
-          "Young animals tame easily, and the species is sometimes kept as a household animal."
+          "Four species of cusimanse are recognised in the genus Crossarchus, all in the forests of West and Central Africa.",
+          "Bands have no fixed dens and sleep in burrows, under logs, in thick plants or in termite mounds.",
+          "Its small round ears can be closed by folds at the back.",
+          "Most of what is known about it comes from animals in human care."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -32932,8 +32930,8 @@
           "dietSummary": "Insects and their larvae, earthworms, snails and freshwater crabs form the bulk of the diet, with frogs, lizards, small rodents, eggs and fallen fruit taken when found. Most of it is dug out of soil and rotten wood.",
           "predatorsSummary": "Crowned eagles, leopards and pythons are the likely natural predators, though few kills have been documented, and people hunt it for bushmeat. Bands stay in thick cover and scatter into it when one animal gives the alarm.",
           "sleepPattern": "Mostly active by day, though some movement at night has been reported. The band rests together overnight in a burrow, hollow log, old termite mound or dense tangle of vegetation.",
-          "lifespanEstimate": "Wild lifespan has not been documented. Captive animals have lived for about 9 years, with some reports of more than 10.",
-          "femaleOffspringNotes": "Captive females bear litters of 2 to 4 young after a gestation of about 8 to 10 weeks and can breed more than once a year. Pups open their eyes at around two weeks. Breeding in the wild is little studied.",
+          "lifespanEstimate": "Wild lifespan is not known. In human care it has reached nine years.",
+          "femaleOffspringNotes": "In human care two to four young, usually four, were born after about 58 days, with fur and closed eyes. The eyes opened after twelve days, and solid food was taken after about three weeks. There may be up to three litters a year. In the wild its breeding has hardly been studied.",
           "sexDifferenceNotes": "Males and females look alike in colour and are similar in size, so the sexes cannot be told apart in the field."
         }
       }
@@ -35374,7 +35372,7 @@
       "normalizedIdentityKey": "common_hoverfly",
       "heroTitle": "Common Hoverfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-11T07:25:32.254854+00:00",
-      "updatedAt": "2026-09-28T22:17:12.330181+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/common-hoverfly",
         "alt": "Common Hoverfly AnimalDex species guide",
@@ -35390,15 +35388,15 @@
         "Common Hoverfly identification"
       ],
       "analysis": {
-        "summary": "Common Hoverflies are small flower-visiting flies that use hovering precision, striped warning-like colors, and quick movement to survive around gardens, meadows, hedges, and woodland edges.",
+        "summary": "The common hoverfly wears the black and yellow bands of a wasp and has no sting. In winter its larva can freeze solid and live. In one study only the larvae that froze early each time lived through five freezes.",
         "scientificName": "Syrphus ribesii",
         "category": "Insect",
         "identification": [
-          "striped abdomen",
-          "hovering flight",
-          "flower feeding",
-          "aphid-hunting larvae",
-          "quick darting escape"
+          "Black and yellow bands like a wasp, but no sting.",
+          "It can hover on the spot and dart away.",
+          "Its larvae hunt aphids.",
+          "Its larvae can survive being frozen in winter.",
+          "Resting males hum with their wings."
         ],
         "habitat": "Native range keys: europe. Gardens, meadows, hedgerows, woodland edges, parks, farms, and other flower-rich open habitats.",
         "nativeRange": "Native range keys: europe. Gardens, meadows, hedgerows, woodland edges, parks, farms, and other flower-rich open habitats.",
@@ -35407,17 +35405,17 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "striped abdomen",
-          "hovering flight",
-          "flower feeding",
-          "aphid-hunting larvae",
-          "quick darting escape"
+          "Black and yellow bands like a wasp, but no sting.",
+          "It can hover on the spot and dart away.",
+          "Its larvae hunt aphids.",
+          "Its larvae can survive being frozen in winter.",
+          "Resting males hum with their wings."
         ],
         "whyInteresting": [
-          "Adults visit flowers for nectar and pollen, making them regular pollinators in gardens and meadows.",
-          "Larvae of many Syrphus hoverflies prey on aphids.",
-          "Their hovering flight lets them inspect flowers while staying ready to dart away.",
-          "Their yellow-and-black banded abdomen resembles a wasp's, although hoverflies cannot sting."
+          "Of larvae from winter quarters in Britain, 70 in a hundred lived after being cooled to minus 35 degrees Celsius.",
+          "In one group the larvae froze at minus 7.6 degrees on average.",
+          "The second half of its scientific name points to currant bushes, where its larvae hunt aphids.",
+          "Hoverflies of this group migrate too. Radars over southern England counted up to four billion of several kinds in a year."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -35442,9 +35440,9 @@
         "fieldGuide": {
           "dietSummary": "Adults feed on nectar and pollen; larvae commonly prey on aphids.",
           "predatorsSummary": "Birds, spiders, robber flies, wasps, mantises, and other insect-eaters.",
-          "sleepPattern": "Diurnal; active by day, especially in warm sunny conditions.",
-          "lifespanEstimate": "Usually weeks to months depending on season, temperature, and food availability.",
-          "femaleOffspringNotes": "Females place eggs near aphid colonies so larvae hatch close to prey.",
+          "sleepPattern": "The adults are active by day, above all in warm sunshine. The larvae of the last generation spend the winter at rest and can freeze and thaw again.",
+          "lifespanEstimate": "How long an adult lives was not found in the sources we could open. There are several generations a year, and the last one spends the winter as larvae.",
+          "femaleOffspringNotes": "Hoverflies of this group lay single white eggs near aphids. The larvae hatch after about three days and eat aphids for one to three weeks.",
           "sexDifferenceNotes": "Sexes are similar at a glance; close inspection is usually needed."
         }
       }
@@ -40736,7 +40734,7 @@
       "normalizedIdentityKey": "cozumel_coati",
       "heroTitle": "Cozumel Coati — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/cozumel-coati",
         "alt": "Cozumel Coati AnimalDex species guide",
@@ -40752,14 +40750,14 @@
         "Cozumel Coati identification"
       ],
       "analysis": {
-        "summary": "Cozumel Coati teaches Island Curiosity through a smaller island forager turning limited ground into a detailed map. A flexible snout, climbing claws, social searching, and forest-floor investigation make curiosity practical instead of random.",
+        "summary": "A dwarf coati of a single Mexican island, about two thirds as long as its mainland kin and now very rarely seen. Whether it came over the sea alone or in a boat with Maya people has not been settled.",
         "scientificName": "Nasua narica nelsoni",
         "category": "Mammal",
         "identification": [
-          "Long mobile snout used to investigate soil, logs, fruit, and hidden food.",
-          "Climbing claws and flexible movement between forest floor and trees.",
-          "Island form tied to the limited habitat of Cozumel.",
-          "Foraging curiosity that turns small spaces into many routes."
+          "About 62 to 72 percent of the length of mainland coatis",
+          "Long snout with a movable tip",
+          "Black feet with bent claws for digging and climbing",
+          "Long ringed tail, held up while walking"
         ],
         "habitat": "Native range keys: north_america. Cozumel forests, mangrove edges, scrub, coastal woodland, and island thickets.",
         "nativeRange": "Native range keys: north_america. Cozumel forests, mangrove edges, scrub, coastal woodland, and island thickets.",
@@ -40768,16 +40766,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Long mobile snout used to investigate soil, logs, fruit, and hidden food.",
-          "Climbing claws and flexible movement between forest floor and trees.",
-          "Island form tied to the limited habitat of Cozumel.",
-          "Foraging curiosity that turns small spaces into many routes."
+          "About 62 to 72 percent of the length of mainland coatis",
+          "Long snout with a movable tip",
+          "Black feet with bent claws for digging and climbing",
+          "Long ringed tail, held up while walking"
         ],
         "whyInteresting": [
-          "Cozumel Coatis are an island form related to the white-nosed coati.",
-          "Coatis use their noses constantly while searching for food.",
-          "Their long tails help with balance and visual contact in groups.",
-          "Island populations can be especially vulnerable to habitat change and human pressure."
+          "It lives only on the island of Cozumel, about 16 kilometres off the coast of Mexico.",
+          "Some call it a species of its own, others an island form of the white-nosed coati.",
+          "Bones of at least 88 small coatis were found at old Maya settlements on the island.",
+          "In more than 6,600 trap nights researchers once caught just one. A later team caught 46 and found them clearly different from mainland coatis."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -40800,12 +40798,12 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Fruit, insects, eggs, small vertebrates, crabs, roots, and human-edge scraps.",
-          "predatorsSummary": "Dogs, cars, habitat loss, hurricanes, disease, and human conflict threaten island coatis. Curiosity must be paired with caution because a small island gives fewer escape options.",
+          "dietSummary": "Hardly studied on the island. Mainland white-nosed coatis eat beetles, spiders, ants, land crabs and other small animals, and fruit when there is plenty.",
+          "predatorsSummary": "No native enemy is known on the island. Stray dogs, cars, introduced boas, hurricanes, diseases and mixing with coatis brought from the mainland threaten it.",
           "sleepPattern": "Cozumel Coatis are mostly diurnal, moving and foraging by day, though timing can shift around heat and disturbance.",
-          "lifespanEstimate": "Cozumel Coatis can live for several years, but island pressure makes each season important. Island Curiosity becomes a long practice of mapping food, shelter, danger, and seasonal change inside a limited world.",
-          "femaleOffspringNotes": "Females give birth in tree nests or sheltered dens, raising young that later learn social foraging routes.",
-          "sexDifferenceNotes": "Males are usually larger than females and may spend more time alone. Females and young can be more social."
+          "lifespanEstimate": "Not known for the island coati. For the white-nosed coati 14 years in the wild are on record.",
+          "femaleOffspringNotes": "Known from mainland white-nosed coatis: after about 77 days two to seven young are born in a tree nest. Their eyes open at eleven days, and after about five months they climb down with their mother and join the band.",
+          "sexDifferenceNotes": "In white-nosed coatis grown males live alone, and females and young live in bands of 4 to 20."
         }
       }
     },
@@ -47976,7 +47974,7 @@
       "normalizedIdentityKey": "east_african_oryx",
       "heroTitle": "East African Oryx — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T16:47:55.289815+00:00",
-      "updatedAt": "2026-09-28T22:18:12.146647+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/east-african-oryx",
         "alt": "East African Oryx AnimalDex species guide",
@@ -47992,14 +47990,14 @@
         "East African Oryx identification"
       ],
       "analysis": {
-        "summary": "East African Oryx teaches Heat Endurance through long horns, water-saving biology, and steady travel across dry country. Grace survives pressure because the body protects itself before the heat breaks it.",
+        "summary": "The East African oryx lives in dry grassland and half-desert from Eritrea to Tanzania. In a Kenyan study it needed less water for its size than any of six other animals. When it was herded and penned at night, it lost far less of that gift than the eland did.",
         "scientificName": "Oryx beisa",
         "category": "Mammal",
         "identification": [
-          "Long straight horns used for defense and display.",
-          "Heat tolerance and water-saving desert adaptations.",
-          "Pale body and face markings suited to open dry lands.",
-          "Steady movement across arid savanna and scrub."
+          "Long, thin, nearly straight horns in both sexes.",
+          "A body that warms up in the heat and saves its sweat.",
+          "Black marks on a pale face, and a black stripe along the flank.",
+          "Herds led by a cow, with a strong bull at the end."
         ],
         "habitat": "Native range keys: sub_saharan_africa. Arid savanna, semi-desert, dry grassland, scrub, and open plains.",
         "nativeRange": "Native range keys: sub_saharan_africa. Arid savanna, semi-desert, dry grassland, scrub, and open plains.",
@@ -48008,16 +48006,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Long straight horns used for defense and display.",
-          "Heat tolerance and water-saving desert adaptations.",
-          "Pale body and face markings suited to open dry lands.",
-          "Steady movement across arid savanna and scrub."
+          "Long, thin, nearly straight horns in both sexes.",
+          "A body that warms up in the heat and saves its sweat.",
+          "Black marks on a pale face, and a black stripe along the flank.",
+          "Herds led by a cow, with a strong bull at the end."
         ],
         "whyInteresting": [
-          "East African oryx can survive long periods with little free water by using moisture from food.",
-          "Both males and females carry long, straight, ringed horns that can reach roughly 75 centimetres.",
-          "They feed on grasses, herbs, leaves, and roots in dry landscapes.",
-          "They are adapted to hot open country where shade and water can be scarce."
+          "At noon the dry plants it eats hold only about one per cent of free water.",
+          "Its name beisa comes from beza, its name in Amharic.",
+          "In 2002 a lioness in Samburu, Kenya, kept company with several oryx calves.",
+          "The southern form has tufts of black hair on its ears."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -48041,10 +48039,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Grasses, herbs, leaves, roots, tubers, and desert plants.",
-          "predatorsSummary": "Lions, hyenas, wild dogs, leopards, humans, and drought can threaten them. Horns, herd awareness, and heat tolerance protect grace under pressure.",
+          "predatorsSummary": "Lions, leopards, hyenas and wild dogs hunt oryx. Hunting by people, herds and settlements press on it, and it is endangered.",
           "sleepPattern": "East African Oryx feed in cooler hours and rest during extreme heat when needed.",
-          "lifespanEstimate": "Up to about 18 to 20 years, a span that few wild animals complete. The oldest captive animals have lived slightly longer.",
-          "femaleOffspringNotes": "Females give birth to calves that hide at first before joining the herd.",
+          "lifespanEstimate": "Up to about 18 years. How many wild oryx reach that age is not known.",
+          "femaleOffspringNotes": "A cow has one calf after about nine months. It lies hidden for two to six weeks and then joins the herd. A calf lying alone should be left where it is.",
           "sexDifferenceNotes": "Males and females both carry horns and look similar, though males may be heavier."
         }
       }
@@ -55638,7 +55636,7 @@
       "normalizedIdentityKey": "fanaloka",
       "heroTitle": "Fanaloka — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-18T15:48:10.007833+00:00",
-      "updatedAt": "2026-09-28T22:17:45.652366+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/fanaloka",
         "alt": "Fanaloka AnimalDex species guide",
@@ -55654,14 +55652,14 @@
         "Fanaloka identification"
       ],
       "analysis": {
-        "summary": "Fanaloka teaches Light Movement through a spotted Malagasy carnivore making darkness into a path. Slender body, soft steps, forest-floor search, and nocturnal caution turn small movements into access.",
+        "summary": "A small spotted hunter of Madagascar's wet forests with a face like a fox's. Its single young is born furred and with open eyes, walks on day three, and its ears open on day eight.",
         "scientificName": "Fossa fossana",
         "category": "Mammal",
         "identification": [
-          "Spotted body that blends into forest-floor shadow",
-          "Nocturnal foraging through leaf litter and low cover",
-          "Slender movement suited to careful ground search",
-          "Madagascar forest specialization with quiet habits"
+          "Dark lines along the back with rows of spots beside them",
+          "Pointed face like a fox's, short legs and a bushy tail",
+          "Stores fat in the tail before the lean season, up to a quarter of its weight",
+          "Newborn has open eyes and clearer markings than its parents"
         ],
         "habitat": "Native range keys: sub_saharan_africa. Madagascar rainforests, humid forest floors, leaf litter, stream edges, and dense understory.",
         "nativeRange": "Native range keys: sub_saharan_africa. Madagascar rainforests, humid forest floors, leaf litter, stream edges, and dense understory.",
@@ -55670,16 +55668,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Spotted body that blends into forest-floor shadow",
-          "Nocturnal foraging through leaf litter and low cover",
-          "Slender movement suited to careful ground search",
-          "Madagascar forest specialization with quiet habits"
+          "Dark lines along the back with rows of spots beside them",
+          "Pointed face like a fox's, short legs and a bushy tail",
+          "Stores fat in the tail before the lean season, up to a quarter of its weight",
+          "Newborn has open eyes and clearer markings than its parents"
         ],
         "whyInteresting": [
-          "Fanalokas are found only in Madagascar, mainly in humid eastern and northern rainforests.",
-          "They are sometimes called Malagasy or striped civets, though they are their own Malagasy carnivore lineage.",
-          "They are nocturnal and secretive, spending the day hidden in hollow trees, rock crevices, or dense vegetation.",
-          "They feed on invertebrates, small vertebrates, and other forest-floor foods."
+          "It lives only in Madagascar, mostly in wet eastern forest near streams.",
+          "Its scientific name is Fossa fossana, but it is not the animal called the fossa.",
+          "It looks like a civet and is none: its family lives only in Madagascar.",
+          "The young one crawls within a day, walks on day three, and its ears open on day eight."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -55702,11 +55700,11 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Insects, worms, frogs, small reptiles, rodents, fruit, and forest-floor prey.",
-          "predatorsSummary": "Fossas, dogs, humans, habitat loss, and introduced predators may threaten them.",
-          "sleepPattern": "Fanalokas are nocturnal, resting hidden by day and foraging at night. Their rhythm is step softly, smell, search, and vanish before the forest wakes.",
-          "lifespanEstimate": "Fanalokas can live for several years in suitable forest.",
-          "femaleOffspringNotes": "Females give birth to young in sheltered nests or dens, where early life stays concealed.",
+          "dietSummary": "Frogs, crabs, eels, insects, lizards, small birds, rodents and tenrecs. Much of it is caught in shallow water.",
+          "predatorsSummary": "Dogs kill grown ones, and snakes and birds of prey may take young ones. People trap it because of hens and also hunt it. Loss of old forest, stray cats and the introduced small Indian civet press on it as well.",
+          "sleepPattern": "Nocturnal. By day it rests in hollow tree trunks or under rocks. It does not sleep through the lean season but lives on the fat in its tail.",
+          "lifespanEstimate": "One record from human care stands at 21.4 years. How long it lives in the wild is not known.",
+          "femaleOffspringNotes": "One young is born between October and December, after about 80 to 89 days. It is furred and its eyes are open. It walks on day three, its ears open on day eight, it eats solid food after about a month and is weaned after two to five months.",
           "sexDifferenceNotes": "Males and females are broadly similar, though size differences may exist."
         }
       }
@@ -63736,7 +63734,7 @@
       "normalizedIdentityKey": "giant_weta",
       "heroTitle": "Little Barrier Giant Weta — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/giant-weta",
         "alt": "Little Barrier Giant Weta AnimalDex species guide",
@@ -63752,7 +63750,7 @@
         "Little Barrier Giant Weta identification"
       ],
       "analysis": {
-        "summary": "Giant Weta teaches Strange Fit through a heavy flightless insect that makes island night its own scale. Thick legs, climbing body, slow strength, and nocturnal shelter show that oddness depends on the world around it.",
+        "summary": "The wetapunga is the largest of the giant wētā and the heaviest insect of its order. Its half-grown young and a grown tree wētā, a common relative, leave footprints of the same length.",
         "scientificName": "Deinacrida heteracantha",
         "category": "Insect",
         "identification": [
@@ -63774,10 +63772,10 @@
           "Slow sturdy movement rather than delicate flight"
         ],
         "whyInteresting": [
-          "Giant wētā are among the heaviest insects in the world.",
-          "This species is native to New Zealand and now survives mainly on Little Barrier Island, known in Māori as Hauturu.",
-          "Like all giant wētā, this species is wingless and does most of its feeding and moving at night.",
-          "Their survival has been affected by introduced predators on islands."
+          "A grown female can weigh up to 35 grams, more than a house sparrow. The famous 71 grams were one single female.",
+          "It sheds its skin ten or eleven times before it is grown up.",
+          "Tunnels with inked cards, made for rats and mice, are used to find it.",
+          "More than 11,000 have been raised by people and released in ten new places since 2010."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -63803,9 +63801,9 @@
           "dietSummary": "Leaves, flowers, fruit, seeds, and plant material.",
           "predatorsSummary": "Rats, cats, stoats, birds and reptiles can eat them, and loss of habitat also threatens them.",
           "sleepPattern": "Giant Weta are nocturnal, hiding by day and feeding or moving at night.",
-          "lifespanEstimate": "Roughly two years in total, most of it spent as a growing nymph; adults usually survive only some months once mature.",
-          "femaleOffspringNotes": "Females lay eggs in soil or sheltered sites, and young hatch as smaller versions that grow through molts.",
-          "sexDifferenceNotes": "Females are often larger and have an ovipositor for laying eggs."
+          "lifespanEstimate": "One to two years as a growing nymph, then about six to nine months as an adult.",
+          "femaleOffspringNotes": "Females push 100 to 300 eggs into soft soil on the forest floor. Eggs of giant wētā normally lie there for eight to ten months, and the young hatch as small wingless versions.",
+          "sexDifferenceNotes": "Females are heavier than males and have a long ovipositor for laying eggs. It looks like a sting and is none."
         }
       }
     },
@@ -79501,7 +79499,7 @@
       "normalizedIdentityKey": "kodkod",
       "heroTitle": "Kodkod — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T03:54:14.093755+00:00",
-      "updatedAt": "2026-09-28T22:17:12.330181+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/kodkod",
         "alt": "Kodkod AnimalDex species guide",
@@ -79517,7 +79515,7 @@
         "Kodkod identification"
       ],
       "analysis": {
-        "summary": "Kodkod teaches Small Passage through a tiny wild cat built for thicket routes larger hunters miss. Compact body, spotted coat, climbing skill, and southern forest stealth make smallness an access key.",
+        "summary": "The smallest wild cat of the Americas lives in the forests of southern Chile and a strip of Argentina. Camera traps showed that it can bear the loss of most of its forest, but not so well a landscape cut into many small properties.",
         "scientificName": "Leopardus guigna",
         "category": "Mammal",
         "identification": [
@@ -79539,10 +79537,10 @@
           "Solitary stealth in narrow southern forest passages"
         ],
         "whyInteresting": [
-          "Kodkods are among the smallest wild cats in the Americas.",
-          "They live mainly in central and southern Chile and in nearby parts of western Argentina.",
-          "Dense forest and shrub cover are important for their survival.",
-          "They hunt birds, rodents, reptiles, and small animals."
+          "It is the smallest wild cat in the Americas, usually under three kilos.",
+          "It lives mainly in central and southern Chile and in nearby parts of western Argentina.",
+          "It can bear the loss of more than 80 percent of the forest in its home range, but does badly where land is split among many owners.",
+          "Fairly many are almost black, and the spots show only in bright light."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -79566,11 +79564,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Rodents, birds, lizards, insects, and small mammals.",
-          "predatorsSummary": "Domestic dogs, larger carnivores, raptors for young, humans, roads, and habitat loss threaten kodkods. Thickets and climbing routes help the small cat remain unseen.",
-          "sleepPattern": "Kodkods are mostly nocturnal or crepuscular, with secretive movement.",
-          "lifespanEstimate": "Captive kodkods have lived about 11 years. Wild lifespan is unknown, as no population has been followed that long.",
-          "femaleOffspringNotes": "Females raise kittens in hidden dens, hollow trees, or dense vegetation.",
-          "sexDifferenceNotes": "Males are generally larger than females. The difference affects territory, but both sexes share the compact forest-passage design."
+          "predatorsSummary": "Dogs and people are its known enemies, foxes and pumas can threaten the young. Some are killed unlawfully because of hens. Forest in many small pieces and land split into many properties go with its disappearance.",
+          "sleepPattern": "Active by day and by night. Near people it tends to be out more at night.",
+          "lifespanEstimate": "Some have reached about 11 years. How long most live in the wild is unknown.",
+          "femaleOffspringNotes": "Females carry for 72 to 78 days. One to four kittens are often named, though no study stands behind that number. One den was found in a tree hole more than three metres up.",
+          "sexDifferenceNotes": "Males range more widely than females. Both have the same small, spotted build."
         }
       }
     },
@@ -85194,7 +85192,7 @@
       "normalizedIdentityKey": "lowland_streaked_tenrec",
       "heroTitle": "Lowland Streaked Tenrec — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-17T12:44:55.465166+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/lowland-streaked-tenrec",
         "alt": "Lowland Streaked Tenrec AnimalDex species guide",
@@ -85210,14 +85208,14 @@
         "Lowland Streaked Tenrec identification"
       ],
       "analysis": {
-        "summary": "Lowland Streaked Tenrec teaches Stridulation through a tiny spined mammal making warning travel through sound. Quill rubbing, family groups, yellow-black stripes, and forest-floor foraging make small defense audible.",
+        "summary": "Lowland Streaked Tenrec is a small black and yellow mammal from the rain forest of Madagascar. It pokes for worms with its long nose while a patch of quills on its back makes a sound mostly too high for people to hear.",
         "scientificName": "Hemicentetes semispinosus",
         "category": "Mammal",
         "identification": [
-          "Specialized quills that can be rubbed to produce sound",
-          "Bright striped and spiny body with warning-like presence",
-          "Family-group living on Madagascar forest floors",
-          "Small earthworm-eating body defended by communication"
+          "Seven to sixteen special quills on the back that rub together and make a high sound",
+          "Black and yellow stripes and barbed spines that come off in an attacker",
+          "A long nose for poking worms out of wet ground",
+          "Burrows that hold one animal or, in the breeding season, as many as 23"
         ],
         "habitat": "Native range keys: sub_saharan_africa. Tropical lowland rainforest, damp leaf litter, burrows, and forest-floor cover.",
         "nativeRange": "Native range keys: sub_saharan_africa. Tropical lowland rainforest, damp leaf litter, burrows, and forest-floor cover.",
@@ -85226,10 +85224,10 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Specialized quills that can be rubbed to produce sound",
-          "Bright striped and spiny body with warning-like presence",
-          "Family-group living on Madagascar forest floors",
-          "Small earthworm-eating body defended by communication"
+          "Seven to sixteen special quills on the back that rub together and make a high sound",
+          "Black and yellow stripes and barbed spines that come off in an attacker",
+          "A long nose for poking worms out of wet ground",
+          "Burrows that hold one animal or, in the breeding season, as many as 23"
         ],
         "whyInteresting": [
           "Lowland Streaked Tenrecs are among the few mammals known to use stridulation.",
@@ -85259,10 +85257,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Earthworms, insects, larvae, and small invertebrates.",
-          "predatorsSummary": "Snakes, carnivores, birds, humans, and habitat loss threaten them. Spines help at contact, but sound warns before contact, making communication the larger defense.",
+          "predatorsSummary": "Boas, mongooses, fossas and civets hunt it, and people do too. It raises the spines on its head and bucks, and the barbed ones can stay in an attacker. Whether its sound also serves as a warning is not settled.",
           "sleepPattern": "Lowland Streaked Tenrecs are active by day and night depending on conditions, often moving through damp cover.",
-          "lifespanEstimate": "They may live only a few years. Family members can signal to one another by rubbing special quills together to make sounds.",
-          "femaleOffspringNotes": "Females give birth to litters in burrows or sheltered nests, and young stay close to the family.",
+          "lifespanEstimate": "Up to about 30 months in captivity. How long it lives in the wild is not known.",
+          "femaleOffspringNotes": "A litter has about six young, in captivity up to eleven. They are born without spines, are weaned at about 25 days and grown at about 40.",
           "sexDifferenceNotes": "Adults of both sexes look alike, and telling them apart requires handling."
         }
       }
@@ -96728,7 +96726,7 @@
       "normalizedIdentityKey": "fire_bellied_toad",
       "heroTitle": "Oriental Fire-bellied Toad — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-10-11T00:35:11.337941+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/oriental-fire-bellied-toad",
         "alt": "Oriental Fire-bellied Toad AnimalDex species guide",
@@ -96744,14 +96742,14 @@
         "Oriental Fire-bellied Toad identification"
       ],
       "analysis": {
-        "summary": "Oriental Fire-bellied Toad teaches Hidden Red Belly through a small amphibian turning its belly into a boundary. Orange-red underside, toxin signal, unken posture, and wetland hiding stop danger before contact.",
+        "summary": "Oriental Fire-bellied Toad is a small green or brown toad with a fiery belly and poisonous skin. In one study it went for three worms rather than two, yet showed no choice between six and four.",
         "scientificName": "Bombina orientalis",
         "category": "Amphibian",
         "identification": [
-          "Bright orange-red belly used as warning coloration",
-          "Unken reflex posture that exposes the warning underside",
-          "Toxic skin secretions that make the signal honest",
-          "Small pond-edge body that relies on deterrence"
+          "Bright orange-red or yellow belly with dark marks",
+          "Arches its back and shows the belly under attack, the unken reflex",
+          "Poisonous skin that burns eyes, mouth and cuts",
+          "Green to grey-brown warty back that hides it in muddy water"
         ],
         "habitat": "Native range keys: east_asia. Ponds, marshes, flooded fields, forest pools, and wet grass.",
         "nativeRange": "Native range keys: east_asia. Ponds, marshes, flooded fields, forest pools, and wet grass.",
@@ -96760,16 +96758,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Bright orange-red belly used as warning coloration",
-          "Unken reflex posture that exposes the warning underside",
-          "Toxic skin secretions that make the signal honest",
-          "Small pond-edge body that relies on deterrence"
+          "Bright orange-red or yellow belly with dark marks",
+          "Arches its back and shows the belly under attack, the unken reflex",
+          "Poisonous skin that burns eyes, mouth and cuts",
+          "Green to grey-brown warty back that hides it in muddy water"
         ],
         "whyInteresting": [
-          "The unken reflex is a defensive pose that reveals the bright belly.",
-          "Their warning colors signal that they can be unpleasant or toxic to predators.",
-          "They live around ponds, marshes, and wet places.",
-          "Their calls and breeding are tied to shallow water."
+          "In one study it chose the larger group of prey at two against three and three against six, but not at four against six.",
+          "In great danger its whole body can be covered in a poisonous foam like soap.",
+          "In Korean it is named after the bright robe of a mudang, who leads old rites.",
+          "It spends the winter on land or in streams, alone or in groups of up to six."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -96793,10 +96791,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Insects, worms, larvae, small crustaceans, and tiny invertebrates.",
-          "predatorsSummary": "Snakes, birds, mammals, fish, and drying wetlands threaten them. The bright belly and toxins warn predators that touching is not worth the cost.",
+          "predatorsSummary": "Birds and larger water animals eat some of them. The bright belly tells an attacker that the skin is poisonous.",
           "sleepPattern": "Oriental Fire-bellied Toads are often active by day and in damp conditions, especially around water.",
-          "lifespanEstimate": "Captive toads often live 10 to 15 years and some have passed 20. Wild toads probably live less long; no good figures exist.",
-          "femaleOffspringNotes": "Females lay eggs in water or attached to aquatic plants, where tadpoles develop before land life.",
+          "lifespanEstimate": "Up to 30 years in captivity, though the average there is given as only 2.3. In the wild perhaps 20 at most.",
+          "femaleOffspringNotes": "She lays 38 to 257 eggs in small clusters on water plants near the edge. They hatch after three to ten days, and the change into a toad takes about five months.",
           "sexDifferenceNotes": "Males may develop breeding pads or call more during breeding, while females may be fuller with eggs."
         }
       }
@@ -101577,7 +101575,7 @@
       "normalizedIdentityKey": "persian_leopard",
       "heroTitle": "Persian Leopard — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-12-29",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/persian-leopard",
         "alt": "Persian Leopard AnimalDex species guide",
@@ -101593,14 +101591,14 @@
         "Persian Leopard identification"
       ],
       "analysis": {
-        "summary": "Persian Leopard teaches Mountain Stealth through a powerful cat moving as shadow across rugged stone. Rosettes, padded feet, muscular climbing, and solitary hunting make quiet confidence last longer than noise.",
+        "summary": "A large leopard of the mountains from Türkiye and the Caucasus to Iran and beyond. Guarded parks give it room. On some peaks between Iran and Iraq old mines keep hunters away, and the same mines have killed leopards.",
         "scientificName": "Panthera pardus tulliana",
         "category": "Mammal",
         "identification": [
-          "Rosette camouflage that breaks shape on rock and forest edge",
-          "Powerful solitary body for rugged mountain hunting",
-          "Padded feet and stealth movement through difficult terrain",
-          "Ability to use cliffs, forests, and valleys as hidden routes"
+          "Black rosettes that break up its outline on rock and scrub",
+          "Long, low body with strong shoulders, built for climbing",
+          "Creeps close and ends the hunt with a short rush",
+          "Mostly silent, with a hoarse cough now and then"
         ],
         "habitat": "Native range keys: north_africa_middle_east, central_asia, south_asia. Rocky mountains, forested slopes, ravines, scrub, cliffs, and remote valleys.",
         "nativeRange": "Native range keys: north_africa_middle_east, central_asia, south_asia. Rocky mountains, forested slopes, ravines, scrub, cliffs, and remote valleys.",
@@ -101609,16 +101607,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Rosette camouflage that breaks shape on rock and forest edge",
-          "Powerful solitary body for rugged mountain hunting",
-          "Padded feet and stealth movement through difficult terrain",
-          "Ability to use cliffs, forests, and valleys as hidden routes"
+          "Black rosettes that break up its outline on rock and scrub",
+          "Long, low body with strong shoulders, built for climbing",
+          "Creeps close and ends the hunt with a short rush",
+          "Mostly silent, with a hoarse cough now and then"
         ],
         "whyInteresting": [
-          "Persian Leopards are one of the larger leopard subspecies.",
-          "They live across rugged parts of western and central Asia.",
-          "They hunt wild goats, deer, boar, and smaller animals depending on region.",
-          "Their survival depends heavily on connected mountain habitat and prey."
+          "In 2017 cat experts put the Persian, Caucasian and Anatolian leopards together as Panthera pardus tulliana.",
+          "Three guarded parks in Iran held about 3 to 9 leopards on 100 square kilometres, more than counted elsewhere in the region.",
+          "Since 2004 researchers have collected 84 signs of leopards in Türkiye, mostly footprints.",
+          "In 2014 about a thousand were thought to be left, most of them in Iran."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -101642,11 +101640,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Wild goats, sheep, deer, boar, hares, birds, and smaller mammals.",
-          "predatorsSummary": "Humans, prey loss, habitat fragmentation, dogs, and conflict threaten them. Stealth helps the cat hunt, but large connected landscapes protect the strategy.",
-          "sleepPattern": "Persian Leopards are mostly crepuscular or nocturnal, though flexible where undisturbed. Their rhythm is rest hidden, patrol quietly, stalk, strike, and vanish.",
-          "lifespanEstimate": "About 10 to 15 years in the wild, as for leopards generally, and occasionally past 20 in zoos. Figures specific to this subspecies are sparse.",
-          "femaleOffspringNotes": "Females raise cubs alone in hidden dens among rocks, caves, or thick cover.",
-          "sexDifferenceNotes": "Males are larger than females and hold larger ranges. The difference shapes territory, while both sexes depend on the same spotted rock-shadow design."
+          "predatorsSummary": "People are its main danger: shooting, poison, cars and the loss of wild prey. On the border of Iran and Iraq at least two are thought to have been killed by old mines.",
+          "sleepPattern": "Mostly active at dusk and at night, and near people even more so. By day it lies up in cover.",
+          "lifespanEstimate": "Leopards reach about 10 to 12 years in the wild and more than 20 in zoos. There are no figures for this leopard alone.",
+          "femaleOffspringNotes": "Leopards carry their young for about 96 days and have two or three cubs. The mother raises them alone. They leave the den at six to eight weeks and go their own way at a little under twenty months.",
+          "sexDifferenceNotes": "Males are larger than females and use larger ranges."
         }
       }
     },
@@ -130397,7 +130395,7 @@
       "normalizedIdentityKey": "swordfish",
       "heroTitle": "Swordfish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-11T07:25:32.254854+00:00",
-      "updatedAt": "2026-08-12T07:33:17.487847+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/swordfish",
         "alt": "Swordfish AnimalDex species guide",
@@ -130413,15 +130411,14 @@
         "Swordfish identification"
       ],
       "analysis": {
-        "summary": "Swordfish are powerful open-ocean predators with a long flattened bill, strong swimming muscles, and heat-adapted eyes that help them hunt fast prey through deep blue water.",
+        "summary": "The Swordfish carries a long, flat bill with sharp edges and swings it sideways at squid and fish. In cold, deep water most of its body slowly cools, while a heater beside its eyes keeps eyes and brain warm, so that it can follow quick movement.",
         "scientificName": "Xiphias gladius",
         "category": "Fish",
         "identification": [
-          "sword-like bill",
-          "open-ocean speed",
-          "deep-water hunting",
-          "heat-adapted eyes",
-          "powerful predatory strike"
+          "Long, flat bill with sharp edges",
+          "A heater beside the eyes for cold, deep water",
+          "Oil gland at the root of the bill, with tiny holes on the head",
+          "Grown fish without teeth in their jaws"
         ],
         "habitat": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Open ocean, especially warm and temperate offshore waters, often hunting across depth zones.",
         "nativeRange": "Native range keys: north_atlantic, south_atlantic, north_pacific, south_pacific, indian_ocean. Open ocean, especially warm and temperate offshore waters, often hunting across depth zones.",
@@ -130430,16 +130427,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "sword-like bill",
-          "open-ocean speed",
-          "deep-water hunting",
-          "heat-adapted eyes",
-          "powerful predatory strike"
+          "Long, flat bill with sharp edges",
+          "A heater beside the eyes for cold, deep water",
+          "Oil gland at the root of the bill, with tiny holes on the head",
+          "Grown fish without teeth in their jaws"
         ],
         "whyInteresting": [
-          "Swordfish use a long flattened bill as their most visible hunting tool.",
-          "They can hunt across deep and cooler water.",
-          "Specialized tissue helps warm the eyes and brain for better hunting performance."
+          "Young swordfish have teeth and prickly scales. The teeth go, and in grown ones the scales seem to lie deep in the thick skin.",
+          "The heater keeps eyes and brain up to 10 or 15 degrees Celsius warmer than the water, and the swimming muscles cool down in the deep.",
+          "A gland at the root of its sword makes oil. Whether that helps it swim has not been tested, because no swordfish can be kept in a tank.",
+          "Attacks on people are very rare. A wounded or trapped one is dangerous, so keep away and call the harbour or the coast guard."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -130464,9 +130461,9 @@
         "fieldGuide": {
           "dietSummary": "Fish and squid captured in fast open-water attacks.",
           "predatorsSummary": "Adults have few predators besides large sharks and humans; juveniles are more vulnerable to larger fish.",
-          "sleepPattern": "Active predator across day and night, often moving vertically through the water column.",
-          "lifespanEstimate": "Can live for years, with lifespan varying by sex, region, and fishing pressure.",
-          "femaleOffspringNotes": "Females release large numbers of eggs into open water during spawning.",
+          "sleepPattern": "Goes down to about 300 to 400 metres by day and comes near the surface at night, where it was tracked in the north-west Atlantic.",
+          "lifespanEstimate": "About nine years, according to the American fishery authority; grown up at four or five.",
+          "femaleOffspringNotes": "A female carries from one million to 29 million eggs and releases them into warm open water. Nobody guards them.",
           "sexDifferenceNotes": "Females generally grow larger than males."
         }
       }
