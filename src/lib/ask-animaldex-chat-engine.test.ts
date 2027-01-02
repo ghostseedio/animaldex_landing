@@ -269,3 +269,15 @@ test("a take that clearly works beats a fresher one that only just fits, as in t
     assert.equal(chooseAngle({candidates: pair})?.behaviour, "Repeats a short call every dawn");
     assert.equal(chooseAngle({candidates: [pair[0], {...pair[1], fit: 3}]})?.behaviour, "Rests for weeks between hunts");
 });
+
+test("a question left unanswered is not asked again, and two replies in a row never end on one (owner, 2 January 2027)", () => {
+    const asked = ["You never had a turn.\n\nWho always does something for you?"];
+    const ending = (params: Partial<Parameters<typeof turnGuideLines>[0]>) =>
+        turnGuideLines({kind: null, hasTake: false, message: "And why?", replies: asked, rich: true, ...params}).filter((line) => line.startsWith("this_reply_ending"));
+    assert.deepEqual(ending({}), [
+        'this_reply_ending — your last reply ended on "Who always does something for you?". Don\'t ask it again, and end this one without a question, unless you cannot help without one.'
+    ]);
+    assert.deepEqual(ending({replies: [...asked, "You phone first this time."]}), []);
+    // Never on a call (not rich), in a crisis, or where something sensitive is told.
+    for (const off of [{rich: false}, {kind: "crisis" as const}, {sensitive: true}, {replies: []}]) assert.deepEqual(ending(off), []);
+});

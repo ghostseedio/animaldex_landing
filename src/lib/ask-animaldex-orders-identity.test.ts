@@ -79,7 +79,7 @@ test("orders asked: the read keeps the model's order object (and only then)", as
 test("identity: with no order judged the cached blocks and the user turn are main's; an order adds to the user turn only", () => {
     const [one, two] = identitySystemBlocks();
     const main = {
-        block1: "fd9d350cf42a558e8a514335976bc84ad70ec2be1f329574e786903655827a7f",
+        block1: "144257ae66b2e212a2f82a70067db90cd1188957c369409bcf356924e181f901",
         block2: "59c0a8a6448e9bd131b4f6586f033b2a73321408e1dfee9b8e1258cb545e32dc",
         user: "a85ce35a215527209fdc9a1d5ed1d565cf6a66e6f095d24de454208e1a5cc91c"
     };
@@ -118,7 +118,7 @@ test("with Orders on and nothing ordered, the animal is told it decides, and sti
     const user = identityUserPrompt([...identityArkLines(), line]);
     assert.notEqual(bondSha(user), "a85ce35a215527209fdc9a1d5ed1d565cf6a66e6f095d24de454208e1a5cc91c");
     const [one, two] = identitySystemBlocks();
-    assert.equal(bondSha(one), "fd9d350cf42a558e8a514335976bc84ad70ec2be1f329574e786903655827a7f");
+    assert.equal(bondSha(one), "144257ae66b2e212a2f82a70067db90cd1188957c369409bcf356924e181f901");
     assert.equal(bondSha(two), "59c0a8a6448e9bd131b4f6586f033b2a73321408e1dfee9b8e1258cb545e32dc");
 });
 
