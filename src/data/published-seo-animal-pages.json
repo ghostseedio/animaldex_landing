@@ -11862,7 +11862,7 @@
       "normalizedIdentityKey": "bearded_vulture",
       "heroTitle": "Bearded Vulture — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-22T15:46:47.011336+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/bearded-vulture",
         "alt": "Bearded Vulture AnimalDex species guide",
@@ -11878,14 +11878,14 @@
         "Bearded Vulture identification"
       ],
       "analysis": {
-        "summary": "Bearded Vulture teaches Bonecraft through a scavenger solving leftovers others abandon. Bone diet, rock-dropping, marrow access, and mountain soaring make unusual method the whole power.",
+        "summary": "The bearded vulture eats mostly bones and nests on dry cliff ledges that are used again for centuries. In one old nest in Spain researchers found a complete sandal of woven grass, about 700 years old. It had probably served as bedding.",
         "scientificName": "Gypaetus barbatus",
         "category": "Bird",
         "identification": [
-          "Specialized bone-heavy diet unusual among birds.",
-          "Rock-dropping behavior used to break large bones.",
-          "Mountain soaring that searches wide cliffs and valleys.",
-          "Bearded face and rust-toned plumage that make the bird visually distinct."
+          "Black bristles like a beard under the bill.",
+          "Wings of 2.3 to 2.8 metres from tip to tip.",
+          "About 85 per cent of its food is bones.",
+          "Neck and belly turned rusty by baths in water and mud with iron."
         ],
         "habitat": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, central_asia, south_asia, east_asia. High mountains, cliffs, rocky slopes, and open alpine valleys.",
         "nativeRange": "Native range keys: europe, sub_saharan_africa, north_africa_middle_east, central_asia, south_asia, east_asia. High mountains, cliffs, rocky slopes, and open alpine valleys.",
@@ -11894,16 +11894,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Specialized bone-heavy diet unusual among birds.",
-          "Rock-dropping behavior used to break large bones.",
-          "Mountain soaring that searches wide cliffs and valleys.",
-          "Bearded face and rust-toned plumage that make the bird visually distinct."
+          "Black bristles like a beard under the bill.",
+          "Wings of 2.3 to 2.8 metres from tip to tip.",
+          "About 85 per cent of its food is bones.",
+          "Neck and belly turned rusty by baths in water and mud with iron."
         ],
         "whyInteresting": [
-          "Bearded Vultures eat a diet made largely of bone and marrow.",
-          "They may drop bones from height onto rocks to break them open.",
-          "They can swallow surprisingly large bone pieces, which very strong stomach acid then digests.",
-          "Some individuals stain their feathers with iron-rich soils, creating a rusty appearance."
+          "It carries large bones up and drops them on rocks until they break.",
+          "Its stomach can take a bone apart within about a day.",
+          "Old nests in Spain held cloth, ropes, a crossbow bolt and a sandal from the late 1200s.",
+          "That it carries off lambs and children is a tale that cost many birds their lives."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -11927,11 +11927,11 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Bones and marrow dominate, with carrion scraps also taken.",
-          "predatorsSummary": "Eagles, ravens, foxes at nests, humans, poisoning, food scarcity, and habitat disturbance threaten them. Cliff nesting and wide soaring reduce some danger, but the method depends on healthy mountain systems.",
+          "predatorsSummary": "Ravens, eagles and other vultures steal food and disturb the nests. People are the greater danger: poisoned baits, shooting, disturbance at the nest and the loss of food and quiet places.",
           "sleepPattern": "Bearded Vultures are diurnal, soaring by day to search and drop bones.",
-          "lifespanEstimate": "Adults can live 20 years or more in the wild, and a captive bird is reported to have lived over 40 years.",
-          "femaleOffspringNotes": "Females lay eggs on cliff nests, and both parents help raise the chick over a long nesting period.",
-          "sexDifferenceNotes": "Females may be slightly larger, but males and females look broadly similar. The shared specialization matters most: both sexes belong to the bonecraft strategy."
+          "lifespanEstimate": "About 21 years on average in the wild, and more than 45 years in captivity.",
+          "femaleOffspringNotes": "The female lays one to three eggs on a cliff ledge. Both parents warm them for about 54 days, and usually one chick grows up. It flies at about four months.",
+          "sexDifferenceNotes": "Females are slightly larger on average. Otherwise the two look alike."
         }
       }
     },
@@ -51226,7 +51226,7 @@
       "normalizedIdentityKey": "ethiopian_wolf",
       "heroTitle": "Ethiopian Wolf — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-09-22T15:46:47.011336+00:00",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/ethiopian-wolf",
         "alt": "Ethiopian Wolf AnimalDex species guide",
@@ -51242,14 +51242,14 @@
         "Ethiopian Wolf identification"
       ],
       "analysis": {
-        "summary": "Ethiopian Wolf teaches Highland Specialization through a rare canid fitted to a rare roof-of-Africa niche. Afroalpine grass, rodent focus, long muzzle, pack territory, and solitary hunting make mastery narrow but powerful.",
+        "summary": "A slim red wolf of Ethiopia's high mountains, with fewer than 500 left. It hunts rodents by day and alone, though it lives in a pack. Some have been seen licking nectar from tall red hot poker flowers.",
         "scientificName": "Canis simensis",
         "category": "Mammal",
         "identification": [
-          "Afroalpine habitat makes the wolf one of the world’s most specialized canids.",
-          "A long muzzle and slim build suit rodent hunting in open highland grass.",
-          "Pack territories combine social life with much solitary foraging.",
-          "Extreme rarity makes habitat fit inseparable from conservation need."
+          "Long legs, a narrow muzzle and a red coat with sharp white marks.",
+          "Lives only in the high mountains of Ethiopia, between 3,000 and 4,400 metres.",
+          "Hunts alone by day and lives in a pack of three to 13.",
+          "Has been seen licking nectar from red hot poker flowers."
         ],
         "habitat": "Native range keys: sub_saharan_africa. Afroalpine grasslands, high moorlands, rodent-rich plateaus, heather edges, and open montane habitat.",
         "nativeRange": "Native range keys: sub_saharan_africa. Afroalpine grasslands, high moorlands, rodent-rich plateaus, heather edges, and open montane habitat.",
@@ -51258,16 +51258,17 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Afroalpine habitat makes the wolf one of the world’s most specialized canids.",
-          "A long muzzle and slim build suit rodent hunting in open highland grass.",
-          "Pack territories combine social life with much solitary foraging.",
-          "Extreme rarity makes habitat fit inseparable from conservation need."
+          "Long legs, a narrow muzzle and a red coat with sharp white marks.",
+          "Lives only in the high mountains of Ethiopia, between 3,000 and 4,400 metres.",
+          "Hunts alone by day and lives in a pack of three to 13.",
+          "Has been seen licking nectar from red hot poker flowers."
         ],
         "whyInteresting": [
-          "Ethiopian Wolves are among the rarest wild canids.",
-          "They hunt rodents such as giant mole-rats and grass rats more than large herd prey.",
-          "They live socially but often forage alone, which makes their teamwork different from many wolf stereotypes.",
-          "Disease from domestic dogs and shrinking habitat are major threats."
+          "In 689 droppings almost 96 per cent of the prey was rodents.",
+          "One wolf licked nectar from 30 flower heads in a single outing.",
+          "Whether the pollen on its muzzle helps the flowers has not been tested.",
+          "The Oromo of Ethiopia call it the horse's jackal.",
+          "Rabies and distemper, which dogs can bring, are among its greatest dangers."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -51290,12 +51291,12 @@
         "seoIndexable": true,
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
-          "dietSummary": "Giant mole-rats, grass rats, other rodents, hares, and occasional small prey.",
-          "predatorsSummary": "Disease from domestic dogs, habitat loss, human pressure, hybridization risk, persecution, and prey changes threaten Ethiopian Wolves. The same specialization that makes them brilliant also makes them vulnerable when the niche is damaged.",
-          "sleepPattern": "Ethiopian Wolves are diurnal, hunting rodents in daylight across open highlands while returning to social groups and territories.",
-          "lifespanEstimate": "Ethiopian Wolves can live several years in the wild, but disease outbreaks and habitat pressure can shorten lives sharply. Their lifespan story is specialization under threat: mastery depends on the rare place staying intact.",
-          "femaleOffspringNotes": "Females den and raise pups with support from the pack, while young depend on protected territory and food availability. Offspring survival shows that even a specialized solitary hunter still needs social structure around the next generation.",
-          "sexDifferenceNotes": "Males and females look broadly similar, though males may be slightly larger."
+          "dietSummary": "Giant mole-rats, grass rats and other rodents, now and then hares, goslings, eggs or young antelopes. Some wolves also lick nectar.",
+          "predatorsSummary": "People are its greatest danger: farms and herds take its land, and dogs bring rabies and distemper. In 2019 both diseases struck the Bale Mountains at once, and 57 wolves were found dead.",
+          "sleepPattern": "Active by day. At night it sleeps in the open, alone or with its pack.",
+          "lifespanEstimate": "Probably 8 to 10 years in the wild, and one reached 12. Outbreaks of disease end many lives much sooner.",
+          "femaleOffspringNotes": "Once a year the leading female bears two to six pups in a den. After about five weeks the whole pack brings them food, and some are still fed at one year.",
+          "sexDifferenceNotes": "Males are larger, about 16 kilograms on average against about 13 for females. Females are often paler."
         }
       }
     },
@@ -130316,7 +130317,7 @@
       "normalizedIdentityKey": "swinhoes_pheasant",
       "heroTitle": "Swinhoe's Pheasant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-20T03:54:15.963948+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/swinhoes-pheasant",
         "alt": "Swinhoe's Pheasant AnimalDex species guide",
@@ -130332,14 +130333,14 @@
         "Swinhoe's Pheasant identification"
       ],
       "analysis": {
-        "summary": "Swinhoe's Pheasant teaches Cautious Color through a forest bird whose brilliance still belongs to shadow. Glossy male plumage, white tail, dense woodland, shy movement, and ground foraging make boldness safer because it remembers cover.",
+        "summary": "Swinhoe's Pheasant lives wild only in the mountain forests of Taiwan. In 1967 captive-bred birds were flown home from England to strengthen the wild stock. How those birds got on we could not find in print, and that open ending is what its story is about.",
         "scientificName": "Lophura swinhoii",
         "category": "Bird",
         "identification": [
-          "Males show striking blue-black plumage, red facial skin, and a long pale tail.",
-          "Dense forest cover makes caution part of the display strategy.",
-          "Ground foraging keeps the bird close to both food and danger.",
-          "Endemic island forest life makes habitat protection central to its story."
+          "Males are blue-black with a white crest, a white back patch, red facial skin and long white central tail feathers.",
+          "Part of the blue comes from tiny layers inside the feather, so it shifts with the angle of the light.",
+          "Strong legs: it prefers running to flying.",
+          "It lives wild only on the island of Taiwan."
         ],
         "habitat": "Native range keys: east_asia. Taiwanese broadleaf forests, mountain woods, dense understory, forest edges, and shaded ground.",
         "nativeRange": "Native range keys: east_asia. Taiwanese broadleaf forests, mountain woods, dense understory, forest edges, and shaded ground.",
@@ -130348,16 +130349,16 @@
       },
       "premiumDetails": {
         "behaviorTraits": [
-          "Males show striking blue-black plumage, red facial skin, and a long pale tail.",
-          "Dense forest cover makes caution part of the display strategy.",
-          "Ground foraging keeps the bird close to both food and danger.",
-          "Endemic island forest life makes habitat protection central to its story."
+          "Males are blue-black with a white crest, a white back patch, red facial skin and long white central tail feathers.",
+          "Part of the blue comes from tiny layers inside the feather, so it shifts with the angle of the light.",
+          "Strong legs: it prefers running to flying.",
+          "It lives wild only on the island of Taiwan."
         ],
         "whyInteresting": [
           "Swinhoe's Pheasant is native to Taiwan and lives only in the island's mountain forests.",
-          "Males are far more colorful than females, a classic display-and-camouflage contrast.",
-          "The species is named after Robert Swinhoe, a British consul and naturalist whose Taiwanese specimens were described by John Gould in 1863.",
-          "Captive-bred birds from Britain were reportedly sent to Taiwan for release in the 1960s, an early pheasant reintroduction effort."
+          "Young males and females look so alike that researchers built a test on a single feather to tell them apart.",
+          "Robert Swinhoe, after whom it is named, got a pair from hunters and never managed to see one alive in its forest.",
+          "Fifteen pairs bred in Norfolk, England, were flown to Taiwan in 1967; we found no published report on how the released birds fared."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -130381,10 +130382,10 @@
         "fieldGuideVersion": "where_to_look_v1_20260731",
         "fieldGuide": {
           "dietSummary": "Seeds, fruit, leaves, shoots, insects, and small invertebrates.",
-          "predatorsSummary": "Raptors, snakes, mammals, feral cats or dogs, humans, and habitat loss can threaten Swinhoe's Pheasants. Dense cover and caution protect the same body that sometimes needs to be seen.",
-          "sleepPattern": "Swinhoe's Pheasants are diurnal, moving, feeding, and displaying during daylight while using forest shadow for safety.",
-          "lifespanEstimate": "This pheasant can live several years, and longer under protection. It can breed over several seasons.",
-          "femaleOffspringNotes": "Females nest on the ground and care for chicks that must become mobile quickly in dense cover. Offspring survival depends more on camouflage, hiding, and careful movement than on the male’s dramatic display.",
+          "predatorsSummary": "Raptors, snakes, mammals, feral cats or dogs and people can threaten this pheasant. Snaring and hunting were a heavy burden in the 1960s. Today it is mainly the loss of forest outside protected areas.",
+          "sleepPattern": "Swinhoe's Pheasants are active by day, feeding and moving on the forest floor under cover.",
+          "lifespanEstimate": "Not known for wild birds; we found no study that followed them through life.",
+          "femaleOffspringNotes": "The hen nests in a hidden place on the ground or in a tree and sits alone on three to eight eggs for about 25 days. The chicks stay with her until the breeding season is over.",
           "sexDifferenceNotes": "Sexual dimorphism is strong: males are bright and ornate, while females are browner and more camouflaged."
         }
       }
