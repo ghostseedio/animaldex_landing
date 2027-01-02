@@ -117,7 +117,8 @@ test("a take format is written from everyday ideas and the animals' Powers from 
     const records = animalRecords(source);
     // The words come from the animal's record, whatever its lesson is called today.
     const {name, expression, lesson} = speciesRecords.powers.aardvark;
-    const record = `Aardvark: its lesson is "${name}": ${expression} Lesson: ${lesson}`;
+    // Where the two lines are one sentence, it is said once.
+    const record = `Aardvark: its lesson is "${name}": ${expression === lesson ? lesson : `${expression} Lesson: ${lesson}`}`;
     assert.deepEqual(records, [record]);
     const take = {ideas: ["Start a podcast", "Move abroad"], records};
     const prompt = buildCarouselUserPrompt(source, ["usual_vs_animal"], null, take);
