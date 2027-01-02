@@ -11,7 +11,7 @@ import lessonRecords from "@/data/published-species-powers.json";
 import {getBehaviorLessonBySlug, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {buildAnimalDreamReading} from "@/lib/animal-dream-reading";
 import {buildAnimalMeaningSections} from "@/lib/animal-meaning-sections";
-import {besidesLesson, tellOneStory, withoutRepeats} from "@/lib/lesson-lines";
+import {besidesLesson, linesBeside, tellOneStory, withoutRepeats} from "@/lib/lesson-lines";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 
 /** About 1,500 animals have one sentence as their lesson and as its expression: no page and no prompt says it twice. */
@@ -75,6 +75,23 @@ test("a sentence that stands elsewhere on the page is not said again, and no gap
     assert.equal(withoutRepeats("It rubs its nose. Nobody knows why.", ["Nobody knows why."]), "It rubs its nose. Nobody knows why.", "a short one is no repetition");
     const numbers = "Seven sharks on St. Lucia filmed 20.6 kilometers in all.";
     assert.equal(withoutRepeats(numbers, ["Others filmed 3.6 kilometers in all.", "Lucia filmed 20.6 kilometers in all."]), numbers, "a point in a number or a short name ends no sentence");
+});
+
+test("the signs of an animal stand once, under how to identify it", () => {
+    assert.deepEqual(linesBeside(["No barbels", "Sifts the bottom.", "Lives in groups"], ["no barbels.", " Sifts  the bottom"]), ["Lives in groups"]);
+    let twice = 0;
+    for (const slug of publishedSlugs.animals) {
+        const entry = getPublishedSpeciesForContent(slug);
+        if (!entry) continue;
+        const {analysis: {identification}, premiumDetails: {behaviorTraits}} = entry;
+        if (linesBeside(behaviorTraits, identification).length === behaviorTraits.length) continue;
+        twice += 1;
+        // Where the signs were all there was, its day and night are left, under a title of their own.
+        if (linesBeside(behaviorTraits, identification).length === 0) assert.ok(entry.databaseSource?.fieldGuide?.sleepPattern, slug);
+    }
+    assert.ok(twice > 1500, `${twice} records hold them twice`);
+    const page = fs.readFileSync("src/app/[locale]/(composited)/animals/[slug]/page.tsx", "utf8");
+    assert.ok(page.includes("blocks: [...bulletBlocks(traits), ...paragraphs(databaseFieldGuide?.sleepPattern)]"));
 });
 
 test("a story told in other words is the same story", () => {

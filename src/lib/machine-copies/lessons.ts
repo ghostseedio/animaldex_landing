@@ -4,7 +4,7 @@ import {getLessonBreakdown} from "@/data/lesson-breakdowns";
 import {symbolismArticleOf} from "@/data/symbolism-articles";
 import {getBehaviorLessonBySlug, getLocalRelatedBehaviorLessons, getSharedQuality} from "@/data/species-behavior-lessons";
 import {biologyBeside, lessonIsOfCase, lessonWithCase, plainWordsTell} from "@/lib/animal-cases";
-import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fetchLessonCase} from "@/lib/lesson-case";
 import {lessonSymbolism} from "@/lib/lesson-symbolism";
 import {caseInText} from "@/lib/machine-copies/cases";
 import {animalLink, isLegendary, isPublishedAnimal} from "@/lib/machine-copies/catalogue";
@@ -19,7 +19,7 @@ import {originalLessonSlug} from "@/lib/same-animal-pages";
 export async function lessonCopy(slug: string): Promise<string | null> {
     const found = isPublishedLessonSlug(slug) ? await getBehaviorLessonBySlug(slug) : null;
     if (!found) return null;
-    const animalCase = await fetchAnimalCase(found.slug, {revalidate: 86400});
+    const animalCase = await fetchLessonCase(found.slug, {revalidate: 86400});
     const lesson = lessonWithCase(found, animalCase);
     const isStory = Boolean(animalCase?.story.length);
 

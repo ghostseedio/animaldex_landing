@@ -3,7 +3,7 @@ import {getLegendaryEarthBeast} from "@/data/legendary-earth-beasts";
 import {getLessonBreakdown} from "@/data/lesson-breakdowns";
 import {getBehaviorLessonBySlug} from "@/data/species-behavior-lessons";
 import {lessonWithCase} from "@/lib/animal-cases";
-import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fetchLessonCase} from "@/lib/lesson-case";
 import {showableLines} from "@/lib/ask-animaldex/cards";
 import {lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
 import {currentAddress} from "@/lib/current-address";
@@ -17,7 +17,7 @@ export async function askLessonPageText(path: string): Promise<string | null> {
     try {
         const lesson = await getBehaviorLessonBySlug(slug);
         if (!lesson) return null;
-        const animalCase = await fetchAnimalCase(lesson.slug, {revalidate: 86400});
+        const animalCase = await fetchLessonCase(lesson.slug, {revalidate: 86400});
         const brief = lessonPageBrief(lessonWithCase(lesson, animalCase), animalCase, getLessonBreakdown(lesson.slug));
         const place = getLegendaryEarthBeast(lesson.slug);
         // (The sections it may show as a card: listed after the page's words, which are never cut for them.)

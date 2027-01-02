@@ -31,6 +31,7 @@ import {publishedAnimalFusions} from "@/data/animal-fusions";
 import {ANIMAL_HYBRID_CANONICAL_BASE_PATH, animalHybridEntries} from "@/data/animal-hybrids";
 import {getQualityHubIndex, readBehaviorLessonIndex} from "@/data/species-behavior-lessons";
 import {fetchAnimalCaseDates} from "@/lib/animal-cases-server";
+import {caseAddresses} from "@/lib/lesson-case";
 import {readPublishedVideoPages} from "@/lib/content-video/store";
 import {videoWatchPath} from "@/lib/video-sitemap";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
@@ -324,7 +325,7 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
         // Only lesson pages the route serves (its static params); catalog-only
         // lessons 404 (e.g. /animal-powers/asian-fairy-bluebird, Oct 2026).
         const behaviorLessonPageEntries = behaviorLessons.filter((lesson) => servedLessonSlugs.has(lesson.slug) && originalLessonSlug(lesson.slug) === lesson.slug).map((lesson) => {
-            const changed = caseDates.get(lesson.slug);
+            const changed = caseAddresses(lesson.slug).map((address) => caseDates.get(address)).find(Boolean);
             return {
                 url: getAbsoluteUrl(locale, `/animal-powers/${lesson.slug}`),
                 ...(changed ? {lastModified: new Date(changed)} : {}),

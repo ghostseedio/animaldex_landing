@@ -66,7 +66,7 @@ import {buildAnimalMeaningSections} from "@/lib/animal-meaning-sections";
 import {getAnimalPageCards} from "@/lib/animal-page-cards";
 import {getSystemsIntelligenceBySpeciesSlug} from "@/data/species-systems-intelligence";
 import {qualityPageSlug} from "@/lib/quality-pages";
-import {besidesLesson} from "@/lib/lesson-lines";
+import {besidesLesson, linesBeside} from "@/lib/lesson-lines";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {createEmptyPublicSpeciesGrowthContext} from "@/data/species-growth";
 import {getSpeciesDescriptorBySlug} from "@/data/species-descriptors";
@@ -100,7 +100,7 @@ import {STORY_MEDIA_REVALIDATE_SECONDS, getSpeciesStoryMedia} from "@/lib/specie
 import {buildSpeciesVideoSchemas, collectSpeciesVideoUrls} from "@/lib/species-video-schema";
 import AnimalStory from "@/app/[locale]/(composited)/_components/animal-story";
 import {biologyBeside, newLessonOf} from "@/lib/animal-cases";
-import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fetchLessonCase} from "@/lib/lesson-case";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {getStaticSpeciesGroupMembers, getStaticSpeciesProfileId} from "@/lib/static-species-profiles";
 import {isBreedSpeciesEntry, speciesDisplayCategory} from "@/lib/species-breed";
@@ -219,7 +219,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         // "In the Ark" (Part 4d): daily, like the page; null hides the section.
         loadSpeciesArk({slug: entry.slug, speciesProfileId: entry.speciesProfileId ?? null}).catch(() => null),
         // The case behind its lesson: English only, like its text. An animal without a lesson page has its whole story here.
-        locale === "en" ? fetchAnimalCase(lessonHref ? originalLessonSlug(entry.slug) : entry.slug, {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : Promise.resolve(null)
+        locale === "en" ? fetchLessonCase(lessonHref ? originalLessonSlug(entry.slug) : entry.slug, {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : Promise.resolve(null)
     ]);
     const sightingPlaces = describeSightingPlaces(sightings, locale);
     const legendaryBeast = getLegendaryEarthBeast(entry.slug);
@@ -431,6 +431,8 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
     const plainQuestion = (kind: "live" | "eat" | "age") => (
         legendaryBeast ? undefined : fillPlacesWords(speciesPlacesWords(locale).faq[kind], {animal})
     );
+    // Most records hold the signs under "How to identify" a second time as the animal's behaviour: there its day and night are left.
+    const traits = linesBeside(entry.premiumDetails.behaviorTraits, entry.analysis.identification);
     const understandSections = ([
         {
             id: "habitat",
@@ -470,9 +472,9 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         },
         {
             id: "behavior",
-            title: t("fieldGuideBehaviorTitle", {animal: theAnimal}),
+            title: t(traits.length > 0 ? "fieldGuideBehaviorTitle" : "fieldGuideRhythmTitle", {animal: theAnimal}),
             whyQuestion: `Why does ${theAnimal} behave this way?`,
-            blocks: [...bulletBlocks(entry.premiumDetails.behaviorTraits), ...paragraphs(databaseFieldGuide?.sleepPattern)]
+            blocks: [...bulletBlocks(traits), ...paragraphs(databaseFieldGuide?.sleepPattern)]
         },
         {
             id: "abilities",

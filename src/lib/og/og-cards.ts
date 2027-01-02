@@ -22,7 +22,7 @@ import {getUseCase} from "@/data/use-cases";
 import {getTalkPickerRows, resolveTalkPage} from "@/data/talk-animals";
 import {getSupportArticleBySlugs} from "@/lib/support-articles";
 import {lessonWithCase} from "@/lib/animal-cases";
-import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fetchLessonCase} from "@/lib/lesson-case";
 import {currentAddress} from "@/lib/current-address";
 import type {OgCardSpec, OgTile} from "@/lib/og/og-card";
 import {profileOgAnimals, profileOgCard} from "@/lib/og/profile-og-card";
@@ -77,7 +77,7 @@ async function speciesCard(slug: string): Promise<OgCardSpec | null> {
 async function lessonCard(slug: string): Promise<OgCardSpec | null> {
     const found = await getBehaviorLessonBySlug(slug);
     if (!found) return null;
-    const lesson = lessonWithCase(found, await fetchAnimalCase(slug, {revalidate: 86400}));
+    const lesson = lessonWithCase(found, await fetchLessonCase(slug, {revalidate: 86400}));
     return {
         kicker: `Animal lesson · ${lesson.principleName}`,
         title: `What the ${lesson.displayName} teaches`,

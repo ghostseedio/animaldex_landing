@@ -6,12 +6,13 @@ import {buildAskSpeciesGrounding} from "@/data/ask-grounding";
 import {resolveAskCanonicalSpeciesId} from "@/data/ask-capture-context";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import {getSpeciesSubtitle} from "@/data/species-subtitles";
-import {fetchAnimalCase, fetchNewLessonSlugs} from "@/lib/animal-cases-server";
+import {fetchNewLessonSlugs} from "@/lib/animal-cases-server";
 import {decodeAnimalTrial, sortTrials} from "@/lib/animal-trials";
 import {buildCardDeck, cardSlug, NO_CARDS, quizAsAsked, type CardDeck, type CardFacts, type QuizQuestion} from "@/lib/ask-animaldex/cards";
 import {lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
 import {hasNewLesson, withNewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {currentAddress} from "@/lib/current-address";
+import {fetchLessonCase} from "@/lib/lesson-case";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {originalLessonSlug} from "@/lib/same-animal-pages";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
@@ -61,7 +62,7 @@ async function load(slug: string, path: string): Promise<CardDeck> {
     // An animal whose page is ahead of its data has the cards of its page, and no others.
     const behind = species.oldLessonHidden === true;
     const [animalCase, resolved] = await Promise.all([
-        fetchAnimalCase(lessonSlug, {revalidate: 3600}).catch(() => null),
+        fetchLessonCase(lessonSlug, {revalidate: 3600}).catch(() => null),
         getResolvedSpeciesBySlug(slug).catch(() => null)
     ]);
     const id = !behind && species.speciesProfileId ? await resolveAskCanonicalSpeciesId(species.speciesProfileId) : null;

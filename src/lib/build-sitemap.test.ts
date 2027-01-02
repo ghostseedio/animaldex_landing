@@ -99,14 +99,15 @@ test("a lesson page names its drawing, and carries a day only where its full cas
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test";
     globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(
-        String(input).includes("/animal_cases?") ? [{slug: "lion", updated_at: "2026-12-31T09:00:00Z"}] : []
+        String(input).includes("/animal_cases?") ? [{slug: "lion", updated_at: "2026-12-31T09:00:00Z"}, {slug: "common-wombat", updated_at: "2027-01-01T09:00:00Z"}] : []
     ))) as typeof fetch;
     try {
         const {buildSitemapEntries} = await import("@/lib/build-sitemap");
         const {entries} = await buildSitemapEntries("powers");
         const lessons = entries.filter((entry) => /^\/animal-powers\/[^/]+$/.test(new URL(entry.url).pathname) && !entry.url.endsWith("/a-z"));
         const dated = lessons.filter((entry) => entry.lastModified);
-        assert.deepEqual(dated.map((entry) => [new URL(entry.url).pathname, new Date(dated[0].lastModified!).toISOString()]), [["/animal-powers/lion", "2026-12-31T09:00:00.000Z"]]);
+        // (/animal-powers/wombat shows the common wombat's case.)
+        assert.deepEqual(dated.map((entry) => `${new URL(entry.url).pathname} ${new Date(entry.lastModified!).toISOString().slice(0, 10)}`).sort(), ["/animal-powers/lion 2026-12-31", "/animal-powers/wombat 2027-01-01"]);
         assert.match(dated[0].image ?? "", /\/img\/species\/[a-z0-9-]+(?:\.\d+)?\.webp$/);
         assert.ok(lessons.filter((entry) => entry.image).length > lessons.length / 2);
     } finally {

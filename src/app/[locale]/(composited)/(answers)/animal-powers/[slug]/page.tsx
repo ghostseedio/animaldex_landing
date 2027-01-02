@@ -31,7 +31,7 @@ import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-po
 import {STORY_MEDIA_REVALIDATE_SECONDS} from "@/lib/species-story-media";
 import AnimalStory from "@/app/[locale]/(composited)/_components/animal-story";
 import {biologyBeside, lessonIsOfCase, lessonWithCase, plainWordsTell} from "@/lib/animal-cases";
-import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fetchLessonCase} from "@/lib/lesson-case";
 import {lessonSpeaker} from "@/lib/lesson-speaker";
 import {lessonSymbolism, symbolismMeta} from "@/lib/lesson-symbolism";
 import AnimalCaseSections from "./_components/animal-case";
@@ -53,7 +53,7 @@ type AnimalLessonPageProps = {
 };
 
 /** The full case, where one is published. English only, like its text. */
-const getLessonCase = (locale: string, slug: string) => locale === "en" ? fetchAnimalCase(slug, {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : Promise.resolve(null);
+const getLessonCase = (locale: string, slug: string) => locale === "en" ? fetchLessonCase(slug, {revalidate: STORY_MEDIA_REVALIDATE_SECONDS}) : Promise.resolve(null);
 
 export async function generateMetadata({params}: AnimalLessonPageProps): Promise<Metadata> {
     const t = await getScopedTranslator(params.locale, "animalLessons");

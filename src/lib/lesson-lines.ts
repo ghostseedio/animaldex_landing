@@ -10,6 +10,12 @@ export function besidesLesson(line: string | null | undefined, lesson: string | 
     return words && !said(lesson).includes(words) ? line!.trim() : null;
 }
 
+/** The lines of a list that do not stand in another one on the same page. */
+export function linesBeside(lines: readonly string[], shown: readonly string[]): string[] {
+    const told = new Set(shown.map(said));
+    return lines.filter((line) => !told.has(said(line)));
+}
+
 /** The sentences of a text. ("20.6 kilometers" and "St. Lucia" end none. No look-behind: this file is part of pages for older phones too.) */
 const sentencesOf = (text: string): string[] => text.replace(/\s+/g, " ").trim()
     .replace(/([.!?]["”’')]*) (?=["“‘'(]?[\p{Lu}\d])/gu, (all, end: string, at: number, whole: string) => /(?:^|[ ("“])\p{Lu}\p{L}{0,2}\.$/u.test(whole.slice(0, at + 1)) ? all : `${end}\n`)

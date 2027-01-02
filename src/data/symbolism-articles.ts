@@ -5,7 +5,7 @@
 import {blogPosts} from "@/data/blog";
 import {getBehaviorLessonBySlug} from "@/data/species-behavior-lessons";
 import {lessonWithCase} from "@/lib/animal-cases";
-import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fetchLessonCase} from "@/lib/lesson-case";
 import {animalInSentence} from "@/lib/animal-name";
 import {lessonWord} from "@/lib/lesson-symbolism";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
@@ -33,7 +33,7 @@ export async function lessonForArticle(articleSlug: string): Promise<ArticleLess
     const slug = lessonOfSymbolismArticle(articleSlug);
     const found = slug ? await getBehaviorLessonBySlug(slug) : null;
     if (!slug || !found) return null;
-    const animalCase = await fetchAnimalCase(slug, {revalidate: 86400});
+    const animalCase = await fetchLessonCase(slug, {revalidate: 86400});
     const lesson = lessonWithCase(found, animalCase);
     const animal = animalInSentence(lesson.displayName);
     return animalCase

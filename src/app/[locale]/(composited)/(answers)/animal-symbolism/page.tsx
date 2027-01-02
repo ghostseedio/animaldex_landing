@@ -7,7 +7,7 @@ import {publishedLessonCount} from "@/data/lesson-index";
 import {getBehaviorLessonBySlug} from "@/data/species-behavior-lessons";
 import {speciesPictureSrc} from "@/data/species-artwork-index";
 import {getBlogCards} from "@/lib/admin-content";
-import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fetchLessonCase} from "@/lib/lesson-case";
 import {fillHubIndex, hubIndexWords} from "@/lib/hub-index-words";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale, getSiteUrl} from "@/lib/site";
 import {localeConfig} from "@/i18n";
@@ -41,7 +41,7 @@ const TOLD_ANIMALS = [
 /** Each with a line from what people have told about it: "The night the dogs said nothing". */
 async function readToldAnimals() {
     const animals = await Promise.all(TOLD_ANIMALS.map(async (slug) => {
-        const [lesson, animalCase] = await Promise.all([getBehaviorLessonBySlug(slug), fetchAnimalCase(slug, {revalidate})]);
+        const [lesson, animalCase] = await Promise.all([getBehaviorLessonBySlug(slug), fetchLessonCase(slug, {revalidate})]);
         const told = animalCase?.story.find((part) => part.key === "beliefs")?.title ?? animalCase?.parts.find((part) => part.key === "beliefs")?.blocks[0]?.clue;
         return lesson ? {slug, name: lesson.displayName, line: told ?? lesson.principleName} : null;
     }));
