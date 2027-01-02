@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import {arkAloneForHost, decodeArkAlone} from "@/lib/ark-mate-wanted";
 import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {publishedAnimalAddress} from "@/lib/published-seo-slugs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export async function GET() {
     // Off (the switch) is a real answer: cached like an answer.
     if (!list) return NextResponse.json({available: false, alone: []}, {headers: {"Cache-Control": "public, s-maxage=300"}});
     // A page slug only for a species page that exists (the list links to it).
-    for (const one of list) if (one.pageSlug && !isPublishedAnimalSlug(one.pageSlug)) one.pageSlug = null;
+    for (const one of list) if (one.pageSlug) one.pageSlug = publishedAnimalAddress(one.pageSlug);
     const counts = {wild: list.filter((one) => one.place === "wild").length, zoo: list.filter((one) => one.place === "zoo").length};
     // Days left move by one a real day and a kind joins after 24 hours alone: five minutes is fresh enough.
     return NextResponse.json(arkAloneForHost({available: true, alone: list, counts}), {headers: {"Cache-Control": "public, s-maxage=300, stale-while-revalidate=900"}});

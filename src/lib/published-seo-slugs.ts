@@ -1,4 +1,5 @@
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
+import {currentAnimalAddress} from "@/lib/old-animal-names";
 import {originalLessonSlug} from "@/lib/same-animal-pages";
 
 // Refresh with `yarn refresh:published-seo` (slugs + page snapshots) before
@@ -17,6 +18,25 @@ export function normalizePublishedSeoSlug(slug: string) {
 export function isPublishedAnimalSlug(slug: string) {
     const normalized = normalizePublishedSeoSlug(slug);
     return Boolean(normalized) && publishedAnimalSlugs.has(normalized);
+}
+
+/**
+ * The address of the page that a name leads to: its own, or today's of an animal that had its page under this one (an
+ * older address, the catalogue's own name for it, the name of its model on the Ark). Null when there is no page.
+ */
+export function publishedAnimalAddress(slug: string): string | null {
+    const normalized = normalizePublishedSeoSlug(slug);
+    if (isPublishedAnimalSlug(normalized)) return normalized;
+    const now = currentAnimalAddress(normalized);
+    return now && isPublishedAnimalSlug(now) ? now : null;
+}
+
+/** The same for a list of names, such as the models on the Ark: each that has a page, with its address. */
+export function publishedAnimalAddresses(slugs: readonly string[]): Map<string, string> {
+    return new Map(slugs.flatMap((slug): [string, string][] => {
+        const page = publishedAnimalAddress(slug);
+        return page ? [[slug, page]] : [];
+    }));
 }
 
 export function isPublishedLessonSlug(slug: string) {

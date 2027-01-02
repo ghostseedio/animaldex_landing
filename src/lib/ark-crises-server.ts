@@ -178,7 +178,7 @@ export function arkCrisisSavedByFrom(status: unknown, raw: unknown): Array<{name
  * `voyage_crises_v1`'s answer as the route sends it: each row with its one habitat sentence and its countries, a page
  * slug only for a species page that exists, and nothing the contract does not name. Null when it is not an answer.
  */
-export function shapeArkCrises(raw: unknown, pageExists: (slug: string) => boolean): ArkCrisesBody | null {
+export function shapeArkCrises(raw: unknown, pageOf: (slug: string) => string | null): ArkCrisesBody | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const body = raw as Record<string, unknown>;
     if (body.available === false) return {available: false, crises: []};
@@ -187,7 +187,7 @@ export function shapeArkCrises(raw: unknown, pageExists: (slug: string) => boole
     for (const item of body.crises) {
         if (!item || typeof item !== "object") continue;
         const row = item as Record<string, unknown>;
-        const page = typeof row.page_slug === "string" && row.page_slug && pageExists(row.page_slug) ? row.page_slug : null;
+        const page = typeof row.page_slug === "string" && row.page_slug ? pageOf(row.page_slug) : null;
         crises.push({
             id: row.id,
             species_profile_id: row.species_profile_id,

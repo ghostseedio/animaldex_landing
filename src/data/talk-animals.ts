@@ -11,6 +11,7 @@ import {
     type TalkDisagreePair
 } from "@/lib/ask-animaldex/talk";
 import {fetchNewLessonSlugs} from "@/lib/animal-cases-server";
+import {addressFilter, currentAddress} from "@/lib/current-address";
 import {hasNewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {resolveTalkSlug, type TalkCatalogIndex, type TalkResolution} from "@/lib/ask-animaldex/talk-resolve";
 import {collectionIdentityMatchKeys} from "@/lib/collection-identity-aliases";
@@ -27,7 +28,9 @@ import {getSpeciesArtworkUrl} from "@/data/species-artwork";
  * people talk to most, `species_most_talked_to_v1`, each with its own art,
  * UX pass DECISIONS section 7); pairs whose Powers pull apart on one
  * question (curated, else the catalog's own `contrasting_species`); and how a
- * species page finds its catalog animal (WEB-1). Never read during the
+ * species page finds its catalog animal (WEB-1). An animal stands here under
+ * today's address of its page, whatever the catalog still has (`current-address.ts`):
+ * the old one forwards here, so sent back to it nobody would arrive. Never read during the
  * static build; once a day otherwise, kept in this server's memory.
  */
 
@@ -75,7 +78,7 @@ async function readCatalogRows(): Promise<TalkCatalogRow[]> {
         const response = await fetch(request.url, {headers: request.headers, next: {revalidate: 86400, tags: ["talk-catalog"]}});
         if (!response.ok) throw new Error(`species_catalog_v1 ${response.status}`);
         const page = await response.json() as TalkCatalogRow[];
-        rows.push(...page);
+        rows.push(...page.map((row) => typeof row.landing_page_slug === "string" ? {...row, landing_page_slug: currentAddress(row.landing_page_slug.trim())} : row));
         if (page.length < 1000) break;
     }
     return rows;
@@ -93,7 +96,7 @@ async function readMostTalkedTo(): Promise<string[]> {
         });
         if (!response.ok) return [];
         const rows = await response.json() as Array<{landing_page_slug?: unknown}>;
-        return rows.map((row) => (typeof row.landing_page_slug === "string" ? row.landing_page_slug : "")).filter(Boolean);
+        return rows.map((row) => (typeof row.landing_page_slug === "string" ? currentAddress(row.landing_page_slug) : "")).filter(Boolean);
     } catch {
         return [];
     }
@@ -261,7 +264,14 @@ export async function getTalkPickerRows(): Promise<TalkPickerRows> {
  * page (`resolveArkTalkSlug`); or nothing. With the catalog unreadable, the
  * slug is taken as it comes, as before.
  */
-export async function resolveTalkPage(slug: string): Promise<TalkResolution & {animal?: TalkAnimal}> {
+export async function resolveTalkPage(asked: string): Promise<TalkResolution & {animal?: TalkAnimal}> {
+    const slug = currentAddress(asked);
+    const resolution = await resolveCurrentTalkPage(slug);
+    // An address from before the page was renamed: its chat is at today's.
+    return slug !== asked && (resolution.kind === "catalog" || resolution.kind === "species") ? {kind: "redirect", slug: resolution.slug} : resolution;
+}
+
+async function resolveCurrentTalkPage(slug: string): Promise<TalkResolution & {animal?: TalkAnimal}> {
     const direct = await getTalkAnimal(slug);
     if (direct) return {kind: "catalog", slug, animal: direct};
     const [catalog, entry] = await Promise.all([
@@ -326,7 +336,7 @@ export async function getTalkAnimal(slug: string): Promise<TalkAnimal | null> {
     // People are not one of the animals to bring a problem to.
     if (slug === "human") return null;
     if (isSeoSsgRemoteForbidden()) return fallback;
-    const request = rest(`species_catalog_v1?select=landing_page_slug,display_name,principle_name&landing_page_slug=eq.${encodeURIComponent(slug)}&catalog_status=in.(active,seeded)&limit=1`);
+    const request = rest(`species_catalog_v1?select=landing_page_slug,display_name,principle_name&landing_page_slug=${addressFilter(slug)}&catalog_status=in.(active,seeded)&order=animaldex_number.asc.nullslast&limit=1`);
     if (!request) return fallback;
     try {
         const response = await fetch(request.url, {headers: request.headers, next: {revalidate: 86400, tags: [`talk-animal:${slug}`]}});

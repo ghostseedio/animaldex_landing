@@ -89,6 +89,8 @@ test("an animal's drawing stands at an address search engines may read, on every
     const {speciesPictureSrc} = require("@/data/species-artwork-index") as typeof import("@/data/species-artwork-index");
     assert.equal(speciesPictureSrc("lion"), "/img/species/lion.webp");
     assert.equal(speciesPictureSrc("chaetura-pelagica"), "/img/species/chimney-swift.webp", "drawn under its English name");
+    assert.equal(speciesPictureSrc("mediterranean-red-sea-star"), "/img/species/sea-star.webp", "its drawing has the shorter name");
+    assert.equal(speciesPictureSrc("brazilian-salmon-pink-birdeater"), "/img/species/salmon-pink-bird.webp", "its drawing has the shorter name");
     assert.equal(speciesPictureSrc("tiger"), "/img/species/bengal-tiger.webp", "drawn as one of its kinds");
     assert.equal(speciesPictureSrc("musk-deer"), "/img/species/siberian-musk-deer.2.webp", "the second drawing of that name");
     assert.equal(speciesPictureSrc("sable"), "/api/species-artwork/sable", "none in the listing: the route finds one uploaded since");

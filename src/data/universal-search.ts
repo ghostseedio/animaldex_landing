@@ -1,5 +1,6 @@
 import "server-only";
 
+import {currentAddress} from "@/lib/current-address";
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 
 /**
@@ -322,7 +323,7 @@ export async function fetchMostTalkedTo(limit = 6): Promise<MostTalkedToAnimal[]
             const name = String(row.display_name ?? "").trim();
             const people = Number(row.people);
             if (!name || !Number.isFinite(people) || people <= 0) return [];
-            const slug = typeof row.landing_page_slug === "string" && row.landing_page_slug.trim() ? row.landing_page_slug.trim() : null;
+            const slug = typeof row.landing_page_slug === "string" && row.landing_page_slug.trim() ? currentAddress(row.landing_page_slug.trim()) : null;
             return [{name, slug, people}];
         });
     } catch {

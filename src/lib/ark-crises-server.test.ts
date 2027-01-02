@@ -65,7 +65,7 @@ test("the crisis id parameter: a uuid or nothing", () => {
 });
 
 test("the route's answer: the contract's keys and no other, a page slug only for a page that exists, and it decodes in the client", () => {
-    const body = shapeArkCrises(serverAnswer(), (slug) => slug !== "red-squirrel")!;
+    const body = shapeArkCrises(serverAnswer(), (slug) => slug === "red-squirrel" ? null : slug)!;
     assert.equal(body.available, true);
     assert.equal(body.as_of, "2026-11-27T08:10:00.000Z");
     const contract = JSON.parse(readFileSync(path.join(__dirname, "ark-crises-contract-keys.json"), "utf8")) as string[];
@@ -92,11 +92,11 @@ test("the route's answer: the contract's keys and no other, a page slug only for
 });
 
 test("the route's answer: not available, and what is not an answer", () => {
-    assert.deepEqual(shapeArkCrises({available: false, crises: []}, () => true), {available: false, crises: []});
-    assert.deepEqual(shapeArkCrises({available: true, ark_day: 262.4, as_of: "2026-11-27T08:10:00Z", crises: []}, () => true), {available: true, ark_day: 262.4, as_of: "2026-11-27T08:10:00Z", crises: []});
-    assert.equal(shapeArkCrises(null, () => true), null);
-    assert.equal(shapeArkCrises([], () => true), null);
-    assert.equal(shapeArkCrises({available: true}, () => true), null);
+    assert.deepEqual(shapeArkCrises({available: false, crises: []}, (slug) => slug), {available: false, crises: []});
+    assert.deepEqual(shapeArkCrises({available: true, ark_day: 262.4, as_of: "2026-11-27T08:10:00Z", crises: []}, (slug) => slug), {available: true, ark_day: 262.4, as_of: "2026-11-27T08:10:00Z", crises: []});
+    assert.equal(shapeArkCrises(null, (slug) => slug), null);
+    assert.equal(shapeArkCrises([], (slug) => slug), null);
+    assert.equal(shapeArkCrises({available: true}, (slug) => slug), null);
 });
 
 test("saved_by: only on a saved crisis, only [{name}], at most 3, a short clean name or null; nothing else of a person gets through", () => {
@@ -114,7 +114,7 @@ test("saved_by: only on a saved crisis, only [{name}], at most 3, a short clean 
     assert.equal(arkCrisisSavedByFrom("saved", [{name: "x".repeat(90)}])![0].name!.length, 40);
     // through the route's shaping: the database's extra keys are cut, other rows never get the key
     const rows = serverAnswer().crises.map((row) => ((row as Record<string, unknown>).status === "saved" ? {...row, saved_by: [{name: "Maya R.", user_id: "u1", handle: "maya_h"}]} : {...row, saved_by: [{name: "Nope"}]}));
-    const body = shapeArkCrises({available: true, ark_day: 262.4, as_of: "2026-11-27T08:10:00Z", crises: rows}, () => true)!;
+    const body = shapeArkCrises({available: true, ark_day: 262.4, as_of: "2026-11-27T08:10:00Z", crises: rows}, (slug) => slug)!;
     for (const row of body.crises) assert.equal("saved_by" in row, row.status === "saved", `${row.name}: saved_by only on a saved row`);
     assert.ok(!JSON.stringify(body).match(/u1|maya_h|Nope/));
 });

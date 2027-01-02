@@ -14,6 +14,7 @@ import type {SystemsIntelligenceEntry} from "@/data/content-schema";
 import type {SpeciesEntry} from "@/data/species";
 import {findComparableAnimal, type ComparableAnimal} from "@/data/comparison-animals";
 import {getComparisonsOfAnimal} from "@/data/comparison-library";
+import {addressFilter, currentAddress} from "@/lib/current-address";
 import {
     buildComparisonSlug,
     canonicalUnpublishedComparisonSlug,
@@ -243,7 +244,13 @@ export function mapSpeciesComparisonRowToChallengeEntry(row: SpeciesComparisonRo
     };
 }
 
-function mapFeedRowToChallengeEntry(row: SpeciesComparisonFeedRow): ChallengeEntry {
+/** A row with today's addresses of its two animals: read while people are on the site, it may still have the ones from before. */
+function atCurrentAddresses<T extends {animal_a_slug: string; animal_b_slug: string}>(row: T): T {
+    return {...row, animal_a_slug: currentAddress(row.animal_a_slug), animal_b_slug: currentAddress(row.animal_b_slug)};
+}
+
+function mapFeedRowToChallengeEntry(stored: SpeciesComparisonFeedRow): ChallengeEntry {
+    const row = atCurrentAddresses(stored);
     const comparisonType = isChallengeComparisonType(row.comparison_type) ? row.comparison_type : "battle";
     return {
         slug: row.slug,
@@ -296,7 +303,7 @@ export async function fetchSpeciesComparisonBySlug(slug: string, options: {fresh
     if (!response.ok) return null;
     const rows = (await response.json()) as SpeciesComparisonRow[];
     const row = rows[0];
-    return row ? mapSpeciesComparisonRowToChallengeEntry(row) : null;
+    return row ? mapSpeciesComparisonRowToChallengeEntry(atCurrentAddresses(row)) : null;
 }
 
 const FEED_PAGE_SIZE = 100;
@@ -351,7 +358,8 @@ export type SpeciesComparisonSummary = {
     publishedAt: string;
 };
 
-function mapFeedRowToSummary(row: SpeciesComparisonFeedRow): SpeciesComparisonSummary {
+function mapFeedRowToSummary(stored: SpeciesComparisonFeedRow): SpeciesComparisonSummary {
+    const row = atCurrentAddresses(stored);
     const comparisonType = isChallengeComparisonType(row.comparison_type) ? row.comparison_type : "battle";
     return {
         id: row.id,
@@ -453,12 +461,13 @@ export async function fetchSpeciesComparisonsForAnimal(
 
     const normalized = speciesSlug.trim().toLowerCase();
     if (!normalized) return [];
+    const address = addressFilter(normalized);
 
     const url = new URL(`${config.supabaseUrl}/rest/v1/species_comparisons_feed_v1`);
     url.searchParams.set("select", "*");
     url.searchParams.set(
         "or",
-        `(animal_a_slug.eq.${normalized},animal_b_slug.eq.${normalized})`
+        `(animal_a_slug.${address},animal_b_slug.${address})`
     );
     url.searchParams.set("order", "published_at.desc");
     url.searchParams.set("limit", String(Math.max(1, Math.min(50, limit))));

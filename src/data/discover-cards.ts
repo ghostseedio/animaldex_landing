@@ -18,7 +18,7 @@ import type {CaptureGradeSource} from "@/lib/capture-grade";
 import {storedGradeFields} from "@/lib/stored-capture-grade";
 import {animalTrialEvidenceRoute} from "@/lib/discover-animal-trial";
 import {identityKindShortLabel} from "@/lib/identity-kind";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {publishedAnimalAddress} from "@/lib/published-seo-slugs";
 import {toEffectiveStats} from "@/lib/matchup-stats";
 import {captureBattleTier} from "@/lib/capture-battle-tier";
 import {decodeCardStatGains} from "@/lib/ark-stat-gains";
@@ -232,7 +232,8 @@ function resolveHref(identityKey: string | null) {
     if (species) return `/animals/${originalAnimalSlug(species.slug)}`;
     // Signed-out readers follow this from a card's title; a species the site
     // has no page for (horse, common carp…) would be a 404, so the catalogue.
-    return isPublishedAnimalSlug(slug) ? `/animals/${originalAnimalSlug(slug)}` : "/animals";
+    const page = publishedAnimalAddress(slug);
+    return page ? `/animals/${originalAnimalSlug(page)}` : "/animals";
 }
 
 function endorsementCount(row: QueryRow) {

@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import {arkExtinctForHost, decodeArkExtinctCounts, decodeArkExtinctions} from "@/lib/ark-extinct";
 import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {publishedAnimalAddress} from "@/lib/published-seo-slugs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export async function GET() {
     const list = decodeArkExtinctions(data);
     if (!list) return NextResponse.json({available: false, extinctions: []}, {headers: {"Cache-Control": "no-store"}});
     // A page slug only for a species page that exists (the list links to it).
-    for (const one of list) if (one.pageSlug && !isPublishedAnimalSlug(one.pageSlug)) one.pageSlug = null;
+    for (const one of list) if (one.pageSlug) one.pageSlug = publishedAnimalAddress(one.pageSlug);
     // An extinction (or a return) is rare and the page says "Back aboard" from this: a minute is fresh enough.
     const counts = decodeArkExtinctCounts(data);
     return NextResponse.json(arkExtinctForHost({available: true, extinctions: list, ...(counts ? {counts} : {})}), {headers: {"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"}});

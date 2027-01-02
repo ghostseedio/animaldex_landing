@@ -12,6 +12,7 @@ import {getSystemsIntelligenceBySpeciesSlug, speciesSystemsIntelligence} from "@
 import {buildUsefulApplicationSentence} from "@/data/species-useful-application";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import authoredLessonDetails from "@/data/published-species-lesson-details.json";
+import {addressesOf, currentAddress} from "@/lib/current-address";
 import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotLessonBySlug} from "@/lib/published-seo-page-data";
@@ -114,14 +115,19 @@ function buildFallbackApplicationExample(slug: string, ...lessonText: Array<stri
     return buildUsefulApplicationSentence(slug, lessonText.filter(Boolean).join(" "));
 }
 
+/** The address the catalogue has for a lesson's animal, which after a rename may still be the one from before. */
+function catalogAddressOf(row: SpeciesCatalogLessonRow) {
+    return row.landing_page_slug?.trim() ?? row.normalized_identity_key?.trim().replace(/_/g, "-");
+}
+
 function normalizeLessonRow(
     row: SpeciesCatalogLessonRow,
     applicationExamples: ReadonlyMap<string, string> = new Map()
 ): SpeciesBehaviorLesson | null {
-    const slug = row.landing_page_slug?.trim()
-        ?? row.normalized_identity_key?.trim().replace(/_/g, "-");
+    const known = catalogAddressOf(row);
+    const slug = known && currentAddress(known);
 
-    if (!slug || !row.core_lesson?.trim() || !row.principle_name?.trim()) {
+    if (!known || !slug || !row.core_lesson?.trim() || !row.principle_name?.trim()) {
         return null;
     }
 
@@ -137,7 +143,7 @@ function normalizeLessonRow(
         biologicalBasis: row.biological_basis?.trim() ?? "",
         shortMotto: row.short_motto?.trim() ?? "",
         bestUseCases: parseBestUseCases(row.best_use_cases),
-        applicationExample: applicationExamples.get(slug) ?? buildFallbackApplicationExample(
+        applicationExample: applicationExamples.get(known) ?? buildFallbackApplicationExample(
             slug,
             row.principle_name,
             row.principle_expression,
@@ -241,11 +247,14 @@ async function fetchCatalogLessonBySlug(slug: string): Promise<SpeciesBehaviorLe
         return null;
     }
 
+    const addresses = addressesOf(slug);
     const searchParams = new URLSearchParams({
         select: "landing_page_slug,display_name,normalized_identity_key,principle_name,principle_expression,core_lesson,biological_basis,short_motto,best_use_cases",
-        or: `(landing_page_slug.eq.${slug},normalized_identity_key.eq.${slug.replace(/-/g, "_")})`,
+        or: `(${addresses.map((address) => `landing_page_slug.eq.${address},normalized_identity_key.eq.${address.replace(/-/g, "_")}`).join(",")})`,
         core_lesson: "not.is.null",
-        limit: "1"
+        // (A renamed animal: of everything under one of its addresses, a row with a number first.)
+        ...(addresses.length > 1 ? {order: "animaldex_number.asc.nullslast"} : {}),
+        limit: String(addresses.length > 1 ? 2 * addresses.length : 1)
     });
 
     try {
@@ -258,7 +267,10 @@ async function fetchCatalogLessonBySlug(slug: string): Promise<SpeciesBehaviorLe
             return null;
         }
 
-        const [row] = await response.json() as SpeciesCatalogLessonRow[];
+        const rows = await response.json() as SpeciesCatalogLessonRow[];
+        // (The page's own row, else one the name asked for is the identity of. An old name can be another animal's identity by now.)
+        const row = addresses.length === 1 ? rows[0] : rows.find((one) => currentAddress(catalogAddressOf(one) ?? "") === currentAddress(slug))
+            ?? rows.find((one) => one.landing_page_slug === slug || one.normalized_identity_key === slug.replace(/-/g, "_"));
         if (!row) {
             return null;
         }
@@ -552,7 +564,7 @@ async function fetchCatalogLessonsByPrinciple(principleName: string, excludeSlug
         const rows = await response.json() as SpeciesCatalogLessonRow[];
         return rows
             .map((row) => normalizeLessonRow(row))
-            .filter((lesson): lesson is SpeciesBehaviorLesson => Boolean(lesson));
+            .filter((lesson): lesson is SpeciesBehaviorLesson => Boolean(lesson) && lesson?.slug !== excludeSlug);
     } catch {
         return [];
     }

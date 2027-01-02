@@ -1,6 +1,7 @@
 import {getSpeciesDescriptorBySlug} from "@/data/species-descriptors";
 import {getSpeciesSubtitleStoryBySlug} from "@/data/species-subtitle-stories";
 import {getLegendaryEarthBeastSubtitle} from "@/data/legendary-earth-beasts-species";
+import {addressesOf, addressFilter, rowAtAddress} from "@/lib/current-address";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 
 export type SpeciesSubtitleRecord = {
@@ -29,10 +30,10 @@ async function fetchSpeciesSubtitleFromSupabase(locale: string, slug: string, op
 
     const fetchByLocale = async (targetLocale: string) => {
         const searchParams = new URLSearchParams({
-            select: "descriptor,subtitle_story",
+            select: "slug,descriptor,subtitle_story",
             locale: `eq.${targetLocale}`,
-            slug: `eq.${slug}`,
-            limit: "1"
+            slug: addressFilter(slug),
+            limit: String(addressesOf(slug).length)
         });
         const response = await fetch(`${supabaseUrl}/rest/v1/species_subtitles?${searchParams.toString()}`, {
             headers: getSupabaseHeaders(anonKey),
@@ -43,7 +44,7 @@ async function fetchSpeciesSubtitleFromSupabase(locale: string, slug: string, op
             throw new Error(`Supabase subtitle fetch failed with status ${response.status}`);
         }
 
-        const [row] = await response.json() as Array<{descriptor: string; subtitle_story: string}>;
+        const row = rowAtAddress(await response.json() as Array<{slug: string; descriptor: string; subtitle_story: string}>, slug, (one) => one.slug);
 
         if (!row) {
             return null;

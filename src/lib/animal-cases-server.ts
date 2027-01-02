@@ -1,5 +1,6 @@
 import {ANIMAL_CASE_COLUMNS, decodeAnimalCase, type AnimalCase} from "@/lib/animal-cases";
 import type {NewLesson} from "@/lib/ask-animaldex/old-lesson";
+import {addressesOf, addressFilter, rowAtAddress} from "@/lib/current-address";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 
@@ -50,7 +51,8 @@ let newLessons: {until: number; bySlug: ReadonlyMap<string, NewLesson>} | null =
 /**
  * The animals whose page has a new lesson that their data does not have yet, by address, with that lesson: the chats ask on every turn
  * (`ask-animaldex/old-lesson.ts`), so one short list is kept in this server's memory. (The routes that ask are dynamic, where
- * a fetch is not cached by Next.) A table that does not answer leaves the last list, or none: the chat then works as before.
+ * a fetch is not cached by Next.) A renamed animal is listed
+ * under each of its addresses, whichever of them its row has. A table that does not answer leaves the last list, or none: the chat then works as before.
  */
 export async function fetchNewLessonSlugs(): Promise<ReadonlyMap<string, NewLesson>> {
     if (newLessons && Date.now() < newLessons.until) return newLessons.bySlug;
@@ -67,11 +69,15 @@ export async function fetchNewLessonSlugs(): Promise<ReadonlyMap<string, NewLess
         });
         const rows: unknown = response.ok ? await response.json() : null;
         if (!Array.isArray(rows)) throw new Error(`animal_cases ${response.status}`);
-        const bySlug = new Map(rows.flatMap((row): [string, NewLesson][] => {
+        const found = new Map(rows.flatMap((row): [string, NewLesson][] => {
             const {slug, word, sentence, motto} = (row ?? {}) as Record<string, unknown>;
             return typeof slug === "string" && typeof word === "string" && typeof sentence === "string"
                 ? [[slug, {word, sentence, motto: typeof motto === "string" && motto.trim() ? motto : null}]]
                 : [];
+        }));
+        const bySlug = new Map(found);
+        found.forEach((lesson, slug) => addressesOf(slug).forEach((address) => {
+            if (!bySlug.has(address)) bySlug.set(address, lesson);
         }));
         newLessons = {until: Date.now() + NEW_LESSONS_KEPT_MS, bySlug};
     } catch {
@@ -90,11 +96,15 @@ export function forgetNewLessonSlugs() {
  *
  * A case is an extra on a page that stands without it: no table, no row, no answer or a row with a hole in it all mean "no
  * case". Which animals have one is a short list that all pages share, so the ones without ask nothing of their own.
+ * A row under another address the animal has had counts as well (`current-address.ts`).
  * `revalidate` is the ISR window of the reads; on a static page it also lowers the route's own, so callers there pass the page's.
  */
 export async function fetchAnimalCase(slug: string, {revalidate}: {revalidate: number}): Promise<AnimalCase | null> {
-    if (!(await readPublishedSlugs(revalidate)).has(slug)) return null;
+    const published = await readPublishedSlugs(revalidate);
+    const addresses = addressesOf(slug);
+    if (!addresses.some((address) => published.has(address))) return null;
 
-    const [row] = await readPublishedCases(ANIMAL_CASE_COLUMNS, {slug: `eq.${slug}`, limit: "1"}, revalidate);
-    return decodeAnimalCase(row);
+    // (Every address again: the list may be older than a change of the address, or the row's answer.)
+    const rows = await readPublishedCases(ANIMAL_CASE_COLUMNS, {slug: addressFilter(slug), limit: String(addresses.length)}, revalidate);
+    return decodeAnimalCase(addresses.length === 1 ? rows[0] : rowAtAddress(rows, slug, (row) => (row as {slug?: string} | null)?.slug));
 }

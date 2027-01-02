@@ -29,7 +29,7 @@ type Props = {
     words: ArkWords;
     locale: string;
     /** Species page slugs that exist and are indexable: only those are linked. */
-    speciesPages: ReadonlySet<string>;
+    speciesPages: ReadonlyMap<string, string>;
     /** The pages that explain it (`ark-seo-summary.tsx`): beside the words, under them on a phone. */
     children: ReactNode;
 };

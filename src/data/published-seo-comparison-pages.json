@@ -66203,7 +66203,7 @@
     {
       "slug": "common-rose-vs-cuora-amboinensis",
       "animalASlug": "common-rose",
-      "animalBSlug": "cuora-amboinensis",
+      "animalBSlug": "malayan-box-turtle",
       "animalADisplayName": "Common Rose",
       "animalBDisplayName": "Malayan Box Turtle",
       "comparisonType": "battle",
@@ -66293,11 +66293,11 @@
       ],
       "speciesSlugs": [
         "common-rose",
-        "cuora-amboinensis"
+        "malayan-box-turtle"
       ],
       "systemsSpeciesSlugs": [
         "common-rose",
-        "cuora-amboinensis"
+        "malayan-box-turtle"
       ],
       "systemsIntelligenceEntries": [
         {
@@ -66310,7 +66310,7 @@
           }
         },
         {
-          "slug": "cuora-amboinensis",
+          "slug": "malayan-box-turtle",
           "entry": {
             "roleTitle": "The Malayan Box Turtle Field Operator",
             "specializedHardware": "Malayan Box Turtle morphology and senses concentrate force where timing matters most.",

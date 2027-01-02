@@ -5,7 +5,7 @@
  * take over), so a list of 2,700 {slug, name} objects costs more there than the links it draws. Most
  * slugs can be read off the name ("Baird's Tapir", "bairds-tapir"), so only the others are spelled out:
  *
- *     "Lion|Red Fox|Baird's Tapir|cuora-amboinensis=Malayan Box Turtle"
+ *     "Lion|Red Fox|Baird's Tapir|malayan-box-turtle=Malayan Box Turtle"
  *
  * Pure and shared: the server packs, the browser unpacks.
  */

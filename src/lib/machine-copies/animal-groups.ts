@@ -9,8 +9,8 @@ import type {SpeciesEntry} from "@/data/species";
 
 /** Told by hand: guides that neither the sighting lists nor the taxonomy file know, and whose own word is wrong. */
 const BY_HAND: Record<string, AnimalGroup> = {
-    "equus-africanus-somaliensis": "mammals",
-    "golden-algae-eater": "fish",
+    "somali-wild-ass": "mammals",
+    "chinese-algae-eater": "fish",
     "centipede": "insects",
     "cuyabana-may-beetle": "insects",
     "flat-backed-millipede": "insects",

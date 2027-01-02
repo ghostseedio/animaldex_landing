@@ -1100,7 +1100,7 @@
       "closingLine": "Since the digging runs at one sustained heavy tempo, it operates as a mid-frequency system."
     },
     {
-      "slug": "schistocerca-americana",
+      "slug": "american-bird-grasshopper",
       "name": "American Bird Grasshopper",
       "archetype": "Taste, Link, Return",
       "frequency": "LOW",
@@ -5158,7 +5158,7 @@
       "closingLine": "Because the shrimp’s structure and habitat are built around extended low-output waiting punctuated by rare, explosive snaps, it operates as a bimodal system with a low-frequency resting/aiming mode and a high-frequency discharge mode."
     },
     {
-      "slug": "hypophthalmichthys-nobilis",
+      "slug": "bighead-carp",
       "name": "Bighead Carp",
       "archetype": "Drift Until Hatching",
       "frequency": "LOW",
@@ -5292,7 +5292,7 @@
       "closingLine": "Because an almost costless concealed baseline supports a rare, total commitment, this is a bimodal system."
     },
     {
-      "slug": "pomoxis-nigromaculatus",
+      "slug": "black-crappie",
       "name": "Black Crappie",
       "archetype": "Uneven Years, One Cold Summer",
       "frequency": "LOW",
@@ -6836,6 +6836,24 @@
       "closingLine": "Because the flush comes and goes with ordinary contact, at an everyday pace, it is a single mid-frequency system."
     },
     {
+      "slug": "blue-billed-teal",
+      "name": "Blue-billed Teal",
+      "archetype": "Small, Quiet and Out of Sight",
+      "frequency": "MID",
+      "modes": [
+        {
+          "label": "Every day • In cover • Much at night",
+          "frequency": "MID"
+        }
+      ],
+      "waveform": {
+        "pathD": "M 0 30 Q 10 20 20 30 T 40 30 T 60 30 T 80 30 T 100 30",
+        "viewBox": "0 0 100 50",
+        "description": "An even wave at middle height, because feeding and resting follow each other day after day in the same quiet water."
+      },
+      "closingLine": "Because feeding in cover and resting follow each other at an even daily pace all year, it is a single mid-frequency system."
+    },
+    {
       "slug": "blue-crowned-hanging-parrot",
       "name": "Blue-crowned Hanging Parrot",
       "archetype": "Material Tucked Into Feathers",
@@ -7584,7 +7602,7 @@
       "closingLine": "The system is bimodal: a LOW mode of concealed, patient hunting and a rare HIGH mode of hitchhiking dispersal."
     },
     {
-      "slug": "liposcelis-bostrychophila",
+      "slug": "booklouse",
       "name": "Booklouse",
       "archetype": "A Moist Plate Drinks the Air",
       "frequency": "MID",
@@ -7888,7 +7906,7 @@
       "closingLine": "Because long spells of sitting are broken by quick bursts of nodding, this is a bimodal system."
     },
     {
-      "slug": "lasiodora-parahybana",
+      "slug": "brazilian-salmon-pink-birdeater",
       "name": "Brazilian Salmon Pink Birdeater",
       "archetype": "Long Unseen, Rarely Witnessed",
       "frequency": "LOW",
@@ -9246,7 +9264,7 @@
       "closingLine": "Because the delay lasts years and runs out only once in each place, it is a single low-frequency system."
     },
     {
-      "slug": "cereopsis-novaehollandiae",
+      "slug": "cape-barren-goose",
       "name": "Cape Barren Goose",
       "archetype": "Salt In, Salt Out, Water Kept",
       "frequency": "MID",
@@ -9988,7 +10006,7 @@
       "closingLine": "Because this round of summer, rut and winter returns every year at a regular pace, it is a single mid-frequency system."
     },
     {
-      "slug": "nisaetus-cirrhatus",
+      "slug": "changeable-hawk-eagle",
       "name": "Changeable Hawk-Eagle",
       "archetype": "First Flight, Then the Long Rest",
       "frequency": "LOW",
@@ -10190,7 +10208,7 @@
       "closingLine": "Because the sitting and the leaving follow one another all through the day, it is a single mid-frequency system."
     },
     {
-      "slug": "chaetura-pelagica",
+      "slug": "chimney-swift",
       "name": "Chimney Swift",
       "archetype": "Daily Catch, Slow Return",
       "frequency": "MID",
@@ -10230,7 +10248,7 @@
       "closingLine": "Because the habit passes from one to the next at an everyday pace, in the course of shared days, it is a single mid-frequency system."
     },
     {
-      "slug": "golden-algae-eater",
+      "slug": "chinese-algae-eater",
       "name": "Chinese Algae Eater",
       "archetype": "Separate Intake Above the Gill",
       "frequency": "MID",
@@ -13806,7 +13824,7 @@
       "closingLine": "Because very long waiting alternates with one sudden drop, this is a bimodal system."
     },
     {
-      "slug": "platycercus-elegans",
+      "slug": "crimson-rosella",
       "name": "Crimson Rosella",
       "archetype": "Two Signs for One Bird",
       "frequency": "MID",
@@ -14402,7 +14420,7 @@
       "closingLine": "Because broods and behaviour keep following the place at a steady pace, this is a single mid-frequency system."
     },
     {
-      "slug": "bradysia-impatiens",
+      "slug": "dark-winged-fungus-gnat",
       "name": "Dark-winged Fungus Gnat",
       "archetype": "One-Sex Broods",
       "frequency": "HIGH",
@@ -16022,7 +16040,7 @@
       "closingLine": "Because its whole design favors slow acquisition, internal storage, and gentle ongoing use of a borrowed energy system, Elysia chlorotica operates as a single, strongly low-frequency system."
     },
     {
-      "slug": "sceloporus-undulatus",
+      "slug": "eastern-fence-lizard",
       "name": "Eastern Fence Lizard",
       "archetype": "Still for Eyes, Running from Ants",
       "frequency": "LOW",
@@ -16624,7 +16642,7 @@
       "closingLine": "Years of growth as a grub, a finished body that cannot be added to and contests settled by patient leverage make this a single low-frequency system."
     },
     {
-      "slug": "deilephila-elpenor",
+      "slug": "elephant-hawk-moth",
       "name": "Elephant Hawk-moth",
       "archetype": "Adding Up Light in the Dark",
       "frequency": "MID",
@@ -18072,7 +18090,7 @@
       "closingLine": "Stillness on one branch for days, ended by a strike that lasts a fraction of a second, makes this a bimodal system, low and high."
     },
     {
-      "slug": "semotilus-corporalis",
+      "slug": "fallfish",
       "name": "Fallfish",
       "archetype": "Stone by Stone, Then Gone",
       "frequency": "MID",
@@ -21100,7 +21118,7 @@
       "closingLine": "It stays in motion in shaded forest all day rather than freezing, which makes this a mid-frequency system that is hard to resolve precisely while it keeps flying."
     },
     {
-      "slug": "glaucus-marginatus",
+      "slug": "margined-sea-lizard",
       "name": "Margined Sea Lizard",
       "archetype": "Upside-Down Drifter Armed by Its Prey",
       "frequency": "LOW",
@@ -21662,8 +21680,8 @@
       "closingLine": "Because feeding and flocking run as a steady daily cycle, it is a mid-frequency system."
     },
     {
-      "slug": "agelenopsis-aperta",
-      "name": "grass funnel-web spider",
+      "slug": "grass-funnel-web-spider",
+      "name": "Grass Funnel-web Spider",
       "archetype": "Sizing Up a Rival on Silk",
       "frequency": "LOW",
       "modes": [
@@ -23028,7 +23046,7 @@
       "closingLine": "Because a fast, closed start is followed by a steady, open search for food, this is a bimodal system."
     },
     {
-      "slug": "cicadella-viridis",
+      "slug": "green-leafhopper",
       "name": "Green Leafhopper",
       "archetype": "A Coat of Loose Grains",
       "frequency": "LOW",
@@ -23688,7 +23706,7 @@
       "closingLine": "Because laying, clearing out and guarding go on side by side at an everyday pace, it is a single mid-frequency system."
     },
     {
-      "slug": "agraulis-vanillae",
+      "slug": "gulf-fritillary",
       "name": "Gulf Fritillary",
       "archetype": "Thick Flight Out, Thin Flight Back",
       "frequency": "MID",
@@ -24988,24 +25006,6 @@
       "closingLine": "Because the system runs on low continuous activity punctuated by a tightly timed annual event, it is a low-frequency system."
     },
     {
-      "slug": "hottentot-teal",
-      "name": "Hottentot Teal",
-      "archetype": "Small, Quiet and Out of Sight",
-      "frequency": "MID",
-      "modes": [
-        {
-          "label": "Every day • In cover • Much at night",
-          "frequency": "MID"
-        }
-      ],
-      "waveform": {
-        "pathD": "M 0 30 Q 10 20 20 30 T 40 30 T 60 30 T 80 30 T 100 30",
-        "viewBox": "0 0 100 50",
-        "description": "An even wave at middle height, because feeding and resting follow each other day after day in the same quiet water."
-      },
-      "closingLine": "Because feeding in cover and resting follow each other at an even daily pace all year, it is a single mid-frequency system."
-    },
-    {
       "slug": "house-centipede",
       "name": "House Centipede",
       "archetype": "Leg-Lassoed Sprint Capture",
@@ -25886,7 +25886,7 @@
       "closingLine": "Because the bird feeds at a steady daily pace while the pools shrink week by week, it is a single mid-frequency system."
     },
     {
-      "slug": "myrmecia-pilosula",
+      "slug": "jack-jumper-ant",
       "name": "Jack Jumper Ant",
       "archetype": "Still Mound, Sudden Sting",
       "frequency": "MID",
@@ -26324,7 +26324,7 @@
       "closingLine": "Because the share of young for each mother stays even while the group size changes, it is a single mid-frequency system."
     },
     {
-      "slug": "heterometrus-javanensis",
+      "slug": "javanese-forest-scorpion",
       "name": "Javanese Forest Scorpion",
       "archetype": "Combs That Read the Ground",
       "frequency": "LOW",
@@ -27448,7 +27448,7 @@
       "closingLine": "Because ongoing, rhythmic ribbon swimming fills most of its time and sudden lunges win its food, this is a bimodal system, mid and high."
     },
     {
-      "slug": "micropterus-salmoides",
+      "slug": "largemouth-bass",
       "name": "Largemouth Bass",
       "archetype": "Guarding and Being Caught",
       "frequency": "LOW",
@@ -28420,7 +28420,7 @@
       "closingLine": "That produces a bimodal system: long low-frequency spells of scanning from perches, punctuated by fast, violent strikes and the handling that follows."
     },
     {
-      "slug": "hemiechinus-auritus",
+      "slug": "long-eared-hedgehog",
       "name": "Long-eared Hedgehog",
       "archetype": "Rest as Long as the Cold",
       "frequency": "LOW",
@@ -29326,7 +29326,7 @@
       "closingLine": "Because it rests on patient, burrow-centred life and slow breeding, it is a low-frequency system."
     },
     {
-      "slug": "cuora-amboinensis",
+      "slug": "malayan-box-turtle",
       "name": "Malayan Box Turtle",
       "archetype": "A Hinge Made Years After Hatching",
       "frequency": "LOW",
@@ -30498,7 +30498,7 @@
       "closingLine": "Because nights on the wall and small clutches follow each other at an even, everyday pace, it is a single mid-frequency system."
     },
     {
-      "slug": "echinaster-sepositus",
+      "slug": "mediterranean-red-sea-star",
       "name": "Mediterranean Red Sea Star",
       "archetype": "Yolk Before the First Meal",
       "frequency": "LOW",
@@ -35002,7 +35002,7 @@
       "closingLine": "Because there is one slow round a year, with a long quiet time below ground, it is a single low-frequency system."
     },
     {
-      "slug": "chauliognathus-pensylvanicus",
+      "slug": "pennsylvania-leatherwing",
       "name": "Pennsylvania Leatherwing",
       "archetype": "A Fungus Moves the Wings",
       "frequency": "MID",
@@ -37374,7 +37374,7 @@
       "closingLine": "The result is a mid-frequency system built on coordinated, repeatable work: not a single big burst, but steady, rhythmic collection that fills the granary before the ground turns empty."
     },
     {
-      "slug": "house-spider",
+      "slug": "red-house-spider",
       "name": "Red House Spider",
       "archetype": "One Web, Two Sizes of Neighbour",
       "frequency": "LOW",
@@ -37862,8 +37862,8 @@
       "closingLine": "Because a chemical defence removes the need for speed or concealment, it is a low-frequency system."
     },
     {
-      "slug": "latrodectus-hasselti",
-      "name": "Red-backed spider",
+      "slug": "red-backed-spider",
+      "name": "Red-backed Spider",
       "archetype": "A Web Where People Sit",
       "frequency": "LOW",
       "modes": [
@@ -38094,7 +38094,7 @@
       "closingLine": "Because calm, load-bearing work runs beside short, extremely fast bursts, this is a bimodal system."
     },
     {
-      "slug": "paroaria-coronata",
+      "slug": "red-crested-cardinal",
       "name": "Red-crested Cardinal",
       "archetype": "Two Strangers on a Third Shore",
       "frequency": "MID",
@@ -40058,7 +40058,7 @@
       "closingLine": "Solitary and unhurried, this is a low-frequency system."
     },
     {
-      "slug": "sicalis-flaveola",
+      "slug": "saffron-finch",
       "name": "Saffron Finch",
       "archetype": "Shared Feeding, Unshared Warming",
       "frequency": "MID",
@@ -42618,7 +42618,7 @@
       "closingLine": "Because the system was a steady daily round of ground foraging, it is a mid-frequency system."
     },
     {
-      "slug": "equus-africanus-somaliensis",
+      "slug": "somali-wild-ass",
       "name": "Somali Wild Ass",
       "archetype": "A Mothers' Line of Its Own",
       "frequency": "MID",
@@ -43692,7 +43692,7 @@
       "closingLine": "Because the tidal feeding and the compressed Arctic breeding are both essential and run at different rates, it is a bimodal system."
     },
     {
-      "slug": "squilla-mantis",
+      "slug": "spottail-mantis-shrimp",
       "name": "Spottail Mantis Shrimp",
       "archetype": "A Spear Thrown From Cover",
       "frequency": "LOW",
@@ -44388,7 +44388,7 @@
       "closingLine": "Because the whole body plan, habitat choice, and foraging rhythm are built around nonstop, very fast tactile sampling instead of slow surveying, the star-nosed mole is a high-frequency system driven by rapid contact-led bursts of activity."
     },
     {
-      "slug": "arothron-stellatus",
+      "slug": "starry-pufferfish",
       "name": "Starry Pufferfish",
       "archetype": "A Pattern Born Between Two",
       "frequency": "LOW",
@@ -44682,8 +44682,8 @@
       "closingLine": "That makes it a bimodal system: daytime shelter and nocturnal scavenging."
     },
     {
-      "slug": "galerucella-tenella",
-      "name": "Strawberry leaf beetle",
+      "slug": "strawberry-leaf-beetle",
+      "name": "Strawberry Leaf Beetle",
       "archetype": "Defence That Grows With Biting",
       "frequency": "LOW",
       "modes": [
@@ -46128,8 +46128,8 @@
       "closingLine": "That makes it a bimodal system: deep wing-propelled foraging and ledge-bound incubation."
     },
     {
-      "slug": "ictidomys-tridecemlineatus",
-      "name": "Thirteen-lined ground squirrel",
+      "slug": "thirteen-lined-ground-squirrel",
+      "name": "Thirteen-lined Ground Squirrel",
       "archetype": "Cell Engines That Act as a Lens",
       "frequency": "LOW",
       "modes": [
@@ -46436,7 +46436,7 @@
       "closingLine": "That makes it a mid-frequency system: continuous unhurried patrol in which the range of usable food, not the hunting, is what does the work."
     },
     {
-      "slug": "notechis-scutatus",
+      "slug": "tiger-snake",
       "name": "Tiger Snake",
       "archetype": "Jaws Earned or Inborn",
       "frequency": "LOW",
@@ -48656,7 +48656,7 @@
       "closingLine": "Because there is one slow attempt in a year and many years without any, it is a single low-frequency system."
     },
     {
-      "slug": "phyllomedusa-sauvagii",
+      "slug": "waxy-monkey-leaf-frog",
       "name": "Waxy Monkey Leaf Frog",
       "archetype": "One Mirrored Building Block",
       "frequency": "LOW",
@@ -48910,7 +48910,7 @@
       "closingLine": "Because a group is lost in days but rebuilt only over years, in slow and rare steps, this is a single low-frequency system."
     },
     {
-      "slug": "larus-occidentalis",
+      "slug": "western-gull",
       "name": "Western Gull",
       "archetype": "Food Switch at Hatching",
       "frequency": "MID",

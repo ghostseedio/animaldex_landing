@@ -6,12 +6,13 @@ import {lessonWithCase} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {showableLines} from "@/lib/ask-animaldex/cards";
 import {lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
+import {currentAddress} from "@/lib/current-address";
 import {lessonPageBrief} from "@/lib/lesson-page-brief";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 
 /** What the lesson page at this address says, for its animal to answer from; nothing on any other page, nor when it cannot be read. */
 export async function askLessonPageText(path: string): Promise<string | null> {
-    const slug = lessonSlugOfPath(path);
+    const slug = currentAddress(lessonSlugOfPath(path) ?? "");
     if (!slug || !isPublishedLessonSlug(slug)) return null;
     try {
         const lesson = await getBehaviorLessonBySlug(slug);

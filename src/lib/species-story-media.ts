@@ -6,6 +6,8 @@
 // breaks over it. Always render `stable_url` (it 302s to a fresh signed URL);
 // never re-host hooks, or a capture made private later would stay public here.
 
+import {currentAddress} from "@/lib/current-address";
+
 export const STORY_MEDIA_ENDPOINT = "https://wwhsdzpczekgdlobwaej.supabase.co/functions/v1/species-story-media";
 export const STORY_MEDIA_REVALIDATE_SECONDS = 86_400;
 const STORY_MEDIA_TIMEOUT_MS = 8_000;
@@ -80,11 +82,12 @@ async function getStoryMediaSlugMap(): Promise<Map<string, string> | null> {
     const map = new Map<string, string>();
     for (const row of rows) {
         if (!row) continue;
-        const pageSlug = row.page_slug?.trim().toLowerCase() || toAnimalPageSlug(row);
+        const listed = row.page_slug?.trim().toLowerCase() || toAnimalPageSlug(row);
+        const pageSlug = currentAddress(listed);
         // The profile id is the exact key; the endpoint also matches page slugs.
         const query = row.species_profile_id
             ? `species_profile_id=${encodeURIComponent(row.species_profile_id)}`
-            : `slug=${encodeURIComponent(pageSlug)}`;
+            : `slug=${encodeURIComponent(listed)}`;
         if (pageSlug && !map.has(pageSlug)) map.set(pageSlug, query);
     }
     return map;

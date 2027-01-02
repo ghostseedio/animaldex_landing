@@ -15,7 +15,7 @@ import {
     type ArkFoodChainRow,
     type ArkFoodChainSpecies
 } from "@/lib/ark-food-chain";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {publishedAnimalAddress} from "@/lib/published-seo-slugs";
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 
 /**
@@ -37,9 +37,10 @@ export const ARK_FOOD_CHAIN_COLUMNS = "id,predator,prey,basis,group_label,phrase
 const ROW_LIMIT = 1000;
 const DAY = 86_400;
 
-/** An indexed species page for a model slug, or null. */
+/** The species page of a model, or null. The Ark keeps a model's name when its page gets another address. */
 export function arkFoodChainPage(slug: string): string | null {
-    return isPublishedAnimalSlug(slug) ? `/animals/${slug.trim().toLowerCase()}` : null;
+    const page = publishedAnimalAddress(slug);
+    return page && `/animals/${page}`;
 }
 
 async function readRows(filter: string, revalidate: number): Promise<ArkFoodChainRow[] | null> {

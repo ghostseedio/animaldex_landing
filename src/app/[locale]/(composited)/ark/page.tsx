@@ -23,7 +23,7 @@ import {arkFocusSlug, arkOgImagePath, arkSpeciesShare} from "@/lib/ark-seo";
 import {loadArkWeek} from "@/lib/ark-week/on";
 import {arkWeekWordsOf, type ArkWeekWords} from "@/lib/ark-week/words";
 import {fillArkWords} from "@/lib/ark-words";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {publishedAnimalAddresses} from "@/lib/published-seo-slugs";
 import {TALKING_MODELS_BASE_URL} from "@/lib/talking-models/catalog";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {getArkWords} from "@/loaders/ark-words";
@@ -553,7 +553,7 @@ export default async function ArkPage({params, searchParams}: Props) {
     const otherLanguage = langOf(searchParams) !== null && language !== locale;
     const wordsLocale = otherLanguage ? language : locale;
     // The words under the world: the snapshot the page drew (the same Ark for everyone; `mine` is never said there).
-    const speciesPages = new Set((snapshot?.animals ?? []).map((animal) => animal.model_slug).filter((slug) => isPublishedAnimalSlug(slug)));
+    const speciesPages = publishedAnimalAddresses((snapshot?.animals ?? []).map((animal) => animal.model_slug));
     const view = (
         <>
         <script

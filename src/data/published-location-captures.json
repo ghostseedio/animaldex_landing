@@ -3222,7 +3222,7 @@
           "count": 1
         },
         {
-          "slug": "cuora-amboinensis",
+          "slug": "malayan-box-turtle",
           "name": "Malayan Box Turtle",
           "count": 1
         },
@@ -3318,7 +3318,7 @@
         },
         {
           "captureId": "7290f1fd-a4b4-4b4b-a79e-8f6f5e63bb51",
-          "speciesSlug": "cuora-amboinensis",
+          "speciesSlug": "malayan-box-turtle",
           "animalName": "Malayan Box Turtle",
           "capturedAt": "2026-10-10T10:48:34.613067+00:00",
           "setting": "wild",
@@ -11698,7 +11698,7 @@
           "count": 1
         },
         {
-          "slug": "cuora-amboinensis",
+          "slug": "malayan-box-turtle",
           "name": "Malayan Box Turtle",
           "count": 1
         },
@@ -11745,7 +11745,7 @@
         },
         {
           "captureId": "7290f1fd-a4b4-4b4b-a79e-8f6f5e63bb51",
-          "speciesSlug": "cuora-amboinensis",
+          "speciesSlug": "malayan-box-turtle",
           "animalName": "Malayan Box Turtle",
           "capturedAt": "2026-10-10T10:48:34.613067+00:00",
           "setting": "wild",
@@ -17196,6 +17196,11 @@
           "count": 1
         },
         {
+          "slug": "blue-billed-teal",
+          "name": "Blue-billed Teal",
+          "count": 1
+        },
+        {
           "slug": "bongo",
           "name": "Bongo",
           "count": 1
@@ -17253,11 +17258,6 @@
         {
           "slug": "grey-crowned-crane",
           "name": "Grey Crowned Crane",
-          "count": 1
-        },
-        {
-          "slug": "hottentot-teal",
-          "name": "Hottentot Teal",
           "count": 1
         },
         {
@@ -28119,6 +28119,11 @@
           "count": 1
         },
         {
+          "slug": "blue-billed-teal",
+          "name": "Blue-billed Teal",
+          "count": 1
+        },
+        {
           "slug": "bongo",
           "name": "Bongo",
           "count": 1
@@ -28211,11 +28216,6 @@
         {
           "slug": "common-harvestman",
           "name": "Harvestman",
-          "count": 1
-        },
-        {
-          "slug": "hottentot-teal",
-          "name": "Hottentot Teal",
           "count": 1
         },
         {
@@ -28841,6 +28841,11 @@
           "count": 1
         },
         {
+          "slug": "blue-billed-teal",
+          "name": "Blue-billed Teal",
+          "count": 1
+        },
+        {
           "slug": "bongo",
           "name": "Bongo",
           "count": 1
@@ -28913,11 +28918,6 @@
         {
           "slug": "common-harvestman",
           "name": "Harvestman",
-          "count": 1
-        },
-        {
-          "slug": "hottentot-teal",
-          "name": "Hottentot Teal",
           "count": 1
         },
         {
@@ -30016,6 +30016,11 @@
           "count": 1
         },
         {
+          "slug": "blue-billed-teal",
+          "name": "Blue-billed Teal",
+          "count": 1
+        },
+        {
           "slug": "bongo",
           "name": "Bongo",
           "count": 1
@@ -30073,11 +30078,6 @@
         {
           "slug": "grey-crowned-crane",
           "name": "Grey Crowned Crane",
-          "count": 1
-        },
-        {
-          "slug": "hottentot-teal",
-          "name": "Hottentot Teal",
           "count": 1
         },
         {

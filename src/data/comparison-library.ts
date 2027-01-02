@@ -9,6 +9,7 @@
 import {challengeEntries, type ChallengeEntry} from "@/data/challenges";
 import {getSpeciesBySlug} from "@/data/species";
 import {listSnapshotComparisons} from "@/lib/published-seo-page-data";
+import {currentAddress} from "@/lib/current-address";
 import {originalAnimalSlug} from "@/lib/same-animal-pages";
 import {
     comparisonPairTitle,
@@ -71,6 +72,17 @@ export function getComparisonsOfAnimal(slug: string): readonly ChallengeEntry[] 
         }
     }
     return byAnimal.get(originalAnimalSlug(slug)) ?? [];
+}
+
+/**
+ * The published comparison of two animals, whatever its own address: a comparison keeps the one it was published under when
+ * an animal's page gets another, so an address made of the two animals of today need not be it.
+ */
+export function publishedComparisonOf(animalA: string, animalB: string, type: ChallengeEntry["comparisonType"]): ChallengeEntry | null {
+    const known = (slug: string) => originalAnimalSlug(currentAddress(slug));
+    const [a, b] = [known(animalA), known(animalB)];
+    return getComparisonsOfAnimal(a).find((entry) => entry.comparisonType === type
+        && a !== b && [entry.animalASlug, entry.animalBSlug].map(known).includes(b)) ?? null;
 }
 
 /** The animal a comparison sets beside this one: its slug and name. */

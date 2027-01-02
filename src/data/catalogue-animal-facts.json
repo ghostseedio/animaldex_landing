@@ -852,7 +852,7 @@
     "Usually in herds, near water."
    ]
   },
-  "cicadella-viridis": {
+  "green-leafhopper": {
    "summary": "The green leafhopper is a sap-sucking insect of damp grassland and marshes, about 6 to 9 mm long, that lives from Europe and North Africa across Asia to Japan. Females are bright turquoise green, while males are dark blue to blackish. It feeds mostly on rushes, sedges and grasses.",
    "identification": [
     "Yellow head with two large, many-sided black spots on top.",
@@ -1142,7 +1142,7 @@
     "In the western form two continuous black bands run along the underside."
    ]
   },
-  "house-spider": {
+  "red-house-spider": {
    "summary": "The red house spider is a web-building spider, 3 to 7 mm long, from Central and South America that now lives in buildings in warm regions around the world. It has reddish legs and a round abdomen. It eats flies, mosquitoes, ants and small cockroaches.",
    "identification": [
     "Reddish to yellowish brown legs and front body.",
@@ -1179,7 +1179,7 @@
     "sexDifferenceNotes": "Males are smaller, about 3 to 5 mm long, while females reach 4 to 7 mm."
    }
   },
-  "hypophthalmichthys-nobilis": {
+  "bighead-carp": {
    "summary": "The bighead carp is a large freshwater fish from the rivers and lakes of China, usually about 60 cm long and at most 146 cm and 40 kg. It strains plankton from the water. People have farmed it for over a thousand years and taken it to more than 70 countries, and in the United States it is an invasive species.",
    "identification": [
     "Very large head without scales, and a large, upturned mouth without teeth.",
@@ -1214,7 +1214,7 @@
     "sexDifferenceNotes": "Males can be mature at two years of age, females at about three."
    }
   },
-  "ictidomys-tridecemlineatus": {
+  "thirteen-lined-ground-squirrel": {
    "summary": "The thirteen-lined ground squirrel is a small burrowing squirrel of short grassland in central North America, 17 to 31 cm long including the tail. Thirteen light and dark stripes run along its back, and the dark ones hold rows of light spots. It can hibernate for more than six months without food or water.",
    "identification": [
     "Thirteen alternating light and dark stripes along the back and sides, from the head to the rump.",
@@ -1276,7 +1276,7 @@
     "femaleOffspringNotes": "Females mature late, many only after ten years or more, and spawn only every few years. A large female can lay hundreds of thousands of eggs, in some species millions. The eggs stick to gravel and stones and get no care."
    }
   },
-  "latrodectus-hasselti": {
+  "red-backed-spider": {
    "summary": "The red-backed spider, or redback spider, is a venomous spider of Australia, about 1 cm long in females and 3 to 4 mm in males. The female is black with a red stripe on her back and often lives in sheds and around houses. A bite can cause severe pain and needs medical care.",
    "identification": [
     "Female with a round black abdomen, sometimes brownish, and a red or orange stripe along the top that can be broken or missing.",
@@ -1330,7 +1330,7 @@
     "No antlers or horns; males have small tusks in the upper jaw."
    ]
   },
-  "liguus-virgineus": {
+  "candy-cane-snail": {
    "summary": "The candy cane snail is a tree snail with a shell 3 to 6 cm long that lives only on the Caribbean island of Hispaniola, in Haiti and the Dominican Republic. The shell is shiny and white, with thin spiral stripes in colours such as pink, green, yellow, brown and black. The snail eats lichens that grow on bark.",
    "identification": [
     "Smooth, shiny, cone-shaped shell, 3 to 6 cm long, with seven or eight whorls.",
@@ -1365,7 +1365,7 @@
     "sexDifferenceNotes": "There are no separate sexes: snails of this genus are male and female at once."
    }
   },
-  "liposcelis-bostrychophila": {
+  "booklouse": {
    "summary": "The booklouse is a pale brown, wingless insect about 1 mm long that lives in houses, libraries, grain stores and warehouses almost worldwide. It eats stored cereals, flour and mould. Most populations consist only of females, which lay eggs without mating.",
    "identification": [
     "Tiny, about 1 mm long, pale brown and without wings.",
@@ -1480,7 +1480,7 @@
     "Hatchlings are pale with dark-edged plates."
    ]
   },
-  "micropterus-salmoides": {
+  "largemouth-bass": {
    "summary": "The largemouth bass is a predatory freshwater fish of the sunfish family, native to eastern and central North America and mostly 25 to 50 cm long. It is a popular sport fish and has been released on other continents, where it harms native fish. Long known as Micropterus salmoides, it is now called Micropterus nigricans by many experts.",
    "identification": [
     "Olive green back and sides and a whitish belly.",
@@ -1587,7 +1587,7 @@
     "sexDifferenceNotes": "Males and females look alike. Only the male sings; only the female builds the nest and sits on the eggs."
    }
   },
-  "paroaria-coronata": {
+  "red-crested-cardinal": {
    "summary": "The red-crested cardinal is a songbird of central and southern South America, about 19 cm long, with a bright red head, crest and bib. It belongs to the tanager family and is not closely related to the northern cardinal. People have also brought it to Hawaii and Puerto Rico.",
    "identification": [
     "Bright red head, crest and bib.",
@@ -1623,7 +1623,7 @@
     "sexDifferenceNotes": "Males and females look alike to people. To the eyes of birds, their colours differ."
    }
   },
-  "phoxinus-phoxinus": {
+  "common-minnow": {
    "summary": "The common minnow is a small shoaling fish of clean, cool streams, rivers and lakes in western Europe, mostly 6 to 8 cm long. It is known for its alarm substance: when a minnow is injured, its skin releases a scent that warns the rest of the shoal.",
    "identification": [
     "A small fish, mostly 6 to 8 cm long, with small scales.",
@@ -1668,7 +1668,7 @@
     "Small ears and strong digging claws."
    ]
   },
-  "pomoxis-nigromaculatus": {
+  "black-crappie": {
    "summary": "The black crappie is a flat-sided freshwater fish of the sunfish family, native to eastern and central North America and mostly 13 to 30 cm long. Irregular black speckles cover its silvery sides. It lives in schools in clear, still water with plants and feeds mostly at night.",
    "identification": [
     "Deep, very flat body, silvery grey to green.",
@@ -1742,7 +1742,7 @@
     "Small, with a short bill and a short tail."
    ]
   },
-  "sceloporus-undulatus": {
+  "eastern-fence-lizard": {
    "summary": "The eastern fence lizard is a rough-scaled lizard of the eastern United States, 10 to 19 cm long including the tail. It lives in open woodland and basks on logs, rocks and fences. Males have blue patches on the throat and belly, which they show with push-ups.",
    "identification": [
     "Grey, brown or rusty body with rough, keeled scales.",
@@ -1778,7 +1778,7 @@
     "sexDifferenceNotes": "Females are grey with dark wavy bars. Males are more evenly brown and have blue patches on the throat and belly."
    }
   },
-  "schistocerca-americana": {
+  "american-bird-grasshopper": {
    "summary": "The American bird grasshopper is a large grasshopper of the eastern United States, Mexico and the Bahamas, about 4 to 5.5 cm long. It flies well and goes up into trees to escape danger. In some years it becomes so numerous that it damages crops.",
    "identification": [
     "Pinkish to reddish brown body when freshly adult, yellowish brown when mature.",
@@ -1832,7 +1832,7 @@
     "Very fine, pale, woolly fringes on the baleen."
    ]
   },
-  "semotilus-corporalis": {
+  "fallfish": {
    "summary": "The fallfish is a silvery freshwater fish of eastern North America, usually 10 to 23 cm and at most about 51 cm long. It is the largest minnow native to that region. The male carries stones in his mouth and piles them up into a nest mound that can be more than a metre wide.",
    "identification": [
     "Olive to golden brown back, silver sides and white belly.",

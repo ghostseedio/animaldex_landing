@@ -14,7 +14,7 @@ import {dedupeCatalogSpeciesEntries, speciesCatalogIdentityKey} from "@/lib/cata
 import {resolveCollectionIdentityToken, setRuntimeSpeciesIdentityAliases} from "@/lib/collection-identity-aliases";
 import {isNonCanonicalLifeStageCatalogIdentity, resolveCanonicalSlugFromIdentity} from "@/lib/species-life-stage-policy";
 import {logDevPerfEvent} from "@/lib/dev-request-timing";
-import renamedSpeciesSlugs from "@/data/renamed-species-slugs.json";
+import {addressesOf, currentAddress} from "@/lib/current-address";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotSpeciesBySlug} from "@/lib/published-seo-page-data";
 import {readableTraits} from "@/lib/species-field-guide";
@@ -401,6 +401,11 @@ export function databaseSpeciesCanonicalSlug(row: {
     return value.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 }
 
+/** The address of the animal's page: today's, also while the catalogue still has the one from before (`current-address.ts`). */
+function pageSlugOf(row: Parameters<typeof databaseSpeciesCanonicalSlug>[0]) {
+    return currentAddress(databaseSpeciesCanonicalSlug(row));
+}
+
 function metadataRange(row: CatalogRow) {
     const metadata = row.generation_metadata ?? {};
     const nativeRange = metadata.native_range ?? metadata.nativeRange;
@@ -426,7 +431,7 @@ function readCatalogGameStats(value: Record<string, number> | null | undefined) 
 }
 
 function mapDatabaseSpecies(row: CatalogRow, guide: FieldGuideRow | null): SpeciesEntry {
-    const slug = databaseSpeciesCanonicalSlug(row);
+    const slug = pageSlugOf(row);
     const name = clean(row.display_name) ?? clean(row.refined_identity) ?? clean(row.animal_name) ?? slug.replace(/-/g, " ");
     const gameStats = readCatalogGameStats(row.canonical_game_stats);
     const rarityScore = Math.max(0, Math.min(100, Number(gameStats?.rarity ?? 0)));
@@ -658,7 +663,7 @@ async function loadDatabaseEntries() {
 
         const animalDexNumber = indexedNumbers.get(row.species_profile_id);
         if (animalDexNumber === undefined) continue;
-        const slug = databaseSpeciesCanonicalSlug(row);
+        const slug = pageSlugOf(row);
         if (!slug || bySlug.has(slug)) continue;
         bySlug.set(slug, mapDatabaseSpecies(
             attachProfileOwnedCatalogFields(
@@ -787,7 +792,7 @@ function animalDexNumberIndexFromRows(
         const animalDexNumber = indexedNumbers.get(profileId);
         if (animalDexNumber == null) continue;
 
-        const slug = databaseSpeciesCanonicalSlug({...row, animaldex_number: animalDexNumber});
+        const slug = pageSlugOf({...row, animaldex_number: animalDexNumber});
         if (slug) {
             index.set(slug.toLowerCase(), animalDexNumber);
         }
@@ -1031,16 +1036,17 @@ const SINGLE_SPECIES_GUIDE_SELECT = [
 async function fetchSingleSpeciesFromCatalog(slug: string): Promise<SpeciesEntry | null> {
     assertNoRemoteDuringSeoSsg(`species_catalog_v1:${slug}`);
     const normalized = slug.trim().toLowerCase();
-    const identity = normalized.replace(/-/g, "_");
     const url = getSupabaseUrl();
     const key = getSupabaseServerReadKey();
     if (!url || !key) return null;
 
-    const orFilter = `landing_page_slug.eq.${postgrestEqValue(normalized)},normalized_identity_key.eq.${postgrestEqValue(identity)}`;
+    const addresses = addressesOf(normalized);
+    const orFilter = addresses.map((address) =>
+        `landing_page_slug.eq.${postgrestEqValue(address)},normalized_identity_key.eq.${postgrestEqValue(address.replace(/-/g, "_"))}`).join(",");
     const catalogParams = new URLSearchParams({
         select: SINGLE_SPECIES_CATALOG_SELECT,
         or: `(${orFilter})`,
-        limit: "2",
+        limit: String(2 * addresses.length),
         order: "animaldex_number.asc"
     });
 
@@ -1053,15 +1059,9 @@ async function fetchSingleSpeciesFromCatalog(slug: string): Promise<SpeciesEntry
         const catalogRows = await catalogResponse.json() as CatalogRow[];
         if (!catalogRows.length) return null;
 
-        const row = catalogRows.find((r) => {
-            const rowSlug = databaseSpeciesCanonicalSlug({
-                landing_page_slug: r.landing_page_slug,
-                normalized_identity_key: r.normalized_identity_key,
-                animaldex_number: r.animaldex_number
-            });
-            if (rowSlug === normalized) return true;
-            return stripCatalogNumberSuffix(rowSlug, r.animaldex_number) === normalized;
-        }) ?? catalogRows[0];
+        // (The page's own row, else one the name asked for is the identity of. An old name can be another animal's identity by now.)
+        const row = catalogRows.find((r) => pageSlugOf(r) === currentAddress(normalized))
+            ?? catalogRows.find((r) => r.landing_page_slug === normalized || r.normalized_identity_key === normalized.replace(/-/g, "_"));
         if (!row) {
             return null;
         }
@@ -1214,14 +1214,9 @@ async function withCatalogIdentity(staticEntry: SpeciesEntry): Promise<SpeciesEn
     }
 }
 
-/**
- * Names a species page had before. next.config.js forwards the page; a chat link, a guide or an Ark model that still has
- * the old name finds the animal here.
- */
-const RENAMED_SLUGS = new Map(Object.entries((renamedSpeciesSlugs as {redirects: Record<string, string>}).redirects));
-
 async function resolveSpeciesBySlugOnce(requested: string): Promise<SpeciesEntry | null> {
-    const normalized = RENAMED_SLUGS.get(requested) ?? requested;
+    // A name the page had before: next.config.js forwards the page; a chat link, a guide or an Ark model finds the animal here.
+    const normalized = currentAddress(requested);
     const identityKey = normalized.replace(/-/g, "_");
     const staticCanonical = resolveCollectionIdentityToken(identityKey);
     const staticCanonicalSlug = resolveCanonicalSlugFromIdentity(staticCanonical) ?? staticCanonical.replace(/_/g, "-");
@@ -1326,7 +1321,7 @@ async function loadSitemapDatabaseSpecies(): Promise<SitemapSpeciesEntry[]> {
         const animalDexNumber = indexedNumbers.get(row.species_profile_id);
         if (animalDexNumber === undefined) continue;
 
-        const slug = databaseSpeciesCanonicalSlug({...row, animaldex_number: animalDexNumber});
+        const slug = pageSlugOf({...row, animaldex_number: animalDexNumber});
         if (!slug || bySlug.has(slug)) continue;
 
         bySlug.set(slug, {

@@ -23,6 +23,7 @@ import {getTalkPickerRows, resolveTalkPage} from "@/data/talk-animals";
 import {getSupportArticleBySlugs} from "@/lib/support-articles";
 import {lessonWithCase} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {currentAddress} from "@/lib/current-address";
 import type {OgCardSpec, OgTile} from "@/lib/og/og-card";
 import {profileOgAnimals, profileOgCard} from "@/lib/og/profile-og-card";
 import {STATIC_OG_CARDS} from "@/lib/og/static-og-cards";
@@ -261,7 +262,7 @@ export async function resolveOgCard(segments: string[]): Promise<OgCardSpec | nu
         case "species":
             return rest.length === 1 ? speciesCard(rest[0]) : null;
         case "lesson":
-            return rest.length === 1 ? lessonCard(rest[0]) : null;
+            return rest.length === 1 ? lessonCard(currentAddress(rest[0])) : null;
         case "power":
             return rest.length === 1 ? powerCard(rest[0]) : null;
         case "support":
@@ -279,7 +280,7 @@ export async function resolveOgCard(segments: string[]): Promise<OgCardSpec | nu
         case "page":
             return STATIC_OG_CARDS[rest.join("/")] ?? null;
         case "talk":
-            return rest.length === 0 ? talkHubCard() : rest.length === 1 ? talkCard(rest[0]) : null;
+            return rest.length === 0 ? talkHubCard() : rest.length === 1 ? talkCard(currentAddress(rest[0])) : null;
         case "ark":
             return rest.length === 0 ? arkCard(null) : rest.length === 1 ? arkCard(rest[0]) : null;
         default:

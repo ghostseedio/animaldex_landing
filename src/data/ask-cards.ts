@@ -11,6 +11,7 @@ import {decodeAnimalTrial, sortTrials} from "@/lib/animal-trials";
 import {buildCardDeck, cardSlug, NO_CARDS, quizAsAsked, type CardDeck, type CardFacts, type QuizQuestion} from "@/lib/ask-animaldex/cards";
 import {lessonSlugOfPath} from "@/lib/ask-animaldex/lesson-page";
 import {hasNewLesson, withNewLesson} from "@/lib/ask-animaldex/old-lesson";
+import {currentAddress} from "@/lib/current-address";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {originalLessonSlug} from "@/lib/same-animal-pages";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
@@ -56,7 +57,7 @@ async function load(slug: string, path: string): Promise<CardDeck> {
     const newLessons = await fetchNewLessonSlugs();
     const pageSlug = lessonSlugOfPath(path);
     const species = withNewLesson(grounded, newLessons, pageSlug, slug);
-    const lessonSlug = pageSlug ?? originalLessonSlug(species.slug);
+    const lessonSlug = pageSlug ? currentAddress(pageSlug) : originalLessonSlug(species.slug);
     // An animal whose page is ahead of its data has the cards of its page, and no others.
     const behind = species.oldLessonHidden === true;
     const [animalCase, resolved] = await Promise.all([

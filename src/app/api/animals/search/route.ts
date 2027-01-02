@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import type {ChallengeComparisonType} from "@/data/challenges";
+import {publishedComparisonOf} from "@/data/comparison-library";
 import {databaseSpeciesCanonicalSlug} from "@/data/database-species-pages";
 import {
     normalizeSearchQuery,
@@ -19,8 +20,10 @@ const SEARCH_WINDOW_MS = 10 * 60 * 1000;
 
 /** The pair's own page, in either order; else /compare, which shows a pair written since the pages were last made. */
 function comparisonPath(hit: UniversalSearchComparisonHit) {
-    const slug = buildComparisonSlug(hit.animal_a_slug, hit.animal_b_slug, (hit.comparison_type || "battle") as ChallengeComparisonType);
-    const published = [slug, reversedComparisonSlug(slug)].find((item) => item && isPublishedClosedSeoSlug("comparisons", item));
+    const type = (hit.comparison_type || "battle") as ChallengeComparisonType;
+    const slug = buildComparisonSlug(hit.animal_a_slug, hit.animal_b_slug, type);
+    const published = [slug, reversedComparisonSlug(slug)].find((item) => item && isPublishedClosedSeoSlug("comparisons", item))
+        ?? publishedComparisonOf(hit.animal_a_slug, hit.animal_b_slug, type)?.slug;
     return published ? `/comparisons/${published}` : `/compare/${canonicalUnpublishedComparisonSlug(slug) ?? slug}`;
 }
 

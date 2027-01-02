@@ -29,8 +29,10 @@ export function compactKey(value: string) {
  * common synonyms; renamed species whose file still has the old name (three,
  * 2026-12-24); and pages under a scientific or general name whose drawing has
  * the same animal's full English name, or none of the page's "-dog" (from
- * agelenopsis-aperta on, 2026-12-29; every drawing was looked at). Value is the
- * file name without ".webp".
+ * agelenopsis-aperta on, 2026-12-29; every drawing was looked at). The pages of
+ * many of these have the English name too since January 2027; the catalogue's
+ * own key is still the scientific one, and a photo is asked for by it. Value is
+ * the file name without ".webp".
  */
 export const ARTWORK_ALIASES: Record<string, string> = {
     "pallas-cat": "pallass-cat",
@@ -42,8 +44,10 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "striped-polecat": "zorilla",
     "domestic-pig": "pig",
     "echinaster-sepositus": "sea-star",
+    "mediterranean-red-sea-star": "sea-star",
     "prochoerodes-transversata": "maple-spanworm-moth",
     "lasiodora-parahybana": "salmon-pink-bird",
+    "brazilian-salmon-pink-birdeater": "salmon-pink-bird",
     "agelenopsis-aperta": "grass-funnel-web-spider",
     "agouti": "central-american-agouti",
     "antlion": "pit-trapping-antlion",

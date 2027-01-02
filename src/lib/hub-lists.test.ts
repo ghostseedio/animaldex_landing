@@ -16,7 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const hubs = join(root, "app/[locale]/(composited)");
 
 test("packed names come out as they went in", () => {
-    const names: NamedSlug[] = [["lion", "Lion"], ["red-fox", "Red Fox"], ["cuora-amboinensis", "Malayan Box Turtle"], ["pallas-cat", "Pallas's Cat"]];
+    const names: NamedSlug[] = [["lion", "Lion"], ["red-fox", "Red Fox"], ["malayan-box-turtle", "Malayan Box Turtle"], ["pallas-cat", "Pallas's Cat"]];
     assert.deepEqual(unpackNames(packNames(names)), names);
     assert.equal(packNames([["red-fox", "Red Fox"]]), "Red Fox", "a slug the name already gives is not written twice");
     assert.equal(slugFromName("Red Fox"), "red-fox");

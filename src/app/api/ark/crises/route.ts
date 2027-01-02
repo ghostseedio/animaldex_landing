@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import {arkCrisisIdParam, shapeArkCrises} from "@/lib/ark-crises-server";
 import {readArkShared, type ArkSharedAnswer} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {publishedAnimalAddress} from "@/lib/published-seo-slugs";
 import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
         if (isMissingArkFunction(error)) return NextResponse.json(ABSENT, {headers: {"Cache-Control": "public, s-maxage=300"}});
         return NextResponse.json(ABSENT, {status: 503, headers: {"Cache-Control": "no-store"}});
     }
-    const body = shapeArkCrises(data, isPublishedAnimalSlug);
+    const body = shapeArkCrises(data, publishedAnimalAddress);
     if (!body) return NextResponse.json(ABSENT, {status: 503, headers: {"Cache-Control": "no-store"}});
     return NextResponse.json(body, {headers: {"Cache-Control": body.available ? CACHE : "public, s-maxage=60"}});
 }

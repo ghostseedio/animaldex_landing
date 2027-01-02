@@ -7,6 +7,7 @@ import {arkFoodLinkOthers, arkFoodLinks, type ArkFoodLink, type ArkFoodLinkRow} 
 import {decodeArkExtinctions, type ArkExtinction} from "@/lib/ark-extinct";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {currentAddress} from "@/lib/current-address";
 import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
 
 /**
@@ -128,7 +129,8 @@ async function readArkFoodLinksNow(speciesProfileId: string, revalidate: number)
                 for (const row of (await named.json()) as SpeciesNameRow[]) {
                     const rowId = text(row.id);
                     const name = text(row.display_name);
-                    if (rowId && name) names.set(rowId.toLowerCase(), {name, slug: text(row.landing_page_slug)});
+                    const slug = text(row.landing_page_slug);
+                    if (rowId && name) names.set(rowId.toLowerCase(), {name, slug: slug && currentAddress(slug)});
                 }
             }
         }

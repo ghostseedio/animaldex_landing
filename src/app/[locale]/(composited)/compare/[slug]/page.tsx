@@ -3,6 +3,7 @@ import {notFound, redirect} from "next/navigation";
 import {renderComparisonArticle} from "@/app/[locale]/(composited)/comparisons/_components/comparison-article";
 import {renderComparisonGenerating} from "@/app/[locale]/(composited)/comparisons/_components/comparison-generating-screen";
 import {findComparableAnimal} from "@/data/comparison-animals";
+import {publishedComparisonOf} from "@/data/comparison-library";
 import {
     canonicalUnpublishedComparisonSlug,
     fetchSpeciesComparisonBySlug,
@@ -39,6 +40,9 @@ async function resolveLiveComparison(rawSlug: string): Promise<Resolution> {
     if (await resolveReadyChallengeEntry(slug)) return {kind: "redirect", path: `/comparisons/${slug}`};
     const reversed = reversedComparisonSlug(slug);
     if (reversed && await resolveReadyChallengeEntry(reversed)) return {kind: "redirect", path: `/comparisons/${reversed}`};
+
+    const samePair = publishedComparisonOf(parsed.animalASlug, parsed.animalBSlug, parsed.comparisonType);
+    if (samePair) return {kind: "redirect", path: `/comparisons/${samePair.slug}`};
 
     // Unpublished pairs are generated once, under the alphabetical slug.
     const canonical = canonicalUnpublishedComparisonSlug(slug) ?? slug;

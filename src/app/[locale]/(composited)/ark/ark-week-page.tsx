@@ -17,7 +17,7 @@ import {readArkWeek} from "@/lib/ark-week/read";
 import {weekSaid} from "@/lib/ark-week/said";
 import {arkWeekWordsOf} from "@/lib/ark-week/words";
 import {fillArkWords} from "@/lib/ark-words";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {publishedAnimalAddresses} from "@/lib/published-seo-slugs";
 import {around, withNumber} from "@/lib/season";
 import {seasonWordsOf} from "@/lib/season-words";
 import {ABOUT_PATH, ARK_HOW_IT_WORKS_PATH, ARK_RENDER_IMAGE} from "@/lib/seo/ark-pages";
@@ -42,7 +42,7 @@ export default async function ArkWeekPage({locale, asked}: {locale: string; /** 
     const words = arkWeekWordsOf(messages.arkWeek), season = seasonWordsOf(messages.appSeason), pages = arkPageWordsOf(messages.arkPages);
     // (The list of kinds, further down, is the one of the Ark; how many started is the week's own answer.)
     const species = arkRankedSpecies(snapshot), number = (value: number) => value.toLocaleString(locale);
-    const withPage = new Set(species.map(({slug}) => slug).filter((slug) => isPublishedAnimalSlug(slug)));
+    const withPage = publishedAnimalAddresses(species.map(({slug}) => slug));
     const kinds = week?.kinds || species.length, kindsWord = ark.speciesOther.replace("{count}", number(kinds));
     const description = clampMetaDescription(words.metaDescription), name = ark.intro.title, left = around(season.left);
 

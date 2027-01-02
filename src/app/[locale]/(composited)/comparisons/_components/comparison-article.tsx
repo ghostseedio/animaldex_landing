@@ -25,7 +25,7 @@ import {getScopedTranslator} from "@/loaders/translation";
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
 import PageOffer from "@/components/store/page-offer";
 import ShareVideoButton from "@/components/video-page/share-video-button";
-import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
+import {publishedAnimalAddress} from "@/lib/published-seo-slugs";
 import {comparisonAskTarget} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
 import MatchupGuideSections from "@/app/[locale]/(composited)/comparisons/_components/matchup-guide";
@@ -106,13 +106,16 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
     });
     const systemsItems = staticSystemsItems.length > 0
         ? staticSystemsItems
-        : (challenge.systemsIntelligenceEntries || []).map(({slug: speciesSlug, entry}) => ({
-            slug: speciesSlug,
-            name: speciesSlug.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase()),
+        : (challenge.systemsIntelligenceEntries || []).map(({slug, entry}) => {
             // Some of these animals (a "mouse", a "moth") have no page of their own.
-            href: isPublishedAnimalSlug(speciesSlug) ? `/animals/${originalAnimalSlug(speciesSlug)}` : undefined,
-            entry
-        }));
+            const page = publishedAnimalAddress(slug), speciesSlug = page ?? slug;
+            return {
+                slug: speciesSlug,
+                name: speciesSlug.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase()),
+                href: page ? `/animals/${originalAnimalSlug(page)}` : undefined,
+                entry
+            };
+        });
 
     // The inline Ask box (CC 2): the animal the page's own scenario column
     // favours speaks, asked how it would beat the other. The page itself
