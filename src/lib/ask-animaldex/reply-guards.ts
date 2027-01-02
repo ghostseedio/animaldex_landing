@@ -215,7 +215,7 @@ export function sketchLine(
     const again = last && last !== "prose"
         ? ` Your last reply's example was ${FORM_WORDS[last]}: this one takes a different form.`
         : "";
-    const how = "write 'For example,' and then give it the one form that shows THIS example best: a tiny scene in one or two " +
+    const how = "write 'For example,' (in the language you are speaking) and then give it the one form that shows THIS example best: a tiny scene in one or two " +
         "sentences, a before and after in two short sentences (never labelled 'Before:' and 'After:'), a numbered sequence of two to four steps, a comparison or a mini table " +
         "(at most 2 columns, 3 rows), a one-line analogy from their everyday life, a cause and its effect as two to four short " +
         "lines joined by arrows in a ```text fence (no box, no title), or a chart_options chart when its numbers make the point. " +

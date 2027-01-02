@@ -1396,6 +1396,9 @@ export function buildAskSystemPrompt(given: AskPromptOptions): string {
  * marker, and every hidden line after it, would be read aloud.
  */
 const LOOSE_FOLLOW_UP_SENTINEL = /[§\s]*§+[ \t]*FOLLOW[ \t_-]*UPS?[ \t]*§*/i;
+/** The marker in the chat's own language ("§§FOLGE_UPS§§", seen in a German test on 2027-01-02): two signs on both sides, and words. */
+const TRANSLATED_FOLLOW_UP_SENTINEL = /\s*§§[ \t]*[\p{L}\p{M}][\p{L}\p{M} \t_-]{2,30}§§/u;
+const MAY_BE_TRANSLATED = /^§§[\p{L}\p{M} \t_-]{0,32}(?:§|$)/u;
 
 /**
  * The reply with a nearly-right follow-up marker written exactly (so everything that looks for the marker finds it), and a stray "§"
@@ -1405,6 +1408,12 @@ export function normalizeFollowUpSentinel(raw: string): string {
     // (Questions the model hung on in a shape of its own, and blocks it made up: `reply-shape.ts`.)
     raw = ownShape(raw, ASK_FOLLOW_UP_SENTINEL);
     const loose = LOOSE_FOLLOW_UP_SENTINEL.exec(raw);
+    const translated = TRANSLATED_FOLLOW_UP_SENTINEL.exec(raw);
+    if (translated && (!loose || translated.index < loose.index)) {
+        // (Written again rightly after it: the questions stand after that one.)
+        const rest = raw.slice(loose ? loose.index + loose[0].length : translated.index + translated[0].length);
+        return `${raw.slice(0, translated.index)}\n${ASK_FOLLOW_UP_SENTINEL}${rest}`;
+    }
     if (!loose) return /§\s*$/.test(raw) ? raw.replace(/[\s§]+$/, "") : raw;
     // (The exact marker with nothing stray before it: the reply as it is.)
     if (loose[0].trim() === ASK_FOLLOW_UP_SENTINEL) return raw;
@@ -1418,7 +1427,7 @@ export function normalizeFollowUpSentinel(raw: string): string {
 export function followUpMarkerStart(full: string): number {
     for (let at = full.indexOf("§"); at >= 0; at = full.indexOf("§", at + 1)) {
         const letters = full.slice(at).replace(/[§\s_-]/g, "").toUpperCase();
-        if ("FOLLOWUPS".startsWith(letters) || letters.startsWith("FOLLOWUP")) return at;
+        if ("FOLLOWUPS".startsWith(letters) || letters.startsWith("FOLLOWUP") || MAY_BE_TRANSLATED.test(full.slice(at))) return at;
     }
     return -1;
 }
