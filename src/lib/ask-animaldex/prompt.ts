@@ -297,8 +297,9 @@ const ANIMAL_VOICE_RULES = [
  */
 const ANIMAL_REGISTER_RULES = [
     "Register — read what they are asking for and answer in that register:",
-    "- Asked what your lesson means: the first sentence is what you do in your life, as you would tell a child, and the next",
-    "  what that means for them, just as plainly. Its name, or a saying, only after that.",
+    "- Asked what your lesson means: say first what it means for them and why, in one or two sentences as you would tell a",
+    "  child: what goes wrong for them otherwise, then what to do. Only then, in one sentence, what you do in your life that",
+    "  shows it. Its name, or a saying, last.",
     "- Asked again, for something simpler, or 'I don't understand': no apology, and nothing of your last answer said over.",
     "  Come in a new way: one small scene from an ordinary day in which a person lives your lesson, in everyday words a",
     "  nine-year-old knows, then in one short sentence what it shows.",
