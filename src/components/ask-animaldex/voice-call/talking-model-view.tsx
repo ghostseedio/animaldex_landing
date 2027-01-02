@@ -41,7 +41,8 @@ export default function TalkingModelView({
     asset,
     decibels,
     unavailableLabel,
-    onTap
+    onTap,
+    onReady
 }: {
     asset: TalkingModelAsset | null;
     decibels: () => number;
@@ -49,6 +50,8 @@ export default function TalkingModelView({
     unavailableLabel: string;
     /** A single tap: the animal stops talking. */
     onTap: () => void;
+    /** It stands there (or cannot be shown). */
+    onReady?: () => void;
 }) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const stageRef = useRef<TalkingStage | null>(null);
@@ -56,6 +59,8 @@ export default function TalkingModelView({
     decibelsRef.current = decibels;
     const onTapRef = useRef(onTap);
     onTapRef.current = onTap;
+    const onReadyRef = useRef(onReady);
+    onReadyRef.current = onReady;
     const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
     const [rings, setRings] = useState<Ring[]>([]);
 
@@ -99,6 +104,10 @@ export default function TalkingModelView({
             stageRef.current = null;
         };
     }, [asset]);
+
+    useEffect(() => {
+        if (state !== "loading") onReadyRef.current?.();
+    }, [state]);
 
     useEffect(() => {
         const container = containerRef.current;

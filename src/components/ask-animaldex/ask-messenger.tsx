@@ -15,13 +15,15 @@
  *   - three typing dots in the animal's own bubble while it finds its first
  *     word, and a sparkle at the end of the words while it types;
  *   - a time between sittings, the animal's suggested replies docked above
- *     the composer, and Copy / Share / Ask again in a reply's menu.
+ *     the composer, a copy symbol beside each reply, and Copy / Hear it / Ask
+ *     again / Report in the menu a long press or a right click on it opens.
  *
  * The animal's face is always its species icon art, never a capture photo
  * (owner, 2026-10-23). The site-wide assistant keeps the drawer's own layout.
  */
 
-import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from "react";
+import {useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject} from "react";
+import {createPortal} from "react-dom";
 import Image from "next/image";
 import AssistantMarkdown, {AskInline, AskInlineSegmentView} from "@/components/ask-animaldex/assistant-markdown";
 import {parseAskInline} from "@/lib/ask-animaldex/markdown";
@@ -412,7 +414,7 @@ export function AskReplyBubbles({
                                             {renderPlain
                                                 ? renderPlain({text: piece.text, sparkle, index: plainIndex, pieceIndex: index})
                                                 : <AskPlainBubbleText text={piece.text} sparkle={sparkle} />}
-                                            <span className="ml-1 inline-flex items-center gap-0.5 align-middle" data-testid="reply-controls-inline">{trailing}</span>
+                                            <span className={`ml-1 inline-flex align-middle [@media(pointer:coarse)]:ml-3 ${REPLY_CONTROLS}`} data-testid="reply-controls-inline">{trailing}</span>
                                         </span>
                                         : renderPlain
                                         ? renderPlain({text: piece.text, sparkle, index: plainIndex, pieceIndex: index})
@@ -431,7 +433,7 @@ export function AskReplyBubbles({
                                 <div key={`b-${index}`} className="flex min-w-0 flex-col" data-testid="wide-bubble">
                                     {bubble}
                                     {!isLive && index === lastBubble && trailing ? (
-                                        <div className="flex items-center justify-start gap-0.5 pt-1 sm:justify-end">{trailing}</div>
+                                        <div className={`flex justify-start pt-1 sm:justify-end ${REPLY_CONTROLS}`}>{trailing}</div>
                                     ) : null}
                                 </div>
                             );
@@ -702,6 +704,11 @@ export function AskReportSheet({
     );
 }
 
+/** A control beside a reply: 28 px to the eye, 44 px to a finger (two of them stand 16 px apart there). */
+export const ASK_REPLY_CONTROL = "relative grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:-inset-2 [@media(pointer:coarse)]:before:content-['']";
+/** The row they stand in. */
+const REPLY_CONTROLS = "items-center gap-0.5 [@media(pointer:coarse)]:gap-4";
+
 export type AskMenuItem = {
     label: string;
     /** A second, quieter line ("3 left today"). */
@@ -717,10 +724,98 @@ export type AskMenuItem = {
     keepsOpen?: boolean;
 };
 
+const MENU_BOX = "min-w-[15rem] border border-white/12 bg-canvas-900 py-1 shadow-[0_12px_32px_rgba(0,0,0,0.5)]";
+
+/** A menu's rows, with the page a submenu opens in their place. */
+function AskMenuRows({items, onDone}: {items: AskMenuItem[]; onDone: () => void}) {
+    // The submenu on show, if any (design pass, 2026-11-06).
+    const [submenu, setSubmenu] = useState<AskMenuItem | null>(null);
+    return (
+        <>
+            {submenu ? (
+                // The way back to the top of the menu.
+                <button
+                    type="button"
+                    role="menuitem"
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        setSubmenu(null);
+                    }}
+                    className="flex w-full items-center gap-2.5 border-b border-white/[0.08] px-3.5 py-2 text-left text-[13px] font-semibold text-ink-300 transition-colors hover:bg-white/[0.06] hover:text-white [@media(pointer:coarse)]:min-h-11"
+                >
+                    <span aria-hidden="true" className="shrink-0">‹</span>
+                    <span className="min-w-0 flex-1">{submenu.label}</span>
+                </button>
+            ) : null}
+            {(submenu ? submenu.submenu ?? [] : items).filter(Boolean).map((item) => (
+                <button
+                    key={item.label}
+                    type="button"
+                    role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+                    aria-checked={item.checked}
+                    aria-haspopup={item.submenu ? "menu" : undefined}
+                    disabled={item.disabled}
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        if (item.submenu) {
+                            // The menu stays open: its page takes the list's place.
+                            setSubmenu(item);
+                            return;
+                        }
+                        onDone();
+                        // Whatever it opens, it opens once this menu has gone.
+                        setTimeout(item.onSelect, 0);
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-ink-100 [@media(pointer:coarse)]:min-h-11 transition-colors hover:bg-white/[0.06] hover:text-white active:bg-white/10 disabled:opacity-40"
+                >
+                    {item.icon ? <span className="shrink-0 text-ink-300">{item.icon}</span> : null}
+                    <span className="min-w-0 flex-1">
+                        <span className="block">{item.label}</span>
+                        {item.detail ? <span className="block text-[11px] text-ink-400">{item.detail}</span> : null}
+                    </span>
+                    {item.submenu ? <span aria-hidden="true" className="shrink-0 text-ink-400">›</span> : null}
+                    {item.checked === undefined ? null : (
+                        <span
+                            aria-hidden="true"
+                            className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${item.checked ? "bg-primary-400" : "bg-white/15"}`}
+                        >
+                            <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${item.checked ? "left-3.5" : "left-0.5"}`} />
+                        </span>
+                    )}
+                </button>
+            ))}
+        </>
+    );
+}
+
+/** A click outside and Escape close an open menu. */
+function useMenuCloses(open: boolean, inside: RefObject<HTMLElement>, close: () => void) {
+    const closeRef = useRef(close);
+    closeRef.current = close;
+    useEffect(() => {
+        if (!open) return;
+        const onPointer = (event: PointerEvent) => {
+            if (!inside.current?.contains(event.target as Node)) closeRef.current();
+        };
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                event.stopPropagation();
+                closeRef.current();
+            }
+        };
+        window.addEventListener("pointerdown", onPointer);
+        window.addEventListener("keydown", onKey, true);
+        return () => {
+            window.removeEventListener("pointerdown", onPointer);
+            window.removeEventListener("keydown", onKey, true);
+        };
+    }, [open, inside]);
+}
+
 /**
- * A small menu: a reply's (Copy, Share, Ask again…) or the chat's own. Opens
- * on click, closes on a choice, a click outside or Escape. A choice that
- * opens something else runs once the menu has closed.
+ * The chat's own small menu. Opens on click, closes on a choice, a click
+ * outside or Escape. A choice that opens something else runs once the menu
+ * has closed.
  */
 export function AskMenu({
     label,
@@ -737,32 +832,10 @@ export function AskMenu({
     children: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
-    // The submenu on show, if any (design pass, 2026-11-06).
-    const [submenu, setSubmenu] = useState<AskMenuItem | null>(null);
     // Low in the panel, the menu opens upwards, so the thread's edge never cuts it off.
     const [upwards, setUpwards] = useState(false);
     const rootRef = useRef<HTMLDivElement | null>(null);
-    useEffect(() => {
-        if (!open) setSubmenu(null);
-    }, [open]);
-    useEffect(() => {
-        if (!open) return;
-        const onPointer = (event: PointerEvent) => {
-            if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-        };
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                event.stopPropagation();
-                setOpen(false);
-            }
-        };
-        window.addEventListener("pointerdown", onPointer);
-        window.addEventListener("keydown", onKey, true);
-        return () => {
-            window.removeEventListener("pointerdown", onPointer);
-            window.removeEventListener("keydown", onKey, true);
-        };
-    }, [open]);
+    useMenuCloses(open, rootRef, () => setOpen(false));
     const visible = items.filter(Boolean);
     if (visible.length === 0) return null;
     return (
@@ -786,69 +859,139 @@ export function AskMenu({
             {open ? (
                 <div
                     role="menu"
-                    className={`absolute z-10 min-w-[15rem] border border-white/12 bg-canvas-900 py-1 shadow-[0_12px_32px_rgba(0,0,0,0.5)] ${align === "right" ? "right-0" : align === "end" ? "right-0 max-w-[calc(100vw-1rem)] rtl:left-0 rtl:right-auto" : "left-0"} ${upwards ? "bottom-full mb-1" : "top-full mt-1"}`}
+                    className={`absolute z-10 ${MENU_BOX} ${align === "right" ? "right-0" : align === "end" ? "right-0 max-w-[calc(100vw-1rem)] rtl:left-0 rtl:right-auto" : "left-0"} ${upwards ? "bottom-full mb-1" : "top-full mt-1"}`}
                 >
-                    {submenu ? (
-                        // The way back to the top of the menu.
-                        <button
-                            type="button"
-                            role="menuitem"
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                setSubmenu(null);
-                            }}
-                            className="flex w-full items-center gap-2.5 border-b border-white/[0.08] px-3.5 py-2 text-left text-[13px] font-semibold text-ink-300 transition-colors hover:bg-white/[0.06] hover:text-white"
-                        >
-                            <span aria-hidden="true" className="shrink-0">‹</span>
-                            <span className="min-w-0 flex-1">{submenu.label}</span>
-                        </button>
-                    ) : null}
-                    {(submenu ? submenu.submenu ?? [] : visible).filter(Boolean).map((item) => (
-                        <button
-                            key={item.label}
-                            type="button"
-                            role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-                            aria-checked={item.checked}
-                            aria-haspopup={item.submenu ? "menu" : undefined}
-                            disabled={item.disabled}
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                if (item.submenu) {
-                                    // The menu stays open: its page takes the list's place.
-                                    setSubmenu(item);
-                                    return;
-                                }
-                                setOpen(false);
-                                // Whatever it opens, it opens once this menu has gone.
-                                setTimeout(item.onSelect, 0);
-                            }}
-                            className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-ink-100 transition-colors hover:bg-white/[0.06] hover:text-white active:bg-white/10 disabled:opacity-40"
-                        >
-                            {item.icon ? <span className="shrink-0 text-ink-300">{item.icon}</span> : null}
-                            <span className="min-w-0 flex-1">
-                                <span className="block">{item.label}</span>
-                                {item.detail ? <span className="block text-[11px] text-ink-400">{item.detail}</span> : null}
-                            </span>
-                            {item.submenu ? <span aria-hidden="true" className="shrink-0 text-ink-400">›</span> : null}
-                            {item.checked === undefined ? null : (
-                                <span
-                                    aria-hidden="true"
-                                    className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${item.checked ? "bg-primary-400" : "bg-white/15"}`}
-                                >
-                                    <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${item.checked ? "left-3.5" : "left-0.5"}`} />
-                                </span>
-                            )}
-                        </button>
-                    ))}
+                    <AskMenuRows items={visible} onDone={() => setOpen(false)} />
                 </div>
             ) : null}
         </div>
     );
 }
 
-function icon(path: ReactNode) {
+const HOLD_MS = 450;
+/** A finger that moved this far (px) scrolls: it holds nothing. */
+const HOLD_SLIP = 10;
+
+/**
+ * A reply's menu, as on the apps (the owner, 2027-01-02: its button is a copy symbol now): a long press, a right click, or the keyboard's
+ * menu key on one of its controls. A right click on a link or on text just marked keeps the browser's own menu.
+ */
+export function AskHoldMenu({label, items, children}: {label: string; items: AskMenuItem[]; children: ReactNode}) {
+    const [at, setAt] = useState<{x: number; y: number} | null>(null);
+    const areaRef = useRef<HTMLDivElement | null>(null);
+    const menuRef = useRef<HTMLDivElement | null>(null);
+    const hold = useRef<{timer: number; x: number; y: number} | null>(null);
+    const backTo = useRef<HTMLElement | null>(null);
+    const close = useCallback(() => {
+        setAt(null);
+        backTo.current?.focus({preventScroll: true});
+    }, []);
+    useMenuCloses(at !== null, menuRef, close);
+    const release = () => {
+        if (hold.current) window.clearTimeout(hold.current.timer);
+        hold.current = null;
+    };
+    useEffect(() => release, []);
+    const openAt = (x: number, y: number) => {
+        backTo.current = document.activeElement instanceof HTMLElement && areaRef.current?.contains(document.activeElement) ? document.activeElement : null;
+        setAt({x, y});
+    };
+    // Inside the window wherever it was asked for, and the keyboard goes on in it.
+    useLayoutEffect(() => {
+        const menu = menuRef.current;
+        if (!at || !menu) return;
+        const box = menu.getBoundingClientRect();
+        menu.style.left = `${Math.max(8, Math.min(at.x, window.innerWidth - box.width - 8))}px`;
+        menu.style.top = `${Math.max(8, at.y + box.height + 8 > window.innerHeight ? at.y - box.height : at.y)}px`;
+        menu.querySelector<HTMLElement>("button:not(:disabled)")?.focus({preventScroll: true});
+    }, [at]);
+    if (items.length === 0) return <div>{children}</div>;
     return (
-        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <div
+            ref={areaRef}
+            className="[@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none]"
+            onContextMenu={(event) => {
+                if ((event.target as Element).closest("a")) return;
+                const marked = window.getSelection();
+                if (marked && !marked.isCollapsed && marked.toString().trim() && areaRef.current && marked.containsNode(areaRef.current, true)) return;
+                event.preventDefault();
+                release();
+                // (From the keyboard there is no point: at the control it was asked on.)
+                const box = (event.target as Element).getBoundingClientRect();
+                openAt(event.clientX || box.left, event.clientY || box.bottom);
+            }}
+            // (iPhone's browser has no such event for a long press.)
+            onTouchStart={(event) => {
+                release();
+                const touch = event.touches[0];
+                if (event.touches.length !== 1 || (event.target as Element).closest("a, button, input, textarea, video")) return;
+                const {clientX: x, clientY: y} = touch;
+                hold.current = {x, y, timer: window.setTimeout(() => {
+                    hold.current = null;
+                    openAt(x, y);
+                }, HOLD_MS)};
+            }}
+            onTouchMove={(event) => {
+                const touch = event.touches[0];
+                if (hold.current && Math.hypot(touch.clientX - hold.current.x, touch.clientY - hold.current.y) > HOLD_SLIP) release();
+            }}
+            onTouchEnd={release}
+            onTouchCancel={release}
+            data-testid="reply-hold"
+        >
+            {children}
+            {at ? createPortal(
+                // (In the Ark's full screen only what is inside its frame is drawn.)
+                <div
+                    ref={menuRef}
+                    role="menu"
+                    aria-label={label}
+                    className={`fixed z-[95] ${MENU_BOX}`}
+                    onKeyDown={(event) => {
+                        const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+                        if (event.key === "Tab") close();
+                        if (!step) return;
+                        event.preventDefault();
+                        const rows = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled)"));
+                        rows[(rows.indexOf(document.activeElement as HTMLElement) + step + rows.length) % rows.length]?.focus();
+                    }}
+                    data-testid="reply-menu"
+                >
+                    <AskMenuRows items={items} onDone={close} />
+                </div>,
+                document.fullscreenElement ?? document.body
+            ) : null}
+        </div>
+    );
+}
+
+/** Copies this message: one press, a check mark for a moment, and "Copied" for a screen reader. */
+export function AskCopyIcon({copied, onClick, label, copiedLabel}: {copied: boolean; onClick: () => void; label: string; copiedLabel: string}) {
+    return (
+        <>
+            <button
+                type="button"
+                onClick={(event) => {
+                    event.stopPropagation();
+                    onClick();
+                }}
+                aria-label={label}
+                title={copied ? copiedLabel : label}
+                className={`${ASK_REPLY_CONTROL} ${copied ? "text-primary-300" : "text-ink-400 hover:bg-white/8 hover:text-white active:bg-white/12"}`}
+                data-testid="reply-copy"
+            >
+                {copied
+                    ? icon(<path d="M4.5 10.5l3.5 3.5 7.5-8" />, "h-4 w-4")
+                    : icon(<path d="M7.5 7.5V5.2A1.2 1.2 0 0 1 8.7 4h6.1A1.2 1.2 0 0 1 16 5.2v6.1a1.2 1.2 0 0 1-1.2 1.2H12.5M5.2 7.5h6.1A1.2 1.2 0 0 1 12.5 8.7v6.1A1.2 1.2 0 0 1 11.3 16H5.2A1.2 1.2 0 0 1 4 14.8V8.7A1.2 1.2 0 0 1 5.2 7.5Z" />, "h-4 w-4")}
+            </button>
+            <span role="status" className="sr-only">{copied ? copiedLabel : ""}</span>
+        </>
+    );
+}
+
+function icon(path: ReactNode, size = "h-3.5 w-3.5") {
+    return (
+        <svg viewBox="0 0 20 20" className={size} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {path}
         </svg>
     );

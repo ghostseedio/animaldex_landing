@@ -10,7 +10,7 @@
  */
 
 import type {ReactNode} from "react";
-import {AskMenu, MoreIcon, type AskMenuItem} from "@/components/ask-animaldex/ask-messenger";
+import {ASK_REPLY_CONTROL, AskMenu, MoreIcon, type AskMenuItem} from "@/components/ask-animaldex/ask-messenger";
 import type {AskSoundBank} from "@/lib/ask-animaldex/animal-sounds";
 
 export type AskChatAudioLabels = {
@@ -166,7 +166,7 @@ export function AskVoiceIcon({
             }}
             aria-label={label}
             title={label}
-            className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${
+            className={`${ASK_REPLY_CONTROL} ${
                 playing ? "bg-primary-400 text-canvas-950" : "bg-white/[0.06] text-ink-300 hover:text-white"
             }`}
         >

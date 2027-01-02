@@ -85,6 +85,8 @@ export function useDictation(params: {
     const beforeRef = useRef("");
     const activeRef = useRef(false);
     const abortRef = useRef<AbortController | null>(null);
+    /** Goes up with every start and every `finish`: words heard for an earlier one never reach the field. */
+    const turnRef = useRef(0);
 
     useEffect(() => {
         const hasMic = typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
@@ -140,6 +142,7 @@ export function useDictation(params: {
     }, []);
 
     const listenInBrowser = useCallback((Recognition: new () => Recognition) => {
+        const turn = turnRef.current;
         let carried = "";
         const session = () => {
             const recognition = new Recognition();
@@ -149,6 +152,7 @@ export function useDictation(params: {
             recognition.maxAlternatives = 1;
             const before = carried;
             recognition.onresult = (event) => {
+                if (turnRef.current !== turn) return;
                 // One space between results, and nothing said twice (heard-text.ts).
                 const heard = joinHeard([before, ...resultTranscripts(event.results)]);
                 carried = heard;
@@ -187,6 +191,8 @@ export function useDictation(params: {
         if (activeRef.current || phase === "transcribing") return;
         const Recognition = recognitionConstructor();
         if (!Recognition && !latest.current.serverHearing) return;
+        const turn = ++turnRef.current;
+        release();
         beforeRef.current = latest.current.getText();
         framesRef.current = [];
         activeRef.current = true;
@@ -196,6 +202,7 @@ export function useDictation(params: {
             if (Recognition) {
                 // A level meter of its own; the recognizer holds the microphone itself.
                 const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}});
+                if (turnRef.current !== turn) return stream.getTracks().forEach((track) => track.stop());
                 const AudioContextClass = window.AudioContext ?? (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
                 if (AudioContextClass) {
                     const context = new AudioContextClass();
@@ -214,8 +221,10 @@ export function useDictation(params: {
                 if (!context) throw new Error("no_audio");
                 const microphone = new CallMicrophone(context);
                 await microphone.start();
+                if (turnRef.current !== turn) return microphone.stop();
                 microphoneRef.current = microphone;
                 await microphone.listenPcm((frame) => framesRef.current.push(frame.slice()));
+                if (turnRef.current !== turn) return;
                 if (!activeRef.current) return release();
             }
             notePrimed();
@@ -223,6 +232,7 @@ export function useDictation(params: {
             setStartedAt(Date.now());
             setPhase("listening");
         } catch (error) {
+            if (turnRef.current !== turn) return;
             activeRef.current = false;
             release();
             const name = error instanceof DOMException ? error.name : "";
@@ -245,9 +255,10 @@ export function useDictation(params: {
                 // Already over.
             }
             // The last partial result may still arrive: let it land before letting go.
+            const turn = turnRef.current;
             window.setTimeout(() => {
                 recognition.onresult = null;
-                release();
+                if (turnRef.current === turn) release();
             }, 400);
             setPhase("idle");
             return;
@@ -280,18 +291,25 @@ export function useDictation(params: {
         }
     }, [release]);
 
-    /** ✕: nothing heard is kept; the field is as it was. */
-    const cancel = useCallback(() => {
-        const wasActive = activeRef.current || phase === "transcribing";
+    /** Sent, or the chat started over: it ends here and nothing more reaches the field, no last partial and no transcription under way. */
+    const finish = useCallback(() => {
+        turnRef.current += 1;
         activeRef.current = false;
         abortRef.current?.abort();
         abortRef.current = null;
+        framesRef.current = [];
         release();
         setStartedAt(null);
         setPriming(false);
-        if (wasActive) latest.current.setText(beforeRef.current);
         setPhase("idle");
-    }, [phase, release]);
+    }, [release]);
+
+    /** ✕: nothing heard is kept; the field is as it was. */
+    const cancel = useCallback(() => {
+        const wasActive = activeRef.current || phase === "transcribing";
+        finish();
+        if (wasActive) latest.current.setText(beforeRef.current);
+    }, [phase, finish]);
 
     /** A refusal or a failure noted: back to the plain bar. */
     const dismiss = useCallback(() => setPhase("idle"), []);
@@ -304,6 +322,7 @@ export function useDictation(params: {
         active: phase === "starting" || phase === "listening" || phase === "transcribing",
         start,
         stop,
+        finish,
         cancel,
         dismiss,
         level

@@ -35,6 +35,8 @@ import {closeArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {useAwareActive} from "@/components/ark/ark-aware-store";
 import SurfaceBoundary from "@/components/error-boundary";
 import {prefetchAskContextFor} from "@/components/ask-animaldex/ask-context-prefetch";
+import {callAfterSignIn} from "@/lib/ask-animaldex/call-after-sign-in";
+import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {SPECIES_ASK_EVENT} from "@/lib/ask-animaldex/events";
 import type {AskSubject} from "@/lib/ask-animaldex/subject";
 import {onIdle} from "@/lib/on-idle";
@@ -242,6 +244,10 @@ function AskSurface({words}: {words: AskLauncherWords}) {
     useEffect(() => {
         if (onTalk && isOpen) close();
     }, [onTalk, isOpen, close]);
+    // Back from signing in for a call: this page's chat opens again, and the call in it (`call-after-sign-in.ts`).
+    useEffect(() => {
+        if (!onTalk && requestHasSupabaseAuthCookie(document.cookie) && callAfterSignIn()?.path === window.location.pathname) open();
+    }, [onTalk, open]);
     const [mounted, setMounted] = useState(false);
     // The chat's words, asked for as it opens at the latest. If they cannot be had, the drawer closes, as it does when
     // its code cannot be had.

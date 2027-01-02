@@ -232,6 +232,8 @@ import {CAPTURE_NICKNAME_EVENT, type CaptureNicknameDetail} from "@/lib/capture-
 import {
     AskAnimalFace,
     AskAnimalHero,
+    AskCopyIcon,
+    AskHoldMenu,
     AskMenu,
     AskReplyBubbles,
     AskSpecialBubble,
@@ -287,7 +289,7 @@ import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
 import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
 import TalkReferrals from "@/components/ask-animaldex/talk-referrals";
 import TalkStatus from "@/components/ask-animaldex/talk-status";
-import TalkHead from "@/components/ask-animaldex/talk-head";
+import TalkHead, {TALK_HEAD_BUTTON} from "@/components/ask-animaldex/talk-head";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
 import {forgetTalkLetIn} from "@/lib/talk-let-in";
 import {historyReadDue, isTalkReport, lastMessageSentAt, talkAsk, talkAsksAfter, talkIdeasMode, talkKindOfNext, talkOfferable, talkQuiet, talkRow, talkStatusPlaces, talkUnsaid, type TalkKind} from "@/lib/talk-kinds";
@@ -302,7 +304,7 @@ import {arkGuidedWire, requestArkGuide} from "@/lib/ark-guide";
 import {addCardXp} from "@/lib/card-level-client";
 import {ORDER_HINTS_MOST, orderHintsShown} from "@/lib/ark-order-hints";
 import {mentionChoiceSendText, mentionChoicesMention, type MentionChoice, type MentionChoices} from "@/lib/ark-mention-choices";
-import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
+import {askCallsOffered, askCallSignInNeeded} from "@/lib/ask-animaldex/call-gate";
 import type {DebateEdit, DebateHost} from "@/components/debates/debate-sheet";
 import {fetchDebate, noteDebateChanged, useMyDebates} from "@/components/debates/use-debates";
 import {debateSeedProblem, type Debate, type DebateNamedAnimal, type DebateRequest} from "@/lib/debates";
@@ -314,6 +316,10 @@ import {forgetAllTalkThreads, rememberTalkThread} from "@/components/ask-animald
 import {mergeServerThread, normalizeServerChatRows, serverThreadKey} from "@/lib/ask-animaldex/chat-sync";
 import {arkTalkHeaderLine, arkTalkOpeners, arkTalkPassing, type ArkTalkOpen, type ArkTalkReason, type ArkTalkWords} from "@/lib/ark-talk";
 import {useDictation} from "@/components/ask-animaldex/use-dictation";
+import {afterSentEcho, leftAfterSend} from "@/lib/ask-animaldex/sent-field";
+import {conversationCanBeShared, conversationText} from "@/lib/ask-animaldex/share-conversation";
+import {callAfterSignIn, forgetCallAfterSignIn, keepCallForAfterSignIn} from "@/lib/ask-animaldex/call-after-sign-in";
+import {copyText} from "@/lib/copy-text";
 import {DictationButton, DictationStrip} from "@/components/ask-animaldex/dictation-views";
 import {ArkTalkHideButton} from "@/components/ark/ark-talk-bar";
 import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
@@ -373,6 +379,14 @@ export type AskDrawerLabels = {
     copy: string;
     copied: string;
     share: string;
+    /** The symbol at the chat's top: the whole conversation, as text (`share-conversation.ts`). */
+    shareConversation: string;
+    conversationCopied: string;
+    conversationNotCopied: string;
+    /** In the shared text: who spoke, and a picture's and a card's one word. */
+    shareMe: string;
+    sharePicture: string;
+    shareCard: string;
     retry: string;
     tryAgain: string;
     youAsked: string;
@@ -471,6 +485,8 @@ export type AskDrawerLabels = {
     checkInStop: string;
     checkInFailed: string;
     report: string;
+    /** The chat's menu: the newest answer. */
+    reportAnswer: string;
     reportTitle: string;
     reportOffensive: string;
     reportInaccurate: string;
@@ -779,6 +795,13 @@ function AskConversation({
     const composerValueRef = useRef("");
     composerValueRef.current = composer;
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    /** "Conversation copied", for a moment. */
+    const [shareNote, setShareNote] = useState<string | null>(null);
+    useEffect(() => {
+        if (!shareNote) return;
+        const timer = window.setTimeout(() => setShareNote(null), 2600);
+        return () => window.clearTimeout(timer);
+    }, [shareNote]);
     const [confirmingClear, setConfirmingClear] = useState(false);
     const [showingMemory, setShowingMemory] = useState(false);
     const [memoryFacts, setMemoryFacts] = useState<AskMemoryFact[]>([]);
@@ -1857,8 +1880,37 @@ function AskConversation({
             });
         }
     });
-    const dictationStop = dictation.stop;
-    const dictationActive = dictation.active;
+    const dictationFinish = dictation.finish;
+    /** The message just sent: a keyboard may still write it back into the emptied field (`sent-field.ts`). */
+    const sentFieldRef = useRef({sent: "", sentAt: 0});
+    const emptyComposer = useCallback((question: string) => {
+        sentFieldRef.current = {sent: question, sentAt: Date.now()};
+        const left = leftAfterSend(composerValueRef.current, question);
+        setComposer(left);
+        // The composer shrinks back to one line with what it held.
+        if (!left && composerRef.current) composerRef.current.style.height = "";
+    }, []);
+
+    /**
+     * The call is there for everybody (the owner, 2027-01-02). Signed out, its button opens the animal with "Sign in": the way there keeps
+     * this chat and what they had written (`call-after-sign-in.ts`), and back here, signed in, the call opens. Not in the Ark's
+     * panel: an animal there asks for the sign-in before its chat opens at all, and the page has no way back into it.
+     */
+    const callSignIn = useMemo(() => (context?.signedIn === false && !arkTalk && !page?.dockClose && askCallSignInNeeded(false, window.location.search)
+        ? {href: signInHref, onLeave: () => keepCallForAfterSignIn({threadKey, path: window.location.pathname, draft: composerValueRef.current})}
+        : null), [context?.signedIn, arkTalk, page?.dockClose, signInHref, threadKey]);
+    const [callWaits, setCallWaits] = useState(false);
+    const callResumed = useCallback(() => setCallWaits(false), []);
+    useEffect(() => {
+        if (!context) return;
+        const waiting = callAfterSignIn();
+        if (waiting?.threadKey !== threadKey) return;
+        if (waiting.draft) setComposer((current) => current || waiting.draft);
+        // (Back without signing in: the draft is in the field again, and given back only once.)
+        if (!context.signedIn) return waiting.draft ? keepCallForAfterSignIn({...waiting, draft: ""}) : undefined;
+        forgetCallAfterSignIn();
+        setCallWaits(true);
+    }, [context, threadKey]);
 
     const gatedSubmitRef = useRef<((question: string, source: "form" | "chip" | "followup", passed?: boolean, extraMentions?: readonly ArkMention[]) => void) | null>(null);
     // ARK-AWARE: a Warmup the animal offered by itself can be answered aloud (typed or dictated words go to the server's `hear`, not the chat).
@@ -1868,9 +1920,10 @@ function AskConversation({
         // The reader may talk over the animal's greeting (it keeps what it
         // had said); any other reply in flight has to finish or be stopped.
         if (!question.trim() || zooWait || (isSending && greetingState !== "loading")) return;
+        // Sent while dictating: the mic stops with it, and nothing heard after this reaches the field.
+        dictationFinish();
         if (source === "form" && awareHearRef.current?.(question)) {
-            setComposer("");
-            if (composerRef.current) composerRef.current.style.height = "";
+            emptyComposer(question);
             return;
         }
         // The gate first (SPEC 3.1): their words stay in the composer until it is passed.
@@ -1880,8 +1933,6 @@ function AskConversation({
             });
             return;
         }
-        // Sent while dictating: the mic stops with it, nothing more is added.
-        if (dictationActive) void dictationStop();
         // The one chip that is a destination rather than a question: it opens
         // the questionnaire instead of asking the model about it.
         if (source === "followup" && isWildProfileFollowUp(question)) {
@@ -1897,9 +1948,7 @@ function AskConversation({
                     : SPECIES_ASK_FUNNEL_EVENTS.submitted,
             {species_slug: resolvedSubject.slug ?? "", source: `drawer_${source}`}
         );
-        setComposer("");
-        // The composer shrinks back to one line with what it held.
-        if (composerRef.current) composerRef.current.style.height = "";
+        emptyComposer(source === "form" ? question : composerValueRef.current);
         setShowingMemory(false);
         // The reader speaks: the animal stops talking. Inside their own click
         // or key press, the browser then lets the reply speak by itself.
@@ -1920,7 +1969,7 @@ function AskConversation({
         // (SPEECH-BUBBLES: the Ark beside this chat shows it rising from the foot while the chat is hidden.)
         if (messenger) emitAnimalVoice({kind: "said", text: question, ...voiceSubject});
         void send(question, {...(tagged.length > 0 ? {mentions: tagged} : {}), ...(source === "form" ? {} : {tapped: true})});
-    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions, messenger, voiceSubject, zooWait]);
+    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationFinish, emptyComposer, aiGate, mentions, messenger, voiceSubject, zooWait]);
     gatedSubmitRef.current = submit;
     // SPEECH-BUBBLES: the Ark's collapsed chat bar says something here (this chat is hidden, not gone).
     useEffect(() => {
@@ -2256,24 +2305,50 @@ function AskConversation({
         && greetingState !== "failed"
         && (greetingState === "loading" || (greetsForReferral && greetingState !== "done"));
 
-    const copyMessage = (message: AskMessage) => {
+    const copyMessage = async (message: AskMessage) => {
         // The animal's own markdown (headings, tables, diagrams as written); the site-wide assistant's reads as prose.
-        void navigator.clipboard?.writeText(messenger ? askCopyText(message.text) : askMarkdownPlainText(message.text));
+        if (!await copyText(messenger ? askCopyText(message.text) : askMarkdownPlainText(message.text))) return;
         setCopiedId(message.id);
         setTimeout(() => {
             setCopiedId((current) => (current === message.id ? null : current));
         }, 1600);
     };
-    const shareMessage = (message: AskMessage) => {
-        const body = shareText(messages, message, animalName, speaksAsAnimal);
+    /** The whole conversation as it stands here, as text (`share-conversation.ts`): the device's share sheet, or the clipboard. Nothing is kept anywhere. */
+    const shareConversation = async () => {
+        const path = resolvedSubject.slug ? `/animals/${resolvedSubject.slug}` : "/";
+        const text = conversationText({
+            messages: messages.filter((message) => !message.animalMessageId || !animalPostHidden.has(message.animalMessageId)),
+            name: messenger ? speakerName : animalName ?? labels.title,
+            lesson: lessonName,
+            url: `${window.location.origin}${getLocalePath(locale, path)}`,
+            words: {me: labels.shareMe, picture: labels.sharePicture, card: labels.shareCard}
+        });
         if (navigator.share) {
-            void navigator.share({text: body}).then(() => trackFunnel("share_take")).catch(() => undefined);
-        } else {
-            void navigator.clipboard?.writeText(body);
-            setCopiedId(message.id);
-            trackFunnel("share_take");
+            try {
+                await navigator.share({text});
+                trackFunnel("share_take");
+                return;
+            } catch (error) {
+                // Closed again: they changed their mind. Anything else: the clipboard.
+                if (error instanceof DOMException && error.name === "AbortError") return;
+            }
         }
+        const copied = await copyText(text);
+        if (copied) trackFunnel("share_take");
+        setShareNote(copied ? labels.conversationCopied : labels.conversationNotCopied);
     };
+    const shareButton = (size: string) => (conversationCanBeShared(messages) ? (
+        <button
+            type="button"
+            onClick={() => void shareConversation()}
+            aria-label={labels.shareConversation}
+            title={labels.shareConversation}
+            className={`${size} relative before:absolute before:-inset-1.5 before:content-['']`}
+            data-testid="chat-share"
+        >
+            <ShareIcon />
+        </button>
+    ) : null);
     // While paying with credits the footer says what a message costs instead.
     const limitOffer = askLimitOffer({isPro: quota.isPro === true, reason: quota.reason, overflow: quota.creditOverflow, canBuy: quota.canBuy});
     const remainingCopy = quota.paying
@@ -2839,7 +2914,7 @@ function AskConversation({
         updateMessage,
         submit: (question, source) => submit(question, source),
         composer,
-        dictationActive,
+        dictationActive: dictation.active,
         onCall,
         animalBusy: animalTalking || speech.isPlaying,
         speak: (messageId, text) => speech.speakAutomatically(messageId, text),
@@ -3321,11 +3396,10 @@ function AskConversation({
         ? message.intentChip ?? null
         : null);
 
-    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice, awareChip: awareChat.onChip, awareSeen: awareChat.onSeen});
-    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice, awareChip: awareChat.onChip, awareSeen: awareChat.onSeen};
+    const rowClosuresRef = useRef({copyMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice, awareChip: awareChat.onChip, awareSeen: awareChat.onSeen});
+    rowClosuresRef.current = {copyMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice, awareChip: awareChat.onChip, awareSeen: awareChat.onSeen};
     const rowActions = useMemo<AskRowActions>(() => ({
-        onCopy: (message) => rowClosuresRef.current.copyMessage(message),
-        onShare: (message) => rowClosuresRef.current.shareMessage(message),
+        onCopy: (message) => void rowClosuresRef.current.copyMessage(message),
         onRegenerate: (message) => rowClosuresRef.current.regenerate(message.id),
         onRetry: (message) => rowClosuresRef.current.retry(message.id),
         onFollowUp: (prompt) => rowClosuresRef.current.submit(prompt, "followup"),
@@ -4334,7 +4408,7 @@ function AskConversation({
         setStepLetGo(openStep?.id ?? null);
         setShownStep({threadKey, step: null});
         setComposer("");
-        void dictationStop();
+        dictationFinish();
         setDebateSheet(null);
         leaveDebateEdit();
         setReporting(null);
@@ -4357,7 +4431,7 @@ function AskConversation({
         setStepLetGo(openStep?.id ?? null);
         setShownStep({threadKey, step: null});
         setComposer("");
-        void dictationStop();
+        dictationFinish();
         setDebateSheet(null);
         leaveDebateEdit();
         setReporting(null);
@@ -4406,6 +4480,13 @@ function AskConversation({
     // The chat's menu: four things a newcomer understands at the top (name it, a debate, a gathering, ask another animal), the
     // rest under Settings. At the tab's root it is the side menu's top rows (New conversation is its own button there);
     // anywhere else the ••• dropdown, with New conversation as its row.
+    // What the three dots beside the newest answer held (the owner, 2027-01-02: a copy symbol stands there now).
+    const newest = messages[messages.length - 1];
+    const newestAnswer = messenger && newest?.role === "assistant" && newest.status === "complete" && newest.text.trim() && !animalTalking ? newest : null;
+    const newestAnswerItems: AskMenuItem[] = newestAnswer ? [
+        ...(!newestAnswer.isGreeting && !newestAnswer.animalMessageId ? [{label: labels.askAgain, icon: <RefreshIcon />, onSelect: () => regenerate(newestAnswer.id)}] : []),
+        ...(context?.signedIn ? [{label: labels.reportAnswer, icon: <FlagIcon />, onSelect: () => openReport(newestAnswer)}] : [])
+    ] : [];
     const talkMenuRows: AskMenuItem[] = [
         ...(resolvedSubject.captureId ? [{
             label: words.ark.talk.seeCard,
@@ -4516,7 +4597,7 @@ function AskConversation({
     // The chat's options, the ⋯ popover at the top right of the tab's root (the owner, 2026-12-18: back out of the side menu,
     // beside New conversation): what the old dropdown held but New conversation, then one Settings row folding the rest.
     const rootMenu = (rootSwitcher || talkMenu) && messenger
-        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, settingsLead: talkSettingsLead, ...chatMenuHandlers})
+        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: [...chatExtraItems, ...newestAnswerItems], settingsItems: chatSettingsItems, settingsLead: talkSettingsLead, ...chatMenuHandlers})
         : null;
     const rootMenuItems: AskMenuItem[] = rootMenu
         ? [...rootMenu.options, ...(rootMenu.settings.length > 0 ? [{label: labels.settings, icon: <AskSettingsIcon />, submenu: rootMenu.settings, onSelect: () => {}}] : [])]
@@ -4628,6 +4709,7 @@ function AskConversation({
                                     <NewConversationIcon />
                                 </button>
                             ) : null}
+                            {shareButton(ROOT_ICON_BUTTON)}
                             {rootMenuItems.length > 0 ? (
                                 <AskMenu label={labels.chatOptions} items={rootMenuItems} align="right" buttonClassName={ROOT_ICON_BUTTON}>
                                     <MoreIcon />
@@ -4661,6 +4743,7 @@ function AskConversation({
                             </>
                         )}
                         fresh={{label: labels.newConversation, onClick: () => setConfirmingClear(true), disabled: messages.length === 0, icon: <NewConversationIcon />}}
+                        share={shareButton(TALK_HEAD_BUTTON)}
                         menu={{label: labels.chatOptions, items: rootMenuItems}}
                         sheet={!onPage}
                     />
@@ -4814,8 +4897,10 @@ function AskConversation({
                     </button>}
                     {(arkTalk || page?.dockClose) && page ? <ArkTalkHideButton /> : null}
                     {onPage && page?.headerAccessory ? page.headerAccessory : null}
+                    {shareButton("grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-300 transition-colors hover:bg-white/8 hover:text-white active:bg-white/12")}
                     {messenger ? (
-                        <span>
+                        // (The speaker and the dots in one line, for a signed-in reader.)
+                        <span className="flex shrink-0 items-center">
                         <AskChatOptions
                             labels={labels}
                             voiceAvailable={voicesOn}
@@ -4826,7 +4911,7 @@ function AskConversation({
                             onSounds={sounds.setSoundsOn}
                             onHearCall={chatMenuHandlers.onHearCall}
                             onCredits={chatMenuHandlers.onCredits}
-                            extraItems={chatExtraItems}
+                            extraItems={[...chatExtraItems, ...newestAnswerItems]}
                             settingsItems={chatSettingsItems}
                             settingsLead={talkSettingsLead}
                         />
@@ -4872,6 +4957,10 @@ function AskConversation({
                 </header>
                 )}
 
+                {/* "Conversation copied", over the thread for a moment. */}
+                <div role="status" className="pointer-events-none absolute inset-x-0 top-[4.5rem] z-30 flex justify-center px-4" data-testid="chat-share-note">
+                    {shareNote ? <p className="rounded-control border border-white/12 bg-canvas-900 px-3.5 py-2 text-[13px] font-semibold text-white">{shareNote}</p> : null}
+                </div>
                 {confirmingClear ? (
                     <div className={`shrink-0 border-b border-white/10 bg-white/[0.03] px-4 py-3 ${rootBar ? "mt-[3.75rem]" : ""}`}>
                         <p className="text-sm font-semibold text-ink-100">{labels.clearConfirm}</p>
@@ -5199,7 +5288,9 @@ function AskConversation({
                                     readOnly={reporting?.sending === true}
                                     onChange={(event) => {
                                         // A tag is one piece: deleting into it takes it, typing inside it drops the mention (the words stay).
-                                        const edited = reconcileMentions(composer, event.target.value, mentions);
+                                        const typed = event.target.value;
+                                        const value = afterSentEcho({...sentFieldRef.current, before: composer, value: typed, inputType: (event.nativeEvent as InputEvent).inputType}) ?? typed;
+                                        const edited = reconcileMentions(composer, value, mentions);
                                         if (edited.mentions.length !== mentions.length) setMentions(edited.mentions);
                                         if (edited.mentions.length === 0 && mentions.length > 0) {
                                             setMentionHints([]);
@@ -5207,12 +5298,17 @@ function AskConversation({
                                         }
                                         setComposer(edited.text);
                                         const node = event.target;
+                                        if (!edited.text) {
+                                            node.style.height = "";
+                                            return;
+                                        }
                                         node.style.height = "auto";
                                         // One to six lines, as the app's composer does.
                                         node.style.height = `${Math.min(node.scrollHeight, 132)}px`;
                                     }}
                                     onKeyDown={(event) => {
-                                        if (event.key === "Enter" && !event.shiftKey) {
+                                        // (Enter that ends a composition, Japanese or a dead key, picks the word: it never sends half of it.)
+                                        if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
                                             event.preventDefault();
                                             if (debateEdit) saveDebateEdit();
                                             else if (reporting) void sendReportFromBar();
@@ -5226,12 +5322,16 @@ function AskConversation({
                                 {context?.signedIn || quota.remaining !== null ? (
                                     <AskUsageRing labels={labels.usage} signedIn={context?.signedIn === true} quota={quota} focused={composerFocused} getCreditsHref={CREDITS_HREF} />
                                 ) : null}
-                                {messenger && animalName && (!arkTalk || arkTalk.voices) && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && (onCall || !showStop) ? (
+                                {messenger && animalName && (!arkTalk || arkTalk.voices) && (askCallsOffered(context?.signedIn === true) || callSignIn) && !debateEdit && !reporting && (onCall || !showStop) ? (
                                     // The call beside the mic, as ChatGPT's voice mode sits (the owner, 2026-11-06): with its talking 3D model (voice-call/).
                                     // The call's screen lives in this button, so it stays while the animal answers on a call.
                                     <AskVoiceCallButton
                                         threadKey={threadKey}
                                         animalName={animalName}
+                                        signIn={callSignIn}
+                                        resume={callWaits}
+                                        onResumed={callResumed}
+                                        lesson={lessonName}
                                         captureId={resolvedSubject.captureId ?? null}
                                         speciesProfileId={context?.speciesProfileId ?? null}
                                         serverHearing={context?.signedIn === true}
@@ -5453,19 +5553,6 @@ function lastQuestion(messages: AskMessage[]): string {
     return "";
 }
 
-/** Shared text reads as prose, not as markdown source. */
-function shareText(messages: AskMessage[], message: AskMessage, animalName: string | null, asAnimal = false): string {
-    const index = messages.findIndex((entry) => entry.id === message.id);
-    const question = index > 0 && messages[index - 1].role === "user" ? messages[index - 1].text : null;
-    const body = askMarkdownPlainText(message.text);
-    if (asAnimal && animalName) {
-        const heading = `${animalName}, in its own words — AnimalDex`;
-        return question ? `${heading}\n\nMe: ${question}\n\n${animalName}: ${body}` : `${heading}\n\n${body}`;
-    }
-    const heading = animalName ? `${animalName} — AnimalDex` : "AnimalDex";
-    return question ? `${heading}\n\nQ: ${question}\n\n${body}` : `${heading}\n\n${body}`;
-}
-
 /** Why a reply failed, in the reader's language (the stored English is the fallback). */
 function failureText(message: AskMessage, labels: AskDrawerLabels): string {
     switch (message.failureKind) {
@@ -5518,7 +5605,6 @@ function limitFailure(notice: AskLimitNotice, labels: AskDrawerLabels, signInHre
  */
 type AskRowActions = {
     onCopy: (message: AskMessage) => void;
-    onShare: (message: AskMessage) => void;
     onRegenerate: (message: AskMessage) => void;
     onRetry: (message: AskMessage) => void;
     onFollowUp: (prompt: string) => void;
@@ -5555,6 +5641,7 @@ function AiLine({message, className}: {message: AskMessage; className?: string})
 const IDLE_PHASE: AskSpeechPhase = {kind: "idle"};
 const NO_ARK_CARDS: ArkCard[] = [];
 const NO_PHASES: string[] = [];
+const NO_MENU: AskMenuItem[] = [];
 
 const AnimalMessageRow = memo(function AnimalMessageRow({
     voicePhase = null,
@@ -5649,7 +5736,6 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     askAnotherSignUp?: {text: string; href: string} | null;
 }) {
     const onCopy = () => actions.onCopy(message);
-    const onShare = () => actions.onShare(message);
     const onRegenerate = () => actions.onRegenerate(message);
     const onRetry = () => actions.onRetry(message);
     const onReport = reportable ? () => actions.onReport(message) : undefined;
@@ -5764,10 +5850,9 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const freeVoiceLeft = voice?.allowance && !voice.allowance.isPro
         ? labels.voiceLeftToday.replace("{count}", String(voice.allowance.remaining))
         : null;
-    // Press-and-hold on the apps: Copy, Share, Hear it and, on the newest reply, Ask again.
+    // Press-and-hold as on the apps, or a right click (`AskHoldMenu`): Copy, Hear it, Report and, on the newest reply, Ask again.
     const menuItems: AskMenuItem[] = [
         {label: copied ? labels.copied : labels.copy, icon: copied ? <CheckIcon /> : <CopyIcon />, onSelect: onCopy},
-        {label: labels.share, icon: <ShareIcon />, onSelect: onShare},
         ...(voice
             ? [{
                 label: speaking ? labels.voiceStop : labels.hearIt,
@@ -5790,7 +5875,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
         ? <CompanionEventBlock event={{referral: companionEvent.referral, referrals: companionEvent.referrals}} name={speakerName} labels={labels} onOpen={actions.onOpenReferral} />
         : null;
     return (
-        <div className="group/reply">
+        <AskHoldMenu label={labels.more} items={isLive ? NO_MENU : menuItems}>
             {/* Screen readers get the reply as it arrives, not a word at a time. */}
             {typing ? <p className="sr-only">{askMarkdownPlainText(message.text)}</p> : null}
             <div aria-hidden={typing ? true : undefined}>
@@ -5818,11 +5903,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                                     label={speaking ? labels.stopVoice : labels.hearReply}
                                 />
                             ) : null}
-                            <span className={`transition-opacity ${isLast ? "" : "opacity-0 focus-within:opacity-100 group-hover/reply:opacity-100 [@media(pointer:coarse)]:opacity-100"}`}>
-                                <AskMenu label={labels.more} items={menuItems} align="right">
-                                    <MoreIcon />
-                                </AskMenu>
-                            </span>
+                            <AskCopyIcon copied={copied} onClick={onCopy} label={labels.copy} copiedLabel={labels.copied} />
                         </>
                     }
                     special={special}
@@ -5893,7 +5974,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                     ) : null}
                 />
             </div>
-        </div>
+        </AskHoldMenu>
     );
 });
 
@@ -6053,7 +6134,6 @@ const MessageBlock = memo(function MessageBlock({
     signInHref: string;
 }) {
     const onCopy = () => actions.onCopy(message);
-    const onShare = () => actions.onShare(message);
     const onRegenerate = () => actions.onRegenerate(message);
     const onRetry = () => actions.onRetry(message);
     const onFollowUp = actions.onFollowUp;
@@ -6140,9 +6220,6 @@ const MessageBlock = memo(function MessageBlock({
                 <div className="flex flex-wrap items-center gap-1.5">
                     <ActionButton onClick={onCopy} label={copied ? labels.copied : labels.copy}>
                         {copied ? <CheckIcon /> : <CopyIcon />}
-                    </ActionButton>
-                    <ActionButton onClick={onShare} label={labels.share}>
-                        <ShareIcon />
                     </ActionButton>
                     {/* A greeting answers no question, so there is nothing to ask again. */}
                     {message.isGreeting ? null : (

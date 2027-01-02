@@ -17,6 +17,7 @@
 import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {DictationButton} from "@/components/ask-animaldex/dictation-views";
 import {useDictation} from "@/components/ask-animaldex/use-dictation";
+import {afterSentEcho} from "@/lib/ask-animaldex/sent-field";
 import {closeArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {useArkTalkAsleep} from "@/components/ark/ark-talk-voice";
 import {setArkTalkCollapsed, useArkTalkBubbles, type ArkBubbleWords} from "@/components/ark/ark-talk-bubbles";
@@ -76,6 +77,8 @@ export default function ArkTalkBar({name, slug, locale, words, signedIn, onHeigh
     const [text, setText] = useState("");
     const textRef = useRef(text);
     textRef.current = text;
+    /** The message just sent: a keyboard may still write it back (`sent-field.ts`). */
+    const sentRef = useRef({sent: "", sentAt: 0});
     const [talking, setTalking] = useState(false);
     const [refused, setRefused] = useState(false);
     const [note, setNote] = useState<string | null>(null);
@@ -212,9 +215,10 @@ export default function ArkTalkBar({name, slug, locale, words, signedIn, onHeigh
     const send = () => {
         const said = text.trim();
         if (!said) return;
-        if (dictation.active) void dictation.stop();
         // (The chat takes it unless it is still answering: then the words stay in the line.)
         if (requestAnimalSay(said)) {
+            dictation.finish();
+            sentRef.current = {sent: said, sentAt: Date.now()};
             setText("");
             setRefused(false);
             setNote(null);
@@ -318,7 +322,8 @@ export default function ArkTalkBar({name, slug, locale, words, signedIn, onHeigh
                     ref={input}
                     value={text}
                     onChange={(event) => {
-                        setText(event.target.value);
+                        const {value} = event.target;
+                        setText(afterSentEcho({...sentRef.current, before: textRef.current, value, inputType: (event.nativeEvent as InputEvent).inputType}) ?? value);
                         setRefused(false);
                     }}
                     enterKeyHint="send"
