@@ -9,6 +9,10 @@
  * Firefox has no Web Speech API) the call's on the server. The call screen,
  * and three.js with it, load only when it is pressed.
  *
+ * It stands for everybody (the owner, 2027-01-02). Signed out (`signIn`), the press opens the animal with "Sign in"
+ * (`call-invite.tsx`): no microphone, no message. Back from there the call opens by itself (`resume`), or, where the browser lets no
+ * sound start without a press, one button does it.
+ *
  * Each call turn is a turn of this chat: what they said lands in the thread
  * like a typed message and the animal's answer comes back into it, so the
  * conversation carries on in text after the call (iOS `callTurn`). A turn
@@ -28,6 +32,7 @@ import {useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
 import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
 import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
 import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-conversation";
+import type {CallSignInWay} from "@/components/ask-animaldex/voice-call/call-invite";
 import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
 import type {CallPrepare} from "@/lib/ask-animaldex/call-prepare";
 import {createCallTurns, type CallHear, type CallSend} from "@/components/ask-animaldex/voice-call/call-turns";
@@ -41,10 +46,18 @@ import {
 
 const loadVoiceCallScreen = () => import("@/components/ask-animaldex/voice-call/voice-call-screen");
 const VoiceCallScreen = dynamic(loadVoiceCallScreen, {ssr: false});
+const loadCallInvite = () => import("@/components/ask-animaldex/voice-call/call-invite");
+const CallInvite = dynamic(loadCallInvite, {ssr: false});
+/** How long the browser may take to let the sound start by itself (ms). */
+const SOUND_STARTS_MS = 400;
 
 export default function AskVoiceCallButton({
     threadKey,
     animalName,
+    signIn = null,
+    resume = false,
+    onResumed,
+    lesson = null,
     captureId,
     speciesProfileId,
     serverHearing,
@@ -71,6 +84,13 @@ export default function AskVoiceCallButton({
 }: {
     threadKey: string;
     animalName: string;
+    /** Signed out: the way to sign in, in place of a call. */
+    signIn?: CallSignInWay | null;
+    /** They signed in for this call: it opens as soon as it can (`onResumed`: it was taken up). */
+    resume?: boolean;
+    onResumed?: () => void;
+    /** Its lesson's name, under its own on the screen before the call. */
+    lesson?: string | null;
     /** Whose voice a whole clip is in: the card, or the species (as the chat's own voice). */
     captureId: string | null;
     speciesProfileId: string | null;
@@ -122,16 +142,19 @@ export default function AskVoiceCallButton({
 }) {
     const [asset, setAsset] = useState<TalkingModelAsset | null>(null);
     const [open, setOpen] = useState(false);
+    const [inviting, setInviting] = useState(false);
     const onCallChangeRef = useRef(onCallChange);
     onCallChangeRef.current = onCallChange;
     useEffect(() => {
-        onCallChangeRef.current?.(open);
-    }, [open]);
+        onCallChangeRef.current?.(open || inviting);
+    }, [open, inviting]);
     useEffect(() => () => onCallChangeRef.current?.(false), []);
+    const canBeHeard = serverHearing || signIn !== null;
     const nameKey = names.filter(Boolean).join("|");
 
     useEffect(() => {
-        if (!browserCanCall({serverHearing})) return;
+        // (Signed in, the server can hear where the browser cannot: the button stands there before, too.)
+        if (!browserCanCall({serverHearing: canBeHeard})) return;
         let cancelled = false;
         void loadTalkingModelManifest().then((manifest) => {
             if (cancelled) return;
@@ -140,7 +163,7 @@ export default function AskVoiceCallButton({
         return () => {
             cancelled = true;
         };
-    }, [nameKey, serverHearing]);
+    }, [nameKey, canBeHeard]);
 
     /** One turn of a call, and its stop: what they said goes in the thread like a typed message (`call-turns.ts`). */
     const chatRef = useRef({threadKey, send, stop, asText, hear, prepare});
@@ -191,7 +214,7 @@ export default function AskVoiceCallButton({
         return true;
     };
     // The Ark's Talk and the hidden chat's waveform open it from outside (`requestAnimalCall`), once the chat has this button.
-    const ready = Boolean(asset);
+    const ready = Boolean(asset) && !signIn;
     useEffect(() => {
         if (!ready) return;
         return onAnimalCallRequest(() => {
@@ -212,6 +235,24 @@ export default function AskVoiceCallButton({
         else void loadVoiceCallScreen();
     }, [ready]);
 
+    // Signed in for this call: open it now, if the browser lets sound start without a press; else one button.
+    const onResumedRef = useRef(onResumed);
+    onResumedRef.current = onResumed;
+    useEffect(() => {
+        if (!resume || !ready) return;
+        let gone = false;
+        const sound = primeCallAudio();
+        void Promise.race([sound?.resume().catch(() => undefined), new Promise((done) => setTimeout(done, SOUND_STARTS_MS))]).then(() => {
+            if (gone) return;
+            if (sound?.state === "running") void openRef.current();
+            else setInviting(true);
+            onResumedRef.current?.();
+        });
+        return () => {
+            gone = true;
+        };
+    }, [resume, ready]);
+
     if (!asset) return null;
     // "Call Luna": the call beside the mic (the mic only dictates, DECISIONS section 9).
     const label = copy.call.replace("{animal}", animalName);
@@ -222,8 +263,10 @@ export default function AskVoiceCallButton({
                 type="button"
                 // The press leaves the cursor in the text field: losing it moves this row, and the press would end beside the button.
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => void openRef.current()}
-                disabled={disabled}
+                onClick={() => (signIn ? setInviting(true) : void openRef.current())}
+                // (A visitor's press is the first sign that anybody wants this code.)
+                onPointerEnter={signIn ? () => void loadCallInvite() : undefined}
+                disabled={disabled && !signIn}
                 aria-label={label}
                 title={label}
                 data-testid="ask-voice-call"
@@ -231,6 +274,21 @@ export default function AskVoiceCallButton({
             >
                 <WaveIcon size={17} />
             </button>
+            {inviting ? createPortal(
+                <CallInvite
+                    animalName={animalName}
+                    lesson={lesson}
+                    asset={asset}
+                    copy={copy}
+                    signIn={signIn}
+                    onStart={() => {
+                        setInviting(false);
+                        void openRef.current();
+                    }}
+                    onClose={() => setInviting(false)}
+                />,
+                document.fullscreenElement ?? document.body
+            ) : null}
             {open && typeof document !== "undefined"
                 ? createPortal(
                     <VoiceCallScreen

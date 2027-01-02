@@ -155,7 +155,7 @@ test("the chat's call button: opened from outside, after the age check and conse
     assert.match(call, /callCopyWith\(locale, arkCall\)/);
     assert.match(call, /document\.fullscreenElement \?\? document\.body/);
     assert.match(call, /primeCallAudio\(\);\s*onOpen\?\.\(\);/);
-    assert.match(conversation, /\(!arkTalk \|\| arkTalk\.voices\) && askCallsOffered\(context\?\.signedIn === true\)/);
+    assert.match(conversation, /\(!arkTalk \|\| arkTalk\.voices\) && \(askCallsOffered\(context\?\.signedIn === true\) \|\| callSignIn\)/);
     assert.match(conversation, /beforeOpen=\{\(\) => aiGate\.request\(\)\}/);
     assert.match(conversation, /onTypeInstead=\{typeInstead\}/);
     // The call button sits in the composer, which under 13 is not drawn at all.

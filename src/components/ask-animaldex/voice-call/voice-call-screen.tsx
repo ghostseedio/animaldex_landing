@@ -135,7 +135,7 @@ export default function VoiceCallScreen({
     const t = (text: string) => text.replace("{animal}", animalName);
     const [controller, setController] = useState<VoiceCallController | null>(null);
     const [showsCaptions, setShowsCaptions] = useState(!focus);
-    const [scene, setScene] = useState<string | null>(null);
+    const scene = useCallScene(asset.slug);
     const askRef = useRef(ask);
     askRef.current = ask;
     // The chat's words (the drawer's labels, where the site gave them): what a failed turn says on the call.
@@ -224,22 +224,6 @@ export default function VoiceCallScreen({
         const timer = window.setInterval(read, 600);
         return () => window.clearInterval(timer);
     }, [statusLine]);
-
-    useEffect(() => {
-        let cancelled = false;
-        void talkingModelSceneUrl(asset.slug).then((url) => {
-            if (!url || cancelled) return;
-            // Shown once it has arrived, faded in.
-            const image = new Image();
-            image.onload = () => {
-                if (!cancelled) setScene(url);
-            };
-            image.src = url;
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [asset.slug]);
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
@@ -465,7 +449,28 @@ export default function VoiceCallScreen({
     );
 }
 
-function RoundButton({
+/** Where the animal lives, once the picture has arrived. */
+export function useCallScene(slug: string): string | null {
+    const [scene, setScene] = useState<string | null>(null);
+    useEffect(() => {
+        let cancelled = false;
+        void talkingModelSceneUrl(slug).then((url) => {
+            if (!url || cancelled) return;
+            // Shown once it has arrived, faded in.
+            const image = new Image();
+            image.onload = () => {
+                if (!cancelled) setScene(url);
+            };
+            image.src = url;
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [slug]);
+    return scene;
+}
+
+export function RoundButton({
     label,
     onClick,
     children,
@@ -545,7 +550,7 @@ function LiveCaption({text, className, testId}: {text: string; className: string
     );
 }
 
-function SpokenText({words, heard}: {words: CallSpokenWord[]; heard: () => number | null}) {
+export function SpokenText({words, heard}: {words: CallSpokenWord[]; heard: () => number | null}) {
     const [current, setCurrent] = useState(-1);
     const [finished, setFinished] = useState(false);
     const currentRef = useRef(-1);
@@ -690,7 +695,7 @@ function withAlpha(hex: string, alpha: number): string {
  * scene arrives, or when it has none. The scene's ground (the lower third of
  * each) lands where the animal stands.
  */
-function CallBackdrop({scene}: {scene: string | null}) {
+export function CallBackdrop({scene}: {scene: string | null}) {
     return (
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             <div

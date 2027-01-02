@@ -22,6 +22,7 @@
 /// All of it is per turn, in the user prompt, after the cached system prompt.
 
 import type {AskMemoryFact as AnimalChatMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
+import {closingQuestion} from "@/lib/ask-animaldex/lesson-answers";
 import {asksForOtherTrial} from "@/lib/ask-animaldex/other-trial";
 import {shorthandIn, type TurnKind} from "@/lib/ask-animaldex/turn-kind";
 
@@ -214,21 +215,22 @@ export function sketchLine(
     const again = last && last !== "prose"
         ? ` Your last reply's example was ${FORM_WORDS[last]}: this one takes a different form.`
         : "";
-    const how = "write 'For example,' and then give it the one form that shows THIS example best: a tiny scene in one or two " +
-        "sentences, a before and after in two short lines, a numbered sequence of two to four steps, a comparison or a mini table " +
+    const how = "write 'For example,' (in the language you are speaking) and then give it the one form that shows THIS example best: a tiny scene in one or two " +
+        "sentences, a before and after in two short sentences (never labelled 'Before:' and 'After:'), a numbered sequence of two to four steps, a comparison or a mini table " +
         "(at most 2 columns, 3 rows), a one-line analogy from their everyday life, a cause and its effect as two to four short " +
         "lines joined by arrows in a ```text fence (no box, no title), or a chart_options chart when its numbers make the point. " +
         "Choose by what the example is, never by habit." + again + " A ```text fence is narrow. Each line at most " + limit +
         " characters (the screen is " + columns + " wide), so count them. Take every word from what they asked, never from a " +
         "sample in your rules. The example takes the place of the sentences that would have told it, so the reply gets no longer, " +
-        "and it stays five-year-old clear.";
+        "and it stays five-year-old clear. It shows the very thing this answer is about.";
     if (sensitive) {
         return "this_reply_example — their message touches something sensitive, so check first. If they are upset, scared, " +
             "grieving, hurting or being hurt (a child with bullies, a loss, a diagnosis), give no example in a special form: keep it plain and gentle. " +
             "If they are calm and asking what to do, " + how;
     }
     return "this_reply_example — this answer is clearer shown than told, so " + how +
-        " Skip it only for small talk, a plain fact, or when they are upset or telling you something hard.";
+        " Skip it only for small talk, a plain fact, why your kind does something, lines that already say what to do in areas of their " +
+        "life, or when they are upset or telling you something hard.";
 }
 
 // ---------------------------------------------------------------------------
@@ -419,6 +421,11 @@ export function turnGuideLines(params: {
     if (shape) lines.push(shape);
     const sketch = sketchLine(params.kind, params.depth ?? null, params.rich === true, params.sensitive === true, params.columns, params.replies);
     if (sketch) lines.push(sketch);
+    // (Rich: the typed chat. Never on a call, in a crisis or where something sensitive is told.)
+    const asked = params.rich && !params.sensitive && params.kind !== "crisis" ? closingQuestion(params.replies.at(-1) ?? "") : null;
+    if (asked) {
+        lines.push(`this_reply_ending — your last reply ended on ${JSON.stringify(asked)}. Don't ask it again, and end this one without a question, unless you cannot help without one.`);
+    }
     const preference = params.memory ? preferenceLine(answerPreferences(params.memory)) : null;
     if (preference) lines.push(preference);
     if (params.appQuestion && params.appFacts) lines.push(...appFactsLines(params.appFacts));

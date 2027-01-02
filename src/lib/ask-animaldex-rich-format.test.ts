@@ -109,7 +109,8 @@ test("a heading's emoji is never an animal: it sits next to the species icon art
     // 2026-12-14 (chat-easy-read): refreshed from the commit with shorter, easier, five-part replies.
     // 2026-12-14 (chat-drawings): refreshed from the commit with the tiny sketch for 'For example,' or 'Why'.
     // 2026-12-19 (CHAT-TUNE): refreshed from the commit where the example takes the form that fits, not three fixed 'A → B' lines.
-    assert.equal(fixture.source.commit, "421224362");
+    // 2027-01-02: refreshed from the commit that explains a lesson plainly the first time (the owner, talking with a robin).
+    assert.equal(fixture.source.commit, "bf924b2c1");
 });
 
 test("text_columns is clamped as the server clamps it", () => {

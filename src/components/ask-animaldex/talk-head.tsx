@@ -21,7 +21,7 @@ export type TalkHeadBack = {
     narrowOnly?: boolean;
 };
 
-export default function TalkHead({back, name, lesson, tag = null, sign = null, extra = null, fresh, menu, sheet = false}: {
+export default function TalkHead({back, name, lesson, tag = null, sign = null, extra = null, fresh, share = null, menu, sheet = false}: {
     back: TalkHeadBack;
     name: string;
     lesson: string | null;
@@ -32,6 +32,8 @@ export default function TalkHead({back, name, lesson, tag = null, sign = null, e
     /** What has no other place in this chat. */
     extra?: ReactNode;
     fresh: {label: string; onClick: () => void; disabled: boolean; icon: ReactNode};
+    /** Shares the whole conversation, once there is an answer. */
+    share?: ReactNode;
     menu: {label: string; items: AskMenuItem[]};
     /** The drawer: its grabber on a phone. */
     sheet?: boolean;
@@ -71,6 +73,7 @@ export default function TalkHead({back, name, lesson, tag = null, sign = null, e
             >
                 {fresh.icon}
             </button>
+            {share}
             {menu.items.length > 0 ? (
                 <AskMenu label={menu.label} items={menu.items} align="end" buttonClassName={TALK_HEAD_BUTTON}>
                     <MoreIcon />

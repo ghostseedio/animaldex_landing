@@ -3,7 +3,7 @@ import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, decodeAnimalCase, lessonIsOfCase, lessonWithCase, newLessonOf} from "@/lib/animal-cases";
-import {fetchAnimalCase} from "@/lib/animal-cases-server";
+import {fetchAnimalCase, fetchAnimalCaseDates} from "@/lib/animal-cases-server";
 import {caseInText} from "@/lib/machine-copies/cases";
 
 (globalThis as {React?: typeof React}).React = React;
@@ -216,4 +216,35 @@ test("our theory stands apart from the facts and in no fold", () => {
     assert.equal(inner?.blocks.some((block) => block.label === "Our reading"), false, "it is not told twice");
     assert.equal(parts.length, data.parts.length);
     assert.ok(caseClue(data, "i2"), "a clue still leads to it");
+});
+
+test("a case knows the day it last changed, and none where its row says none", () => {
+    assert.equal(decodeAnimalCase(ROW)!.changed, null);
+    assert.equal(decodeAnimalCase({...ROW, updated_at: "2026-12-30T10:00:00+00:00", published_at: "2027-01-01T08:00:00+00:00"})!.changed, "2027-01-01T08:00:00.000Z");
+    assert.equal(decodeAnimalCase({...ROW, updated_at: "2027-01-02T00:00:00Z", published_at: null})!.changed, "2027-01-02T00:00:00.000Z");
+});
+
+test("the sitemap's days: one per published case, and none from a table that does not answer", async () => {
+    const original = globalThis.fetch;
+    const env = {url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY};
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test";
+    try {
+        const asked: string[] = [];
+        globalThis.fetch = (async (input: RequestInfo | URL) => {
+            asked.push(String(input));
+            return new Response(JSON.stringify([{slug: "test-lizard", updated_at: "2027-01-01T00:00:00Z"}, {slug: "undated"}]));
+        }) as typeof fetch;
+        assert.deepEqual([...await fetchAnimalCaseDates(60)], [["test-lizard", "2027-01-01T00:00:00.000Z"]]);
+        assert.match(asked[0], /status=eq\.published/);
+
+        globalThis.fetch = (async () => new Response("", {status: 500})) as typeof fetch;
+        assert.equal((await fetchAnimalCaseDates(60)).size, 0);
+    } finally {
+        globalThis.fetch = original;
+        process.env.NEXT_PUBLIC_SUPABASE_URL = env.url;
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = env.key;
+        if (env.url === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+        if (env.key === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    }
 });

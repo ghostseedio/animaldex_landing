@@ -117,8 +117,9 @@ test("the fixture is the apps' main with step outcomes (owner, 2026-11-03)", () 
     // 2026-12-11 (C34-LESSONSRV): refreshed from the commit that says "lesson", not "Power".
     // 2026-12-14 (chat-easy-read): refreshed from the commit with shorter, easier, five-part replies.
     // 2026-12-14 (chat-drawings): refreshed from the commit with the tiny sketch for 'For example,' or 'Why'.
-    assert.equal(fixture.source.ref, "a9f719874");
-    assert.match(fixture.source.commit, /^a9f719874/);
+    // 2027-01-02: refreshed from the commit that explains a lesson plainly the first time (the owner, talking with a robin).
+    assert.equal(fixture.source.ref, "bf924b2c1");
+    assert.match(fixture.source.commit, /^bf924b2c1/);
     assert.equal(fixture.source.files.includes("ark-sim.ts"), true);
     assert.equal(fixture.source.files.includes("animal-next.ts"), true);
 });

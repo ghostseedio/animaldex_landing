@@ -52,6 +52,13 @@ export type CallCopy = {
     typeInstead: string;
     /** The microphone is off for this site: the call stops and the text bar takes over (names the animal). */
     micOffTypeNote: string;
+    /** Signed out, the animal says this one line; then the way in and the quiet way out. */
+    signInLine: string;
+    signIn: string;
+    keepTyping: string;
+    /** Back from signing in, where the browser wants a press before there is sound. */
+    startTalkingLine: string;
+    startTalking: string;
 };
 
 const EN: CallCopy = {
@@ -90,7 +97,12 @@ const EN: CallCopy = {
     dictationFailed: "Couldn't hear that. Try again.",
     transcribing: "Turning your words into text…",
     typeInstead: "Type instead",
-    micOffTypeNote: "The microphone is off for this site, so voice mode can't hear you. You can type to {animal} instead."
+    micOffTypeNote: "The microphone is off for this site, so voice mode can't hear you. You can type to {animal} instead.",
+    signInLine: "Sign in and we can talk out loud.",
+    signIn: "Sign in",
+    keepTyping: "Keep typing",
+    startTalkingLine: "I'm here. Let's talk.",
+    startTalking: "Start talking"
 };
 
 const ID: CallCopy = {
@@ -129,7 +141,12 @@ const ID: CallCopy = {
     dictationFailed: "Suaramu tidak terdengar. Coba lagi.",
     transcribing: "Mengubah kata-katamu menjadi teks…",
     typeInstead: "Ketik saja",
-    micOffTypeNote: "Mikrofon mati untuk situs ini, jadi mode suara tidak bisa mendengarmu. Kamu bisa mengetik ke {animal}."
+    micOffTypeNote: "Mikrofon mati untuk situs ini, jadi mode suara tidak bisa mendengarmu. Kamu bisa mengetik ke {animal}.",
+    signInLine: "Masuk dulu, lalu kita bisa bicara langsung.",
+    signIn: "Masuk",
+    keepTyping: "Lanjut mengetik",
+    startTalkingLine: "Aku di sini. Ayo bicara.",
+    startTalking: "Mulai bicara"
 };
 
 export function callCopy(locale: string): CallCopy {

@@ -189,6 +189,9 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
         mainEntityOfPage: pageUrl,
         image: ogCardImageUrl("lesson", lesson.slug),
         ...articleAuthorship(),
+        // The full case's own day and the sources the page lists under it.
+        ...(animalCase?.changed ? {dateModified: animalCase.changed} : {}),
+        ...(animalCase && Object.keys(animalCase.sources).length ? {citation: Object.values(animalCase.sources).map(({title, url}) => ({"@type": "CreativeWork", name: title, url}))} : {}),
         about: {
             "@type": "Thing",
             name: lesson.displayName,

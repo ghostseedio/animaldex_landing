@@ -77,7 +77,7 @@ test("a follow-up marker written almost right is still the marker (never shown, 
     assert.equal(normalizeFollowUpSentinel(exact), exact);
     assert.deepEqual(splitStreamedReply(exact), {answer: "I keep to the hedge.", followUps: ["What do you eat?"]});
     assert.equal(visibleAnswerSoFar(exact), "I keep to the hedge.");
-    for (const marker of ["§\n§§FOLLOW_UPS§§", "§§ FOLLOW-UPS §§", "§FOLLOWUPS§", "§§follow_ups§§", "§§FOLLOW_UPS§"]) {
+    for (const marker of ["§\n§§FOLLOW_UPS§§", "§§ FOLLOW-UPS §§", "§FOLLOWUPS§", "§§follow_ups§§", "§§FOLLOW_UPS§", "§§FOLGE_UPS§§", "§§ต่อไป§§"]) {
         const raw = `I keep to the hedge.\n\n${marker}\nWhat do you eat?`;
         assert.equal(splitStreamedReply(raw).answer, "I keep to the hedge.", marker);
         assert.equal(splitStreamedReply(raw).followUps[0], "What do you eat?", marker);
@@ -85,6 +85,9 @@ test("a follow-up marker written almost right is still the marker (never shown, 
     }
     assert.equal(splitStreamedReply("You survive on what is at your feet.\n\n§").answer, "You survive on what is at your feet.");
     assert.equal(visibleAnswerSoFar("I keep to the hedge.\n§"), "I keep to the hedge.");
+    // Translated, then written again rightly: only the questions after it count.
+    assert.deepEqual(splitStreamedReply(`Hallo.\n§§FOLGE_UPS§§\n\nWait, must be exactly\n${S}\nWarum?`), {answer: "Hallo.", followUps: ["Warum?"]});
+    assert.equal(visibleAnswerSoFar("Hallo.\n§§FOLGE_U"), "Hallo.");
     // A "§" that is plainly something else is shown as it arrives.
     assert.equal(visibleAnswerSoFar("See §4 of"), "See §4 of");
     assert.equal(followUpMarkerStart("See §4 of the guide."), -1);
