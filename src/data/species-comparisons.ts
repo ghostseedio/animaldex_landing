@@ -332,7 +332,7 @@ export async function fetchAllReadySpeciesComparisonEntries(): Promise<Challenge
 
         const rows = (await response.json()) as SpeciesComparisonRow[];
         if (!rows.length) break;
-        collected.push(...rows.map(mapSpeciesComparisonRowToChallengeEntry));
+        collected.push(...rows.map((row) => mapSpeciesComparisonRowToChallengeEntry(atCurrentAddresses(row))));
         if (rows.length < FEED_PAGE_SIZE) break;
         offset += FEED_PAGE_SIZE;
     }

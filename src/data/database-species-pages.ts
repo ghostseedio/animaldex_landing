@@ -1140,7 +1140,7 @@ export async function getDatabaseSpeciesBySlug(slug: string) {
             return catalogNumber
                 ? stripCatalogNumberSuffix(entry.slug, catalogNumber) === normalized
                 : false;
-        }) ?? null;
+        }) ?? cached.entries.find((entry) => entry.slug === currentAddress(normalized)) ?? null;
     }
 
     assertNoRemoteDuringSeoSsg(`getDatabaseSpeciesBySlug:${slug}`);

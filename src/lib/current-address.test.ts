@@ -36,6 +36,8 @@ const database = (address: string): Record<string, Row[]> => ({
 
 let tables = database(OLD);
 const matches = (value: unknown, filter: string): boolean => {
+    if (filter === "gte.1") return Number(value ?? 0) >= 1;
+    if (filter === "not.is.null") return value !== null && value !== undefined;
     const [, operator, wanted] = /^(eq|in)\.\(?(.*?)\)?$/.exec(filter) ?? [];
     return operator ? wanted.replace(/"/g, "").split(",").includes(String(value)) : true;
 };
@@ -110,6 +112,19 @@ for (const [when, address] of [["before", OLD], ["after", NEW]] as const) {
         assert.deepEqual((await talk.getTalkCatalog()).animals.map((animal) => animal.slug), [NEW]);
     });
 }
+
+test("before the change, an animal that has no address in the catalogue yet opens its own chat, not an empty entry's", async () => {
+    tables = {...database(OLD), species_catalog_v1: [
+        {landing_page_slug: null, display_name: "Gulf Fritillary", species_profile_id: ID, normalized_identity_key: "agraulis_vanillae", animaldex_number: 2506, catalog_status: "active"},
+        {landing_page_slug: "gulf-fritillary", display_name: "Empty twin", species_profile_id: "00000000-0000-4000-8000-000000000001", normalized_identity_key: "twin", animaldex_number: null, catalog_status: "active", principle_name: "Twin"}
+    ]};
+    cases.forgetNewLessonSlugs();
+    delete require.cache[require.resolve("@/data/talk-animals")];
+    const talk = require("@/data/talk-animals") as typeof import("@/data/talk-animals");
+    const opened = await talk.resolveTalkPage("gulf-fritillary");
+    assert.deepEqual([opened.kind, opened.animal?.slug, opened.animal?.name], ["species", "gulf-fritillary", "Gulf Fritillary"]);
+    assert.deepEqual(await talk.resolveTalkPage("agraulis-vanillae"), {kind: "redirect", slug: "gulf-fritillary"});
+});
 
 test("a page that had another address once is still found by its identity where the catalogue files it under a third name", async () => {
     assert.ok(addressesOf("lion").length > 1);

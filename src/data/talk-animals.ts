@@ -11,7 +11,7 @@ import {
     type TalkDisagreePair
 } from "@/lib/ask-animaldex/talk";
 import {fetchNewLessonSlugs} from "@/lib/animal-cases-server";
-import {addressFilter, currentAddress} from "@/lib/current-address";
+import {addressesOf, addressFilter, currentAddress} from "@/lib/current-address";
 import {hasNewLesson} from "@/lib/ask-animaldex/old-lesson";
 import {resolveTalkSlug, type TalkCatalogIndex, type TalkResolution} from "@/lib/ask-animaldex/talk-resolve";
 import {collectionIdentityMatchKeys} from "@/lib/collection-identity-aliases";
@@ -336,7 +336,9 @@ export async function getTalkAnimal(slug: string): Promise<TalkAnimal | null> {
     // People are not one of the animals to bring a problem to.
     if (slug === "human") return null;
     if (isSeoSsgRemoteForbidden()) return fallback;
-    const request = rest(`species_catalog_v1?select=landing_page_slug,display_name,principle_name&landing_page_slug=${addressFilter(slug)}&catalog_status=in.(active,seeded)&order=animaldex_number.asc.nullslast&limit=1`);
+    // (A renamed animal: the catalogue can have an empty entry without a number under today's address until the change is made there.)
+    const numbered = addressesOf(slug).length > 1 ? "&animaldex_number=gte.1" : "";
+    const request = rest(`species_catalog_v1?select=landing_page_slug,display_name,principle_name&landing_page_slug=${addressFilter(slug)}&catalog_status=in.(active,seeded)${numbered}&order=animaldex_number.asc.nullslast&limit=1`);
     if (!request) return fallback;
     try {
         const response = await fetch(request.url, {headers: request.headers, next: {revalidate: 86400, tags: [`talk-animal:${slug}`]}});
