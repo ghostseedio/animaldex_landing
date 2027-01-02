@@ -2874,7 +2874,7 @@
         "intelligence": 88
       },
       "spotlight": "Beluga Whale carries Vocal Flexibility through ice water, social sound, and a moving face. Clicks, whistles, echolocation, flexible neck, and white body make communication a survival tool in cold shifting worlds.",
-      "typicalHabitat": "Native range keys: north_america, europe, central_asia, east_asia, arctic_antarctic, north_atlantic, north_pacific, arctic_ocean. Arctic and subarctic coastal waters, estuaries, ice edges, bays, and river mouths.",
+      "typicalHabitat": "Native range keys: north_america, europe, central_asia, north_atlantic, north_pacific, arctic_ocean. Arctic and subarctic coastal waters, estuaries, ice edges, bays, and river mouths.",
       "signatureTraits": [
         "Highly varied clicks, whistles, and chirps support navigation and social life.",
         "Echolocation reads water where vision is limited.",
@@ -2896,7 +2896,7 @@
         "femaleOffspringNotes": "Females give birth to a single calf and nurse it for a long period, so communication and close contact are central from the first breath.",
         "sexDifferenceNotes": "Males are generally larger, but both sexes share the vocal, social, ice-water intelligence that carries the principle."
       },
-      "updatedAt": "2026-12-30"
+      "updatedAt": "2027-01-02"
     },
     "bengal-tiger": {
       "animalDexNumber": 794,
@@ -16752,11 +16752,11 @@
       "animalDexNumber": 1008,
       "identityKind": "breed",
       "canonicalGameStats": {
-        "size": 52,
-        "speed": 46,
+        "size": 29,
+        "speed": 53,
         "rarity": 41,
-        "dominance": 59,
-        "intelligence": 63
+        "dominance": 47,
+        "intelligence": 52
       },
       "spotlight": "One of the largest breeds of house cat, with a shaggy coat, tufted ears and a tail like a feather duster. It matures late: adult at 12 to 15 months, but still filling out for years. It rarely meows and mostly chirps or trills.",
       "typicalHabitat": "Native range keys: domestic_global. A house cat that lives with people and wants room to play. The breed grew up as a working cat in the state of Maine in the United States, where winters are long and cold, and it kept barns and kitchens free of mice.",
@@ -16781,7 +16781,7 @@
         "femaleOffspringNotes": "Pregnancy lasts at least 60 days. In records of 453 Maine Coon litters from Poland a mother had between four and five kittens on average. The breed reaches sexual maturity late, at about 10 to 16 months.",
         "sexDifferenceNotes": "Males grow clearly larger than females."
       },
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     "mainland-serow": {
       "animalDexNumber": 695,

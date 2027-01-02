@@ -96401,7 +96401,7 @@
       "normalizedIdentityKey": "orb_weaver_spider",
       "heroTitle": "Orb-weaver Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-18T01:37:25.830755+00:00",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "featuredImage": {
         "src": "/api/species-images/orb-weaver-spider",
         "alt": "Orb-weaver Spider AnimalDex species guide",
@@ -96457,7 +96457,7 @@
       "relatedSpecies": [],
       "databaseSource": {
         "animalDexNumber": 2010,
-        "identityKind": "group",
+        "identityKind": "species",
         "canonicalGameStats": {
           "size": 4,
           "speed": 6,
