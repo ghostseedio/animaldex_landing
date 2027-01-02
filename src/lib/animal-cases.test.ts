@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, decodeAnimalCase, lessonIsOfCase, lessonWithCase, newLessonOf, paragraphsOf} from "@/lib/animal-cases";
+import {ANIMAL_CASE_COLUMNS, STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, decodeAnimalCase, lessonIsOfCase, lessonWithCase, newLessonOf, paragraphsOf, plainWordsTell} from "@/lib/animal-cases";
 import {fetchAnimalCase, fetchAnimalCaseDates} from "@/lib/animal-cases-server";
 import {lessonPageBrief} from "@/lib/lesson-page-brief";
 import {lessonSymbolism, symbolismMeta} from "@/lib/lesson-symbolism";
@@ -151,6 +151,22 @@ test("\"In plain words\" has a paragraph for each of its parts; the chat and the
         assert.ok(caseInText(data).filter(Boolean).join("\n\n").includes(`- **In plain words:** ${line}`));
         for (const text of [lessonSymbolism(lesson, data, null)!.answer, symbolismMeta(lesson, data, {question: "What can we learn?"})!.description]) assert.doesNotMatch(text, /\n/);
     }
+});
+
+test("where \"In plain words\" tells the example in full, it does not stand a second time beside it", async () => {
+    const {default: AnimalStory} = await import("@/app/[locale]/(composited)/_components/animal-story");
+    const {default: AnimalCaseSections} = await import("@/app/[locale]/(composited)/(answers)/animal-powers/[slug]/_components/animal-case");
+    const example = "Ana waits a day. Then she writes back to her sister.";
+    const inFull = "Rush, and you miss it.\n\nThe lizard climbs, then it waits.\n\nAna is angry with her sister. She waits a day, and then she writes back.";
+    for (const [row, Page] of [[ROW, AnimalCaseSections], [STORY_ROW, AnimalStory]] as const) {
+        for (const [text, told] of [[inFull, true], ["It climbs, then it waits.", false]] as const) {
+            const data = decodeAnimalCase({...row, plain: {text, example}})!;
+            assert.equal(plainWordsTell(data, example), told);
+            assert.equal(renderToStaticMarkup(createElement(Page as typeof AnimalStory, {data})).includes("For example"), !told);
+            assert.equal(caseInText(data).filter(Boolean).join("\n\n").includes("**For example:**"), !told);
+        }
+    }
+    assert.equal(plainWordsTell(null, example), false);
 });
 
 test("nothing private leaves the row", () => {

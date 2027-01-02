@@ -96,9 +96,6 @@ export default function SpeciesAnimalPowerGuide({
                     <Fold title={meaning.lifeAreas.question}>
                         <p>{meaning.lifeAreas.intro}</p>
                         {meaning.lifeAreas.qualities.length > 0 ? <p className="font-semibold text-ink-100">{meaning.lifeAreas.qualities.join(", ")}</p> : null}
-                        {meaning.lifeAreas.example ? (
-                            <p><span className="font-semibold text-ink-100">In practice: </span>{meaning.lifeAreas.example}</p>
-                        ) : null}
                         {lessonHref ? <p><Link href={lessonHref} className="link">What can we learn from the {animalName}?</Link></p> : null}
                     </Fold>
                     {meaning.biomimicry ? (

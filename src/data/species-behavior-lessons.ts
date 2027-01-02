@@ -19,7 +19,8 @@ import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotLessonBySlug} from "@/lib/published-seo-page-data";
 import {appWordsOfQualityPage, qualityPageSlug, toQualitySlug as toPrincipleSlug} from "@/lib/quality-pages";
 import {originalLessonSlug} from "@/lib/same-animal-pages";
-import {getCatalogSpeciesPower} from "@/lib/species-power";
+import {isTemplateSystemsText} from "@/lib/animal-meaning-sections";
+import {getCatalogSpeciesPower, storedLessonSlug} from "@/lib/species-power";
 import {assertNoRemoteDuringSeoSsg} from "@/lib/seo-ssg-remote-guard";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl, READ_TIMEOUT_MS} from "@/lib/supabase-http";
 
@@ -467,12 +468,12 @@ export function readBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
 /** The rest of the catalog's lesson for a hand-coded animal, as the app has it: [the behaviour behind it, an example, what it is useful for]. */
 const lessonDetails = authoredLessonDetails.lessons as unknown as Record<string, [string, string, string[]] | undefined>;
 
-/** The same for an animal's second page: what its original has. */
+/** The same for any page that shows a lesson of the catalogue: from the row its Power comes from (an animal's second page has its original's, the lion the African lion's). */
 function getLessonDetails(slug: string): [string, string, string[]] | undefined {
-    const original = originalLessonSlug(slug);
-    if (lessonDetails[slug] || original === slug) return lessonDetails[slug];
-    const lesson = getSnapshotLessonBySlug(original);
-    return lessonDetails[original] ?? (lesson ? [lesson.biologicalBasis, lesson.applicationExample, lesson.bestUseCases] : undefined);
+    const stored = storedLessonSlug(slug);
+    if (!stored) return undefined;
+    const lesson = getSnapshotLessonBySlug(stored);
+    return lessonDetails[stored] ?? (lesson ? [lesson.biologicalBasis, lesson.applicationExample, lesson.bestUseCases] : undefined);
 }
 
 /** A hand-coded animal's own lesson, with the Power its animal page and the chat show (WEB-7): two pages, one answer. */
@@ -841,10 +842,10 @@ export function resolveLocalSpeciesBehaviorProfile(slug: string): ResolvedSpecie
     };
 }
 
-/** A rock formation's Power, the one its lesson page shows ("Crowned Warning" for the Naga Snake). */
+/** A rock formation's Power, the one its lesson page shows ("Crowned Warning" for the Naga Snake), with the biology behind it. */
 function getFormationPower(slug: string) {
     const lesson = buildLegendarySeedBehaviorLesson(getLegendaryCatalogSeedByBeastSlug(slug));
-    return lesson && {name: lesson.principleName, expression: lesson.principleExpression, lesson: lesson.coreLesson, motto: lesson.shortMotto};
+    return lesson && {name: lesson.principleName, expression: lesson.principleExpression, lesson: lesson.coreLesson, motto: lesson.shortMotto, basis: lesson.biologicalBasis};
 }
 
 /**
@@ -859,8 +860,10 @@ export function resolveSpeciesBehaviorProfileForPage(slug: string): ResolvedSpec
         // One Power per animal (WEB-7): the catalog's authored Power, the one
         // Talk and the chat answer from, over the local browse cluster
         // ("Adaptability"), which stays only for grouping (`browseCluster`).
-        const catalog = getCatalogSpeciesPower(slug) ?? getFormationPower(slug);
+        const formation = getFormationPower(slug);
+        const catalog = getCatalogSpeciesPower(slug) ?? formation;
         const coreLesson = catalog?.lesson ?? local.coreLesson;
+        const details = getLessonDetails(slug);
         return catalog ? {
             ...local,
             principle: catalog.name,
@@ -868,9 +871,11 @@ export function resolveSpeciesBehaviorProfileForPage(slug: string): ResolvedSpec
             principleExpression: besidesLesson(catalog.expression, coreLesson) ?? undefined,
             coreLesson,
             motto: catalog.motto ?? local.motto,
-            // The qualities that go with that Power in the app, not the ones of the group word.
-            bestFor: getLessonDetails(slug)?.[2] ?? local.bestFor
-        } : local;
+            // The biology, the example and the qualities that go with that Power in the app, not the ones of the group word: where there is none, nothing stands there.
+            biologicalBasis: details?.[0] || formation?.basis || "",
+            applicationExample: details?.[1] || undefined,
+            bestFor: details?.[2] ?? local.bestFor
+        } : {...local, biologicalBasis: isTemplateSystemsText(local.biologicalBasis) ? "" : local.biologicalBasis};
     }
 
     const lesson = getSnapshotLessonBySlug(slug);

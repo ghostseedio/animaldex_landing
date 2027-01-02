@@ -30,7 +30,7 @@ import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provide
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {STORY_MEDIA_REVALIDATE_SECONDS} from "@/lib/species-story-media";
 import AnimalStory from "@/app/[locale]/(composited)/_components/animal-story";
-import {lessonIsOfCase, lessonWithCase} from "@/lib/animal-cases";
+import {biologyBeside, lessonIsOfCase, lessonWithCase, plainWordsTell} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {lessonSpeaker} from "@/lib/lesson-speaker";
 import {lessonSymbolism, symbolismMeta} from "@/lib/lesson-symbolism";
@@ -106,6 +106,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
     const animalCase = await getLessonCase(params.locale, found.slug);
     const lesson = lessonWithCase(found, animalCase);
     const isStory = Boolean(animalCase?.story.length);
+    const biology = biologyBeside(lesson.biologicalBasis, animalCase, [animalCase?.plain ?? null]);
 
     // The Power's icon, matched to the name this page shows. Refreshed on the
     // same daily window as the species pages' story media.
@@ -146,10 +147,10 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
             question: t("faqApplyQuestion", {animal: lesson.displayName}),
             answer: t("faqApplyAnswer", {application: lesson.applicationExample || lesson.coreLesson})
         },
-        {
+        ...(lesson.biologicalBasis ? [{
             question: t("faqPrincipleQuestion", {animal: lesson.displayName, principle: lesson.principleName}),
             answer: t("faqPrincipleAnswer", {biology: lesson.biologicalBasis})
-        },
+        }] : []),
         {
             question: t("faqScienceQuestion"),
             answer: t("faqScienceAnswer")
@@ -195,7 +196,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
         about: {
             "@type": "Thing",
             name: lesson.displayName,
-            description: lesson.biologicalBasis
+            ...(lesson.biologicalBasis ? {description: lesson.biologicalBasis} : {})
         },
         keywords: [lesson.principleName, ...lesson.bestUseCases].join(", ")
     };
@@ -274,15 +275,15 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 {animalCase ? null : <p className="mt-3 text-base leading-7 text-ink-300">{t("coreLessonBody")}</p>}
             </section>
 
-            {/* The lesson stands at the top and its motto right above: here is the example alone. A story tells it and the biology itself. */}
-            {isStory || !lesson.applicationExample ? null : <section className="max-w-3xl">
+            {/* The lesson stands at the top and its motto right above: here is the example alone, unless "In plain words" tells it in full. A story tells it and the biology itself. */}
+            {isStory || !lesson.applicationExample || plainWordsTell(animalCase, lesson.applicationExample) ? null : <section className="max-w-3xl">
                 <h2 className="part-title">{t("applicationExampleTitle")}</h2>
                 <p className="mt-3 text-lg leading-8 text-ink-200">{lesson.applicationExample}</p>
             </section>}
 
-            {isStory ? null : <section className="max-w-3xl">
+            {isStory || !biology ? null : <section className="max-w-3xl">
                 <h2 className="part-title">{t("biologicalBasisTitle")}</h2>
-                <p className="mt-3 text-lg leading-8 text-ink-200">{lesson.biologicalBasis}</p>
+                <p className="mt-3 text-lg leading-8 text-ink-200">{biology}</p>
                 <p className="mt-3 text-base leading-7 text-ink-300">{t("biologyNote")}</p>
             </section>}
 

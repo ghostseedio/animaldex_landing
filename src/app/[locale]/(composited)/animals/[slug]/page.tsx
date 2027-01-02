@@ -99,7 +99,7 @@ import {speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {STORY_MEDIA_REVALIDATE_SECONDS, getSpeciesStoryMedia} from "@/lib/species-story-media";
 import {buildSpeciesVideoSchemas, collectSpeciesVideoUrls} from "@/lib/species-video-schema";
 import AnimalStory from "@/app/[locale]/(composited)/_components/animal-story";
-import {newLessonOf} from "@/lib/animal-cases";
+import {biologyBeside, newLessonOf} from "@/lib/animal-cases";
 import {fetchAnimalCase} from "@/lib/animal-cases-server";
 import {fetchAnimalPowerIconIndex, resolveAnimalPowerIcon} from "@/lib/animal-power-icons-server";
 import {getStaticSpeciesGroupMembers, getStaticSpeciesProfileId} from "@/lib/static-species-profiles";
@@ -242,6 +242,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         principleName: principleProfile?.principle,
         speciesProfileId: entry.speciesProfileId
     });
+    const biologicalBasis = biologyBeside(principleProfile?.biologicalBasis ?? "", animalCase, [entry.analysis.summary, ...entry.premiumDetails.whyInteresting]);
     const systemsEntry = getSystemsIntelligenceBySpeciesSlug(entry.slug);
     const expressionInText = titleAsSentence(principleProfile?.principleExpression ?? "");
     const meaningSections = principleProfile ? buildAnimalMeaningSections({
@@ -250,8 +251,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         principleExpression: expressionInText,
         coreLesson: principleProfile.coreLesson,
         motto: principleProfile.motto,
-        biologicalBasis: principleProfile.biologicalBasis,
-        applicationExample: principleProfile.applicationExample,
+        biologicalBasis,
         bestFor: principleProfile.bestFor,
         systems: systemsEntry ?? null
     }) : null;
@@ -390,7 +390,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         principleExpression: principleProfile?.principleExpression ?? null,
         coreLesson: principleProfile?.coreLesson ?? null,
         corePattern: null,
-        biologicalBasis: principleProfile?.biologicalBasis ?? null,
+        biologicalBasis: principleProfile?.biologicalBasis || null,
         shortMotto: principleProfile?.motto ?? null,
         relatedSpecies: (writtenComparisons.length > 0 ? writtenComparisons.slice(0, 4).map(({other}) => other) : related)
             .map((item) => ({slug: item.slug, name: item.name})),
@@ -617,7 +617,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                         expression: principleProfile.principleExpression ?? null,
                         lesson: principleProfile.coreLesson,
                         motto: principleProfile.motto,
-                        basis: principleProfile.biologicalBasis,
+                        basis: biologicalBasis,
                         example: principleProfile.applicationExample ?? null
                     }}
                     iconSvg={powerIconSvg}

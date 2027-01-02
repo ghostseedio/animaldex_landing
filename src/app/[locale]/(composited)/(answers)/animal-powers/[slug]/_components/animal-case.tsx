@@ -1,7 +1,7 @@
 import type {ReactNode} from "react";
 import PlainWords from "@/app/[locale]/(composited)/_components/plain-words";
 import {SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
-import {caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, type AnimalCase, type CaseBlock, type CaseCoincidence, type CasePicture} from "@/lib/animal-cases";
+import {caseClue, caseLabel, caseSourceLinks, caseTally, caseTheory, plainWordsTell, type AnimalCase, type CaseBlock, type CaseCoincidence, type CasePicture} from "@/lib/animal-cases";
 
 // An animal's full case on its lesson page: the answer first, then the clues with their sources, the ideas we tested against
 // them, and what does not fit. Every word is in the page; of a long list the first two stand open and the rest is folded.
@@ -177,7 +177,7 @@ export default function AnimalCaseSections({data, toldAbove}: {data: AnimalCase;
                     <div className="max-w-[44rem]"><PlainWords text={data.plain} /></div>
                 ) : null}
 
-                {data.example && !toldAbove ? (
+                {data.example && !toldAbove && !plainWordsTell(data, data.example) ? (
                     <div className="max-w-[44rem]">
                         <h3 className="label">For example</h3>
                         <p className="mt-1 text-lg leading-8 text-ink-100">{data.example}</p>

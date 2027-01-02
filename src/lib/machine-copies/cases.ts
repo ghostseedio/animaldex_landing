@@ -1,5 +1,5 @@
 /** An animal's full case (@/lib/animal-cases) in the text copy of its lesson page: the same clues, the same sources. */
-import {STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, type AnimalCase} from "@/lib/animal-cases";
+import {STORY_LABELS, caseClue, caseLabel, caseSourceLinks, caseTally, plainWordsTell, type AnimalCase} from "@/lib/animal-cases";
 import {facts, list, plain, section, sentence, type Piece} from "@/lib/machine-copies/markdown";
 import {sourcesInText} from "@/lib/machine-copies/sourced";
 
@@ -15,7 +15,7 @@ function storyInText(data: AnimalCase): Piece[] {
         section("What we concluded", sentence(data.sentence), facts([
             ["Its dark side", sentence(data.darkSide)],
             ["In plain words", sentence(data.plain)],
-            ["For example", sentence(data.example)],
+            ["For example", plainWordsTell(data, data.example) ? null : sentence(data.example)],
             ["In a few words", sentence(data.motto)]
         ]))
     ];
@@ -39,7 +39,7 @@ export function caseInText(data: AnimalCase, toldAbove = false): Piece[] {
             ["What we concluded", sentence(data.sentence)],
             ["Its dark side", sentence(data.darkSide)],
             ["In plain words", sentence(data.plain)],
-            ["For example", toldAbove ? null : sentence(data.example)],
+            ["For example", toldAbove || plainWordsTell(data, data.example) ? null : sentence(data.example)],
             ["In a few words", toldAbove ? null : sentence(data.motto)]
         ])),
         section("The strongest clues", list(data.strongestClues.map(({clue, text}) => `**${plain(caseClue(data, clue)?.clue ?? "Clue")}:** ${sentence(text)}`))),

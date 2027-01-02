@@ -3,13 +3,15 @@ import fs from "node:fs";
 import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
+import {legendaryEarthBeastEntries} from "@/data/legendary-earth-beasts";
 import publishedLessons from "@/data/published-seo-lesson-pages.json";
 import publishedSlugs from "@/data/published-seo-slugs.json";
+import lessonDetails from "@/data/published-species-lesson-details.json";
 import lessonRecords from "@/data/published-species-powers.json";
 import {getBehaviorLessonBySlug, resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {buildAnimalDreamReading} from "@/lib/animal-dream-reading";
 import {buildAnimalMeaningSections} from "@/lib/animal-meaning-sections";
-import {besidesLesson} from "@/lib/lesson-lines";
+import {besidesLesson, tellOneStory, withoutRepeats} from "@/lib/lesson-lines";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 
 /** About 1,500 animals have one sentence as their lesson and as its expression: no page and no prompt says it twice. */
@@ -45,6 +47,43 @@ test("the stored copies hold animals with one line for both, and no page gets it
     }
 });
 
+test("the biology and the example beside an animal's lesson are that lesson's own, and nothing stands there where it has none", async () => {
+    const stored = Object.entries(lessonDetails.lessons as unknown as Record<string, [string, string, string[]]>);
+    assert.ok(stored.length > 900);
+    for (const [slug, [biology, example, qualities]] of stored) {
+        const profile = resolveSpeciesBehaviorProfileForPage(slug)!;
+        assert.deepEqual([profile.biologicalBasis, profile.applicationExample, profile.bestFor], [biology, example, qualities], slug);
+    }
+    // The lion shows the African lion's lesson, so its biology too: on its animal page and on its lesson page.
+    const african = publishedLessons.entries.find(({slug}) => slug === "african-lion")!;
+    const lion = resolveSpeciesBehaviorProfileForPage("lion")!;
+    assert.deepEqual([lion.principle, lion.biologicalBasis, lion.applicationExample], [african.principleName, african.biologicalBasis, african.applicationExample]);
+    assert.equal((await getBehaviorLessonBySlug("lion"))!.biologicalBasis, african.biologicalBasis);
+    // No page has the sentences that were once made from a list of traits; a rock has the biology of its real animal, not its own summary again.
+    for (const slug of publishedSlugs.animals) assert.doesNotMatch(resolveSpeciesBehaviorProfileForPage(slug)?.biologicalBasis ?? "", /body plan tuned for its niche/, `/animals/${slug}`);
+    for (const slug of publishedSlugs.lessons) assert.doesNotMatch((await getBehaviorLessonBySlug(slug))?.biologicalBasis ?? "", /body plan tuned for its niche/, `/animal-powers/${slug}`);
+    assert.equal(resolveSpeciesBehaviorProfileForPage("yak")!.biologicalBasis, "");
+    for (const {slug} of legendaryEarthBeastEntries) assert.doesNotMatch(resolveSpeciesBehaviorProfileForPage(slug)?.biologicalBasis ?? "", / teaches /, slug);
+});
+
+test("a sentence that stands elsewhere on the page is not said again, and no gap is left", () => {
+    const text = "The eel sends out strong pulses. They make a hidden fish twitch. Weak ones let it feel its way.";
+    assert.equal(withoutRepeats(text, ["Something else.", null, undefined]), text);
+    assert.equal(withoutRepeats(text, ["It is long. Weak ones let it feel its way!"]), "The eel sends out strong pulses. They make a hidden fish twitch.");
+    assert.equal(withoutRepeats(text, ["They make a hidden fish twitch."]), "", "what follows leans on it");
+    assert.equal(withoutRepeats(text, ["the eel sends out strong pulses"]), "");
+    assert.equal(withoutRepeats("It rubs its nose. Nobody knows why.", ["Nobody knows why."]), "It rubs its nose. Nobody knows why.", "a short one is no repetition");
+    const numbers = "Seven sharks on St. Lucia filmed 20.6 kilometers in all.";
+    assert.equal(withoutRepeats(numbers, ["Others filmed 3.6 kilometers in all.", "Lucia filmed 20.6 kilometers in all."]), numbers, "a point in a number or a short name ends no sentence");
+});
+
+test("a story told in other words is the same story", () => {
+    const short = "Thies has written a song. For a week he sighs. Then he tells his aunt: \"There's something in my guitar case. You may look.\" She does.";
+    assert.equal(tellOneStory(short, "Thies has written a song. For a week he sighs at the table, but nobody knows what it means. On Sunday he tells his aunt, \"There's something in my guitar case. You may look.\""), true);
+    assert.equal(tellOneStory(short, "Mia comes home and her brother is lying on the sofa. She asks what he did today. He hung up two loads of washing and walked the dog."), false);
+    assert.equal(tellOneStory("", short), false);
+});
+
 test("under an animal's lesson the answers name it, and two of them tell it, once each", () => {
     let animals = 0;
     for (const slug of publishedSlugs.animals) {
@@ -57,7 +96,7 @@ test("under an animal's lesson the answers name it, and two of them tell it, onc
             principle: profile.principle, principleExpression: profile.principleExpression, coreLesson: profile.coreLesson,
             motto: profile.motto, bestFor: profile.bestFor
         };
-        const meaning = buildAnimalMeaningSections({...input, animal: entry.name, biologicalBasis: null, applicationExample: null, systems: null} as unknown as Parameters<typeof buildAnimalMeaningSections>[0]);
+        const meaning = buildAnimalMeaningSections({...input, animal: entry.name, biologicalBasis: null, systems: null} as unknown as Parameters<typeof buildAnimalMeaningSections>[0]);
         const dream = buildAnimalDreamReading({...input, slug, name: entry.name});
         const told = (text: string) => times(text, profile.coreLesson);
         assert.equal(told(meaning.symbolism.answer), 0, `${slug}: this answer is open right under the lesson`);
@@ -76,7 +115,7 @@ test("under an animal's lesson the answers name it, and two of them tell it, onc
 test("an expression that says something else keeps its place", () => {
     const input = {
         animal: "red assassin bug", principle: "Hurt or Hold", principleExpression: "Its bite works two ways", coreLesson: LINE, motto: "Aim first.",
-        biologicalBasis: "", applicationExample: undefined, bestFor: ["Calm"], systems: null
+        biologicalBasis: "", bestFor: ["Calm"], systems: null
     } as unknown as Parameters<typeof buildAnimalMeaningSections>[0];
     assert.match(buildAnimalMeaningSections(input).symbolism.answer, /symbolizes hurt or hold: its bite works two ways\. It represents calm\./);
     assert.match(buildAnimalMeaningSections({...input, principleExpression: LINE}).symbolism.answer, /symbolizes “Hurt or Hold”\. It represents calm\./);
@@ -113,6 +152,7 @@ test("the lesson's own page and its text copy tell the lesson at the top, and gi
     const open = page.slice(page.indexOf("return ("), page.indexOf("<FaqList"));
     assert.equal(open.split("lesson: lesson.coreLesson").length - 1, 1);
     assert.equal(open.split("{lesson.applicationExample}").length - 1, 1);
+    assert.ok(open.includes("plainWordsTell(animalCase, lesson.applicationExample) ? null"));
     assert.equal(open.split("{lesson.shortMotto || lesson.coreLesson}").length - 1, 1);
 
     const {lessonCopy} = await import("@/lib/machine-copies/lessons");

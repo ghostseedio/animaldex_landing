@@ -1,6 +1,6 @@
 import PlainWords from "@/app/[locale]/(composited)/_components/plain-words";
 import {SourceLinks} from "@/app/[locale]/(composited)/_components/sourced-blocks";
-import {STORY_LABELS, caseSourceLinks, type AnimalCase} from "@/lib/animal-cases";
+import {STORY_LABELS, caseSourceLinks, plainWordsTell, type AnimalCase} from "@/lib/animal-cases";
 
 /**
  * An animal's page as one story: what we wondered, what we found, what does not fit, and what we make of it. Each part has a
@@ -41,7 +41,7 @@ export default function AnimalStory({data}: {data: AnimalCase}) {
                 {data.plain ? (
                     <div><PlainWords text={data.plain} /></div>
                 ) : null}
-                {data.example ? (
+                {data.example && !plainWordsTell(data, data.example) ? (
                     <div>
                         <h3 className="label">For example</h3>
                         <p className="mt-1 text-lg leading-8 text-ink-100">{data.example}</p>

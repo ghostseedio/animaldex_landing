@@ -19,7 +19,6 @@ export type MeaningSectionsInput = {
     coreLesson: string;
     motto?: string | null;
     biologicalBasis?: string | null;
-    applicationExample?: string | null;
     bestFor: string[];
     /** From species-systems-intelligence, when the animal has one. */
     systems?: {roleTitle?: string; specializedHardware?: string; strategicInsight?: string} | null;
@@ -30,7 +29,7 @@ export type MeaningQuality = {name: string; slug: string};
 export type AnimalMeaningSections = {
     symbolism: {question: string; answer: string};
     spiritAnimal: {question: string; answer: string};
-    lifeAreas: {question: string; intro: string; qualities: string[]; example: string | null};
+    lifeAreas: {question: string; intro: string; qualities: string[]};
     biomimicry: {question: string; role: string | null; hardware: string; insight: string} | null;
     /** What the biology behind the principle answers; null when that text is a placeholder or stands under biomimicry. */
     basisQuestion: string | null;
@@ -49,7 +48,7 @@ function lowerFirst(text: string) {
 const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /** Generated placeholder systems copy ("…a body plan tuned for its niche") is not biomimicry. */
-function isTemplateSystemsText(text: string) {
+export function isTemplateSystemsText(text: string) {
     return /^[a-z]/.test(text.trim()) || /body plan tuned for its niche|links movement, shelter, feeding, and survival/i.test(text);
 }
 
@@ -94,12 +93,12 @@ export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalM
     const basis = input.biologicalBasis?.trim();
     const basisUsable = basis && !isTemplateSystemsText(basis)
         && !(biomimicry && normalize(basis).startsWith(normalize(biomimicry.hardware).slice(0, 60)));
-    const basisQuestion = basisUsable ? `Why does ${the} represent ${input.principle.toLowerCase().replace(/\?$/, "")}?` : null;
+    const basisQuestion = basisUsable ? `Why does ${the} represent “${input.principle}”${input.principle.endsWith("?") ? "" : "?"}` : null;
 
     const faq = [
         {question: `What does ${the} symbolize?`, answer: symbolismAnswer},
         {question: spiritQuestion, answer: spiritAnswer},
-        {question: lifeQuestion, answer: `${lifeIntro}${input.applicationExample ? ` In practice: ${sentence(input.applicationExample)}` : ""}`},
+        {question: lifeQuestion, answer: lifeIntro},
         ...(biomimicry ? [{question: biomimicry.question, answer: `${biomimicry.hardware} ${biomimicry.insight}`.trim()}] : []),
         ...(basisQuestion ? [{question: basisQuestion, answer: sentence(basis!)}] : [])
     ];
@@ -107,7 +106,7 @@ export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalM
     return {
         symbolism: {question: `What does ${the} symbolize?`, answer: symbolismAnswer},
         spiritAnimal: {question: spiritQuestion, answer: spiritAnswer},
-        lifeAreas: {question: lifeQuestion, intro: lifeIntro, qualities, example: input.applicationExample?.trim() || null},
+        lifeAreas: {question: lifeQuestion, intro: lifeIntro, qualities},
         biomimicry,
         basisQuestion,
         faq

@@ -68,7 +68,6 @@ test("the title of a principle loses its capitals in a sentence, and a sentence 
 
 test("the questions about its meaning are marked up in the words the page shows", () => {
     const basis = "Aardwolves lick termites from the ground at night with a broad, sticky tongue.";
-    const example = "A night cook keeps one small dish perfect.";
     const {symbolism, spiritAnimal, lifeAreas, biomimicry, basisQuestion, faq} = buildAnimalMeaningSections({
         animal: "aardwolf",
         principle: "Specialized Humility",
@@ -76,7 +75,6 @@ test("the questions about its meaning are marked up in the words the page shows"
         coreLesson: "The quiet job can be the one that feeds you best.",
         motto: "Choose the quiet work.",
         biologicalBasis: basis,
-        applicationExample: example,
         bestFor: ["Timing", "Craft"]
     });
     assert.match(symbolism.answer, /symbolizes specialized humility: termite-tongue night feeding\./);
@@ -84,12 +82,14 @@ test("the questions about its meaning are marked up in the words the page shows"
     assert.deepEqual(faq, [
         symbolism,
         spiritAnimal,
-        {question: lifeAreas.question, answer: `${lifeAreas.intro} In practice: ${lifeAreas.example}`},
+        {question: lifeAreas.question, answer: lifeAreas.intro},
         {question: basisQuestion, answer: basis}
     ]);
-    // The part that draws them shows the last two in the same words.
+    assert.equal(basisQuestion, "Why does the aardwolf represent “Specialized Humility”?");
+    // The part that draws them shows the last two in the same words, and the lesson's example once, in the open.
     const guide = readFileSync("src/app/[locale]/(composited)/animals/[slug]/species-animal-power-guide.tsx", "utf8");
-    assert.ok(guide.includes(">In practice: </span>{meaning.lifeAreas.example}"));
+    assert.ok(guide.includes("<p>{meaning.lifeAreas.intro}</p>"));
+    assert.equal(guide.split("text={power.example}").length - 1, 1);
     assert.ok(guide.includes("question={meaning?.basisQuestion} text={power.basis}"));
 });
 

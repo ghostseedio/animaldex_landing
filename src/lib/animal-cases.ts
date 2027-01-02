@@ -2,6 +2,7 @@
  * An animal's full case (table `animal_cases`): what we asked, every clue with its sources, what people believe, the ideas we
  * tested and the conclusion. The website, the apps and the chats read the same row; this file knows its shape and nothing else.
  */
+import {tellOneStory, withoutRepeats} from "@/lib/lesson-lines";
 import type {SourceLink} from "@/lib/sourced-content";
 
 export type CaseSource = {title: string; who: string; year: string; url: string; short: string};
@@ -242,6 +243,13 @@ export function newLessonOf(data: AnimalCase | null) {
 }
 
 type LessonLines = {principleName: string; principleExpression: string | null; coreLesson: string; biologicalBasis: string; shortMotto: string; applicationExample: string; bestUseCases: string[]};
+
+/** Whether "In plain words" tells this example already: its last paragraph is one real case, mostly the same one told in full. Then that one stays. */
+export const plainWordsTell = (data: AnimalCase | null, example: string | null): boolean => Boolean(data?.plain && example && paragraphsOf(data.plain).some((part) => tellOneStory(part, example)));
+
+/** The biology behind a lesson beside its case: without the sentences that the case, or the page (`elsewhere`), says as well. */
+export const biologyBeside = (biology: string, data: AnimalCase | null, elsewhere: readonly (string | null)[] = []): string =>
+    withoutRepeats(biology, [...elsewhere, ...(data ? [data.sentence, data.darkSide, ...data.strongestClues.map(({text}) => text)] : [])]);
 
 /** Whether an animal's lesson is the one its full case came to (one motto). Then the lesson tells example and motto, and the case below it does not say them again. */
 export const lessonIsOfCase = (lesson: {shortMotto: string}, data: AnimalCase) => data.motto !== null && data.motto === lesson.shortMotto;
