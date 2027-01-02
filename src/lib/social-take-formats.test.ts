@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import speciesRecords from "@/data/published-species-powers.json";
 import {CAROUSEL_FORMATS, experimentBrief, EXPERIMENT_VERSION, intentsFor, KIND_DIMENSIONS, TAKE_IDEAS, TEXT_FORMATS, textFormatsFor, withCarouselFormat} from "./social-lab/arms";
 import {armStats, chooseExperiment, type ItemScore} from "./social-lab/bandit";
 import {passesContentPolicy} from "./content-policy";
@@ -114,12 +115,14 @@ test("a take format is written from everyday ideas and the animals' Powers from 
         images: [], species: [{slug: "aardvark", name: "Aardvark", image: 1, card: {} as never}, {slug: "not-a-real-species", name: "Nobody", image: 2, card: {} as never}]
     } as unknown as VideoSource;
     const records = animalRecords(source);
-    assert.equal(records.length, 1);
-    assert.match(records[0], /^Aardvark: its lesson is "Persistence": Dig through hard ground/);
+    // The words come from the animal's record, whatever its lesson is called today.
+    const {name, expression, lesson} = speciesRecords.powers.aardvark;
+    const record = `Aardvark: its lesson is "${name}": ${expression} Lesson: ${lesson}`;
+    assert.deepEqual(records, [record]);
     const take = {ideas: ["Start a podcast", "Move abroad"], records};
     const prompt = buildCarouselUserPrompt(source, ["usual_vs_animal"], null, take);
     assert.match(prompt, /IDEAS \(pick the one these animals see most differently from the usual answer\):\n- Start a podcast\n- Move abroad/);
-    assert.match(prompt, /ANIMAL RECORDS[\s\S]*- Aardvark: its lesson is "Persistence"/);
+    assert.ok(prompt.slice(prompt.indexOf("ANIMAL RECORDS (")).includes(`- ${record}\n`));
     assert.match(prompt, /one "usual" slide \(kicker "THE USUAL ANSWER"/);
     assert.match(buildTextUserPrompt(source, ["five_animals", "poll"], take), /ANIMAL RECORDS/);
     assert.doesNotMatch(buildTextUserPrompt(source, ["poll", "hot_take"], take), /ANIMAL RECORDS/);

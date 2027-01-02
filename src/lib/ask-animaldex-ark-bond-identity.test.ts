@@ -8,13 +8,14 @@
  * the shared rules in block 1 changed; block 2, `ark` and `user` did not move.
  * 2026-12-31: block 2 changed on purpose: follow-ups are drawn as buttons, so they are 2 to 4 words long (the owner).
  * 2027-01-02: block 1 changed on purpose: how a lesson is explained (the owner, talking with a robin).
+ * 2027-01-02, 20:04: block 1 again, one rule: asked what its lesson means, the animal says first what it means for the person (the owner).
  */
 import nodeAssert from "node:assert/strict";
 import test from "node:test";
 import {identityArkLines, identitySystemBlocks, identityUserPrompt, sha256} from "@/lib/ask-animaldex/__fixtures__/ark-bond-identity";
 
 export const MAIN_HASHES = {
-    block1: "144257ae66b2e212a2f82a70067db90cd1188957c369409bcf356924e181f901",
+    block1: "25886d64772aa1faee7eec1b536e9429d4274c6ca3bf6134386e261ac1fdca76",
     block2: "59c0a8a6448e9bd131b4f6586f033b2a73321408e1dfee9b8e1258cb545e32dc",
     ark: "3bee88b263a901837531fefd7b375a55c6131a4653f3dc70872b07227a0d1d21",
     user: "a85ce35a215527209fdc9a1d5ed1d565cf6a66e6f095d24de454208e1a5cc91c"
