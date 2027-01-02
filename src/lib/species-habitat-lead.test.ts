@@ -26,6 +26,30 @@ test("a habitat written as a sentence gives the place, and a range gives none", 
     assert.equal(habitatLead("There is no wild habitat: this fish was made by breeders."), null);
 });
 
+/** The spider monkey's habitat as its page reads it: one pattern needed minutes for it and the website stood still (2 January 2027). */
+const LONG_WAY_FROM = "Tall tropical forest from southern Mexico through Central America to the Amazon basin and the Pacific lowlands of Colombia and Ecuador.";
+
+test("a long way from one place to another is read at once", () => {
+    const begun = performance.now();
+    assert.equal(habitatLead(LONG_WAY_FROM), "Tall tropical forest");
+    // Ten times as many words, with an end that fits nowhere: still no time at all.
+    habitatLead(`Forest from ${"southern Mexico through Central America ".repeat(10)}to the Amazon basin of Colombia`);
+    const took = performance.now() - begun;
+    assert.ok(took < 500, `${Math.round(took)} ms`);
+});
+
+test("no animal's habitat holds the server up", () => {
+    for (const slug of publishedSeoSlugs.animals) {
+        const entry = getPublishedSpeciesForContent(slug);
+        if (!entry) continue;
+        const begun = performance.now();
+        habitatLead(entry.analysis.habitat);
+        habitatPlaces(entry.analysis.habitat);
+        const took = performance.now() - begun;
+        assert.ok(took < 500, `${slug}: ${Math.round(took)} ms`);
+    }
+});
+
 test("inside a sentence only the names of places keep their capital", () => {
     assert.equal(habitatInSentence("Shallow, salty or brackish lagoons"), "shallow, salty or brackish lagoons");
     assert.equal(habitatInSentence("Cold North Atlantic seas"), "cold North Atlantic seas");

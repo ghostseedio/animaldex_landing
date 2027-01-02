@@ -22,8 +22,13 @@ const IS_A_SENTENCE = /^originally\b|\b(?:is|are|was|were|has|have|had|exists?|o
 const GOES_ON = / (?:(?:far |just )?from|of|in|on|at|across|along|around|near|beside|between|with|over|through|throughout|during|running|draining|off|especially|low|mostly|mainly|used) /g;
 /** But not in the middle of "Slow-flowing stretches of lowland rivers", "both sides of the Atlantic", "in the mountains of New Guinea". */
 const PART_OF = /\b(?:interior|surface|film|edges?|fringes?|stretches|reaches|stands|banks?|parts?|zones?|layers?|sides?|shallows|mid-?water|plenty|kinds?|foot|tops?|mix|range)$|\b(?:the|an?) (?:[\w-]+ ){0,2}[\w-]+$/i;
-/** Nor after these: "across much | of South America", "with nesting | on islands", "from Mexico | through Central America". */
-const NEVER_LAST = /\b(?:much|most|nesting|from (?:(?!to\b)[\w-]+ ?)+)$/i;
+/**
+ * Nor after these: "across much | of South America", "with nesting | on islands", "from Mexico | through Central America".
+ * Every word begins with its own space, so there is one way to read a text. (With the space left open, "[\w-]+ ?" again
+ * and again, each word could be cut in two anywhere: for the spider monkey's forest "from southern Mexico through Central
+ * America to" that were billions of ways, and the website stood still for minutes, 29 Dec 2026 to 2 Jan 2027.)
+ */
+const NEVER_LAST = /\b(?:much|most|nesting|from(?: (?!to\b)[\w-]+)+ ?)$/i;
 const LONGEST = 50;
 
 /** "Shallow, salty or brackish lagoons" of "Shallow, salty or brackish lagoons, mudflats, coastal salt ponds…", or null where the text names no habitat. */
