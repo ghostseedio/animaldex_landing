@@ -121,3 +121,11 @@ test("advice keeps its five parts, each one short line, and 'For example' stays"
   assertStringIncludes(stance, "That is my lesson, <principle_name>");
   assertStringIncludes(stance, "one or two short sentences, never past about 25 words");
 });
+
+test("a row of the same letters does not hold the server up", () => {
+  for (const message of ["kk", "KKK", "ok kk thanks!"]) assertEquals(replyLengthFor({ message, mode: null }), "few_words", message);
+  const begun = performance.now();
+  for (const piece of ["k", "ha", "hah", "oh", "ok"]) assertEquals(replyLengthFor({ message: `${piece.repeat(40).slice(0, 39)}x`, mode: null }), "short", piece);
+  const took = performance.now() - begun;
+  assert(took < 500, `${Math.round(took)} ms`);
+});

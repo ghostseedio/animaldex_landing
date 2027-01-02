@@ -27,8 +27,9 @@ export type AskReplyLength = "few_words" | "short" | "medium" | "full";
 const TIERS: AskReplyLength[] = ["few_words", "short", "medium", "full"];
 
 // One or more of these and nothing else: "ok", "ok thanks!", "haha nice".
+// "kk" is "k" twice, so it is not listed: with both, a row of 39 "k" and another letter held the server for seconds.
 const ACKNOWLEDGEMENT =
-    /^(?:(?:ok(?:ay)?|k|kk|thanks?(?: you)?|ty|thx|cool|nice|lol|haha+|hah|ha|yes|yeah|yep|yup|no|nope|sure|great|awesome|wow|hmm+|bye|good ?night|gn|night|morning|ah|oh|right|fair|true|same|mhm|ikr)[\s,!.?❤️🙂😊😂👍]*)+$/iu;
+    /^(?:(?:ok(?:ay)?|k|thanks?(?: you)?|ty|thx|cool|nice|lol|haha+|hah|ha|yes|yeah|yep|yup|no|nope|sure|great|awesome|wow|hmm+|bye|good ?night|gn|night|morning|ah|oh|right|fair|true|same|mhm|ikr)[\s,!.?❤️🙂😊😂👍]*)+$/iu;
 const ASKS_FOR_DEPTH =
     /\b(how|why|explain|tell me (about|more)|walk me through|what (do|should|would) (i|you)|should i|help me|advice|decide|difference|compare|story)\b/i;
 
