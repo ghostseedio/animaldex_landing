@@ -1,6 +1,7 @@
 import type {SourceImage, VideoSource} from "@/lib/content-video/plan";
 import {CONTENT_POLICY_RULES, policyProblems} from "@/lib/content-policy";
 import {experimentBrief, type Experiment, TEXT_FORMATS, type TextFormat} from "@/lib/social-lab/arms";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {getCatalogSpeciesPower} from "@/lib/species-power";
 import type {ShareCopy} from "@/lib/social/share-copy";
 import {type CarouselSpec, type CarouselTemplate, SLIDE_LAYOUTS, type Slide, type SlideLayout, type TextSpec} from "@/lib/social-content/types";
@@ -53,7 +54,8 @@ export function animalRecords(source: Pick<VideoSource, "species" | "battle">): 
     return Array.from(animals.entries()).flatMap(([slug, name]) => {
         const power = getCatalogSpeciesPower(slug);
         if (!power) return [];
-        return [`${name}: its lesson is "${power.name}"${power.expression ? `: ${power.expression}` : ""}${power.lesson ? ` Lesson: ${power.lesson}` : ""}`];
+        const expression = besidesLesson(power.expression, power.lesson);
+        return [`${name}: its lesson is "${power.name}"${expression ? `: ${expression}` : ""}${power.lesson ? `${expression ? " Lesson" : ""}: ${power.lesson}` : ""}`];
     });
 }
 

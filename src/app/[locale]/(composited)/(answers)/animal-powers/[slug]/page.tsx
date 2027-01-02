@@ -140,7 +140,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
         },
         {
             question: t("faqMainQuestion", {animal: lesson.displayName}),
-            answer: t("faqMainAnswer", {animal: lesson.displayName, motto: lesson.shortMotto, lesson: lesson.coreLesson})
+            answer: t("faqMainAnswer", {animal: lesson.displayName, motto: lesson.shortMotto || lesson.coreLesson})
         },
         {
             question: t("faqApplyQuestion", {animal: lesson.displayName}),
@@ -274,23 +274,10 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 {animalCase ? null : <p className="mt-3 text-base leading-7 text-ink-300">{t("coreLessonBody")}</p>}
             </section>
 
-            {/* A story tells the example and the biology itself. */}
-            {isStory ? null : <section>
+            {/* The lesson stands at the top and its motto right above: here is the example alone. A story tells it and the biology itself. */}
+            {isStory || !lesson.applicationExample ? null : <section className="max-w-3xl">
                 <h2 className="part-title">{t("applicationExampleTitle")}</h2>
-                <div className="mt-5 grid gap-x-12 gap-y-5 md:grid-cols-3">
-                    <div>
-                        <h3 className="label">{t("scenarioLabel")}</h3>
-                        <p className="mt-1 text-lg leading-8 text-ink-200">{lesson.applicationExample || lesson.coreLesson}</p>
-                    </div>
-                    <div>
-                        <h3 className="label">{t("animalLessonLabel")}</h3>
-                        <p className="mt-1 text-lg leading-8 text-ink-200">{lesson.coreLesson}</p>
-                    </div>
-                    <div>
-                        <h3 className="label">{t("simpleActionLabel")}</h3>
-                        <p className="mt-1 text-lg font-semibold leading-8 text-white">{lesson.shortMotto || lesson.principleExpression || lesson.coreLesson}</p>
-                    </div>
-                </div>
+                <p className="mt-3 text-lg leading-8 text-ink-200">{lesson.applicationExample}</p>
             </section>}
 
             {isStory ? null : <section className="max-w-3xl">
@@ -313,20 +300,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                 </section>
             ) : null}
 
-            <div>
-                <FaqList title={t("faqTitle")} items={faqItems} />
-                <details className="fold max-w-3xl">
-                    <summary><h2>{t("quickAnswerTitle")}</h2></summary>
-                    <p>
-                        {t("quickAnswerCopy", {
-                            animal: lesson.displayName,
-                            principle: lesson.principleName,
-                            lesson: lesson.coreLesson,
-                            biology: lesson.biologicalBasis
-                        })}
-                    </p>
-                </details>
-            </div>
+            <FaqList title={t("faqTitle")} items={faqItems} />
 
             {relatedLessons.length > 0 ? (
                 <section>

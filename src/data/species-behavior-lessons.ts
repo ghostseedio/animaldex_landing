@@ -14,6 +14,7 @@ import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import authoredLessonDetails from "@/data/published-species-lesson-details.json";
 import {addressesOf, currentAddress} from "@/lib/current-address";
 import {isPublishedClosedSeoSlug} from "@/lib/closed-seo-namespaces";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotLessonBySlug} from "@/lib/published-seo-page-data";
 import {appWordsOfQualityPage, qualityPageSlug, toQualitySlug as toPrincipleSlug} from "@/lib/quality-pages";
@@ -138,7 +139,7 @@ function normalizeLessonRow(
         displayName: speciesEntry?.name ?? row.display_name?.trim() ?? slug,
         normalizedIdentityKey: row.normalized_identity_key?.trim() ?? slug.replace(/-/g, "_"),
         principleName: row.principle_name.trim(),
-        principleExpression: row.principle_expression?.trim() || null,
+        principleExpression: besidesLesson(row.principle_expression, row.core_lesson),
         coreLesson: row.core_lesson.trim(),
         biologicalBasis: row.biological_basis?.trim() ?? "",
         shortMotto: row.short_motto?.trim() ?? "",
@@ -162,7 +163,7 @@ function buildLocalBehaviorLesson(entry: SpeciesEntry, profile: BehavioralPrinci
         displayName: entry.name,
         normalizedIdentityKey: entry.normalizedIdentityKey ?? entry.slug.replace(/-/g, "_"),
         principleName: profile.principle,
-        principleExpression: profile.principleExpression ?? null,
+        principleExpression: besidesLesson(profile.principleExpression, profile.coreLesson),
         coreLesson: profile.coreLesson,
         biologicalBasis: profile.biologicalBasis,
         shortMotto: profile.motto,
@@ -214,7 +215,7 @@ function buildLegendarySeedBehaviorLesson(seed: ReturnType<typeof getLegendaryCa
         displayName: seed.displayName,
         normalizedIdentityKey: seed.normalizedIdentityKey,
         principleName: lesson.principleName,
-        principleExpression: lesson.principleExpression,
+        principleExpression: besidesLesson(lesson.principleExpression, lesson.coreLesson),
         coreLesson: lesson.coreLesson,
         biologicalBasis: lesson.biologicalBasis,
         shortMotto: lesson.shortMotto,
@@ -859,11 +860,13 @@ export function resolveSpeciesBehaviorProfileForPage(slug: string): ResolvedSpec
         // Talk and the chat answer from, over the local browse cluster
         // ("Adaptability"), which stays only for grouping (`browseCluster`).
         const catalog = getCatalogSpeciesPower(slug) ?? getFormationPower(slug);
+        const coreLesson = catalog?.lesson ?? local.coreLesson;
         return catalog ? {
             ...local,
             principle: catalog.name,
-            principleExpression: catalog.expression ?? local.principleExpression,
-            coreLesson: catalog.lesson ?? local.coreLesson,
+            // (Without one of its own there is none: the local profile's line belongs to another lesson.)
+            principleExpression: besidesLesson(catalog.expression, coreLesson) ?? undefined,
+            coreLesson,
             motto: catalog.motto ?? local.motto,
             // The qualities that go with that Power in the app, not the ones of the group word.
             bestFor: getLessonDetails(slug)?.[2] ?? local.bestFor
@@ -914,7 +917,7 @@ export async function resolveSpeciesBehaviorProfile(slug: string): Promise<Resol
             browseCluster: localProfile?.browseCluster ?? clusterProfile.clusterPrinciple ?? catalogLesson.principleName,
             browseClusterSlug: localProfile?.browseClusterSlug ?? clusterProfile.clusterPrincipleSlug ?? toPrincipleSlug(catalogLesson.principleName),
             motto: catalogLesson.shortMotto || localProfile?.motto || catalogLesson.coreLesson,
-            principleExpression: catalogLesson.principleExpression ?? localProfile?.principleExpression,
+            principleExpression: catalogLesson.principleExpression ?? undefined,
             coreLesson: catalogLesson.coreLesson,
             biologicalBasis: catalogLesson.biologicalBasis || localProfile?.biologicalBasis || "",
             applicationExample: catalogLesson.applicationExample ?? localProfile?.applicationExample,

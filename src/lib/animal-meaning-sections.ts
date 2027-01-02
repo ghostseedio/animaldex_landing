@@ -9,6 +9,8 @@
  * the species page owns meaning, symbolism, spirit animal, what it helps with,
  * the biological "why" and biomimicry, and dreams.
  */
+import {besidesLesson} from "@/lib/lesson-lines";
+
 export type MeaningSectionsInput = {
     /** The animal as a sentence says it: "lion", "Canada goose". */
     animal: string;
@@ -60,10 +62,11 @@ export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalM
     const the = `the ${input.animal}`;
     const qualities = input.bestFor.map((quality) => quality.trim()).filter(Boolean);
     const lowerQualities = qualities.map((quality) => quality.toLowerCase());
-    const expression = input.principleExpression?.trim();
+    // (The lesson stands open right above these answers: only an expression that says something else is told here.)
+    const expression = besidesLesson(input.principleExpression, input.coreLesson);
 
     const symbolismAnswer = [
-        `${the.charAt(0).toUpperCase()}${the.slice(1)} symbolizes ${input.principle.toLowerCase()}${expression ? `: ${lowerFirst(sentence(expression))}` : "."}`,
+        `${the.charAt(0).toUpperCase()}${the.slice(1)} symbolizes ${expression ? `${input.principle.toLowerCase()}: ${lowerFirst(sentence(expression))}` : `“${input.principle}”.`}`,
         lowerQualities.length ? `It represents ${list(lowerQualities)}.` : "",
         input.motto ? `Its AnimalDex motto: "${input.motto.trim().replace(/[.!?]+$/, "")}."` : ""
     ].filter(Boolean).join(" ");
@@ -72,8 +75,9 @@ export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalM
 
     const spiritQuestion = `What does it mean if ${the} is your spirit animal?`;
     const lifeQuestion = `What can ${the} help you with in life?`;
+    // (The answer above it tells the lesson; here it is only named.)
     const lifeIntro = lowerQualities.length
-        ? `${the.charAt(0).toUpperCase()}${the.slice(1)} is a guide for ${list(lowerQualities)}. Its lesson applies wherever ${lowerQualities[0]} matters: ${lowerFirst(sentence(input.coreLesson))}`
+        ? `${the.charAt(0).toUpperCase()}${the.slice(1)} is a guide for ${list(lowerQualities)}. Its lesson applies wherever ${lowerQualities[0]} matters.`
         : sentence(input.coreLesson);
 
     const systems = input.systems;
@@ -90,7 +94,7 @@ export function buildAnimalMeaningSections(input: MeaningSectionsInput): AnimalM
     const basis = input.biologicalBasis?.trim();
     const basisUsable = basis && !isTemplateSystemsText(basis)
         && !(biomimicry && normalize(basis).startsWith(normalize(biomimicry.hardware).slice(0, 60)));
-    const basisQuestion = basisUsable ? `Why does ${the} represent ${input.principle.toLowerCase()}?` : null;
+    const basisQuestion = basisUsable ? `Why does ${the} represent ${input.principle.toLowerCase().replace(/\?$/, "")}?` : null;
 
     const faq = [
         {question: `What does ${the} symbolize?`, answer: symbolismAnswer},

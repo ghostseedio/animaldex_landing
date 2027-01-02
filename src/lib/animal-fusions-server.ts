@@ -9,6 +9,7 @@ import {
     type FusableSpecies,
     type FusionStat
 } from "@/data/animal-fusions";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 
 /**
@@ -208,7 +209,7 @@ async function fetchPrincipleContext(admin: SupabaseClient, species: FusableSpec
         species,
         scientific_name: normalizedText(content?.analysis.scientificName, 160),
         principle_name: principleName,
-        principle_expression: normalizedText(principle?.principle_expression, 220),
+        principle_expression: besidesLesson(normalizedText(principle?.principle_expression, 220), normalizedText(principle?.core_lesson, 320)),
         core_lesson: normalizedText(principle?.core_lesson, 320),
         biological_basis: normalizedText(principle?.biological_basis, 400),
         short_motto: normalizedText(principle?.short_motto, 180),

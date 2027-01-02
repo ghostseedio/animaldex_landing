@@ -66,6 +66,7 @@ import {buildAnimalMeaningSections} from "@/lib/animal-meaning-sections";
 import {getAnimalPageCards} from "@/lib/animal-page-cards";
 import {getSystemsIntelligenceBySpeciesSlug} from "@/data/species-systems-intelligence";
 import {qualityPageSlug} from "@/lib/quality-pages";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {createEmptyPublicSpeciesGrowthContext} from "@/data/species-growth";
 import {getSpeciesDescriptorBySlug} from "@/data/species-descriptors";
@@ -599,7 +600,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                 <section className="max-w-[52rem]">
                     <p className="label">Legendary Earth Beast{SHOWS_BATTLE_TIER ? ` · Tier ${legendaryBeast.tier}` : ""}</p>
                     <h2 className="part-title mt-1">{legendaryCatalogSeed?.captureSite ?? legendaryBeast.captureSite}</h2>
-                    {legendaryBeast.lesson !== principleProfile?.coreLesson ? <p className="mt-3 text-lg leading-8 text-ink-200">{legendaryBeast.lesson}</p> : null}
+                    {besidesLesson(legendaryBeast.lesson, principleProfile?.coreLesson) ? <p className="mt-3 text-lg leading-8 text-ink-200">{legendaryBeast.lesson}</p> : null}
                     {legendaryCaptureNote ? <p className="mt-3 text-ink-300">{legendaryCaptureNote}</p> : null}
                     <Link href={`${LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH}/${legendaryBeast.slug}`} className="btn btn-second mt-5">
                         Read the {legendaryBeast.legendaryFormName} travel guide

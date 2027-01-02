@@ -10,6 +10,7 @@ import {listSnapshotComparisons} from "@/lib/published-seo-page-data";
 import closedSeoNamespaceSlugs from "@/data/closed-seo-namespace-slugs.json";
 import lessonSnapshot from "@/data/published-seo-lesson-pages.json";
 import speciesPowers from "@/data/published-species-powers.json";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {getAbsoluteUrl} from "@/lib/site";
 import type {Fighter, SourceImage, SourceType, StatLine, VideoSource} from "@/lib/content-video/plan";
 import {listVideoCandidates, loadVideoSource as loadBlogSource, type VideoCandidate} from "@/lib/content-video/source";
@@ -203,12 +204,12 @@ type LessonEntry = {slug: string; displayName?: string | null; principleName?: s
 const lessonEntries: LessonEntry[] = (() => {
     const bySlug = new Map<string, LessonEntry>();
     for (const entry of (lessonSnapshot as {entries: LessonEntry[]}).entries) {
-        if (entry.slug && entry.principleName && entry.coreLesson) bySlug.set(entry.slug, entry);
+        if (entry.slug && entry.principleName && entry.coreLesson) bySlug.set(entry.slug, {...entry, principleExpression: besidesLesson(entry.principleExpression, entry.coreLesson)});
     }
     const powers = (speciesPowers as {powers: Record<string, {name: string; expression: string | null; lesson: string | null; motto: string | null}>}).powers;
     for (const [slug, power] of Object.entries(powers)) {
         if (bySlug.has(slug) || !power.name || !power.lesson) continue;
-        bySlug.set(slug, {slug, principleName: power.name, principleExpression: power.expression, coreLesson: power.lesson, shortMotto: power.motto});
+        bySlug.set(slug, {slug, principleName: power.name, principleExpression: besidesLesson(power.expression, power.lesson), coreLesson: power.lesson, shortMotto: power.motto});
     }
     return Array.from(bySlug.values());
 })();
@@ -254,7 +255,7 @@ async function lessonSource(slug: string): Promise<VideoSource | null> {
         description: facts.lesson,
         url: getAbsoluteUrl("en", sourcePath("lesson", slug)),
         tags: [name, facts.power, "animal lessons", "life lessons from animals"],
-        text: [`Lesson name: ${facts.power}`, `Behaviour: ${facts.expression}`, `Biology: ${facts.basis}`, `Lesson: ${facts.lesson}`, `Motto: ${facts.motto}`, `In real life: ${facts.application}`].join("\n"),
+        text: [`Lesson name: ${facts.power}`, ...(facts.expression ? [`Behaviour: ${facts.expression}`] : []), `Biology: ${facts.basis}`, `Lesson: ${facts.lesson}`, `Motto: ${facts.motto}`, `In real life: ${facts.application}`].join("\n"),
         images,
         species: await sourceSpecies([{slug, name, image: 1}]),
         lesson: facts

@@ -11,6 +11,7 @@ import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-pow
 import {useAnimalPowerIcon} from "@/components/animal-detail/animal-powers/use-animal-power-icon";
 import {CAPTURE_WORDS_EN, fillCaptureWords, type CaptureWords} from "@/lib/capture-words";
 import {entryHidden} from "@/lib/hidden-entry-points";
+import {besidesLesson} from "@/lib/lesson-lines";
 
 /**
  * The Animal Power band on Learn, ported from iOS `AnimalPowerGuideSection`.
@@ -130,8 +131,8 @@ export default function AnimalPowerBand({
     // The CURRENT name from the viewer row wins: a rename shows through there
     // immediately, while the static profile can lag a deploy.
     const principleName = power?.principleName ?? profile.principleName;
-    const expression = (power?.principleExpression ?? profile.principleExpression)?.trim() || null;
     const lesson = (power?.coreLesson ?? profile.coreLesson)?.trim() || null;
+    const expression = besidesLesson(power?.principleExpression ?? profile.principleExpression, lesson);
     const motto = (power?.shortMotto ?? profile.shortMotto)?.trim() || null;
     const enhanced = profile.availability === "enhanced";
     // Read here rather than inside AnimalPowerIcon: the header needs to know
@@ -191,8 +192,8 @@ export default function AnimalPowerBand({
                     </div>
                 )}
 
-                {expression ? <p className="text-base font-semibold text-white/90">{expression}</p> : null}
-                {lesson ? <p className="text-sm leading-6 text-white/70">{lesson}</p> : null}
+                {expression || lesson ? <p className="text-base font-semibold text-white/90">{expression ?? lesson}</p> : null}
+                {expression && lesson ? <p className="text-sm leading-6 text-white/70">{lesson}</p> : null}
                 {motto ? <p className="text-sm italic text-white/55">“{motto}”</p> : null}
                 {qualityWords ? <LessonQualities speciesProfileId={power?.speciesProfileId ?? speciesProfileId} words={qualityWords} className="pt-2" /> : null}
             </div>

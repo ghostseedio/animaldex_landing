@@ -10,6 +10,7 @@ import {withReadableRangeText} from "@/data/native-range";
 import {OUTDATED_NUMBER_TEXTS} from "@/data/outdated-number-texts";
 import {repairedFieldGuide, withCatalogueAnimalFacts} from "@/lib/catalogue-animal-facts";
 import {withExactRange} from "@/lib/exact-animal-ranges";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {readableTraits} from "@/lib/species-field-guide";
 
 type SnapshotFile<T> = {
@@ -31,7 +32,7 @@ const snapshotAnimalsBySlug = new Map(
     })] as const)
 );
 const snapshotLessonsBySlug = new Map(
-    lessonPages.entries.map((entry) => [entry.slug, entry] as const)
+    lessonPages.entries.map((entry) => [entry.slug, {...entry, principleExpression: besidesLesson(entry.principleExpression, entry.coreLesson)}] as const)
 );
 /**
  * A pair of two entries for the same animal (Kirk's dik-dik): its text could only call them "Animal A" and "Animal B".

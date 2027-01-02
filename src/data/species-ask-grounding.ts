@@ -8,6 +8,7 @@ import {locationPages} from "@/data/locations";
 import {getMergedChallengesForSpecies} from "@/data/species-comparisons";
 import {getRelatedSpecies, getSpeciesBySlug, type SpeciesEntry} from "@/data/species";
 import {getSpeciesDietContent} from "@/data/species-diet";
+import {besidesLesson} from "@/lib/lesson-lines";
 import type {SpeciesAskGrounding} from "@/lib/species-ask";
 
 export function getLocationsFeaturingSpecies(slug: string, limit = 4) {
@@ -61,7 +62,7 @@ export async function buildSpeciesAskGrounding(
         behaviorTraits: resolved.premiumDetails.behaviorTraits,
         spottingTips: spotting.tips,
         principleName: power?.principleName ?? principle?.principle ?? null,
-        principleExpression: power?.principleExpression ?? principle?.principleExpression ?? null,
+        principleExpression: besidesLesson(power?.principleExpression ?? principle?.principleExpression, power?.coreLesson ?? principle?.coreLesson),
         coreLesson: power?.coreLesson ?? principle?.coreLesson ?? null,
         corePattern: power?.corePattern ?? null,
         biologicalBasis: power?.biologicalBasis ?? principle?.biologicalBasis ?? null,

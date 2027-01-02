@@ -67,11 +67,11 @@ export default function SpeciesAnimalPowerGuide({
                         <AnimalPowerIcon svg={iconSvg} />
                         {power.name}
                     </h2>
-                    {power.expression ? (
-                        <p className="mt-3 text-xl font-semibold leading-snug text-primary-100">{power.expression}</p>
+                    {/* The lesson in one line. Where its expression says something else, that leads and the lesson follows. */}
+                    {power.expression || power.lesson ? (
+                        <p className="mt-3 text-xl font-semibold leading-snug text-primary-100">{power.expression || power.lesson}</p>
                     ) : null}
-                    {/* Some profiles carry the same sentence as both; say it once. */}
-                    {power.lesson && power.lesson.trim() !== power.expression?.trim() ? (
+                    {power.expression && power.lesson ? (
                         <p className="mt-3 max-w-[44rem] text-lg leading-8 text-ink-200">{power.lesson}</p>
                     ) : null}
                     {power.motto ? <p className="mt-3 text-ink-300">“{power.motto}”</p> : null}

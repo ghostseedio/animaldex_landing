@@ -11,6 +11,7 @@
 
 import type {SpeciesEntry} from "@/data/species";
 import {animalInSentence} from "@/lib/animal-name";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {withArticle} from "@/lib/with-article";
 
 // Not "domestic_parent": that marks the wild ancestor (rock pigeon, European rabbit).
@@ -81,7 +82,8 @@ export function buildAnimalDreamReading(input: DreamReadingInput): DreamReading 
     const a = withArticle(animal);
     const wildA = domesticated ? a : `a wild ${animal}`;
     const principle = input.principle.trim();
-    const expression = input.principleExpression?.trim();
+    // The answer tells the lesson, once. What stands below it only calls the lesson by its name.
+    const expression = besidesLesson(input.principleExpression, input.coreLesson);
     const lesson = sentence(input.coreLesson);
     const qualities = input.bestFor.map((quality) => quality.trim().toLowerCase()).filter(Boolean);
     const first = qualities[0] ?? principle.toLowerCase();
@@ -98,7 +100,7 @@ export function buildAnimalDreamReading(input: DreamReadingInput): DreamReading 
     ]);
     const principleLine = expression
         ? `In AnimalDex, the ${animal}'s principle is ${principle}: ${lowerFirst(sentence(expression))}`
-        : `In AnimalDex, the ${animal}'s principle is ${principle}.`;
+        : `In AnimalDex, the ${animal}'s principle is “${principle}”.`;
     const answer = `${opener} ${principleLine} Read the moment through its core lesson: ${lesson}`;
 
     const goodOrBad = pick(slug, 2, [
@@ -111,9 +113,9 @@ export function buildAnimalDreamReading(input: DreamReadingInput): DreamReading 
         {
             title: domesticated ? `Meeting ${a} in real life` : `Spotting ${a} in the wild`,
             reading: pick(slug, 7, [
-                `A real encounter is the plainest version of the sign: notice what the ${animal} was doing. ${expression ? sentence(expression) : lesson} Worth borrowing today: ${first}.`,
-                `Coming across ${a} in person asks for attention more than interpretation. Watch it for a minute; the ${animal}'s way of working is ${principle}, and the lesson is: ${lowerFirst(lesson)}`,
-                `If ${a} crosses your path, take it as a cue to look at where ${first} fits your day. ${motto ? `Its AnimalDex motto: "${motto}${/[!?]$/.test(motto) ? "" : "."}"` : `The ${animal}'s lesson: ${lowerFirst(lesson)}`}`
+                `A real encounter is the plainest version of the sign: notice what the ${animal} was doing. ${expression ? `${sentence(expression)} ` : ""}Worth borrowing today: ${first}.`,
+                `Coming across ${a} in person asks for attention more than interpretation. Watch it for a minute; the ${animal}'s lesson is “${principle}”.`,
+                `If ${a} crosses your path, take it as a cue to look at where ${first} fits your day. ${motto ? `Its AnimalDex motto: "${motto}${/[!?]$/.test(motto) ? "" : "."}"` : `The ${animal}'s lesson: “${principle}”.`}`
             ])
         },
         {
@@ -121,14 +123,14 @@ export function buildAnimalDreamReading(input: DreamReadingInput): DreamReading 
             reading: pick(slug, 8, [
                 `Seeing the ${animal} again and again, in dreams or outside, suggests ${first} is a theme you have not settled yet.`,
                 `${capital(a)} that keeps turning up points to ${second} you keep circling back to. The repetition is the message.`,
-                `Repeated sightings of ${a} usually mean the ${principle} lesson is still open: ${lowerFirst(lesson)}`
+                `Repeated sightings of ${a} usually mean that its lesson, “${principle}”, is still open.`
             ])
         },
         {
             title: `Dreaming of being chased by ${a}`,
             reading: pick(slug, 3, [
-                `Being chased suggests you are avoiding the ${principle} the ${animal} stands for: ${lowerFirst(lesson)} Ask what you keep postponing that needs ${first}.`,
-                `A chase often means a demand for ${first} is catching up with you. The ${animal}'s lesson, "${input.coreLesson.trim().replace(/[.!?]+$/, "")}", is the part you may be running from.`,
+                `Being chased suggests you are avoiding what the ${animal} stands for, “${principle}”. Ask what you keep postponing that needs ${first}.`,
+                `A chase often means a demand for ${first} is catching up with you. The ${animal}'s lesson, “${principle}”, is the part you may be running from.`,
                 `If the ${animal} pursues you, look at where life asks you for ${second} and you step away instead.`
             ])
         },

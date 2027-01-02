@@ -97,6 +97,7 @@ export function buildTemplateCopy(context: SpeciesShareContext): ShareCopy {
     const groups = groupTags(context.category, name);
     const meaning = context.principle ? `${name} symbolism: ${context.principle.toLowerCase()}.` : `${name} symbolism and meaning.`;
     const lesson = context.coreLesson ? context.coreLesson.trim() : null;
+    const toldInDream = Boolean(lesson && context.dreamMeaning?.includes(lesson));
 
     // No model, no fact-specific hook: a curiosity line up front, the search phrase after.
     const titleHook = "Nobody talks about what this animal can do";
@@ -105,7 +106,7 @@ export function buildTemplateCopy(context: SpeciesShareContext): ShareCopy {
     const youtubeDescription = [
         hook,
         "",
-        meaning + (lesson ? ` ${lesson}` : ""),
+        meaning + (lesson && !toldInDream ? ` ${lesson}` : ""),
         context.dreamMeaning ? `Dreaming of ${article(animal)} ${animal}? ${context.dreamMeaning}` : null,
         context.biomimicry ? `Biomimicry: ${context.biomimicry}` : null,
         "",

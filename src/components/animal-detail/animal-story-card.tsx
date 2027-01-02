@@ -5,6 +5,7 @@ import {useEffect, useMemo, useState} from "react";
 import AiVoiceHint from "@/components/narration/ai-voice-hint";
 import {useCloudNarration} from "@/components/narration/use-cloud-narration";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
+import {besidesLesson} from "@/lib/lesson-lines";
 
 export type AnimalStoryPrinciple = {
     name: string;
@@ -94,7 +95,8 @@ export default function AnimalStoryCard({contentKey, story, principle, settingTa
     const cleanStory = clean(story);
     const principleName = clean(principle?.name);
     const coreLesson = clean(principle?.coreLesson);
-    const powerLine = clean(principle?.motto) ?? clean(principle?.expression);
+    const expression = besidesLesson(principle?.expression, coreLesson);
+    const powerLine = clean(principle?.motto) ?? expression;
     const biologicalBasis = clean(principle?.biologicalBasis);
     const applicationExample = clean(principle?.applicationExample);
     const bestUseCases = (principle?.bestUseCases ?? []).map((item) => item.trim()).filter(Boolean);
@@ -104,13 +106,13 @@ export default function AnimalStoryCard({contentKey, story, principle, settingTa
     const speechText = useMemo(() => [
         cleanStory,
         principleName ? `Animal lesson. ${principleName}.` : null,
-        clean(principle?.expression),
+        expression,
         clean(principle?.motto),
         coreLesson ? `What it teaches. ${coreLesson}` : null,
         biologicalBasis ? `Nature proof. ${biologicalBasis}` : null,
         applicationExample ? `Try it. ${applicationExample}` : null,
         bestUseCases.length ? `Use it for. ${bestUseCases.join(". ")}` : null
-    ].filter(Boolean).join(" "), [applicationExample, bestUseCases, biologicalBasis, cleanStory, coreLesson, principle?.expression, principle?.motto, principleName]);
+    ].filter(Boolean).join(" "), [applicationExample, bestUseCases, biologicalBasis, cleanStory, coreLesson, expression, principle?.motto, principleName]);
     // Signed-in readers hear the saved AI reading; everyone else the browser voice.
     const cloud = useCloudNarration({text: speechText, locale});
 

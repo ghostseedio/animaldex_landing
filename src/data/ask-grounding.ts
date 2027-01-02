@@ -28,6 +28,7 @@ import {getSpeciesSystemDynamics} from "@/data/species-system-dynamics";
 import {getLocationsFeaturingSpecies} from "@/data/species-ask-grounding";
 import {getRelatedSpecies, getSpeciesBySlug, speciesEntries, type SpeciesEntry} from "@/data/species";
 import {resolveSpeciesBehaviorProfile} from "@/data/species-behavior-lessons";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {writtenText} from "@/lib/species-page-text";
 import {getCatalogSpeciesPower} from "@/lib/species-power";
 import {
@@ -105,11 +106,12 @@ function askAnimalPower(
 ): AskAnimalPower | null {
     const principleName = text(power?.principleName) ?? text(fallback?.principle);
     if (!principleName) return null;
+    const coreLesson = text(power?.coreLesson) ?? text(fallback?.coreLesson);
 
     return {
         principleName,
-        principleExpression: text(power?.principleExpression) ?? text(fallback?.principleExpression),
-        coreLesson: text(power?.coreLesson) ?? text(fallback?.coreLesson),
+        principleExpression: besidesLesson(text(power?.principleExpression) ?? text(fallback?.principleExpression), coreLesson),
+        coreLesson,
         shortMotto: text(power?.shortMotto) ?? text(fallback?.motto),
         corePattern: text(power?.corePattern),
         biologicalBasis: text(power?.biologicalBasis) ?? text(fallback?.biologicalBasis),
@@ -261,7 +263,10 @@ export async function buildAskCaptureGrounding(captureId: string | null): Promis
         power: principleName
             ? {
                 principleName,
-                principleExpression: detailText(details, "principle_expression", "principleExpression"),
+                principleExpression: besidesLesson(
+                    detailText(details, "principle_expression", "principleExpression"),
+                    detailText(details, "core_lesson", "coreLesson", "lesson")
+                ),
                 coreLesson: detailText(details, "core_lesson", "coreLesson", "lesson"),
                 shortMotto: detailText(details, "short_motto", "shortMotto", "motto"),
                 corePattern: null,

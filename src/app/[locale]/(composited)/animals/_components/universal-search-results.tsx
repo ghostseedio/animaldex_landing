@@ -4,6 +4,7 @@
 import {type ReactNode, useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import {besidesLesson} from "@/lib/lesson-lines";
 import {
     UniversalSearchDynamicsBand,
     UniversalSearchTrialRow
@@ -381,7 +382,7 @@ export default function UniversalSearchResults({
                             <li key={`${hit.title}-${hit.display_name}`} className="py-4">
                                 <h3 className="font-sans text-[1.0625rem] font-semibold text-white">{hit.title}</h3>
                                 {hit.subtitle ? <p className="mt-0.5 text-[0.9375rem] text-ink-300">{hit.subtitle}</p> : null}
-                                {hit.principle_expression ? <p className="mt-1 leading-7 text-ink-200">{hit.principle_expression}</p> : null}
+                                {besidesLesson(hit.principle_expression, hit.subtitle) ? <p className="mt-1 leading-7 text-ink-200">{hit.principle_expression}</p> : null}
                                 {hit.short_motto ? <p className="mt-1 font-semibold text-ink-100">“{hit.short_motto}”</p> : null}
                             </li>
                         ))}

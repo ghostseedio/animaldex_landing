@@ -87,6 +87,9 @@ test("the template leads with the vivid fact and carries the search intents", ()
     assert.match(copy.tiktok.caption, /@animaldex\.app/);
     assert.match(copy.instagram.caption, /@animaldexapp/);
     assert.equal(groupTags("Insect", beetle.name).tiktok, "#insectsoftiktok");
+    // Where the dream's answer tells the lesson, it does not stand a second time over it.
+    const told = (dreamMeaning: string) => buildTemplateCopy({...beetle, dreamMeaning}).youtube.description.split(beetle.coreLesson!).length - 1;
+    assert.deepEqual([told("It points to quiet persistence."), told(`Read the moment through its core lesson: ${beetle.coreLesson}`)], [1, 1]);
 });
 
 test("unusable model replies are rejected", () => {
