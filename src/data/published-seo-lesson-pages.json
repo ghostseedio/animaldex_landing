@@ -1300,8 +1300,8 @@
       "displayName": "Angus Cattle",
       "normalizedIdentityKey": "angus_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -1312,7 +1312,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "ankole-watusi-cattle",
@@ -2554,8 +2554,8 @@
       "displayName": "Ayrshire Cattle",
       "normalizedIdentityKey": "ayrshire_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -2566,7 +2566,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "azure-winged-magpie",
@@ -3295,8 +3295,8 @@
       "displayName": "Belted Galloway Cattle",
       "normalizedIdentityKey": "belted_galloway_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -3307,7 +3307,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "bengal-cat",
@@ -3352,8 +3352,8 @@
       "displayName": "Berkshire Pig",
       "normalizedIdentityKey": "berkshire_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -3364,7 +3364,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "bernese-mountain-dog",
@@ -3656,8 +3656,8 @@
       "displayName": "Black Bengal Goat",
       "normalizedIdentityKey": "black_bengal_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -3668,7 +3668,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "black-billed-magpie",
@@ -5974,8 +5974,8 @@
       "displayName": "Brown Swiss Cattle",
       "normalizedIdentityKey": "brown_swiss_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -5986,7 +5986,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "brown-throated-sunbird",
@@ -7038,8 +7038,8 @@
       "displayName": "Cashmere Goat",
       "normalizedIdentityKey": "cashmere_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -7050,7 +7050,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "cat-flea",
@@ -7456,8 +7456,8 @@
       "displayName": "Charolais Cattle",
       "normalizedIdentityKey": "charolais_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -7468,7 +7468,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "cherry-shrimp",
@@ -11674,8 +11674,8 @@
       "displayName": "Dexter Cattle",
       "normalizedIdentityKey": "dexter_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -11686,7 +11686,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "diana-monkey",
@@ -12282,8 +12282,8 @@
       "displayName": "Duroc Pig",
       "normalizedIdentityKey": "duroc_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -12294,7 +12294,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "dusky-lory",
@@ -12833,8 +12833,8 @@
       "displayName": "Eastern Tiger Swallowtail Caterpillar",
       "normalizedIdentityKey": "papilio_glaucus_larva",
       "principleName": "Back to the Puddle",
-      "principleExpression": "The first time runs on old stores, the next one on new ones.",
-      "coreLesson": "The first one was prepaid. Collect something new before the next.",
+      "principleExpression": "Your first big idea used up what you'd saved for years. Look, read and rest before more.",
+      "coreLesson": "Your first big idea used up what you'd saved for years. Look, read and rest before more.",
       "biologicalBasis": "Male tiger swallowtails drink salty water from wet sand. In one laboratory study, males given salts and amino acids with their honey water fathered seven times more hatching young, mostly through matings after the first.",
       "shortMotto": "The first one came prepaid. The next one won't.",
       "bestUseCases": [
@@ -12845,7 +12845,7 @@
       "applicationExample": "Yusuf's second comic will not come. He spends an afternoon in his uncle's workshop, only listening. By evening two pages are full of things people said.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2027-01-01"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "eastern-yellowjacket",
@@ -16443,8 +16443,8 @@
       "displayName": "Gloucestershire Old Spot Pig",
       "normalizedIdentityKey": "gloucestershire_old_spot_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -16455,7 +16455,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "gold-tail-moth",
@@ -16500,8 +16500,8 @@
       "displayName": "Golden Guernsey Goat",
       "normalizedIdentityKey": "golden_guernsey_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -16512,7 +16512,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "golden-hamster",
@@ -17982,8 +17982,8 @@
       "displayName": "Guernsey Cattle",
       "normalizedIdentityKey": "guernsey_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -17994,7 +17994,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "guinea-pig",
@@ -18172,8 +18172,8 @@
       "displayName": "Hampshire Pig",
       "normalizedIdentityKey": "hampshire_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -18184,7 +18184,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "happy-face-spider",
@@ -18533,8 +18533,8 @@
       "displayName": "Hereford Cattle",
       "normalizedIdentityKey": "hereford_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -18545,7 +18545,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "hermanns-tortoise",
@@ -18647,8 +18647,8 @@
       "displayName": "Highland Cattle",
       "normalizedIdentityKey": "highland_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -18659,7 +18659,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "himalayan-monal",
@@ -18780,8 +18780,8 @@
       "displayName": "Holstein Friesian",
       "normalizedIdentityKey": "holstein_friesian",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -18792,7 +18792,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "honduran-white-bat",
@@ -19977,8 +19977,8 @@
       "displayName": "Jersey Cattle",
       "normalizedIdentityKey": "jersey_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -19989,7 +19989,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "jersey-giant-chicken",
@@ -20262,8 +20262,8 @@
       "displayName": "Kiko Goat",
       "normalizedIdentityKey": "kiko_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -20274,7 +20274,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "killdeer",
@@ -20452,8 +20452,8 @@
       "displayName": "Kunekune Pig",
       "normalizedIdentityKey": "kunekune_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -20464,7 +20464,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "labrador-retriever",
@@ -20604,8 +20604,8 @@
       "displayName": "LaMancha Goat",
       "normalizedIdentityKey": "lamancha_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -20616,7 +20616,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "lamprey",
@@ -20661,8 +20661,8 @@
       "displayName": "Landrace Pig",
       "normalizedIdentityKey": "landrace_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -20673,7 +20673,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "lantern-bug",
@@ -20718,8 +20718,8 @@
       "displayName": "Large Black Pig",
       "normalizedIdentityKey": "large_black_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -20730,7 +20730,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "large-flying-fox",
@@ -21288,8 +21288,8 @@
       "displayName": "Limousin Cattle",
       "normalizedIdentityKey": "limousin_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -21300,7 +21300,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "limpkin",
@@ -22371,8 +22371,8 @@
       "displayName": "Mangalitsa Pig",
       "normalizedIdentityKey": "mangalitsa_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -22383,7 +22383,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "mango-longhorn-beetle",
@@ -22941,8 +22941,8 @@
       "displayName": "Meishan Pig",
       "normalizedIdentityKey": "meishan_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -22953,7 +22953,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "melipona",
@@ -23435,8 +23435,8 @@
       "displayName": "Molly",
       "normalizedIdentityKey": "molly_fish_hidden_duplicate",
       "principleName": "The Wall Behind",
-      "principleExpression": "Everyone you meet is standing in front of something, and you see both.",
-      "coreLesson": "See someone in a second place before you decide what they are like.",
+      "principleExpression": "The same person can be quiet here and loud there. See them somewhere else, then judge.",
+      "coreLesson": "The same person can be quiet here and loud there. See them somewhere else, then judge.",
       "biologicalBasis": "Black mollies prefer company that looks like them. When the same company waited on both sides of a tank, they preferred the group in front of black. There a black fish is hard to see, and in front of white it stands out.",
       "shortMotto": "You never see just the fish. You see the wall behind it too.",
       "bestUseCases": [
@@ -23447,7 +23447,7 @@
       "applicationExample": "In class Ishaan is slow and says little. At the market, behind his aunt's stall, he adds up nine prices in his head and jokes in two languages.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "mongolian-gerbil",
@@ -23853,8 +23853,8 @@
       "displayName": "Mulefoot Pig",
       "normalizedIdentityKey": "mulefoot_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -23865,7 +23865,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "multicolored-asian-lady-beetle",
@@ -23910,8 +23910,8 @@
       "displayName": "Myotonic Goat",
       "normalizedIdentityKey": "myotonic_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -23922,7 +23922,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "namaqua-sandgrouse",
@@ -24176,8 +24176,8 @@
       "displayName": "Nigerian Dwarf Goat",
       "normalizedIdentityKey": "nigerian_dwarf_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -24188,7 +24188,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "night-parrot",
@@ -24575,8 +24575,8 @@
       "displayName": "Nubian Goat",
       "normalizedIdentityKey": "nubian_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -24587,7 +24587,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "nubian-ibex",
@@ -24651,8 +24651,8 @@
       "displayName": "Oberhasli Goat",
       "normalizedIdentityKey": "oberhasli_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -24663,7 +24663,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "ocean-quahog",
@@ -25354,8 +25354,8 @@
       "displayName": "Ossabaw Island Hog",
       "normalizedIdentityKey": "ossabaw_island_hog",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -25366,7 +25366,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "ovenbird",
@@ -27178,8 +27178,8 @@
       "displayName": "Pot-bellied Pig",
       "normalizedIdentityKey": "pot_bellied_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -27190,7 +27190,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "pot-bellied-seahorse",
@@ -27501,8 +27501,8 @@
       "displayName": "Pygora Goat",
       "normalizedIdentityKey": "pygora_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -27513,7 +27513,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "pyramid-sea-butterfly",
@@ -29876,8 +29876,8 @@
       "displayName": "Saanen Goat",
       "normalizedIdentityKey": "saanen_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -29888,7 +29888,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "sabertooth-longhorn-beetle",
@@ -30959,8 +30959,8 @@
       "displayName": "Shorthorn Cattle",
       "normalizedIdentityKey": "shorthorn_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -30971,7 +30971,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "shubunkin-goldfish",
@@ -31320,8 +31320,8 @@
       "displayName": "Simmental Cattle",
       "normalizedIdentityKey": "simmental_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -31332,7 +31332,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "six-spotted-tiger-beetle",
@@ -32821,8 +32821,8 @@
       "displayName": "Spotted Pig",
       "normalizedIdentityKey": "spotted_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -32833,7 +32833,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "spotted-ratfish",
@@ -33923,8 +33923,8 @@
       "displayName": "Tamworth Pig",
       "normalizedIdentityKey": "tamworth_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -33935,7 +33935,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "tanimbar-corella",
@@ -34113,8 +34113,8 @@
       "displayName": "Texas Longhorn Cattle",
       "normalizedIdentityKey": "texas_longhorn_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -34125,7 +34125,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "texas-tortoise",
@@ -34550,8 +34550,8 @@
       "displayName": "Toggenburg Goat",
       "normalizedIdentityKey": "toggenburg_goat",
       "principleName": "A Second Taste",
-      "principleExpression": "A bad day names no culprit, so taste again what you blamed.",
-      "coreLesson": "Give what you blamed a second taste; a bad day names no culprit.",
+      "principleExpression": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
+      "coreLesson": "One bad day doesn't prove what caused it. If it was safe, try it again on a good day.",
       "biologicalBasis": "In one study goats ate young and old twigs in one meal and were then made to feel ill by something else. Afterward they ate less of whichever twig they had eaten most of, even when it was the harmless one.",
       "shortMotto": "The biggest bite gets the blame. Taste again.",
       "bestUseCases": [
@@ -34562,7 +34562,7 @@
       "applicationExample": "Amir says he hates the lake. His mother asks why. The last time he was there, he had a toothache. They go on Sunday, without a toothache.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "toque-macaque",
@@ -35633,8 +35633,8 @@
       "displayName": "Wagyu Cattle",
       "normalizedIdentityKey": "wagyu_cattle",
       "principleName": "Held, Not Empty",
-      "principleExpression": "What somebody has only comes out where they feel at home.",
-      "coreLesson": "Make the place familiar first. Only then judge what somebody can give.",
+      "principleExpression": "In a strange place, people show little of what they can do. Let them settle in first.",
+      "coreLesson": "In a strange place, people show little of what they can do. Let them settle in first.",
       "biologicalBasis": "Less than a fifth of a cow's milk waits where it can simply run out. The rest comes down only when the brain sends a hormone. In one study with eight cows, 79 percent flowed at home and 9 percent in a strange room.",
       "shortMotto": "An empty pail does not mean an empty cow.",
       "bestUseCases": [
@@ -35645,7 +35645,7 @@
       "applicationExample": "On his first day at the bakery Jirka hardly says a word. In the second week they drink coffee on the flour sacks, and he talks about his grandmother's bread.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "wahnes-s-parotia",
@@ -37571,8 +37571,8 @@
       "displayName": "Yorkshire Pig",
       "normalizedIdentityKey": "yorkshire_pig",
       "principleName": "What the Mud Does",
-      "principleExpression": "A bad habit is often an answer. Find the question before you forbid it.",
-      "coreLesson": "Find out what a bad habit does for someone, and offer something better first.",
+      "principleExpression": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
+      "coreLesson": "Just forbid a bad habit, and a worse one may come. First find out what it helps with.",
       "biologicalBasis": "Pigs have no working sweat glands and cool themselves with mud. At very high temperatures, and at a higher temperature than pigs outdoors begin to use mud, pigs in pens have been seen to lie down in their own wetness.",
       "shortMotto": "Take the mud, and you get the muck.",
       "bestUseCases": [
@@ -37583,7 +37583,7 @@
       "applicationExample": "Grandpa hides the remote because Tom zaps all evening. Now Tom kicks the table. Why? The quiet makes him nervous. They turn on the radio.",
       "imageFile": null,
       "source": "catalog",
-      "updatedAt": "2026-12-31"
+      "updatedAt": "2027-01-02"
     },
     {
       "slug": "yorkshire-terrier",
